@@ -12,6 +12,12 @@ describe("linux", () => {
       expect(paths.isWithin("/home/office/.SSH/id", "/home/office/.ssh")).toBe(false);
       expect(paths.isWithin("/home/office/.sshx", "/home/office/.ssh")).toBe(false);
     });
+
+    it("mounts a host path at the same path inside a run environment", () => {
+      expect(paths.containerPath("/var/lib/the-office/worktrees/Task-1")).toBe(
+        "/var/lib/the-office/worktrees/Task-1",
+      );
+    });
   });
 
   it("keeps secrets in the home directory and $XDG_CONFIG_HOME", () => {

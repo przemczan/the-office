@@ -30,6 +30,7 @@ import {
   projectVariableNameProblems,
   ROOT_USER,
   taskLabels,
+  worktreeGitFileText,
   type CommandEnvironment,
   type FileOwnerIds,
   type TaskInWorktree,
@@ -67,6 +68,8 @@ export const NO_VALID_DEFINITION =
 
 /** The name of the compose file The Office puts over the repository's, in the Task's folder. */
 const OVERRIDE_FILE = "office-override.yaml";
+/** The `.git` file a linked worktree's checks read inside (`worktreeGitFileText`). */
+const WORKTREE_GIT_FILE = "worktree.git";
 
 /** The states a Task's run environment is removed in (spec §5.5, "Lifecycle"). */
 const FINISHED_STATES: readonly string[] = ["done", "dropped"];
@@ -97,10 +100,17 @@ export interface RunEnvironmentCommand extends SlotOptions {
   /** Where the run environment's own output goes if it has to start first; else `outputFile`. */
   readonly startOutputFile?: string;
   /**
-   * A condition command, which reads the file in the Task's Stage runs' folder: refused, with
+   * A condition command's file in the Task's Stage runs' folder, which it reads: refused, with
    * nothing run, by a run environment already running without that folder mounted.
    */
-  readonly readsStageRuns?: boolean;
+  readonly stageRunsFile?: StageRunsFile;
+}
+
+/** The file a condition command reads, and the variable that names it to the command. */
+export interface StageRunsFile {
+  readonly variable: string;
+  /** The host path, given to the command as its container path. */
+  readonly file: string;
 }
 
 /** Why a condition command isn't run in a run environment started without the Stage runs' folder. */
@@ -127,7 +137,7 @@ interface RunningEnvironment {
   readonly worktreePath: string;
   /**
    * The Stage runs' folder its override mounted as it started, which a condition command checks
-   * before it runs (`readsStageRuns`): a running container never gains a mount.
+   * before it runs (`stageRunsFile`): a running container never gains a mount.
    */
   readonly stageRunsFolder: string;
   idleStop: Wait | undefined;
@@ -221,7 +231,10 @@ export class RunEnvironments implements OnModuleInit {
           command.startOutputFile ?? command.outputFile,
           command,
         );
-        if (command.readsStageRuns && environment.stageRunsFolder !== task.stageRunsFolder) {
+        if (
+          command.stageRunsFile !== undefined &&
+          environment.stageRunsFolder !== task.stageRunsFolder
+        ) {
           throw new RunEnvironmentRefused([STAGE_RUNS_NOT_MOUNTED]);
         }
         environment.idleStop?.cancel();
@@ -312,7 +325,10 @@ export class RunEnvironments implements OnModuleInit {
     command: RunEnvironmentCommand,
   ): Promise<CommandEnd> {
     const { owner } = this.serviceOwner;
-    const environmentNow = await this.withRegisteredVariables(task.taskId, command.environment);
+    const environmentNow = await this.withRegisteredVariables(
+      task.taskId,
+      this.withStageRunsFile(command),
+    );
     const startedAt = this.schedule.now().getTime();
     let end: ExecutionEnd;
     try {
@@ -323,9 +339,15 @@ export class RunEnvironments implements OnModuleInit {
           ...(environment.definition.user === undefined
             ? {}
             : { user: environment.definition.user }),
-          script: commandScript(command.commandLine, task.worktree, environmentNow, {
-            trustRepositories: owner !== undefined,
-          }),
+          script: commandScript(
+            command.commandLine,
+            this.runtime.containerPath(task.worktree),
+            environmentNow,
+            {
+              trustRepositories: owner !== undefined,
+              autocrlf: task.autocrlf,
+            },
+          ),
           variables: commandVariables(environmentNow),
           mask: command.mask,
           timeoutMs: command.timeoutMs,
@@ -351,6 +373,16 @@ export class RunEnvironments implements OnModuleInit {
       }
     }
     return { ...end, durationMs };
+  }
+
+  /** The command's environment with its Stage runs' file's variable last, by its path inside. */
+  private withStageRunsFile({
+    environment,
+    stageRunsFile,
+  }: RunEnvironmentCommand): CommandEnvironment {
+    if (stageRunsFile === undefined) return environment;
+    const value = this.runtime.containerPath(stageRunsFile.file);
+    return { ...environment, set: [...environment.set, { name: stageRunsFile.variable, value }] };
   }
 
   /** The Project's environment with what other modules give the Task's check now, set last. */
@@ -383,7 +415,7 @@ export class RunEnvironments implements OnModuleInit {
         {
           service: environment.definition.service,
           user: ROOT_USER,
-          script: handBackScript(task.worktree, owner),
+          script: handBackScript(this.runtime.containerPath(task.worktree), owner),
           variables: {},
           mask: command.mask,
           timeoutMs: HAND_BACK_TIMEOUT_MS,
@@ -569,6 +601,11 @@ export class RunEnvironments implements OnModuleInit {
     await mkdir(task.stageRunsFolder, { recursive: true });
     // Mounted whether or not the helper is built or copied yet: a copy later is seen inside.
     await mkdir(this.folders.deviceHelper, { recursive: true });
+    const containerPath = (path: string): string => this.runtime.containerPath(path);
+    const worktreeGitFile = join(folder, WORKTREE_GIT_FILE);
+    const gitFileText = worktreeGitFileText(task, containerPath);
+    // Written in place, never renamed over: a running container's file mount keeps its inode.
+    if (gitFileText !== undefined) await writeFile(worktreeGitFile, gitFileText);
     const { limits } = await this.settings.read();
     const override = join(folder, OVERRIDE_FILE);
     await writeFile(
@@ -581,7 +618,7 @@ export class RunEnvironments implements OnModuleInit {
           this.folders.instance,
           limits,
           this.hostCores.count,
-          this.folders.deviceHelper,
+          { deviceHelperFolder: this.folders.deviceHelper, worktreeGitFile, containerPath },
         ),
       ),
     );

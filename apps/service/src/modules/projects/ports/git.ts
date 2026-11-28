@@ -33,6 +33,19 @@ export interface LocalBranch {
   readonly checkedOut: boolean;
 }
 
+/** A worktree's git folders and the line-ending setting git reads it with, on the host. */
+export interface WorktreeGit {
+  /** The git folder every worktree of the repository shares (`--git-common-dir`), absolute. */
+  readonly repositoryGitFolder: string;
+  /**
+   * A linked worktree's own git folder inside it, found from the repository's records of its
+   * worktrees, never from the worktree's `.git` file; none for a main checkout.
+   */
+  readonly worktreeGitFolder: string | undefined;
+  /** `core.autocrlf` as git reads it in the worktree; none when unset. */
+  readonly autocrlf: string | undefined;
+}
+
 export interface Head {
   readonly commit: string;
   /** The branch checked out, or undefined when HEAD is detached. */
@@ -501,11 +514,10 @@ export abstract class Git {
   abstract worktreeRecordPath(worktreePath: string, name: string): Promise<string>;
 
   /**
-   * The git folder every worktree of the worktree's repository shares, as an absolute path git
-   * names it (`--git-common-dir`): the one the worktree's `.git` file leads to, so a run
-   * environment can mount it there.
+   * What a run environment needs to give git in a check the worktree's history (spec §5.5, "The
+   * repository's git data in a run environment"), asked of git on the host.
    */
-  abstract repositoryGitFolderOf(worktreePath: string): Promise<string>;
+  abstract worktreeGitOf(worktreePath: string): Promise<WorktreeGit>;
 
   /**
    * Commits every change in the worktree, untracked files included, without the repository's

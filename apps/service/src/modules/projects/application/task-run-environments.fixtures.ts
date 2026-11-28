@@ -2,6 +2,7 @@ import { currentOperatingSystem } from "../../../platform/os/current-operating-s
 import type { CommandRunner, FinishedCommand } from "../ports/command-runner.js";
 import { commandEnvironment } from "./command-environment.js";
 import {
+  STAGE_RUNS_FILE_VARIABLE,
   TaskRunEnvironments,
   type TaskInRunEnvironment,
   type TaskRunEnvironmentCommand,
@@ -10,8 +11,8 @@ import {
 
 /**
  * Run environments as a test scripts them: each command runs in the Task's worktree with only the
- * Project's variables and PATH, as it would in a container, and is recorded; one may wait for a
- * free run environment first, or find none can start.
+ * Project's variables and PATH, as it would in a container, the Stage runs' file named at its host
+ * path, and is recorded; one may wait for a free run environment first, or find none can start.
  */
 export class ScriptedTaskRunEnvironments implements TaskRunEnvironmentRunner {
   /** Every command given, in order, with its Task. */
@@ -58,7 +59,7 @@ export class ScriptedTaskRunEnvironments implements TaskRunEnvironmentRunner {
       folder: task.worktree,
       environment: commandEnvironment(
         { PATH: process.env["PATH"] },
-        command.environment,
+        withStageRunsFile(command),
         currentOperatingSystem(),
       ),
       timeoutMs: command.timeoutMs,
@@ -75,6 +76,15 @@ export class ScriptedTaskRunEnvironments implements TaskRunEnvironmentRunner {
   setsUpRunEnvironment(taskId: string): Promise<boolean> {
     return Promise.resolve(this.setUpTaskIds.has(taskId));
   }
+}
+
+function withStageRunsFile({
+  environment,
+  stageRunsFile,
+}: TaskRunEnvironmentCommand): TaskRunEnvironmentCommand["environment"] {
+  if (stageRunsFile === undefined) return environment;
+  const variable = { name: STAGE_RUNS_FILE_VARIABLE, value: stageRunsFile, secret: false };
+  return { ...environment, set: [...environment.set, variable] };
 }
 
 const NOTHING_RAN = { exitCode: undefined, durationMs: 0, output: "", droppedOutputBytes: 0 };

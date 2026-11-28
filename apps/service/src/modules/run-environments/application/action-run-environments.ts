@@ -276,6 +276,7 @@ export class ActionRunEnvironments {
       this.folders.instance,
       limits,
       this.hostCores.count,
+      (path) => this.runtime.containerPath(path),
     );
     const project = projectOf(
       start,
@@ -321,7 +322,11 @@ export class ActionRunEnvironments {
         {
           service: definition.service,
           ...(definition.user === undefined ? {} : { user: definition.user }),
-          script: commandBeforeScript(start.checkout, commandLine, environment),
+          script: commandBeforeScript(
+            this.runtime.containerPath(start.checkout),
+            commandLine,
+            environment,
+          ),
           variables: commandVariables(environment),
           mask: start.mask,
           timeoutMs: Math.max(1, deadline - Date.now()),

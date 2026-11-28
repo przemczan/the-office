@@ -129,6 +129,7 @@ const linuxPaths: PathRules = {
     return relative.split(posix.sep)[0] !== ".." && !posix.isAbsolute(relative);
   },
   names: (path) => path.split("/").filter(Boolean),
+  containerPath: (path) => path,
 };
 
 const bourneShell: Shell = {

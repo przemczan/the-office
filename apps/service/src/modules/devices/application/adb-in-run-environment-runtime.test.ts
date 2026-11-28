@@ -134,8 +134,13 @@ describe.skipIf(missing !== undefined)(
       ]);
       expect(commandLines.exitCode).toBe(0);
       expect(commandLines.output).not.toContain(CODE);
+      // Busybox's grep has no --exclude-dir: find leaves out the kernel's own file systems.
       const scripts = await inside(
-        ["sh", "-c", `grep -rl ${CODE} / --exclude-dir=proc --exclude-dir=sys --exclude-dir=dev`],
+        [
+          "sh",
+          "-c",
+          `find / \\( -path /proc -o -path /sys -o -path /dev \\) -prune -o -type f -exec grep -l ${CODE} {} +`,
+        ],
         "",
         true,
       );

@@ -85,6 +85,10 @@ export class ComposeCommandLine extends ContainerRuntime {
    */
   private readonly neutralFolder = join(tmpdir(), "the-office-compose");
 
+  containerPath(hostPath: string): string {
+    return this.operatingSystem.paths.containerPath(hostPath);
+  }
+
   async imageExists(image: string): Promise<boolean> {
     const { exitCode } = await this.invoke({
       arguments: ["image", "inspect", "--format", "{{.Id}}", image],

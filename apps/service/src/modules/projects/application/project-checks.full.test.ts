@@ -63,7 +63,7 @@ class FakeGit extends Git {
   commitFolder = notUsed;
   restoreFolder = notUsed;
   worktreeRecordPath = notUsed;
-  repositoryGitFolderOf = notUsed;
+  worktreeGitOf = notUsed;
   fetchUrlOf = notUsed;
   fetch = notUsed;
   fetchRemote = notUsed;

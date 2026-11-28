@@ -26,6 +26,31 @@ describe("windows", () => {
     });
   });
 
+  describe("paths.containerPath", () => {
+    const { paths } = windows({ variables: {}, homeDirectory });
+
+    it("mounts a drive's path under its lowercased letter, every other name's case kept", () => {
+      expect(paths.containerPath(raw`C:\Users\Office\the-office\worktrees\task-1`)).toBe(
+        "/c/Users/Office/the-office/worktrees/task-1",
+      );
+      expect(paths.containerPath("d:\\Data\\")).toBe("/d/Data");
+      expect(paths.containerPath("C:\\")).toBe("/c");
+    });
+
+    it("reads git's forward slashes as Windows' backslashes", () => {
+      expect(paths.containerPath("C:/Users/office/repository/.git")).toBe(
+        "/c/Users/office/repository/.git",
+      );
+      expect(paths.containerPath(raw`C:\Users\office\a\..\b/c`)).toBe("/c/Users/office/b/c");
+    });
+
+    it("refuses a path with no drive to name: a share, a \\\\?\\ path, a relative one", () => {
+      for (const path of [raw`\\server\share\x`, raw`\\?\C:\Users\x`, raw`Users\x`, "C:relative"]) {
+        expect(() => paths.containerPath(path)).toThrow(/isn't an absolute path on a drive/);
+      }
+    });
+  });
+
   it("keeps secrets in the home directory and the AppData folders", () => {
     const { secretPaths } = windows({
       variables: { APPDATA: raw`D:\Roaming`, LOCALAPPDATA: raw`D:\Local` },

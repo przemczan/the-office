@@ -1,5 +1,7 @@
 import { stringify as stringifyYaml } from "yaml";
 import { describe, expect, it } from "vitest";
+import { linux } from "../../../platform/os/linux.js";
+import { windows } from "../../../platform/os/windows.js";
 import type { RunEnvironmentDefinition } from "./run-environment-definition.js";
 import {
   DEVICE_HELPER_MOUNT,
@@ -24,6 +26,9 @@ const DEFINITION: RunEnvironmentDefinition = {
 };
 
 const CHECKOUT = "/data/test-instances/2b1c/checkout";
+
+/** Where a Linux host's run environment sees a host path. */
+const SAME_PATH = linux({ variables: {}, homeDirectory: "/home/office" }).paths.containerPath;
 
 const RUN: HostedRun = {
   testInstanceId: "2b1c",
@@ -56,6 +61,7 @@ function overrideOf(run: HostedRun = RUN): Record<string, unknown> {
     "abc",
     LIMITS,
     10,
+    SAME_PATH,
   );
   expect(problems).toEqual([]);
   return value ?? {};
@@ -69,6 +75,7 @@ function portVariableProblemsOf(portVariable: string): readonly string[] {
     "abc",
     LIMITS,
     10,
+    SAME_PATH,
   ).problems;
 }
 
@@ -178,6 +185,7 @@ describe("hostedOverrideOf", () => {
       "abc",
       { ...LIMITS, memoryMegabytes: 1536 },
       10,
+      SAME_PATH,
     );
 
     for (const service of Object.values(servicesOf(value ?? {}))) {
@@ -195,6 +203,30 @@ describe("hostedOverrideOf", () => {
     });
   });
 
+  it("mounts a Windows checkout drive-style, and works there", () => {
+    const checkout = String.raw`C:\Users\Office\the-office\test-instances\2b1c\checkout`;
+    const { value } = hostedOverrideOf(
+      DEFINITION,
+      { ...RUN, checkout },
+      "the-office/shop:key",
+      "abc",
+      LIMITS,
+      10,
+      windows({ variables: {}, homeDirectory: String.raw`C:\Users\Office` }).paths.containerPath,
+    );
+
+    expect(servicesOf(value ?? {})["app"]).toMatchObject({
+      working_dir: "/c/Users/Office/the-office/test-instances/2b1c/checkout",
+      volumes: [
+        {
+          type: "bind",
+          source: checkout,
+          target: "/c/Users/Office/the-office/test-instances/2b1c/checkout",
+        },
+      ],
+    });
+  });
+
   it("refuses a service not in the definition, a port out of range and a name that isn't one", () => {
     const { value, problems } = hostedOverrideOf(
       DEFINITION,
@@ -203,6 +235,7 @@ describe("hostedOverrideOf", () => {
       "abc",
       LIMITS,
       10,
+      SAME_PATH,
     );
 
     expect(value).toBeUndefined();

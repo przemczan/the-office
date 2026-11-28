@@ -17,6 +17,13 @@ export interface PathRules {
   isWithin(path: string, folder: string): boolean;
   /** The names a path is made of, in the form this system compares them: Windows ignores case. */
   names(path: string): string[];
+  /**
+   * Where the Linux containers of a run environment see the absolute host `path` once it is
+   * bind-mounted (spec §5.5, "A host folder's path in a run environment"): at the same path on
+   * Linux; on Windows under the drive's letter, lowercased, with `/` between names
+   * (`C:\Users\office` at `/c/Users/office`).
+   */
+  containerPath(path: string): string;
 }
 
 export type PathEntry = "file" | "directory";

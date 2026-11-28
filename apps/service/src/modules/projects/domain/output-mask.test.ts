@@ -58,6 +58,21 @@ describe("OutputMask.chunks", () => {
     expect(Buffer.from(masked.end()).toString()).toContain("npm_s3c");
   });
 
+  it("gives a finished line at once, holding back no more than what follows its line break", () => {
+    const masked = mask.chunks();
+
+    const given = Buffer.from(masked.next(Buffer.from("serving on 8080\nnpm_s3"))).toString();
+
+    expect(given).toBe("serving on 8080\n");
+    expect(Buffer.from(masked.next(Buffer.from("cret\n"))).toString()).toBe("[secret NPM_TOKEN]\n");
+  });
+
+  it("holds a line's end back when a value spans lines", () => {
+    const multiline = new OutputMask([{ name: "KEY", value: "BEGIN\nEND" }]);
+
+    expect(streamed(["key: BEGIN\n", "END."], multiline)).toBe("key: [secret KEY].");
+  });
+
   it("hides the longer value when its end comes in a later chunk", () => {
     expect(streamed(["npm_s3cret_and", "_more"])).toBe("[secret LONGER]");
   });

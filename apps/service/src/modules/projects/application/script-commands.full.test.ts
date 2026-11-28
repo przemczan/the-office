@@ -14,9 +14,10 @@ import { ShellCommandRunner } from "../adapters/shell/shell-command-runner.js";
 import type { Project, ProjectCommand } from "../domain/project.js";
 import { aProject } from "../domain/project.fixtures.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
-import { ScriptCommands, STAGE_RUNS_FILE_VARIABLE } from "./script-commands.js";
+import { ScriptCommands } from "./script-commands.js";
 import { taskCommandsOver } from "./task-command-runner.fixtures.js";
 import { ScriptedTaskRunEnvironments } from "./task-run-environments.fixtures.js";
+import { STAGE_RUNS_FILE_VARIABLE } from "./task-run-environments.js";
 import { Worktrees } from "./worktrees.js";
 import { TaskBasesForTests } from "./task-bases.fixtures.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
@@ -355,6 +356,13 @@ describe("ScriptCommands.run with the Project's run environment On", REAL_GIT_TE
           worktree: worktreePath,
           // Named by git on the host, which gives real paths.
           repositoryGitFolder: await realpath(join(repository.path, ".git")),
+          worktreeGitFolder: join(
+            await realpath(join(repository.path, ".git")),
+            "worktrees",
+            taskId,
+          ),
+          // The temporary repository's own, so the host's setting doesn't decide.
+          autocrlf: "false",
           stageRunsFolder: officeData.stageRunsFolder(taskId),
           installCommand: project.installCommand,
           installInputs: project.installInputs,
@@ -530,11 +538,9 @@ describe("ScriptCommands.runCondition", REAL_GIT_TEST, () => {
     expect(run.output).toContain(json);
     const [given] = runEnvironments.runs.slice(before);
     expect(given?.task.stageRunsFolder).toBe(officeData.stageRunsFolder(taskId));
-    expect(given?.command.readsStageRuns).toBe(true);
-    expect(given?.command.environment.set).toContainEqual({
-      name: STAGE_RUNS_FILE_VARIABLE,
-      value: file,
-      secret: false,
-    });
+    expect(given?.command.stageRunsFile).toBe(file);
+    expect(given?.command.environment.set.map(({ name }) => name)).not.toContain(
+      STAGE_RUNS_FILE_VARIABLE,
+    );
   });
 });

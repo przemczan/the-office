@@ -370,7 +370,7 @@ export class HostedServices {
       start.entryPoint.kind === "devcontainer-service"
         ? start.entryPoint.service
         : definition.service;
-    const command = commandOf(start);
+    const command = commandOf(start, this.runtime.containerPath(start.checkout));
     refuseWhenStopped(stopping, start.logFile);
 
     const image = await this.imageOf(start, definition);
@@ -392,6 +392,7 @@ export class HostedServices {
       this.folders.instance,
       limits,
       this.hostCores.count,
+      (path) => this.runtime.containerPath(path),
     );
     if (override.value === undefined) {
       throw new RunEnvironmentRefused(override.problems, start.logFile);
@@ -480,7 +481,10 @@ export class HostedServices {
 
   private async built(start: TestBuildStart, stopping: AbortSignal): Promise<TestBuildEnd> {
     const definition = await this.definitionIn(start.checkout, start.logFile);
-    const command = entryPointCommandOf(start.entryPoint, start.checkout);
+    const command = entryPointCommandOf(
+      start.entryPoint,
+      this.runtime.containerPath(start.checkout),
+    );
     if ("problem" in command) throw new RunEnvironmentRefused([command.problem], start.logFile);
     refuseWhenStopped(stopping, start.logFile);
 
@@ -500,6 +504,7 @@ export class HostedServices {
       this.folders.instance,
       limits,
       this.hostCores.count,
+      (path) => this.runtime.containerPath(path),
     );
     if (override.value === undefined) {
       throw new RunEnvironmentRefused(override.problems, start.logFile);
@@ -656,7 +661,11 @@ export class HostedServices {
         {
           service: definition.service,
           ...(definition.user === undefined ? {} : { user: definition.user }),
-          script: commandBeforeScript(start.checkout, commandLine, environment),
+          script: commandBeforeScript(
+            this.runtime.containerPath(start.checkout),
+            commandLine,
+            environment,
+          ),
           variables: commandVariables(environment),
           mask: start.mask,
           timeoutMs: timeoutMs(),
@@ -906,10 +915,16 @@ function remainingOf(deadline: number): number {
   return Math.max(1, deadline - Date.now());
 }
 
-/** The entry point's command, none for a devcontainer service; refused when it leads outside. */
-function commandOf(start: HostedServiceStart): EntryPointCommand | undefined {
+/**
+ * The entry point's command in the checkout, by its path inside; none for a devcontainer service;
+ * refused when it leads outside.
+ */
+function commandOf(
+  start: HostedServiceStart,
+  checkoutInside: string,
+): EntryPointCommand | undefined {
   if (start.entryPoint.kind === "devcontainer-service") return undefined;
-  const command = entryPointCommandOf(start.entryPoint, start.checkout);
+  const command = entryPointCommandOf(start.entryPoint, checkoutInside);
   if ("problem" in command) throw new RunEnvironmentRefused([command.problem], start.logFile);
   return command.command;
 }

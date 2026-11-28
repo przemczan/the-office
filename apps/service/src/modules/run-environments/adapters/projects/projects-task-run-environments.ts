@@ -2,6 +2,7 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { mkdir, mkdtemp, open, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
+  STAGE_RUNS_FILE_VARIABLE,
   TaskRunEnvironments,
   type FinishedCommand,
   type TaskInRunEnvironment,
@@ -50,7 +51,7 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
       timeoutMs,
       signal,
       wait,
-      readsStageRuns,
+      stageRunsFile,
       ...given
     }: TaskRunEnvironmentCommand,
   ): Promise<FinishedCommand> {
@@ -74,7 +75,9 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
         signal,
         onWaiting: wait?.started,
         onWaitOver: wait?.ended,
-        ...(readsStageRuns && { readsStageRuns }),
+        ...(stageRunsFile !== undefined && {
+          stageRunsFile: { variable: STAGE_RUNS_FILE_VARIABLE, file: stageRunsFile },
+        }),
       });
       return { ...endOf(end), ...(await outputEndOf(outputFile)) };
     } catch (error) {
@@ -115,6 +118,8 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
       projectId: task.projectId,
       worktree: task.worktree,
       repositoryGitFolder: task.repositoryGitFolder,
+      worktreeGitFolder: task.worktreeGitFolder,
+      autocrlf: task.autocrlf,
       stageRunsFolder: task.stageRunsFolder,
       installCommand: task.installCommand.trim() === "" ? undefined : task.installCommand,
       installInputs: task.installInputs,

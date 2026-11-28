@@ -1,9 +1,11 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { lstat, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import {
   OutputMask,
+  STAGE_RUNS_FILE_VARIABLE,
   TaskRunEnvironments,
   type TaskInRunEnvironment,
   type TaskRunEnvironmentCommand,
@@ -62,6 +64,16 @@ function aCommand(
 
 const missing = await realRuntimeMissing();
 
+/**
+ * A non-root Office hands files back by numeric owner, which only a system whose files carry one
+ * has (spec §5.5 Defaults, "Run environments with a non-root Office"): not Windows.
+ */
+const noFileOwners =
+  currentOperatingSystem().fileOwner === undefined
+    ? "files here carry no numeric owner"
+    : undefined;
+const nonRootSkip = missing ?? noFileOwners;
+
 describe.skipIf(missing !== undefined)(
   `Projects' commands on the real container runtime${missing ? ` (skipped: ${missing})` : ""}`,
   REAL_RUNTIME_TEST,
@@ -110,6 +122,8 @@ describe.skipIf(missing !== undefined)(
         worktree,
         // A main checkout's, inside the worktree: no git folder to mount, as none exists here.
         repositoryGitFolder: join(worktree, ".git"),
+        worktreeGitFolder: undefined,
+        autocrlf: undefined,
         stageRunsFolder: join(testbed.folder, "stage-runs", taskId),
         installCommand: "echo installed",
         installInputs: ["package-lock.json"],
@@ -122,21 +136,12 @@ describe.skipIf(missing !== undefined)(
       testbed.knownTasks.tasks.push({ id: taskId, title: `Task ${taskId}`, state: "in-progress" });
       const repository = join(testbed.folder, "git-repository");
       const worktree = join(testbed.folder, "worktrees", taskId);
-      gitIn(testbed.folder, "init", "--quiet", "--initial-branch=main", repository);
-      gitIn(repository, "commit", "--quiet", "--allow-empty", "--message", "First");
-      gitIn(repository, "worktree", "add", "--quiet", "-b", taskId, worktree);
-      await writeFiles(worktree, GIT_DEFINITION);
+      await aRepositoryWithAWorktree(repository, worktree, taskId);
       return {
         taskId,
         projectId: "shop",
         worktree,
-        // As Projects names it: git on the host, never the worktree's .git file.
-        repositoryGitFolder: gitIn(
-          worktree,
-          "rev-parse",
-          "--path-format=absolute",
-          "--git-common-dir",
-        ).trim(),
+        ...worktreeGitOf(worktree),
         stageRunsFolder: join(testbed.folder, "stage-runs", taskId),
         installCommand: "apk add --no-cache git",
         installInputs: ["package-lock.json"],
@@ -191,7 +196,9 @@ describe.skipIf(missing !== undefined)(
 
       const reads = await registry.run(
         task,
-        aCommand(`${GIT} rev-parse HEAD && ${GIT} status --short && ${GIT} log -1 --format=%s`),
+        aCommand(
+          `${GIT} rev-parse HEAD && ${GIT} status --short && ${GIT} log -1 --format=%s && ${GIT} diff --exit-code -- notes.txt`,
+        ),
       );
       const commit = await registry.run(
         task,
@@ -201,6 +208,8 @@ describe.skipIf(missing !== undefined)(
       expect(reads).toMatchObject({ outcome: "passed" });
       expect(reads.output).toContain(head);
       expect(reads.output).toContain("First\n");
+      // The line endings the host's git checked it out with read as the same file inside.
+      expect(reads.output).not.toContain("notes.txt");
       expect(commit).toMatchObject({ outcome: "failed" });
       expect(commit.output).toMatch(/Read-only file system/);
       expect(gitIn(task.worktree, "rev-parse", "HEAD")).toBe(head);
@@ -215,14 +224,10 @@ describe.skipIf(missing !== undefined)(
 
       const reads = await registry.run(
         task,
-        aCommand('cat "$STAGE_RUNS" && ! echo changed > "$STAGE_RUNS"', {
-          environment: {
-            set: [{ name: "STAGE_RUNS", value: file, secret: false }],
-            unset: [],
-            prependPath: [],
-          },
-          readsStageRuns: true,
-        }),
+        aCommand(
+          `cat "$${STAGE_RUNS_FILE_VARIABLE}" && ! echo changed > "$${STAGE_RUNS_FILE_VARIABLE}"`,
+          { stageRunsFile: file },
+        ),
       );
 
       expect(reads).toMatchObject({ outcome: "passed" });
@@ -232,8 +237,8 @@ describe.skipIf(missing !== undefined)(
   },
 );
 
-describe.skipIf(missing !== undefined)(
-  `Checks of a non-root Office on the real container runtime${missing ? ` (skipped: ${missing})` : ""}`,
+describe.skipIf(nonRootSkip !== undefined)(
+  `Checks of a non-root Office on the real container runtime${nonRootSkip ? ` (skipped: ${nonRootSkip})` : ""}`,
   REAL_RUNTIME_TEST,
   () => {
     const runtime = new ComposeCommandLine();
@@ -280,6 +285,8 @@ describe.skipIf(missing !== undefined)(
         projectId: "shop",
         worktree,
         repositoryGitFolder: join(worktree, ".git"),
+        worktreeGitFolder: undefined,
+        autocrlf: undefined,
         stageRunsFolder: join(testbed.folder, "stage-runs", "task-1"),
         installCommand: "echo installed",
         installInputs: ["package-lock.json"],
@@ -305,20 +312,12 @@ describe.skipIf(missing !== undefined)(
       testbed.knownTasks.tasks.push({ id: "task-2", title: "Task task-2", state: "in-progress" });
       const repository = join(testbed.folder, "git-repository");
       const worktree = join(testbed.folder, "worktrees", "task-2");
-      gitIn(testbed.folder, "init", "--quiet", "--initial-branch=main", repository);
-      gitIn(repository, "commit", "--quiet", "--allow-empty", "--message", "First");
-      gitIn(repository, "worktree", "add", "--quiet", "-b", "task-2", worktree);
-      await writeFiles(worktree, GIT_DEFINITION);
+      await aRepositoryWithAWorktree(repository, worktree, "task-2");
       const task: TaskInRunEnvironment = {
         taskId: "task-2",
         projectId: "shop",
         worktree,
-        repositoryGitFolder: gitIn(
-          worktree,
-          "rev-parse",
-          "--path-format=absolute",
-          "--git-common-dir",
-        ).trim(),
+        ...worktreeGitOf(worktree),
         stageRunsFolder: join(testbed.folder, "stage-runs", "task-2"),
         installCommand: "apk add --no-cache git",
         installInputs: ["package-lock.json"],
@@ -361,6 +360,43 @@ const GIT_DEFINITION = {
  * meet git's "dubious ownership" refusal, which isn't what this test checks.
  */
 const GIT = "git -c safe.directory='*' -c user.name=Check -c user.email=check@example.com";
+
+/**
+ * A repository with one commit holding a text file of several lines, checked out with the host's
+ * own line endings, and a linked worktree of it on `branch` holding the definition.
+ */
+async function aRepositoryWithAWorktree(
+  repository: string,
+  worktree: string,
+  branch: string,
+): Promise<void> {
+  gitIn(dirname(repository), "init", "--quiet", "--initial-branch=main", repository);
+  await writeFile(join(repository, "notes.txt"), "one\ntwo\nthree\n");
+  gitIn(repository, "add", "notes.txt");
+  gitIn(repository, "commit", "--quiet", "--message", "First");
+  gitIn(repository, "worktree", "add", "--quiet", "-b", branch, worktree);
+  await writeFiles(worktree, GIT_DEFINITION);
+}
+
+/** The worktree's git folders and line endings as Projects asks git on the host for them. */
+function worktreeGitOf(
+  worktree: string,
+): Pick<TaskInRunEnvironment, "repositoryGitFolder" | "worktreeGitFolder" | "autocrlf"> {
+  const autocrlf = spawnSync("git", ["config", "--get", "core.autocrlf"], {
+    cwd: worktree,
+    encoding: "utf8",
+  });
+  return {
+    repositoryGitFolder: gitIn(
+      worktree,
+      "rev-parse",
+      "--path-format=absolute",
+      "--git-common-dir",
+    ).trim(),
+    worktreeGitFolder: gitIn(worktree, "rev-parse", "--absolute-git-dir").trim(),
+    autocrlf: autocrlf.status === 0 ? autocrlf.stdout.trim() : undefined,
+  };
+}
 
 function gitIn(folder: string, ...gitArguments: string[]): string {
   return execFileSync(

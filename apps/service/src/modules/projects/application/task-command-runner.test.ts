@@ -8,7 +8,12 @@ import { taskCommandsOver } from "./task-command-runner.fixtures.js";
 import { ScriptedTaskRunEnvironments } from "./task-run-environments.fixtures.js";
 
 const git = {
-  repositoryGitFolderOf: () => Promise.resolve("/work/admin-panel/.git"),
+  worktreeGitOf: () =>
+    Promise.resolve({
+      repositoryGitFolder: "/work/admin-panel/.git",
+      worktreeGitFolder: undefined,
+      autocrlf: undefined,
+    }),
 } as unknown as Git;
 
 function runnerWith(setUpTaskIds: readonly string[]) {

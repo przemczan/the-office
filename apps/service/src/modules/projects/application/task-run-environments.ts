@@ -29,19 +29,37 @@ export function runEnvironmentInstallOf(project: Project): RunEnvironmentInstall
 export interface TaskInRunEnvironment extends RunEnvironmentInstall {
   readonly taskId: string;
   readonly projectId: string;
-  /** The Task's worktree, mounted at the same path inside. */
+  /**
+   * The Task's worktree, mounted at its container path (spec §5.5, "A host folder's path in a run
+   * environment").
+   */
   readonly worktree: string;
   /**
    * The git folder the worktree's repository shares, as git on the host names it, mounted
-   * read-only at the same path inside so git reads the worktree's history there.
+   * read-only at its container path so git reads the worktree's history there.
    */
   readonly repositoryGitFolder: string;
   /**
+   * A linked worktree's own git folder, inside `repositoryGitFolder`, as git on the host's records
+   * of the repository's worktrees name it: the run environment's own `.git` file inside leads
+   * there. None for a main checkout.
+   */
+  readonly worktreeGitFolder: string | undefined;
+  /** `core.autocrlf` as git on the host reads it in the worktree, which git inside is given. */
+  readonly autocrlf: string | undefined;
+  /**
    * The folder of the file of the Task's earlier Stage runs, which a condition command reads
-   * (spec §2.3): made before the run environment starts, mounted read-only at the same path inside.
+   * (spec §2.3): made before the run environment starts, mounted read-only at its container path.
    */
   readonly stageRunsFolder: string;
 }
+
+/**
+ * The variable naming the JSON file of the Task's earlier Stage runs, which a condition command
+ * reads (spec §2.3, "The Project-command condition"): the host path on the host, the file's
+ * container path inside the Task's run environment, where its folder is mounted read-only.
+ */
+export const STAGE_RUNS_FILE_VARIABLE = "OFFICE_STAGE_RUNS_FILE";
 
 /** Told when a command waits for a free run environment, and when that wait is over. */
 export interface CommandWait {
@@ -67,10 +85,11 @@ export interface TaskRunEnvironmentCommand {
    */
   readonly outputFile?: string;
   /**
-   * A condition command, which reads the Task's Stage runs' file: a run environment already running
-   * without its folder mounted ends it `could-not-run`, with nothing run, saying to stop and start it.
+   * A condition command's Stage runs' file, a host path in `stageRunsFolder`, which
+   * STAGE_RUNS_FILE_VARIABLE names inside: a run environment already running without its folder
+   * mounted ends it `could-not-run`, with nothing run, saying to stop and start it.
    */
-  readonly readsStageRuns?: boolean;
+  readonly stageRunsFile?: string;
 }
 
 /**

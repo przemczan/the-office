@@ -208,12 +208,26 @@ const windowsPaths: PathRules = {
       .toLowerCase()
       .split(/[\\/]+/)
       .filter(Boolean),
+  containerPath: driveStyle,
 };
 
 /** Git Bash names drive C: `/c`; Agents' Bash commands on Windows run in it. */
 function fromGitBash(path: string): string {
   const drive = /^\/([a-zA-Z])(?=\/|$)/.exec(path);
   return drive === null ? path : `${drive[1]}:${path.slice(2) || "\\"}`;
+}
+
+/**
+ * The drive path as a Linux container sees it bind-mounted, `fromGitBash` the other way: `/c` for
+ * drive C:, every other name's case kept, as Linux tells case apart. Git writes `C:/…`, Windows
+ * `C:\…`; both are read. A share or a `\\?\` path has no drive to name, so none is made up.
+ */
+function driveStyle(path: string): string {
+  if (!/^[a-zA-Z]:[\\/]/.test(path)) {
+    throw new Error(`${path} isn't an absolute path on a drive, which a run environment mounts.`);
+  }
+  const names = win32.normalize(path).slice(2).replaceAll("\\", "/").replace(/\/+$/, "");
+  return `/${path.slice(0, 1).toLowerCase()}${names}`;
 }
 
 function commandPrompt(variables: UserEnvironment["variables"]): Shell {

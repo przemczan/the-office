@@ -96,7 +96,7 @@ export class CheckoutHandOver {
           {
             service: definition.service,
             user: ROOT_USER,
-            script: handBackScript(checkout.checkout, checksUser),
+            script: handBackScript(this.runtime.containerPath(checkout.checkout), checksUser),
             variables: {},
             mask: checkout.mask,
             timeoutMs: HAND_BACK_TIMEOUT_MS,
@@ -137,7 +137,7 @@ export class CheckoutHandOver {
         {
           service: handBack.service,
           user: ROOT_USER,
-          script: handBackScript(handBack.checkout, owner),
+          script: handBackScript(this.runtime.containerPath(handBack.checkout), owner),
           variables: {},
           mask: UNMASKED,
           timeoutMs: HAND_BACK_TIMEOUT_MS,

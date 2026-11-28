@@ -1,9 +1,10 @@
 import { readdir, readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import {
   OutputMask,
+  STAGE_RUNS_FILE_VARIABLE,
   TaskRunEnvironments,
   type TaskInRunEnvironment,
   type TaskRunEnvironmentCommand,
@@ -57,6 +58,8 @@ async function aTask(taskId: string): Promise<TaskInRunEnvironment> {
     projectId: "shop",
     worktree,
     repositoryGitFolder: join(testbed.folder, "repository", ".git"),
+    worktreeGitFolder: undefined,
+    autocrlf: undefined,
     stageRunsFolder: join(testbed.folder, "stage-runs", taskId),
     installCommand: "npm ci",
     installInputs: ["package-lock.json"],
@@ -76,6 +79,16 @@ function aCommand(fields: Partial<TaskRunEnvironmentCommand> = {}): TaskRunEnvir
     timeoutMs: 60_000,
     ...fields,
   };
+}
+
+/** The file of the Task's Stage runs a condition command reads. */
+function stageRunsFileOf(task: TaskInRunEnvironment): string {
+  return join(task.stageRunsFolder, "stage-runs.json");
+}
+
+/** Where a runtime that mounts as Windows does sees a host path: under another root. */
+function inside(hostPath: string): string {
+  return posix.join("/inside", hostPath.replaceAll("\\", "/").replace(":", ""));
 }
 
 describe("Projects' run environments", () => {
@@ -141,11 +154,66 @@ describe("Projects' run environments", () => {
     });
   });
 
+  it("mounts each folder at the runtime's container path, and runs and names everything there", async () => {
+    runtime.mountsAt = inside;
+    const task = await aTask("task-1");
+    let execution: { script: string; variables: Readonly<Record<string, string>> } | undefined;
+    runtime.onExec = (given) => {
+      execution = given;
+      return Promise.resolve({ exitCode: 0 });
+    };
+
+    await registry.run(task, aCommand({ stageRunsFile: stageRunsFileOf(task) }));
+
+    const [started] = [...runtime.projects.values()];
+    const override = parseYaml(await readFile(started?.project.files.at(-1) ?? "", "utf8"));
+    expect(override).toHaveProperty("services.app.working_dir", inside(task.worktree));
+    expect(override.services.app.volumes.slice(0, 3)).toEqual([
+      { type: "bind", source: task.worktree, target: inside(task.worktree) },
+      {
+        type: "bind",
+        source: task.repositoryGitFolder,
+        target: inside(task.repositoryGitFolder),
+        read_only: true,
+      },
+      {
+        type: "bind",
+        source: task.stageRunsFolder,
+        target: inside(task.stageRunsFolder),
+        read_only: true,
+      },
+    ]);
+    expect(execution?.script).toContain(`cd '${inside(task.worktree)}' || exit 125`);
+    expect(execution?.script).toContain(`export ${STAGE_RUNS_FILE_VARIABLE}="$OFFICE_VARIABLE_1"`);
+    expect(execution?.variables).toEqual({
+      OFFICE_VARIABLE_0: "1",
+      OFFICE_VARIABLE_1: inside(stageRunsFileOf(task)),
+    });
+  });
+
+  it("writes a linked worktree's .git file for inside, leading to its git folder by its container path", async () => {
+    runtime.mountsAt = inside;
+    const worktreeGitFolder = join(testbed.folder, "repository", ".git", "worktrees", "task-1");
+    const task = { ...(await aTask("task-1")), worktreeGitFolder };
+
+    await registry.run(task, aCommand());
+
+    const [started] = [...runtime.projects.values()];
+    const override = parseYaml(await readFile(started?.project.files.at(-1) ?? "", "utf8"));
+    const gitFile = override.services.app.volumes[2];
+    expect(gitFile).toMatchObject({
+      type: "bind",
+      target: posix.join(inside(task.worktree), ".git"),
+      read_only: true,
+    });
+    expect(await readFile(gitFile.source, "utf8")).toBe(`gitdir: ${inside(worktreeGitFolder)}\n`);
+  });
+
   it("runs a condition command in a run environment started with the Stage runs' folder", async () => {
     const task = await aTask("task-1");
     await registry.run(task, aCommand());
 
-    const finished = await registry.run(task, aCommand({ readsStageRuns: true }));
+    const finished = await registry.run(task, aCommand({ stageRunsFile: stageRunsFileOf(task) }));
 
     expect(finished).toMatchObject({ outcome: "passed", exitCode: 0 });
   });
@@ -162,7 +230,7 @@ describe("Projects' run environments", () => {
 
     const finished = await registry.run(
       { ...task, stageRunsFolder: join(testbed.folder, "stage-runs-now", task.taskId) },
-      aCommand({ readsStageRuns: true }),
+      aCommand({ stageRunsFile: stageRunsFileOf(task) }),
     );
 
     expect(finished).toEqual({

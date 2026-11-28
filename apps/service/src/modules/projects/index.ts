@@ -130,6 +130,7 @@ export type {
 } from "./domain/proposed-test-targets.js";
 export { ProjectsFromRepositories } from "./application/projects-from-repositories.js";
 export {
+  STAGE_RUNS_FILE_VARIABLE,
   TaskRunEnvironments,
   type CommandWait,
   type TaskRunEnvironmentCommand,

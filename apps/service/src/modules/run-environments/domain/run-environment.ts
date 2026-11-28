@@ -30,16 +30,27 @@ export interface TaskInWorktree {
   /** For what The Office is busy with, in the UI's words. */
   readonly taskTitle: string;
   readonly projectId: string;
-  /** The Task's worktree, an absolute path: mounted at the same path inside (spec §5.5). */
+  /**
+   * The Task's worktree, an absolute path: mounted at its container path (spec §5.5, "A host
+   * folder's path in a run environment").
+   */
   readonly worktree: string;
   /**
    * The git folder the worktree's repository shares, an absolute path as git on the host names it:
-   * mounted read-only at the same path inside, where the worktree's `.git` file leads.
+   * mounted read-only at its container path, where the worktree's `.git` file leads.
    */
   readonly repositoryGitFolder: string;
   /**
+   * A linked worktree's own git folder, inside `repositoryGitFolder`, as git on the host's records
+   * of the repository's worktrees name it; none for a main checkout. The Office's own `.git` file
+   * inside leads there (`worktreeGitFileText`), never the worktree's, which names host paths.
+   */
+  readonly worktreeGitFolder: string | undefined;
+  /** `core.autocrlf` as git on the host reads it in the worktree, given to git in each check. */
+  readonly autocrlf: string | undefined;
+  /**
    * The folder of the file of the Task's earlier Stage runs, which a condition command reads
-   * (spec §2.3), an absolute path: mounted read-only at the same path inside. The folder, never the
+   * (spec §2.3), an absolute path: mounted read-only at its container path. The folder, never the
    * file, since a file's bind mount keeps the inode it started with and the file is written anew.
    */
   readonly stageRunsFolder: string;
@@ -191,8 +202,7 @@ export function composeOverrideOf(
   instance: string,
   limits: RunEnvironmentLimits,
   hostCores: number,
-  /** `<office-data>/device-helper/`, mounted read-only at DEVICE_HELPER_MOUNT. */
-  deviceHelperFolder: string,
+  mounts: TaskMounts,
 ): Record<string, unknown> {
   const labels = { ...taskLabels(instance, task.taskId), [LABEL.project]: task.projectId };
   const services = Object.fromEntries(
@@ -202,7 +212,7 @@ export function composeOverrideOf(
         labels,
         ...serviceLimitsOf(limits, hostCores, service === definition.service),
         ...(service === definition.service
-          ? checksServiceOverride(definition, task, image, deviceHelperFolder)
+          ? checksServiceOverride(definition, task, image, mounts)
           : {}),
       },
     ]),
@@ -257,7 +267,7 @@ export function hostedProjectNameOf(instance: string, testInstanceId: string): s
 export interface HostedRun {
   readonly testInstanceId: string;
   readonly projectId: string;
-  /** The instance's checkout, an absolute path: the one host folder mounted, at its own path. */
+  /** The instance's checkout, an absolute path: the one host folder mounted at its container path. */
   readonly checkout: string;
   /** The service the app runs in: the devcontainer's own, or the one the entry point names. */
   readonly appService: string;
@@ -276,9 +286,9 @@ const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
  * The compose file The Office puts over the repository's for a Hosted Test instance (spec §2.12,
- * "Safety"): the checkout alone mounted, at its own path, in the devcontainer's service on the
- * Project's image; the app's port alone published, on 127.0.0.1 at a port the runtime picks; the
- * target's variables in the app's service by their carriers, never their values; the labels on
+ * "Safety"): the checkout alone mounted, at its container path, in the devcontainer's service on
+ * the Project's image; the app's port alone published, on 127.0.0.1 at a port the runtime picks;
+ * the target's variables in the app's service by their carriers, never their values; the labels on
  * every service, network and volume, and the limits on every service. The definition is one
  * `readDefinition` took, so it sets no ports, host mounts, limits or privileges of its own.
  */
@@ -289,6 +299,7 @@ export function hostedOverrideOf(
   instance: string,
   limits: RunEnvironmentLimits,
   hostCores: number,
+  containerPath: ContainerPathOf,
 ): Reading<Record<string, unknown>> {
   const problems: string[] = [];
   if (!definition.services.includes(run.appService)) {
@@ -314,8 +325,8 @@ export function hostedOverrideOf(
         labels,
         ...serviceLimitsOf(limits, hostCores, service === definition.service),
         ...(service === definition.service
-          ? devcontainerServiceOverride(definition, run.checkout, image, [
-              bindMount(run.checkout, false),
+          ? devcontainerServiceOverride(definition, containerPath(run.checkout), image, [
+              folderMount(run.checkout, containerPath, false),
             ])
           : {}),
         ...(service === run.appService
@@ -337,7 +348,7 @@ export function hostedOverrideOf(
 export interface TestBuildRun {
   readonly testInstanceId: string;
   readonly projectId: string;
-  /** The instance's checkout, an absolute path: the one host folder mounted, at its own path. */
+  /** The instance's checkout, an absolute path: the one host folder mounted at its container path. */
   readonly checkout: string;
   /** The target's variables' names, each given its value from its carrier (`carrierOf`) by index. */
   readonly variableNames: readonly string[];
@@ -399,6 +410,7 @@ export function buildOverrideOf(
   instance: string,
   limits: RunEnvironmentLimits,
   hostCores: number,
+  containerPath: ContainerPathOf,
 ): Reading<Record<string, unknown>> {
   const problems = variableNameProblems(run.variableNames);
   if (problems.length > 0) return { problems };
@@ -415,8 +427,8 @@ export function buildOverrideOf(
         ...serviceLimitsOf(limits, hostCores, service === definition.service),
         ...(service === definition.service
           ? {
-              ...devcontainerServiceOverride(definition, run.checkout, image, [
-                bindMount(run.checkout, false),
+              ...devcontainerServiceOverride(definition, containerPath(run.checkout), image, [
+                folderMount(run.checkout, containerPath, false),
                 { type: "volume", source: BUILD_CACHE_VOLUME_KEY, target: BUILD_CACHE_FOLDER },
               ]),
               environment: {
@@ -490,7 +502,7 @@ export function installOverrideOf(
         ...(service === definition.service
           ? devcontainerServiceOverride(definition, undefined, image, [
               deviceHelperMount(run.deviceHelperFolder),
-              { ...bindMount(run.buildFiles, true), target: TEST_BUILD_FILES_MOUNT },
+              bindMount(run.buildFiles, TEST_BUILD_FILES_MOUNT, true),
             ])
           : {}),
       },
@@ -517,7 +529,7 @@ export function actionRunProjectNameOf(instance: string, runId: string): string 
 export interface ActionRunMounts {
   readonly runId: string;
   readonly projectId: string;
-  /** The run's checkout, an absolute path: the one host folder mounted, at its own path. */
+  /** The run's checkout, an absolute path: the one host folder mounted, at its container path. */
   readonly checkout: string;
   /** `<office-data>/device-helper/`, mounted read-only when the Action names a device; else none. */
   readonly deviceHelperFolder: string | undefined;
@@ -525,7 +537,7 @@ export interface ActionRunMounts {
 
 /**
  * The compose file The Office puts over the checkout's for an Action's Project command run (spec
- * §5.5, "An Action run's checkout"): the checkout alone mounted, at its own path, in the
+ * §5.5, "An Action run's checkout"): the checkout alone mounted, at its container path, in the
  * devcontainer's service on the Project's image, with the device helper's folder when the Action
  * names a device; no port published; the labels on every service, network and volume, and the
  * limits on every service. Its variables reach each command by `exec`, never the override.
@@ -537,6 +549,7 @@ export function actionRunOverrideOf(
   instance: string,
   limits: RunEnvironmentLimits,
   hostCores: number,
+  containerPath: ContainerPathOf,
 ): Record<string, unknown> {
   const labels = { ...actionRunLabels(instance, run.runId), [LABEL.project]: run.projectId };
   const services = Object.fromEntries(
@@ -546,8 +559,8 @@ export function actionRunOverrideOf(
         labels,
         ...serviceLimitsOf(limits, hostCores, service === definition.service),
         ...(service === definition.service
-          ? devcontainerServiceOverride(definition, run.checkout, image, [
-              bindMount(run.checkout, false),
+          ? devcontainerServiceOverride(definition, containerPath(run.checkout), image, [
+              folderMount(run.checkout, containerPath, false),
               ...(run.deviceHelperFolder === undefined
                 ? []
                 : [deviceHelperMount(run.deviceHelperFolder)]),
@@ -702,6 +715,7 @@ export type HostedEntryPoint =
  */
 export function entryPointCommandOf(
   entryPoint: CommandEntryPoint,
+  /** The checkout's path inside, which the command's folder is in. */
   checkout: string,
 ): { readonly command: EntryPointCommand } | { readonly problem: string } {
   switch (entryPoint.kind) {
@@ -752,7 +766,8 @@ export function entryPointScript(folder: string): string {
 
 /**
  * The script one of the Project's commands before the entry point runs as in the devcontainer's
- * service (spec §2.12, "Commands before the entry point"): in the checkout, each variable taken
+ * service (spec §2.12, "Commands before the entry point"): in the checkout, by its path inside,
+ * each variable taken
  * from its carrier (`commandVariables` gives their values by name), the command line last, so its
  * exit code is the script's.
  */
@@ -764,20 +779,50 @@ export function commandBeforeScript(
   return commandScript(commandLine, checkout, environment);
 }
 
+/** The host folders and files a Task's checks' service mounts beside the Task's own. */
+export interface TaskMounts {
+  /** `<office-data>/device-helper/`, mounted read-only at DEVICE_HELPER_MOUNT. */
+  readonly deviceHelperFolder: string;
+  /**
+   * The `.git` file The Office writes for a linked worktree (`worktreeGitFileText`), mounted
+   * read-only over the worktree's own inside.
+   */
+  readonly worktreeGitFile: string;
+  readonly containerPath: ContainerPathOf;
+}
+
+/**
+ * The text of the `.git` file a linked worktree's checks read inside (spec §5.5, "The
+ * repository's git data in a run environment"): its own git folder by its container path, as the
+ * worktree's own file names a host path, which on Windows is no path inside. None for a main
+ * checkout, whose `.git` is the git folder itself.
+ */
+export function worktreeGitFileText(
+  task: TaskInWorktree,
+  containerPath: ContainerPathOf,
+): string | undefined {
+  if (task.worktreeGitFolder === undefined) return undefined;
+  return `gitdir: ${containerPath(task.worktreeGitFolder)}\n`;
+}
+
 function checksServiceOverride(
   definition: RunEnvironmentDefinition,
   task: TaskInWorktree,
   image: string,
-  deviceHelperFolder: string,
+  { deviceHelperFolder, worktreeGitFile, containerPath }: TaskMounts,
 ): Record<string, unknown> {
-  return devcontainerServiceOverride(definition, task.worktree, image, [
-    bindMount(task.worktree, false),
+  const worktree = containerPath(task.worktree);
+  return devcontainerServiceOverride(definition, worktree, image, [
+    folderMount(task.worktree, containerPath, false),
     ...(isInside(task.repositoryGitFolder, task.worktree)
       ? []
       : // Read-only: checks read the history, but every git change is The Office's (spec §5.5).
-        [bindMount(task.repositoryGitFolder, true)]),
+        [folderMount(task.repositoryGitFolder, containerPath, true)]),
+    ...(task.worktreeGitFolder === undefined
+      ? []
+      : [bindMount(worktreeGitFile, posix.join(worktree, ".git"), true)]),
     // Read-only: The Office writes the file, condition commands only read it.
-    bindMount(task.stageRunsFolder, true),
+    folderMount(task.stageRunsFolder, containerPath, true),
     deviceHelperMount(deviceHelperFolder),
   ]);
 }
@@ -787,7 +832,7 @@ function checksServiceOverride(
  * only the service runs it (spec §2.13, "The relay").
  */
 function deviceHelperMount(deviceHelperFolder: string): Record<string, unknown> {
-  return { ...bindMount(deviceHelperFolder, true), target: DEVICE_HELPER_MOUNT };
+  return bindMount(deviceHelperFolder, DEVICE_HELPER_MOUNT, true);
 }
 
 /**
@@ -797,8 +842,9 @@ function deviceHelperMount(deviceHelperFolder: string): Record<string, unknown> 
 export const DEVICE_HELPER_MOUNT = "/office-device-helper";
 
 /**
- * The devcontainer's service on the Project's image, with its mounts, working in `folder`; in the
- * image's own working folder when there is none, as a pairing environment mounts no checkout.
+ * The devcontainer's service on the Project's image, with its mounts, working in `folder`, a path
+ * inside; in the image's own working folder when there is none, as a pairing environment mounts
+ * no checkout.
  */
 function devcontainerServiceOverride(
   definition: RunEnvironmentDefinition,
@@ -821,9 +867,25 @@ function devcontainerServiceOverride(
   };
 }
 
-/** A host folder at the same path inside. */
-function bindMount(folder: string, readOnly: boolean): Record<string, unknown> {
-  const mount = { type: "bind", source: composeLiteral(folder), target: composeLiteral(folder) };
+/**
+ * Where a run environment's containers see a host path bind-mounted: the same path on Linux,
+ * drive-style on Windows (`ContainerRuntime.containerPath`; spec §5.5, "A host folder's path in a
+ * run environment").
+ */
+export type ContainerPathOf = (hostPath: string) => string;
+
+/** A host folder at its container path, so every path in it reads the same way inside. */
+function folderMount(
+  folder: string,
+  containerPath: ContainerPathOf,
+  readOnly: boolean,
+): Record<string, unknown> {
+  return bindMount(folder, containerPath(folder), readOnly);
+}
+
+/** A host folder at `target` inside. */
+function bindMount(folder: string, target: string, readOnly: boolean): Record<string, unknown> {
+  const mount = { type: "bind", source: composeLiteral(folder), target: composeLiteral(target) };
   return readOnly ? { ...mount, read_only: true } : mount;
 }
 
@@ -864,7 +926,15 @@ export interface CommandScriptOptions {
    * Defaults, "Run environments with a non-root Office").
    */
   readonly trustRepositories: boolean;
+  /**
+   * The host's `core.autocrlf` for the worktree, given to git in the check so it sees the same
+   * changes as git on the host does; only a value git knows (`true`, `false`, `input`) is given.
+   */
+  readonly autocrlf?: string | undefined;
 }
+
+/** The values git takes for `core.autocrlf`. */
+const AUTOCRLF_VALUES: readonly string[] = ["true", "false", "input"];
 
 /** The user and group, by number, a file is given to. */
 export interface FileOwnerIds {
@@ -885,15 +955,15 @@ export function fileOwnerIdsOf(ids: string): FileOwnerIds {
 }
 
 /**
- * The shell script a check runs as in the service: in the worktree, with the Project's environment
- * applied over the service's own, each `set` variable taken from its carrier, and the command line
- * last, so its exit code is the script's.
+ * The shell script a check runs as in the service: in `folder`, the worktree's path inside, with
+ * the Project's environment applied over the service's own, each `set` variable taken from its
+ * carrier, and the command line last, so its exit code is the script's.
  */
 export function commandScript(
   commandLine: string,
   folder: string,
   environment: CommandEnvironment,
-  { trustRepositories }: CommandScriptOptions = { trustRepositories: false },
+  { trustRepositories, autocrlf }: CommandScriptOptions = { trustRepositories: false },
 ): string {
   const carriers = environment.set.map((_, index) => carrierOf(index));
   return [
@@ -904,27 +974,33 @@ export function commandScript(
     ...(environment.prependPath.length > 0
       ? [`export PATH=${quoted(environment.prependPath.join(":"))}:"$PATH"`]
       : []),
-    ...(trustRepositories ? TRUST_REPOSITORIES_LINES : []),
+    ...(trustRepositories ? gitConfigLines("safe.directory", "*") : []),
+    ...(autocrlf !== undefined && AUTOCRLF_VALUES.includes(autocrlf)
+      ? gitConfigLines("core.autocrlf", autocrlf)
+      : []),
     commandLine,
   ].join("\n");
 }
 
 /**
- * git's command-scope config (git 2.31 on), added to any the Project's environment already holds:
- * `safe.directory` given there is honoured from git 2.35.2, the versions that check ownership.
+ * One entry of git's command-scope config (git 2.31 on), added to any the Project's environment
+ * already holds: `safe.directory` given there is honoured from git 2.35.2, the versions that check
+ * ownership. `key` and `value` are The Office's own, never a shell's to read.
  */
-const TRUST_REPOSITORIES_LINES: readonly string[] = [
-  "office_n=${GIT_CONFIG_COUNT:-0}",
-  `export "GIT_CONFIG_KEY_$office_n=safe.directory" "GIT_CONFIG_VALUE_$office_n=*"`,
-  "export GIT_CONFIG_COUNT=$((office_n + 1))",
-  "unset office_n",
-];
+function gitConfigLines(key: string, value: string): readonly string[] {
+  return [
+    "office_n=${GIT_CONFIG_COUNT:-0}",
+    `export "GIT_CONFIG_KEY_$office_n=${key}" "GIT_CONFIG_VALUE_$office_n=${value}"`,
+    "export GIT_CONFIG_COUNT=$((office_n + 1))",
+    "unset office_n",
+  ];
+}
 
 /**
  * The shell script, run as root in the checks' service, that gives back to `owner` every file and
- * folder in the worktree another user or group owns. Only those, so git sees no tracked file's
- * ctime change; `-h` changes a symlink itself, never what it points to. Busybox and GNU find both
- * take numeric ids; an image with no find falls back to changing everything.
+ * folder in the worktree (by its path inside) another user or group owns. Only those, so git sees
+ * no tracked file's ctime change; `-h` changes a symlink itself, never what it points to. Busybox
+ * and GNU find both take numeric ids; an image with no find falls back to changing everything.
  */
 export function handBackScript(worktree: string, { userId, groupId }: FileOwnerIds): string {
   const folder = quoted(worktree);

@@ -325,27 +325,52 @@ describe("CommandLineGit.worktreeRecordPath", REAL_GIT_TEST, () => {
   });
 });
 
-describe("CommandLineGit.repositoryGitFolderOf", REAL_GIT_TEST, () => {
-  it("names the shared git folder the worktree's .git file leads to, even through a link", async () => {
+describe("CommandLineGit.worktreeGitOf", REAL_GIT_TEST, () => {
+  it("names the shared git folder and the worktree's own from the repository, even through a link", async () => {
     const worktree = await worktrees.aWorktree();
     const link = `${worktree.path}-link`;
     await symlink(worktree.path, link, "dir");
     // `gitdir: <shared git folder>/worktrees/<name>`, with "/" on Windows too.
-    const ownGitFolder = (await readFile(join(worktree.path, ".git"), "utf8"))
-      .replace(/^gitdir: /, "")
-      .trim();
+    const ownGitFolder = resolve(
+      (await readFile(join(worktree.path, ".git"), "utf8")).replace(/^gitdir: /, "").trim(),
+    );
     const sharedGitFolder = resolve(ownGitFolder, "..", "..");
 
-    expect(await git.repositoryGitFolderOf(worktree.path)).toBe(sharedGitFolder);
-    expect(await git.repositoryGitFolderOf(link)).toBe(sharedGitFolder);
+    for (const path of [worktree.path, link]) {
+      const found = await git.worktreeGitOf(path);
+      expect(found.repositoryGitFolder).toBe(sharedGitFolder);
+      expect(found.worktreeGitFolder && (await realpath(found.worktreeGitFolder))).toBe(
+        await realpath(ownGitFolder),
+      );
+    }
     await rm(link);
     await git.removeWorktree(repository.path, worktree.path, serviceVariables);
   });
 
-  it("names the git folder inside a main checkout as an absolute path", async () => {
+  it("never follows a .git file rewritten to lead elsewhere", async () => {
+    // Removed before each write: Windows refuses to open git's hidden .git file for writing.
+    const worktree = await worktrees.aWorktree();
+    const other = await worktrees.aWorktree();
+    const ownGitFolder = (await git.worktreeGitOf(worktree.path)).worktreeGitFolder;
+    const otherGitFolder = (await git.worktreeGitOf(other.path)).worktreeGitFolder;
+    await rm(join(worktree.path, ".git"));
+    await writeFile(join(worktree.path, ".git"), `gitdir: ${otherGitFolder ?? ""}\n`);
+
+    expect((await git.worktreeGitOf(worktree.path)).worktreeGitFolder).toBe(ownGitFolder);
+    expect(ownGitFolder).not.toBe(otherGitFolder);
+    await rm(join(worktree.path, ".git"));
+    await writeFile(join(worktree.path, ".git"), `gitdir: ${ownGitFolder ?? ""}\n`);
+    await git.removeWorktree(repository.path, worktree.path, serviceVariables);
+    await git.removeWorktree(repository.path, other.path, serviceVariables);
+  });
+
+  it("names no worktree git folder for a main checkout, and the line endings git reads there", async () => {
+    const found = await git.worktreeGitOf(repository.path);
+
     // resolve: git writes "/" between folders on Windows too.
-    expect(resolve(await git.repositoryGitFolderOf(repository.path))).toBe(
-      join(await realpath(repository.path), ".git"),
-    );
+    expect(resolve(found.repositoryGitFolder)).toBe(join(await realpath(repository.path), ".git"));
+    expect(found.worktreeGitFolder).toBeUndefined();
+    // The temporary repository sets it, so the host's own setting doesn't decide.
+    expect(found.autocrlf).toBe("false");
   });
 });

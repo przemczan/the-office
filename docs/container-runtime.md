@@ -74,7 +74,7 @@ A new version to hold changes the table above in the same commit, the installer'
 
 ## What a run environment mounts
 
-The Office's compose override gives the checks' service two folders of the host, each at its own path ([spec §5.5](spec/5.5-git-and-isolation.md#defaults)):
+The Office's compose override gives the checks' service two folders of the host, each at its container path, the same path on Linux and drive-style on Windows (`/c/Users/…`, [spec §5.5](spec/5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment)):
 
 - the Task's worktree, read-write, also the working folder;
 - the repository's shared git folder (`<repository>/.git`, which the worktree's `.git` file leads to), **read-only**, so git in a check reads the history (`status`, `log`, `diff`, `rev-parse`) but can't commit, move a branch or write objects. Its path comes from git on the host (`rev-parse --path-format=absolute --git-common-dir`), never from the worktree's `.git` file. A main checkout's git folder is inside the worktree and isn't mounted twice.

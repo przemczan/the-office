@@ -29,13 +29,6 @@ export interface ScriptCommandRun extends CommandRun {
 
 const SCRIPT_COMMAND_TIMEOUT_MS = 30 * 60_000;
 
-/**
- * The variable naming the JSON file of the Task's earlier Stage runs, which a condition command
- * reads (spec §2.3, "The Project-command condition"): a host path, the same inside the Task's run
- * environment, where its folder is mounted read-only.
- */
-export const STAGE_RUNS_FILE_VARIABLE = "OFFICE_STAGE_RUNS_FILE";
-
 /** How a Script Stage's command is stopped, and told of a wait for its run environment. */
 export interface ScriptCommandOptions {
   /** Stops the command running, with everything it started, or its wait, with nothing run. */
@@ -126,8 +119,7 @@ export class ScriptCommands {
     const outputFolder = join(stageRunId, `condition-${key}-${randomUUID().slice(0, 8)}`);
     return this.restoring(project, taskId, outputFolder, () =>
       this.runOnce(project, taskId, command.commandLine, options, {
-        variables: { [STAGE_RUNS_FILE_VARIABLE]: stageRunsFile },
-        readsStageRuns: true,
+        stageRunsFile,
       }),
     );
   }
@@ -193,7 +185,7 @@ export class ScriptCommands {
     taskId: string,
     commandLine: string,
     { signal, wait }: ScriptCommandOptions,
-    extra: Pick<TaskCommand, "variables" | "readsStageRuns"> = {},
+    extra: Pick<TaskCommand, "stageRunsFile"> = {},
   ): Promise<CommandRun> {
     return this.commands.run(project, taskId, this.worktrees.pathOf(project, taskId), {
       commandLine,

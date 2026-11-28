@@ -247,6 +247,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Route drawing (Right angles, Curves, Straight lines)**: screen: [Pipeline flow editor › Route drawing](screens/pipeline-flow-editor.md#route-drawing)
 - **Run environment (On or Off), Set up run environment, a Task's run environment from its own branch, run environments after a restart**: [2.3.1 Script Stages in the run environment](2.3.1-stages.md#script-stages-in-the-run-environment); [5.5 Run environments after a restart](5.5-git-and-isolation.md#run-environments-after-a-restart); [2.1.3 Setting up the run environment](2.1.3-tasks.md#setting-up-the-run-environment); [5.5 Writing the run environment definition](5.5-git-and-isolation.md#writing-the-run-environment-definition); screen: [Project page › Run environment](screens/project-page.md#run-environment)
 - **Run environment definition (what it may set), a run environment's image and its key, the compose CLI's environment**: [5.5 What a run environment definition may set](5.5-git-and-isolation.md#what-a-run-environment-definition-may-set); [5.5 A run environment's image](5.5-git-and-isolation.md#a-run-environments-image); [5.5 The compose CLI's environment](5.5-git-and-isolation.md#the-compose-clis-environment)
+- **Run environment mounts, container path (drive-style on Windows), git data in a run environment**: [5.5 A host folder's path in a run environment](5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment); [5.5 The repository's git data in a run environment](5.5-git-and-isolation.md#the-repositorys-git-data-in-a-run-environment)
 
 ### S
 
@@ -796,6 +797,7 @@ Where each default lives, by page:
   - [A pairing environment](5.5-git-and-isolation.md#a-pairing-environment)
   - [Run environments after a restart](5.5-git-and-isolation.md#run-environments-after-a-restart)
   - [The build cache volume](5.5-git-and-isolation.md#the-build-cache-volume)
+  - [A host folder's path in a run environment](5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment)
   - [The repository's git data in a run environment](5.5-git-and-isolation.md#the-repositorys-git-data-in-a-run-environment)
   - [The file of earlier Stage runs in a run environment](5.5-git-and-isolation.md#the-file-of-earlier-stage-runs-in-a-run-environment)
   - [The Office device helper in a run environment](5.5-git-and-isolation.md#the-office-device-helper-in-a-run-environment)

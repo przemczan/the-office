@@ -28,6 +28,8 @@ export class OutputMask {
   private readonly nameByText: ReadonlyMap<string, string>;
   private readonly nameByBytes: ReadonlyMap<string, string>;
   private readonly longestBytes: number;
+  /** Whether a value holds a line break: else none crosses one, and a whole line is never held. */
+  private readonly valuesSpanLines: boolean;
 
   constructor(secrets: readonly SecretValue[]) {
     const kept = secrets
@@ -39,6 +41,7 @@ export class OutputMask {
     this.nameByText = new Map(kept.map(({ name, value }) => [value, name]));
     this.nameByBytes = new Map(asBytes.map(({ name, value }) => [value, name]));
     this.longestBytes = Math.max(0, ...asBytes.map(({ value }) => value.length));
+    this.valuesSpanLines = asBytes.some(({ value }) => value.includes("\n"));
   }
 
   /** Masks the environment's Secret variables. */
@@ -62,7 +65,8 @@ export class OutputMask {
 
   /**
    * Masks output as it comes. A chunk's end that may be the start of a value is held back until
-   * the next chunk shows whether it is, so a value cut across chunks is hidden too.
+   * the next chunk shows whether it is, so a value cut across chunks is hidden too; a finished
+   * line never is, so a running app's last line reaches its log, ahead of any note after it.
    */
   chunks(): MaskedChunks {
     const pattern = this.bytePattern;
@@ -87,10 +91,12 @@ export class OutputMask {
 
   /**
    * Where the text can be cut with no value across the cut: before the last `longest - 1`
-   * characters, which may start one, or after a whole value found across that point.
+   * characters, which may start one, or after a whole value found across that point; after the
+   * last line break when no value holds one.
    */
   private safeCut(text: string, pattern: RegExp): number {
     let cut = Math.max(0, text.length - (this.longestBytes - 1));
+    if (!this.valuesSpanLines) cut = Math.max(cut, text.lastIndexOf("\n") + 1);
     for (const match of text.matchAll(pattern)) {
       if (match.index >= cut) break;
       cut = Math.max(cut, match.index + match[0].length);

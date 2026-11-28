@@ -1,6 +1,6 @@
-import { mkdir, mkdtemp, readFile, realpath, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, normalize, resolve } from "node:path";
+import { dirname, join, normalize, resolve } from "node:path";
 import { Injectable } from "@nestjs/common";
 import {
   Git,
@@ -21,6 +21,7 @@ import {
   type RemoteBranches,
   type Upstream,
   type WorktreeCheckout,
+  type WorktreeGit,
 } from "../../ports/git.js";
 import { OfficeIdentity } from "../../../office-identity/index.js";
 import { readBranchTip } from "./git-branch-tip.js";
@@ -865,13 +866,53 @@ export class CommandLineGit extends Git {
     return resolve(worktreePath, output.trim());
   }
 
-  async repositoryGitFolderOf(worktreePath: string): Promise<string> {
+  async worktreeGitOf(worktreePath: string): Promise<WorktreeGit> {
+    const repositoryGitFolder = await this.repositoryGitFolderOf(worktreePath);
+    return {
+      repositoryGitFolder,
+      worktreeGitFolder: await this.linkedGitFolderOf(repositoryGitFolder, worktreePath),
+      autocrlf: await this.configValueOf(worktreePath, "core.autocrlf"),
+    };
+  }
+
+  private async repositoryGitFolderOf(worktreePath: string): Promise<string> {
     const output = await this.process.output({
       folder: worktreePath,
       gitArguments: ["rev-parse", "--path-format=absolute", "--git-common-dir"],
     });
     // In the system's own form: git writes "/" on Windows too.
     return normalize(output.trim());
+  }
+
+  /**
+   * The linked worktree's own git folder, `<git folder>/worktrees/<name>`, the one whose `gitdir`
+   * record leads back to the worktree's `.git`, as `git worktree list` reads them; none for a main
+   * checkout, whose `.git` is a folder. `git worktree list --porcelain` names no such folder.
+   */
+  private async linkedGitFolderOf(
+    repositoryGitFolder: string,
+    worktreePath: string,
+  ): Promise<string | undefined> {
+    const dotGit = await stat(join(worktreePath, ".git")).catch(() => undefined);
+    if (dotGit === undefined || dotGit.isDirectory()) return undefined;
+    const worktree = await realpath(worktreePath);
+    const records = join(repositoryGitFolder, "worktrees");
+    for (const name of await readdir(records).catch(() => [])) {
+      const record = await readFile(join(records, name, "gitdir"), "utf8").catch(() => undefined);
+      if (record === undefined) continue;
+      const recorded = await realpath(dirname(record.trim())).catch(() => undefined);
+      if (recorded === worktree) return join(records, name);
+    }
+    return undefined;
+  }
+
+  /** The value git reads for `key` in the folder, from every config it reads there; none when unset. */
+  private async configValueOf(folder: string, key: string): Promise<string | undefined> {
+    const { exitCode, stdout } = await this.process.run({
+      folder,
+      gitArguments: ["config", "--get", key],
+    });
+    return exitCode === 0 ? stdout.trim() : undefined;
   }
 
   async commit(

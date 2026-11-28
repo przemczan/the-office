@@ -8,6 +8,7 @@ import { Git } from "../ports/git.js";
 import { commandRunOf, ProjectCommandRunner } from "./project-command-runner.js";
 import {
   runEnvironmentInstallOf,
+  STAGE_RUNS_FILE_VARIABLE,
   TaskRunEnvironments,
   type CommandWait,
   type TaskInRunEnvironment,
@@ -41,10 +42,11 @@ export interface TaskCommand {
   /** Set over the Project's own variables, such as what a Publish shipped. */
   readonly variables?: Readonly<Record<string, string>>;
   /**
-   * A condition command, which reads the Task's Stage runs' file: a run environment running without
-   * its folder mounted refuses it, with nothing run.
+   * A condition command's Task's Stage runs' file, a host path, which STAGE_RUNS_FILE_VARIABLE
+   * names where the command runs: a run environment running without its folder mounted refuses
+   * it, with nothing run.
    */
-  readonly readsStageRuns?: boolean;
+  readonly stageRunsFile?: string;
 }
 
 /**
@@ -93,7 +95,7 @@ export class TaskCommandRunner {
       outputFile,
       writtenByAgent,
       variables,
-      readsStageRuns,
+      stageRunsFile,
     }: TaskCommand,
   ): Promise<CommandRun> {
     const environment = withVariables(project.environment, variables);
@@ -101,7 +103,10 @@ export class TaskCommandRunner {
       return this.host.run({
         commandLine,
         folder: worktree,
-        environment,
+        environment: withVariables(
+          environment,
+          stageRunsFile === undefined ? undefined : { [STAGE_RUNS_FILE_VARIABLE]: stageRunsFile },
+        ),
         timeoutMs,
         signal,
         outputFile,
@@ -119,7 +124,7 @@ export class TaskCommandRunner {
         signal,
         wait,
         outputFile,
-        ...(readsStageRuns && { readsStageRuns }),
+        ...(stageRunsFile !== undefined && { stageRunsFile }),
       },
     );
     return commandRunOf(commandLine, finished, mask);
@@ -139,8 +144,8 @@ export class TaskCommandRunner {
   }
 
   /**
-   * The git folder is asked of git on the host, never read from the worktree's `.git` file, which
-   * an Agent could point at any other folder of the host.
+   * The git folders are asked of git on the host, never read from the worktree's `.git` file,
+   * which an Agent could point at any other folder of the host.
    */
   private async taskInRunEnvironment(
     project: Project,
@@ -151,7 +156,7 @@ export class TaskCommandRunner {
       taskId,
       projectId: project.id,
       worktree,
-      repositoryGitFolder: await this.git.repositoryGitFolderOf(worktree),
+      ...(await this.git.worktreeGitOf(worktree)),
       stageRunsFolder: this.officeData.stageRunsFolder(taskId),
       ...runEnvironmentInstallOf(project),
     };

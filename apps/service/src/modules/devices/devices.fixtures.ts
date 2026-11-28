@@ -377,6 +377,8 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
         projectId: PROJECT_ID,
         worktree: join(environments.folder, "worktrees", id),
         repositoryGitFolder: join(environments.folder, "worktrees", id, ".git"),
+        worktreeGitFolder: undefined,
+        autocrlf: undefined,
         stageRunsFolder: join(environments.folder, "stage-runs", id),
         installCommand: "echo installed",
         installInputs: ["package-lock.json"],
