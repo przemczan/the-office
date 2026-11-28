@@ -30,6 +30,7 @@
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
 - Images: pasted in a message box are handled by the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
+- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`, by `addedBy` user id); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal`, never in a Gate window, Stage run or Decision card. The Remove step's hook (`useToast`) mounts only with a `removal`, so windows elsewhere need no ToastProvider.
 - Selection checkboxes (the kit's `Checkbox`) carry no event: the row's capture handler notes Shift first.
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
 - Every Notification line with `at` goes through `notificationLineOf`.
@@ -99,7 +100,7 @@
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
 - `users.ts`: ACCOUNT, USERS, FIRST_RUN_SETUP, userQueries, userEventInvalidations, addUser, newOneTimePassword, removeUser, setFirstPassword, changeProfile, changePassword, saveAppearance, createFirstUser, closeFirstRunSetup, signInWithPassword, signInWithCode, setUpAuthenticator, confirmAuthenticator, turnOffAuthenticator, makeNewRecoveryCodes, signOut, signOutDevice, SIGN_IN_PATH, SIGN_IN_CODE_PATH, returnPathOf
-- `work.ts`: TASKS, PERSON_TASKS, FIRE_ALARM, ideaQueries, ArchivedInitiativesAsked, initiativeQueries, officeWideLimitQuery, changeOfficeWideLimit, archivePeriodQuery, changeArchivePeriod, autoModeQuery, usageSettingsQuery, changeUsageSettings, soundTheAlarm, giveTheAllClear, savedViewsQuery, saveView, removeView, searchQuery, taskQueries, EveryTask, useEveryTask, onboardingsQuery, attachmentQueries, SHOWN_TEXT_LIMIT, ShownText, captureIdea, editIdea, shapeIdea, planIdea, shapeIntoInitiative, startShapingThread, planInitiative, planInitiativeWith, startReadyTasks, confirmInitiative, initiativeBackToShaping, pauseInitiative, resumeInitiative, dropInitiative, archiveInitiative, restoreInitiative, writeInitiativeOutcome, setInitiativePipelines, addTaskToInitiative, dropIdea, restoreIdea, createTask, changePriority, changeKind, changeCausedBy, changeFoundInVersion, changeTags, placeTask, changeTitle, changeDescription, changeCommitMessage, changeTaskEngine, changeInitiativeEngine, planTask, makeAPlan, PlanSaving, savePlan, confirmPlan, saveDefinitionOfDone, confirmDefinitionOfDone, setPipeline, addDependency, removeDependency, addToInitiative, takeOutOfInitiative, markReady, startTask, resolveConflicts, takeOutOfQueue, moveUpInQueue, moveToTopOfQueue, pauseTask, stopTask, resumeTask, restartTask, startTaskOver, reopenTask, moveTask, dropTask, archiveTask, restoreTask, addLink, addFile, removeAttachment, attachmentContentUrl, workEventInvalidations, workEventCacheUpdates
+- `work.ts`: TASKS, PERSON_TASKS, FIRE_ALARM, ideaQueries, ArchivedInitiativesAsked, initiativeQueries, officeWideLimitQuery, changeOfficeWideLimit, archivePeriodQuery, changeArchivePeriod, autoModeQuery, usageSettingsQuery, changeUsageSettings, soundTheAlarm, giveTheAllClear, savedViewsQuery, saveView, removeView, searchQuery, taskQueries, EveryTask, useEveryTask, onboardingsQuery, attachmentQueries, SHOWN_TEXT_LIMIT, ShownText, captureIdea, editIdea, shapeIdea, planIdea, shapeIntoInitiative, startShapingThread, planInitiative, planInitiativeWith, startReadyTasks, confirmInitiative, initiativeBackToShaping, pauseInitiative, resumeInitiative, dropInitiative, archiveInitiative, restoreInitiative, writeInitiativeOutcome, setInitiativePipelines, addTaskToInitiative, dropIdea, restoreIdea, createTask, changePriority, changeKind, changeCausedBy, changeFoundInVersion, changeTags, placeTask, changeTitle, changeDescription, changeCommitMessage, changeTaskEngine, changeInitiativeEngine, planTask, makeAPlan, PlanSaving, savePlan, confirmPlan, saveDefinitionOfDone, confirmDefinitionOfDone, setPipeline, addDependency, removeDependency, addToInitiative, takeOutOfInitiative, markReady, startTask, resolveConflicts, takeOutOfQueue, moveUpInQueue, moveToTopOfQueue, pauseTask, stopTask, resumeTask, restartTask, startTaskOver, reopenTask, moveTask, dropTask, archiveTask, restoreTask, addLink, addFile, removeAttachments, attachmentContentUrl, workEventInvalidations, workEventCacheUpdates
 - `workstation.ts`: WORKSTATION_REFRESH_MS, workstationQueries
 - Tests: api-client.test.ts, appearance-ids.test.ts, conversations-deleted.test.ts, conversations.full.test.ts, days.test.ts, device-relay.test.ts, engine.full.test.ts, event-stream-provider.full.test.tsx, event-stream.full.test.ts, skills.full.test.ts, users.full.test.ts
 
@@ -235,6 +236,7 @@
 - `attachment-gallery.tsx`: AttachmentGallery
 - `attachment-picker.tsx`: AttachmentPicker
 - `attachment-rounds.ts`: AttachmentRound, attachmentRounds, attachmentsOfGateRun, oneRound, roundName
+- `attachment-selection.ts`: AttachmentSelection, NOTHING_PICKED, AttachmentPicking, pressAttachment, pickedAmong, pickedMark, pressAll, AttachmentChoice
 - `attachment-viewer.tsx`: MessageImageShown, ViewedImage, IMAGE_REMOVED, AttachmentViewer
 - `html-preview-dialog.tsx`: HtmlPreviewDialog
 - `image-thumbnail.tsx`: ImageThumbnail
@@ -243,8 +245,11 @@
 - `pending-attachment.ts`: PendingAttachment, attach, attachAll, pendingName
 - `pending-attachments-field.tsx`: PendingAttachmentsField
 - `plain-text-file.tsx`: PlainTextFile
+- `remove-attachment-step.tsx`: AttachmentRemoval, RemovableAttachment, AddedByTip, RemoveParts, NO_REMOVAL, WithRemoveStep
+- `use-attachment-authors.ts`: AttachmentAuthors, useAttachmentAuthors
 - `use-attachment-content-url.ts`: useAttachmentContentUrl
-- Tests: attachment-chips.test.tsx, attachment-gallery.full.test.tsx, attachment-rounds.full.test.ts, attachment-viewer.full.test.tsx, pasted-files.full.test.ts, replaced-attachment.test.tsx
+- `use-remove-attachments.ts`: removedToast, useRemoveAttachments
+- Tests: attachment-chips-removal.test.tsx, attachment-chips.test.tsx, attachment-gallery.full.test.tsx, attachment-rounds.full.test.ts, attachment-selection.test.ts, attachment-viewer.full.test.tsx, pasted-files.full.test.ts, replaced-attachment.test.tsx
 
 ### shell/chat/
 

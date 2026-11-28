@@ -84,6 +84,7 @@ import {
   type ProjectFilter,
   type Readiness,
   type ReadyTasksStarted,
+  type RemoveAttachments,
   type SavedView,
   type QueuedTask,
   type StartAnswer,
@@ -880,8 +881,13 @@ export function addFile(owner: AttachmentOwner, file: File): Promise<Attachment>
   });
 }
 
-export function removeAttachment(id: string): Promise<void> {
-  return deleteFromApi(`/attachments/${encodeURIComponent(id)}`);
+/**
+ * Removes the Attachments the signed-in user added, all or none: the service refuses, naming the
+ * Attachment, when one was added by someone else or is already gone.
+ */
+export function removeAttachments(attachmentIds: readonly string[]): Promise<void> {
+  const body: RemoveAttachments = { attachmentIds: [...attachmentIds] };
+  return sendToApiWithNoAnswer("POST", "/attachments/remove", body);
 }
 
 /**

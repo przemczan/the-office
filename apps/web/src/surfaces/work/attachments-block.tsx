@@ -6,18 +6,22 @@ import { pipelineQueries } from "../../api/pipelines.ts";
 import { attachmentQueries } from "../../api/work.ts";
 import { BlockLoaderOrProblem } from "../../shell/block-loader.tsx";
 import { AddAttachmentDialog } from "./add-attachment-dialog.tsx";
-import { AttachmentGallery } from "../../shell/attachments/attachment-gallery.tsx";
 import {
   attachmentRounds,
   oneRound,
   type AttachmentRound,
 } from "../../shell/attachments/attachment-rounds.ts";
+import {
+  NOTHING_PICKED,
+  type AttachmentSelection,
+} from "../../shell/attachments/attachment-selection.ts";
 import { attachmentsSummary } from "./initiative-words.ts";
 import { RecordBlock } from "./record-block.tsx";
 import { RecordFold } from "./record-fold.tsx";
 import { useFold } from "./record-folds.ts";
+import { SelectableAttachments, SelectButton } from "./select-attachments.tsx";
 
-/** A Task's Attachments in their tab, by round, with Add. */
+/** A Task's Attachments in their tab, by round, with Select and Add. */
 export function AttachmentsBlock({
   owner,
   ownerTitle,
@@ -25,24 +29,39 @@ export function AttachmentsBlock({
   readonly owner: AttachmentOwner;
   readonly ownerTitle: string;
 }): ReactNode {
+  const attachments = useQuery(attachmentQueries.of(owner));
   const [adding, setAdding] = useState(false);
+  const [selection, setSelection] = useState<AttachmentSelection>();
   return (
     <RecordBlock
       icon="paperclip"
       title="Attachments"
-      actions={<AddButton onClick={() => setAdding(true)} />}
+      // The selection's bar takes their place.
+      actions={
+        !selection && (
+          <>
+            <SelectButton
+              attachments={attachments.data}
+              onSelect={() => setSelection(NOTHING_PICKED)}
+            />
+            <AddButton onClick={() => setAdding(true)} />
+          </>
+        )
+      }
     >
       <AttachmentsBody
         owner={owner}
         ownerTitle={ownerTitle}
         adding={adding}
         onAdded={() => setAdding(false)}
+        selection={selection}
+        onSelection={setSelection}
       />
     </RecordBlock>
   );
 }
 
-/** An Initiative's Attachments, a fold of its record, with Add. */
+/** An Initiative's Attachments, a fold of its record, with Select and Add. */
 export function InitiativeAttachments({
   initiative,
 }: {
@@ -52,6 +71,7 @@ export function InitiativeAttachments({
   const fold = useFold({ kind: "initiative", id: initiative.id }, "attachments", true);
   const attachments = useQuery(attachmentQueries.of(owner));
   const [adding, setAdding] = useState(false);
+  const [selection, setSelection] = useState<AttachmentSelection>();
   return (
     <RecordFold
       fold={fold}
@@ -59,12 +79,23 @@ export function InitiativeAttachments({
       title="Attachments"
       summary={attachmentsSummary(attachments.data?.length ?? 0)}
       side={
-        <AddButton
-          onClick={() => {
-            fold.open();
-            setAdding(true);
-          }}
-        />
+        !selection && (
+          <>
+            <SelectButton
+              attachments={attachments.data}
+              onSelect={() => {
+                fold.open();
+                setSelection(NOTHING_PICKED);
+              }}
+            />
+            <AddButton
+              onClick={() => {
+                fold.open();
+                setAdding(true);
+              }}
+            />
+          </>
+        )
       }
     >
       <AttachmentsBody
@@ -72,6 +103,8 @@ export function InitiativeAttachments({
         ownerTitle={initiative.name}
         adding={adding}
         onAdded={() => setAdding(false)}
+        selection={selection}
+        onSelection={setSelection}
       />
     </RecordFold>
   );
@@ -90,11 +123,15 @@ function AttachmentsBody({
   ownerTitle,
   adding,
   onAdded,
+  selection,
+  onSelection,
 }: {
   readonly owner: AttachmentOwner;
   readonly ownerTitle: string;
   readonly adding: boolean;
   readonly onAdded: () => void;
+  readonly selection: AttachmentSelection | undefined;
+  readonly onSelection: (selection: AttachmentSelection | undefined) => void;
 }): ReactNode {
   const attachments = useQuery(attachmentQueries.of(owner));
   const rounds = useRoundsOf(owner, attachments.data ?? []);
@@ -103,7 +140,12 @@ function AttachmentsBody({
       {attachments.data?.length === 0 ? (
         <p className="task-quiet">None</p>
       ) : attachments.data && rounds ? (
-        <AttachmentGallery rounds={rounds} />
+        <SelectableAttachments
+          owner={owner}
+          rounds={rounds}
+          selection={selection}
+          onSelection={onSelection}
+        />
       ) : (
         <BlockLoaderOrProblem
           reads={[attachments]}

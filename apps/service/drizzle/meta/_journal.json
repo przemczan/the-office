@@ -1618,6 +1618,13 @@
       "when": 1795807447963,
       "tag": "0230_days_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1795901428556,
+      "tag": "0231_attachment_removals",
+      "breakpoints": true
     }
   ]
 }

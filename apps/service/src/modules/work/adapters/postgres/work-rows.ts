@@ -13,7 +13,7 @@ import {
 } from "../../domain/initiative.js";
 import type { Task, TaskSummary, TaskTextField } from "../../domain/task.js";
 import type { PullRequestEnd } from "../../domain/task-pull-request.js";
-import type { EditedRecord, RecordEdit } from "../../domain/record-edits.js";
+import type { AttachmentRemoval, EditedRecord, RecordEdit } from "../../domain/record-edits.js";
 import type { StateChange, StateChangeCause } from "../../domain/state-change.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChange, DependencyChanges } from "../../domain/task-dependencies.js";
@@ -27,6 +27,7 @@ import {
   initiativePlanningThreads,
   initiatives,
   recordEdits,
+  attachmentRemovals,
   tasks,
   taskStateChanges,
   type AuthorRow,
@@ -257,6 +258,47 @@ export async function keepEdits(
       editedBy: by,
     })),
   );
+}
+
+/** Keeps the Attachment removals, in the transaction that removed the Attachments. */
+export async function keepAttachmentRemovals(
+  transaction: Transaction,
+  removals: readonly AttachmentRemoval[],
+): Promise<void> {
+  if (removals.length === 0) return;
+  await transaction.insert(attachmentRemovals).values(
+    removals.map(({ record, name, at, by }) => ({
+      recordKind: record.kind,
+      recordId: record.id,
+      attachmentName: name,
+      removedAt: at,
+      removedBy: by,
+    })),
+  );
+}
+
+/** The record's kept Attachment removals, in the order they were saved. */
+export async function attachmentRemovalsOf(
+  database: Database | Transaction,
+  record: EditedRecord,
+): Promise<AttachmentRemoval[]> {
+  if (!canBeRowId(record.id)) return [];
+  const rows = await database
+    .select()
+    .from(attachmentRemovals)
+    .where(
+      and(
+        eq(attachmentRemovals.recordKind, record.kind),
+        eq(attachmentRemovals.recordId, record.id),
+      ),
+    )
+    .orderBy(attachmentRemovals.id);
+  return rows.map((row) => ({
+    record,
+    name: row.attachmentName,
+    at: row.removedAt,
+    by: causeOf(row.removedBy),
+  }));
 }
 
 /** The record's kept edits, in the order they were saved. */

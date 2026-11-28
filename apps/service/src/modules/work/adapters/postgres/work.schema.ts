@@ -425,6 +425,25 @@ export const recordEdits = pgTable(
 );
 
 /**
+ * The Attachments removed from a Task, an Idea or an Initiative, kept for its History with the
+ * name they had; a table of its own, so the release before still reads `record_edits`. The record
+ * is in one of three tables, as `record_edits`' is.
+ */
+export const attachmentRemovals = pgTable(
+  "attachment_removals",
+  {
+    /** In the order they were saved. */
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    recordKind: text("record_kind").$type<EditedRecordKind>().notNull(),
+    recordId: uuid("record_id").notNull(),
+    attachmentName: text("attachment_name").notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }).notNull(),
+    removedBy: jsonb("removed_by").$type<StateChangeCauseRow>().notNull(),
+  },
+  (table) => [index("attachment_removals_record").on(table.recordKind, table.recordId)],
+);
+
+/**
  * Each Attachment belongs to one Idea, Initiative or Task; a link has a URL, a file a media type
  * and size.
  */

@@ -28,8 +28,12 @@ import {
   useEveryTask,
 } from "../../api/work.ts";
 import { AddAttachmentDialog } from "./add-attachment-dialog.tsx";
-import { AttachmentGallery } from "../../shell/attachments/attachment-gallery.tsx";
 import { oneRound } from "../../shell/attachments/attachment-rounds.ts";
+import {
+  NOTHING_PICKED,
+  type AttachmentSelection,
+} from "../../shell/attachments/attachment-selection.ts";
+import { useAttachmentAuthors } from "../../shell/attachments/use-attachment-authors.ts";
 import { useCopyRecordLink } from "../../shell/copy-record-link.ts";
 import { EmptyCard } from "../../shell/item-card.tsx";
 import { InOtherProjectsNote } from "../../shell/project-filter/in-other-projects-note.tsx";
@@ -53,6 +57,7 @@ import {
   type ActionTone,
   type RecordAction,
 } from "./record-actions.tsx";
+import { SelectableAttachments } from "./select-attachments.tsx";
 import { useShaping, useShapingIntoInitiative } from "./use-shaping.ts";
 
 /**
@@ -181,6 +186,8 @@ function IdeaCard({
   const attachments = useQuery(attachmentQueries.of(owner));
   const [menuOpen, setMenuOpen] = useState(false);
   const [attaching, setAttaching] = useState(false);
+  /** What is picked to remove, once More › Remove Attachments… starts it. */
+  const [selection, setSelection] = useState<AttachmentSelection>();
   const [editing, setEditing] = useState(false);
   /** The button whose Project the user is choosing, for an Office-wide Idea. */
   const [choosingFor, setChoosingFor] = useState<IdeaAction>();
@@ -194,6 +201,7 @@ function IdeaCard({
   const planning = useIdeaPlanning(idea);
   const shaper = useShaper();
   const signedInUserId = useSignedInUserId();
+  const authors = useAttachmentAuthors();
   const shapingIntoInitiative = useShapingIntoInitiative(idea);
   const actions: Readonly<Record<IdeaAction, IdeaActionWords>> = {
     shape: { label: "Shape into a Task", icon: "list-checks", tone: "go", mutation: shaping },
@@ -299,6 +307,13 @@ function IdeaCard({
               onSelect: () => setAttaching(true),
             },
             {
+              icon: <Icon name="list-checks" size={14} />,
+              label: "Remove Attachments…",
+              // Only the user who added an Attachment can remove it.
+              disabled: !attachments.data?.some(authors.isYours),
+              onSelect: () => setSelection(NOTHING_PICKED),
+            },
+            {
               icon: <Icon name="link" size={14} />,
               label: "Copy link",
               onSelect: () => copyLink({ kind: "idea", ideaId: idea.id }),
@@ -321,7 +336,12 @@ function IdeaCard({
       </div>
       <FoundWhileWorkingOn idea={idea} tasks={tasks} />
       {idea.notes !== "" && <p className="idea-card-notes">{idea.notes}</p>}
-      <AttachmentGallery rounds={oneRound(attachments.data ?? [])} />
+      <SelectableAttachments
+        owner={owner}
+        rounds={oneRound(attachments.data ?? [])}
+        selection={selection}
+        onSelection={setSelection}
+      />
       <RecordActions actions={options} size="sm" align="start" className="idea-card-options" />
       <IdeaHistory ideaId={idea.id} />
       {editing && <EditIdeaDialog idea={idea} onClose={() => setEditing(false)} />}

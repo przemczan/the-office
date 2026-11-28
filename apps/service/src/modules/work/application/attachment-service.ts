@@ -23,13 +23,14 @@ import {
   addFile,
   addLink,
   attachmentToReplace,
-  removeAttachment,
+  removeAttachments,
   replaceFile,
   type Adding,
 } from "../domain/attachment-changes.js";
+import { AttachmentRemoved } from "../domain/attachment-events.js";
 import { AttachmentNotFound } from "../domain/attachment-not-found.js";
 import { AttachmentRefused } from "../domain/attachment-refused.js";
-import type { Author } from "../domain/author.js";
+import type { Author, UserRef } from "../domain/author.js";
 import type { Idea } from "../domain/idea.js";
 import { attachingToIdeaProblems } from "../domain/idea-changes.js";
 import { IdeaNotFound } from "../domain/idea-not-found.js";
@@ -250,11 +251,32 @@ export class AttachmentService {
     return { attachment, mediaType: attachment.mediaType, content };
   }
 
+  /**
+   * Removes an Attachment for The Office's own upkeep, such as the images of a deleted Thread, with
+   * no check of who added it and no History line; a user's removal is `removeAll`.
+   */
   async remove(id: string): Promise<void> {
     const attachment = await this.read(id);
     await this.repository.remove(id);
     if (attachment.kind !== "link") await this.files.remove(id);
-    await this.events.publish(removeAttachment(attachment));
+    await this.events.publish(new AttachmentRemoved(attachment.id, attachment.owner));
+  }
+
+  /**
+   * Removes the Attachments `by` added, all or none (`removeAttachments` refuses one added by
+   * anyone else). Throws AttachmentNotFound for the first id with no Attachment.
+   */
+  async removeAll(ids: readonly string[], by: UserRef): Promise<void> {
+    const uniqueIds = [...new Set(ids)];
+    const found = await this.repository.findAll(uniqueIds);
+    const missing = uniqueIds.find((id) => !found.some((attachment) => attachment.id === id));
+    if (missing) throw new AttachmentNotFound(missing);
+    const { events, removals } = removeAttachments(found, by, new Date());
+    await this.repository.removeAll(uniqueIds, removals);
+    for (const attachment of found) {
+      if (attachment.kind !== "link") await this.files.remove(attachment.id);
+    }
+    for (const event of events) await this.events.publish(event);
   }
 
   /**

@@ -137,6 +137,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Merging a pull request:** merging into the base is publishing, which a Publish Stage does ([2.3.4](2.3.4-publish.md)).
 - **Stopping a person's answer in a Thread:** an Agent stopping the user's own conversation isn't its call ([2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Deleting a chat Thread:** deleting the user's own conversation, for good, isn't an Agent's call ([2.4.1](2.4.1-threads.md#deleting-a-chat-thread)).
+- **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Applying or declining a Proposal:** a Proposal is a person's call put to the user, so it stays the user's own click on its card; `answer_decision` never answers one ([A person's Office tools](#a-persons-office-tools)).

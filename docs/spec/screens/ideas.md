@@ -1,6 +1,6 @@
 # Ideas tab
 
-Covers: the Ideas tab of Work, New Ideas and their cards, shaping an Idea into a Task or an Initiative, planning it at once, editing, attaching, dropping and restoring, an Idea's History, Shaped and Dropped Ideas, a linked Idea.
+Covers: the Ideas tab of Work, New Ideas and their cards, shaping an Idea into a Task or an Initiative, planning it at once, editing, attaching, removing Attachments, dropping and restoring, an Idea's History, Shaped and Dropped Ideas, a linked Idea.
 
 ## Where it is
 
@@ -69,6 +69,7 @@ Covers: the Ideas tab of Work, New Ideas and their cards, shaping an Idea into a
 - The actions above, then a divider.
 - **Edit…**: the window "Edit the Idea" with **Idea** (placeholder "Show battery level on the device list"), **Notes** (hint "Optional. Type @ to mention a Task, Initiative, Decision or Idea.", three rows, saved with each mention as a Markdown link to its page, as a Task's Description is) and **Where** (Office-wide or one Project), the button **Save**; toast "Idea saved: <title>." The alert "The Idea can't be saved yet" shows a refusal. Closing with changes asks first.
 - **Attach…**: adds an Attachment ([2.1.2](../2.1.2-ideas-and-attachments.md)).
+- **Remove Attachments…** (list-checks icon), after Attach…: starts a selection above the card's gallery, which is the Task page's ([Attachments tab](task-page.md#attachments-tab)) with "this Idea" for "this Task"; it is disabled when none of the Idea's Attachments was added by the signed-in user.
 - **Copy link**: copies the Idea's link ([shell.md](shell.md)).
 - A divider, then **Drop** (danger): toast "Idea dropped: <title>."; the Idea moves to Dropped.
 

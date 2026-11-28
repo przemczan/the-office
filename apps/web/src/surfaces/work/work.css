@@ -5165,3 +5165,63 @@ button.initiative-track-body:hover .stage-mark {
   font: var(--type-caption);
   color: var(--fg-3);
 }
+
+/* ---- selecting Attachments to remove */
+.attachment-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--accent-subtle);
+}
+
+.attachment-selection-of {
+  font-weight: 400;
+  color: var(--fg-3);
+}
+
+.attachment-selection-count {
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.attachment-selection-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ---- the window before Attachments are removed */
+.remove-attachments-names {
+  display: grid;
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  list-style: none;
+}
+
+.remove-attachments-names li {
+  padding: 5px 12px;
+  overflow: hidden;
+  color: var(--fg-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove-attachments-names li.remove-attachments-more {
+  color: var(--fg-3);
+}
+
+.remove-attachments-kept {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}

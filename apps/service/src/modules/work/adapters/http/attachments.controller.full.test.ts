@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   attachmentSchema,
+  historySchema,
   ideaSchema,
   taskSchema,
   workRefusalSchema,
@@ -11,12 +12,19 @@ import {
 } from "@the-office/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  ANOTHER_SIGNED_IN_FOR_TESTS,
+  signedInAs,
+} from "../../../../platform/http/signed-in-requests.fixtures.js";
+import {
   sendJson,
   startWorkApplication,
   webEventsOf,
   type WorkApplication,
 } from "../../work-application.fixtures.js";
 import { attachmentsHttp } from "../../attachments.controller.fixtures.js";
+
+/** A request by the second user, Ben Ito; one without headers is Ann Lee's. */
+const BY_BEN = signedInAs(ANOTHER_SIGNED_IN_FOR_TESTS);
 
 let officeData: string;
 let work: WorkApplication;
@@ -131,12 +139,14 @@ describe("GET /api/attachments/:id/content", () => {
   });
 });
 
-describe("DELETE /api/attachments/:id", () => {
-  it("removes the Attachment and its file", async () => {
+describe("POST /api/attachments/remove", () => {
+  it("removes the Attachments the user added, with their files, and keeps a History line", async () => {
     const file = await uploadToTask("export.zip", "application/zip", "zip bytes");
     work.published.length = 0;
 
-    const response = await sendJson(work, "DELETE", `/attachments/${file.id}`);
+    const response = await sendJson(work, "POST", "/attachments/remove", {
+      attachmentIds: [file.id],
+    });
 
     expect(response.status).toBe(204);
     expect((await contentOf(file)).status).toBe(404);
@@ -148,5 +158,40 @@ describe("DELETE /api/attachments/:id", () => {
         owner: { kind: "task", taskId: task.id },
       },
     ]);
+  });
+
+  it("keeps a line in the Task's History for each removal", async () => {
+    const file = await uploadToTask("export.zip", "application/zip", "zip bytes");
+
+    await sendJson(work, "POST", "/attachments/remove", { attachmentIds: [file.id] });
+
+    const history = historySchema.parse(
+      await (await sendJson(work, "GET", `/tasks/${task.id}/history`)).json(),
+    );
+    expect(history.at(-1)).toMatchObject({ kind: "attachment-removal", name: "export.zip" });
+  });
+
+  it("removes none when one was added by another user, and says whose", async () => {
+    const mine = await uploadToTask("mine.zip", "application/zip", "zip bytes");
+    const theirs = await fetch(
+      `${work.url}/api/tasks/${task.id}/attachments/files?${new URLSearchParams({ fileName: "theirs.zip", mediaType: "application/zip" })}`,
+      {
+        method: "POST",
+        headers: { ...BY_BEN, "Content-Type": "application/octet-stream" },
+        body: new TextEncoder().encode("zip bytes"),
+      },
+    );
+    const other = attachmentSchema.parse(await theirs.json());
+
+    const response = await sendJson(work, "POST", "/attachments/remove", {
+      attachmentIds: [mine.id, other.id],
+    });
+
+    expect(response.status).toBe(422);
+    expect(workRefusalSchema.parse(await response.json()).reasons.join(" ")).toContain(
+      "“theirs.zip” was added by Ben Ito",
+    );
+    expect((await contentOf(mine)).status).toBe(200);
+    expect((await contentOf(other)).status).toBe(200);
   });
 });

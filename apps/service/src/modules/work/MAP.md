@@ -27,6 +27,7 @@
 - Start, every release and every queue change hold Starts (`holdStarts`); the fire alarm is read in that hold on its own transaction (`heldFireAlarm`, `FOR SHARE`), never a second pooled connection.
 - Dependency changes take one lock and read every Task (`TaskRepository.changeDependencies`, `changeEveryDependency`); never `update` for them, or two changes close a cycle.
 - Moves outside `NEXT_STATES` (Shaping→Backlog by Confirm, Ready→Planning by a changing Save) ride on the saved event as `leftReady`. Nothing may assume a Ready Task was planned, has a worktree or a planning Thread, or has both parts written.
+- A user's removal of Attachments is `AttachmentService.removeAll` (only their own, all or none, a History line in `attachment_removals` read through `RecordEdits.attachmentRemovalsOf`); `remove(id)` is Office housekeeping with no check and no History line.
 - `task_state_changes` is written only from a `TaskChange`'s `stateChange` (`saveTask`, `insertTask`, `saveStarted`): a new way to change a Task saves through them. Move reads the planning history from it, never the state.
 - `pausedBy` (`alarm`, `initiative`, `usage-window`) and `madeFor` are single fields, never flags. `resumeTaskAtReset` is a no-op once a Task is no longer paused by the window, as the reset and the early resume race.
 - `firstAgentStage` must count a Stage naming only a duty; read duties with `withDutiesHeld` (one `dutyHolders` read).
@@ -81,7 +82,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `POST /ideas/:id/attachments/links`: AttachmentsController.addLinkToIdea
 - `POST /initiatives/:id/attachments/links`: AttachmentsController.addLinkToInitiative
 - `GET /attachments/:id/content`: AttachmentsController.content
-- `DELETE /attachments/:id`: AttachmentsController.remove
+- `POST /attachments/remove`: AttachmentsController.remove
 - `GET /settings/auto-mode`: AutoModeController.read
 - `GET /tasks/:id/branch`: BranchDeletionsController.taskBranch
 - `GET /tasks/:id/branch-deletion`: BranchDeletionsController.taskPreview
@@ -132,7 +133,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `adapters/postgres/queue.schema.ts`: queue
 - `adapters/postgres/saved-views.schema.ts`: saved_views
 - `adapters/postgres/work-settings.schema.ts`: work_settings, engine_caps
-- `adapters/postgres/work.schema.ts`: ideas, initiatives, initiative_planning_threads, tasks, task_state_changes, record_edits, attachments, attachment_texts
+- `adapters/postgres/work.schema.ts`: ideas, initiatives, initiative_planning_threads, tasks, task_state_changes, record_edits, attachment_removals, attachments, attachment_texts
 
 ## Files
 
@@ -254,9 +255,9 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `saved-views.schema.ts`: savedViews
 - `search-vector.ts`: searchVectorOf, TaskSearchColumns, taskSearchVector, matching, bestFirst
 - `work-earlier-records.ts`: WorkEarlierRecords
-- `work-rows.ts`: Transaction, IdeaRow, InitiativeRow, InitiativeRowWithThreads, initiativeColumns, savePlanningThreads, TaskRow, AttachmentRow, canBeRowId, holdManualOrder, holdShortNames, holdStarts, everyTaskHoldingDependencies, changeDependenciesHeld, changeEveryDependencyHeld, heldTask, saveTask, insertTask, keepStateChange, keepEdits, editsOf, stateChangesOf, authorOf, takenOrders, toIdeaRow, toIdea, toInitiativeRow, toInitiative, toTaskRow, WrittenTaskRow, WrittenInitiativeRow, taskRowUpdate, initiativeRowUpdate, toTask, TaskSummaryRow, TASK_SUMMARY_COLUMNS, toTaskSummary, ownerColumns, toAttachmentRow, toAttachment
+- `work-rows.ts`: Transaction, IdeaRow, InitiativeRow, InitiativeRowWithThreads, initiativeColumns, savePlanningThreads, TaskRow, AttachmentRow, canBeRowId, holdManualOrder, holdShortNames, holdStarts, everyTaskHoldingDependencies, changeDependenciesHeld, changeEveryDependencyHeld, heldTask, saveTask, insertTask, keepStateChange, keepEdits, keepAttachmentRemovals, attachmentRemovalsOf, editsOf, stateChangesOf, authorOf, takenOrders, toIdeaRow, toIdea, toInitiativeRow, toInitiative, toTaskRow, WrittenTaskRow, WrittenInitiativeRow, taskRowUpdate, initiativeRowUpdate, toTask, TaskSummaryRow, TASK_SUMMARY_COLUMNS, toTaskSummary, ownerColumns, toAttachmentRow, toAttachment
 - `work-settings.schema.ts`: workSettings, engineCaps
-- `work.schema.ts`: AuthorRow, StateChangeCauseRow, ProjectMoveRow, PullRequestEndRow, BranchDeletionRow, ideas, InitiativePipelineRow, InitiativeBranchRow, initiatives, initiativePlanningThreads, tasks, taskStateChanges, recordEdits, attachments, attachmentTexts
+- `work.schema.ts`: AuthorRow, StateChangeCauseRow, ProjectMoveRow, PullRequestEndRow, BranchDeletionRow, ideas, InitiativePipelineRow, InitiativeBranchRow, initiatives, initiativePlanningThreads, tasks, taskStateChanges, recordEdits, attachmentRemovals, attachments, attachmentTexts
 - Tests: initiative-pipeline-per-project-migration.test.ts, initiative-planning-threads-migration.test.ts, initiative-planning-threads-table-migration.test.ts, initiative-planning-with-user-migration.test.ts, paused-by-migration.test.ts, postgres-task-repository.full.test.ts, postgres-task-repository.test.ts, postgres-work-repositories.full.test.ts, postgres-work-repositories.test.ts, task-kinds-migration.test.ts, work-earlier-records.test.ts
 
 ### adapters/projects/
@@ -340,7 +341,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 ### domain/
 
 - `asking.ts`: askingInstructions, AskingRecord, askingBrief
-- `attachment-changes.ts`: AttachmentChange, Adding, addLink, addFile, attachmentToReplace, replaceFile, moveAttachment, removeAttachment
+- `attachment-changes.ts`: AttachmentChange, Adding, addLink, addFile, attachmentToReplace, replaceFile, moveAttachment, removeAttachments
 - `attachment-events.ts`: AttachmentAdded, AttachmentReplaced, AttachmentMoved, AttachmentRemoved
 - `attachment-not-found.ts`: AttachmentNotFound
 - `attachment-refused.ts`: AttachmentRefused
@@ -389,7 +390,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `publishing-task.ts`: PublishingProject, PublishingGrounds, PUBLISHING_TASK_NEVER_PLANNED, publishingTaskTitle, publishingModeWords, publishingTaskPlan, publishingTaskDefinitionOfDone, publishingTaskFiles, createPublishingTask, publishingCandidates, projectsToPublish, swapPublishingPipeline, lastPublishedBy, unfinishedPublishingTask, doneTasksIn
 - `queue-events.ts`: TaskQueued, LeavingQueue, TaskLeftQueue, TaskQueueReasonsChanged, TaskMovedUpInQueue
 - `queue.ts`: QueuedTask, OverlapChoice, Starting, startOrQueue, behindWaits, queueOrder, Release, releaseQueue, moveUpInQueue, moveToTopOfQueue
-- `record-edits.ts`: EditedField, EditedRecordKind, EditedRecord, RecordEdit, taskEditedFields, ideaEditedFields, initiativeEditedFields, withEdits, withTaskEdits, withIdeaEdits, withInitiativeEdits, HistoryEntry, historyOf, historyEntryWords, historyLines, taskHistoryLines
+- `record-edits.ts`: EditedField, EditedRecordKind, EditedRecord, RecordEdit, taskEditedFields, ideaEditedFields, initiativeEditedFields, withEdits, withTaskEdits, withIdeaEdits, withInitiativeEdits, AttachmentRemoval, HistoryEntry, historyOf, historyEntryWords, historyLines, taskHistoryLines
 - `record-words.ts`: HandoverNote, AllStageResults, DecisionWaitingOnTheUser, TaskRecordParts, taskRecordText, InitiativeRecord, initiativeRecordText, initiativePipelineLines, outcomeWords, initiativeTaskLine, ShapedInto, ideaRecordText
 - `rendered-text.ts`: renderedText, flagField
 - `run-environment-set-up.ts`: SET_UP_RUN_ENVIRONMENT_PIPELINE, RUN_ENVIRONMENT_SET_UP_TITLE, runEnvironmentSetUpPlan, RUN_ENVIRONMENT_SET_UP_DEFINITION_OF_DONE, createRunEnvironmentSetUpTask, isOpenRunEnvironmentSetUp

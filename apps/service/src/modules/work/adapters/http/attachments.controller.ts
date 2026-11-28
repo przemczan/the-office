@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -18,14 +17,16 @@ import {
   isHtmlFile,
   isPlainTextFile,
   newLinkSchema,
+  removeAttachmentsSchema,
   type Attachment as AttachmentResponse,
   type AttachmentUploadQuery,
   type NewLink,
+  type RemoveAttachments,
 } from "@the-office/contracts";
 import type { Response } from "express";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
-import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
+import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { uploadedBytes } from "../../../../platform/http/upload-body.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import type { Attachment, AttachmentOwner } from "../../domain/attachment.js";
@@ -138,10 +139,14 @@ export class AttachmentsController {
     return new StreamableFile(content, servingOf(attachment));
   }
 
-  @Delete("attachments/:id")
+  /** Only the Attachments the signed-in user added, all or none (spec §2.1.2). */
+  @Post("attachments/remove")
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param("id", ParseUUIDPipe) id: string): Promise<void> {
-    await this.attachments.remove(id);
+  async remove(
+    @Body(new ContractPipe(removeAttachmentsSchema)) { attachmentIds }: RemoveAttachments,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<void> {
+    await this.attachments.removeAll(attachmentIds, userOf(signedIn));
   }
 
   private async listOf(owner: AttachmentOwner): Promise<AttachmentResponse[]> {

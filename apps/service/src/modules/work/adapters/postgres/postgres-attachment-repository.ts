@@ -5,7 +5,8 @@ import { forgettingReads, readKey, readOnce } from "../../../../platform/databas
 import type { Attachment, AttachmentOwner, StoredFileAttachment } from "../../domain/attachment.js";
 import { AttachmentRepository } from "../../ports/attachment-repository.js";
 import { attachments, attachmentTexts } from "./work.schema.js";
-import { toAttachment, toAttachmentRow } from "./work-rows.js";
+import type { AttachmentRemoval } from "../../domain/record-edits.js";
+import { keepAttachmentRemovals, toAttachment, toAttachmentRow } from "./work-rows.js";
 
 @Injectable()
 export class PostgresAttachmentRepository extends AttachmentRepository {
@@ -100,9 +101,18 @@ export class PostgresAttachmentRepository extends AttachmentRepository {
     );
   }
 
-  /** Its text goes with it. */
   async remove(id: string): Promise<void> {
     await forgettingReads(() => this.database.delete(attachments).where(eq(attachments.id, id)));
+  }
+
+  /** Each text goes with its Attachment. */
+  async removeAll(ids: readonly string[], removals: readonly AttachmentRemoval[]): Promise<void> {
+    await forgettingReads(() =>
+      this.database.transaction(async (transaction) => {
+        await transaction.delete(attachments).where(inArray(attachments.id, [...ids]));
+        await keepAttachmentRemovals(transaction, removals);
+      }),
+    );
   }
 }
 

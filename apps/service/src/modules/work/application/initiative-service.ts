@@ -656,10 +656,15 @@ export class InitiativeService implements OnModuleInit {
     );
   }
 
-  /** The Initiative's History, oldest first: the edits of its outcome, each with who made it. */
+  /** The Initiative's History, oldest first: the edits of its outcome and the removals of its Attachments, each with who made it. */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
-    return historyOf([], await this.edits.of({ kind: "initiative", id }));
+    const record = { kind: "initiative", id } as const;
+    const [edits, removals] = await Promise.all([
+      this.edits.of(record),
+      this.edits.attachmentRemovalsOf(record),
+    ]);
+    return historyOf([], edits, removals);
   }
 
   /**

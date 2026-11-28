@@ -5,7 +5,7 @@ import {
   addLink,
   attachmentToReplace,
   moveAttachment,
-  removeAttachment,
+  removeAttachments,
   replaceFile,
 } from "./attachment-changes.js";
 import {
@@ -15,7 +15,8 @@ import {
   AttachmentReplaced,
 } from "./attachment-events.js";
 import { AttachmentRefused } from "./attachment-refused.js";
-import { ANN_LEE, aLink } from "./work.fixtures.js";
+import { byThePerson, userBehind, type UserRef } from "./author.js";
+import { ANN_LEE, BEN_ITO, aLink } from "./work.fixtures.js";
 
 const adding = {
   owner: { kind: "idea", ideaId: "idea-1" },
@@ -248,11 +249,33 @@ describe("moveAttachment", () => {
   });
 });
 
-describe("removeAttachment", () => {
-  it("announces the removal from its owner", () => {
-    const event = removeAttachment(aLink());
+describe("removeAttachments", () => {
+  const at = new Date("2026-11-28T10:00:00Z");
+  const ann = userBehind(ANN_LEE) as UserRef;
 
-    expect(event).toBeInstanceOf(AttachmentRemoved);
-    expect(event).toMatchObject({ attachmentId: "attachment-1", owner: aLink().owner });
+  it("announces each removal from its owner and keeps a History line for it", () => {
+    const { events, removals } = removeAttachments([aLink()], ann, at);
+
+    expect(events[0]).toBeInstanceOf(AttachmentRemoved);
+    expect(events[0]).toMatchObject({ attachmentId: "attachment-1", owner: aLink().owner });
+    expect(removals).toEqual([
+      { record: { kind: "idea", id: "idea-1" }, name: aLink().name, at, by: ANN_LEE },
+    ]);
+  });
+
+  it("refuses all when one was added by another user, naming it", () => {
+    const byBen = { ...aLink(), id: "attachment-2", name: "Ben's notes", addedBy: BEN_ITO };
+
+    expect(() => removeAttachments([aLink(), byBen], ann, at)).toThrow(
+      new AttachmentRefused([
+        "“Ben's notes” was added by Ben Ito: only the user who added an Attachment can remove it.",
+      ]),
+    );
+  });
+
+  it("refuses an Attachment a person added", () => {
+    const byPerson = { ...aLink(), addedBy: byThePerson({ roleKey: "developer" }) };
+
+    expect(() => removeAttachments([byPerson], ann, at)).toThrow(AttachmentRefused);
   });
 });

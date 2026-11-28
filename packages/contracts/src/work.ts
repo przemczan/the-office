@@ -1230,7 +1230,8 @@ export type EditedField = z.infer<typeof editedFieldSchema>;
 
 /**
  * One line of a record's History, oldest first: a Task's move between states (`from` null for its
- * creation), or an edit of one field, which keeps no old or new value. `by` is who or what made it,
+ * creation), an edit of one field, which keeps no old or new value, or the removal of an
+ * Attachment, kept with its name. `by` is who or what made it,
  * as the record words it after "by": "the user Ann Lee", "the person in the Role planner".
  */
 export const historyEntrySchema = z.discriminatedUnion("kind", [
@@ -1245,6 +1246,13 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     kind: z.literal("edit"),
     at: z.iso.datetime(),
     field: editedFieldSchema,
+    by: z.string(),
+  }),
+  z.object({
+    kind: z.literal("attachment-removal"),
+    at: z.iso.datetime(),
+    /** The removed Attachment's name, as it was. */
+    name: z.string(),
     by: z.string(),
   }),
 ]);
@@ -1587,6 +1595,15 @@ const attachmentFields = {
   addedBy: authorSchema,
   addedAt: z.iso.datetime(),
 };
+
+/**
+ * POST /attachments/remove: removes the Attachments the signed-in user added, all or none; answers
+ * 204. Refused, naming the Attachment, when one was added by someone else or is already gone.
+ */
+export const removeAttachmentsSchema = z.object({
+  attachmentIds: z.array(z.uuid()).min(1),
+});
+export type RemoveAttachments = z.infer<typeof removeAttachmentsSchema>;
 
 /** A link opens at its URL; a file at GET /attachments/:id/content. */
 export const attachmentSchema = z.discriminatedUnion("kind", [

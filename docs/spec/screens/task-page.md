@@ -465,7 +465,23 @@ Covers: the Task page's head and actions, the Kind, the drop note, Start and the
 
 ## Attachments tab
 
-- Block "Attachments" with **Add**; the shell's gallery shows a Task's by round from its Stages ([2.1.2](../2.1.2-ideas-and-attachments.md)).
+- Block "Attachments" with **Select** and **Add**; the shell's gallery shows a Task's by round from its Stages ([2.1.2](../2.1.2-ideas-and-attachments.md)).
+- **Select** (ghost, list-checks icon, tooltip "Pick Attachments you added, to remove them") sits before **Add**, and shows only when the Task has Attachments.
+- It is disabled when none was added by the signed-in user, its tooltip saying "None of these was added by you" with the rule "Only the user who added an Attachment can remove it." ([2.1.2](../2.1.2-ideas-and-attachments.md#removing-an-attachment)).
+- Pressing it turns the block into a selection: the selection bar replaces Select and Add, above the gallery, and Esc or **Cancel** leaves it.
+- The bar has a box "Select all yours" with "<yours> of <all>" (indeterminate while some are picked), "<n> selected", **Remove** (danger, trash icon) and **Cancel**; on a narrow screen Remove and Cancel drop to a row of their own.
+- **Remove** is disabled until one is picked, its tooltip saying "Pick an Attachment you added first".
+- A thumbnail or chip of the user's own has a box and is ringed and tinted once picked; Shift-press picks or clears the run from the one pressed last, in the order shown, oldest round first.
+- Another user's or an Agent's is dimmed with no box, shows who added it, and its tooltip says "Added by <name>" with the rule; pressing it does nothing, and nothing opens while selecting.
+- A folded round's heading counts its picks ("<n> picked"); Select all yours picks in every round, folded ones too.
+- **Remove** opens the small window "Remove <n> Attachment(s)?": it says "They leave this Task for everyone, and their files are deleted. This can't be undone." ("It leaves … its file is deleted" for one; the file part is left out when all are links).
+- The window lists up to four names and "and <n> more", says "A message that carried a removed image shows “Image removed” in its place." when an image is among them, and says the Task's History keeps a line for each with its name, who removed it and when.
+- The window's **Remove** (red) is first, **Close** is on the right; it can't be closed while removing.
+- All or none: a refusal (an Attachment someone else added, or already gone) keeps the window open under the alert "The Attachments weren't removed" (or "The Attachment wasn't removed") with the service's reasons, and removes nothing.
+- On success the window closes, the selection ends and a toast says "Attachment removed" or "<n> Attachments removed", with no Undo.
+- The viewer, the document window and the HTML preview opened from this tab end their bar with **Remove** (danger label on a secondary button, trash icon, after Previous and Next in the viewer); it is disabled for another's Attachment, its tooltip naming who added it.
+- Remove turns the window's bar into a step: "Remove “<name>” for good? It leaves this Task for everyone. This can't be undone." (an image adds "A message that carried it shows “Image removed”."), **Remove the image** (or **document**, **file**; red) and **Cancel**; Esc cancels the step first.
+- After the removal the document window and the preview close; the viewer steps on to the image now at the same place, or closes after the last; a toast says "Attachment removed".
 
 ## Engine tab
 
