@@ -1,13 +1,12 @@
 // The Office's own checkout as the end-to-end service sees it: a clone of a local bare upstream
 // that has moved ahead by two commits, so Settings › Updates finds an update. Nothing installs it:
-// the tests cancel every update they schedule. The Office device helper this checkout's build made
-// is copied into it, where the service takes it from, kept out of git as a build's is.
+// the tests cancel every update they schedule. It carries a stand-in Office device helper where a
+// build puts the real one, kept out of git as a build's is.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/** The helper `npm run build` made (`npm run build:device-helper`), which the service copies. */
-const BUILT_DEVICE_HELPER = path.resolve(import.meta.dirname, "../../../tools/device-helper/dist");
+/** Where the service takes the helper from (`npm run build:device-helper` writes it there). */
 const DEVICE_HELPER_FOLDER = "tools/device-helper/dist";
 
 /** The subjects of the commits the checkout is behind, oldest first. */
@@ -26,11 +25,23 @@ export function createOfficeCheckout(folder: string): string {
   git(folder, "clone", "--quiet", upstream, other);
   for (const subject of NEWER_SUBJECTS) commit(other, subject);
   git(other, "push", "--quiet");
-  if (existsSync(BUILT_DEVICE_HELPER)) {
-    cpSync(BUILT_DEVICE_HELPER, path.join(checkout, DEVICE_HELPER_FOLDER), { recursive: true });
-    appendFileSync(path.join(checkout, ".git", "info", "exclude"), `/${DEVICE_HELPER_FOLDER}/\n`);
-  }
+  addStandInDeviceHelper(checkout);
   return checkout;
+}
+
+/**
+ * The helper's files as a build lays them out, executables that never run: the e2e service's
+ * `ScriptedContainerRuntime` and `ScriptedAdb` answer for it. So the run needs no Go toolchain,
+ * without which `npm run build` skips the real helper.
+ */
+function addStandInDeviceHelper(checkout: string): void {
+  const folder = path.join(checkout, DEVICE_HELPER_FOLDER);
+  mkdirSync(folder, { recursive: true });
+  for (const architecture of ["x86_64", "aarch64"]) {
+    writeFileSync(path.join(folder, `office-device-helper-${architecture}`), "stand-in\n");
+  }
+  writeFileSync(path.join(folder, "version"), "e2e");
+  appendFileSync(path.join(checkout, ".git", "info", "exclude"), `/${DEVICE_HELPER_FOLDER}/\n`);
 }
 
 function commit(repository: string, subject: string): void {

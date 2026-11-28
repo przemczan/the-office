@@ -27,7 +27,7 @@
 - Playwright puts no files on the clipboard: dispatch a `ClipboardEvent("paste")` with a `DataTransfer`.
 - `packages/ui`'s `Switch` has no accessible name: click its label text or the switch inside a named group. A `type="time"` field shows the locale: check `toHaveValue`.
 - Live view tests set `timezoneId: "Etc/UTC"`; tests of the hours also fix the clock a day ahead.
-- No e2e test connects a device over USB (relay helpers never end under `ScriptedAdb`).
+- No e2e test connects a device over USB (relay helpers never end under `ScriptedAdb`). The Office device helper is a stand-in `office-checkout.ts` writes, never run, so no run needs Go.
 - The service's log goes to `e2e-results/service.log`, rewritten each run.
 
 ## Spec
