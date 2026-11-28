@@ -6,6 +6,7 @@ import { z } from "zod";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
+import type { AgentShell, AgentShellProgram } from "../../../../platform/os/shell.js";
 import { COPILOT_CLI_AUTO_MODEL, offeredModels, type Engine } from "../../domain/engines.js";
 import type { UsageWindows } from "../../domain/usage-windows.js";
 import {
@@ -86,14 +87,12 @@ const BUNDLED_SKILLS = [
 ];
 
 /**
- * The runtime's tools the Office rules judge (`copilot-tool-actions.ts`), but the shell, which is
- * the platform's, and the skill tool, offered with skills; never `task` or the `*_agent` tools,
- * as sessions start no Sub-agents on this engine yet. Which of them a model gets is the runtime's.
+ * The runtime's tools the Office rules judge (`copilot-tool-actions.ts`), but the shell's, which
+ * are the platform's (`shellTools`), and the skill tool, offered with skills; never `task` or the
+ * `*_agent` tools, as sessions start no Sub-agents on this engine yet. Which of them a model gets
+ * is the runtime's.
  */
 const JUDGED_BUILT_IN_TOOLS = [
-  "read_bash",
-  "stop_bash",
-  "list_bash",
   "view",
   "glob",
   "grep",
@@ -212,7 +211,7 @@ export class CopilotSdkEngine extends AgentEngine {
       instructions: options.instructions,
       skillDirectories: skills.directories,
       disabledSkills: skills.disabled,
-      availableTools: availableTools(options, this.offersPowerShell()),
+      availableTools: availableTools(options, runtimeShell(this.operatingSystem.agentShells)),
       officeTools: options.officeTools.map((tool) => copilotOfficeTool(tool, call, decideHeld)),
       mcpServers: copilotMcpServers(options.mcpServers),
     };
@@ -238,11 +237,6 @@ export class CopilotSdkEngine extends AgentEngine {
     }
     return session;
   }
-
-  /** PowerShell is the shell on Windows beside Bash, where the runtime offers it (spec §5.4). */
-  private offersPowerShell(): boolean {
-    return this.operatingSystem.agentShells.some(({ shell }) => shell === "powershell");
-  }
 }
 
 /**
@@ -266,18 +260,33 @@ function offeredModel({ engine, model }: SessionOptions): {
 }
 
 /**
- * Every tool the session is offered, by the runtime's names: the judged built-ins with the
- * platform's shells, the skill tool with skills, each Office tool and each MCP server's tools.
+ * Every tool the session is offered, by the runtime's names: the shell's tools, the judged
+ * built-ins, the skill tool with skills, each Office tool and each MCP server's tools.
  */
-export function availableTools(options: SessionOptions, powerShell: boolean): string[] {
+export function availableTools(options: SessionOptions, shell: AgentShell): string[] {
   return [
-    "bash",
-    ...(powerShell ? ["powershell"] : []),
+    ...shellTools(shell),
     ...JUDGED_BUILT_IN_TOOLS,
     ...(options.skills === undefined ? [] : ["skill"]),
     ...options.officeTools.map(({ name }) => name),
     ...options.mcpServers.flatMap(({ name, tools }) => tools.map((tool) => `${name}-${tool.name}`)),
   ];
+}
+
+/**
+ * The runtime's shell: PowerShell where Agents have it (Windows), where the runtime offers no Bash;
+ * Bash elsewhere (spec §5.4).
+ */
+export function runtimeShell(agentShells: readonly Pick<AgentShellProgram, "shell">[]): AgentShell {
+  return agentShells.some(({ shell }) => shell === "powershell") ? "powershell" : "bash";
+}
+
+/**
+ * The runtime's tools for its shell, named after it: the shell, then reading, stopping and listing
+ * its background commands.
+ */
+export function shellTools(shell: AgentShell): readonly string[] {
+  return [shell, `read_${shell}`, `stop_${shell}`, `list_${shell}`];
 }
 
 /**

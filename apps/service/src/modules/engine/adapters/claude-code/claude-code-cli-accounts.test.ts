@@ -52,18 +52,29 @@ describe("the Claude Code accounts through the binary", () => {
     });
   });
 
-  it("signs in by an API key in a file of its own, for its owner only, outside projects/, in place of a pasted token", async () => {
+  it("signs in by an API key in a file of its own, outside projects/, in place of a pasted token", async () => {
     await accounts.setPastedToken("work", TOKEN);
 
     await accounts.setApiKey("work", API_KEY);
 
     const folder = engineConfigFolder(officeData, "work");
     expect(await readdir(folder)).toEqual([".anthropic-api-key"]);
-    const file = join(folder, ".anthropic-api-key");
-    expect(await readFile(file, "utf8")).toBe("sk-ant-api03-an-api-key");
-    expect(await isOwnerOnly(file)).toBe(true);
+    expect(await readFile(join(folder, ".anthropic-api-key"), "utf8")).toBe(
+      "sk-ant-api03-an-api-key",
+    );
     await expect(accounts.account("work")).resolves.toEqual(API_KEY_ACCOUNT);
   });
+
+  // Windows has no file modes: the file takes the data directory's access list.
+  it.skipIf(currentOperatingSystem().name === "Windows")(
+    "lets only its owner read the API key",
+    async () => {
+      await accounts.setApiKey("work", API_KEY);
+
+      const file = join(engineConfigFolder(officeData, "work"), ".anthropic-api-key");
+      expect(await isOwnerOnly(file)).toBe(true);
+    },
+  );
 
   it("gives the sessions a helper that prints the key file, naming the file, never the key", async () => {
     const folder = engineConfigFolder(officeData, "work");

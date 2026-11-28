@@ -15,8 +15,8 @@ export const FAKE_GEMINI_REPORT_VARIABLE = "FAKE_GEMINI_REPORT";
  * - `hold`: nothing, running until it is ended;
  * - `fail`: an `error` event, then an `error` result, and exit 1;
  * - `crash`: exit 3 with words on standard error and no result;
- * - `call <tool> <JSON input>`: a `tool_use` of the tool, the `BeforeTool` hook run through bash as
- *   the CLI runs it (exit 2 or a `deny` refuses, with the reason as the result's error), then, when
+ * - `call <tool> <JSON input>`: a `tool_use` of the tool, the `BeforeTool` hook run in the shell
+ *   the CLI runs it in (bash, PowerShell on Windows) (exit 2 or a `deny` refuses, with the reason as the result's error), then, when
  *   allowed, an `mcp_<server>_<tool>` call through the server's relay in the settings (initialize,
  *   tools/list, tools/call over its stdio) or any other tool answered "ran", then the answer "done";
  * - `chat`: writes the session's chat record under the home, its last answer at 5000 prompt and 300
@@ -46,10 +46,22 @@ const answer = (text) => {
   process.exit(0);
 };
 
+// The shell the pinned CLI runs a command hook in (its getShellConfiguration): bash -c on Linux; on
+// Windows PowerShell, ComSpec's when it is one, else pwsh.exe on PATH, else powershell.exe, the
+// command ending with its own exit code.
+function hookShell(command) {
+  if (process.platform !== "win32") return { file: "bash", args: ["-c", command] };
+  const comSpec = process.env.ComSpec ?? "";
+  const onPath = (process.env.PATH ?? "").split(path.delimiter).map((folder) => path.join(folder, "pwsh.exe")).find((file) => fs.existsSync(file));
+  const file = /(?:powershell|pwsh)\.exe$/i.test(comSpec) ? comSpec : onPath ?? "powershell.exe";
+  return { file, args: ["-NoProfile", "-NonInteractive", "-Command", command + "; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }"] };
+}
+
 function hook(toolName, toolInput, mcpContext) {
   const command = settings.hooks.BeforeTool[0].hooks[0].command;
   const input = { session_id: sessionId, hook_event_name: "BeforeTool", cwd: process.cwd(), tool_name: toolName, tool_input: toolInput, ...(mcpContext ? { mcp_context: mcpContext } : {}) };
-  const run = spawnSync("bash", ["-c", command], { input: JSON.stringify(input), encoding: "utf8", env: process.env });
+  const shell = hookShell(command);
+  const run = spawnSync(shell.file, shell.args, { input: JSON.stringify(input), encoding: "utf8", env: process.env });
   if (run.status === 2) return { decision: "deny", reason: run.stderr };
   if (run.status !== 0) return { decision: "allow" };
   return JSON.parse(run.stdout);

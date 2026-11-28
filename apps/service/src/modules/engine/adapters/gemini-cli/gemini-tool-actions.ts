@@ -1,3 +1,4 @@
+import type { AgentShellProgram } from "../../../../platform/os/shell.js";
 import type { ToolDecision } from "../../domain/office-rules.js";
 import { SKILL_TOOL } from "../../domain/skill-calls.js";
 import {
@@ -30,6 +31,13 @@ export interface GeminiToolSession {
   readonly mcpServerNames: readonly string[];
   /** The shell `run_shell_command` runs in: bash, or PowerShell on Windows. */
   readonly shell: "Bash" | "PowerShell";
+}
+
+/** The shell the CLI runs `run_shell_command` in: PowerShell where Agents have it (Windows), else bash. */
+export function runShellCommandShell(
+  agentShells: readonly Pick<AgentShellProgram, "shell">[],
+): GeminiToolSession["shell"] {
+  return agentShells.some(({ shell }) => shell === "powershell") ? "PowerShell" : "Bash";
 }
 
 /** Who named the call: the CLI's own tool name and, for an MCP tool, its server and tool. */

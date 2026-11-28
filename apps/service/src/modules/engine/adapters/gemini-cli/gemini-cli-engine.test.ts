@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { SdkMcpClient } from "../../../../platform/mcp/sdk-mcp-client.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
+import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import { GeminiApiKey } from "../../domain/gemini-api-key.js";
 import type { Engine, GeminiCliEngine } from "../../domain/engines.js";
 import { describeAgentEngineContract } from "../../ports/agent-engine.contract.js";
@@ -27,8 +28,20 @@ import {
 } from "./fake-gemini-cli.fixtures.js";
 import { GEMINI_CLI_CAPABILITIES } from "./gemini-cli-capabilities.js";
 import { GeminiCliHeadlessEngine } from "./gemini-cli-engine.js";
+import { runShellCommandShell } from "./gemini-tool-actions.js";
 
 const KEY = "AIza-not-a-real-key";
+
+/**
+ * The system's own variables, as a session's environment holds them: a program may not start
+ * without them, the PowerShell a hook runs in on Windows among them.
+ */
+const SYSTEM_VARIABLES = Object.fromEntries(
+  currentOperatingSystem().systemVariableNames.flatMap((name) => {
+    const value = process.env[name];
+    return value === undefined ? [] : [[name, value]];
+  }),
+);
 
 const ENGINE: GeminiCliEngine = {
   id: "gemini-tests",
@@ -120,7 +133,7 @@ describe("GeminiCliHeadlessEngine on a fake CLI", () => {
       deferredOfficeTools: [],
       folder,
       environment: {
-        PATH: process.env["PATH"] ?? "",
+        ...SYSTEM_VARIABLES,
         [FAKE_GEMINI_REPORT_VARIABLE]: report,
         GEMINI_API_KEY: "the-users-own-key",
         GOOGLE_CLOUD_PROJECT: "the-users-project",
@@ -202,21 +215,33 @@ describe("GeminiCliHeadlessEngine on a fake CLI", () => {
     });
   });
 
-  it("keeps the home, its settings and the channel file owner-only, and removes the channel and the instructions as the session ends", async () => {
+  // Windows has no file modes: the files take the data directory's access list.
+  it.skipIf(currentOperatingSystem().name === "Windows")(
+    "keeps the home, its settings and the channel file owner-only",
+    async () => {
+      const { id, session, log } = await started(message("answer hi"));
+      await log.turn(0);
+      const sessionFolder = join(officeData, "sessions", id);
+      const files = await readdir(sessionFolder);
+      const channelFile = files.find((name) => name.startsWith("gemini-channel-")) ?? "";
+      const home = join(officeData, "engines", ENGINE.id, "sessions", id);
+
+      expect((await stat(home)).mode & 0o777).toBe(0o700);
+      expect((await stat(join(home, ".gemini", "settings.json"))).mode & 0o777).toBe(0o600);
+      expect((await stat(join(sessionFolder, channelFile))).mode & 0o777).toBe(0o600);
+      await session.end();
+    },
+  );
+
+  it("removes the channel and the instructions as the session ends", async () => {
     const { id, session, log } = await started(message("answer hi"));
     await log.turn(0);
     const sessionFolder = join(officeData, "sessions", id);
-    const files = await readdir(sessionFolder);
-    const channelFile = files.find((name) => name.startsWith("gemini-channel-")) ?? "";
     const home = join(officeData, "engines", ENGINE.id, "sessions", id);
-    const settingsFile = join(home, ".gemini", "settings.json");
     const [instructions] = (await readdir(join(home, ".gemini"))).filter((name) =>
       name.startsWith("office-"),
     );
 
-    expect((await stat(home)).mode & 0o777).toBe(0o700);
-    expect((await stat(settingsFile)).mode & 0o777).toBe(0o600);
-    expect((await stat(join(sessionFolder, channelFile))).mode & 0o777).toBe(0o600);
     expect(await readFile(join(home, ".gemini", instructions ?? ""), "utf8")).toBe("Be brief.");
     const [run] = await fakeGeminiRuns(report);
     expect(run?.settings).toMatchObject({ context: { fileName: ["GEMINI.md", instructions] } });
@@ -284,7 +309,7 @@ describe("GeminiCliHeadlessEngine on a fake CLI", () => {
     const refused = log.events.find((event) => event.kind === "tool-refused");
     expect(refused).toMatchObject({
       kind: "tool-refused",
-      tool: "Bash",
+      tool: runShellCommandShell(currentOperatingSystem().agentShells),
       refusedBy: "office-rules",
     });
     const [run] = await fakeGeminiRuns(report);

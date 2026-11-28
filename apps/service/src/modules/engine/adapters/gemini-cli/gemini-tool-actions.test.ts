@@ -3,6 +3,7 @@ import {
   displayedCall,
   geminiDecision,
   geminiToolCall,
+  runShellCommandShell,
   type GeminiToolSession,
 } from "./gemini-tool-actions.js";
 
@@ -12,6 +13,13 @@ const POWERSHELL: GeminiToolSession = { ...BASH, shell: "PowerShell" };
 function judged(toolName: string, input: unknown, session = BASH) {
   return geminiToolCall({ toolName, input }, session);
 }
+
+describe("runShellCommandShell", () => {
+  it("is PowerShell where Agents have it, as on Windows, and bash elsewhere", () => {
+    expect(runShellCommandShell([{ shell: "bash" }])).toBe("Bash");
+    expect(runShellCommandShell([{ shell: "bash" }, { shell: "powershell" }])).toBe("PowerShell");
+  });
+});
 
 describe("geminiToolCall", () => {
   it.each([

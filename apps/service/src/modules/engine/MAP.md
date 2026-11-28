@@ -31,7 +31,7 @@
 - `.devcontainer/` writes are refused naming `WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL` (declared in `office-rules.ts`).
 - Codex: the MCP endpoint lists tools without annotations (a read-only annotation would run unjudged); its token goes only in the `Authorization` header config; `RuledMcpCalls` lets through only calls the rules allowed.
 - Gemini CLI: the relay exits 2 on every failure (exit 1 lets the call run); never run the relay with `spawnSync`; settings go in `<home>/.gemini/settings.json`, never `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; a turn fails while the folder holds `.gemini/settings.json`; the context size comes from a private chat record a CLI bump may change.
-- Copilot CLI: `mode: "empty"` needs `tools.availableTools`; a token account may list no models (only Auto runs); `tool.execution_start` comes before `onPreToolUse`; `end` must `endDescendants`.
+- Copilot CLI: `mode: "empty"` needs `tools.availableTools`; a token account may list no models (only Auto runs); `tool.execution_start` comes before `onPreToolUse`; `end` must `endDescendants`; on Windows the runtime's shell tools are `powershell` and `*_powershell`, with no `bash` (`shellTools`). Recordings name shell tools by part (`<shell>`) and write paths in a place with `/`.
 - The used-up state is in memory only, on purpose; timed checks use `Schedule.every`, never a chained `once`; `UsageWindowState` times resets on the platform `Schedule`.
 - The chat completions client doesn't use `fetch` (its ~300 s waits are too short). Each test has its own fake server.
 - Keep the `-p` fallback's Office tool answers on the binary's input (a separate channel overtook `next` on Windows).
@@ -159,7 +159,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `codex-thread-file.ts`: CodexThreadMissing, CodexThreadFile
 - `codex-usage-window-start.ts`: CODEX_WINDOW_START_MODEL, CODEX_WINDOW_START_EFFORT, codexWindowStartThread, CodexWindowStart, startCodexUsageWindow
 - `codex-usage-windows.ts`: FIVE_HOURS_MINUTES, SEVEN_DAYS_MINUTES, unknownWindowLengths, codexUsageWindows, codexWindowsOf, codexResetOf, usedUp
-- `codex-wire-recording.fixtures.ts`: CodexWireLine, WIRE_PLACEHOLDERS, CodexWireRecorder, readWireRecording
+- `codex-wire-recording.fixtures.ts`: CodexWireLine, WIRE_PLACEHOLDERS, WIRE_PLACES, CodexWireRecorder, readWireRecording
 - `fake-app-server.fixtures.ts`: FAKE_FIVE_HOUR_RESET, FAKE_SEVEN_DAY_RESET, FAKE_MODEL_PAGES, FAKE_APP_SERVER, fakeAppServer, FakeAppServerRun, fakeAppServerRuns
 - `fake-codex-app-server.fixtures.ts`: REPLAYING_APP_SERVER, replayingAppServer, unreplayedAppServers
 - `ruled-mcp-calls.ts`: UNRULED_MCP_CALL_REFUSAL, RuledMcpCalls
@@ -168,7 +168,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 
 ### adapters/copilot-cli/
 
-- `copilot-cli-engine.ts`: COPILOT_CLI_CAPABILITIES, OPEN_COPILOT_SESSION, OPEN_COPILOT_MODEL_RUNTIME, CopilotSdkEngine, availableTools, copilotMcpServers
+- `copilot-cli-engine.ts`: COPILOT_CLI_CAPABILITIES, OPEN_COPILOT_SESSION, OPEN_COPILOT_MODEL_RUNTIME, CopilotSdkEngine, availableTools, runtimeShell, shellTools, copilotMcpServers
 - `copilot-cli-session.ts`: CopilotSessionSkills, CopilotCliSessionParts, CopilotCliSession, sessionSkillName
 - `copilot-environment.ts`: copilotEnvironment
 - `copilot-events.fixtures.ts`: copilotEvent, userMessage, answer, usage, toolStart, toolDone, toolDenied, idle, READ_A_FILE_TURN
@@ -203,7 +203,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `gemini-office-relay.ts`
 - `gemini-session-files.ts`: GeminiSessionFileContents, preparedGeminiSessionHome, GeminiSessionFiles
 - `gemini-settings.ts`: GEMINI_CORE_TOOLS, HOOK_TIMEOUT_MS, geminiMcpToolName, RelayServer, GeminiSettingsParts, geminiSettings
-- `gemini-tool-actions.ts`: GeminiCall, GeminiToolJudgement, GeminiToolSession, GeminiToolUse, geminiToolCall, displayedCall, geminiDecision
+- `gemini-tool-actions.ts`: GeminiCall, GeminiToolJudgement, GeminiToolSession, runShellCommandShell, GeminiToolUse, geminiToolCall, displayedCall, geminiDecision
 - `office-channel.ts`: BeforeToolInput, HookAnswer, ChannelHandlers, ChannelPlace, OfficeChannel
 - `pinned-gemini-cli.ts`: pinnedGeminiCliEntry
 - `session-tool-servers.ts`: SessionToolServerParts, SessionToolServers
@@ -333,6 +333,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `engine-read.ts`: READ_EXIT_GRACE_MS, serviceVariables, EngineReadLimits, engineRead
 - `office-tools.ts`: OFFICE_TOOL_PICTURE_LIMIT, officeToolAnswer, textAnswer
 - `png.fixtures.ts`: aPlainPng, aNoisyPng
+- `recorded-paths.fixtures.ts`: withRecordedSeparators, withSystemSeparators
 - `unseen-image-line.ts`: unseenImageLine
 - `usage-window-start.ts`: WINDOW_START_PROMPT, windowStartWhat, requireUsageWindows
 - Tests: office-tools.test.ts

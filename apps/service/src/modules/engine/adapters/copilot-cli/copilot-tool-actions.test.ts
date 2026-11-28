@@ -57,7 +57,14 @@ describe("the shell", () => {
     expect(calls[0]?.input).toMatchObject({ run_in_background: background });
   });
 
-  it.each(["read_bash", "list_bash", "stop_bash"])("manages a command with %s", (name) => {
+  it.each([
+    "read_bash",
+    "list_bash",
+    "stop_bash",
+    "read_powershell",
+    "list_powershell",
+    "stop_powershell",
+  ])("manages a command with %s", (name) => {
     const { calls, display } = judged(name, { shellId: "1" });
     expect(agentAction(calls[0]!.tool, calls[0]!.input)).toEqual({ kind: "engine" });
     expect(display.tool).toBe("TaskStop");

@@ -3,6 +3,7 @@ import { homedir, tmpdir } from "node:os";
 import { dirname } from "node:path";
 import type { CodexWireProcess } from "./codex-engine.js";
 import type { CodexWireDirection, CodexWireTap } from "./codex-rpc.js";
+import { withRecordedSeparators } from "../shared/recorded-paths.fixtures.js";
 
 /**
  * A recording of what went between the Codex engine and its app-servers, for a stand-in to replay:
@@ -39,6 +40,16 @@ export const WIRE_PLACEHOLDERS = {
   /** The engine folder's own id, which Codex made in it. */
   installationId: "<installation-id>",
 } as const;
+
+/** The placeholders that stand for a folder, which a path may go on inside. */
+export const WIRE_PLACES: readonly string[] = [
+  WIRE_PLACEHOLDERS.temporaryFolder,
+  WIRE_PLACEHOLDERS.folder,
+  WIRE_PLACEHOLDERS.codexHome,
+  WIRE_PLACEHOLDERS.officeData,
+  WIRE_PLACEHOLDERS.home,
+  WIRE_PLACEHOLDERS.temp,
+];
 
 /** The ids a recording numbers in the order they first come. */
 const NUMBERED_IDS = { thread: "thread", turn: "turn" } as const;
@@ -206,7 +217,8 @@ function placeheld(
 /**
  * The places named by placeholder, the most specific first, as each may lie in the next: the
  * session's temporary folder and its folder in the temporary folder, the engine's folder in the
- * data directory, which may lie in the home folder. A Windows path in either separator.
+ * data directory, which may lie in the home folder. A Windows path in either separator; the path
+ * inside a place is written with `/`.
  */
 function inStrings(
   text: string,
@@ -228,6 +240,7 @@ function inStrings(
       if (spelling !== "") replaced = replaced.replaceAll(spelling, placeholder);
     }
   }
+  replaced = withRecordedSeparators(replaced, WIRE_PLACES);
   // An id inside a longer text, such as a rollout's file name; never inside its own placeholder.
   for (const [id, placeholder] of numbered) {
     replaced = replaced.replace(
