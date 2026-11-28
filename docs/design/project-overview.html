@@ -1,0 +1,1918 @@
+<!doctype html>
+<html lang="en" data-palette="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project Overview · The Office design</title>
+    <style>
+      /* ---------- Tokens: design-system/tokens, as project-actions.html draws them ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-600: #d4300a;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-850: #1f1f1d;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-300);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-hover: var(--ember-600);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --control-hover: var(--gray-50);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-body-sm: 400 var(--text-sm) / 1.45 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-label: 500 var(--text-sm) / 1.3 var(--font-sans);
+        --type-card-title: 600 var(--text-md) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --type-mono-sm: 400 var(--text-xs) / 1.6 var(--font-mono);
+        --tracking-caps: 0.06em;
+        --tracking-tight: -0.01em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-card: 10px;
+        --radius-full: 999px;
+        --control-sm: 28px;
+
+        /* Comfortable density */
+        --pad-card: 16px 18px;
+        --gap-card: 12px;
+        --pad-page: 24px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.06);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+      }
+      :root[data-palette="dark"] {
+        --bg: var(--gray-950);
+        --surface: var(--gray-900);
+        --surface-raised: var(--gray-850);
+        --surface-sunken: var(--gray-950);
+        --surface-hover: var(--gray-850);
+        --fg-1: var(--gray-50);
+        --fg-2: var(--gray-300);
+        --fg-3: var(--gray-400);
+        --fg-disabled: var(--gray-600);
+        --border: var(--gray-800);
+        --border-subtle: var(--gray-850);
+        --border-strong: var(--gray-700);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --control-hover: var(--gray-850);
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --neutral-subtle: var(--gray-850);
+        --neutral-fg: var(--gray-300);
+        --neutral-border: var(--gray-700);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: var(--accent-subtle-fg);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      svg.i {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------- The design page's own chrome ---------- */
+      .doc {
+        max-width: 1640px;
+        margin: 0 auto;
+        padding: 32px 28px 64px;
+      }
+      .doc-head h1 {
+        margin: 0 0 6px;
+        font: 600 24px/1.25 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+      }
+      .doc-head .lede {
+        max-width: 860px;
+        margin: 0;
+        font: var(--type-body);
+        color: var(--fg-2);
+      }
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 22px;
+        align-items: center;
+        margin: 22px -28px 0;
+        padding: 12px 28px;
+        background: color-mix(in oklab, var(--bg) 90%, transparent);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+      }
+      .control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .control-label {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+      }
+      .seg button {
+        height: 26px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .seg button:hover {
+        color: var(--fg-1);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+      }
+      .seg button:focus-visible,
+      .btn:focus-visible,
+      .check input:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      .seg .rec {
+        margin-left: 6px;
+        padding: 1px 5px;
+        border-radius: var(--radius-full);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+        font: 500 10px/1.3 var(--font-sans);
+      }
+      .check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: var(--type-label);
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .caption {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px 16px;
+        margin: 22px 0 10px;
+      }
+      .caption h2 {
+        margin: 0;
+        font: var(--type-section-title);
+      }
+      .caption p {
+        margin: 0;
+        font: var(--type-body-sm);
+        color: var(--fg-3);
+      }
+      .stage {
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-sunken);
+        box-shadow: var(--shadow-2);
+      }
+      .stage-inner {
+        transform-origin: top left;
+      }
+
+      /* ---------- The pane: a Project page beside the Projects list ---------- */
+      .pane {
+        padding: var(--pad-page);
+        background: var(--bg);
+      }
+      .pane.narrow {
+        padding: 14px;
+      }
+      .p-head {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+      }
+      .p-logo {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--ember-500), #ff7a45);
+        color: #fff;
+        font: 600 16px/1 var(--font-sans);
+        letter-spacing: -0.02em;
+      }
+      .p-name {
+        margin: 0;
+        font: 600 20px/1.25 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+      }
+      .p-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin-top: 4px;
+        font: var(--type-body-sm);
+        color: var(--fg-3);
+      }
+      .p-meta code {
+        font: var(--type-mono-sm);
+        color: var(--fg-2);
+      }
+      .p-needs {
+        margin: 4px 0 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .tabs {
+        display: flex;
+        gap: 2px;
+        margin: 16px 0 20px;
+        overflow: hidden;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+      .tabs span {
+        padding: 8px 10px 9px;
+        margin-bottom: -1px;
+        border-bottom: 2px solid transparent;
+        font: var(--type-label);
+        color: var(--fg-2);
+      }
+      .tabs span.on {
+        border-bottom-color: var(--accent);
+        color: var(--fg-1);
+      }
+
+      /* ---------- Shared parts: card, badge, button, stepper ---------- */
+      .card {
+        position: relative;
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+      }
+      .card-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: var(--pad-card);
+        padding-bottom: 0;
+      }
+      .card-head h3 {
+        display: inline-flex;
+        flex: 1 0 auto;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font: var(--type-card-title);
+        white-space: nowrap;
+      }
+      .card-head h3 svg {
+        color: var(--fg-2);
+      }
+      .card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        flex: 0 1 auto;
+        gap: 6px 10px;
+        min-width: 0;
+        margin: -4px -4px 0 0;
+        min-height: 28px;
+      }
+      .card-body {
+        padding: var(--pad-card);
+        padding-top: var(--gap-card);
+      }
+      .block-link {
+        font: var(--type-caption);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 20px;
+        padding: 0 7px;
+        flex: none;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-full);
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+        font: 500 11px/1 var(--font-sans);
+        white-space: nowrap;
+      }
+      .badge.dot::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .badge.spin::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: spin 900ms linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .badge.spin::before {
+          animation: none;
+        }
+      }
+      .tone-success {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .tone-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .tone-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .tone-info {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: var(--control-sm);
+        padding: 0 10px;
+        flex: none;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: var(--type-label);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .btn svg.i {
+        width: 14px;
+        height: 14px;
+      }
+      .btn:hover {
+        background: var(--control-hover);
+      }
+      .btn.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn.primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn[disabled] {
+        color: var(--fg-disabled);
+        cursor: not-allowed;
+        background: var(--surface);
+      }
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        height: var(--control-sm);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+      }
+      .stepper button {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .stepper b {
+        min-width: 28px;
+        text-align: center;
+        font: 600 13px/1 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- Tile contents, as projects.css and overview.css draw them ---------- */
+      .text {
+        margin: 0;
+        font: 400 var(--text-md) / 1.45 var(--font-sans);
+        color: var(--fg-2);
+      }
+      .note {
+        margin: 10px 0 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .empty {
+        margin: 0;
+        font: var(--type-body-sm);
+        color: var(--fg-3);
+      }
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .list > li {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        min-width: 0;
+      }
+      .name {
+        overflow: hidden;
+        min-width: 0;
+        max-width: 100%;
+        font: var(--type-body-sm);
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .age,
+      .meta {
+        font: var(--type-caption);
+        color: var(--fg-3);
+        overflow-wrap: anywhere;
+      }
+      .meta code {
+        font: var(--type-mono-sm);
+        font-size: 11px;
+      }
+      .count {
+        margin: 0 0 10px;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .count b {
+        font: 600 18px/1.3 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        color: var(--fg-1);
+      }
+      .progress {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .bar {
+        flex: 1;
+        min-width: 0;
+        height: 6px;
+        overflow: hidden;
+        border-radius: var(--radius-full);
+        background: var(--border-subtle);
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+      }
+      /* Today's Actions row: name and badges at the start, Run pushed to the row's far end. */
+      .today-action {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      /* The proposed Actions row: Run in its own column at the end of a lane-wide row. */
+      .action-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .action-row:first-child {
+        padding-top: 0;
+        border-top: 0;
+      }
+      .action-row:last-child {
+        padding-bottom: 0;
+      }
+      .action-row .row {
+        gap: 4px 6px;
+      }
+      .action-row .name {
+        flex: 0 1 auto;
+      }
+      .actions-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .work-tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .work-tile {
+        padding: 12px 14px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+      }
+      .work-tile-label {
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .work-tile-value {
+        margin-top: 2px;
+        font: 600 18px/1.3 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+        font-variant-numeric: tabular-nums;
+      }
+      .limit-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .limit-label {
+        flex: 1;
+        min-width: 0;
+        font: var(--type-body-sm);
+        font-weight: 600;
+      }
+      .obt-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .obt-title {
+        flex: 1;
+        min-width: 0;
+        font: var(--type-body-sm);
+        font-weight: 600;
+      }
+      .obt-rail {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .obt-rail li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .obt-rail li::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid var(--border-strong);
+        border-radius: 50%;
+      }
+      .obt-rail li.done::before {
+        border-color: var(--success);
+        background: var(--success);
+      }
+      .obt-rail li.now {
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+      .obt-rail li.now::before {
+        border-color: var(--info);
+        box-shadow: 0 0 0 3px var(--info-subtle);
+      }
+      .avatar {
+        display: inline-grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #7c5cd6;
+        color: #fff;
+        font: 600 9px/1 var(--font-sans);
+      }
+      .history {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        margin: 10px 0 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .timeline {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .timeline li {
+        position: relative;
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 0 0 10px 18px;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .timeline li:last-child {
+        padding-bottom: 0;
+      }
+      .timeline li::before {
+        content: "";
+        position: absolute;
+        left: 3px;
+        top: 6px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--border-strong);
+      }
+      .timeline li::after {
+        content: "";
+        position: absolute;
+        left: 6px;
+        top: 16px;
+        bottom: 0;
+        width: 1px;
+        background: var(--border-subtle);
+      }
+      .timeline li:last-child::after {
+        display: none;
+      }
+      .timeline li.done::before {
+        background: var(--success);
+      }
+      .timeline li.setting::before {
+        background: var(--info);
+      }
+      .timeline .what {
+        flex: 1;
+        min-width: 0;
+      }
+      .timeline .age {
+        flex: none;
+      }
+
+      /* ---------- Today: full-width blocks, then an auto-fill grid with wide tiles ---------- */
+      .today {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .today-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+      .today-grid.one {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .today-grid .wide {
+        grid-column: span 2;
+      }
+      .today-grid.one .wide {
+        grid-column: auto;
+      }
+
+      /* ---------- The proposal: lanes, each its own column ---------- */
+      .lanes {
+        display: grid;
+        gap: 16px;
+        align-items: start;
+        max-width: 1440px;
+      }
+      .lane {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+      }
+      .show-lanes .lane {
+        outline: 1.5px dashed color-mix(in oklab, var(--info) 55%, transparent);
+        outline-offset: 6px;
+        border-radius: 4px;
+      }
+      .lane-tag {
+        display: none;
+        position: absolute;
+        top: -17px;
+        left: 0;
+        padding: 0 6px;
+        border-radius: var(--radius-sm);
+        background: var(--info);
+        color: #fff;
+        font: 500 10px/15px var(--font-mono);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        z-index: 1;
+      }
+      .show-lanes .lane-tag {
+        display: block;
+      }
+      .show-lanes .lanes {
+        margin-top: 14px;
+        row-gap: 34px;
+      }
+      .cap-guide {
+        display: none;
+      }
+      .show-lanes .cap-guide {
+        display: block;
+        margin-top: 10px;
+        max-width: 1440px;
+        border-top: 1.5px dashed color-mix(in oklab, var(--info) 55%, transparent);
+        font: 500 10px/1 var(--font-mono);
+        color: var(--info-fg);
+        text-align: right;
+        padding-top: 4px;
+      }
+
+      /* Numbered marks on today's problems */
+      .pin {
+        position: absolute;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border: 2px solid var(--surface);
+        border-radius: 50%;
+        background: var(--danger);
+        color: #fff;
+        font: 700 11px/1 var(--font-sans);
+        box-shadow: var(--shadow-2);
+      }
+      .gap-mark {
+        position: absolute;
+        z-index: 1;
+        border: 1.5px dashed var(--danger);
+        border-radius: 8px;
+        background: color-mix(in oklab, var(--danger) 7%, transparent);
+        pointer-events: none;
+      }
+      .reach {
+        position: absolute;
+        z-index: 1;
+        height: 0;
+        border-top: 1.5px dashed var(--danger);
+        pointer-events: none;
+      }
+      .reach span {
+        position: absolute;
+        left: 50%;
+        top: -10px;
+        transform: translateX(-50%);
+        padding: 1px 6px;
+        border-radius: var(--radius-sm);
+        background: var(--danger);
+        color: #fff;
+        font: 600 10px/1.4 var(--font-mono);
+        white-space: nowrap;
+      }
+
+      /* ---------- Notes under the drawing ---------- */
+      .notes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 18px;
+        margin-top: 28px;
+      }
+      .note-card {
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .note-card.span {
+        grid-column: 1 / -1;
+      }
+      .note-card h3 {
+        margin: 0 0 10px;
+        font: var(--type-card-title);
+      }
+      .note-card h4 {
+        margin: 16px 0 6px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .note-card p,
+      .note-card li {
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .note-card p {
+        margin: 0 0 8px;
+      }
+      .note-card ol,
+      .note-card ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .note-card li + li {
+        margin-top: 6px;
+      }
+      .note-card b {
+        color: var(--fg-1);
+      }
+      .note-card code {
+        font: var(--type-mono-sm);
+        font-size: 11.5px;
+        color: var(--fg-1);
+      }
+      .num {
+        display: inline-grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        margin-right: 4px;
+        border-radius: 50%;
+        background: var(--danger);
+        color: #fff;
+        font: 700 10px/1 var(--font-sans);
+        vertical-align: 1px;
+      }
+      table.lanes-table {
+        width: 100%;
+        border-collapse: collapse;
+        font: var(--type-body-sm);
+      }
+      .lanes-table th,
+      .lanes-table td {
+        padding: 7px 10px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+        vertical-align: top;
+        color: var(--fg-2);
+      }
+      .lanes-table th {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .lanes-table td:first-child {
+        color: var(--fg-1);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      pre.spec {
+        margin: 0;
+        padding: 14px 16px;
+        overflow-x: auto;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+        font: var(--type-mono-sm);
+        color: var(--fg-1);
+        white-space: pre-wrap;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+        gap: 14px 24px;
+        align-items: start;
+      }
+      @media (max-width: 1000px) {
+        .compare {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .compare .card {
+        box-shadow: none;
+      }
+      .compare-label {
+        margin: 0 0 6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="doc">
+      <header class="doc-head">
+        <h1>Project Overview: tiles in lanes</h1>
+        <p class="lede">
+          A Project page&#39;s Overview today stacks Actions, Onboarding and Work across the pane&#39;s
+          whole width, then lays the other tiles in a grid whose rows are as tall as their tallest
+          tile. This design puts every tile into lanes: equal columns, each flowing on its own, so
+          nothing is wider than a lane and no row leaves a hole. Pick a layout, a pane width and a
+          Project below.
+        </p>
+      </header>
+
+      <div class="controls" role="toolbar" aria-label="Drawing controls">
+        <div class="control">
+          <span class="control-label">Layout</span>
+          <div class="seg" data-control="layout">
+            <button type="button" data-value="today">Today</button>
+            <button type="button" data-value="lanes" aria-pressed="true">
+              A · Lanes<span class="rec">Recommended</span>
+            </button>
+            <button type="button" data-value="side">B · Main and side</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Pane</span>
+          <div class="seg" data-control="width">
+            <button type="button" data-value="1560" aria-pressed="true">1560px</button>
+            <button type="button" data-value="1100">1100px</button>
+            <button type="button" data-value="900">900px</button>
+            <button type="button" data-value="390">390px</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Project</span>
+          <div class="seg" data-control="project">
+            <button type="button" data-value="busy" aria-pressed="true">Busy</button>
+            <button type="button" data-value="onboarding">Onboarding</button>
+            <button type="button" data-value="new">New</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Palette</span>
+          <div class="seg" data-control="palette">
+            <button type="button" data-value="light" aria-pressed="true">Light</button>
+            <button type="button" data-value="dark">Dark</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="mark" checked /> Mark lanes and problems</label>
+        <label class="check"><input type="checkbox" id="fit" checked /> Fit to window</label>
+      </div>
+
+      <div class="caption">
+        <h2 id="caption-title">A · Lanes</h2>
+        <p id="caption-text"></p>
+      </div>
+      <div class="stage" id="stage">
+        <div class="stage-inner" id="stage-inner"></div>
+      </div>
+
+      <section class="notes">
+        <div class="note-card">
+          <h3>What is wrong today</h3>
+          <ol>
+            <li>
+              <span class="num">1</span><b>Actions runs the pane&#39;s whole width.</b> On a 1560px
+              pane an Action&#39;s name sits at the left and its <b>Run</b> about 1,400px away at the
+              right edge: the eye and the pointer travel the screen for one click.
+            </li>
+            <li>
+              <span class="num">2</span><b>Work is as wide.</b> Its four counts stretch to 350px
+              each, and the Project limit&#39;s stepper sits at the far right, away from its label.
+            </li>
+            <li>
+              <span class="num">3</span><b>The grid leaves holes.</b> Each row is as tall as its
+              tallest tile, so a short tile (Environment, Ideas) leaves an empty band under it until
+              the next row starts. Initiatives and Recent activity span two columns, and auto-fill
+              then pushes the next tile to a new row, leaving a whole empty cell at a row&#39;s end.
+            </li>
+            <li>
+              <span class="num">4</span><b>No order to read.</b> Setup (Onboarding, Environment,
+              sign-in), work (Tasks, Initiatives, Ideas) and code (CI, pull requests, instances) are
+              interleaved, and which tile lands where changes with every pane width.
+            </li>
+          </ol>
+        </div>
+
+        <div class="note-card">
+          <h3>A · Lanes (recommended)</h3>
+          <ul>
+            <li>
+              <b>Every tile is one lane wide.</b> Actions, Onboarding and Work become tiles like the
+              others, and nothing spans: Initiatives and Recent activity lose their double width.
+            </li>
+            <li>
+              <b>Each lane is its own column.</b> A tall tile pushes down only the tiles under it,
+              so there are no gaps between rows; lanes simply end at different heights.
+            </li>
+            <li>
+              <b>Lanes by what they are about:</b> Work (Tasks, Initiatives, Ideas), Code (Actions,
+              Test instances, CI, Pull requests), Setup and history (Onboarding, Environment, Remote
+              sign-in, Recent activity). The lanes carry no heading on screen; they read as columns.
+            </li>
+            <li>
+              <b>Three, two or one lane by the pane&#39;s width</b>, never more: three from 1080px,
+              two from 665px, one at 664px and under (where two-column rows already stack).
+            </li>
+            <li>
+              <b>The Overview is 1440px at most wide</b>, starting at the pane&#39;s left as every
+              section does, so a lane is 340&ndash;470px: Run is at most a lane away from the
+              Action&#39;s name.
+            </li>
+            <li>
+              <b>Same place, every width:</b> each tile has a fixed lane for each lane count, set
+              in one table, so a tile never jumps between columns as data loads.
+            </li>
+          </ul>
+        </div>
+
+        <div class="note-card span">
+          <h3>Where each tile goes</h3>
+          <p>
+            The order inside a lane is top to bottom. Two lanes keep Work&#39;s lane on the left and
+            give the right lane setup and code, so both end near the same height on a typical
+            Project. One lane keeps today&#39;s priority: set up, then work, then what to run.
+          </p>
+          <table class="lanes-table">
+            <thead>
+              <tr>
+                <th>Pane width</th>
+                <th>Lane 1</th>
+                <th>Lane 2</th>
+                <th>Lane 3</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1080px and over</td>
+                <td>Work · Initiatives · Ideas</td>
+                <td>Actions · Test instances · CI · Pull requests</td>
+                <td>Onboarding · Environment · Remote sign-in · Recent activity</td>
+              </tr>
+              <tr>
+                <td>665&ndash;1079px</td>
+                <td>Work · Initiatives · Ideas · Recent activity</td>
+                <td>
+                  Onboarding · Actions · Test instances · CI · Pull requests · Environment · Remote
+                  sign-in
+                </td>
+                <td>&mdash;</td>
+              </tr>
+              <tr>
+                <td>664px and under</td>
+                <td colspan="3">
+                  Onboarding · Work · Actions · Initiatives · Ideas · Test instances · CI · Pull
+                  requests · Environment · Remote sign-in · Recent activity
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">
+            A tile gone with its feature switch (Actions, Test instances) leaves no gap: the tiles
+            under it in its lane move up.
+          </p>
+        </div>
+
+        <div class="note-card span">
+          <h3>Inside the tiles</h3>
+          <p>
+            Only the Actions rows change; every other tile keeps its content and words, now at a
+            lane&#39;s width.
+          </p>
+          <div class="compare" id="compare"></div>
+          <ul style="margin-top: 14px">
+            <li>
+              <b>An Action&#39;s row</b> is two columns: the name with its badges (wrapping under the
+              name when the lane is narrow), and <b>Run</b> in a column of its own at the row&#39;s
+              end, so the buttons line up and stay within the lane. Rows are divided by a hairline,
+              as the Actions section&#39;s list is.
+            </li>
+            <li>
+              <b>Work</b> keeps its counts two by two and the Project limit row; the stepper now sits
+              next to its label, at most a lane away.
+            </li>
+            <li>
+              <b>Onboarding</b> moves from the top to the head of the Setup lane. A Project never
+              onboarded still shows <b>Onboard</b> (primary) in the first row, at the right; in one
+              lane it stays first.
+            </li>
+          </ul>
+        </div>
+
+        <div class="note-card">
+          <h3>B · Main and side (not recommended)</h3>
+          <p>
+            A wide main column (Work, Initiatives, Recent activity) with a side column (Onboarding,
+            Actions, Test instances, CI, Pull requests, Ideas, Environment, Remote sign-in).
+          </p>
+          <ul>
+            <li>It too removes the full-width blocks and the gaps between rows.</li>
+            <li>
+              But the side holds eight tiles against the main&#39;s three, so the main column ends
+              far above the side and leaves a tall empty area beside it.
+            </li>
+            <li>
+              The main column is still about 900px wide on a wide screen, wider than its rows need:
+              an Initiative&#39;s progress bar stretches, Work&#39;s counts spread again.
+            </li>
+          </ul>
+        </div>
+
+        <div class="note-card">
+          <h3>Considered and left out</h3>
+          <ul>
+            <li>
+              <b>CSS columns or a masonry grid</b> that pack tiles wherever they fit: tiles would
+              change column as their data loads or a list grows, so nothing stays where the user
+              learned it is.
+            </li>
+            <li>
+              <b>Headings over the lanes</b> (&ldquo;Work&rdquo;, &ldquo;Code&rdquo;,
+              &ldquo;Setup&rdquo;): they repeat the Work tile&#39;s title and cost a row; the tiles&#39;
+              own titles already say what each is.
+            </li>
+            <li>
+              <b>Moving Onboarding by its state</b> (first while it needs the user, else in Setup):
+              a tile that moves is harder to find than one in a fixed place in the first row.
+            </li>
+          </ul>
+        </div>
+
+        <div class="note-card span">
+          <h3>Spec changes (docs/spec/screens/project-page.md)</h3>
+          <h4>Layout, the bullet on the open section</h4>
+          <pre class="spec">- Below the tabs the open section: its blocks are cards stacked in one column, 1100px at most wide; the Overview's tiles stand in lanes, 1440px at most wide ([Overview](#overview)).</pre>
+          <h4>Overview, its first bullets (replacing &ldquo;Top to bottom&rdquo;, the grid&#39;s columns and the two-column spans)</h4>
+          <pre class="spec">- The Project's dashboard: how it stands, each tile linking to where its details live.
+- Its tiles: Actions (while the `actions` feature switch is on), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
+- The tiles stand in lanes: equally wide columns, each a stack of its own, so a tall tile moves down only the tiles under it.
+- Every tile is one lane wide; the Overview is 1440px at most wide, from the pane's left.
+- At a pane width of 1080px and over, three lanes:
+  - Work, Initiatives, Ideas;
+  - Actions, Test instances, CI, Pull requests;
+  - Onboarding, Environment, Remote sign-in, Recent activity.
+- From 665px to 1079px, two lanes:
+  - Work, Initiatives, Ideas, Recent activity;
+  - Onboarding, Actions, Test instances, CI, Pull requests, Environment, Remote sign-in.
+- At 664px and under, one lane: Onboarding, Work, Actions, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
+- A tile gone with its feature switch leaves no gap: the tiles under it in its lane move up.</pre>
+          <h4>Actions tile, its line</h4>
+          <pre class="spec">- Up to 5 of the Project's Actions, in the Actions section's order, one row each: its name, the **Leaves the workstation** badge when it has it and its last run's state badge ([Actions](#actions)), and at the row's end **Run**, which opens [the Run window](#the-run-window), disabled while its last run is running, as on [the Actions list](#the-actions-list).</pre>
+          <p class="note">
+            Also: the Covers line keeps its list; docs/design/README.md gets a line for this page.
+            No glossary term is added: &ldquo;lane&rdquo; is a layout word of the screen page, not
+            something the user names.
+          </p>
+        </div>
+
+        <div class="note-card span">
+          <h3>For the build</h3>
+          <ul>
+            <li>
+              <code>overview/overview-section.tsx</code>: one record of every tile by key (Actions,
+              Onboarding and Work join the others, each with its feature switch), and one table,
+              <code>OVERVIEW_LANES</code>, giving the lanes as lists of tile keys for 3, 2 and 1
+              lanes. The Overview renders the lanes for the current count and leaves out the tiles
+              whose feature is off.
+            </li>
+            <li>
+              The lane count comes from the pane&#39;s width (the <code>.project-page</code>
+              container) through a ResizeObserver and <code>useSyncExternalStore</code>, as
+              <code>shell/use-narrow-page.ts</code> reads the page: a container query can restyle a
+              tile but can&#39;t move it to another column. Name the widths
+              (<code>THREE_LANES_FROM_PX = 1080</code>, <code>TWO_LANES_FROM_PX = 665</code>).
+            </li>
+            <li>
+              <code>overview.css</code>: <code>.project-section:has(&gt; .project-overview)</code>
+              gets <code>max-width: 1440px</code> instead of <code>none</code>; the Overview is a
+              grid of <code>repeat(lanes, minmax(0, 1fr))</code> with a 16px gap and
+              <code>align-items: start</code>, each lane a flex column with a 16px gap.
+              <code>.project-overview-grid</code>, <code>.project-overview-tile.wide</code> and
+              <code>OverviewTile</code>&#39;s <code>wide</code> prop go.
+            </li>
+            <li>
+              <code>overview/actions-tile.tsx</code>: each row a two-column grid
+              (<code>minmax(0, 1fr) auto</code>): name and badges wrap in the first, Run in the
+              second; a hairline between rows.
+            </li>
+            <li>
+              Trap: in a 340px lane a tile&#39;s head can hold less than its title and actions.
+              Onboarding&#39;s <b>Onboarded</b> badge with <b>Onboard again</b> takes about 217px and
+              would run over the title. Inside the Overview, keep the title at its own width and let
+              the head&#39;s actions wrap onto a second line, right-aligned, rather than changing
+              <code>packages/ui</code>&#39;s Card for every page.
+            </li>
+            <li>
+              Trap: crossing a breakpoint re-parents the tiles, which remounts them. The Actions
+              tile keeps the open Run window in its own state, so resizing across 1080px or 665px
+              with it open closes it; keep the open Action in the Overview, above the lanes, so it
+              survives.
+            </li>
+            <li>
+              Tests: <code>overview-section.test.tsx</code> checks the order of the blocks; jsdom
+              has no width, so it sees one lane. Add a test of the lane table (every tile in every
+              lane count, once) and of a switched-off tile leaving its lane.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const ICONS = {
+          play: `<polygon points="6 3 20 12 6 21 6 3"/>`,
+          "hard-drive": `<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>`,
+          kanban: `<path d="M6 5v11"/><path d="M12 5v6"/><path d="M18 5v14"/>`,
+          flag: `<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>`,
+          lightbulb: `<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>`,
+          activity: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`,
+          "git-pull-request": `<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/>`,
+          "flask-conical": `<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>`,
+          "shield-check": `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>`,
+          "key-round": `<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/>`,
+          history: `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`,
+          "rotate-ccw": `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>`,
+          minus: `<path d="M5 12h14"/>`,
+          plus: `<path d="M5 12h14"/><path d="M12 5v14"/>`,
+          "external-link": `<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>`,
+        };
+
+        function icon(name) {
+          return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+        }
+        function badge(label, tone, mark) {
+          const toneClass = tone ? ` tone-${tone}` : "";
+          const markClass = mark ? ` ${mark}` : "";
+          return `<span class="badge${toneClass}${markClass}">${label}</span>`;
+        }
+        function button(label, options) {
+          const kind = options.primary ? " primary" : "";
+          const disabled = options.disabled ? " disabled" : "";
+          const title = options.title ? ` title="${options.title}"` : "";
+          const iconHtml = options.icon ? icon(options.icon) : "";
+          return `<button type="button" class="btn${kind}"${disabled}${title}>${iconHtml}${label}</button>`;
+        }
+        function link(label, extraClass) {
+          const cls = extraClass ? ` class="${extraClass}"` : "";
+          return `<a href="#"${cls}>${label}</a>`;
+        }
+        function card(key, iconName, title, actions, body, extraClass) {
+          const cls = extraClass ? ` ${extraClass}` : "";
+          return `<section class="card${cls}" data-tile="${key}" aria-label="${title}">
+            <div class="card-head"><h3>${icon(iconName)}${title}</h3><div class="card-actions">${actions}</div></div>
+            <div class="card-body">${body}</div></section>`;
+        }
+        const LEAVES = badge("Leaves the workstation", "warning");
+
+        /* ---------- The data of each Project state ---------- */
+        const ACTIONS = [
+          { name: "Install on my phone", leaves: false, run: badge("Succeeded", "success", "dot") },
+          { name: "Release", leaves: true, run: badge("Failed", "danger", "dot") },
+          {
+            name: "Deploy to the dev host",
+            leaves: true,
+            run: badge("Running", "info", "spin"),
+            running: true,
+          },
+          { name: "Refresh language servers", leaves: false, run: badge("Not run yet") },
+        ];
+
+        /* ---------- Tiles: what each shows, as the screen page words it ---------- */
+        function actionsTile(state, layout) {
+          const actions = link("All Actions", "block-link");
+          if (state === "new") {
+            return card(
+              "actions",
+              "play",
+              "Actions",
+              actions,
+              `<p class="empty">No Actions yet: things to run on demand, such as an install on a phone or a release. ${link("Add one under Actions")}</p>`,
+            );
+          }
+          if (layout === "today") {
+            const rows = ACTIONS.map(
+              (action) => `<li class="today-action"><span class="row"><a href="#" class="name">${action.name}</a>${action.leaves ? LEAVES : ""}${action.run}</span>${runButton(action)}</li>`,
+            ).join("");
+            return card("actions", "play", "Actions", actions, `<ul class="list">${rows}</ul>`);
+          }
+          const rows = ACTIONS.map(
+            (action) => `<li class="action-row"><span class="row"><a href="#" class="name">${action.name}</a>${action.leaves ? LEAVES : ""}${action.run}</span>${runButton(action)}</li>`,
+          ).join("");
+          return card("actions", "play", "Actions", actions, `<ul class="actions-list">${rows}</ul>`);
+        }
+        function runButton(action) {
+          return button("Run", {
+            icon: "play",
+            disabled: action.running,
+            title: action.running ? "Deploy to the dev host is running now." : "",
+          });
+        }
+
+        function onboardingTile(state) {
+          if (state === "new") {
+            return card(
+              "onboarding",
+              "hard-drive",
+              "Onboarding",
+              button("Onboard", { primary: true, icon: "play" }),
+              `<p class="text">Not onboarded yet. Devops makes it build and test in a fresh worktree, asking before installing anything, then publishes the fixes.</p>
+               <p class="note">Starts at once as an Off-board Task: no Start, not on the board. It waits Queued while the Project limit or the queue is full.</p>`,
+            );
+          }
+          if (state === "onboarding") {
+            return card(
+              "onboarding",
+              "hard-drive",
+              "Onboarding",
+              badge("Onboarding", "info", "dot"),
+              `<div class="obt-head">${badge("Running", "info", "spin")}<span class="obt-title">Onboard the-office</span>${link("Open the Thread", "block-link")}</div>
+               <ol class="obt-rail"><li class="done">Onboard</li><li class="now">Fix the checks</li><li>Review</li><li>Publish</li></ol>
+               <p class="row" style="margin-top:8px"><span class="avatar">N</span><span class="meta">Nina · 14 min in Stage · 212k tokens</span></p>`,
+            );
+          }
+          return card(
+            "onboarding",
+            "hard-drive",
+            "Onboarding",
+            `${badge("Onboarded", "success", "dot")}${button("Onboard again", { icon: "rotate-ccw" })}`,
+            `<div class="obt-head">${badge("Done", "success")}<span class="obt-title">Onboard the-office</span>${link("Open the Task", "block-link")}</div>
+             <p class="meta" style="margin:6px 0 0">Done on 12 Nov · 1.4M tokens</p>
+             <p class="note">Onboard again starts a new Onboard Task on the base branch as it is now, for when the toolchain or the commands have changed.</p>
+             <p class="history"><span>Onboarding history:</span>${link("Onboard the-office · Dropped 3 Nov")}</p>`,
+          );
+        }
+
+        function workTile(state, layout) {
+          const counts =
+            state === "new"
+              ? [0, 0, 0, 1]
+              : state === "onboarding"
+                ? [0, 0, 2, 3]
+                : [2, 1, 4, 9];
+          const labels = ["Running", "Waiting on you", "Ready to start", "Not planned yet"];
+          const tiles = labels
+            .map(
+              (label, index) => `<div class="work-tile"><div class="work-tile-label">${label}</div><div class="work-tile-value">${counts[index]}</div></div>`,
+            )
+            .join("");
+          const grid =
+            layout === "today" ? `style="grid-template-columns:repeat(2,minmax(0,1fr))"` : "";
+          return card(
+            "work",
+            "kanban",
+            "Work",
+            `${link("Open in Work", "block-link")}${link("CI runs", "block-link")}`,
+            `<div class="work-tiles" ${grid}>${tiles}</div>
+             <p class="note">Off-board Tasks aren&#39;t counted here: the Onboarding and Run environment cards show them. They still take a running slot under &ldquo;Running Tasks at once in this Project&rdquo;.</p>
+             <div class="limit-row" data-limit><b class="limit-label">Running Tasks at once in this Project</b>
+               <span class="stepper" aria-label="running Tasks at once in this Project"><button type="button" aria-label="Fewer">${icon("minus")}</button><b>3</b><button type="button" aria-label="More">${icon("plus")}</button></span></div>
+             <p class="note">Lowering it lets running Tasks finish; nothing new starts in this Project until one ends.</p>`,
+          );
+        }
+
+        function initiativesTile(state, layout) {
+          const wide = layout === "today" ? "wide" : "";
+          const linkHtml = link("All Initiatives", "block-link");
+          if (state !== "busy") {
+            return card("initiatives", "flag", "Initiatives", linkHtml, `<p class="empty">No Initiative spans the-office right now.</p>`, wide);
+          }
+          const rows = [
+            { name: "Revamp Activity", done: 7, of: 12 },
+            { name: "Test instances on phones", done: 3, of: 8, tag: badge("Paused", "warning") },
+            { name: "Office identity", tag: badge("Shaping", "info") },
+          ]
+            .map((row) => {
+              const progress = row.of
+                ? `<div class="progress"><div class="bar"><i style="width:${Math.round((row.done / row.of) * 100)}%"></i></div><span>${row.done} of ${row.of} Tasks done</span></div>`
+                : "";
+              return `<li><span class="row"><a href="#" class="name">${row.name}</a>${row.tag || ""}</span>${progress}</li>`;
+            })
+            .join("");
+          return card("initiatives", "flag", "Initiatives", linkHtml, `<ul class="list">${rows}</ul>`, wide);
+        }
+
+        function ideasTile(state) {
+          const linkHtml = link("Open Ideas", "block-link");
+          if (state !== "busy") {
+            return card("ideas", "lightbulb", "Ideas", linkHtml, `<p class="empty">No new Ideas for the-office.</p>`);
+          }
+          const rows = [
+            ["Pin a Thread to the top of its list", "2h"],
+            ["Show the queue&#39;s wait in the status strip", "1d"],
+            ["Import Linear issues as Tasks", "3d"],
+          ]
+            .map(
+              ([title, age]) => `<li><span class="row" style="justify-content:space-between;flex-wrap:nowrap"><a href="#" class="name">${title}</a><span class="age">${age}</span></span></li>`,
+            )
+            .join("");
+          return card("ideas", "lightbulb", "Ideas", linkHtml, `<p class="count"><b>5</b> New Ideas</p><ul class="list">${rows}</ul>`);
+        }
+
+        function ciTile(state) {
+          const linkHtml = link("CI runs", "block-link");
+          if (state === "new") {
+            return card("ci", "activity", "CI", linkHtml, `<p class="empty">No CI runs on GitHub yet.</p>`);
+          }
+          return card(
+            "ci",
+            "activity",
+            "CI",
+            linkHtml,
+            `<ul class="list">
+              <li><span class="row">${badge("Succeeded", "success", "dot")}<a href="#" class="name">CI #1482 · fix(pipelines): a Pipeline&#39;s flow no longer ends in an error</a></span><span class="meta">main · <code>89664c1</code> · 12 min ago</span></li>
+              <li><span class="row">${badge("Running", "info", "spin")}<a href="#" class="name">CI #1483 · Merge main into initiative/revamp-activity</a></span><span class="meta">initiative/revamp-activity · <code>6466adf</code> · 3 min ago</span></li>
+            </ul>`,
+          );
+        }
+
+        function pullRequestsTile(state) {
+          const linkHtml = link("Pull requests", "block-link");
+          if (state === "new") {
+            return card("pull-requests", "git-pull-request", "Pull requests", linkHtml, `<p class="empty">No open pull requests.</p>`);
+          }
+          const rows = [
+            ["#214", "feat(work): Start over can take a Task back to Backlog", badge("Passing", "success"), badge("Can merge", "success")],
+            ["#213", "feat(conversations): an approval card shows the held call in words", badge("Running", "info"), badge("Can merge", "success")],
+            ["#211", "refactor(projects): one Branch picker for Actions and Test targets", badge("Failing", "danger"), badge("Conflicts", "danger")],
+          ]
+            .map(
+              ([number, title, checks, merge]) => `<li><a href="#" class="name">${number} ${title}</a><span class="row">${checks}${merge}${link("Its Task", "block-link")}</span></li>`,
+            )
+            .join("");
+          return card("pull-requests", "git-pull-request", "Pull requests", linkHtml, `<p class="count"><b>3</b> open</p><ul class="list">${rows}</ul>`);
+        }
+
+        function testInstancesTile(state) {
+          const linkHtml = link("Test targets", "block-link");
+          if (state !== "busy") {
+            return card("test-instances", "flask-conical", "Test instances", linkHtml, `<p class="empty">None running.</p>`);
+          }
+          return card(
+            "test-instances",
+            "flask-conical",
+            "Test instances",
+            linkHtml,
+            `<ul class="list">
+              <li><span class="row" style="justify-content:space-between"><span class="row"><span class="name">Web app</span>${badge("Running", "success", "dot")}</span>${button("Open", { icon: "external-link" })}</span><span class="meta">initiative/revamp-activity · ${link("Revamp Activity")}</span></li>
+              <li><span class="row"><span class="name">Android build</span>${badge("Building", "info", "spin")}</span><span class="meta">initiative/test-instances-on-phones · ${link("Test instances on phones")}</span></li>
+            </ul>`,
+          );
+        }
+
+        function environmentTile(state) {
+          const linkHtml = link("Environment", "block-link");
+          if (state === "new") {
+            return card("environment", "shield-check", "Environment", linkHtml, `<p class="empty">Not checked yet.</p>`);
+          }
+          if (state === "onboarding") {
+            return card("environment", "shield-check", "Environment", linkHtml, `<p class="row">${badge("Failed", "danger", "dot")}<span class="meta">Ended 40 min ago</span></p><p class="note" style="color:var(--danger-fg)">Failed at: Test</p>`);
+          }
+          return card("environment", "shield-check", "Environment", linkHtml, `<p class="row">${badge("Passed", "success", "dot")}<span class="meta">Ended 2 h ago</span></p>`);
+        }
+
+        function remoteSignInTile() {
+          return card(
+            "remote-sign-in",
+            "key-round",
+            "Remote sign-in",
+            link("Settings › Office identity", "block-link"),
+            `<p class="row" style="align-items:baseline;flex-wrap:nowrap">${badge("Signed in", "success", "dot")}<span class="meta" style="color:var(--fg-2)">Its remote is GitHub over https, reached with Sign in with GitHub.</span></p>`,
+          );
+        }
+
+        function recentActivityTile(state, layout) {
+          const wide = layout === "today" ? "wide" : "";
+          const linkHtml = link("Open in Work", "block-link");
+          if (state === "new") {
+            return card("recent-activity", "history", "Recent activity", linkHtml, `<p class="empty">Nothing in the last 7 days.</p>`, wide);
+          }
+          const lines = [
+            ["done", `Done: ${link("A Pipeline&#39;s flow no longer ends in an error")} · published`, "12m"],
+            ["setting", `${link("Nina (Devops) turned Run environment On")}`, "2h"],
+            ["", `Idea captured: ${link("Pin a Thread to the top of its list")}`, "2h"],
+            ["done", `Published: ${link("Start over can take a Task back to Backlog")}`, "5h"],
+            ["done", `Done: ${link("An approval card shows the held call in words")} · published`, "1d"],
+            ["", `Idea captured: ${link("Show the queue&#39;s wait in the status strip")}`, "1d"],
+            ["setting", `Przemysław Telążka changed Commands`, "2d"],
+            ["done", `Done: ${link("Off-board Tasks start at once")} · published`, "4d"],
+          ]
+            .slice(0, state === "onboarding" ? 3 : 8)
+            .map(([kind, what, age]) => `<li class="${kind}"><span class="what">${what}</span><span class="age">${age}</span></li>`)
+            .join("");
+          return card("recent-activity", "history", "Recent activity", linkHtml, `<ul class="timeline">${lines}</ul>`, wide);
+        }
+
+        const TILES = {
+          actions: actionsTile,
+          onboarding: onboardingTile,
+          work: workTile,
+          initiatives: initiativesTile,
+          ideas: ideasTile,
+          ci: ciTile,
+          "pull-requests": pullRequestsTile,
+          "test-instances": testInstancesTile,
+          environment: environmentTile,
+          "remote-sign-in": remoteSignInTile,
+          "recent-activity": recentActivityTile,
+        };
+
+        /* ---------- Layouts ---------- */
+        /** The proposal: each lane count's lanes, top to bottom, as OVERVIEW_LANES would hold them. */
+        const OVERVIEW_LANES = {
+          3: [
+            { tag: "Lane 1 · Work", tiles: ["work", "initiatives", "ideas"] },
+            { tag: "Lane 2 · Code", tiles: ["actions", "test-instances", "ci", "pull-requests"] },
+            { tag: "Lane 3 · Setup and history", tiles: ["onboarding", "environment", "remote-sign-in", "recent-activity"] },
+          ],
+          2: [
+            { tag: "Lane 1 · Work and history", tiles: ["work", "initiatives", "ideas", "recent-activity"] },
+            { tag: "Lane 2 · Setup and code", tiles: ["onboarding", "actions", "test-instances", "ci", "pull-requests", "environment", "remote-sign-in"] },
+          ],
+          1: [
+            {
+              tag: "One lane",
+              tiles: ["onboarding", "work", "actions", "initiatives", "ideas", "test-instances", "ci", "pull-requests", "environment", "remote-sign-in", "recent-activity"],
+            },
+          ],
+        };
+        const THREE_LANES_FROM_PX = 1080;
+        const TWO_LANES_FROM_PX = 665;
+
+        function laneCount(paneWidth) {
+          if (paneWidth >= THREE_LANES_FROM_PX) return 3;
+          if (paneWidth >= TWO_LANES_FROM_PX) return 2;
+          return 1;
+        }
+
+        function renderLanes(state, paneWidth) {
+          const lanes = OVERVIEW_LANES[laneCount(paneWidth)];
+          const html = lanes
+            .map(
+              (lane) => `<div class="lane"><span class="lane-tag">${lane.tag}</span>${lane.tiles.map((key) => TILES[key](state, "lanes")).join("")}</div>`,
+            )
+            .join("");
+          const cap = paneWidth - 48 > 1440 ? `<div class="cap-guide">1440px at most</div>` : "";
+          return `<div class="lanes" style="grid-template-columns:repeat(${lanes.length},minmax(0,1fr))">${html}</div>${cap}`;
+        }
+
+        const SIDE_LAYOUT = {
+          main: ["work", "initiatives", "recent-activity"],
+          side: ["onboarding", "actions", "test-instances", "ci", "pull-requests", "ideas", "environment", "remote-sign-in"],
+        };
+        function renderSide(state, paneWidth) {
+          if (paneWidth < TWO_LANES_FROM_PX) return renderLanes(state, paneWidth);
+          const column = (tag, keys) =>
+            `<div class="lane"><span class="lane-tag">${tag}</span>${keys.map((key) => TILES[key](state, "lanes")).join("")}</div>`;
+          return `<div class="lanes" style="grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)">${column("Main", SIDE_LAYOUT.main)}${column("Side", SIDE_LAYOUT.side)}</div>`;
+        }
+
+        const TODAY_GRID = ["initiatives", "ideas", "ci", "pull-requests", "test-instances", "environment", "remote-sign-in", "recent-activity"];
+        function renderToday(state, paneWidth) {
+          const one = paneWidth < 640 ? " one" : "";
+          return `<div class="today">${actionsTile(state, "today")}${onboardingTile(state)}${workTile(state, "today")}
+            <div class="today-grid${one}" id="today-grid">${TODAY_GRID.map((key) => TILES[key](state, "today")).join("")}</div></div>`;
+        }
+
+        const RENDERERS = { today: renderToday, lanes: renderLanes, side: renderSide };
+        const CAPTIONS = {
+          today: ["Today", "Actions, Onboarding and Work across the whole pane, then a grid whose rows wait for their tallest tile."],
+          lanes: ["A · Lanes", "Equal lanes, each a column of its own, 1440px at most: three from 1080px, two from 665px, one under."],
+          side: ["B · Main and side", "A wide main column beside a side column of the smaller tiles; one column under 665px."],
+        };
+
+        /* ---------- The pane: head, tabs and the Overview ---------- */
+        const TABS = ["Overview", "Files", "Commands", "Environment", "Pipelines", "GitHub issues", "Run environment", "Devices", "Test targets", "Actions", "Engine", "Skills", "Server values", "Features", "Appearance"];
+
+        function headBadge(state) {
+          if (state === "new") return "";
+          return state === "onboarding" ? badge("Onboarding", "info", "dot") : badge("Onboarded", "success", "dot");
+        }
+
+        function renderPane(view) {
+          const narrow = view.width <= 664 ? " narrow" : "";
+          const tabs = TABS.map((tab, index) => `<span class="${index === 0 ? "on" : ""}">${tab}</span>`).join("");
+          return `<div class="pane${narrow}" style="width:${view.width}px">
+            <div class="p-head"><div class="p-logo" aria-hidden="true">TO</div><div style="min-width:0">
+              <h2 class="p-name">the-office</h2>
+              <div class="p-meta">${headBadge(view.project)}<code>/home/przemek/Projects/the-office</code><span>· main</span></div>
+              <p class="p-needs">Its remote is GitHub over https, reached with Sign in with GitHub. ${link("Settings › Office identity")}</p>
+            </div></div>
+            <nav class="tabs" aria-label="Sections">${tabs}</nav>
+            <div class="overview" id="overview">${RENDERERS[view.layout](view.project, view.width)}</div>
+          </div>`;
+        }
+
+        /* ---------- Marks: today's problems as pins and dashed areas ---------- */
+        function placeMarks(view) {
+          const root = document.getElementById("overview");
+          if (!root || !view.mark) return;
+          if (view.layout === "today") markToday(root, view);
+        }
+
+        function relativeBox(element, root) {
+          const a = element.getBoundingClientRect();
+          const b = root.getBoundingClientRect();
+          const scale = currentScale;
+          return {
+            left: (a.left - b.left) / scale,
+            top: (a.top - b.top) / scale,
+            width: a.width / scale,
+            height: a.height / scale,
+          };
+        }
+
+        function addPin(root, number, left, top) {
+          const pin = document.createElement("span");
+          pin.className = "pin";
+          pin.textContent = String(number);
+          pin.style.left = `${left - 11}px`;
+          pin.style.top = `${top - 11}px`;
+          root.appendChild(pin);
+        }
+
+        function markToday(root, view) {
+          root.style.position = "relative";
+          const actions = root.querySelector(`[data-tile="actions"]`);
+          if (actions) {
+            const box = relativeBox(actions, root);
+            addPin(root, 1, box.left, box.top);
+            const firstRow = actions.querySelector(".today-action");
+            if (firstRow && view.width > 664) {
+              const name = relativeBox(firstRow.querySelector(".name"), root);
+              const run = relativeBox(firstRow.querySelector(".btn"), root);
+              const reach = document.createElement("div");
+              reach.className = "reach";
+              const from = name.left + name.width + 8;
+              const distance = Math.round(run.left - name.left);
+              reach.style.left = `${from}px`;
+              reach.style.top = `${name.top + name.height + 8}px`;
+              reach.style.width = `${Math.max(0, run.left - from - 6)}px`;
+              reach.innerHTML = `<span>${distance}px to Run</span>`;
+              root.appendChild(reach);
+            }
+          }
+          const work = root.querySelector(`[data-tile="work"]`);
+          if (work) {
+            const box = relativeBox(work, root);
+            addPin(root, 2, box.left, box.top);
+          }
+          const grid = document.getElementById("today-grid");
+          if (!grid) return;
+          const gridBox = relativeBox(grid, root);
+          addPin(root, 3, gridBox.left, gridBox.top);
+          markGridGaps(root, grid);
+        }
+
+        /** Dashed areas where a row is taller than a tile, and where a row ends with an empty cell. */
+        function markGridGaps(root, grid) {
+          const tiles = Array.from(grid.children);
+          const rows = new Map();
+          tiles.forEach((tile) => {
+            const box = relativeBox(tile, root);
+            const key = Math.round(box.top);
+            if (!rows.has(key)) rows.set(key, []);
+            rows.get(key).push(box);
+          });
+          const gridBox = relativeBox(grid, root);
+          const tops = Array.from(rows.keys()).sort((a, b) => a - b);
+          tops.forEach((top, index) => {
+            const boxes = rows.get(top);
+            const bottom = Math.max(...boxes.map((box) => box.top + box.height));
+            boxes.forEach((box) => {
+              const hole = bottom - (box.top + box.height);
+              if (hole > 24) gapMark(root, box.left, box.top + box.height + 4, box.width, hole - 4);
+            });
+            const right = Math.max(...boxes.map((box) => box.left + box.width));
+            const rowEnd = gridBox.left + gridBox.width;
+            if (rowEnd - right > 120 && index < tops.length - 1) {
+              gapMark(root, right + 16, top, rowEnd - right - 16, bottom - top);
+            }
+          });
+        }
+
+        function gapMark(root, left, top, width, height) {
+          const mark = document.createElement("div");
+          mark.className = "gap-mark";
+          mark.style.left = `${left}px`;
+          mark.style.top = `${top}px`;
+          mark.style.width = `${width}px`;
+          mark.style.height = `${height}px`;
+          root.appendChild(mark);
+        }
+
+        /* ---------- The comparison of an Action row, today and proposed ---------- */
+        function renderCompare() {
+          const today = `<div><p class="compare-label">Today, at a 1560px pane (shown at 45%)</p><div style="overflow:hidden"><div style="zoom:0.45">${actionsTile("busy", "today").replace(`<section class="card"`, `<section class="card" style="width:1512px"`)}</div></div></div>`;
+          const proposed = `<div><p class="compare-label">Proposed, one lane (420px)</p><div style="max-width:420px">${actionsTile("busy", "lanes")}</div></div>`;
+          document.getElementById("compare").innerHTML = today + proposed;
+        }
+
+        /* ---------- State and controls ---------- */
+        const view = { layout: "lanes", width: 1560, project: "busy", mark: true, fit: true };
+        let currentScale = 1;
+
+        function render() {
+          document.documentElement.dataset.palette = view.palette || "light";
+          const inner = document.getElementById("stage-inner");
+          const stage = document.getElementById("stage");
+          inner.innerHTML = renderPane(view);
+          inner.classList.toggle("show-lanes", view.mark && view.layout !== "today");
+          const available = stage.clientWidth;
+          currentScale = view.fit ? Math.min(1, available / view.width) : 1;
+          inner.style.transform = currentScale < 1 ? `scale(${currentScale})` : "";
+          inner.style.width = `${view.width}px`;
+          stage.style.overflowX = view.fit ? "hidden" : "auto";
+          const pane = inner.firstElementChild;
+          placeMarks(view);
+          stage.style.height = `${Math.ceil(pane.offsetHeight * currentScale) + 2}px`;
+          // A horizontal scrollbar, with Fit off, takes its height from the pane's.
+          const scrollbar = stage.offsetHeight - stage.clientHeight - 2;
+          if (scrollbar > 0) stage.style.height = `${stage.offsetHeight + scrollbar}px`;
+          const [title, text] = CAPTIONS[view.layout];
+          document.getElementById("caption-title").textContent = title;
+          const scaleWords = currentScale < 1 ? ` Shown at ${Math.round(currentScale * 100)}%.` : "";
+          document.getElementById("caption-text").textContent = `${text} Pane ${view.width}px.${scaleWords}`;
+        }
+
+        document.querySelectorAll(".seg").forEach((group) => {
+          group.addEventListener("click", (event) => {
+            const target = event.target.closest("button");
+            if (!target) return;
+            group.querySelectorAll("button").forEach((item) => item.setAttribute("aria-pressed", String(item === target)));
+            const value = target.dataset.value;
+            const control = group.dataset.control;
+            if (control === "width") view.width = Number(value);
+            else if (control === "palette") view.palette = value;
+            else view[control] = value;
+            render();
+          });
+        });
+        document.getElementById("mark").addEventListener("change", (event) => {
+          view.mark = event.target.checked;
+          render();
+        });
+        document.getElementById("fit").addEventListener("change", (event) => {
+          view.fit = event.target.checked;
+          render();
+        });
+        document.getElementById("stage-inner").addEventListener("click", (event) => {
+          if (event.target.closest("a")) event.preventDefault();
+        });
+        document.getElementById("compare").addEventListener("click", (event) => {
+          if (event.target.closest("a")) event.preventDefault();
+        });
+        let resizeTimer = 0;
+        window.addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(render, 80);
+        });
+
+        document.querySelectorAll(".seg button:not([aria-pressed])").forEach((item) => item.setAttribute("aria-pressed", "false"));
+        renderCompare();
+        render();
+      })();
+    </script>
+  </body>
+</html>

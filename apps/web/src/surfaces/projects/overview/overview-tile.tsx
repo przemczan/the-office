@@ -13,7 +13,7 @@ export interface TileReading {
 }
 
 /**
- * One tile of the Overview's grid: a Project block with its link at the title's end, a skeleton
+ * One tile of the Overview's lanes: a Project block with its link at the title's end, a skeleton
  * while any of its readings loads and its own error line when one fails, so the other tiles stay.
  * Its content renders only once every reading is there.
  */
@@ -21,22 +21,19 @@ export function OverviewTile({
   icon,
   title,
   link,
-  wide = false,
   readings,
   children,
 }: {
   readonly icon: string;
   readonly title: string;
   readonly link: ReactNode;
-  /** Two columns wide when the pane fits two. */
-  readonly wide?: boolean;
   readonly readings: readonly TileReading[];
   readonly children: () => ReactNode;
 }): ReactNode {
   const error = readings.find((reading) => reading.error !== null)?.error ?? null;
   const loading = readings.some((reading) => reading.isPending);
   return (
-    <div className={wide ? "project-overview-tile wide" : "project-overview-tile"}>
+    <div className="project-overview-tile">
       <ProjectBlock icon={icon} title={title} actions={link}>
         {error !== null ? (
           <p className="project-block-error" role="alert">

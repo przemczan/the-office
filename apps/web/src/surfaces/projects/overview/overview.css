@@ -1,40 +1,46 @@
-/* A Project's Overview (docs/spec/screens/project-page.md#overview): Onboarding and Work, then a
-   grid of tiles measured on the pane, the `page` container, so it reflows as the pane does. */
+/* A Project's Overview (docs/spec/screens/project-page.md#overview): tiles in lanes, equal columns
+   whose count overview-lanes.ts reads from the pane, each lane a stack of its own. */
 
-/* The Overview's grid uses the whole pane; other sections keep their 1100px. */
+/* The lanes are as wide as their tiles need; other sections keep their 1100px. */
 .project-section:has(> .project-overview) {
-  max-width: none;
+  max-width: 1440px;
 }
 
 .project-overview {
+  min-width: 0;
+}
+
+.project-overview-lanes {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.project-overview-lane {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
 
-.project-overview-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
 .project-overview-tile {
   min-width: 0;
 }
 
-/* Two columns fit from 616px (two 300px columns and the gap). */
-@container page (min-width: 640px) {
-  .project-overview-tile.wide {
-    grid-column: span 2;
-  }
+/* A lane is narrower than a tile's head may need: the title keeps its width and the head's actions
+   wrap under it, at the end, instead of running over it. */
+.project-overview-tile .card-head {
+  flex-wrap: wrap;
 }
 
-@container page (max-width: 639px) {
-  .project-overview-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.project-overview-tile .card-head-text {
+  flex: 1 1 auto;
+}
+
+.project-overview-tile .card-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .project-overview-loading {
@@ -74,9 +80,17 @@
   margin: 0;
 }
 
-.project-overview-list > li.project-overview-row {
-  flex-direction: row;
-  justify-content: space-between;
+/* An Action: its name and badges, and Run in a column of its own at the row's end. */
+.project-overview-list > li.project-overview-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.project-overview-list > li.project-overview-action + li.project-overview-action {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .project-overview-name {
