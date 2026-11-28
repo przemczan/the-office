@@ -27,6 +27,7 @@
 - The sign-in guard judges by the route Nest matched, never the path; open routes are `@OpenWithoutSignIn()`.
 - Agents' shells come from `agentShells`: on Windows Git Bash as Claude Code finds it, never a `bash.exe` on PATH (WSL's); PowerShell by `-Command`, not `-EncodedCommand`.
 - Start a user-named program through `startProgram` (cross-spawn), never the SDK's stdio transport; `ProgramStdioTransport` ends the tree and waits for `close` (at most 2 s). A local MCP server gets no Office variables. Test MCP servers are `mcp/fake-*.fixtures.ts`.
+- A tree is ended by the `startedProcess` noted as `spawn` returns, never a bare id: Windows finds a tree by parent ids and creation times and ends only processes it holds open, so an id an ended process had is never another's tree; `conhost.exe` is never ended.
 - A test checking a process ended later than right after uses `isMarkedRunning` with a `processMark` (Windows reuses ids within a second).
 - `TimerSchedule` waits for a running job in `beforeApplicationShutdown`, before the database closes. `OFFICE_UPDATE_FOLDER` is set by the launcher alone.
 - The bundled Grafana starts or stops only from `office.ts` and the telemetry routes; tests bind `ScriptedBundledGrafana`. It touches only `the-office-grafana`; without its compose file `state()` is `absent` with no Docker call.
@@ -179,11 +180,12 @@
 - `path-rules.ts`: PathRules, PathEntry, PathLimits, pathLengthProblem
 - `print-file-command.ts`: printFileCommand, shQuoted, doubleQuoted
 - `process-trees.fixtures.ts`: isRunning, processMark, isMarkedRunning, commandLinesHolding
-- `process-trees.ts`: ProcessTrees
+- `process-trees.ts`: RunningProcess, StartedProcess, startedProcess, ProcessTrees
 - `program.ts`: Program, startProgram, isOnPath
 - `shell.ts`: AgentShell, ShellProgram, AgentShellProgram, Shell, ShellInvocation, FailedShellCommand
+- `windows-process-trees.ts`: ListedProcess, TreeRoot, processesToEnd, windowsProcessTrees
 - `windows.ts`: windows, programOf, programCandidates
-- Tests: codex-build.test.ts, current-operating-system.full.test.ts, current-operating-system.test.ts, linux-processes.full.test.ts, linux.full.test.ts, linux.test.ts, move-when-free.full.test.ts, move-when-free.test.ts, program.full.test.ts, program.test.ts, windows.full.test.ts, windows.test.ts
+- Tests: codex-build.test.ts, current-operating-system.full.test.ts, current-operating-system.test.ts, linux-processes.full.test.ts, linux.full.test.ts, linux.test.ts, move-when-free.full.test.ts, move-when-free.test.ts, program.full.test.ts, program.test.ts, windows-process-trees.full.test.ts, windows-process-trees.test.ts, windows.full.test.ts, windows.test.ts
 
 ### paging/
 

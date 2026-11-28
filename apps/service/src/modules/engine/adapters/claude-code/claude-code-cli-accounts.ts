@@ -2,7 +2,11 @@ import { execFile, spawn, type ChildProcessWithoutNullStreams } from "node:child
 import { Logger, type OnModuleDestroy } from "@nestjs/common";
 import { KeyedLocks } from "../../../../platform/locks/keyed-locks.js";
 import type { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import {
+  startedProcess,
+  type ProcessTrees,
+  type StartedProcess,
+} from "../../../../platform/os/process-trees.js";
 import type { AnthropicApiKey } from "../../domain/anthropic-api-key.js";
 import {
   API_KEY_ACCOUNT,
@@ -210,11 +214,13 @@ class RunningSignIn {
   readonly page: Promise<string>;
   readonly ended: Promise<void>;
   private output = "";
+  private readonly started: StartedProcess;
 
   constructor(
     private readonly child: ChildProcessWithoutNullStreams,
     private readonly processTrees: ProcessTrees,
   ) {
+    this.started = startedProcess(child);
     const giveUp = setTimeout(() => {
       void this.end().catch((error: unknown) => {
         logger.warn("The Claude Code Sign in that ran too long didn't end.", error);
@@ -244,10 +250,7 @@ class RunningSignIn {
   }
 
   async end(): Promise<void> {
-    const { pid, exitCode, signalCode } = this.child;
-    if (pid !== undefined && exitCode === null && signalCode === null) {
-      await this.processTrees.end(pid);
-    }
+    if (this.started.endedAt === undefined) await this.processTrees.end(this.started);
     await this.ended;
   }
 

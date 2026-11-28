@@ -2,7 +2,7 @@ import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import { Logger } from "@nestjs/common";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import type { ProcessTrees, StartedProcess } from "../../../../platform/os/process-trees.js";
 import { EngineProcess, type EngineCommand } from "../shared/engine-process.js";
 import {
   CODEX_RESULTS,
@@ -216,7 +216,7 @@ export class CodexAppServer {
   readonly exited: Promise<CodexExit>;
   readonly rpc: CodexRpc;
   private readonly input: Writable;
-  private readonly processId: number | undefined;
+  private readonly appServer: StartedProcess | undefined;
 
   private constructor(
     private readonly processTrees: ProcessTrees,
@@ -225,7 +225,7 @@ export class CodexAppServer {
   ) {
     const engineProcess = new EngineProcess(processTrees);
     const child = engineProcess.spawn(command);
-    this.processId = child.pid;
+    this.appServer = engineProcess.started;
     this.input = child.stdin;
     this.rpc = new CodexRpc(child.stdin, child.stdout, handlers);
     this.exited = new Promise((resolve) => {
@@ -280,14 +280,14 @@ export class CodexAppServer {
   }
 
   private async endTree(): Promise<void> {
-    if (this.processId === undefined) return;
-    await this.processTrees.end(this.processId);
+    if (this.appServer === undefined) return;
+    await this.processTrees.end(this.appServer);
     // A process it started outside its tree may still hold its output open.
     await Promise.race([this.exited, delay(EXIT_GRACE_MS, undefined, { ref: false })]);
   }
 
   private async endLeftovers(): Promise<void> {
-    if (this.processId !== undefined) await this.processTrees.endLeftovers(this.processId);
+    if (this.appServer !== undefined) await this.processTrees.endLeftovers(this.appServer);
   }
 }
 

@@ -42,6 +42,9 @@ import {
 eachTestOnAFakeServer();
 
 /** The shells the SDK adapter lists on this system, in its order. */
+/** The exit code a command ended by The Office reports: none on Linux, 1 on Windows. */
+const ENDED_EXIT_CODE = currentOperatingSystem().processTrees.endedExit.code ?? undefined;
+
 const SHELL_TOOLS = currentOperatingSystem().agentShells.map(({ shell }) =>
   shell === "bash" ? "Bash" : "PowerShell",
 );
@@ -819,7 +822,7 @@ describe("OpenAiCompatibleApiEngine's loop", () => {
           kind: "process-ended",
           callId: startedProcess.callId,
           ending: { state: "stopped", by: "agent" },
-          exitCode: undefined,
+          exitCode: ENDED_EXIT_CODE,
         },
       ]);
       // Reported before TaskStop answers, so the Process has ended once the Agent reads it has.
@@ -943,7 +946,7 @@ describe("OpenAiCompatibleApiEngine's loop", () => {
         kind: "process-ended",
         callId: startedProcess.callId,
         ending: { state: "stopped", by: "session-end" },
-        exitCode: undefined,
+        exitCode: ENDED_EXIT_CODE,
       });
     });
   });

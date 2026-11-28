@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { currentOperatingSystem } from "./current-operating-system.js";
 import { isOnPath, startProgram } from "./program.js";
+import { startedProcess } from "./process-trees.js";
 import { isRunning } from "./process-trees.fixtures.js";
 
 const { paths, processTrees } = currentOperatingSystem();
@@ -24,10 +25,11 @@ describe("startProgram", () => {
       },
       processTrees,
     );
+    const started = startedProcess(child);
     await once(child, "spawn");
     const processId = child.pid ?? 0;
 
-    await processTrees.end(processId);
+    await processTrees.end(started);
 
     expect(isRunning(processId)).toBe(false);
   });

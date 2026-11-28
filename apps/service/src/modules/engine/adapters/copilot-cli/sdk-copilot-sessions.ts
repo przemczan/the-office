@@ -33,11 +33,13 @@ const STOP_TIMEOUT_MS = 5000;
 const logger = new Logger("CopilotCliSession");
 
 /**
- * The runtime process the SDK spawned, which it keeps private: its id, to end what the runtime
- * started, and its exit, which the SDK reports to no one. The pinned SDK's `cliProcess`.
+ * The runtime process the SDK spawned, which it keeps private: itself, to end what the runtime
+ * started while it runs, and its exit, which the SDK reports to no one. The pinned SDK's `cliProcess`.
  */
 interface SpawnedRuntime {
   readonly pid?: number;
+  readonly exitCode: number | null;
+  readonly signalCode: NodeJS.Signals | null;
   once(event: "exit", listener: (code: number | null, signal: string | null) => void): unknown;
 }
 
@@ -136,9 +138,9 @@ class SdkRuntime implements CopilotRuntimeSession {
    */
   private async closed(): Promise<void> {
     await this.session?.abort().catch(() => undefined);
-    const processId = spawnedRuntime(this.client)?.pid;
-    if (processId !== undefined) {
-      await this.processTrees.endDescendants(processId).catch((error: unknown) => {
+    const spawned = spawnedRuntime(this.client);
+    if (spawned !== undefined) {
+      await this.processTrees.endDescendants(spawned).catch((error: unknown) => {
         logger.warn(`Ending the Copilot CLI runtime's processes failed: ${messageOf(error)}`);
       });
     }

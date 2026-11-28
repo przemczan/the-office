@@ -2,7 +2,11 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import {
+  startedProcess,
+  type ProcessTrees,
+  type StartedProcess,
+} from "../../../../platform/os/process-trees.js";
 import { AsyncChannel } from "../../../../platform/streams/async-channel.js";
 import type { UsageWindows } from "../../domain/usage-windows.js";
 import { CapabilityMissing } from "../../ports/agent-engine.js";
@@ -65,6 +69,7 @@ export interface GeminiSessionParts {
 /** One turn's CLI process, while it runs. */
 interface RunningTurn {
   readonly child: ChildProcessWithoutNullStreams;
+  readonly process: StartedProcess;
   readonly closed: Promise<void>;
   stopped: boolean;
 }
@@ -265,6 +270,7 @@ export class GeminiCliSession implements EngineSession {
         windowsHide: true,
       },
     );
+    const turnProcess = startedProcess(child);
     const started = new Promise<void>((resolve, reject) => {
       child.once("spawn", () => resolve());
       child.once("error", reject);
@@ -272,7 +278,12 @@ export class GeminiCliSession implements EngineSession {
     const exited = new Promise<number | null>((resolve) =>
       child.once("close", (code) => resolve(code)),
     );
-    const running: RunningTurn = { child, closed: exited.then(() => undefined), stopped: false };
+    const running: RunningTurn = {
+      child,
+      process: turnProcess,
+      closed: exited.then(() => undefined),
+      stopped: false,
+    };
     this.running = running;
     try {
       await started;
@@ -297,8 +308,8 @@ export class GeminiCliSession implements EngineSession {
     for (const reported of events.rest()) this.push(reported);
     const exitCode = await exited;
     this.running = undefined;
-    // A spawned process has an id; what its commands left running ends with it.
-    if (child.pid !== undefined) await this.parts.processTrees.endLeftovers(child.pid);
+    // What its commands left running ends with it.
+    await this.parts.processTrees.endLeftovers(turnProcess);
     const ending = events.ending;
     if (running.stopped) return { outcome: "interrupted", usage: ending.usage, errors: [] };
     if (ending.succeeded) return { outcome: "completed", usage: ending.usage, errors: [] };
@@ -317,13 +328,12 @@ export class GeminiCliSession implements EngineSession {
    */
   private async stop(running: RunningTurn): Promise<void> {
     running.stopped = true;
-    const processId = running.child.pid;
-    if (processId === undefined) {
+    if (running.process.processId === undefined) {
       running.child.kill();
       return;
     }
-    await this.parts.processTrees.endDescendants(processId);
-    await this.parts.processTrees.end(processId);
+    await this.parts.processTrees.endDescendants(running.child);
+    await this.parts.processTrees.end(running.process);
   }
 
   private push(event: SessionEvent): void {

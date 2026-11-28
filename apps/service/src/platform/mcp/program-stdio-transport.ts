@@ -3,7 +3,7 @@ import { ReadBuffer, serializeMessage } from "@modelcontextprotocol/sdk/shared/s
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { startProgram, type Program } from "../os/program.js";
-import type { ProcessTrees } from "../os/process-trees.js";
+import { startedProcess, type ProcessTrees, type StartedProcess } from "../os/process-trees.js";
 
 /** How much of the server's standard error is kept: its last lines say why it failed. */
 const OUTPUT_KEPT = 4000;
@@ -28,6 +28,7 @@ export class ProgramStdioTransport implements Transport {
   onmessage?: (message: JSONRPCMessage) => void;
 
   private child: ChildProcessWithoutNullStreams | undefined;
+  private server: StartedProcess | undefined;
   private exited: Promise<void> = Promise.resolve();
   private outputRead: Promise<void> = Promise.resolve();
   private readonly readBuffer = new ReadBuffer();
@@ -49,6 +50,7 @@ export class ProgramStdioTransport implements Transport {
     if (this.child) return Promise.reject(new Error("The MCP server's process has started."));
     return new Promise((resolve, reject) => {
       const child = startProgram(this.program, this.processTrees);
+      this.server = startedProcess(child);
       this.child = child;
       let spawned = false;
       this.exited = new Promise((ended) => {
@@ -107,17 +109,16 @@ export class ProgramStdioTransport implements Transport {
   }
 
   private async end(): Promise<void> {
-    const processId = this.child?.pid;
-    if (this.child === undefined || processId === undefined) {
+    const { child, server } = this;
+    if (child === undefined || server?.processId === undefined) {
       this.notifyClosed();
       return;
     }
-    const child = this.child;
     child.stdin.end();
     if (!(await within(this.exited, EXIT_GRACE_MS))) {
-      await this.processTrees.end(processId).catch(() => undefined);
+      await this.processTrees.end(server).catch(() => undefined);
     }
-    await this.processTrees.endLeftovers(processId).catch(() => undefined);
+    await this.processTrees.endLeftovers(server).catch(() => undefined);
     if (!(await within(this.outputRead, OUTPUT_GRACE_MS))) {
       child.stdout.destroy();
       child.stderr.destroy();

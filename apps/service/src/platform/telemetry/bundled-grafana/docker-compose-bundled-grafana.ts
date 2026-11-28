@@ -2,6 +2,7 @@ import { access, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Logger } from "@nestjs/common";
 import { currentOperatingSystem } from "../../os/current-operating-system.js";
+import { startedProcess } from "../../os/process-trees.js";
 import { startProgram } from "../../os/program.js";
 import {
   BUNDLED_GRAFANA_IMAGE,
@@ -266,6 +267,7 @@ export async function runDockerProgram(call: DockerCall): Promise<DockerOutcome>
     },
     processTrees,
   );
+  const dockerProcess = startedProcess(child);
   let stdout = "";
   let errorTail = "";
   child.stdout.on("data", (chunk: Buffer) => {
@@ -277,8 +279,7 @@ export async function runDockerProgram(call: DockerCall): Promise<DockerOutcome>
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
-    if (child.pid === undefined) return;
-    void processTrees.end(child.pid).catch((error: unknown) => {
+    void processTrees.end(dockerProcess).catch((error: unknown) => {
       logger.warn(`Docker, which ran out of time, wasn't ended: ${String(error)}`);
     });
   }, call.timeoutMs);

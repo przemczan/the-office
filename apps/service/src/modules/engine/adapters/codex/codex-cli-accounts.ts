@@ -2,7 +2,11 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { Logger, type OnModuleDestroy } from "@nestjs/common";
 import { KeyedLocks } from "../../../../platform/locks/keyed-locks.js";
 import type { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import {
+  startedProcess,
+  type ProcessTrees,
+  type StartedProcess,
+} from "../../../../platform/os/process-trees.js";
 import type { CodexApiKey } from "../../domain/codex-api-key.js";
 import {
   codexEngineAccountOf,
@@ -127,8 +131,8 @@ export class CodexCliAccounts extends CodexAccounts implements OnModuleDestroy {
   async signIn(engineId: EngineId): Promise<CodexSignIn> {
     const running = await this.loginChanges.run(engineId, async () => {
       await this.signIns.get(engineId)?.end();
-      const child = await this.spawnCodex(engineId, ["login", "--device-auth"]);
-      const started = new RunningDeviceLogin(child, this.processTrees);
+      const codex = await this.spawnCodex(engineId, ["login", "--device-auth"]);
+      const started = new RunningDeviceLogin(codex, this.processTrees);
       this.signIns.set(engineId, started);
       // oxlint-disable-next-line office/caught-voided-calls -- a login's end never rejects
       void started.ended.then(() => this.forget(engineId, started));
@@ -204,7 +208,7 @@ export class CodexCliAccounts extends CodexAccounts implements OnModuleDestroy {
   private async spawnCodex(
     engineId: EngineId,
     codexArgs: readonly string[],
-  ): Promise<ChildProcessWithoutNullStreams> {
+  ): Promise<SpawnedCodex> {
     const folder = await preparedEngineConfigFolder(this.officeData, engineId);
     let cli: CodexCli;
     try {
@@ -213,13 +217,14 @@ export class CodexCliAccounts extends CodexAccounts implements OnModuleDestroy {
       throw new CodexLoginFailed(`Codex didn't start: ${messageOf(error)}`);
     }
     const { command, args } = cli;
-    return spawn(command, [...args, ...codexArgs], {
+    const child = spawn(command, [...args, ...codexArgs], {
       cwd: folder,
       env: codexEnvironment(this.environment, folder),
       stdio: "pipe",
       detached: this.processTrees.detached,
       windowsHide: true,
     });
+    return { child, started: startedProcess(child) };
   }
 
   /**
@@ -231,7 +236,7 @@ export class CodexCliAccounts extends CodexAccounts implements OnModuleDestroy {
     codexArgs: readonly string[],
     input: string | undefined,
   ): Promise<{ code: number | null; output: string }> {
-    const child = await this.spawnCodex(engineId, codexArgs);
+    const { child, started } = await this.spawnCodex(engineId, codexArgs);
     let output = "";
     for (const stream of [child.stdout, child.stderr]) {
       stream.setEncoding("utf8");
@@ -249,8 +254,7 @@ export class CodexCliAccounts extends CodexAccounts implements OnModuleDestroy {
     });
     const giveUp = setTimeout(() => {
       output += "\nit didn't end in time.";
-      if (child.pid === undefined) return;
-      void this.processTrees.end(child.pid).catch((error: unknown) => {
+      void this.processTrees.end(started).catch((error: unknown) => {
         logger.warn(`Codex, which didn't end in time, wasn't ended: ${messageOf(error)}`);
       });
     }, COMMAND_TIMEOUT_MS);
@@ -262,17 +266,25 @@ export class CodexCliAccounts extends CodexAccounts implements OnModuleDestroy {
   }
 }
 
+/** A Codex command just started, noted so that its tree can be ended. */
+interface SpawnedCodex {
+  readonly child: ChildProcessWithoutNullStreams;
+  readonly started: StartedProcess;
+}
+
 /** One engine's device-code login, ended by its own end, by The Office after a while, or by another change. */
 class RunningDeviceLogin {
   /** The device page and its one-time code, once the login prints them. */
   readonly page: Promise<{ url: string; userCode: string }>;
   readonly ended: Promise<void>;
   private output = "";
+  private readonly started: StartedProcess;
 
   constructor(
-    private readonly child: ChildProcessWithoutNullStreams,
+    { child, started }: SpawnedCodex,
     private readonly processTrees: ProcessTrees,
   ) {
+    this.started = started;
     const giveUp = setTimeout(() => {
       void this.end().catch((error: unknown) => {
         logger.warn(`The Codex Sign in that ran too long didn't end: ${messageOf(error)}`);
@@ -296,10 +308,7 @@ class RunningDeviceLogin {
   }
 
   async end(): Promise<void> {
-    const { pid, exitCode, signalCode } = this.child;
-    if (pid !== undefined && exitCode === null && signalCode === null) {
-      await this.processTrees.end(pid);
-    }
+    if (this.started.endedAt === undefined) await this.processTrees.end(this.started);
     await this.ended;
   }
 

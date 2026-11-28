@@ -4,7 +4,11 @@ import { mkdir, open, rm } from "node:fs/promises";
 import { StringDecoder } from "node:string_decoder";
 import { Logger } from "@nestjs/common";
 import type { PathRules } from "../../../../platform/os/path-rules.js";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import {
+  startedProcess,
+  type ProcessTrees,
+  type StartedProcess,
+} from "../../../../platform/os/process-trees.js";
 import type { ShellProgram } from "../../../../platform/os/shell.js";
 import type {
   BackgroundEnding,
@@ -47,7 +51,7 @@ interface RunningCommand {
   readonly commandLine: string;
   /** What the call said the command does, or its command line, as the notice of its end names it. */
   readonly description: string;
-  readonly processId: number;
+  readonly shellProcess: StartedProcess;
   /** Settles once the shell has exited, its leftovers are ended and its end is reported. */
   readonly exited: Promise<void>;
   exitCode: number | null | undefined;
@@ -98,6 +102,7 @@ export class BackgroundCommands {
     await mkdir(this.folder, { recursive: true, mode: 0o700 });
     const output = await open(outputFile, "w");
     let child: ChildProcess;
+    let shellProcess: StartedProcess;
     let started: Promise<string | undefined>;
     try {
       const {
@@ -106,6 +111,7 @@ export class BackgroundCommands {
         options,
       } = shellSpawn(shell, this.processTrees, command);
       child = spawn(file, shellArguments, { ...options, stdio: ["ignore", output.fd, output.fd] });
+      shellProcess = startedProcess(child);
       // Watched before anything is awaited, as the child reports its start on the next tick.
       started = spawned(child);
     } finally {
@@ -135,7 +141,7 @@ export class BackgroundCommands {
         outputFile,
         commandLine: command.commandLine,
         description,
-        processId: child.pid,
+        shellProcess,
       }),
     );
     return { kind: "started", id, outputFile };
@@ -187,7 +193,7 @@ export class BackgroundCommands {
     child: ChildProcess,
     started: Pick<
       RunningCommand,
-      "id" | "callId" | "outputFile" | "commandLine" | "description" | "processId"
+      "id" | "callId" | "outputFile" | "commandLine" | "description" | "shellProcess"
     >,
   ): RunningCommand {
     let exited!: () => void;
@@ -211,7 +217,8 @@ export class BackgroundCommands {
       // As in the foreground, what a command leaves running once it exits by itself is ended:
       // later its id may be another process's.
       const ended =
-        command.ending ?? this.processTrees.endLeftovers(command.processId).catch(() => undefined);
+        command.ending ??
+        this.processTrees.endLeftovers(command.shellProcess).catch(() => undefined);
       void ended
         .then(() => this.finished(command, exitCode, reads))
         .finally(exited)
@@ -243,7 +250,7 @@ export class BackgroundCommands {
 
   private async end(command: RunningCommand, by: StoppedBy): Promise<void> {
     command.stoppedBy ??= by;
-    command.ending ??= this.processTrees.end(command.processId).catch(() => undefined);
+    command.ending ??= this.processTrees.end(command.shellProcess).catch(() => undefined);
     await command.ending;
     await command.exited;
   }

@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { Injectable, Logger } from "@nestjs/common";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
+import { startedProcess } from "../../../../platform/os/process-trees.js";
 import type { ShellProgram } from "../../../../platform/os/shell.js";
 import type { CommandOutcome } from "../../domain/command-run.js";
 import { OutputMask } from "../../domain/output-mask.js";
@@ -94,6 +95,7 @@ export class ShellCommandRunner extends CommandRunner {
         windowsHide: true,
         windowsVerbatimArguments: invocation.windowsVerbatimArguments,
       });
+      const commandProcess = startedProcess(child);
       child.stdout.on("data", output);
       child.stderr.on("data", output);
 
@@ -101,7 +103,7 @@ export class ShellCommandRunner extends CommandRunner {
       const end = (reason: EndedBy): void => {
         endedBy ??= reason;
         if (child.pid === undefined) return;
-        void processTrees.end(child.pid).catch((error: unknown) => {
+        void processTrees.end(commandProcess).catch((error: unknown) => {
           logger.warn(`The command's process ${child.pid} wasn't ended.`, error);
         });
       };

@@ -1,6 +1,10 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import {
+  startedProcess,
+  type ProcessTrees,
+  type StartedProcess,
+} from "../../../../platform/os/process-trees.js";
 
 /** How much of the engine's standard error is kept: its last lines say why it stopped. */
 const STDERR_KEPT = 4000;
@@ -23,11 +27,16 @@ export interface EngineCommand {
  * a process group of its own on Linux, found by its children on Windows (spec §6).
  */
 export class EngineProcess {
-  private child: ChildProcessWithoutNullStreams | undefined;
+  private engine: StartedProcess | undefined;
   private exited: Promise<void> = Promise.resolve();
   private stderrTail = "";
 
   constructor(private readonly processTrees: ProcessTrees) {}
+
+  /** The engine's process, once started. */
+  get started(): StartedProcess | undefined {
+    return this.engine;
+  }
 
   /** What the end of the engine's standard error said. */
   get stderr(): string {
@@ -50,6 +59,7 @@ export class EngineProcess {
       detached: this.processTrees.detached,
       windowsHide: true,
     });
+    this.engine = startedProcess(child);
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (chunk: string) => {
       this.stderrTail = (this.stderrTail + chunk).slice(-STDERR_KEPT);
@@ -58,7 +68,6 @@ export class EngineProcess {
       child.once("exit", () => resolve());
       child.once("error", () => resolve());
     });
-    this.child = child;
     return child;
   };
 
@@ -68,13 +77,13 @@ export class EngineProcess {
    * waits, shorter for an engine that runs no turn, such as an engine-level read's.
    */
   async endWithLeftovers(graceMs = EXIT_GRACE_MS): Promise<void> {
-    const processId = this.child?.pid;
-    if (processId === undefined) return;
+    const started = this.engine;
+    if (started?.processId === undefined) return;
     const exited = await Promise.race([
       this.exited.then(() => true),
       delay(graceMs).then(() => false),
     ]);
-    if (!exited) await this.processTrees.end(processId);
-    await this.processTrees.endLeftovers(processId);
+    if (!exited) await this.processTrees.end(started);
+    await this.processTrees.endLeftovers(started);
   }
 }

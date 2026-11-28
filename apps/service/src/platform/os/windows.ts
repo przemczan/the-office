@@ -6,8 +6,8 @@ import { codexBuild } from "./codex-build.js";
 import type { OperatingSystem, SshPrograms, UserEnvironment } from "./operating-system.js";
 import { pathLengthProblem, type PathLimits, type PathRules } from "./path-rules.js";
 import { doubleQuoted, printFileCommand } from "./print-file-command.js";
-import type { ProcessTrees } from "./process-trees.js";
 import type { AgentShellProgram, FailedShellCommand, Shell } from "./shell.js";
+import { windowsProcessTrees } from "./windows-process-trees.js";
 
 /*
  * MAX_PATH is 260 UTF-16 characters with the terminating NUL, and a directory must leave room for
@@ -71,7 +71,7 @@ export function windows({ variables, homeDirectory }: UserEnvironment): Operatin
     paths: windowsPaths,
     defaultShell: commandPrompt(variables),
     agentShells: [gitBash(variables), windowsPowerShell(variables)],
-    processTrees: taskkill(variables),
+    processTrees: windowsProcessTrees(variables),
     // In the temporary folder Node's os.tmpdir() gives.
     engineTemporaryFolder: win32.join(
       variables["TEMP"] || variables["TMP"] || win32.join(localAppData, "Temp"),
@@ -301,64 +301,6 @@ function windowsPowerShell(variables: UserEnvironment["variables"]): AgentShellP
       windowsVerbatimArguments: false,
     }),
   };
-}
-
-function taskkill(variables: UserEnvironment["variables"]): ProcessTrees {
-  // Full paths, for the same reason as cmd.exe's.
-  const systemRoot = variables["SystemRoot"] || "C:\\Windows";
-  const file = win32.join(systemRoot, "System32", "taskkill.exe");
-  const powerShell = win32.join(
-    systemRoot,
-    "System32",
-    "WindowsPowerShell",
-    "v1.0",
-    "powershell.exe",
-  );
-  const end = (processId: number): Promise<void> =>
-    new Promise((resolve, reject) => {
-      execFile(
-        file,
-        ["/pid", String(processId), "/t", "/f"],
-        { windowsHide: true },
-        // It exits with 128 for a process already gone, and that is no error.
-        (error) => (error && typeof error.code !== "number" ? reject(error) : resolve()),
-      );
-    });
-  const endChildren = async (processId: number): Promise<void> => {
-    for (const child of await childrenOf(powerShell, processId)) await end(child);
-  };
-  return {
-    // A detached process would get a console window of its own; taskkill finds the tree without.
-    detached: false,
-    end,
-    endLeftovers: endChildren,
-    // Each child's tree, as taskkill's /t finds it by the parents Windows keeps.
-    endDescendants: endChildren,
-  };
-}
-
-/**
- * The processes a process started that still run. Windows keeps a process's parent id after the
- * parent ends, so its orphans are found by it; a process started later by another process
- * holding the same id could be found too, which the short time between the end and this read
- * makes unlikely.
- */
-function childrenOf(powerShell: string, processId: number): Promise<number[]> {
-  const query = `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${processId}' | ForEach-Object { $_.ProcessId }`;
-  return new Promise((resolve, reject) => {
-    execFile(
-      powerShell,
-      ["-NoProfile", "-NonInteractive", "-Command", query],
-      { windowsHide: true },
-      (error, stdout) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(stdout.split(/\s+/).filter(Boolean).map(Number));
-        }
-      },
-    );
-  });
 }
 
 /**

@@ -7,7 +7,11 @@ import { Transform, type Writable } from "node:stream";
 import { finished } from "node:stream/promises";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import {
+  startedProcess,
+  type ProcessTrees,
+  type StartedProcess,
+} from "../../../../platform/os/process-trees.js";
 import { startProgram } from "../../../../platform/os/program.js";
 import { LABEL, type Labels } from "../../domain/run-environment.js";
 import {
@@ -174,6 +178,7 @@ export class ComposeCommandLine extends ContainerRuntime {
       },
       processTrees,
     );
+    const runtimeProcess = startedProcess(child);
     child.stderr.pipe(errors);
     // A write after the program ended fails with EPIPE, which would otherwise end the service.
     child.stdin.on("error", () => undefined);
@@ -207,7 +212,7 @@ export class ComposeCommandLine extends ContainerRuntime {
         // The end of its input ends the program in the container; the CLI is ended after a grace,
         // and nothing restarts the service, which a device's program shares with the checks.
         killTimer = setTimeout(() => {
-          if (child.pid !== undefined) endInBackground(processTrees, child.pid);
+          endInBackground(processTrees, runtimeProcess);
         }, ATTACHED_STOP_GRACE_MS);
         killTimer.unref();
       },
@@ -409,6 +414,7 @@ export class ComposeCommandLine extends ContainerRuntime {
       },
       processTrees,
     );
+    const runtimeProcess = startedProcess(child);
     const stdout = new BoundedText(LISTING_LIMIT_BYTES);
     const errorTail = new BoundedText(ERROR_TAIL_BYTES);
     let outputFailed: Error | undefined;
@@ -418,7 +424,7 @@ export class ComposeCommandLine extends ContainerRuntime {
       child.stderr.pipe(output.input, { end: false });
       output.file.on("error", (error) => {
         outputFailed ??= error;
-        if (child.pid !== undefined) endInBackground(processTrees, child.pid);
+        endInBackground(processTrees, runtimeProcess);
       });
     } else {
       child.stdout.on("data", (chunk: Buffer) => stdout.add(chunk));
@@ -428,7 +434,7 @@ export class ComposeCommandLine extends ContainerRuntime {
     let endedBy: "timeout" | "stop" | undefined;
     const end = (reason: "timeout" | "stop"): void => {
       endedBy ??= reason;
-      if (child.pid !== undefined) endInBackground(processTrees, child.pid);
+      endInBackground(processTrees, runtimeProcess);
     };
     const timer = setTimeout(() => end("timeout"), invocation.timeoutMs);
     const stop = (): void => end("stop");
@@ -464,9 +470,9 @@ export class ComposeCommandLine extends ContainerRuntime {
 }
 
 /** Ends the CLI with what it started, without waiting; a failure to end it is logged. */
-function endInBackground(processTrees: ProcessTrees, processId: number): void {
-  void processTrees.end(processId).catch((error: unknown) => {
-    logger.warn(`The container runtime's process ${processId} wasn't ended.`, error);
+function endInBackground(processTrees: ProcessTrees, runtimeProcess: StartedProcess): void {
+  void processTrees.end(runtimeProcess).catch((error: unknown) => {
+    logger.warn(`The container runtime's process ${runtimeProcess.processId} wasn't ended.`, error);
   });
 }
 

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { currentOperatingSystem } from "./current-operating-system.js";
+import { startedProcess } from "./process-trees.js";
 import { isRunning } from "./process-trees.fixtures.js";
 
 // Runs on whichever system the tests run on: Windows on the workstation, Linux in a run environment.
@@ -41,11 +42,12 @@ describe("currentOperatingSystem", () => {
         ],
         { detached: processTrees.detached, stdio: "ignore", windowsHide: true },
       );
+      const parentProcess = startedProcess(parent);
       await new Promise((resolve) => parent.once("exit", resolve));
       const left = Number(await readFile(pidFile, "utf8"));
       expect(isRunning(left)).toBe(true);
 
-      await processTrees.endLeftovers(parent.pid ?? 0);
+      await processTrees.endLeftovers(parentProcess);
 
       expect(isRunning(left)).toBe(false);
     } finally {

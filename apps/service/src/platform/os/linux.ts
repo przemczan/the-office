@@ -6,7 +6,7 @@ import { hasProcessEnded, runningDescendants, runningInGroup } from "./linux-pro
 import type { OperatingSystem, UserEnvironment } from "./operating-system.js";
 import { pathLengthProblem, type PathLimits, type PathRules } from "./path-rules.js";
 import { printFileCommand, shQuoted } from "./print-file-command.js";
-import type { ProcessTrees } from "./process-trees.js";
+import type { ProcessTrees, StartedProcess } from "./process-trees.js";
 import type { AgentShellProgram, Shell } from "./shell.js";
 
 /** What POSIX sh exits with when it can't run a command: 126 not executable, 127 not found. */
@@ -155,10 +155,16 @@ const bash: AgentShellProgram = {
 // the group outlives its leader while any of its processes runs.
 const processGroups: ProcessTrees = {
   detached: true,
-  end: (processId) => endGroup(processId),
-  endLeftovers: (processId) => endGroup(processId),
-  endDescendants: (processId) => endDescendants(processId),
+  endedExit: { code: null, signal: "SIGKILL" },
+  end: (process) => endGroupOf(process),
+  endLeftovers: (process) => endGroupOf(process),
+  endDescendants: ({ pid }) => (pid === undefined ? Promise.resolve() : endDescendants(pid)),
 };
+
+// While any process of the group runs, Linux gives the group's id to no new process.
+function endGroupOf({ processId }: StartedProcess): Promise<void> {
+  return processId === undefined ? Promise.resolve() : endGroup(processId);
+}
 
 /**
  * Kills each process the process started, and the group of each that leads one, as a command

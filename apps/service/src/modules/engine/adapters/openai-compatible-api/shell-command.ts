@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess, type SpawnOptionsWithoutStdio } from "node:child_process";
-import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
+import { startedProcess, type ProcessTrees } from "../../../../platform/os/process-trees.js";
 import type { ShellProgram } from "../../../../platform/os/shell.js";
 
 /** One command line and where it runs. */
@@ -70,6 +70,7 @@ export function runShellCommand(
   const { file, arguments: shellArguments, options } = shellSpawn(shell, processTrees, command);
   return new Promise((resolve) => {
     const child = spawn(file, shellArguments, { ...options, stdio: ["ignore", "pipe", "pipe"] });
+    const shellProcess = startedProcess(child);
     const chunks: Buffer[] = [];
     child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -78,9 +79,9 @@ export function runShellCommand(
     let endedBy: "timed-out" | "stopped" | undefined;
     let ending: Promise<void> = Promise.resolve();
     const end = (reason: "timed-out" | "stopped"): void => {
-      if (endedBy !== undefined || child.pid === undefined) return;
+      if (endedBy !== undefined || shellProcess.processId === undefined) return;
       endedBy = reason;
-      ending = processTrees.end(child.pid).catch(() => undefined);
+      ending = processTrees.end(shellProcess).catch(() => undefined);
     };
     const timer = setTimeout(() => end("timed-out"), command.timeoutMs);
     const stop = (): void => end("stopped");
@@ -96,12 +97,11 @@ export function runShellCommand(
     });
     child.once("exit", (exitCode) => {
       stopWatching();
-      const processId = child.pid;
       resolve(
         (async (): Promise<CommandEnding> => {
           await ending;
-          if (processId !== undefined && endedBy === undefined) {
-            await processTrees.endLeftovers(processId).catch(() => undefined);
+          if (endedBy === undefined) {
+            await processTrees.endLeftovers(shellProcess).catch(() => undefined);
           }
           await afterOutput(child);
           if (endedBy !== undefined) return { kind: endedBy, output: output() };

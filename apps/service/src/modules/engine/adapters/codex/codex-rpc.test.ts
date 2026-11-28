@@ -278,7 +278,9 @@ describe("CodexAppServer", () => {
     await server.kill();
 
     expect(await waiting).toMatchObject({ message: expect.stringMatching(/stopped/) });
-    await expect(server.exited).resolves.toMatchObject({ code: null });
+    await expect(server.exited).resolves.toMatchObject(
+      currentOperatingSystem().processTrees.endedExit,
+    );
   });
 
   it("tells that a program that isn't there failed to start", async () => {
