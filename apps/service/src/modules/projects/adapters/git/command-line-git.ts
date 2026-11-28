@@ -608,10 +608,11 @@ export class CommandLineGit extends Git {
       folder: repositoryPath,
       gitArguments: ["worktree", "list", "--porcelain", "-z"],
     });
-    // Each worktree is a `worktree <path>` field, then its others, such as `branch <ref>`.
+    // Each worktree is a `worktree <path>` field, then its others, such as `branch <ref>`. git
+    // writes the path with "/" on Windows too; normalize gives it in the system's own form.
     let worktree: string | undefined;
     for (const field of nulSeparated(listed)) {
-      if (field.startsWith("worktree ")) worktree = field.slice("worktree ".length);
+      if (field.startsWith("worktree ")) worktree = normalize(field.slice("worktree ".length));
       else if (field === `branch refs/heads/${branch}`) return worktree;
     }
     return undefined;
@@ -869,7 +870,8 @@ export class CommandLineGit extends Git {
       folder: worktreePath,
       gitArguments: ["rev-parse", "--path-format=absolute", "--git-common-dir"],
     });
-    return output.trim();
+    // In the system's own form: git writes "/" on Windows too.
+    return normalize(output.trim());
   }
 
   async commit(

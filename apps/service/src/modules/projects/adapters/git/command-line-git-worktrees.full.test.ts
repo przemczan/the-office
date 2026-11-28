@@ -1,5 +1,5 @@
 import { mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { officeIdentityForTests } from "../../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "./command-line-git.js";
@@ -330,13 +330,14 @@ describe("CommandLineGit.repositoryGitFolderOf", REAL_GIT_TEST, () => {
     const worktree = await worktrees.aWorktree();
     const link = `${worktree.path}-link`;
     await symlink(worktree.path, link, "dir");
-    // `gitdir: <shared git folder>/worktrees/<name>`
+    // `gitdir: <shared git folder>/worktrees/<name>`, with "/" on Windows too.
     const ownGitFolder = (await readFile(join(worktree.path, ".git"), "utf8"))
       .replace(/^gitdir: /, "")
       .trim();
+    const sharedGitFolder = resolve(ownGitFolder, "..", "..");
 
-    expect(await git.repositoryGitFolderOf(worktree.path)).toBe(dirname(dirname(ownGitFolder)));
-    expect(await git.repositoryGitFolderOf(link)).toBe(dirname(dirname(ownGitFolder)));
+    expect(await git.repositoryGitFolderOf(worktree.path)).toBe(sharedGitFolder);
+    expect(await git.repositoryGitFolderOf(link)).toBe(sharedGitFolder);
     await rm(link);
     await git.removeWorktree(repository.path, worktree.path, serviceVariables);
   });

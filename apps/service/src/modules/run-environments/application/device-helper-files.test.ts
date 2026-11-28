@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -53,7 +53,11 @@ describe("DeviceHelperFiles", () => {
     ]);
     const executable = join(folders.deviceHelper, "office-device-helper-x86_64");
     expect(await readFile(executable, "utf8")).toBe("binary x86_64 1.4.0");
-    expect((await stat(executable)).mode & 0o777).toBe(0o755);
+    // 0o755 where the system keeps file modes; Windows keeps no execute bit to set.
+    const madeExecutable = join(folder, "made-executable");
+    await writeFile(madeExecutable, "");
+    await chmod(madeExecutable, 0o755);
+    expect((await stat(executable)).mode & 0o777).toBe((await stat(madeExecutable)).mode & 0o777);
     expect(await files.executableFor("x86_64")).toBe(
       "/office-device-helper/office-device-helper-x86_64",
     );

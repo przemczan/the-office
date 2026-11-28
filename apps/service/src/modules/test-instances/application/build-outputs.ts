@@ -1,5 +1,5 @@
 import { copyFile, glob, mkdir, rm, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { resolvedInside } from "../../../platform/files/resolved-inside.js";
 import {
   keptNamesOf,
@@ -32,7 +32,8 @@ export async function keepOutputs(
   const matched = new Set<string>();
   for (const pattern of patterns) {
     for await (const match of glob(pattern.trim().replaceAll("\\", "/"), { cwd: checkout })) {
-      matched.add(match);
+      // Named as the patterns are written, with "/": glob gives the system's separator.
+      matched.add(match.replaceAll(sep, "/"));
     }
   }
   const sources: { match: string; source: string }[] = [];

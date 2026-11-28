@@ -128,7 +128,7 @@
 - `signed-in-requests.fixtures.ts`: SIGNED_IN_FOR_TESTS, ANOTHER_SIGNED_IN_FOR_TESTS, signedInAs, EveryoneSignedIn, everyoneSignedIn
 - `signed-in-requests.ts`: SignedInUser, SignedIn, userOf, SignedInRequests, rememberSignedIn, rememberSignInUnchecked, signedInOfRequest, isSignInUnchecked, SIGN_IN_FIRST
 - `upload-body.ts`: uploadBody, uploadedBytes
-- Tests: configure-http.test.ts, contract-pipe.test.ts, local-requests.test.ts, requests-per-address.test.ts
+- Tests: configure-http.test.ts, content-disposition.full.test.ts, contract-pipe.test.ts, local-requests.test.ts, requests-per-address.test.ts
 
 ### images/
 
@@ -174,7 +174,7 @@
 - `current-operating-system.ts`: currentOperatingSystem, processorArchitecture
 - `linux-processes.ts`: LinuxProcess, hasEnded, processFromStat, runningInGroup, runningDescendants, hasProcessEnded
 - `linux.ts`: linux
-- `move-when-free.ts`: moveWhenFree
+- `move-when-free.ts`: RenamePath, moveWhenFree
 - `operating-system.ts`: OperatingSystem, FileOwner, SshPrograms, UserEnvironment
 - `owner-only.fixtures.ts`: isOwnerOnly
 - `path-rules.ts`: PathRules, PathEntry, PathLimits, pathLengthProblem

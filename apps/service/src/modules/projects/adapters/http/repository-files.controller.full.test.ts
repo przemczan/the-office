@@ -45,7 +45,8 @@ beforeAll(async () => {
   await writeFile(join(path, "data.bin"), BINARY);
   await writeFile(join(path, "icon.svg"), SVG);
   await writeFile(join(path, "page.html"), HTML);
-  await writeFile(join(path, 'Zażółć "notes".txt'), "notes");
+  // Valid on Windows too, which refuses `"` in a name; content-disposition.full.test.ts has that case.
+  await writeFile(join(path, "Zażółć (Ann's notes).txt"), "notes");
   await writeFile(join(path, "big.txt"), "a".repeat(FILE_PREVIEW_BYTES + 1));
   gitIn(path, "add", ".");
   gitIn(path, "commit", "--quiet", "--message", "The files");
@@ -217,10 +218,10 @@ describe("GET /projects/:id/commits/:commit/file", REAL_GIT_TEST, () => {
   });
 
   it("answers a download as an attachment with the file's name, any name", async () => {
-    const response = await readFile(commit, 'Zażółć "notes".txt', true);
+    const response = await readFile(commit, "Zażółć (Ann's notes).txt", true);
 
     expect(response.headers.get("content-disposition")).toBe(
-      `attachment; filename="Za____ _notes_.txt"; filename*=UTF-8''${encodeURIComponent('Zażółć "notes".txt')}`,
+      `attachment; filename="Za____ (Ann's notes).txt"; filename*=UTF-8''${encodeURIComponent("Zażółć")}%20%28Ann%27s%20notes%29.txt`,
     );
   });
 

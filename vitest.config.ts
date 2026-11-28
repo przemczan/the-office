@@ -1,6 +1,10 @@
 import { defineConfig } from "vitest/config";
 import { workersByIdleCpus } from "./idle-cpus.ts";
 
+// The service words times in its own local time (a reset at "12:00", the office day), so every run
+// reads the clock in one zone whatever the machine's is; the workers inherit it.
+process.env.TZ = "UTC";
+
 export default defineConfig({
   test: {
     // Each app and package is its own project, using its own vitest.config.ts when it has one.

@@ -126,6 +126,7 @@ describe("the commands of a Thread's message box", () => {
     expect(listed()).toEqual([
       ["/clear", "Office command"],
       ["/help", "Office command"],
+      ["/stop", "Office command"],
       ["/review-pr", "Skill command"],
       ["/changelog", "Skill command"],
     ]);
@@ -149,6 +150,7 @@ describe("the commands of a Thread's message box", () => {
   it("completes the command picked with the arrows and Tab", async () => {
     show(aThread());
     type("/");
+    await press("ArrowDown");
     await press("ArrowDown");
     await press("ArrowDown");
     await press("Tab");

@@ -109,7 +109,11 @@ function executableName(architecture: DeviceHelperArchitecture): string {
   return `office-device-helper-${architecture}`;
 }
 
-/** Copies the file to `folder/name` with the mode, unless the same file is there already. */
+/**
+ * Copies the file to `folder/name` with the mode, unless the same file is there already, which
+ * only gets the mode. The mode isn't compared: Windows keeps no execute bit, so a file there never
+ * reads back as 0o755.
+ */
 async function placeFile(
   source: string,
   folder: string,
@@ -117,7 +121,10 @@ async function placeFile(
   mode: number,
 ): Promise<void> {
   const destination = join(folder, name);
-  if (await sameFile(source, destination, mode)) return;
+  if (await sameContent(source, destination)) {
+    await chmod(destination, mode);
+    return;
+  }
   const temporary = join(folder, `.${name}.${randomUUID()}.tmp`);
   try {
     await copyFile(source, temporary);
@@ -129,9 +136,9 @@ async function placeFile(
   }
 }
 
-async function sameFile(source: string, destination: string, mode: number): Promise<boolean> {
+async function sameContent(source: string, destination: string): Promise<boolean> {
   const there = await stat(destination).catch(() => undefined);
-  if (there === undefined || (there.mode & 0o777) !== mode) return false;
+  if (there === undefined) return false;
   if (there.size !== (await stat(source)).size) return false;
   const [given, kept] = await Promise.all([readFile(source), readFile(destination)]);
   return given.equals(kept);
