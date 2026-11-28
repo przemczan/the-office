@@ -32,7 +32,7 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 - Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
-- Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, the Office mark's name "The Office" shown, and no tooltips.
+- Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, the Office wordmark shown beside the mark ("the" light and muted, "office" bold, as in the official Logo), and no tooltips.
 - The toggle at its foot reads "Expand sidebar" / "Collapse sidebar".
 - The choice is kept in this browser's local storage, never sent to the service; icon-only when none is kept or storage is blocked.
 - The rail sets its own width and the grid follows it.
