@@ -163,7 +163,7 @@ function ProjectHead({ project }: { readonly project: Project }): ReactNode {
   return (
     <header className="project-head">
       <ProjectLogo project={project} />
-      <div>
+      <div className="project-head-words">
         <h2>{project.name}</h2>
         <div className="project-head-meta">
           <OnboardingBadge projectId={project.id} />

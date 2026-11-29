@@ -512,6 +512,11 @@ button.github-repository.selected:hover:not(:disabled) {
   gap: 16px;
 }
 
+/* Shrinks below its folder path, which the meta line cuts, so a long path never widens the page. */
+.project-head-words {
+  min-width: 0;
+}
+
 .project-head h2,
 .appearance-sample-name {
   margin: 0;
@@ -1540,6 +1545,7 @@ button.github-repository.selected:hover:not(:disabled) {
   min-width: 0;
 }
 
+.project-head h2,
 .appearance-sample-name {
   overflow-wrap: anywhere;
 }
