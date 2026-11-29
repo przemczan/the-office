@@ -4,19 +4,19 @@
 
 The Office is a workspace for a few signed-in users, run like an office. You hire people for Roles (a Planner, a Developer, a Reviewer, a CTO), and they are AI Agents working on your Projects. Work comes in as Tasks, each going through a Pipeline of Stages, in its own git worktree and run environment, while you make the decisions that are yours and approve what goes out.
 
-![The Live view: everyone on the floor, the people working at their desks](docs/images/live-view.png)
+![The Live view: four people at lit monitors, one with a raised hand waiting for you, one walking to a colleague to consult](docs/screenshots/live-view.png)
 
-The Live view: who is working, idle or waiting on you, at a glance. A click on someone opens their work.
+The Live view: who is working, waiting on you or consulting a colleague, at a glance. A click on someone opens their work.
 
-![The Work board: Tasks in Backlog, Planning, Ready, In progress and Done](docs/images/work.png)
+![The Work board: Tasks across the Projects in every state, with the ones waiting for you marked](docs/screenshots/work-board.png)
 
 Work: every Task by its state, from Backlog through Planning and Ready to In progress and Done.
 
-![A Task in progress: its Pipeline with Implement and Tests done and Review & fix running](docs/images/task-in-progress.png)
+![A Task in Implement: its Pipeline with the design Stages done, the Plan and the Definition of Done with 3 of 5 met](docs/screenshots/task.png)
 
 A Task in progress: its Pipeline's Stages, who works each, the Plan, the Definition of Done and the conversation with each person.
 
-![A running Stage's Thread in its Stage history](docs/images/task-stage-history.png)
+![A running Stage's Thread in its Stage history: the developer's messages and tool lines](docs/screenshots/stage.png)
 
 A running Stage's Thread, where you can write to the person while they work.
 
@@ -78,7 +78,7 @@ Then hire your first people in People, add a Project, and create a Task. [docs/i
 - [Releasing](docs/releasing.md): how an Office release is cut and what it carries.
 - [The spec](docs/spec/README.md): what The Office is meant to do, section by section.
 
-The screenshots above show a demo Office; `npm run build && npm run readme-screenshots` makes them again.
+The screenshots above show a sample Office in the dark theme; `npm run build && npm run screenshots` makes them again, with the others in `docs/screenshots/`.
 
 ## Support
 

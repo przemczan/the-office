@@ -80,6 +80,14 @@ export const FAKE_WORKFLOWS_CONTROL_PATH = "/_fake/workflows";
  */
 export const FAKE_ISSUES_CONTROL_PATH = "/_fake/issues";
 
+/**
+ * Not GitHub's: where such a test takes a user token for a login, as signing in would hand out,
+ * for a sign-in it writes itself. A JSON body `{ login }`; answers `{ token }`.
+ */
+export const FAKE_USER_TOKENS_CONTROL_PATH = "/_fake/user-tokens";
+
+const userTokenRequestSchema = z.object({ login: z.string().min(1) });
+
 const permissionLevelsSchema = z.record(z.string(), z.enum(["read", "write", "admin"]));
 
 const installationRequestSchema = z.object({
@@ -490,6 +498,9 @@ export class FakeGitHub {
         () => this.pullRequests.control(pullRequestControlSchema.parse(JSON.parse(body))),
         response,
       );
+    } else if (request.method === "POST" && url.pathname === FAKE_USER_TOKENS_CONTROL_PATH) {
+      const { login } = userTokenRequestSchema.parse(JSON.parse(body));
+      sendJson(response, 200, { token: this.issueUserToken(login) });
     } else if (request.method === "POST" && url.pathname === FAKE_PERMISSIONS_CONTROL_PATH) {
       const { account, permissions } = grantRequestSchema.parse(JSON.parse(body));
       this.control(() => this.installations.grant(account, permissions), response);
