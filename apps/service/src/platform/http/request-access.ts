@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { Logger } from "@nestjs/common";
+import { rootCauseMessage } from "../database/root-cause-message.js";
 import { isAmbiguousPath, isApiPath } from "./api-path.js";
 import type { OfficeAddresses } from "./office-addresses.js";
 import {
@@ -6,6 +8,8 @@ import {
   rememberSignInUnchecked,
   type SignedInRequests,
 } from "./signed-in-requests.js";
+
+const logger = new Logger("RequestAccess");
 
 type Middleware = (request: IncomingMessage, response: ServerResponse, next: () => void) => void;
 
@@ -56,7 +60,12 @@ async function identify(
   try {
     const signedIn = await signedInRequests.signedInOf(request);
     if (signedIn !== undefined) rememberSignedIn(request, signedIn);
-  } catch {
+  } catch (error) {
+    // The path alone: a query may carry a link's signature.
+    const path = (request.url ?? "/").split("?")[0];
+    logger.warn(
+      `Who sent ${request.method} ${path} couldn't be checked: ${rootCauseMessage(error)}`,
+    );
     rememberSignInUnchecked(request);
   }
   next();
