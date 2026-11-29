@@ -7,6 +7,7 @@ import {
 import { Button, Icon, IconButton } from "@the-office/ui";
 import {
   useEffect,
+  useRef,
   useState,
   type ClipboardEvent,
   type DragEvent,
@@ -120,6 +121,11 @@ export function Composer({
   // Images waiting are as much a draft as words: the box mustn't go while they wait.
   useEffect(() => onDrafting?.(hasMessage), [hasMessage, onDrafting]);
   useEffect(() => onDraftChange?.(draft), [draft, onDraftChange]);
+  // A send ends after the box may have changed: it reads the draft shown then, not the one it sent.
+  const shownDraft = useRef(draft);
+  useEffect(() => {
+    shownDraft.current = draft;
+  }, [draft]);
   // An Office command never reaches the person, so nothing they are doing holds it back.
   const runsOfficeCommand = officeCommand?.kind === "office";
   const imagesKept = images.problems.length === 0;
@@ -133,13 +139,19 @@ export function Composer({
       return;
     }
     setSending(true);
-    // Images pasted while it is sent wait for the next message.
+    // Words written and images pasted while it is sent wait for the next message.
+    const sentDraft = draft;
     const sentImages = images.pending.map(({ key }) => key);
     try {
-      await onSend(mentions.linked(draft), note !== undefined, images.upload);
-      setDraft("");
+      await onSend(mentions.linked(sentDraft), note !== undefined, images.upload);
+      const left = shownDraft.current === sentDraft ? "" : shownDraft.current;
+      if (left === "") {
+        setDraft("");
+        mentions.clear();
+      }
+      // Said even once the composer has gone, as the sent draft is cleared where it waited.
+      onDraftChange?.(left);
       setNoteKept(false);
-      mentions.clear();
       images.removeSent(sentImages);
     } catch {
       // The caller shows why; the draft stays to send again.
