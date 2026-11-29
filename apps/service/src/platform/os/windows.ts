@@ -64,6 +64,7 @@ const WINDOWS_SYSTEM_VARIABLES: readonly string[] = [
 export function windows({ variables, homeDirectory }: UserEnvironment): OperatingSystem {
   const localAppData = variables["LOCALAPPDATA"] || win32.join(homeDirectory, "AppData", "Local");
   const appData = variables["APPDATA"] || win32.join(homeDirectory, "AppData", "Roaming");
+  let sshPrograms: SshPrograms | undefined;
   return {
     name: "Windows",
     defaultOfficeDataDirectory: win32.join(localAppData, "the-office"),
@@ -94,8 +95,10 @@ export function windows({ variables, homeDirectory }: UserEnvironment): Operatin
       win32.join(appData, "Mozilla", "Firefox", "Profiles"),
       win32.join(appData, "Opera Software"),
     ],
+    // Found on first use, as Git Bash is: every git command reads it, and the search reads the disk.
     get sshPrograms() {
-      return gitForWindowsSsh(variables);
+      sshPrograms ??= gitForWindowsSsh(variables);
+      return sshPrograms;
     },
     hasLoadAverage: false,
     sameVariableName: (one, other) => one.toUpperCase() === other.toUpperCase(),
