@@ -266,7 +266,7 @@
 - `open-page.ts`: MatchedRoute, openPageOf, useOpenPage
 - `thread-selection.ts`: ThreadSelection, NOTHING_PICKED, pickable, pickedAmong, pressRow, pickedMark, pressAll
 - `use-chat-people.ts`: useChatPeople, useThreadShown
-- `use-chat.tsx`: ChatControls, ChatProvider, useChat, useChatLandingProposal
+- `use-chat.tsx`: ChatControls, ChatProvider, useChat, useChatLandingProposal, useChatLandingDecision
 - Tests: chat-drawer-width.full.test.ts, chat-store.full.test.ts, chat-tabs.full.test.tsx, chat-words.full.test.ts, delete-threads-dialog.test.tsx, open-page.full.test.ts, thread-selection.test.ts
 
 ### shell/commands/

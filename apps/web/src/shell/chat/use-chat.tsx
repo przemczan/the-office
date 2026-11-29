@@ -62,6 +62,12 @@ export function useChatLandingProposal(): string | undefined {
   return useSyncExternalStore(store?.subscribe ?? neverChanges, () => store?.place().proposalId);
 }
 
+/** The Decision card the chat drawer was opened at; none outside the shell's chat. */
+export function useChatLandingDecision(): string | undefined {
+  const store = useContext(ChatContext);
+  return useSyncExternalStore(store?.subscribe ?? neverChanges, () => store?.place().decisionId);
+}
+
 const neverChanges = (): (() => void) => () => undefined;
 
 function useChatStore(): ChatStore {

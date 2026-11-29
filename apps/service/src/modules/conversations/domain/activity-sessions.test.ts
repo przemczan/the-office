@@ -56,7 +56,7 @@ describe("activeSessionsOf", () => {
     const [session] = activeSessionsOf([aStageThread({ openDecisions: [decision] })], [], USER);
     expect(session).toMatchObject({
       state: "waiting",
-      waitingOn: { kind: "decision" },
+      waitingOn: { kind: "decision", decisionId: decision.id },
       since: AT,
     });
   });
@@ -125,7 +125,7 @@ describe("activeSessionsOf", () => {
     const [session] = activeSessionsOf([], [chat], USER);
     expect(session).toMatchObject({
       state: "waiting",
-      waitingOn: { kind: "reply" },
+      waitingOn: { kind: "reply", decisionId: undefined },
       since: LATER,
       subject: { kind: "chat", threadId: "chat-1" },
     });

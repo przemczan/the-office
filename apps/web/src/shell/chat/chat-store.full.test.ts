@@ -80,6 +80,20 @@ describe("the chat's place", () => {
     expect(chat.place().proposalId).toBeUndefined();
   });
 
+  it("lands on a Decision's card as on a Proposal's, until the user moves on", () => {
+    const chat = createChatStore(aStorage());
+
+    chat.open("devops", "a-thread", { decision: "a-decision" });
+    expect(chat.place()).toMatchObject({
+      threadId: "a-thread",
+      decisionId: "a-decision",
+      proposalId: undefined,
+    });
+
+    chat.showThread("another");
+    expect(chat.place().decisionId).toBeUndefined();
+  });
+
   it("keeps a place stored before the tabs as its person's tab", () => {
     const stored = { isOpen: true, roleKey: "planner", threadId: "a-thread", onThreadList: true };
 

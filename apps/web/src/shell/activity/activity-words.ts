@@ -1,6 +1,7 @@
 import type {
   Activity,
   ActivityItem,
+  ActivitySession,
   ActivitySubject,
   ActivityItemKind,
   ActivityOffBoardTaskState,
@@ -184,17 +185,40 @@ export type ActivityPlace =
   | { readonly kind: "environment"; readonly projectId: string }
   | { readonly kind: "actions"; readonly projectId: string; readonly actionKey: string }
   | { readonly kind: "ci-runs"; readonly url: string }
-  | { readonly kind: "chat"; readonly roleKey: string; readonly threadId: string };
+  | {
+      readonly kind: "chat";
+      readonly roleKey: string;
+      readonly threadId: string;
+      /** The Decision waiting on the user in the chat, which it opens at. */
+      readonly decisionId?: string;
+    };
 
-/** Where an activity leads: its Task, its Initiative or its chat. */
-export function placeOfSubject(subject: ActivitySubject): ActivityPlace {
+/**
+ * Where an activity leads: its Task, its Initiative or its chat, which opens at the Decision
+ * waiting on the user in its own Thread (one put to a Consultant sits in its Consultation).
+ */
+export function placeOfSubject(
+  subject: ActivitySubject,
+  sessions: readonly ActivitySession[],
+): ActivityPlace {
   switch (subject.kind) {
     case "task":
       return { kind: "task", taskId: subject.taskId };
     case "initiative":
       return { kind: "initiative", initiativeId: subject.initiativeId };
     case "chat":
-      return { kind: "chat", roleKey: subject.roleKey, threadId: subject.threadId };
+      return {
+        kind: "chat",
+        roleKey: subject.roleKey,
+        threadId: subject.threadId,
+        decisionId:
+          sessions.find(
+            ({ threadId, waitingOn }) =>
+              threadId === subject.threadId &&
+              waitingOn?.kind === "decision" &&
+              waitingOn.decisionId,
+          )?.waitingOn?.decisionId ?? undefined,
+      };
   }
 }
 

@@ -21,7 +21,7 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
 - A card names its subject: its title links to the subject, and a Task's card has its Project chip.
   - A Task: its page.
   - An Initiative: its page.
-  - A chat: opens that chat Thread in the chat drawer.
+  - A chat: opens that chat Thread in the chat drawer, at the Decision card waiting on you in it when there is one (marked as a Waiting for you Proposal's card is), else at its end. A Decision put to a Consultant sits in its Consultation, so it doesn't land.
 - A session's row:
   - its state as a badge: "Working", or "Waiting on you" (a Decision), "Waiting on a Consultant", "Waiting at <Gate>", "Reply waiting";
   - what it is: its Stage name, else "Consultation", "Planning" or "Chat";

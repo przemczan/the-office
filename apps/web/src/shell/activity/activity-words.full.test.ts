@@ -10,6 +10,7 @@ import {
   NOW,
   OFF_BOARD_TASK_ID,
   offBoardTaskItem,
+  sessionOf,
   TASK_ID,
   testInstanceItem,
 } from "./activity.fixtures.ts";
@@ -20,6 +21,7 @@ import {
   groupedActivity,
   inStateWords,
   kindWords,
+  placeOfSubject,
   spanWords,
   stateWords,
 } from "./activity-words.ts";
@@ -179,5 +181,33 @@ describe("where an Activity item leads", () => {
       kind: "environment",
       projectId: "p1",
     });
+  });
+});
+
+const asking = (threadId: string, kind: "decision" | "consultant" | "reply") =>
+  sessionOf({
+    threadId,
+    state: "waiting",
+    waitingOn: { kind, question: "Which one?", decisionId: kind === "reply" ? null : "d-1" },
+  });
+
+describe("where a chat's activity leads", () => {
+  const chat = { kind: "chat", threadId: "chat-1", roleKey: "planner", title: "A chat" } as const;
+  it("opens at the Decision waiting on the user in the chat's own Thread", () => {
+    expect(placeOfSubject(chat, [asking("chat-1", "decision")])).toMatchObject({
+      kind: "chat",
+      decisionId: "d-1",
+    });
+  });
+
+  it("opens at the end when the Decision is a Consultant's, in another Thread, or there is none", () => {
+    for (const sessions of [
+      [asking("chat-1", "consultant")],
+      [asking("consultation-1", "decision")],
+      [asking("chat-1", "reply")],
+      [],
+    ]) {
+      expect(placeOfSubject(chat, sessions)).toMatchObject({ kind: "chat", decisionId: undefined });
+    }
   });
 });

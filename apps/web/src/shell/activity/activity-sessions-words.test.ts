@@ -13,9 +13,9 @@ describe("a session's state", () => {
   });
 
   it.each([
-    [{ kind: "decision", question: "Which one?" }, "Waiting on you"],
-    [{ kind: "consultant", question: null }, "Waiting on a Consultant"],
-    [{ kind: "reply", question: null }, "Reply waiting"],
+    [{ kind: "decision", question: "Which one?", decisionId: "d1" }, "Waiting on you"],
+    [{ kind: "consultant", question: null, decisionId: "d2" }, "Waiting on a Consultant"],
+    [{ kind: "reply", question: null, decisionId: null }, "Reply waiting"],
   ] as const)("says what it waits on: %j", (waitingOn, label) => {
     expect(sessionStateWords(sessionOf({ state: "waiting", waitingOn }))).toEqual({
       label,
@@ -28,7 +28,7 @@ describe("a session's state", () => {
       state: "waiting",
       sessionKind: "gate",
       stageName: "Approve",
-      waitingOn: { kind: "gate", question: null },
+      waitingOn: { kind: "gate", question: null, decisionId: null },
     });
 
     expect(sessionStateWords(gate).label).toBe("Waiting at Approve");
@@ -53,7 +53,10 @@ describe("a session's time and question", () => {
     expect(sessionTimeWords(sessionOf({ since: minutesAgo(12) }), NOW)).toBe("Working for 12 min");
     expect(
       sessionTimeWords(
-        sessionOf({ state: "waiting", waitingOn: { kind: "reply", question: null } }),
+        sessionOf({
+          state: "waiting",
+          waitingOn: { kind: "reply", question: null, decisionId: null },
+        }),
         NOW,
       ),
     ).toBe("Waiting for 18 min");
@@ -62,7 +65,7 @@ describe("a session's time and question", () => {
   it("gives a Decision's question, and nothing otherwise", () => {
     const asking = sessionOf({
       state: "waiting",
-      waitingOn: { kind: "decision", question: "Which one?" },
+      waitingOn: { kind: "decision", question: "Which one?", decisionId: "d1" },
     });
 
     expect(sessionQuestionWords(asking)).toBe("Which one?");

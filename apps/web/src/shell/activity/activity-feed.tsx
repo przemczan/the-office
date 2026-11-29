@@ -9,11 +9,12 @@ import type {
   Role,
   SubjectActivity,
 } from "@the-office/contracts";
-import { Badge, Icon, SegmentedControl } from "@the-office/ui";
+import { Badge, Icon, SegmentedControl, TextButton } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { activityQueries } from "../../api/activity.ts";
 import { roleQueries } from "../../api/people.ts";
 import { projectQueries } from "../../api/projects.ts";
+import { useChat } from "../chat/use-chat.tsx";
 import { BlockLoader } from "../block-loader.tsx";
 import { useBrandTone } from "../brand-tone.ts";
 import { Feed, Panel, PanelHeading } from "../desk.tsx";
@@ -211,7 +212,7 @@ function SubjectCard({
     >
       <div className="activity-item">
         <div className="activity-item-heading">
-          <PlaceLink place={placeOfSubject(subject)}>{subject.title}</PlaceLink>
+          <PlaceLink place={placeOfSubject(subject, sessions)}>{subject.title}</PlaceLink>
           {subject.kind === "task" && (
             <ProjectChip projectId={subject.projectId} projects={projects} />
           )}
@@ -343,6 +344,7 @@ function PlaceLink({
   readonly place: ActivityPlace;
   readonly children: string;
 }): ReactNode {
+  const chat = useChat();
   const className = "activity-item-title";
   switch (place.kind) {
     case "task":
@@ -402,13 +404,18 @@ function PlaceLink({
       );
     case "chat":
       return (
-        <Link
-          to="/now"
-          search={{ chat: place.roleKey, thread: place.threadId }}
+        <TextButton
           className={className}
+          onClick={() =>
+            chat.open(
+              place.roleKey,
+              place.threadId,
+              place.decisionId ? { decision: place.decisionId } : undefined,
+            )
+          }
         >
           {children}
-        </Link>
+        </TextButton>
       );
   }
 }

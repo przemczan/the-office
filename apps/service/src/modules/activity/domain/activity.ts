@@ -144,7 +144,11 @@ export interface ActivityThreadSession {
   readonly sessionKind: "stage" | "consultation" | "thread" | "chat";
   readonly state: "working" | "waiting";
   readonly waitingOn:
-    | { readonly kind: "decision" | "consultant" | "reply"; readonly question: string | undefined }
+    | {
+        readonly kind: "decision" | "consultant" | "reply";
+        readonly question: string | undefined;
+        readonly decisionId: string | undefined;
+      }
     | undefined;
   readonly since: Date;
 }
@@ -249,6 +253,7 @@ export interface ActivitySession {
     | {
         readonly kind: "decision" | "consultant" | "gate" | "reply";
         readonly question: string | undefined;
+        readonly decisionId: string | undefined;
       }
     | undefined;
   readonly since: Date;
@@ -469,7 +474,7 @@ function officeSessionOf(stages: readonly ActivityStage[]): ActivitySession | un
       ...base,
       sessionKind: "gate",
       state: "waiting",
-      waitingOn: { kind: "gate", question: undefined },
+      waitingOn: { kind: "gate", question: undefined, decisionId: undefined },
     };
   }
   if (

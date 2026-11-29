@@ -131,6 +131,8 @@ export type ActivityItemKind = ActivityItem["kind"];
 export const activityWaitingOnSchema = z.object({
   kind: z.enum(["decision", "consultant", "gate", "reply"]),
   question: z.string().nullable(),
+  /** The open Decision's id, for a Decision of the user's or a Consultant's; null for a Gate or a reply. */
+  decisionId: z.string().nullable(),
 });
 export type ActivityWaitingOn = z.infer<typeof activityWaitingOnSchema>;
 

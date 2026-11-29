@@ -1,7 +1,9 @@
 import { act } from "react";
 import type { Activity, ActivityItem, SubjectActivity } from "@the-office/contracts";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { closePage, openPage, stubService, until } from "../page.fixtures.tsx";
+import { ChatProvider, useChat } from "../chat/use-chat.tsx";
 import { PROJECT_FILTER_STORAGE_KEY } from "../project-filter/project-filter-store.ts";
 import {
   environmentCheckItem,
@@ -27,6 +29,27 @@ function activityOf(
     otherWork: [...otherWork],
     count: activities.length + otherWork.length,
   };
+}
+
+/** The feed under the shell's chat, with where the chat drawer is. */
+function ActivityWithChat(): ReactNode {
+  return (
+    <ChatProvider>
+      <ActivityFeed />
+      <ChatProbe />
+    </ChatProvider>
+  );
+}
+
+function ChatProbe(): ReactNode {
+  const { isOpen, roleKey, threadId, decisionId } = useChat();
+  return (
+    <output data-testid="chat">{JSON.stringify({ isOpen, roleKey, threadId, decisionId })}</output>
+  );
+}
+
+function chatPlace(page: HTMLElement): unknown {
+  return JSON.parse(page.querySelector("[data-testid=chat]")?.textContent ?? "null");
 }
 
 function cards(page: HTMLElement): HTMLElement[] {
@@ -56,7 +79,7 @@ describe("the Activity feed", () => {
       }),
     });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
 
     await until(() => expect(cards(page)).toHaveLength(3));
     expect(sectionTitles(page)).toEqual([
@@ -89,7 +112,7 @@ describe("the Activity feed", () => {
                   person: { kind: "person", roleKey: "reviewer" },
                   state: "waiting",
                   stageName: "Review",
-                  waitingOn: { kind: "decision", question: "Ship it?" },
+                  waitingOn: { kind: "decision", question: "Ship it?", decisionId: "d1" },
                 }),
               ],
             }),
@@ -98,7 +121,7 @@ describe("the Activity feed", () => {
       }),
     });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
 
     await until(() => expect(page.querySelectorAll(".activity-person")).toHaveLength(2));
     expect(cards(page)).toHaveLength(2);
@@ -140,16 +163,57 @@ describe("the Activity feed", () => {
       }),
     });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
 
     await until(() => expect(cards(page)).toHaveLength(2));
-    const hrefs = cards(page).map((card) => card.querySelector("a")?.getAttribute("href"));
-    expect(hrefs).toEqual([
+    const [initiative, chat] = cards(page);
+    expect(initiative?.querySelector("a")?.getAttribute("href")).toBe(
       `/work/initiatives/${INITIATIVE_ID}`,
-      `/now?chat=planner&thread=${CHAT_ID}`,
-    ]);
+    );
+    expect(chat?.querySelector("a")).toBeNull();
+    act(() => chat?.querySelector<HTMLElement>(".activity-item-title")?.click());
+    expect(chatPlace(page)).toMatchObject({ isOpen: true, roleKey: "planner", threadId: CHAT_ID });
+    expect(chatPlace(page)).not.toHaveProperty("decisionId");
     expect(page.textContent).toContain("Planning");
     expect(page.textContent).toContain("Chat");
+  });
+
+  it("opens a chat at the Decision waiting on the user in it", async () => {
+    stubService({
+      "GET /api/activity": () => ({
+        status: 200,
+        body: activityOf(
+          [],
+          [
+            subjectActivity({
+              id: `chat:${CHAT_ID}`,
+              subject: { kind: "chat", threadId: CHAT_ID, roleKey: "planner", title: "A chat" },
+              link: { kind: "chat", roleKey: "planner", threadId: CHAT_ID },
+              sessions: [
+                sessionOf({
+                  threadId: CHAT_ID,
+                  sessionKind: "chat",
+                  stageName: null,
+                  state: "waiting",
+                  waitingOn: { kind: "decision", question: "Ship it?", decisionId: "d-1" },
+                }),
+              ],
+            }),
+          ],
+        ),
+      }),
+    });
+
+    const { page } = await openPage("/now", { now: ActivityWithChat });
+
+    await until(() => expect(cards(page)).toHaveLength(1));
+    act(() => cards(page)[0]?.querySelector<HTMLElement>(".activity-item-title")?.click());
+    expect(chatPlace(page)).toMatchObject({
+      isOpen: true,
+      roleKey: "planner",
+      threadId: CHAT_ID,
+      decisionId: "d-1",
+    });
   });
 
   it("shows an Off-board Task by its kind, with its Stage and tokens, leading to its Task", async () => {
@@ -166,7 +230,7 @@ describe("the Activity feed", () => {
       }),
     });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
 
     await until(() => expect(cards(page)).toHaveLength(1));
     expect(sectionTitles(page)).toEqual(["Off-board Tasks and environment checks1"]);
@@ -189,7 +253,7 @@ describe("the Activity feed", () => {
       }),
     });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
     });
@@ -218,7 +282,7 @@ describe("the Activity feed", () => {
       }),
     });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
     });
@@ -232,7 +296,7 @@ describe("the Activity feed", () => {
   it("says what shows here when nothing is running", async () => {
     stubService({ "GET /api/activity": () => ({ status: 200, body: activityOf([]) }) });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
 
     await until(() => expect(page.textContent).toContain("Nothing is running."));
     expect(page.textContent).toContain("Sessions, test instances, CI runs");
@@ -244,7 +308,7 @@ describe("the Activity feed", () => {
       "GET /api/activity": () => ({ status: 200, body: activityOf([testInstanceItem()]) }),
     });
 
-    const { page } = await openPage("/now", { now: ActivityFeed });
+    const { page } = await openPage("/now", { now: ActivityWithChat });
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
     });

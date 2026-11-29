@@ -93,7 +93,7 @@ describe("GET /activity", () => {
         subject: { kind: "task", taskId },
         sessionKind: "stage",
         state: "waiting",
-        waitingOn: { kind: "decision", question: "Which way?" },
+        waitingOn: { kind: "decision", question: "Which way?", decisionId: "decision-1" },
         since: new Date("2026-11-21T09:30:00Z"),
       },
     ];
@@ -111,7 +111,7 @@ describe("GET /activity", () => {
             person: { kind: "person", roleKey: "developer" },
             sessionKind: "stage",
             state: "waiting",
-            waitingOn: { kind: "decision", question: "Which way?" },
+            waitingOn: { kind: "decision", question: "Which way?", decisionId: "decision-1" },
           }),
         ],
       }),
@@ -137,7 +137,7 @@ describe("GET /activity", () => {
         subject: { kind: "chat", threadId, roleKey: "cto", title: "Plan the quarter" },
         sessionKind: "chat",
         state: "waiting",
-        waitingOn: { kind: "reply", question: undefined },
+        waitingOn: { kind: "reply", question: undefined, decisionId: undefined },
         since: new Date("2026-11-21T11:00:00Z"),
       },
     ]);
