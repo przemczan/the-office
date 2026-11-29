@@ -18,6 +18,12 @@ export interface ProjectIssueHost {
  */
 @Injectable()
 export class ProjectIssueHosts {
+  /** Each Project's remote URL as last read, by its path and base branch, with the mark it had. */
+  private readonly remoteUrls = new Map<
+    string,
+    { readonly mark: string; readonly remoteUrl: string | undefined }
+  >();
+
   constructor(
     private readonly git: Git,
     private readonly codeHosts: CodeHosts,
@@ -62,10 +68,21 @@ export class ProjectIssueHosts {
     return { remoteUrl, host };
   }
 
+  /**
+   * Read again only when the repository's tracking mark changed: every Project list asks for each
+   * Project's, and starting git for each is slow, on Windows above all.
+   */
   private async remoteUrlOf(project: Project): Promise<string | undefined> {
+    const key = `${project.path}\0${project.baseBranch}`;
+    const mark = await this.git.trackingMarkOf(project.path, project.baseBranch);
+    const known = this.remoteUrls.get(key);
+    if (mark !== undefined && known?.mark === mark) return known.remoteUrl;
+    this.remoteUrls.delete(key);
     try {
       const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
-      return upstream && (await this.git.fetchUrlOf(project.path, upstream.remote));
+      const remoteUrl = upstream && (await this.git.fetchUrlOf(project.path, upstream.remote));
+      if (mark !== undefined) this.remoteUrls.set(key, { mark, remoteUrl });
+      return remoteUrl;
     } catch {
       // A Project whose folder is gone or broken has no issues to read; its page says why.
       return undefined;

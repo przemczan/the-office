@@ -268,6 +268,13 @@ export abstract class Git {
   /** The remote branch `branch` tracks, or undefined when it tracks none on a remote. */
   abstract upstreamOf(repositoryPath: string, branch: string): Promise<Upstream | undefined>;
 
+  /**
+   * A mark of the files `upstreamOf` and `fetchUrlOf` read for `branch`, read without running git:
+   * while it stays the same, so do their answers, but for git config outside the repository.
+   * Undefined when it can't be told, such as for a folder whose `.git` isn't a folder.
+   */
+  abstract trackingMarkOf(repositoryPath: string, branch: string): Promise<string | undefined>;
+
   /** The commit a branch, tag or other revision names. */
   abstract commitOf(repositoryPath: string, revision: string): Promise<string>;
 

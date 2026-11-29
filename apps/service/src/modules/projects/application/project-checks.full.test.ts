@@ -58,6 +58,7 @@ class FakeGit extends Git {
   localBranches = notUsed;
   branchTips = notUsed;
   upstreamOf = notUsed;
+  trackingMarkOf = notUsed;
   commitOf = notUsed;
   uncommittedPathsUnder = notUsed;
   commitFolder = notUsed;

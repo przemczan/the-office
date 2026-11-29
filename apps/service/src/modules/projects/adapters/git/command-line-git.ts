@@ -296,6 +296,28 @@ export class CommandLineGit extends Git {
     return { remote, branch: remoteRef.slice("refs/heads/".length) };
   }
 
+  /**
+   * The change times and sizes of the repository's config, of its `.git` folder (where packed-refs
+   * is renamed in) and of the folder holding the branch's loose ref, which a ref's creation or
+   * removal changes. Git writes each by renaming a lock file in, so each write changes its folder.
+   */
+  async trackingMarkOf(repositoryPath: string, branch: string): Promise<string | undefined> {
+    const gitFolder = join(repositoryPath, ".git");
+    try {
+      const marked = await Promise.all(
+        [
+          gitFolder,
+          join(gitFolder, "config"),
+          dirname(join(gitFolder, "refs", "heads", branch)),
+        ].map((path) => stat(path)),
+      );
+      if (!marked[0]?.isDirectory()) return undefined;
+      return marked.map(({ mtimeMs, size }) => `${mtimeMs}:${size}`).join(" ");
+    } catch {
+      return undefined;
+    }
+  }
+
   async commitOf(repositoryPath: string, revision: string): Promise<string> {
     return commitOf(this.process, repositoryPath, revision);
   }

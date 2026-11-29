@@ -295,3 +295,33 @@ describe("CommandLineGit.upstreamOf", REAL_GIT_TEST, () => {
     await expect(git.upstreamOf(repository.path, "tracking-local")).resolves.toBeUndefined();
   });
 });
+
+describe("CommandLineGit.trackingMarkOf", REAL_GIT_TEST, () => {
+  it("stays the same until the branch's tracking, the remote's URL or the branch itself changes", async () => {
+    gitIn(repository.path, "branch", "--quiet", "marked", "main");
+    const mark = async (): Promise<string | undefined> =>
+      git.trackingMarkOf(repository.path, "marked");
+    const first = await mark();
+
+    expect(first).toBeDefined();
+    expect(await mark()).toBe(first);
+    gitIn(repository.path, "fetch", "--quiet", "origin");
+    gitIn(repository.path, "branch", "--quiet", "--set-upstream-to=origin/main", "marked");
+    const tracking = await mark();
+    expect(tracking).not.toBe(first);
+    gitIn(repository.path, "remote", "set-url", "origin", `${repository.folder}/elsewhere.git`);
+    const moved = await mark();
+    expect(moved).not.toBe(tracking);
+    gitIn(repository.path, "branch", "--quiet", "--delete", "--force", "marked");
+    expect(await mark()).not.toBe(moved);
+  });
+
+  it("can't tell one for a folder whose .git isn't a folder", async () => {
+    const worktree = await worktrees.aWorktree();
+
+    await expect(git.trackingMarkOf(worktree.path, worktree.branch)).resolves.toBeUndefined();
+    await expect(
+      git.trackingMarkOf(join(repository.folder, "nowhere"), "main"),
+    ).resolves.toBeUndefined();
+  });
+});
