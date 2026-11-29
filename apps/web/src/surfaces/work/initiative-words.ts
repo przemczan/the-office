@@ -70,7 +70,7 @@ export function publishingTasksOf(
   return tasksOfInitiative(initiative, tasks).filter(isPublishingTask);
 }
 
-const STARTED: readonly Task["state"][] = ["in-progress", "waiting-on-you", "paused"];
+const STARTED: readonly Task["state"][] = ["in-progress", "waiting-on-you", "paused", "parked"];
 
 /**
  * Why a started Publishing Task waits before its next Stage: a Task added to its Initiative or

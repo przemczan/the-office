@@ -27,12 +27,15 @@ import {
   TaskAddedToInitiative,
   TaskDependencyAdded,
   TaskDependencyRemoved,
+  TaskParked,
   TaskStateChanged,
   TaskTakenOutOfInitiative,
 } from "../domain/task-events.js";
 import { TaskRefused } from "../domain/task-refused.js";
 import { QueueRepository } from "../ports/queue-repository.js";
 import { TaskRepository } from "../ports/task-repository.js";
+import { blockingTasks } from "../domain/task-dependencies.js";
+import { StartService } from "./start-service.js";
 import { StartConditionsReader } from "./start-conditions.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
 
@@ -55,18 +58,24 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     private readonly startsSinceReading: StartsSinceReading,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
+    private readonly starts: StartService,
   ) {}
 
   onModuleInit(): void {
     this.events.subscribe(TaskStateChanged, async ({ taskId, from, to }) => {
-      if (from === "ready") await this.leaveReady(taskId);
+      if (from === "ready" || from === "parked") await this.leaveReady(taskId);
       // From any state: a blocker may end before it ever started.
       if (to === "done" || to === "dropped") await this.release();
     });
+    // A Parked Task frees its desk, and counts against no limit.
+    this.events.subscribe(TaskParked, () => this.release());
     // A queued Task may be free of its last blocker.
     this.events.subscribe(TaskDependencyRemoved, () => this.release());
     // Or held by one more, which its reasons name.
-    this.events.subscribe(TaskDependencyAdded, () => this.release());
+    this.events.subscribe(TaskDependencyAdded, async ({ taskId }) => {
+      await this.queueResumeOfParked(taskId);
+      await this.release();
+    });
     // A queued Task may leave a paused Initiative, or join one, which its reasons name.
     this.events.subscribe(TaskAddedToInitiative, () => this.release());
     this.events.subscribe(TaskTakenOutOfInitiative, () => this.release());
@@ -152,6 +161,19 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
   async moveToTop(taskId: string): Promise<void> {
     await this.queue.reorder((queue) => moveToTopOfQueue(queue, taskId));
     await this.events.publish(new TaskMovedUpInQueue(taskId));
+  }
+
+  /**
+   * A Parked Task given a Task to wait for has its resume queued, held by it, so it rejoins the
+   * queue by itself once every one it waits for is Done (spec §2.4.5, "Park and Unpark").
+   */
+  private async queueResumeOfParked(taskId: string): Promise<void> {
+    const task = await this.tasks.find(taskId);
+    if (task?.state !== "parked") return;
+    if ((await this.queue.list()).some((queued) => queued.taskId === taskId)) return;
+    const blockers = await this.tasks.findAll(task.blockedBy);
+    if (blockingTasks(blockers).length === 0) return;
+    await this.starts.start(taskId, { onOverlap: undefined }, { kind: "user", user: null });
   }
 
   private async leaveReady(taskId: string): Promise<void> {

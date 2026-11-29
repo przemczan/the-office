@@ -289,7 +289,8 @@ export class SessionPlaces {
   ): Pick<SessionPlace, "folder" | "readableFolders" | "project" | "ready"> {
     return {
       folder: worktree,
-      readableFolders: [],
+      // The other Projects' base branches, read-only: the fence refuses a write outside the worktree.
+      readableFolders: [this.bases.folder],
       project: {
         id: setup.projectId,
         folder: worktree,
@@ -297,7 +298,12 @@ export class SessionPlaces {
         projectSkillsOff: setup.projectSkillsOff,
       },
       // The module keeping Tasks made the worktree before it opened the Thread.
-      ready: () => Promise.resolve(),
+      ready: async () => {
+        const projects = await this.bases.refresh();
+        this.logger.log(
+          `A session in Project ${setup.projectId} reads ${projects.length} Projects' base branches.`,
+        );
+      },
     };
   }
 

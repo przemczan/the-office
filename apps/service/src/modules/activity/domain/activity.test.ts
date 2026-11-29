@@ -189,7 +189,7 @@ describe("activityOf, the activities", () => {
             sessionKind: "chat",
             roleKey: "cto",
             state: "waiting",
-            waitingOn: { kind: "reply", question: undefined },
+            waitingOn: { kind: "reply", question: undefined, decisionId: undefined },
             since: hoursAgo(1),
           }),
         ],

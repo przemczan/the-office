@@ -62,6 +62,17 @@ describe("a record's History", () => {
     ]);
   });
 
+  it("words an Attachment's removal with its name and who removed it", () => {
+    expect(
+      historyEntryWords({
+        kind: "attachment-removal",
+        at: "2026-11-21T10:00:00.000Z",
+        name: "notes.md",
+        by: "the user Ann Lee",
+      }),
+    ).toBe("Attachment “notes.md” removed by the user Ann Lee");
+  });
+
   it("folds to how many changes there are and when the last was", () => {
     expect(historySummary([])).toBe("Nothing yet");
     expect(historySummary(HISTORY, new Date("2026-11-24T12:00:00.000Z"))).toMatch(

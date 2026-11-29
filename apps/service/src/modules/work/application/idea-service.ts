@@ -73,10 +73,15 @@ export class IdeaService {
     return this.update(id, (idea) => withIdeaEdits(editIdea(idea, given, new Date()), idea, by));
   }
 
-  /** The Idea's History, oldest first: the edits of its fields, each with who made it. */
+  /** The Idea's History, oldest first: the edits of its fields and the removals of its Attachments, each with who made it. */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
-    return historyOf([], await this.edits.of({ kind: "idea", id }));
+    const record = { kind: "idea", id } as const;
+    const [edits, removals] = await Promise.all([
+      this.edits.of(record),
+      this.edits.attachmentRemovalsOf(record),
+    ]);
+    return historyOf([], edits, removals);
   }
 
   /** The Idea's kept edits, oldest first, each with who made it. */

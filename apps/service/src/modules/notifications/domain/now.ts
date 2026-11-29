@@ -340,7 +340,7 @@ export interface CurrentStage {
   readonly since: Date;
 }
 
-/** A started Task at its desk: In progress, Waiting on you or Paused. */
+/** A started Task: at its desk (In progress, Waiting on you or Paused) or Parked, at none. */
 export interface RunningTask {
   readonly taskId: string;
   readonly title: string;
@@ -513,7 +513,10 @@ export function nowOf(parts: NowParts): Now {
     const gate = stages && waitingGateOf(task, stages);
     return gate ? [gate] : [];
   });
-  const running = parts.started.map(({ task, stages }) => ({
+  const atDesks = parts.started.filter(({ task }) => task.state !== "parked");
+  // A Parked Task holds no desk, so it is listed last (spec §2.4.5, "Park and Unpark").
+  const parked = parts.started.filter(({ task }) => task.state === "parked");
+  const running = [...atDesks, ...parked].map(({ task, stages }) => ({
     taskId: task.id,
     title: task.title,
     projectId: task.projectId,
@@ -530,7 +533,7 @@ export function nowOf(parts: NowParts): Now {
     queue: queueOf(parts.queued, parts.tasks),
     shaping: shapingOf(parts),
     tokensToday: parts.tokensToday,
-    desks: { inUse: parts.started.length, limit: parts.officeWideLimit },
+    desks: { inUse: atDesks.length, limit: parts.officeWideLimit },
     usageWindows: parts.usageWindows,
     fireAlarm: fireAlarmOf(parts, running),
   };
@@ -558,7 +561,8 @@ function fireAlarmOf(
     fireAlarm.way === "asap"
       ? []
       : running
-          .filter(({ state }) => state !== "paused")
+          // A Parked Task's walk is held, as a Paused one's is.
+          .filter(({ state }) => state !== "paused" && state !== "parked")
           .map(({ taskId, title, projectId, stage }) => ({ taskId, title, projectId, stage }));
   return {
     since: fireAlarm.since,

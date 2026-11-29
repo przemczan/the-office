@@ -432,6 +432,104 @@ test("Start queues a Task its Project limit holds, with the limit as the reason 
   await queryOfficeDatabase(`update tasks set state = 'dropped' where id = $1`, [running.id]);
 });
 
+test("Park frees a started Task's slot for the Task its Project limit queued, waits for the Task it names, and Unpark queues its resume behind the limit", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Queue park", "QK");
+  const atOnce = await page.request.put(`/api/projects/${project.id}/project-limit`, {
+    data: { projectLimit: 1 },
+  });
+  expect(atOnce.ok()).toBe(true);
+  const parking = await readyTask(page, project, "Slot rework the export");
+  // In progress without a walk: Park's part here is the hold, the slot and the queue.
+  await queryOfficeDatabase(`update tasks set state = 'in-progress' where id = $1`, [parking.id]);
+  const waiting = await readyTask(page, project, "Slot sync of the inbox");
+  const waitedFor = await readyTask(page, project, "Slot draft the schema");
+  const projectLimit = `The Project limit is reached: 1 of ${project.name}'s Tasks is started.`;
+  const stateOf = async ({ id }: Task) =>
+    taskSchema.parse(await (await page.request.get(`/api/tasks/${id}`)).json()).state;
+
+  const start = await page.request.post(`/api/tasks/${waiting.id}/start`, { data: {} });
+  expect(start.ok()).toBe(true);
+  expect(((await start.json()) as StartAnswer).queued?.reasons).toEqual([projectLimit]);
+
+  await page.goto(`/tasks/${parking.id}`);
+  const head = page.locator("header.task-head");
+  await head.getByRole("button", { name: "More ways to pause" }).click();
+  await page.getByRole("menu").getByRole("button", { name: "Park…" }).click();
+  const parkWindow = page.getByRole("dialog", { name: `Park ${parking.title}?` });
+  await parkWindow.getByRole("textbox", { name: "Find a Task" }).fill(waitedFor.title);
+  await parkWindow
+    .getByRole("group", { name: "Wait for Tasks" })
+    .getByRole("checkbox", { name: waitedFor.title })
+    .check();
+  await expect(parkWindow).toContainText(
+    "It waits for 1 Task. Once it's Done, it resumes by itself.",
+  );
+  await page.screenshot({
+    path: path.join(SCREENSHOTS, "light-1600-park-window.png"),
+    animations: "disabled",
+  });
+  await parkWindow.getByRole("button", { name: "Park the Task" }).click();
+
+  await expect(page.getByText("Parked: its slot is free.")).toBeVisible();
+  await expect(parkWindow).toBeHidden();
+  await expect(head.getByText("Parked", { exact: true })).toBeVisible();
+  await expect(head.getByText(`Parked until “${waitedFor.title}” is Done.`)).toBeVisible();
+  const dependencies = page.getByRole("region", { name: "Dependencies", exact: true });
+  await expect(
+    dependencies
+      .getByRole("region", { name: "Must be Done first" })
+      .getByRole("link", { name: waitedFor.title }),
+  ).toBeVisible();
+  expect(await stateOf(parking)).toBe("parked");
+  await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-task-page-parked.png") });
+
+  // The freed slot went to the Task the Project limit queued; the Parked one stays In progress.
+  await page.goto("/work");
+  await showOnly(page, project);
+  const inProgress = column(page, "In progress");
+  const parkedCard = inProgress.getByRole("article", { name: parking.title });
+  await expect(parkedCard.getByRole("img", { name: "Parked", exact: true })).toBeVisible();
+  await expect(inProgress.getByRole("article", { name: waiting.title })).toBeVisible();
+  await expect(column(page, "Queued").getByRole("article")).toHaveCount(0);
+  await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-board-parked.png") });
+
+  // No longer waiting for the Task it named, its queued resume is held by the limit alone.
+  await page.goto(`/tasks/${parking.id}`);
+  await dependencies.getByRole("button", { name: `Stop waiting for ${waitedFor.title}` }).click();
+  const queuedLine = head.locator(".queued-mark");
+  await expect(queuedLine).toHaveText(new RegExp(`^QueuedPlace \\d+ · ${literal(projectLimit)}$`));
+  await expect(head.getByText(/^Parked, its resume queued, place \d+\.$/)).toBeVisible();
+
+  // Out of the queue it stays Parked, and Unpark queues its resume again behind the limit.
+  await head.getByRole("button", { name: "Take out of the queue" }).click();
+  await expect(page.getByText("Taken out of the queue; it stays Parked.")).toBeVisible();
+  await expect(queuedLine).toBeHidden();
+  await expect(head.getByText("Parked.", { exact: true })).toBeVisible();
+  await head.getByRole("button", { name: "Unpark", exact: true }).click();
+
+  await expect(
+    page.getByText(
+      new RegExp(`^${literal(parking.title)} is queued, place \\d+: ${literal(projectLimit)}$`),
+    ),
+  ).toBeVisible();
+  await expect(queuedLine).toHaveText(new RegExp(`^QueuedPlace \\d+ · ${literal(projectLimit)}$`));
+  await expect(head.getByText("Queued", { exact: true })).toBeVisible();
+  await expect(head.getByRole("button", { name: "Unpark", exact: true })).toBeHidden();
+  expect(await stateOf(parking)).toBe("parked");
+  expect(await stateOf(waiting)).not.toBe("ready");
+  await page.screenshot({
+    path: path.join(SCREENSHOTS, "light-1600-task-page-unparked-queued.png"),
+  });
+
+  // Out of the queue before the slot frees, so no release resumes it; the started walk has no more
+  // to prove here.
+  await page.request.post(`/api/tasks/${parking.id}/drop`);
+  await page.request.post(`/api/tasks/${waiting.id}/drop`);
+  await page.request.post(`/api/tasks/${waitedFor.id}/drop`);
+});
+
 test(
   "the six columns scroll sideways inside the board when they don't fit, none cut off",
   { tag: "@full" },

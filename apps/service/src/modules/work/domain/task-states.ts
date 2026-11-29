@@ -11,6 +11,7 @@ export const TASK_STATE_NAMES: Readonly<Record<TaskState, string>> = {
   "in-progress": "In progress",
   "waiting-on-you": "Waiting on you",
   paused: "Paused",
+  parked: "Parked",
   done: "Done",
   dropped: "Dropped",
 };
@@ -30,9 +31,10 @@ const NEXT_STATES: Readonly<Record<TaskState, readonly TaskState[]>> = {
   backlog: ["planning", "ready", "dropped"],
   planning: ["ready", "dropped"],
   ready: ["in-progress", "dropped"],
-  "in-progress": ["waiting-on-you", "paused", "done", "dropped"],
-  "waiting-on-you": ["in-progress", "paused", "dropped"],
-  paused: ["in-progress", "waiting-on-you", "dropped"],
+  "in-progress": ["waiting-on-you", "paused", "parked", "done", "dropped"],
+  "waiting-on-you": ["in-progress", "paused", "parked", "dropped"],
+  paused: ["in-progress", "waiting-on-you", "parked", "dropped"],
+  parked: ["in-progress", "waiting-on-you", "dropped"],
   done: [],
   dropped: [],
 };
@@ -44,10 +46,21 @@ export const CONFIRM_ITS_INITIATIVE = "confirm its Initiative first.";
 export const NOT_STARTED_STATES: readonly TaskState[] = ["shaping", "backlog", "planning", "ready"];
 
 /**
- * States of a started Task: Waiting on you and Paused keep its worktree and session, so they count
- * against the Task limits as In progress does (spec §9).
+ * States of a started Task: Waiting on you, Paused and Parked keep its worktree and session, so
+ * Overlaps and the queue still see them (spec §2.1).
  */
-export const STARTED_STATES: readonly TaskState[] = ["in-progress", "waiting-on-you", "paused"];
+export const STARTED_STATES: readonly TaskState[] = [
+  "in-progress",
+  "waiting-on-you",
+  "paused",
+  "parked",
+];
+
+/**
+ * The started states that hold a desk and so count against the Office-wide limit, the Project limit
+ * and the person's Task limit (spec §9): a Parked Task counts against none.
+ */
+export const DESK_STATES: readonly TaskState[] = ["in-progress", "waiting-on-you", "paused"];
 
 /** States of a Task neither Done nor Dropped, started or not. */
 export const OPEN_STATES: readonly TaskState[] = [...NOT_STARTED_STATES, ...STARTED_STATES];
@@ -163,6 +176,9 @@ export const INITIATIVE_PAUSED_RESUME = "The Initiative is paused: resume it to 
 /** Why a Task the fire alarm paused isn't resumed, restarted or started over: the all clear does it. */
 export const ALARM_HOLDS_THE_TASK = `${FIRE_ALARM_ON} The Task resumes with the all clear.`;
 
+/** Why Resume refuses a Parked Task: Unpark queues its resume. */
+export const PARKED_RESUME = "A Parked Task goes on with Unpark, which queues its resume.";
+
 /** Why a Restart from… waits while the fire alarm holds every walk (ASAP). */
 export const ALARM_HOLDS_RESTART = `${FIRE_ALARM_ON} Restart it after the all clear.`;
 
@@ -191,7 +207,7 @@ export interface WayBackHolds {
  * Empty when they can.
  */
 export function restartProblems(task: Task, holds: WayBackHolds): string[] {
-  if (task.state !== "paused") return [notPausedWords(task, "restarted")];
+  if (!isHeldByTheUser(task)) return [notPausedWords(task, "restarted")];
   const held = heldProblems(task, holds);
   if (held.length > 0) return held;
   return holds.alarmHoldsResume ? [ALARM_HOLDS_RESTART] : [];
@@ -212,10 +228,15 @@ export const CONFLICT_RESOLUTION_NOT_STARTED_OVER =
  * doesn't refuse it, as a Ready Task doesn't walk. Pipelines' refusals come on top.
  */
 export function startOverProblems(task: Task, holds: WayBackHolds): string[] {
-  if (task.state !== "paused") return [notPausedWords(task, "started over")];
+  if (!isHeldByTheUser(task)) return [notPausedWords(task, "started over")];
   if (task.madeFor === "publishing") return [PUBLISHING_TASK_NOT_STARTED_OVER];
   if (task.madeFor === "resolve-conflicts") return [CONFLICT_RESOLUTION_NOT_STARTED_OVER];
   return heldProblems(task, holds);
+}
+
+/** Whether the Task is held Paused or Parked, where the user's ways back apply. */
+function isHeldByTheUser({ state }: Task): boolean {
+  return state === "paused" || state === "parked";
 }
 
 function notPausedWords(task: Task, verb: string): string {
@@ -348,7 +369,7 @@ export interface WaysBackGrounds extends ReopenGrounds {
  */
 export function waysBackOf(task: Task, grounds: WaysBackGrounds): WaysBack {
   const notHere: WayBackOffer = { offered: false, why: null };
-  const paused = task.state === "paused";
+  const paused = task.state === "paused" || task.state === "parked";
   const dropped = task.state === "dropped";
   const reopenRefusals = grounds.hadStarted ? grounds.startOverRefusals : [];
   return {

@@ -32,6 +32,7 @@ import { WorkingMark, type PersonWorking } from "./working-mark.tsx";
 const EDGES: Partial<Record<TaskState, string>> = {
   "waiting-on-you": "edge-decision",
   paused: "edge-paused",
+  parked: "edge-parked",
   dropped: "edge-failed",
 };
 
@@ -123,6 +124,8 @@ export function BoardCard({
             tone="warning"
           />
         );
+      case "parked":
+        return <StateMark key={mark.kind} words={taskStateWords("parked")} icon="square-parking" />;
       case "dropped":
         return <StateMark key={mark.kind} words={taskStateWords("dropped")} icon="circle-x" />;
       case "blocked":

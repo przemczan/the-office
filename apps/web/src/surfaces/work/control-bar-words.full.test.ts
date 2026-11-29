@@ -41,3 +41,26 @@ describe("taskBarWords", () => {
     );
   });
 });
+
+describe("taskBarWords for a Parked Task", () => {
+  const parked = { state: "parked", pausedBy: null } as const;
+
+  it("says it counts against no limit until unparked", () => {
+    expect(taskBarWords(parked, {}).lead).toBe("Parked.");
+  });
+
+  it("names the Task it waits for, or how many", () => {
+    expect(taskBarWords(parked, { waits: [{ title: "Add a shared CSV writer" }] }).lead).toBe(
+      "Parked until “Add a shared CSV writer” is Done.",
+    );
+    expect(taskBarWords(parked, { waits: [{ title: "A" }, { title: "B" }] }).lead).toBe(
+      "Parked until 2 Tasks are Done.",
+    );
+  });
+
+  it("says its resume is queued, with its place", () => {
+    expect(taskBarWords(parked, { queuedPlace: 1 }).lead).toBe(
+      "Parked, its resume queued, place 1.",
+    );
+  });
+});

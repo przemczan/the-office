@@ -24,6 +24,7 @@ import { useCopyRecordLink } from "../copy-record-link.ts";
 import { MarkdownText } from "../markdown-text.tsx";
 import { NamedTag, PersonTag } from "../person-tag.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
+import { useChatLandingDecision } from "../chat/use-chat.tsx";
 import { useTakeOver } from "./decision-drafts.tsx";
 import { closedWords, namedAttachments } from "./decision-words.ts";
 import { ThreadLink } from "./thread-link.tsx";
@@ -133,7 +134,8 @@ export function DecisionFrame({
   const copyLink = useCopyRecordLink();
   const roles = useQuery(roleQueries.list()).data;
   const { taskId } = decision;
-  const linkedTo = useSearch({ strict: false }).decision === decision.id;
+  const inChat = useChatLandingDecision();
+  const linkedTo = useSearch({ strict: false }).decision === decision.id || inChat === decision.id;
   const count = decision.questions.length;
   const classes = ["message", "decision-card"];
   if (settled) classes.push("settled");

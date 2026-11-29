@@ -20,6 +20,6 @@
     "vitest.setup.ts",
     "playwright.config.ts",
     "playwright.full.config.ts",
-    "playwright.readme.config.ts"
+    "playwright.screenshots.config.ts"
   ]
 }

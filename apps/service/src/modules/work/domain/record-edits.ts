@@ -119,34 +119,53 @@ export function withInitiativeEdits<
   return change && withEdits(change, initiativeEditedFields(before, change.initiative), by);
 }
 
-/** A line of a record's History: a Task's move between states, or an edit of one field. */
-export type HistoryEntry =
-  ({ readonly kind: "state-change" } & StateChange) | ({ readonly kind: "edit" } & RecordEdit);
+/**
+ * The removal of one Attachment from a record, kept with its name as it was, who removed it and
+ * when. The Attachment itself is gone.
+ */
+export interface AttachmentRemoval {
+  readonly record: EditedRecord;
+  readonly name: string;
+  readonly at: Date;
+  readonly by: StateChangeCause;
+}
 
 /**
- * A record's History, oldest first: its state changes and its edits, each in the order it was
- * saved, merged by their time, a state change first of two made at once, as the creation comes
- * before anything done to the record.
+ * A line of a record's History: a Task's move between states, an edit of one field, or the removal
+ * of an Attachment.
+ */
+export type HistoryEntry =
+  | ({ readonly kind: "state-change" } & StateChange)
+  | ({ readonly kind: "edit" } & RecordEdit)
+  | ({ readonly kind: "attachment-removal" } & Omit<AttachmentRemoval, "record">);
+
+/**
+ * A record's History, oldest first: its state changes, its edits and its Attachment removals, each
+ * in the order it was saved, merged by their time, a state change first of any made at once, as the
+ * creation comes before anything done to the record, then an edit, then a removal.
  */
 export function historyOf(
   stateChanges: readonly StateChange[],
   edits: readonly RecordEdit[],
+  removals: readonly AttachmentRemoval[] = [],
 ): HistoryEntry[] {
+  const lists: HistoryEntry[][] = [
+    stateChanges.map((change) => ({ kind: "state-change", ...change })),
+    edits.map((edit) => ({ kind: "edit", ...edit })),
+    removals.map(({ name, at, by }) => ({ kind: "attachment-removal", name, at, by })),
+  ];
   const merged: HistoryEntry[] = [];
-  let change = 0;
-  let edit = 0;
-  while (change < stateChanges.length || edit < edits.length) {
-    const nextChange = stateChanges[change];
-    const nextEdit = edits[edit];
-    if (nextChange && (!nextEdit || nextChange.at.getTime() <= nextEdit.at.getTime())) {
-      merged.push({ kind: "state-change", ...nextChange });
-      change += 1;
-    } else if (nextEdit) {
-      merged.push({ kind: "edit", ...nextEdit });
-      edit += 1;
-    }
+  for (;;) {
+    // The list whose first entry is the earliest; the first list of any made at once.
+    const next = lists.reduce<HistoryEntry[] | undefined>((earliest, list) => {
+      const head = list[0];
+      if (!head) return earliest;
+      return !earliest?.[0] || head.at.getTime() < earliest[0].at.getTime() ? list : earliest;
+    }, undefined);
+    const entry = next?.shift();
+    if (!entry) return merged;
+    merged.push(entry);
   }
-  return merged;
 }
 
 const FIELD_NAMES: Readonly<Record<EditedField, string>> = {
@@ -164,6 +183,7 @@ const FIELD_NAMES: Readonly<Record<EditedField, string>> = {
 /** What a History line says happened: a move, the creation, or an edit of a field. */
 export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "edit") return `${FIELD_NAMES[entry.field]} edited`;
+  if (entry.kind === "attachment-removal") return `Attachment “${entry.name}” removed`;
   return entry.from === undefined
     ? `created in ${TASK_STATE_NAMES[entry.to]}`
     : `${TASK_STATE_NAMES[entry.from]} → ${TASK_STATE_NAMES[entry.to]}`;

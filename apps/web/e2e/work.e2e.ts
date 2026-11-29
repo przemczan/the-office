@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   accountSchema,
   attachmentSchema,
+  historySchema,
   decisionListSchema,
   ideaSchema,
   initiativeSchema,
@@ -2832,7 +2833,13 @@ test(
       linkId,
       briefId,
     ]);
-    expect((await page.request.delete(`/api/attachments/${removed.id}`)).status()).toBe(204);
+    expect(
+      (
+        await page.request.post("/api/attachments/remove", {
+          data: { attachmentIds: [removed.id] },
+        })
+      ).status(),
+    ).toBe(204);
     const answers = await catchAnswers(page, seeded);
 
     // The compact card: the context's first line, question 1 with its recommendation, Accept, and
@@ -4586,3 +4593,104 @@ test(
     }
   },
 );
+
+test("the user removes the Attachments they added, several by Select or one from the viewer, and the History keeps a line for each", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Removed work", "RW");
+  const task = await createdTask(page, project, "Tidy the Attachments");
+  const mine = await attachedImage(page, task, "mine.png", aPng([60, 120, 200]));
+  const alsoMine = await attachedImage(page, task, "also-mine.png", aPng([200, 160, 60]));
+  const byDeveloper = await attachedImage(page, task, "by-developer.png", aPng([60, 160, 90]));
+  await queryOfficeDatabase("UPDATE attachments SET added_by = $2 WHERE id = $1", [
+    byDeveloper.id,
+    JSON.stringify({ kind: "person", roleKey: "developer" }),
+  ]);
+  const notes = await page.request.post(
+    `/api/tasks/${task.id}/attachments/files?${new URLSearchParams({ fileName: "notes.md", mediaType: "text/markdown" })}`,
+    { headers: { "content-type": "application/octet-stream" }, data: Buffer.from("# Notes") },
+  );
+  expect(notes.status()).toBe(201);
+
+  await page.goto(`/tasks/${task.id}`);
+  await page.getByRole("tab", { name: "Attachments" }).click();
+  const attachments = page.getByRole("region", { name: "Attachments", exact: true });
+  await attachments.getByRole("button", { name: "Select" }).click();
+  const bar = page.getByRole("toolbar", { name: "Selected Attachments" });
+  await expect(bar).toContainText("0 selected");
+  await expect(bar.getByRole("button", { name: "Remove" })).toBeDisabled();
+  await expect(
+    attachments.getByRole("checkbox", { name: /by-developer\.png, added by/ }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await attachments.getByRole("checkbox", { name: "mine.png", exact: true }).click();
+  await attachments.getByRole("checkbox", { name: "notes.md" }).click();
+  await expect(bar).toContainText("2 selected");
+  await screenshotScenario(page, "remove-attachments-select", { inView: bar });
+
+  // Esc leaves the selection; Select starts it again with nothing picked.
+  await page.keyboard.press("Escape");
+  await expect(bar).toBeHidden();
+  await attachments.getByRole("button", { name: "Select" }).click();
+  await attachments.getByRole("checkbox", { name: "mine.png", exact: true }).click();
+  await attachments.getByRole("checkbox", { name: "notes.md" }).click();
+  await bar.getByRole("button", { name: "Remove" }).click();
+  const window = page.getByRole("dialog", { name: "Remove 2 Attachments?" });
+  await expect(window).toContainText("A message that carried a removed image shows");
+  await screenshotScenario(page, "remove-attachments-window");
+  await window.getByRole("button", { name: "Remove 2 Attachments" }).click();
+  await expect(page.getByText("2 Attachments removed")).toBeVisible();
+  await expect(bar).toBeHidden();
+  await expect(attachments.getByRole("button", { name: "View mine.png" })).toHaveCount(0);
+  expect((await page.request.get(`/api/attachments/${mine.id}/content`)).status()).toBe(404);
+
+  // One at a time from the viewer; another's image can't be removed there.
+  await attachments.getByRole("button", { name: "View also-mine.png" }).click();
+  const viewer = page.getByRole("dialog").filter({ hasText: "also-mine.png" });
+  await viewer.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(viewer).toContainText("Remove “also-mine.png” for good?");
+  await screenshotScenario(page, "remove-attachment-viewer-step");
+  await viewer.getByRole("button", { name: "Remove the image" }).click();
+  await expect(page.getByText("Attachment removed", { exact: true })).toBeVisible();
+  const developersImage = page.getByRole("dialog").filter({ hasText: "by-developer.png" });
+  await expect(developersImage.getByRole("button", { name: "Remove", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(attachments.getByRole("button", { name: "Select" })).toBeDisabled();
+
+  const history = historySchema.parse(
+    await (await page.request.get(`/api/tasks/${task.id}/history`)).json(),
+  );
+  expect(
+    history.flatMap((entry) => (entry.kind === "attachment-removal" ? [entry.name] : [])),
+  ).toEqual(["mine.png", "notes.md", "also-mine.png"]);
+  expect((await page.request.get(`/api/attachments/${alsoMine.id}/content`)).status()).toBe(404);
+});
+
+test("an Idea's More › Remove Attachments… picks the Attachments the user added on its card", async ({
+  page,
+}) => {
+  const title = `Idea with Attachments ${Date.now()}`;
+  const captured = await page.request.post("/api/ideas", {
+    data: { title, notes: "", projectId: null },
+  });
+  expect(captured.status()).toBe(201);
+  const { id: ideaId } = (await captured.json()) as { id: string };
+  for (const name of ["First sketch", "Second sketch"]) {
+    const link = await page.request.post(`/api/ideas/${ideaId}/attachments/links`, {
+      data: { name, url: "https://example.com/sketch" },
+    });
+    expect(link.status()).toBe(201);
+  }
+  await page.goto("/work/ideas");
+  const card = page.getByRole("article", { name: title });
+  await card.getByRole("button", { name: `More for ${title}` }).click();
+  await page.getByRole("menu").getByRole("button", { name: "Remove Attachments…" }).click();
+  const bar = card.getByRole("toolbar", { name: "Selected Attachments" });
+  await bar.getByText("Select all yours").click();
+  await expect(bar).toContainText("2 selected");
+  await screenshotScenario(page, "remove-attachments-idea", { inView: card });
+
+  await bar.getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove 2 Attachments" }).click();
+  await expect(page.getByText("2 Attachments removed")).toBeVisible();
+  await expect(card.getByText("First sketch")).toHaveCount(0);
+});

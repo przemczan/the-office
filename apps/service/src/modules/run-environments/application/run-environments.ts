@@ -5,7 +5,7 @@ import { stringify as stringifyYaml } from "yaml";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
 import { BusyWork } from "../../busy-work/index.js";
-import { TaskStateChanged } from "../../work/index.js";
+import { TaskParked, TaskStateChanged } from "../../work/index.js";
 import {
   DEFINITION_FOLDER,
   type Reading,
@@ -191,6 +191,12 @@ export class RunEnvironments implements OnModuleInit {
       // In the background: the bus waits for its handlers, and the state change for nothing.
       void this.remove(taskId).catch((error: unknown) => {
         this.logger.error(`The run environment of the Task ${taskId} was not removed.`, error);
+      });
+    });
+    // A Parked Task's run environment stops, its files kept; its next check starts it again.
+    this.events.subscribe(TaskParked, ({ taskId }) => {
+      void this.stop(taskId).catch((error: unknown) => {
+        this.logger.warn(`The run environment of the parked Task ${taskId} didn't stop.`, error);
       });
     });
     // Before any Stage runs, so what is there was left by a service that stopped mid-command.
@@ -445,6 +451,13 @@ export class RunEnvironments implements OnModuleInit {
       this.logger.warn(`The run environment of the Task ${taskId} didn't stop.`, stopError);
     });
     return new RunEnvironmentRefused(reasons, outputFile);
+  }
+
+  /** Stops the Task's run environment, keeping its data, once the command running in it ends. */
+  stop(taskId: string): Promise<void> {
+    return this.exclusively(taskId, async () => {
+      if (this.running.has(taskId)) await this.stopNow(taskId);
+    });
   }
 
   /** Removes the Task's run environment, its containers, network, volumes and files. */

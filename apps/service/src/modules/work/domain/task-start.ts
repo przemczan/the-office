@@ -10,13 +10,13 @@ import { hasPipeline, NO_PIPELINE_YET, type Task, type TaskSummary } from "./tas
 import type { StateChangeCause } from "./state-change.js";
 import { withStateChange, type TaskChange } from "./task-changes.js";
 import { blockedProblems } from "./task-dependencies.js";
-import { TaskStarted } from "./task-events.js";
+import { TaskResumed, TaskStarted } from "./task-events.js";
 import { FIRE_ALARM_ON } from "./fire-alarm.js";
 import { INITIATIVE_PAUSED } from "./initiative-pause.js";
 import { TaskRefused } from "./task-refused.js";
 import { initiativeBranchGoneRefusal } from "./task-branch-base.js";
 import { brokenPipelineWords } from "./pipeline-commands.js";
-import { STARTED_STATES, TASK_STATE_NAMES } from "./task-states.js";
+import { DESK_STATES, TASK_STATE_NAMES } from "./task-states.js";
 import { reasonsOf, type Wait } from "./wait.js";
 
 /**
@@ -145,7 +145,7 @@ export function startReasons(
   limits: LimitsChoice = "wait",
 ): StartReasons {
   const { refusals, waits } = reasonsBesideUsage(task, conditions, held, limits);
-  if (!hasPipeline(task) || task.state !== "ready") return { refusals, waits };
+  if (!hasPipeline(task) || !isStartable(task)) return { refusals, waits };
   return { refusals, waits: [...waits, ...usageOnStandIns(conditions, usageCaps).waits] };
 }
 
@@ -159,14 +159,14 @@ export function reasonsBesideUsage(
   { startedTasks, blockers, fireAlarmOn, initiativePaused }: HeldAtStart,
   limits: LimitsChoice = "wait",
 ): StartReasons {
-  if (task.state !== "ready") {
+  if (!isStartable(task)) {
     return refusedFor(
       `Only a Ready Task can start; this one is in ${TASK_STATE_NAMES[task.state]}.`,
     );
   }
   if (!hasPipeline(task)) return refusedFor(NO_PIPELINE_YET);
   const others = startedTasks.filter(
-    (other) => other.id !== task.id && STARTED_STATES.includes(other.state),
+    (other) => other.id !== task.id && DESK_STATES.includes(other.state),
   );
   const stage = conditions.stages && firstAgentStage(conditions.stages);
   return {
@@ -190,6 +190,14 @@ export function reasonsBesideUsage(
 }
 
 /**
+ * Whether Start weighs the Task: a Ready Task starts, and a Parked Task's resume is queued and
+ * started by the same waits (spec §2.4.5, "Park and Unpark").
+ */
+export function isStartable({ state }: Pick<Task, "state">): boolean {
+  return state === "ready" || state === "parked";
+}
+
+/**
  * Ready → In progress, counted against the first Agent Stage's person: by the user's Start, or by
  * the queue as the Task's turn comes. Refuses with every reason. Past the usage caps, it runs on
  * the engines `usageOnStandIns` chooses past them.
@@ -201,7 +209,7 @@ export function startTask(
   by: StateChangeCause,
   usageCaps: UsageCapsChoice = "wait",
   limits: LimitsChoice = "wait",
-): TaskChange<TaskStarted> {
+): TaskChange<TaskStarted | TaskResumed> {
   const { refusals, waits } = startReasons(task, conditions, held, usageCaps, limits);
   if (refusals.length > 0 || waits.length > 0) {
     throw new TaskRefused([...refusals, ...reasonsOf(waits)]);
@@ -212,7 +220,11 @@ export function startTask(
   return withStateChange(
     {
       task: { ...task, state: "in-progress", personRole, engineStandIns },
-      event: new TaskStarted(task.id, task.pipelineId),
+      // A Parked Task's held Stage goes on where it was; a Ready Task's Stages start.
+      event:
+        task.state === "parked"
+          ? new TaskResumed(task.id)
+          : new TaskStarted(task.id, task.pipelineId),
     },
     task,
     by,
@@ -277,7 +289,7 @@ export function limitWaits(
   { startedTasks }: HeldAtStart,
 ): Wait[] {
   const others = startedTasks.filter(
-    (other) => other.id !== task.id && STARTED_STATES.includes(other.state),
+    (other) => other.id !== task.id && DESK_STATES.includes(other.state),
   );
   return [
     ...officeWideLimitWaits(conditions.officeWideLimit, others),

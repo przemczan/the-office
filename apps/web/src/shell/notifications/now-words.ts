@@ -38,8 +38,12 @@ export function waitingForYouWords(count: number): string {
 }
 
 /** "2 of 3 desks": the running Tasks against the Office-wide limit. */
-export function desksWords({ desks }: Pick<Now, "desks">): string {
-  return `${desks.inUse} of ${desks.limit} desks`;
+export function desksWords({
+  desks,
+  running = [],
+}: Pick<Now, "desks"> & Partial<Pick<Now, "running">>): string {
+  const parked = running.filter(({ state }) => state === "parked").length;
+  return `${desks.inUse} of ${desks.limit} desks${parked > 0 ? ` · ${parked} parked` : ""}`;
 }
 
 /** "since 22:00" today, "since 25 Oct, 22:00" before; nothing until the user is first seen. */

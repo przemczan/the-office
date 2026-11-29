@@ -6,12 +6,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, type ReactNode } from "react";
+import { act, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/api-client.ts";
 import { answerDecision, threadQueries } from "../../api/conversations.ts";
 import { roleQueries } from "../../api/people.ts";
+import { ChatProvider, useChat } from "../chat/use-chat.tsx";
 import { ToastProvider } from "../toasts.tsx";
 import { BY_ANN, BY_YOU } from "../user.fixtures.ts";
 import {
@@ -1192,5 +1193,34 @@ describe("a call made from a chat", () => {
     expect(outcome(byTheOffice).textContent).toBe(
       "Answered by The Office: So it is the user's now: ask them in your reply.",
     );
+  });
+});
+
+function OpenedAt({ decisionId }: { readonly decisionId: string | undefined }): ReactNode {
+  const chat = useChat();
+  useEffect(() => {
+    if (decisionId) chat.open("planner", "a-thread", { decision: decisionId });
+    // Opened once, as a click would.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <DecisionCard decision={MIXED} personName="Angela" answering={false} followUps />;
+}
+
+const linked = async (decisionId: string | undefined): Promise<boolean> => {
+  const page = await rendered(() => (
+    <ChatProvider>
+      <OpenedAt decisionId={decisionId} />
+    </ChatProvider>
+  ));
+  return page.querySelector(".decision-card")?.classList.contains("linked-to") ?? false;
+};
+
+describe("a Decision's card linked to from the chat drawer", () => {
+  it("is marked when the chat was opened at it, and not at another or none", async () => {
+    expect(await linked(DECISION_ID)).toBe(true);
+    document.body.replaceChildren();
+    expect(await linked("another-decision")).toBe(false);
+    document.body.replaceChildren();
+    expect(await linked(undefined)).toBe(false);
   });
 });

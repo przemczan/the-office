@@ -172,9 +172,9 @@ export function blockedProblems(blockers: readonly Pick<Task, "state" | "title">
 }
 
 function dependencyProblems(task: Task, blockerId: string, tasks: readonly Task[]): string[] {
-  if (!NOT_STARTED_STATES.includes(task.state)) {
+  if (!NOT_STARTED_STATES.includes(task.state) && task.state !== "parked") {
     return [
-      `A Task's dependencies are set before it starts; this one is in ${TASK_STATE_NAMES[task.state]}.`,
+      `A Task's dependencies are set before it starts, or while it is Parked; this one is in ${TASK_STATE_NAMES[task.state]}.`,
     ];
   }
   if (blockerId === task.id) return ["A Task can't wait for itself."];

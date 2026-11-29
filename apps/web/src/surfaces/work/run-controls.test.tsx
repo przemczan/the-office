@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { decisionQueries } from "../../api/conversations.ts";
 import { roleQueries } from "../../api/people.ts";
 import { pipelineQueries } from "../../api/pipelines.ts";
+import { projectQueries } from "../../api/projects.ts";
 import { taskQueries } from "../../api/work.ts";
 import { buttonNamed } from "../../shell/page.fixtures.tsx";
 import { aWaysBack, rendered, TASK, unmounted } from "./way-back-dialogs.fixtures.tsx";
@@ -36,6 +37,10 @@ function open(task: Task, waysBack: TaskWaysBack = aWaysBack()): void {
     queryClient.setQueryData(pipelineQueries.taskStages(task.id).queryKey, STAGES);
     queryClient.setQueryData(roleQueries.list().queryKey, []);
     queryClient.setQueryData(decisionQueries.open().queryKey, []);
+    queryClient.setQueryData(taskQueries.list().queryKey, []);
+    queryClient.setQueryData(taskQueries.archived().queryKey, []);
+    queryClient.setQueryData(taskQueries.queue().queryKey, []);
+    queryClient.setQueryData(projectQueries.list().queryKey, []);
   });
 }
 
@@ -101,5 +106,30 @@ describe("the ways back beside Resume", () => {
 
     expect(shown("Reopen…").disabled).toBe(true);
     expect(shown("Reopen…").title).toBe("Its Project was removed.");
+  });
+});
+
+describe("Park…", () => {
+  afterEach(unmounted);
+
+  it("is a hold button of its own on a Task the user paused, opening the Park window", () => {
+    open(PAUSED);
+    act(() => shown("Park…").click());
+
+    expect(document.body.textContent).toContain(`Park ${TASK.title}?`);
+    expect(shown("Park the Task")).toBeDefined();
+  });
+
+  it("is not a button of its own on a Task something else paused", () => {
+    open({ ...PAUSED, pausedBy: "alarm" });
+
+    expect(buttonNamed(document.body, "Park…")).toBeUndefined();
+  });
+
+  it("offers Unpark, with the ways back, on a Parked Task", () => {
+    open({ ...TASK, state: "parked", pausedBy: null } as Task);
+
+    expect(shown("Unpark").disabled).toBe(false);
+    expect(shown("Restart from…").disabled).toBe(false);
   });
 });

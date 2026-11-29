@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "./task.js";
-import { TaskStarted } from "./task-events.js";
+import { TaskResumed, TaskStarted } from "./task-events.js";
 import { TaskRefused } from "./task-refused.js";
 import {
   startReasons,
@@ -305,6 +305,30 @@ describe("startReasons", () => {
         short: "Project limit reached (1)",
       }),
     );
+  });
+
+  it("counts a Parked Task against no limit, and weighs a Parked Task's resume as a Start", () => {
+    const one = {
+      ...conditions,
+      officeWideLimit: 1,
+      project: { name: "Admin panel", projectLimit: 1 },
+    };
+    const parked = started("a", { projectId: "admin-panel", state: "parked" });
+
+    expect(startReasons(ready, one, held([parked]))).toEqual({ refusals: [], waits: [] });
+    expect(
+      startReasons(parked, one, held([started("b", { projectId: "admin-panel" })])).waits,
+    ).toHaveLength(2);
+    expect(startReasons(parked, one, held([])).waits).toEqual([]);
+  });
+
+  it("resumes a Parked Task's held Stage rather than starting its Stages", () => {
+    const parked = aTask({ id: "task-parked", state: "parked", projectId: "admin-panel" });
+
+    const resumed = startTask(parked, conditions, held([]), ANN_LEE);
+
+    expect(resumed.task.state).toBe("in-progress");
+    expect(resumed.event).toBeInstanceOf(TaskResumed);
   });
 
   it("waits when more Tasks are started than a lowered Office-wide limit allows", () => {

@@ -23,7 +23,8 @@ import {
   PROJECT,
   uuid,
 } from "./overview.fixtures.ts";
-import { ProjectOverview } from "./overview-section.tsx";
+import { OVERVIEW_LANES } from "./overview-lanes.ts";
+import { lanesOf, ProjectOverview } from "./overview-section.tsx";
 
 const LAUNCH = uuid(1);
 const PLANNED = uuid(2);
@@ -34,16 +35,33 @@ const GIFT_CARDS = uuid(6);
 const WEB = uuid(7);
 const NINA_TASK = uuid(8);
 
+/** In one lane, which is all jsdom's pane (no width) has room for. */
 const TILE_TITLES = [
+  "Onboarding",
+  "Work",
   "Actions",
   "Initiatives",
   "Ideas",
+  "Test instances",
   "CI",
   "Pull requests",
-  "Test instances",
   "Environment",
   "Remote sign-in",
   "Recent activity",
+];
+
+const KEYS = [
+  "actions",
+  "onboarding",
+  "work",
+  "initiatives",
+  "ideas",
+  "ci",
+  "pull-requests",
+  "test-instances",
+  "environment",
+  "remote-sign-in",
+  "recent-activity",
 ];
 
 const ok = (body: unknown) => () => ({ status: 200, body });
@@ -263,7 +281,7 @@ describe("a Project's Overview", () => {
     vi.useRealTimers();
   });
 
-  it("shows Onboarding and Work, then every tile with what it reads", async () => {
+  it("shows every tile with what it reads", async () => {
     const page = await shown(withData());
 
     const blocks = shownText(page);
@@ -372,11 +390,10 @@ describe("a Project's Overview", () => {
     expect(shownText(tileNamed(page, "Ideas"))).toContain("Dark mode");
   });
 
-  it("lists the Actions first, each with its last run and Run, disabled while it runs", async () => {
+  it("lists the Actions, each with its last run and Run, disabled while it runs", async () => {
     const page = await shown(withData());
 
     const tile = tileNamed(page, "Actions");
-    expect(page.querySelector(".project-overview > *")).toBe(tile);
     expect(shownText(tile)).toContain("Build");
     expect(shownText(tile)).toContain("Running");
     expect(shownText(tile)).toContain("Leaves the workstation");
@@ -433,6 +450,18 @@ describe("a Project's Overview", () => {
     });
 
     expect(titlesOf(page)).toEqual(TILE_TITLES.filter((title) => title !== "Test instances"));
+  });
+
+  it("places every tile once in every lane count", () => {
+    for (const lanes of Object.values(OVERVIEW_LANES)) {
+      expect(lanes.flat().toSorted()).toEqual(KEYS.toSorted());
+    }
+  });
+
+  it("leaves a switched-off tile out of its lane, the tiles under it moving up", () => {
+    const off = { ...PROJECT, features: { ...PROJECT.features, actions: false } };
+
+    expect(lanesOf(off, OVERVIEW_LANES[3])[1]).toEqual(["test-instances", "ci", "pull-requests"]);
   });
 
   it("links each tile to where its details live", async () => {

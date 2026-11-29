@@ -1,7 +1,8 @@
 import type { Author } from "./author.js";
+import { byWayBack, type StateChangeCause } from "./state-change.js";
 import type { Task, TaskSummary } from "./task.js";
-import type { TaskChange } from "./task-changes.js";
-import type { TaskStarted } from "./task-events.js";
+import { wayBackTakenBy, type TaskChange } from "./task-changes.js";
+import type { TaskResumed, TaskStarted } from "./task-events.js";
 import type { EngineUsage } from "./usage-estimate.js";
 import { TaskQueued } from "./queue-events.js";
 import { TaskRefused } from "./task-refused.js";
@@ -47,7 +48,7 @@ export type OverlapChoice = "start-anyway" | "queue-behind" | undefined;
 
 /** What Start did: started the Task, or queued it behind the others. */
 export type Starting =
-  | { readonly kind: "started"; readonly change: TaskChange<TaskStarted> }
+  | { readonly kind: "started"; readonly change: TaskChange<TaskStarted | TaskResumed> }
   | { readonly kind: "queued"; readonly queued: QueuedTask; readonly event?: TaskQueued };
 
 /**
@@ -81,7 +82,8 @@ export function startOrQueue(
   const { refusals, waits } = startReasons(task, conditions, held, usageCaps, limits);
   if (refusals.length > 0) throw new TaskRefused([...refusals, ...reasonsOf(waits)]);
   const queued = queue.find(({ taskId }) => taskId === task.id);
-  const overlaps = overlapsOf(task, held.startedTasks);
+  // A Parked Task answered its Overlaps as it started.
+  const overlaps = task.state === "parked" ? [] : overlapsOf(task, held.startedTasks);
   if (overlaps.length > 0 && onOverlap === undefined && !queued) {
     throw new TaskRefused(overlaps.map(overlapWords));
   }
@@ -91,7 +93,10 @@ export function startOrQueue(
       : (queued?.behind ?? []);
   const allWaits = [...waits, ...behindWaits(behind, held.startedTasks)];
   if (allWaits.length === 0)
-    return { kind: "started", change: startTask(task, conditions, held, by, usageCaps, limits) };
+    return {
+      kind: "started",
+      change: startTask(task, conditions, held, startedBy(task, by), usageCaps, limits),
+    };
   if (usageCaps === "start-anyway" || limits === "start-anyway")
     throw new TaskRefused(reasonsOf(allWaits));
   if (queued) return { kind: "queued", queued: { ...queued, ...heldBy(allWaits), behind } };
@@ -104,6 +109,25 @@ export function startOrQueue(
     behind,
   };
   return { kind: "queued", queued: joined, event: new TaskQueued(task.id, reasonsOf(allWaits)) };
+}
+
+/** Who a Start by hand names: the user as is, and for a Parked Task's resume, as Unparking it. */
+function startedBy(task: Task, by: Author): StateChangeCause {
+  if (task.state !== "parked") return by;
+  const { user, person } = wayBackTakenBy(by);
+  return byWayBack(user, { kind: "unpark" }, person);
+}
+
+/**
+ * The cause of a queued Task's start as its turn came; for a Parked Task that waited for others,
+ * the one Done last, whose end let it rejoin the queue.
+ */
+function startedByQueue(task: Task, blockers: readonly Task[], queuedBy: Author): StateChangeCause {
+  const last = blockers
+    .filter(({ state }) => state === "done")
+    .toSorted((one, other) => (other.endedAt?.getTime() ?? 0) - (one.endedAt?.getTime() ?? 0))[0];
+  const rejoinedAfter = task.state === "parked" ? last?.title : undefined;
+  return { kind: "queue", queuedBy, ...(rejoinedAfter !== undefined && { rejoinedAfter }) };
 }
 
 /** A queued Task's reasons and short reasons, from the waits that hold it. */
@@ -131,7 +155,7 @@ export function queueOrder(queue: readonly QueuedTask[]): QueuedTask[] {
 
 /** What one release did to each Task it weighed, in the queue's order. */
 export interface Release {
-  readonly started: readonly TaskChange<TaskStarted>[];
+  readonly started: readonly TaskChange<TaskStarted | TaskResumed>[];
   /** What each started Task is expected to use, by its id, on the engines it started on. */
   readonly startedEstimates: ReadonlyMap<string, readonly EngineUsage[]>;
   /** Tasks whose turn met a reason that refuses Start, with every such reason. */
@@ -169,7 +193,7 @@ export function releaseQueue(
 ): Release {
   const byId = new Map(tasks.map((task) => [task.id, task]));
   const startedTasks = tasks.filter(({ state }) => STARTED_STATES.includes(state));
-  const started: TaskChange<TaskStarted>[] = [];
+  const started: TaskChange<TaskStarted | TaskResumed>[] = [];
   const refused: { taskId: string; refusals: readonly string[] }[] = [];
   const waiting: QueuedTask[] = [];
   const reasonsChanged: string[] = [];
@@ -204,7 +228,9 @@ export function releaseQueue(
       if (!sameReasons(queued, stillQueued)) reasonsChanged.push(task.id);
       capResets.push(...usageOnStandIns(conditions).resets);
     } else {
-      started.push(startTask(task, conditions, held, { kind: "queue", queuedBy: queued.queuedBy }));
+      started.push(
+        startTask(task, conditions, held, startedByQueue(task, blockers, queued.queuedBy)),
+      );
       startedEstimates.set(task.id, usageOnStandIns(conditions).usage.estimate);
     }
   }

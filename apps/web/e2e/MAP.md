@@ -4,7 +4,7 @@
 
 - The Playwright tests (`*.e2e.ts`) and what they share: `serve-office.ts` (the built service on the scripted engine), `office-database.ts` (seeding what the UI can't make), `office-data.ts`, `temporary-repository.ts`, `git-host.ts` (`https://git.example.test/` via `insteadOf`).
 - Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`.
-- Projects: `setup` (`sign-in.setup.ts`, runs first), `chromium`, then `queue` (`queue.e2e.ts`) and `updates` (`updates.e2e.ts`) alone; the default run (`playwright.config.ts`) and the full run (`playwright.full.config.ts`, `@full`); review screenshots (`task-screenshots.ts`); README screenshots (`readme/`, `playwright.readme.config.ts`).
+- Projects: `setup` (`sign-in.setup.ts`, runs first), `chromium`, then `queue` (`queue.e2e.ts`) and `updates` (`updates.e2e.ts`) alone; the default run (`playwright.config.ts`) and the full run (`playwright.full.config.ts`, `@full`); review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Kestrel Studio" into `docs/screenshots/`).
 
 ## Talks to
 
@@ -12,7 +12,7 @@
 
 ## Traps
 
-- One run at a time per host or run environment: ports 4390/4391, the database and `/tmp` folders are shared and cleared by `serve-office.ts`, which takes 4391 first. In a Task's run environment run e2e through `run_project_command`, never the Agent's own shell on the host. README screenshots clear the same.
+- One run at a time per host or run environment: ports 4390/4391, the database and `/tmp` folders are shared and cleared by `serve-office.ts`, which takes 4391 first. In a Task's run environment run e2e through `run_project_command`, never the Agent's own shell on the host. The screenshots run clears the same.
 - Workers come from `idle-cpus.ts`; on one worker files run in name order on one Office, so a test names its own things in full and never assumes it is alone. Titles differ across files (`getByRole` matches substrings); counts and empty states hold only narrowed to the test's own Project.
 - The scripted engine hands out `sessions.jsonl` in the order sessions open, so every session-opening test lives in `people.e2e.ts`, serial, in order, no retry, 180 s each; Off-board Task tests park their script and drop the Task in `finally` (`dropParkedOffBoardTask`).
 - In `people.e2e.ts` the default run is a prefix of the sessions: a session-opening test is tagged `@full` only when every one after it is too. Tagging a test that opens none is safe only if no later default test needs what it made.
@@ -48,7 +48,7 @@
 - `days.e2e.ts`
 - `desktop-notifications.ts`: DesktopRecord, recordDesktopNotifications, desktopShown, focusTab
 - `e2e-user.ts`: E2E_USER, E2E_STORAGE_STATE, NOT_SIGNED_IN, signInWithPassword
-- `fake-github.ts`: FAKE_GITHUB_URL, FAKE_GITHUB_API_URL, fakeGitHubVariables, InstalledRepository, startFakeGitHub, installApp, PullRequestControl, controlPullRequest, FakeWorkflowRun, addRun, setRun, FakeWorkflow, FakeDispatch, addWorkflow, addRef, dispatches, grantPermissions, FakeIssue, addIssue
+- `fake-github.ts`: FAKE_GITHUB_URL, FAKE_GITHUB_API_URL, fakeGitHubVariables, InstalledRepository, startFakeGitHub, installApp, PullRequestControl, controlPullRequest, FakeWorkflowRun, addRun, setRun, FakeWorkflow, FakeDispatch, addWorkflow, addRef, dispatches, grantPermissions, issueUserToken, FakeIssue, addIssue
 - `fake-mcp-server.ts`: FAKE_MCP_SERVER, FAKE_MCP_TOOLS, CONNECTING, addFakeMcpServer, addFakeMcpServerTurnedOn
 - `git-host.ts`: E2E_GIT_HOST, E2E_GIT_HOST_FOLDER, gitHostVariables, serveRepository, branchOnHost
 - `live-view.e2e.ts`
@@ -86,6 +86,12 @@
 - `work-engine.e2e.ts`
 - `work.e2e.ts`
 
-### readme/
+### screenshots/
 
-- `readme.screenshots.ts`
+- `capture.ts`: SCREENSHOTS, SEEDED_NOW, prepareForShots, takeShot
+- `history.ts`: writeHistory
+- `live.ts`: LiveSessions, startLiveSessions, threadOf, chatWith, chatThreadShown
+- `sample-office.ts`: ProjectKey, PROJECTS, PIPELINE_NAME, designAndImplementStages, TaskStanding, TaskSpec, TASKS
+- `screenshots.screenshots.ts`
+- `seed.ts`: USER, GITHUB_ACCOUNT, PEOPLE, SampleOffice, seedOffice
+- `shots.ts`: PageShot, pageShots, takePageShots

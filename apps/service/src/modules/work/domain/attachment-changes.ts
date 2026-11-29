@@ -18,7 +18,8 @@ import {
   AttachmentReplaced,
 } from "./attachment-events.js";
 import { AttachmentRefused } from "./attachment-refused.js";
-import type { Author } from "./author.js";
+import { authorWords, type Author, type UserRef } from "./author.js";
+import type { AttachmentRemoval, EditedRecord } from "./record-edits.js";
 
 /** An Attachment after a change, with the event that announces it. */
 export interface AttachmentChange<Event extends DomainEvent> {
@@ -124,6 +125,51 @@ export function moveAttachment(
   };
 }
 
-export function removeAttachment(attachment: Attachment): AttachmentRemoved {
-  return new AttachmentRemoved(attachment.id, attachment.owner);
+/** Who added the Attachment, as a refusal names them: the user by name, a person by their Role. */
+function addedByWords(attachment: Attachment): string {
+  const { addedBy } = attachment;
+  return addedBy.kind === "user" && addedBy.user ? addedBy.user.name : authorWords(addedBy);
+}
+
+/**
+ * The removal of Attachments by the user, all or none: each must have been added by that user
+ * themselves, never by another user or by a person. Refuses, naming the first that wasn't. An
+ * Attachment of a Thread on no record keeps no History line.
+ */
+export function removeAttachments(
+  attachments: readonly Attachment[],
+  by: UserRef,
+  at: Date,
+): {
+  readonly events: readonly AttachmentRemoved[];
+  readonly removals: readonly AttachmentRemoval[];
+} {
+  const foreign = attachments.find(
+    ({ addedBy }) => addedBy.kind !== "user" || addedBy.user?.userId !== by.userId,
+  );
+  if (foreign) {
+    throw new AttachmentRefused([
+      `“${foreign.name}” was added by ${addedByWords(foreign)}: only the user who added an Attachment can remove it.`,
+    ]);
+  }
+  return {
+    events: attachments.map(({ id, owner }) => new AttachmentRemoved(id, owner)),
+    removals: attachments.flatMap(({ owner, name }): AttachmentRemoval[] => {
+      const record = removedFrom(owner);
+      return record ? [{ record, name, at, by: { kind: "user", user: by } }] : [];
+    }),
+  };
+}
+
+function removedFrom(owner: AttachmentOwner): EditedRecord | undefined {
+  switch (owner.kind) {
+    case "idea":
+      return { kind: "idea", id: owner.ideaId };
+    case "initiative":
+      return { kind: "initiative", id: owner.initiativeId };
+    case "task":
+      return { kind: "task", id: owner.taskId };
+    case "thread":
+      return undefined;
+  }
 }

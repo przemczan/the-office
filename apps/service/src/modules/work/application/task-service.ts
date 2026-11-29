@@ -375,16 +375,18 @@ export class TaskService {
   }
 
   /**
-   * The Task's History, oldest first: its kept state changes and the edits of its fields, each with
+   * The Task's History, oldest first: its kept state changes, the edits of its fields and the removals of its Attachments, each with
    * who or what made it. Throws TaskNotFound when there is no such Task.
    */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
-    const [stateChanges, edits] = await Promise.all([
+    const record = { kind: "task", id } as const;
+    const [stateChanges, edits, removals] = await Promise.all([
       this.repository.stateChangesOf(id),
-      this.edits.of({ kind: "task", id }),
+      this.edits.of(record),
+      this.edits.attachmentRemovalsOf(record),
     ]);
-    return historyOf(stateChanges, edits);
+    return historyOf(stateChanges, edits, removals);
   }
 
   /** The Task's kept edits, oldest first, each with who made it. */

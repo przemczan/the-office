@@ -21,6 +21,8 @@ export const EDITED_FIELD_NAMES: Readonly<Record<EditedField, string>> = {
  */
 export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "edit") return `${EDITED_FIELD_NAMES[entry.field]} edited by ${entry.by}`;
+  if (entry.kind === "attachment-removal")
+    return `Attachment “${entry.name}” removed by ${entry.by}`;
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`

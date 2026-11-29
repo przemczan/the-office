@@ -37,7 +37,11 @@ function toSubjectActivityResponse(activity: SubjectActivity): SubjectActivityRe
       stageName: session.stageName ?? null,
       state: session.state,
       waitingOn: session.waitingOn
-        ? { kind: session.waitingOn.kind, question: session.waitingOn.question ?? null }
+        ? {
+            kind: session.waitingOn.kind,
+            question: session.waitingOn.question ?? null,
+            decisionId: session.waitingOn.decisionId ?? null,
+          }
         : null,
       since: session.since.toISOString(),
     })),

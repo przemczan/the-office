@@ -2,6 +2,12 @@ import type { Attachment } from "@the-office/contracts";
 import { Dialog, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { AttachmentDownloadLink } from "./attachment-download-link.tsx";
+import {
+  NO_REMOVAL,
+  WithRemoveStep,
+  type RemoveParts,
+  type RemovableAttachment,
+} from "./remove-attachment-step.tsx";
 import { useAttachmentContentUrl } from "./use-attachment-content-url.ts";
 
 /**
@@ -10,19 +16,23 @@ import { useAttachmentContentUrl } from "./use-attachment-content-url.ts";
  */
 export function HtmlPreviewDialog({
   file,
+  removal,
   onClose,
 }: {
   readonly file: Pick<Attachment, "id" | "name">;
+  /** Offers Remove, the last action in the bar, when opened from its record's list. */
+  readonly removal?: RemovableAttachment;
   readonly onClose: () => void;
 }): ReactNode {
   const original = useAttachmentContentUrl(file.id);
-  return (
+  const dialog = ({ removeButton, step }: RemoveParts): ReactNode => (
     <Dialog
       size="extra-large"
       keepsHeight
       maximizable
       title={file.name}
       onClose={onClose}
+      {...(step && { step })}
       actions={
         <>
           <a className="link-button" href={original} target="_blank" rel="noopener noreferrer">
@@ -30,6 +40,7 @@ export function HtmlPreviewDialog({
             Open the original
           </a>
           <AttachmentDownloadLink className="link-button" file={file} />
+          {removeButton}
         </>
       }
     >
@@ -42,5 +53,12 @@ export function HtmlPreviewDialog({
         title={file.name}
       />
     </Dialog>
+  );
+  return removal ? (
+    <WithRemoveStep attachment={file} removal={removal} onRemoved={onClose}>
+      {dialog}
+    </WithRemoveStep>
+  ) : (
+    dialog(NO_REMOVAL)
   );
 }

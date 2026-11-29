@@ -16,7 +16,7 @@ import { PRIORITY_NAMES } from "../../shell/work/work-words.ts";
 import { InitiativeBlock } from "./board-block.tsx";
 import { blockDropRefusal, cardsOfBlock, columnBlocks, type ColumnItem } from "./board-blocks.ts";
 import { BoardCard } from "./board-card.tsx";
-import { cardsIn, COLUMNS, queuedEntryOf, type Column } from "./board-columns.ts";
+import { cardsIn, COLUMNS, queuedResumeOf, type Column } from "./board-columns.ts";
 import { isOnBoard } from "./board-filters.ts";
 import { GroupedBoard } from "./board-group.tsx";
 import { useBoardGroupFolds } from "./board-group-folds.ts";
@@ -144,7 +144,7 @@ export function Board(): ReactNode {
 
   const cardOf = (task: TaskSummary): ReactNode => {
     const peopleWorking = peopleWorkingOn(task.id);
-    const queued = queuedEntryOf(task, queue);
+    const queued = queuedResumeOf(task, queue);
     return (
       <BoardCard
         key={task.id}

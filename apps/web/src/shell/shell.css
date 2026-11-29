@@ -111,10 +111,16 @@ body,
   padding-left: 6px;
 }
 
+/* The wordmark: "the" light and muted, "office" bold, as in the official Logo. */
 .shell-rail-name {
-  font: 600 15px/1 var(--font-sans);
+  font: 700 19px/1 var(--font-sans);
   letter-spacing: var(--tracking-tight);
   white-space: nowrap;
+}
+
+.shell-rail-name-the {
+  font-weight: 300;
+  color: var(--fg-3);
 }
 
 .shell-rail-item {
@@ -940,6 +946,17 @@ button.shell-strip-alarm:hover {
   --edge: var(--warning);
 }
 
+.item-card.edge-parked {
+  --edge: var(--fg-3);
+  border-left-style: dashed;
+}
+
+/* Parked is out of the way, not asking for anything: neutral, with a dashed border. */
+.parked-badge > * {
+  border: 1px dashed var(--fg-3);
+  background: transparent;
+}
+
 .item-card.edge-gate {
   --edge: var(--info);
 }
@@ -1663,6 +1680,95 @@ button.shell-strip-alarm:hover {
   height: 100%;
   object-fit: cover;
   object-position: top left;
+}
+
+/* While the list is a selection (spec screens/task-page.md, Attachments): yours has a box and is
+   ringed when picked; another user's is dimmed and says who added it. */
+.attachment-pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.attachment-pick.picked {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.attachment-pick.locked {
+  cursor: not-allowed;
+}
+
+.attachment-pick.locked > img,
+.attachment-pick.locked > .attachment-open {
+  opacity: 0.45;
+}
+
+.attachment-pick-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border-strong, var(--fg-3));
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg-on-accent);
+}
+
+.attachment-pick.picked > .attachment-pick-box {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.attachment-thumbnail.attachment-pick > .attachment-pick-box {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+
+.attachment-thumbnail-by {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: var(--type-caption);
+  color: var(--fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-chip.attachment-pick {
+  gap: 6px;
+  padding-left: 8px;
+  font: inherit;
+}
+
+.attachment-chip.attachment-pick .attachment-open {
+  padding-right: 4px;
+}
+
+.attachment-chip-by {
+  padding-right: 8px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.attachment-round-picked {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent-subtle);
+  font: var(--type-caption);
+  color: var(--fg-1);
 }
 
 /* The figure fills the window's body, so the picture takes the room the caption leaves. At the

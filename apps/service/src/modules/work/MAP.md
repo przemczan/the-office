@@ -27,6 +27,7 @@
 - Start, every release and every queue change hold Starts (`holdStarts`); the fire alarm is read in that hold on its own transaction (`heldFireAlarm`, `FOR SHARE`), never a second pooled connection.
 - Dependency changes take one lock and read every Task (`TaskRepository.changeDependencies`, `changeEveryDependency`); never `update` for them, or two changes close a cycle.
 - Moves outside `NEXT_STATES` (Shaping→Backlog by Confirm, Ready→Planning by a changing Save) ride on the saved event as `leftReady`. Nothing may assume a Ready Task was planned, has a worktree or a planning Thread, or has both parts written.
+- A user's removal of Attachments is `AttachmentService.removeAll` (only their own, all or none, a History line in `attachment_removals` read through `RecordEdits.attachmentRemovalsOf`); `remove(id)` is Office housekeeping with no check and no History line.
 - `task_state_changes` is written only from a `TaskChange`'s `stateChange` (`saveTask`, `insertTask`, `saveStarted`): a new way to change a Task saves through them. Move reads the planning history from it, never the state.
 - `pausedBy` (`alarm`, `initiative`, `usage-window`) and `madeFor` are single fields, never flags. `resumeTaskAtReset` is a no-op once a Task is no longer paused by the window, as the reset and the early resume race.
 - `firstAgentStage` must count a Stage naming only a duty; read duties with `withDutiesHeld` (one `dutyHolders` read).
@@ -42,6 +43,7 @@
 - `TaskRepository.list()` reads every Task whole, for the cycle checks only; add a targeted query rather than filtering it.
 - Authors are `{ kind: "user", user: UserRef | null }`; jsonb may hold `{kind:"user"}` with no key, so read through `authorOf`/`causeOf` (`work-rows.ts`).
 - Rollback: the old `planning_thread_id(s)` and `planning_*` columns and `tasks.model` are still written for the previous release (`toInitiativeRow`, `taskRowUpdate`); keep writing them.
+- Parked is never written as a state: a row is `paused` with `parked_at`, a History move `paused` with `from_parked`/`to_parked`. Query a list holding Paused or Parked through `inTaskStates`, not `inArray(tasks.state, …)`.
 - An engine override's save reads, checks and writes under `EngineReferenceLock`, and publishes after.
 - Ways back, Resume, Restart from… and Drops run under the shared `TaskLocks` (`TaskLocksModule`); an Initiative's Drop or Pause takes every Task's lock (`runAll`).
 - `dropTask` refuses a person's Drop of a started Task, and Pipelines' `StaffingHolds` drops as a person.
@@ -59,7 +61,7 @@
 
 ## Public entry (`index.ts`)
 
-FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCleanup, DroppedInitiativeTasks, DroppedTaskDecisions, PlanningAfterRestart, OfficeLimits, OffBoardTaskReader, OffBoardTasks, OnboardingService, isOffBoardTask, OffBoardTask, OffBoardTaskKind, OffBoardTaskStart, OffBoardTaskStatus, ProjectOffBoardTasks, toOffBoardTaskResponse, toOffBoardTaskStartResponse, toProjectOffBoardTasksResponse, QueueService, RunEnvironmentSetUps, StageScreenshots, TaskArchiving, connectedDeviceLine, TaskConnectedDevices, TaskConnectedDevice, TaskConnectedDevicesLister, TaskRecords, EngineStandIn, TaskStageEdits, TaskStageEditLookup, TaskStartOvers, StartOverWork, StartedOverWork, StartingOverUser, TaskEngineChecks, TaskEngineChange, TaskEngineCheck, TaskEngineLevels, TaskEngineMove, TaskService, WorkEngineLevels, ConversationsThreadTurns, WorkEngineLevelsModule, UsageWindowResumes, AttachmentAdded, AttachmentMoved, AttachmentRemoved, AttachmentReplaced, IdeaCaptured, IdeaDropped, IdeaRestored, IdeaShaped, IdeaShapedIntoInitiative, AlarmSounded, AllClearGiven, InitiativeCreated, InitiativeStateChanged, InitiativeNotFound, initiativeBranchOf, OfficeWideLimitChanged, UsageSettingsChanged, TaskLeftQueue, TaskMovedUpInQueue, TaskQueued, TaskQueueReasonsChanged, TaskAddedToInitiative, TaskCreated, TaskDiscarded, TaskDefinitionOfDoneConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDependencyRemoved, TaskPaused, UsageWindowRefusal, TaskPipelineConfirmed, TaskMovedToProject, TaskPipelineProposed, TaskPlanConfirmed, TaskPlanProposed, TaskPlanSaved, TaskPriorityChanged, TaskTagsChanged, TaskReopened, TaskReordered, TaskResumed, TaskStarted, TaskStartedOver, TaskStateChanged, TaskStopped, TaskTakenOutOfInitiative, TaskWentOnOnStandIn, TaskRefused, LEFT_THE_WORKSTATION, STARTED_STATES, TASK_STATE_NAMES, WorkModule, TaskLocks, TaskLocksModule
+FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCleanup, DroppedInitiativeTasks, DroppedTaskDecisions, PlanningAfterRestart, OfficeLimits, OffBoardTaskReader, OffBoardTasks, OnboardingService, isOffBoardTask, OffBoardTask, OffBoardTaskKind, OffBoardTaskStart, OffBoardTaskStatus, ProjectOffBoardTasks, toOffBoardTaskResponse, toOffBoardTaskStartResponse, toProjectOffBoardTasksResponse, QueueService, RunEnvironmentSetUps, StageScreenshots, TaskArchiving, connectedDeviceLine, TaskConnectedDevices, TaskConnectedDevice, TaskConnectedDevicesLister, TaskRecords, EngineStandIn, TaskParks, TaskParkRefusals, TaskStageEdits, TaskStageEditLookup, TaskStartOvers, StartOverWork, StartedOverWork, StartingOverUser, TaskEngineChecks, TaskEngineChange, TaskEngineCheck, TaskEngineLevels, TaskEngineMove, TaskService, WorkEngineLevels, ConversationsThreadTurns, WorkEngineLevelsModule, UsageWindowResumes, AttachmentAdded, AttachmentMoved, AttachmentRemoved, AttachmentReplaced, IdeaCaptured, IdeaDropped, IdeaRestored, IdeaShaped, IdeaShapedIntoInitiative, AlarmSounded, AllClearGiven, InitiativeCreated, InitiativeStateChanged, InitiativeNotFound, initiativeBranchOf, OfficeWideLimitChanged, UsageSettingsChanged, TaskLeftQueue, TaskMovedUpInQueue, TaskQueued, TaskQueueReasonsChanged, TaskAddedToInitiative, TaskCreated, TaskDiscarded, TaskDefinitionOfDoneConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDependencyRemoved, TaskParked, TaskPaused, UsageWindowRefusal, TaskPipelineConfirmed, TaskMovedToProject, TaskPipelineProposed, TaskPlanConfirmed, TaskPlanProposed, TaskPlanSaved, TaskPriorityChanged, TaskTagsChanged, TaskReopened, TaskReordered, TaskResumed, TaskStarted, TaskStartedOver, TaskStateChanged, TaskStopped, TaskTakenOutOfInitiative, TaskWentOnOnStandIn, TaskRefused, LEFT_THE_WORKSTATION, STARTED_STATES, TASK_STATE_NAMES, WorkModule, TaskLocks, TaskLocksModule
 
 ## Domain events
 
@@ -70,7 +72,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `domain/office-limit-events.ts`: OfficeWideLimitChanged, ArchivePeriodChanged, UsageSettingsChanged
 - `domain/queue-events.ts`: TaskQueued, TaskLeftQueue, TaskQueueReasonsChanged, TaskMovedUpInQueue
 - `domain/saved-view-events.ts`: SavedViewSaved, SavedViewRemoved
-- `domain/task-events.ts`: TaskCreated, TaskDiscarded, TaskStateChanged, TaskArchived, TaskRestored, TaskPriorityChanged, TaskTitleChanged, TaskKindChanged, TaskEngineOverrideSet, TaskInitiativeEngineOverrideChanged, TaskBugDetailsChanged, TaskDescriptionChanged, TaskCommitMessageChanged, TaskBranchDeleted, TaskPullRequestEnded, TaskPullRequestReopened, TaskTagsChanged, TaskReordered, TaskPlanProposed, TaskPlanSaved, TaskMovedToProject, TaskPlanConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDefinitionOfDoneConfirmed, TaskPipelineProposed, TaskPipelineConfirmed, TaskMarkedPlanned, TaskAcceptedInAutoMode, TaskMarkedReadyAsItStands, TaskRewrittenInInitiative, TaskPaused, TaskStopped, TaskHeldAtAllClear, TaskResumed, TaskWentOnOnStandIn, TaskDependencyAdded, TaskDependencyRemoved, TaskAddedToInitiative, TaskTakenOutOfInitiative, TaskStarted, TaskStartedOver, TaskReopened
+- `domain/task-events.ts`: TaskCreated, TaskDiscarded, TaskStateChanged, TaskArchived, TaskRestored, TaskPriorityChanged, TaskTitleChanged, TaskKindChanged, TaskEngineOverrideSet, TaskInitiativeEngineOverrideChanged, TaskBugDetailsChanged, TaskDescriptionChanged, TaskCommitMessageChanged, TaskBranchDeleted, TaskPullRequestEnded, TaskPullRequestReopened, TaskTagsChanged, TaskReordered, TaskPlanProposed, TaskPlanSaved, TaskMovedToProject, TaskPlanConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDefinitionOfDoneConfirmed, TaskPipelineProposed, TaskPipelineConfirmed, TaskMarkedPlanned, TaskAcceptedInAutoMode, TaskMarkedReadyAsItStands, TaskRewrittenInInitiative, TaskPaused, TaskParked, TaskStopped, TaskHeldAtAllClear, TaskResumed, TaskWentOnOnStandIn, TaskDependencyAdded, TaskDependencyRemoved, TaskAddedToInitiative, TaskTakenOutOfInitiative, TaskStarted, TaskStartedOver, TaskReopened
 
 ## HTTP routes (under `/api`)
 
@@ -81,7 +83,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `POST /ideas/:id/attachments/links`: AttachmentsController.addLinkToIdea
 - `POST /initiatives/:id/attachments/links`: AttachmentsController.addLinkToInitiative
 - `GET /attachments/:id/content`: AttachmentsController.content
-- `DELETE /attachments/:id`: AttachmentsController.remove
+- `POST /attachments/remove`: AttachmentsController.remove
 - `GET /settings/auto-mode`: AutoModeController.read
 - `GET /tasks/:id/branch`: BranchDeletionsController.taskBranch
 - `GET /tasks/:id/branch-deletion`: BranchDeletionsController.taskPreview
@@ -132,7 +134,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `adapters/postgres/queue.schema.ts`: queue
 - `adapters/postgres/saved-views.schema.ts`: saved_views
 - `adapters/postgres/work-settings.schema.ts`: work_settings, engine_caps
-- `adapters/postgres/work.schema.ts`: ideas, initiatives, initiative_planning_threads, tasks, task_state_changes, record_edits, attachments, attachment_texts
+- `adapters/postgres/work.schema.ts`: ideas, initiatives, initiative_planning_threads, tasks, task_state_changes, record_edits, attachment_removals, attachments, attachment_texts
 
 ## Files
 
@@ -254,9 +256,9 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `saved-views.schema.ts`: savedViews
 - `search-vector.ts`: searchVectorOf, TaskSearchColumns, taskSearchVector, matching, bestFirst
 - `work-earlier-records.ts`: WorkEarlierRecords
-- `work-rows.ts`: Transaction, IdeaRow, InitiativeRow, InitiativeRowWithThreads, initiativeColumns, savePlanningThreads, TaskRow, AttachmentRow, canBeRowId, holdManualOrder, holdShortNames, holdStarts, everyTaskHoldingDependencies, changeDependenciesHeld, changeEveryDependencyHeld, heldTask, saveTask, insertTask, keepStateChange, keepEdits, editsOf, stateChangesOf, authorOf, takenOrders, toIdeaRow, toIdea, toInitiativeRow, toInitiative, toTaskRow, WrittenTaskRow, WrittenInitiativeRow, taskRowUpdate, initiativeRowUpdate, toTask, TaskSummaryRow, TASK_SUMMARY_COLUMNS, toTaskSummary, ownerColumns, toAttachmentRow, toAttachment
+- `work-rows.ts`: Transaction, IdeaRow, InitiativeRow, InitiativeRowWithThreads, initiativeColumns, savePlanningThreads, TaskRow, AttachmentRow, canBeRowId, holdManualOrder, holdShortNames, holdStarts, everyTaskHoldingDependencies, changeDependenciesHeld, changeEveryDependencyHeld, heldTask, saveTask, insertTask, keepStateChange, keepEdits, keepAttachmentRemovals, attachmentRemovalsOf, editsOf, stateChangesOf, authorOf, takenOrders, toIdeaRow, toIdea, toInitiativeRow, toInitiative, toTaskRow, WrittenTaskRow, WrittenInitiativeRow, taskRowUpdate, rowStateOf, taskStateOf, inTaskStates, initiativeRowUpdate, toTask, TaskSummaryRow, TASK_SUMMARY_COLUMNS, toTaskSummary, ownerColumns, toAttachmentRow, toAttachment
 - `work-settings.schema.ts`: workSettings, engineCaps
-- `work.schema.ts`: AuthorRow, StateChangeCauseRow, ProjectMoveRow, PullRequestEndRow, BranchDeletionRow, ideas, InitiativePipelineRow, InitiativeBranchRow, initiatives, initiativePlanningThreads, tasks, taskStateChanges, recordEdits, attachments, attachmentTexts
+- `work.schema.ts`: AuthorRow, StateChangeCauseRow, ProjectMoveRow, PullRequestEndRow, BranchDeletionRow, ideas, InitiativePipelineRow, InitiativeBranchRow, initiatives, initiativePlanningThreads, tasks, taskStateChanges, recordEdits, attachmentRemovals, attachments, attachmentTexts
 - Tests: initiative-pipeline-per-project-migration.test.ts, initiative-planning-threads-migration.test.ts, initiative-planning-threads-table-migration.test.ts, initiative-planning-with-user-migration.test.ts, paused-by-migration.test.ts, postgres-task-repository.full.test.ts, postgres-task-repository.test.ts, postgres-work-repositories.full.test.ts, postgres-work-repositories.test.ts, task-kinds-migration.test.ts, work-earlier-records.test.ts
 
 ### adapters/projects/
@@ -308,6 +310,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `off-board-tasks.ts`: OffBoardTasks
 - `office-limits.ts`: OfficeLimits
 - `onboarding-service.ts`: OnboardingService
+- `park-service.ts`: ParkService
 - `person-tasks.ts`: PersonTask, PersonTaskPage, PersonTasksRequest, PersonTasks
 - `pipeline-choice.ts`: pipelineChoiceIn
 - `planning-after-restart.ts`: PlanningAfterRestart
@@ -326,6 +329,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `task-connected-devices.ts`: TaskConnectedDevice, TaskConnectedDevicesLister, connectedDeviceLine, TaskConnectedDevices
 - `task-engine-checks.ts`: TaskEngineCheck, TaskEngineChecks, pipelineChoiceProblems, TaskEngineChange, TaskEngineLevels, TaskEngineMove
 - `task-locks.ts`: TaskLocks
+- `task-parks.ts`: TaskParkRefusals, TaskParks
 - `task-records.ts`: TaskRecord, TaskRecords
 - `task-service.ts`: TaskDependencyLinks, TaskService
 - `task-stage-edits.ts`: TaskStageEditLookup, TaskStageEdits
@@ -335,12 +339,12 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `usage-estimates.ts`: TaskUsageEstimate, TaskEstimator, UsageEstimates, TaskCascade
 - `usage-window-resumes.ts`: UsageWindowResumes
 - `work-engine-level-moves.ts`: WorkEngineLevelMoves
-- Tests: branch-cleanup.test.ts, conflict-resolutions.test.ts, dropped-task-decisions.test.ts, fire-alarm-test-project-check.test.ts, initiative-archiving.full.test.ts, initiative-pipeline-test-project-check.test.ts, initiative-planning.test.ts, initiative-service.test.ts, off-board-tasks.test.ts, planning-after-restart.test.ts, planning-test-project-check.test.ts, publishing-tasks.test.ts, pull-request-outcomes.full.test.ts, pull-request-outcomes.test.ts, removed-engine-caps.full.test.ts, run-environment-set-ups.full.test.ts, shaping-with-the-cto.full.test.ts, stage-screenshots.test.ts, starts-since-reading.full.test.ts, task-archiving.full.test.ts, task-connected-devices.test.ts, task-records.full.test.ts, task-service.test.ts, task-ways-back.test.ts, test-project-check.test.ts
+- Tests: branch-cleanup.test.ts, conflict-resolutions.test.ts, dropped-task-decisions.test.ts, fire-alarm-test-project-check.test.ts, initiative-archiving.full.test.ts, initiative-pipeline-test-project-check.test.ts, initiative-planning.test.ts, initiative-service.test.ts, off-board-tasks.test.ts, park-service.test.ts, planning-after-restart.test.ts, planning-test-project-check.test.ts, publishing-tasks.test.ts, pull-request-outcomes.full.test.ts, pull-request-outcomes.test.ts, removed-engine-caps.full.test.ts, run-environment-set-ups.full.test.ts, shaping-with-the-cto.full.test.ts, stage-screenshots.test.ts, starts-since-reading.full.test.ts, task-archiving.full.test.ts, task-connected-devices.test.ts, task-records.full.test.ts, task-service.test.ts, task-ways-back.test.ts, test-project-check.test.ts
 
 ### domain/
 
 - `asking.ts`: askingInstructions, AskingRecord, askingBrief
-- `attachment-changes.ts`: AttachmentChange, Adding, addLink, addFile, attachmentToReplace, replaceFile, moveAttachment, removeAttachment
+- `attachment-changes.ts`: AttachmentChange, Adding, addLink, addFile, attachmentToReplace, replaceFile, moveAttachment, removeAttachments
 - `attachment-events.ts`: AttachmentAdded, AttachmentReplaced, AttachmentMoved, AttachmentRemoved
 - `attachment-not-found.ts`: AttachmentNotFound
 - `attachment-refused.ts`: AttachmentRefused
@@ -389,7 +393,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `publishing-task.ts`: PublishingProject, PublishingGrounds, PUBLISHING_TASK_NEVER_PLANNED, publishingTaskTitle, publishingModeWords, publishingTaskPlan, publishingTaskDefinitionOfDone, publishingTaskFiles, createPublishingTask, publishingCandidates, projectsToPublish, swapPublishingPipeline, lastPublishedBy, unfinishedPublishingTask, doneTasksIn
 - `queue-events.ts`: TaskQueued, LeavingQueue, TaskLeftQueue, TaskQueueReasonsChanged, TaskMovedUpInQueue
 - `queue.ts`: QueuedTask, OverlapChoice, Starting, startOrQueue, behindWaits, queueOrder, Release, releaseQueue, moveUpInQueue, moveToTopOfQueue
-- `record-edits.ts`: EditedField, EditedRecordKind, EditedRecord, RecordEdit, taskEditedFields, ideaEditedFields, initiativeEditedFields, withEdits, withTaskEdits, withIdeaEdits, withInitiativeEdits, HistoryEntry, historyOf, historyEntryWords, historyLines, taskHistoryLines
+- `record-edits.ts`: EditedField, EditedRecordKind, EditedRecord, RecordEdit, taskEditedFields, ideaEditedFields, initiativeEditedFields, withEdits, withTaskEdits, withIdeaEdits, withInitiativeEdits, AttachmentRemoval, HistoryEntry, historyOf, historyEntryWords, historyLines, taskHistoryLines
 - `record-words.ts`: HandoverNote, AllStageResults, DecisionWaitingOnTheUser, TaskRecordParts, taskRecordText, InitiativeRecord, initiativeRecordText, initiativePipelineLines, outcomeWords, initiativeTaskLine, ShapedInto, ideaRecordText
 - `rendered-text.ts`: renderedText, flagField
 - `run-environment-set-up.ts`: SET_UP_RUN_ENVIRONMENT_PIPELINE, RUN_ENVIRONMENT_SET_UP_TITLE, runEnvironmentSetUpPlan, RUN_ENVIRONMENT_SET_UP_DEFINITION_OF_DONE, createRunEnvironmentSetUpTask, isOpenRunEnvironmentSetUp
@@ -407,11 +411,11 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `state-change.ts`: AutoModeConfirmation, BranchReset, WayBackStep, UserWayBack, PersonAuthor, PersonWayBack, byWayBack, StateChangeCause, BY_THE_PIPELINE, BY_THE_FIRE_ALARM, BY_THE_USAGE_WINDOW, userBehind, StateChange, stateChangeCauseWords, wayBackWords
 - `task-archive.ts`: DEFAULT_ARCHIVE_PERIOD, isArchived, archiveTask, restoreTask, archiveCutoff, archivePeriodStart, archiveIfDue, isFinishedOnTheBoard
 - `task-branch-base.ts`: TaskBranchBase, taskBranchBase, initiativeBranchGoneRefusal
-- `task-changes.ts`: TaskChange, withStateChange, NewTaskOrigin, NewTaskSetting, createTask, changeTaskState, PlanningThread, startPlanningTask, undoPlanningMove, moveToBacklogOnConfirm, moveToShapingOnBackToShaping, MarkReadyChoice, markTaskReady, changeStartedTaskState, pauseTask, pauseTaskForAlarm, pauseTaskForUsageWindow, taskWentOnOnStandIn, resumeTaskAtReset, resumeTaskFreedByUsageWindow, stopTask, pauseTaskForInitiative, resumeTaskForInitiative, resumeTask, restartTask, wayBackTakenBy, StartingOver, startTaskOver, Reopening, reopenTask, AllClearChoice, giveTaskAllClear, dropTask, DropAnswer, dropTaskAsAnswered, startedTaskDropWords, changeKind, changeCausedBy, MAX_FOUND_IN_VERSION, changeFoundInVersion, changePriority, reorderTask, INITIATIVE_PAUSED_RESUME
+- `task-changes.ts`: TaskChange, withStateChange, NewTaskOrigin, NewTaskSetting, createTask, changeTaskState, PlanningThread, startPlanningTask, undoPlanningMove, moveToBacklogOnConfirm, moveToShapingOnBackToShaping, MarkReadyChoice, markTaskReady, changeStartedTaskState, pauseTask, ParkedWait, parkProblems, parkTask, pauseTaskForAlarm, pauseTaskForUsageWindow, taskWentOnOnStandIn, resumeTaskAtReset, resumeTaskFreedByUsageWindow, stopTask, pauseTaskForInitiative, resumeTaskForInitiative, resumeTask, restartTask, wayBackTakenBy, StartingOver, startTaskOver, Reopening, reopenTask, AllClearChoice, giveTaskAllClear, dropTask, DropAnswer, dropTaskAsAnswered, startedTaskDropWords, changeKind, changeCausedBy, MAX_FOUND_IN_VERSION, changeFoundInVersion, changePriority, reorderTask, INITIATIVE_PAUSED_RESUME
 - `task-commit-message.ts`: changeCommitMessage, publishCommitMessage, defaultCommitMessage, commitMessageOf
 - `task-dependencies.ts`: DependencyChange, DependencyChanges, dependencyChanges, createdWaitingFor, newTaskBlockerProblems, blockPublishingTask, removeDependency, blockingTasks, blockedProblems
 - `task-description.ts`: NO_DESCRIPTION, descriptionSection, descriptionWords, changeTitle, changeDescription
-- `task-events.ts`: TaskCreated, TaskDiscarded, TaskStateChanged, TaskArchived, TaskRestored, TaskPriorityChanged, TaskTitleChanged, TaskKindChanged, TaskEngineOverrideSet, TaskInitiativeEngineOverrideChanged, TaskBugDetailsChanged, TaskDescriptionChanged, TaskCommitMessageChanged, TaskBranchDeleted, TaskPullRequestEnded, TaskPullRequestReopened, TaskTagsChanged, TaskReordered, TaskPlanProposed, TaskPlanSaved, TaskMovedToProject, TaskPlanConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDefinitionOfDoneConfirmed, TaskPipelineProposed, TaskPipelineConfirmed, TaskMarkedPlanned, TaskAcceptedInAutoMode, TaskMarkedReadyAsItStands, TaskRewrittenInInitiative, PausedBy, UsageWindowRefusal, TaskPaused, TaskStopped, TaskHeldAtAllClear, TaskResumed, TaskWentOnOnStandIn, TaskDependencyAdded, TaskDependencyRemoved, TaskAddedToInitiative, TaskTakenOutOfInitiative, TaskStarted, TaskStartedOver, TaskReopened
+- `task-events.ts`: TaskCreated, TaskDiscarded, TaskStateChanged, TaskArchived, TaskRestored, TaskPriorityChanged, TaskTitleChanged, TaskKindChanged, TaskEngineOverrideSet, TaskInitiativeEngineOverrideChanged, TaskBugDetailsChanged, TaskDescriptionChanged, TaskCommitMessageChanged, TaskBranchDeleted, TaskPullRequestEnded, TaskPullRequestReopened, TaskTagsChanged, TaskReordered, TaskPlanProposed, TaskPlanSaved, TaskMovedToProject, TaskPlanConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDefinitionOfDoneConfirmed, TaskPipelineProposed, TaskPipelineConfirmed, TaskMarkedPlanned, TaskAcceptedInAutoMode, TaskMarkedReadyAsItStands, TaskRewrittenInInitiative, PausedBy, UsageWindowRefusal, TaskPaused, TaskParked, TaskStopped, TaskHeldAtAllClear, TaskResumed, TaskWentOnOnStandIn, TaskDependencyAdded, TaskDependencyRemoved, TaskAddedToInitiative, TaskTakenOutOfInitiative, TaskStarted, TaskStartedOver, TaskReopened
 - `task-kind-words.ts`: TASK_KIND_NAMES, TASK_KIND_PLURALS, COMMIT_TYPES
 - `task-made-for.ts`: MadeTaskSetting, MadeTaskWords, createTaskMadeFor
 - `task-move.ts`: MOVED_AS_IT_OPENED, MoveGrounds, moveProblems, moveTask
@@ -419,8 +423,8 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `task-overlap.ts`: Overlap, overlapsOf, overlapWords
 - `task-pull-request.ts`: PullRequestMergeMethod, PullRequestEndedBy, PullRequestEnd, recordPullRequestEnd, clearPullRequestEnd, pullRequestEndWords
 - `task-refused.ts`: TaskRefused
-- `task-start.ts`: StartingStage, DEFAULT_OFFICE_WIDE_LIMIT, LimitsChoice, TaskLimit, StartingPerson, StartingProject, InitiativeBranchProblem, StartConditions, BrokenPipelineAtStart, HeldAtStart, StartReasons, firstAgentStage, startReasons, reasonsBesideUsage, startTask, usageOnStandIns, limitWaits
-- `task-states.ts`: TASK_STATE_NAMES, CONFIRM_ITS_INITIATIVE, NOT_STARTED_STATES, STARTED_STATES, OPEN_STATES, STATES_A_START_WEIGHS, stateChangeProblems, moveProblems, ReadinessLine, readinessLines, CONDITIONS_KEPT_WHEN_CONFIRMING, openDecisionProblems, INITIATIVE_PAUSED_RESUME, ALARM_HOLDS_THE_TASK, ALARM_HOLDS_RESTART, USAGE_WINDOW_HOLDS_THE_TASK, LEFT_THE_WORKSTATION, WayBackHolds, restartProblems, PUBLISHING_TASK_NOT_STARTED_OVER, CONFLICT_RESOLUTION_NOT_STARTED_OVER, startOverProblems, ReopenTo, StartOverTo, ReopenGrounds, PUBLISHING_TASK_NOT_REOPENED, CONFLICT_RESOLUTION_NOT_REOPENED, OFFICE_TASK_NOT_REOPENED, reopenProblems, WayBackOffer, WaysBack, WaysBackGrounds, waysBackOf
+- `task-start.ts`: StartingStage, DEFAULT_OFFICE_WIDE_LIMIT, LimitsChoice, TaskLimit, StartingPerson, StartingProject, InitiativeBranchProblem, StartConditions, BrokenPipelineAtStart, HeldAtStart, StartReasons, firstAgentStage, startReasons, reasonsBesideUsage, isStartable, startTask, usageOnStandIns, limitWaits
+- `task-states.ts`: TASK_STATE_NAMES, CONFIRM_ITS_INITIATIVE, NOT_STARTED_STATES, STARTED_STATES, DESK_STATES, OPEN_STATES, STATES_A_START_WEIGHS, stateChangeProblems, moveProblems, ReadinessLine, readinessLines, CONDITIONS_KEPT_WHEN_CONFIRMING, openDecisionProblems, INITIATIVE_PAUSED_RESUME, ALARM_HOLDS_THE_TASK, PARKED_RESUME, ALARM_HOLDS_RESTART, USAGE_WINDOW_HOLDS_THE_TASK, LEFT_THE_WORKSTATION, WayBackHolds, restartProblems, PUBLISHING_TASK_NOT_STARTED_OVER, CONFLICT_RESOLUTION_NOT_STARTED_OVER, startOverProblems, ReopenTo, StartOverTo, ReopenGrounds, PUBLISHING_TASK_NOT_REOPENED, CONFLICT_RESOLUTION_NOT_REOPENED, OFFICE_TASK_NOT_REOPENED, reopenProblems, WayBackOffer, WaysBack, WaysBackGrounds, waysBackOf
 - `task-tags.ts`: MAX_TAGS, MAX_TAG_LENGTH, normalizedTags, tagsProblems, changeTags
 - `task.ts`: TASK_STATES, TaskState, TASK_MADE_FOR, TaskMadeFor, TASK_HOLDERS, TaskHolder, isPublishingTask, TASK_KINDS, TaskKind, PRIORITIES, Priority, Task, TaskTextField, TaskSummary, ProjectMove, TaskWithPipeline, hasPipeline, NO_PIPELINE_YET, ProposedPipeline, NewTask, trimmedNewTask, newTaskProblems
 - `test-targets-set-up.ts`: isOpenTestTargetsSetUp

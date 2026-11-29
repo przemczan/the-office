@@ -18,6 +18,16 @@ export function queuedEntryOf(
   return task.state === "ready" ? queue.find(({ taskId }) => taskId === task.id) : undefined;
 }
 
+/** A Parked Task's queued resume: it stays on its card in In progress, never in Queued. */
+export function queuedResumeOf(
+  task: TaskSummary,
+  queue: readonly QueuedTask[],
+): QueuedTask | undefined {
+  return task.state === "parked"
+    ? queue.find(({ taskId }) => taskId === task.id)
+    : queuedEntryOf(task, queue);
+}
+
 function inStates(...states: readonly TaskState[]): Column["holds"] {
   return (task) => states.includes(task.state);
 }
@@ -28,7 +38,7 @@ function placeOf(task: TaskSummary, queue: readonly QueuedTask[]): number {
 
 /**
  * A queued Task stays Ready (spec §2.1, "A queue for Start"): Queued only shows it apart, so Ready
- * holds what waits for the user. Waiting on you and Paused are In progress's side states; Dropped
+ * holds what waits for the user. Waiting on you, Paused and Parked are In progress's side states; Dropped
  * ends a Task like Done.
  */
 export const COLUMNS: readonly Column[] = [
@@ -56,7 +66,7 @@ export const COLUMNS: readonly Column[] = [
   {
     key: "in-progress",
     label: "In progress",
-    holds: inStates("in-progress", "waiting-on-you", "paused"),
+    holds: inStates("in-progress", "waiting-on-you", "paused", "parked"),
     hint: () => "Agents work its Pipeline",
   },
   {

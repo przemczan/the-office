@@ -8,6 +8,8 @@ export interface ActiveSessionWaitingOn {
   readonly kind: "decision" | "consultant" | "reply";
   /** The open Decision's one-line question; undefined for a reply. */
   readonly question: string | undefined;
+  /** The open Decision's id; undefined for a reply. */
+  readonly decisionId: string | undefined;
 }
 
 /** What an active session is about: a Task, an Initiative, or the chat Thread of the user's it sits in. */
@@ -65,7 +67,7 @@ export function activeSessionsOf(
       subject: { kind: "chat", threadId: chat.threadId, roleKey: chat.roleKey, title: chat.title },
       sessionKind: "chat",
       state: "waiting",
-      waitingOn: { kind: "reply", question: undefined },
+      waitingOn: { kind: "reply", question: undefined, decisionId: undefined },
       since: chat.unseenAnswerAt,
     });
   }
@@ -123,6 +125,7 @@ function sessionOf(thread: Thread, subject: ActiveSessionSubject): ActiveSession
     waitingOn: {
       kind: decision.putTo === undefined ? "decision" : "consultant",
       question: decisionSummary(decision),
+      decisionId: decision.id,
     },
     since: decision.askedAt,
   };

@@ -265,6 +265,18 @@ _Avoid_: Conflict (git's, found at Publish), collision, clash
 The action on an active Initiative's page that runs Start on each of its Ready Tasks, a blocker inside the Initiative first and the board's order otherwise, every rule of Start applying; a Task that overlaps one already started is queued behind it without asking, one refused doesn't stop the rest, and the page then says what started, what was queued and what was refused.
 _Avoid_: Start all, bulk start, launch the Initiative
 
+**Park**:
+The action that holds a Task In progress, Waiting on you or Paused once the Agent's current turn ends, like Pause, but frees its slot: it counts against no limit, and it can wait for named Tasks to be Done. Edits, branch, worktree and session are kept. See [2.4.5](docs/spec/2.4.5-stopping-and-restarts.md#park-and-unpark).
+_Avoid_: Shelve, freeze, suspend
+
+**Parked**:
+The side state of a Task after Park. It resumes by Unpark, or by itself once the Tasks it waits for are Done.
+_Avoid_: Shelved, on hold
+
+**Unpark**:
+The action on a Parked Task that queues its resume, which goes on at once when nothing holds it; it goes on from the held Stage, as Resume does. See [2.4.5](docs/spec/2.4.5-stopping-and-restarts.md#park-and-unpark).
+_Avoid_: Unshelve
+
 **Pause the Initiative**:
 The action on an active Initiative's page that pauses each of its Tasks In progress or Waiting on you, as the user's own Pause does, and holds every Start of its Tasks, which queue with the reason "The Initiative is paused.", until **Resume the Initiative**; the Initiative shows Paused, a mark beside its state. While it is paused, Resume on one of its Tasks is refused, and Stop and Drop still work.
 _Avoid_: Freeze, suspend, hold the Initiative

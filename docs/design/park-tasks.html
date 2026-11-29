@@ -1,0 +1,2206 @@
+<!doctype html>
+<html lang="en" data-palette="light" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Park a started Task · design proposal · The Office</title>
+    <style>
+      /* ---------- Tokens (design-system/tokens/ and packages/ui palettes, as in remove-attachments.html) ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-400);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --primary: var(--gray-900);
+        --primary-hover: var(--gray-700);
+        --primary-fg: var(--white);
+        --control-hover: var(--gray-50);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+        --overlay: color-mix(in oklab, var(--gray-950) 45%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-xl: 12px;
+        --radius-full: 999px;
+        --control-xs: 24px;
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.05);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-base: 200ms;
+      }
+      [data-theme="dark"] {
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --overlay: color-mix(in oklab, #000 65%, transparent);
+        --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      :root[data-palette="light"] {
+        --fg-1: var(--gray-800);
+        --fg-2: var(--gray-500);
+        --fg-3: var(--gray-400);
+        --border: var(--gray-100);
+        --border-subtle: #efefec;
+        --border-strong: var(--gray-150);
+        --neutral-fg: var(--gray-500);
+        --neutral-border: var(--gray-100);
+      }
+      :root[data-palette="dark"] {
+        --bg: #161615;
+        --surface: #1d1d1b;
+        --surface-raised: #242422;
+        --surface-sunken: #131312;
+        --surface-hover: #222220;
+        --fg-1: #d9d9d5;
+        --fg-2: #9a9a94;
+        --fg-3: #6f6f69;
+        --fg-disabled: var(--gray-600);
+        --border: #262624;
+        --border-subtle: #222220;
+        --border-strong: #33332f;
+        --primary: #d9d9d5;
+        --primary-fg: #161615;
+        --primary-hover: #e6e6e2;
+        --control-hover: #262624;
+        --neutral-subtle: #242422;
+        --neutral-fg: #9a9a94;
+        --neutral-border: #2e2e2b;
+      }
+
+      /* ---------- Base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      svg.i {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      svg.i.s14 {
+        width: 14px;
+        height: 14px;
+      }
+      svg.i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      a {
+        color: inherit;
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        padding: 1px 4px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        border: 1px solid var(--border-subtle);
+      }
+
+      /* ---------- The document around the mocks ---------- */
+      .doc {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 32px 28px 72px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 16px 32px;
+        margin-bottom: 20px;
+      }
+      .doc-head-text {
+        flex: 1 1 520px;
+      }
+      .overline {
+        margin: 0 0 6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .doc h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .doc-lede {
+        margin: 0;
+        max-width: 78ch;
+        color: var(--fg-2);
+      }
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+      }
+      .control-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .segmented {
+        display: inline-flex;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+      }
+      .segmented button {
+        height: 26px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .segmented button[aria-pressed="true"] {
+        background: var(--primary);
+        color: var(--primary-fg);
+      }
+      .scenarios {
+        display: grid;
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+      .scenario-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+      .scenario-row > span {
+        min-width: 210px;
+      }
+      .chip-button {
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .chip-button:hover {
+        background: var(--control-hover);
+      }
+      .chip-button[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+      }
+      .chip-button b {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        margin-right: 4px;
+      }
+      .hint {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 14px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .hint svg {
+        margin-top: 2px;
+        color: var(--fg-3);
+      }
+      .doc-section {
+        margin-top: 56px;
+      }
+      .doc-section h2 {
+        margin: 0 0 6px;
+        font: var(--type-section-title);
+        font-size: 20px;
+      }
+      .section-lede {
+        margin: 0 0 18px;
+        max-width: 80ch;
+        color: var(--fg-2);
+      }
+
+      /* ---------- The browser frame ---------- */
+      .frame-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 18px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-xl);
+        background: color-mix(in oklab, var(--bg) 70%, var(--surface-sunken));
+        overflow-x: auto;
+      }
+      .frame {
+        position: relative;
+        flex: none;
+        width: 100%;
+        max-width: 1220px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--bg);
+        box-shadow: var(--shadow-2);
+        overflow: hidden;
+        transition: width var(--duration-base) var(--ease-out);
+      }
+      .frame.task-frame {
+        min-height: 820px;
+      }
+      .w-900 .frame {
+        width: 900px;
+      }
+      .w-390 .frame {
+        width: 390px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .topbar b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .page {
+        padding: 20px 24px 40px;
+      }
+      .w-390 .page {
+        padding: 14px 14px 32px;
+      }
+
+      /* ---------- Buttons, badges ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-md);
+        padding: 0 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--fg-1);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: var(--control-hover);
+      }
+      .btn.sm {
+        height: var(--control-sm);
+        padding: 0 10px;
+      }
+      .btn.icon {
+        width: var(--control-md);
+        padding: 0;
+      }
+      .btn.icon.sm {
+        width: var(--control-sm);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .btn.ghost:hover {
+        background: var(--control-hover);
+      }
+      .btn.primary {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: var(--primary-fg);
+      }
+      .btn.primary:hover {
+        background: var(--primary-hover);
+      }
+      .btn.primary.tone-go svg {
+        color: var(--success);
+      }
+      .btn.tone-hold {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .btn.tone-hold:hover {
+        background: var(--warning-border);
+      }
+      .btn.tone-stop {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .btn.tone-stop:hover {
+        background: var(--danger-border);
+      }
+      .btn[disabled] {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .split {
+        position: relative;
+        display: inline-flex;
+      }
+      .split > .btn:first-child {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+      .split > .btn + .btn {
+        width: 28px;
+        padding: 0;
+        margin-left: -1px;
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+      }
+      .split > .btn.primary + .btn.primary {
+        border-left-color: color-mix(in oklab, var(--primary-fg) 25%, var(--primary));
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-full);
+        background: var(--neutral-subtle);
+        font-size: var(--text-xs);
+        font-weight: 500;
+        color: var(--neutral-fg);
+        white-space: nowrap;
+      }
+      .badge.sm {
+        height: 20px;
+        padding: 0 6px;
+        font-size: var(--text-2xs);
+      }
+      .badge.info {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .badge.warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .badge.success {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .badge.parked {
+        border-style: dashed;
+        border-color: var(--border-strong);
+        background: var(--surface);
+        color: var(--fg-1);
+      }
+      .badge.parked svg {
+        color: var(--fg-2);
+      }
+      .badge.new,
+      .new-mark {
+        outline: 2px solid color-mix(in oklab, var(--accent) 55%, transparent);
+        outline-offset: 2px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 8px 0 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font-size: var(--text-xs);
+        font-weight: 500;
+        color: var(--fg-2);
+      }
+      .mark {
+        display: inline-grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        background: var(--ember-500);
+        color: #fff;
+        font: 700 9px/1 var(--font-sans);
+      }
+      .mark.n {
+        background: #2a7d6f;
+      }
+
+      /* ---------- Task page ---------- */
+      .task-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 20px;
+        align-items: start;
+      }
+      .w-900 .task-grid,
+      .w-390 .task-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .w-900 .convo,
+      .w-390 .convo {
+        display: none;
+      }
+      .tabs {
+        display: flex;
+        gap: 2px;
+        margin: -4px 0 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .tabs span {
+        padding: 6px 10px 8px;
+      }
+      .tabs .on {
+        color: var(--fg-1);
+        font-weight: 500;
+        box-shadow: inset 0 -2px 0 var(--fg-1);
+      }
+      .head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .head-main {
+        flex: 1;
+        min-width: 0;
+      }
+      .head h3 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        margin: 8px 0 6px;
+        font-size: 22px;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+      }
+      .w-390 .head h3 {
+        font-size: 19px;
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .facts span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .head-icons {
+        display: flex;
+        gap: 2px;
+      }
+      .control-bar {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        margin: 14px 0 16px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+      }
+      .bar-words {
+        flex: 1 1 320px;
+        min-width: 0;
+      }
+      .bar-sentence {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .bar-sentence svg {
+        margin-top: 2px;
+        color: var(--fg-2);
+      }
+      .bar-sentence.running svg {
+        color: var(--success);
+      }
+      .bar-sentence.held svg {
+        color: var(--warning);
+      }
+      .bar-notes {
+        display: grid;
+        gap: 4px;
+        margin: 8px 0 0 24px;
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+      }
+      .bar-notes div {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .bar-notes svg {
+        margin-top: 1px;
+        color: var(--fg-3);
+      }
+      .bar-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .w-390 .bar-buttons {
+        width: 100%;
+        justify-content: flex-end;
+      }
+      .zone-divider {
+        width: 1px;
+        height: 22px;
+        background: var(--border-strong);
+      }
+      .menu {
+        position: absolute;
+        z-index: 5;
+        top: calc(100% + 4px);
+        right: 0;
+        width: 300px;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        text-align: left;
+      }
+      .split.left-menu .menu {
+        left: 0;
+        right: auto;
+      }
+      .w-900 .split.left-menu .menu,
+      .w-390 .split.left-menu .menu {
+        left: auto;
+        right: -40px;
+        width: 280px;
+      }
+      .menu-item {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: var(--radius-md);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu-item:hover {
+        background: var(--control-hover);
+      }
+      .menu-item svg {
+        margin-top: 2px;
+      }
+      .menu-item .tone-hold-icon {
+        color: var(--warning-fg);
+      }
+      .menu-item .tone-go-icon {
+        color: var(--success-fg);
+      }
+      .menu-item b {
+        display: block;
+        font-size: var(--text-sm);
+        font-weight: 500;
+      }
+      .menu-item small {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+        line-height: 1.4;
+      }
+      .menu-item[aria-disabled="true"] {
+        cursor: not-allowed;
+      }
+      .menu-item[aria-disabled="true"] b,
+      .menu-item[aria-disabled="true"] svg {
+        color: var(--fg-disabled);
+      }
+      .menu-item[aria-disabled="true"] small {
+        color: var(--danger-fg);
+      }
+
+      .rail {
+        display: flex;
+        gap: 6px;
+        margin: 0 0 18px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .rail-stage {
+        flex: 1 0 118px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .rail-stage b {
+        display: block;
+        margin-bottom: 2px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--fg-1);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rail-stage .st {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .rail-stage.done .st {
+        color: var(--success-fg);
+      }
+      .rail-stage.running {
+        border-color: var(--success-border);
+        box-shadow: inset 0 -2px 0 var(--success);
+      }
+      .rail-stage.running .st {
+        color: var(--success-fg);
+      }
+      .rail-stage.paused {
+        border-color: var(--warning-border);
+        box-shadow: inset 0 -2px 0 var(--warning);
+      }
+      .rail-stage.paused .st {
+        color: var(--warning-fg);
+      }
+      .rail-stage.parked {
+        border-style: dashed;
+        border-color: var(--border-strong);
+        box-shadow: inset 0 -2px 0 var(--fg-3);
+      }
+      .rail-stage.parked .st {
+        color: var(--fg-1);
+      }
+
+      .block {
+        margin-bottom: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+      .block-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+        font-weight: 600;
+      }
+      .block-head svg {
+        color: var(--fg-3);
+      }
+      .block-head .grow {
+        flex: 1;
+      }
+      .block-body {
+        padding: 12px 14px 14px;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .block-body p {
+        margin: 0 0 10px;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 8px;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--fg-1);
+      }
+      .section-title .grow {
+        flex: 1;
+      }
+      .sub-label {
+        margin: 6px 0 6px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .dep-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        background: var(--surface-hover);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .dep-row + .dep-row {
+        margin-top: 6px;
+      }
+      .dep-row .t {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .block-body .dep-note,
+      .dep-note {
+        display: flex;
+        gap: 6px;
+        margin: 8px 0 0;
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+      }
+      .dep-note svg {
+        margin-top: 1px;
+        color: var(--fg-3);
+      }
+      .history {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .history li {
+        display: flex;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .history li:last-child {
+        border-bottom: 0;
+      }
+      .history li span:first-child {
+        flex: 1;
+      }
+      .history time {
+        flex: none;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+        white-space: nowrap;
+      }
+      .history li.new span:first-child {
+        font-weight: 500;
+      }
+      .history li.new span:first-child::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin: 0 8px 2px 0;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .convo {
+        position: sticky;
+        top: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        font-size: var(--text-sm);
+      }
+      .convo-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        font-weight: 600;
+      }
+      .avatar {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--info-subtle);
+        color: var(--info-fg);
+        font: 600 11px/1 var(--font-sans);
+      }
+      .convo-body {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        color: var(--fg-2);
+      }
+      .msg {
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        background: var(--surface-hover);
+        border: 1px solid var(--border-subtle);
+        color: var(--fg-1);
+      }
+      .tool {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-mono);
+        font-size: var(--text-2xs);
+        color: var(--fg-3);
+      }
+      .sys {
+        display: flex;
+        gap: 8px;
+        padding: 8px 10px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+      }
+      .sys svg {
+        margin-top: 1px;
+      }
+      .composer {
+        margin: 0 12px 12px;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+
+      /* ---------- Window (dialog) ---------- */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 70px 16px 16px;
+        overflow-y: auto;
+        background: var(--overlay);
+      }
+      .dialog {
+        width: 520px;
+        max-width: 100%;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+      }
+      .dialog-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 16px 16px 4px 20px;
+      }
+      .dialog-head h4 {
+        flex: 1;
+        margin: 4px 0 0;
+        font-size: var(--text-lg);
+        line-height: 1.35;
+      }
+      .dialog-body {
+        padding: 8px 20px 4px;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .dialog-body > p {
+        margin: 0 0 12px;
+      }
+      .keeps {
+        display: grid;
+        gap: 6px;
+        margin: 0 0 16px;
+        padding: 0;
+        list-style: none;
+      }
+      .keeps li {
+        display: flex;
+        gap: 8px;
+      }
+      .keeps svg {
+        margin-top: 2px;
+        color: var(--fg-3);
+      }
+      .field-label {
+        display: block;
+        margin: 0 0 2px;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--fg-1);
+      }
+      .field-label span {
+        font-weight: 400;
+        color: var(--fg-3);
+      }
+      .dialog-body > .field-hint {
+        margin: 0 0 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: var(--control-md);
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        color: var(--fg-3);
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .pick-list {
+        max-height: 190px;
+        margin: 6px 0 0;
+        padding: 4px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+      }
+      .pick {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: var(--radius-sm);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+        cursor: pointer;
+      }
+      .pick:hover {
+        background: var(--control-hover);
+      }
+      .pick input {
+        margin: 0;
+        accent-color: var(--primary);
+      }
+      .pick .t {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pick-empty {
+        padding: 10px 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .wait-summary {
+        display: flex;
+        gap: 8px;
+        margin: 10px 0 6px;
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        background: var(--info-subtle);
+        border: 1px solid var(--info-border);
+        font-size: var(--text-xs);
+        color: var(--info-fg);
+      }
+      .wait-summary svg {
+        margin-top: 1px;
+      }
+      .dialog-foot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 20px 18px;
+      }
+      .dialog-body > .footnote {
+        margin: 4px 0 0;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+
+      /* ---------- Board ---------- */
+      .board-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+        margin-bottom: 14px;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(250px, 1fr));
+        gap: 12px;
+        overflow-x: auto;
+      }
+      .w-390 .board {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .column {
+        min-height: 260px;
+        padding: 10px;
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-subtle);
+      }
+      .column-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 2px 2px 2px;
+        font-size: var(--text-sm);
+        font-weight: 600;
+      }
+      .column-head span {
+        font-weight: 400;
+        color: var(--fg-3);
+      }
+      .column-hint {
+        margin: 0 2px 10px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .card {
+        position: relative;
+        margin-bottom: 8px;
+        padding: 10px 12px 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        overflow: hidden;
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 3px;
+      }
+      .card.edge-running::before {
+        background: var(--success);
+      }
+      .card.edge-paused::before {
+        background: var(--warning);
+      }
+      .card.edge-parked::before {
+        background: repeating-linear-gradient(180deg, var(--fg-3) 0 4px, transparent 4px 7px);
+      }
+      .card-title {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--fg-1);
+      }
+      .card-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .card-row .stage {
+        margin-left: auto;
+        font-size: var(--text-2xs);
+        color: var(--fg-3);
+        white-space: nowrap;
+      }
+      .column-empty {
+        padding: 18px 8px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        text-align: center;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .popover {
+        margin-top: 8px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-2);
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+      }
+      .popover b {
+        display: block;
+        margin-bottom: 4px;
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+
+      /* ---------- Now ---------- */
+      .now-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        margin-bottom: 12px;
+        font-weight: 600;
+      }
+      .now-head svg {
+        color: var(--fg-3);
+      }
+      .now-head .desks {
+        font-weight: 400;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .now-head .grow {
+        flex: 1;
+      }
+      .now-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 10px;
+      }
+      .now-card {
+        position: relative;
+        padding: 12px 14px 12px 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .now-card::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 3px;
+      }
+      .now-card.edge-running::before {
+        background: var(--success);
+      }
+      .now-card.edge-paused::before {
+        background: var(--warning);
+      }
+      .now-card.edge-parked::before {
+        background: repeating-linear-gradient(180deg, var(--fg-3) 0 4px, transparent 4px 7px);
+      }
+      .now-card .t {
+        display: block;
+        margin-bottom: 8px;
+        font-size: var(--text-sm);
+        font-weight: 500;
+      }
+      .now-card .card-row {
+        gap: 6px;
+      }
+      .now-card .when {
+        display: block;
+        margin-top: 6px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+
+      /* ---------- Details ---------- */
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+        gap: 14px;
+      }
+      .detail {
+        padding: 16px 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .detail h3 {
+        margin: 0 0 10px;
+        font-size: var(--text-md);
+        color: var(--fg-1);
+      }
+      .detail ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .detail li + li {
+        margin-top: 6px;
+      }
+      .detail q {
+        color: var(--fg-1);
+      }
+      .words {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+      }
+      .words th,
+      .words td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+        vertical-align: top;
+      }
+      .words th {
+        width: 30%;
+        font-weight: 500;
+        color: var(--fg-3);
+      }
+      .words td {
+        color: var(--fg-1);
+      }
+      .mini-decision {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--warning-border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+      }
+      .mini-decision .card-row {
+        margin-bottom: 6px;
+      }
+      .mini-decision p {
+        margin: 0 0 8px;
+        color: var(--fg-1);
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        z-index: 50;
+        max-width: 520px;
+        padding: 10px 14px;
+        border-radius: var(--radius-md);
+        background: var(--gray-900);
+        color: #fff;
+        font-size: var(--text-sm);
+        box-shadow: var(--shadow-3);
+        transform: translateX(-50%);
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" /></symbol>
+        <symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+        <symbol id="i-parked" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 17V7h4a3 3 0 0 1 0 6H9" /></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></symbol>
+        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+        <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></symbol>
+        <symbol id="i-text" viewBox="0 0 24 24"><path d="M17 6.1H3" /><path d="M21 12.1H3" /><path d="M15.1 18H3" /></symbol>
+        <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></symbol>
+        <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 16h5v5" /></symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+        <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+        <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /><rect width="20" height="8" x="2" y="14" rx="2" ry="2" /><line x1="6" x2="6.01" y1="6" y2="6" /><line x1="6" x2="6.01" y1="18" y2="18" /></symbol>
+        <symbol id="i-branch" viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" /></symbol>
+        <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></symbol>
+        <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v1" /><path d="M14 10V4a2 2 0 0 0-4 0v2" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
+      </defs>
+    </svg>
+
+    <div class="doc" id="doc">
+      <header class="doc-head">
+        <div class="doc-head-text">
+          <p class="overline">Design proposal · Work › Tasks · Park and Unpark</p>
+          <h1>Park a started Task</h1>
+          <p class="doc-lede">
+            Park holds a started Task like Pause, keeping its edits, branch, worktree and session, but frees its slot:
+            a Parked Task counts against no limit, so queued Tasks start. Park can name Tasks to wait for, and the Task
+            rejoins the queue by itself once they are Done. Unpark queues its resume by hand. Pause stays as it is.
+            Pick a scenario below; an ember outline or dot marks what is new.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="control-group">
+            Theme
+            <div class="segmented" data-control="theme">
+              <button type="button" data-value="light" aria-pressed="true">Light</button>
+              <button type="button" data-value="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+          <div class="control-group">
+            Width
+            <div class="segmented" data-control="width">
+              <button type="button" data-value="wide" aria-pressed="true">Wide</button>
+              <button type="button" data-value="900" aria-pressed="false">900</button>
+              <button type="button" data-value="390" aria-pressed="false">390</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="scenarios" role="group" aria-label="Scenarios">
+        <div class="scenario-row">
+          <span>Park, waiting for a new Task</span>
+          <button type="button" class="chip-button" data-scenario="running"><b>1</b>In progress</button>
+          <button type="button" class="chip-button" data-scenario="dialog"><b>2</b>Park…</button>
+          <button type="button" class="chip-button" data-scenario="parking"><b>3</b>Turn ending</button>
+          <button type="button" class="chip-button" data-scenario="parked-waiting"><b>4</b>Parked, waiting</button>
+          <button type="button" class="chip-button" data-scenario="resumed"><b>5</b>Blocker Done, resumed</button>
+        </div>
+        <div class="scenario-row">
+          <span>Park, then Unpark by hand</span>
+          <button type="button" class="chip-button" data-scenario="parked"><b>6</b>Parked</button>
+          <button type="button" class="chip-button" data-scenario="queued"><b>7</b>Unparked, resume queued</button>
+        </div>
+        <div class="scenario-row">
+          <span>Other ways in</span>
+          <button type="button" class="chip-button" data-scenario="paused"><b>8</b>Paused by you</button>
+          <button type="button" class="chip-button" data-scenario="refused"><b>9</b>Refused: Publish running</button>
+        </div>
+      </div>
+      <p class="hint" id="scenario-hint"><svg class="i"><use href="#i-info" /></svg><span></span></p>
+
+      <!-- ======================= Task page ======================= -->
+      <div class="frame-wrap" data-width-target>
+        <div class="frame task-frame">
+          <div class="topbar">
+            <b>Work</b> › Tasks › <span>Export the board as CSV</span>
+          </div>
+          <div class="page">
+            <div class="tabs"><span class="on">Export the board as CSV</span><span>Add a shared CSV writer</span></div>
+            <div class="task-grid">
+              <div class="record">
+                <div class="head">
+                  <div class="head-main">
+                    <span class="chip"><span class="mark">O</span>the-office</span>
+                    <h3>
+                      Export the board as CSV
+                      <span class="badge info" data-show="running dialog parking resumed refused"><svg class="i s12"><use href="#i-activity" /></svg>In progress</span>
+                      <span class="badge warning" data-show="paused"><svg class="i s12"><use href="#i-pause" /></svg>Paused</span>
+                      <span class="badge parked new" data-show="parked-waiting" title="Parked by you at 11:40: it counts against no limit; it resumes by itself once 1 Task is Done"><svg class="i s12"><use href="#i-parked" /></svg>Parked</span>
+                      <span class="badge parked new" data-show="parked queued" title="Parked by you at 11:40: it counts against no limit"><svg class="i s12"><use href="#i-parked" /></svg>Parked</span>
+                      <span class="badge info" data-show="parked-waiting queued"><svg class="i s12"><use href="#i-clock" /></svg>Queued</span>
+                    </h3>
+                    <div class="facts">
+                      <span>Feature</span><span>Normal priority</span><span>Pipeline Design and build</span><span>184k tokens</span>
+                    </div>
+                  </div>
+                  <div class="head-icons">
+                    <button type="button" class="btn ghost icon" title="Browse files"><svg class="i"><use href="#i-folder" /></svg></button>
+                    <button type="button" class="btn ghost icon" title="More for Export the board as CSV"><svg class="i"><use href="#i-more" /></svg></button>
+                  </div>
+                </div>
+
+                <!-- Control bar -->
+                <div class="control-bar">
+                  <div class="bar-words">
+                    <div class="bar-sentence running" data-show="running dialog resumed refused">
+                      <svg class="i"><use href="#i-activity" /></svg>
+                      <span>In progress. Pause holds it once the Agent's turn ends; Stop interrupts it now.</span>
+                    </div>
+                    <div class="bar-sentence" data-show="parking">
+                      <svg class="i"><use href="#i-loader" /></svg>
+                      <span>Parking once the Agent's current turn ends. Its slot frees then, and queued Tasks can start.</span>
+                    </div>
+                    <div class="bar-sentence held" data-show="paused">
+                      <svg class="i"><use href="#i-pause" /></svg>
+                      <span>Paused. Resume goes on from where you paused it, or pick another way back from its menu.</span>
+                    </div>
+                    <div class="bar-sentence" data-show="parked-waiting">
+                      <svg class="i"><use href="#i-parked" /></svg>
+                      <span>Parked until “Add a shared CSV writer” is Done. It counts against no limit meanwhile, then resumes by itself when its turn comes.</span>
+                    </div>
+                    <div class="bar-sentence" data-show="parked">
+                      <svg class="i"><use href="#i-parked" /></svg>
+                      <span>Parked. It counts against no limit until you unpark it; Unpark puts its resume in the queue.</span>
+                    </div>
+                    <div class="bar-sentence" data-show="queued">
+                      <svg class="i"><use href="#i-parked" /></svg>
+                      <span>Parked, its resume queued, place 1. It goes on from where it was parked once nothing holds it.</span>
+                    </div>
+
+                    <div class="bar-notes" data-show="parked-waiting">
+                      <div><svg class="i s12"><use href="#i-lock" /></svg><span>Must be Done first: “Add a shared CSV writer” (In progress).</span></div>
+                      <div><svg class="i s12"><use href="#i-clock" /></svg><span>Place 1 · and its blocker, under the lock</span></div>
+                      <div><svg class="i s12"><use href="#i-server" /></svg><span>Its run environment is stopped; its files are kept, and it starts again when the Task resumes.</span></div>
+                    </div>
+                    <div class="bar-notes" data-show="parked">
+                      <div><svg class="i s12"><use href="#i-server" /></svg><span>Its run environment is stopped; its files are kept, and it starts again when the Task resumes.</span></div>
+                    </div>
+                    <div class="bar-notes" data-show="queued">
+                      <div><svg class="i s12"><use href="#i-clock" /></svg><span>Place 1 · Project limit reached (1)</span></div>
+                      <div><svg class="i s12"><use href="#i-server" /></svg><span>Its run environment is stopped; its files are kept, and it starts again when the Task resumes.</span></div>
+                    </div>
+                  </div>
+
+                  <div class="bar-buttons">
+                    <!-- In progress: Pause, with Park in its split menu, then Stop -->
+                    <div class="split left-menu" data-show="running resumed refused" data-split="pause">
+                      <button type="button" class="btn tone-hold" title="Hold the Task once the Agent's current turn ends, keeping the Stage's edits"><svg class="i"><use href="#i-pause" /></svg>Pause</button>
+                      <button type="button" class="btn tone-hold" aria-label="Other ways to hold it" aria-expanded="false" data-menu-toggle><svg class="i s14"><use href="#i-chevron" /></svg></button>
+                      <div class="menu" hidden data-menu>
+                        <button type="button" class="menu-item" data-go="dialog" data-park-item>
+                          <svg class="i tone-hold-icon"><use href="#i-parked" /></svg>
+                          <span><b>Park…</b><small>Hold it once the turn ends and free its slot, until you unpark it or the Tasks it waits for are Done</small></span>
+                        </button>
+                        <div class="menu-item" aria-disabled="true" data-park-refused hidden>
+                          <svg class="i"><use href="#i-parked" /></svg>
+                          <span><b>Park…</b><small>Its Publish is running: park it once the Publish ends.</small></span>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="button" class="btn tone-hold" data-show="dialog" aria-expanded="true"><svg class="i"><use href="#i-pause" /></svg>Pause<svg class="i s14"><use href="#i-chevron" /></svg></button>
+                    <button type="button" class="btn tone-stop" data-show="running dialog parking resumed refused" title="Interrupt the Agent now and discard the Stage's uncommitted edits"><svg class="i"><use href="#i-square" /></svg>Stop</button>
+
+                    <!-- Paused by the user: Park is a hold button of its own, as Pause isn't in the bar -->
+                    <button type="button" class="btn tone-hold new-mark" data-show="paused" data-open-park title="Free its slot until you unpark it or the Tasks it waits for are Done"><svg class="i"><use href="#i-parked" /></svg>Park…</button>
+                    <span class="zone-divider" data-show="paused"></span>
+                    <div class="split" data-show="paused">
+                      <button type="button" class="btn primary tone-go" title="Run the held Stage on, the session continuing"><svg class="i"><use href="#i-play" /></svg>Resume with Developer</button>
+                      <button type="button" class="btn primary" aria-label="Other ways back"><svg class="i s14"><use href="#i-chevron" /></svg></button>
+                    </div>
+
+                    <!-- Parked, its resume queued under the lock or behind a limit -->
+                    <button type="button" class="btn tone-stop" data-show="queued" data-go="parked" title="Keep it parked until you unpark it"><svg class="i"><use href="#i-x" /></svg>Take out of the queue</button>
+                    <span class="zone-divider" data-show="queued"></span>
+                    <button type="button" class="btn" data-show="queued" data-toast="Opens “Start Export the board as CSV now?”, naming Project limit reached (1), as on any queued Task." title="Start it now, past Project limit reached (1)"><svg class="i"><use href="#i-zap" /></svg>Start now</button>
+
+                    <!-- Parked, waiting for you: Unpark, the ways back in its menu -->
+                    <div class="split" data-show="parked" data-split="unpark">
+                      <button type="button" class="btn primary tone-go new-mark" data-go="queued" title="Queue its resume: it goes on from where it was parked once nothing holds it"><svg class="i"><use href="#i-play" /></svg>Unpark</button>
+                      <button type="button" class="btn primary" aria-label="Other ways back" aria-expanded="false" data-menu-toggle><svg class="i s14"><use href="#i-chevron" /></svg></button>
+                      <div class="menu" hidden data-menu>
+                        <button type="button" class="menu-item">
+                          <svg class="i tone-go-icon"><use href="#i-rotate" /></svg>
+                          <span><b>Restart from…</b><small>End the held run and go on from a Stage you pick, with feedback if you like</small></span>
+                        </button>
+                        <button type="button" class="menu-item">
+                          <svg class="i tone-go-icon"><use href="#i-refresh" /></svg>
+                          <span><b>Start over</b><small>Take the Task back to Ready, to start from its first Stage</small></span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pipeline rail -->
+                <div class="rail">
+                  <div class="rail-stage done"><b>Plan</b><span class="st"><svg class="i s12"><use href="#i-check" /></svg>Done</span></div>
+                  <div class="rail-stage done"><b>Create a design</b><span class="st"><svg class="i s12"><use href="#i-check" /></svg>Done</span></div>
+                  <div class="rail-stage running" data-show="running dialog parking resumed"><b>Implement</b><span class="st">Running · Developer</span></div>
+                  <div class="rail-stage paused" data-show="paused"><b>Implement</b><span class="st"><svg class="i s12"><use href="#i-pause" /></svg>Paused · Developer</span></div>
+                  <div class="rail-stage parked" data-show="parked-waiting parked queued"><b>Implement</b><span class="st"><svg class="i s12"><use href="#i-parked" /></svg>Parked · Developer</span></div>
+                  <div class="rail-stage done" data-show="refused"><b>Implement</b><span class="st"><svg class="i s12"><use href="#i-check" /></svg>Done</span></div>
+                  <div class="rail-stage" data-show="running dialog parking resumed paused parked-waiting parked queued"><b>Review &amp; fix</b><span class="st">Pending</span></div>
+                  <div class="rail-stage done" data-show="refused"><b>Review &amp; fix</b><span class="st"><svg class="i s12"><use href="#i-check" /></svg>Done</span></div>
+                  <div class="rail-stage running" data-show="refused"><b>Publish</b><span class="st">Running</span></div>
+                  <div class="rail-stage" data-show="running dialog parking resumed paused parked-waiting parked queued"><b>Publish</b><span class="st">Pending</span></div>
+                </div>
+
+                <!-- Description with its Dependencies -->
+                <section class="block">
+                  <div class="block-head"><svg class="i"><use href="#i-text" /></svg><span class="grow">Description</span></div>
+                  <div class="block-body">
+                    <p>A board user can download what the board shows as a CSV file, with the filters applied.</p>
+
+                    <div data-show="parked-waiting parked queued resumed">
+                      <div class="section-title">
+                        <span class="grow">Dependencies</span>
+                        <button type="button" class="btn sm" data-show="parked-waiting parked queued" data-toast="Opens “What must be Done first?”, the Dependencies’ Add window, as before the Task started."><svg class="i s14"><use href="#i-plus" /></svg>Add</button>
+                      </div>
+                      <div class="sub-label">Must be Done first</div>
+                      <div class="dep-row" data-show="parked-waiting">
+                        <span class="mark">O</span><span class="t">Add a shared CSV writer</span>
+                        <span class="badge sm info">In progress</span>
+                        <button type="button" class="btn ghost icon sm" title="Stop waiting for Add a shared CSV writer"><svg class="i s14"><use href="#i-x" /></svg></button>
+                      </div>
+                      <div class="dep-row" data-show="resumed">
+                        <span class="mark">O</span><span class="t">Add a shared CSV writer</span>
+                        <span class="badge sm success">Done</span>
+                      </div>
+                      <p class="dep-note" data-show="parked queued" style="margin-top: 0">It waits for no Task, and none waits for it.</p>
+                      <p class="dep-note" data-show="parked-waiting">
+                        <svg class="i s12"><use href="#i-parked" /></svg>
+                        <span>It's parked, so what it waits for can still change, a Task created since too. Its resume waits for these under the lock; with none left, it resumes once nothing else holds it.</span>
+                      </p>
+                      <p class="dep-note" data-show="parked queued">
+                        <svg class="i s12"><use href="#i-parked" /></svg>
+                        <span>It's parked, so what it waits for can still change, a Task created since too. Add one, and it resumes by itself once that Task is Done.</span>
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- History -->
+                <section class="block">
+                  <div class="block-head"><svg class="i"><use href="#i-history" /></svg><span class="grow">History</span></div>
+                  <div class="block-body">
+                    <ul class="history">
+                      <li><span>Created in Backlog by the user Przemysław Telążka</span><time>Nov 27, 09:12</time></li>
+                      <li><span>Moved from Ready to In progress by the queue</span><time>Nov 29, 10:02</time></li>
+                      <li data-show="paused"><span>Paused by the user Przemysław Telążka</span><time>Nov 29, 11:31</time></li>
+                      <li class="new" data-show="parked-waiting resumed"><span>Parked by the user Przemysław Telążka, waiting for “Add a shared CSV writer”</span><time>Nov 29, 11:40</time></li>
+                      <li class="new" data-show="parked queued"><span>Parked by the user Przemysław Telążka</span><time>Nov 29, 11:40</time></li>
+                      <li class="new" data-show="queued"><span>Unparked by the user Przemysław Telążka: its resume is queued, place 1</span><time>Nov 29, 13:20</time></li>
+                      <li class="new" data-show="resumed"><span>Rejoined the queue: “Add a shared CSV writer” is Done</span><time>Nov 29, 15:05</time></li>
+                    </ul>
+                  </div>
+                </section>
+              </div>
+
+              <!-- Stage Thread beside the record -->
+              <aside class="convo">
+                <div class="convo-head"><span class="avatar">D</span>Implement · Developer</div>
+                <div class="convo-body">
+                  <div class="msg">The export needs one CSV writer the board and Stats can share. I'll write the route against it first.</div>
+                  <div class="tool"><svg class="i s12"><use href="#i-check" /></svg>Edit apps/web/src/surfaces/work/export.ts</div>
+                  <div class="sys" data-show="parking">
+                    <svg class="i s14"><use href="#i-loader" /></svg>
+                    <span>Park asked by the user Przemysław Telążka: the Task is held once this turn ends.</span>
+                  </div>
+                  <div class="sys" data-show="parked-waiting parked queued">
+                    <svg class="i s14"><use href="#i-parked" /></svg>
+                    <span>Parked by the user Przemysław Telążka. The session is kept and goes on from here when the Task resumes.</span>
+                  </div>
+                  <div class="sys" data-show="resumed">
+                    <svg class="i s14"><use href="#i-play" /></svg>
+                    <span>Resumed by the queue after “Add a shared CSV writer” was Done. The session continues.</span>
+                  </div>
+                  <div class="msg" data-show="resumed">The shared writer is on main now. Picking up the export route where I left it.</div>
+                </div>
+                <div class="composer">Message Developer…</div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- Park window -->
+          <div class="overlay" id="park-overlay" data-show="dialog">
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="park-title">
+              <div class="dialog-head">
+                <h4 id="park-title">Park Export the board as CSV?</h4>
+                <button type="button" class="btn ghost icon sm" aria-label="Close" data-close-park><svg class="i s14"><use href="#i-x" /></svg></button>
+              </div>
+              <div class="dialog-body">
+                <p>It's held once the Agent's current turn ends, as Pause holds it, and stops counting against any limit, so queued Tasks can start.</p>
+                <ul class="keeps">
+                  <li><svg class="i s14"><use href="#i-branch" /></svg><span>Its edits, branch, worktree and session are kept.</span></li>
+                  <li><svg class="i s14"><use href="#i-server" /></svg><span>Its run environment stops; its files are kept. Its Connected devices stay connected.</span></li>
+                  <li><svg class="i s14"><use href="#i-hand" /></svg><span>Its open Decisions and a waiting Gate stay open; an answer is kept and runs once it resumes.</span></li>
+                </ul>
+
+                <label class="field-label" for="wait-search">Wait for Tasks <span>· optional, one or several</span></label>
+                <p class="field-hint">They are added to its Dependencies, and its resume waits for them under the lock: once each is Done, it resumes by itself.</p>
+                <div class="search">
+                  <svg class="i s14"><use href="#i-search" /></svg>
+                  <input id="wait-search" type="search" placeholder="Find a Task by its title" autocomplete="off" />
+                </div>
+                <div class="pick-list" id="pick-list">
+                  <label class="pick" data-title="Add a shared CSV writer">
+                    <input type="checkbox" checked />
+                    <span class="mark">O</span><span class="t">Add a shared CSV writer</span><span class="badge sm info" title="Queued: Project limit reached (1)"><svg class="i s12"><use href="#i-clock" /></svg></span><span class="badge sm">Ready</span>
+                  </label>
+                  <label class="pick" data-title="Fix the date format in exports">
+                    <input type="checkbox" />
+                    <span class="mark">O</span><span class="t">Fix the date format in exports</span><span class="badge sm">Ready</span>
+                  </label>
+                  <label class="pick" data-title="Board filters keep the Kind in the address">
+                    <input type="checkbox" />
+                    <span class="mark">O</span><span class="t">Board filters keep the Kind in the address</span><span class="badge sm">Backlog</span>
+                  </label>
+                  <label class="pick" data-title="Sign the release tarball">
+                    <input type="checkbox" />
+                    <span class="mark n">N</span><span class="t">Sign the release tarball</span><span class="badge sm">Planning</span>
+                  </label>
+                  <div class="pick-empty" id="pick-empty" hidden></div>
+                </div>
+                <div class="wait-summary" id="wait-summary">
+                  <svg class="i s14"><use href="#i-info" /></svg><span></span>
+                </div>
+                <p class="footnote">Not created yet? Park it now and add the new Task under its Dependencies later.</p>
+              </div>
+              <div class="dialog-foot">
+                <button type="button" class="btn" data-close-park>Cancel</button>
+                <button type="button" class="btn primary" data-confirm-park><svg class="i"><use href="#i-parked" /></svg>Park the Task</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================= Board ======================= -->
+      <section class="doc-section">
+        <h2>The board, with a Project limit of 1</h2>
+        <p class="section-lede">
+          The Project here has a limit of 1. A Parked Task stays in <b>In progress</b>, like a Paused one, with a dashed
+          edge and the Parked mark; the lock and the Queued clock show when they apply. Its queued resume stays on its
+          card, as the Queued column holds Ready Tasks only. Its slot is free, so the Task queued behind the Project
+          limit starts. The scenarios above drive this board too.
+        </p>
+        <div class="frame-wrap" data-width-target>
+          <div class="frame">
+            <div class="topbar"><b>Work</b> › Tasks</div>
+            <div class="page">
+              <div class="board-bar">
+                <span class="chip"><span class="mark">O</span>the-office</span>
+              </div>
+              <div class="board">
+                <div class="column">
+                  <div class="column-head">Queued <span data-show="running dialog parking paused refused">1</span><span data-show="parked-waiting parked queued resumed">0</span></div>
+                  <p class="column-hint">They start by themselves when their turn comes</p>
+                  <div class="card" data-show="running dialog parking paused refused">
+                    <div class="card-title"><span class="mark">O</span>Add a shared CSV writer</div>
+                    <div class="card-row">
+                      <span class="badge sm info" title="Queued: Project limit reached (1)"><svg class="i s12"><use href="#i-clock" /></svg></span>
+                      <span class="badge sm" title="Usage estimate"><svg class="i s12"><use href="#i-gauge" /></svg></span>
+                    </div>
+                  </div>
+                  <div class="column-empty" data-show="parked-waiting parked queued resumed">No Task is queued</div>
+                </div>
+
+                <div class="column">
+                  <div class="column-head">In progress <span data-show="running dialog parking paused refused resumed">1</span><span data-show="parked-waiting parked queued">2</span></div>
+                  <p class="column-hint">Agents work its Pipeline</p>
+
+                  <div class="card" data-show="parked-waiting parked queued">
+                    <div class="card-title"><span class="mark">O</span>Add a shared CSV writer</div>
+                    <div class="card-row"><span class="stage">Implement</span></div>
+                  </div>
+
+                  <div class="card" data-show="running dialog parking resumed">
+                    <div class="card-title"><span class="mark">O</span>Export the board as CSV</div>
+                    <div class="card-row"><span class="stage">Implement</span></div>
+                  </div>
+                  <div class="card" data-show="refused">
+                    <div class="card-title"><span class="mark">O</span>Export the board as CSV</div>
+                    <div class="card-row"><span class="stage">Publish</span></div>
+                  </div>
+                  <div class="card edge-paused" data-show="paused">
+                    <div class="card-title"><span class="mark">O</span>Export the board as CSV</div>
+                    <div class="card-row">
+                      <span class="badge sm warning" title="Paused by you at 11:31"><svg class="i s12"><use href="#i-pause" /></svg></span>
+                      <span class="stage">Implement</span>
+                    </div>
+                  </div>
+                  <div class="card edge-parked" data-show="parked-waiting parked queued">
+                    <div class="card-title"><span class="mark">O</span>Export the board as CSV</div>
+                    <div class="card-row">
+                      <span class="badge sm parked new" data-show="parked-waiting" title="Parked by you at 11:40: it counts against no limit; it resumes by itself once 1 Task is Done"><svg class="i s12"><use href="#i-parked" /></svg></span>
+                      <span class="badge sm parked new" data-show="parked queued" title="Parked by you at 11:40: it counts against no limit"><svg class="i s12"><use href="#i-parked" /></svg></span>
+                      <span class="badge sm" data-show="parked-waiting" title="Blocked by 1 Task: press for them"><svg class="i s12"><use href="#i-lock" /></svg>1</span>
+                      <span class="badge sm info" data-show="parked-waiting" title="Queued"><svg class="i s12"><use href="#i-clock" /></svg></span>
+                      <span class="badge sm info" data-show="queued" title="Queued: Project limit reached (1)"><svg class="i s12"><use href="#i-clock" /></svg></span>
+                      <span class="stage">Implement</span>
+                    </div>
+                    <div class="popover" data-show="parked-waiting">
+                      <b>Queued, place 1</b>
+                      It starts by itself once nothing holds it. And its 1 blocker, under the lock.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="column">
+                  <div class="column-head">Done <span data-show="resumed">1</span><span data-show="running dialog parking paused refused parked-waiting parked queued">0</span></div>
+                  <p class="column-hint">Finished and dropped Tasks</p>
+                  <div class="card" data-show="resumed">
+                    <div class="card-title"><span class="mark">O</span>Add a shared CSV writer</div>
+                    <div class="card-row"><span class="badge sm success"><svg class="i s12"><use href="#i-check" /></svg>Done</span></div>
+                  </div>
+                  <div class="column-empty" data-show="running dialog parking paused refused parked-waiting parked queued">Nothing finished today</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= Now ======================= -->
+      <section class="doc-section">
+        <h2>Now › Running</h2>
+        <p class="section-lede">
+          A Parked Task is still listed, last, with the Parked badge and why it waits, but it isn't at a desk: the desks
+          count leaves it out and says how many are parked.
+        </p>
+        <div class="frame-wrap" data-width-target>
+          <div class="frame">
+            <div class="topbar"><b>Now</b></div>
+            <div class="page">
+              <div class="now-head">
+                <svg class="i"><use href="#i-activity" /></svg>Running
+                <span class="desks" data-show="running dialog parking paused refused resumed">1 of 3 desks</span>
+                <span class="desks" data-show="parked-waiting parked queued">1 of 3 desks · 1 parked</span>
+                <span class="grow"></span>
+                <button type="button" class="btn sm">Open Work</button>
+              </div>
+              <div class="now-list">
+                <div class="now-card edge-running" data-show="parked-waiting parked queued">
+                  <span class="t">Add a shared CSV writer</span>
+                  <div class="card-row"><span class="chip"><span class="mark">O</span>the-office</span></div>
+                </div>
+                <div class="now-card edge-running" data-show="running dialog resumed refused">
+                  <span class="t">Export the board as CSV</span>
+                  <div class="card-row"><span class="chip"><span class="mark">O</span>the-office</span></div>
+                </div>
+                <div class="now-card edge-running" data-show="parking">
+                  <span class="t">Export the board as CSV</span>
+                  <div class="card-row"><span class="chip"><span class="mark">O</span>the-office</span><span class="badge sm"><svg class="i s12"><use href="#i-loader" /></svg>Parking once the turn ends</span></div>
+                </div>
+                <div class="now-card edge-paused" data-show="paused">
+                  <span class="t">Export the board as CSV</span>
+                  <div class="card-row"><span class="chip"><span class="mark">O</span>the-office</span><span class="badge sm warning"><svg class="i s12"><use href="#i-pause" /></svg>Paused</span></div>
+                  <span class="when">Paused by you at 11:31</span>
+                </div>
+                <div class="now-card edge-parked" data-show="parked-waiting parked queued">
+                  <span class="t">Export the board as CSV</span>
+                  <div class="card-row"><span class="chip"><span class="mark">O</span>the-office</span><span class="badge sm parked new"><svg class="i s12"><use href="#i-parked" /></svg>Parked</span></div>
+                  <span class="when" data-show="parked-waiting">Parked by you at 11:40 · until “Add a shared CSV writer” is Done</span>
+                  <span class="when" data-show="parked">Parked by you at 11:40 · until you unpark it</span>
+                  <span class="when" data-show="queued">Parked by you at 11:40 · resume queued, place 1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= Details ======================= -->
+      <section class="doc-section">
+        <h2>Details</h2>
+        <p class="section-lede">What the mock-ups don't show, and the words to build with.</p>
+        <div class="detail-grid">
+          <div class="detail">
+            <h3>Where Park sits</h3>
+            <ul>
+              <li>In progress or Waiting on you: in <b>Pause</b>'s split menu, as <b>Park…</b>. Park is another way to hold, and the bar shows no tone twice (<a href="../spec/4.1-ui-rules.md#action-tones">UI rules, Action tones</a>).</li>
+              <li>Paused by you: <b>Park…</b> is a hold-zone button of its own (amber), before Resume, since Pause isn't in the bar then.</li>
+              <li>Parked, waiting for you: <b>Unpark</b> (play, primary) is the next step, with <b>Restart from…</b> and <b>Start over</b> in its split menu, as in Resume's.</li>
+              <li>Unparked, its resume queued: the queue's own buttons, <b>Move up</b> (above place 1) and <b>Take out of the queue</b> (it stays Parked, waiting for you); <b>Start now</b> while a limit holds it, <b>Start anyway</b> while only its usage does.</li>
+              <li>Parked waiting for Tasks: its resume is queued under the lock, so the bar shows only the sentence and its notes; to go on sooner, stop waiting for a blocker under Dependencies.</li>
+              <li>While its resume is queued, <b>Restart from…</b> and <b>Start over</b> are first in <b>More</b> (see below), as no Unpark button holds them.</li>
+              <li><b>Drop…</b> stays in More. <b>Stop</b> isn't in the bar of a Parked Task, as of a Paused one; <code>stop_task</code> on it discards the kept edits and it stays Parked.</li>
+            </ul>
+          </div>
+          <div class="detail">
+            <h3>Parked badge</h3>
+            <ul>
+              <li>Square-parking icon, neutral, dashed border: it's out of the way, not asking for anything, unlike Paused's amber.</li>
+              <li>Hover: <q>Parked by &lt;who&gt; at &lt;time&gt;: it counts against no limit</q>, then <q>; it rejoins the queue once &lt;n&gt; Task(s) are Done</q> when it waits for some.</li>
+              <li>With a Decision open it shows <b>Waiting on you</b> beside Parked, as a Paused Task does.</li>
+              <li>On a board card it is a mark, icon only, its words on hover, as Paused is; the card gets a dashed left edge in <code>--fg-3</code>, and so does its Now card.</li>
+              <li>The rail's current Stage reads <b>Parked · &lt;person&gt;</b>, in the same neutral, dashed look.</li>
+            </ul>
+          </div>
+          <div class="detail">
+            <h3>A Decision open while it's parked</h3>
+            <p style="margin: 0">The Needs you panel keeps listing it, with one line on what an answer does now.</p>
+            <div class="mini-decision">
+              <div class="card-row">
+                <span class="badge sm warning"><svg class="i s12"><use href="#i-message" /></svg>Decision</span>
+                <span class="badge sm parked"><svg class="i s12"><use href="#i-parked" /></svg>Parked</span>
+              </div>
+              <p>Which columns should the CSV hold?</p>
+              <div class="dep-note" style="margin: 0">
+                <svg class="i s12"><use href="#i-info" /></svg>
+                <span>This Task is parked: your answer is kept and runs once it resumes.</span>
+              </div>
+            </div>
+          </div>
+          <div class="detail">
+            <h3>Refusals</h3>
+            <p style="margin: 0 0 8px">Park… shows disabled, the reason in place of its hint (and on hover, on a Paused Task's own button):</p>
+            <ul>
+              <li><q>Its Publish is running: park it once the Publish ends.</q></li>
+              <li><q>The fire alarm holds it.</q></li>
+              <li><q>A used-up usage window holds it.</q></li>
+            </ul>
+            <p style="margin: 8px 0 0">A queued resume obeys every hold a queued Start obeys; its reasons show in the clock's popover and the bar's notes as for any queued Task.</p>
+          </div>
+          <div class="detail">
+            <h3>More, while its resume is queued</h3>
+            <div class="mini-decision" style="border-color: var(--border); padding: 4px; margin-top: 0">
+              <div class="menu-item"><svg class="i tone-go-icon"><use href="#i-rotate" /></svg><span><b>Restart from…</b><small>End the held run and go on from a Stage you pick, with feedback if you like</small></span></div>
+              <div class="menu-item"><svg class="i tone-go-icon"><use href="#i-refresh" /></svg><span><b>Start over</b><small>Take the Task back to Ready, to start from its first Stage</small></span></div>
+              <div class="menu-item"><span><b>Kind</b><small>Feature · Bug · Chore</small></span></div>
+              <div class="menu-item"><span><b style="color: var(--danger-fg)">Drop…</b></span></div>
+            </div>
+            <p style="margin: 10px 0 0">The Task menu's "what the head and the bar don't show" gets its first entries: the ways back, only while the bar has no Unpark or Resume to hold them.</p>
+          </div>
+          <div class="detail">
+            <h3>Rules the drawings rely on</h3>
+            <ul>
+              <li>A Parked Task with a blocker has its resume queued under the lock, whether the blocker was named in the Park window or added later under Dependencies.</li>
+              <li>Stopping the wait for its last blocker leaves the resume queued with nothing under the lock: it starts once no limit or other hold stops it.</li>
+              <li>A Dropped blocker no longer blocks, as today (<a href="../spec/2.1.3-tasks.md#a-dropped-blocker">A Dropped blocker</a>).</li>
+              <li>Restart from… on a Parked Task unparks it: its run joins the queue from the chosen Stage, obeying the same holds. Start over takes it to Ready, not queued, as on a Paused Task.</li>
+              <li>Pause the Initiative holds a queued resume and leaves a Parked Task Parked; Resume the Initiative leaves it Parked too.</li>
+              <li>Another Task's Overlap with it reads <q>Overlap: “&lt;title&gt;” is parked and expects to change some of the same files.</q></li>
+              <li>Now › Queue lists a queued resume like a queued Start, with the Parked badge.</li>
+              <li>Needs you with nothing waiting: <q>Nothing needs you: this Task is parked until you unpark it.</q> or <q>… until “&lt;title&gt;” is Done.</q> A Gate's Continue on a Parked Task is recorded; its next Stage runs once it resumes.</li>
+            </ul>
+          </div>
+          <div class="detail">
+            <h3>Spec pages this changes</h3>
+            <ul>
+              <li><a href="../spec/4.1-ui-rules.md#action-tones">4.1 Action tones</a>: Park under Hold, Unpark under Go.</li>
+              <li><a href="../spec/screens/task-page.md#run-controls">Task page › Run controls</a>: Pause becomes a split button with Park… in its menu; Park… on a Paused Task; Unpark with the ways back; the Park window. Head actions: the Parked sentences. Dependencies: editable while Parked.</li>
+              <li><a href="../spec/screens/work-board.md">Work board</a>: the Parked mark and its edge. <a href="../spec/screens/now.md">Now</a>: the Parked card, its edge and <q>· &lt;n&gt; parked</q> beside the desks.</li>
+              <li><a href="../../GLOSSARY.md">Glossary</a>: Park, Parked, Unpark.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="detail" style="margin-top: 14px">
+          <h3>Words</h3>
+          <table class="words">
+            <tr><th>Park toast</th><td>Parking once the Agent's current turn ends. (On a Paused Task: <q>Parked: its slot is free.</q>)</td></tr>
+            <tr><th>Unpark toast</th><td><q>Resumed.</q> when nothing holds it; otherwise the queue's own: <q>&lt;title&gt; is queued, place &lt;n&gt;: &lt;reasons&gt;</q></td></tr>
+            <tr><th>Take out of the queue</th><td>On a Parked Task: <q>Taken out of the queue; it stays Parked.</q></td></tr>
+            <tr><th>Park window</th><td>Title <q>Park &lt;title&gt;?</q>; field <b>Wait for Tasks</b> · optional, one or several, with the Add window's <q>Find a Task by its title</q> search and its candidates (archived Tasks and those already waiting for it left out) as checkboxes; no candidates: <q>No other Task can hold it back: the rest are Done, Dropped, or already wait for it.</q>; no match: <q>No Task's title has “&lt;search&gt;”.</q>; button <b>Park the Task</b>. A refusal, such as a pick that closes a cycle, shows in the window as <q>The Task can't be parked</q> with the reason; a redundant wait is left out and the window says which Task it already waits through.</td></tr>
+            <tr><th>Wait summary</th><td><q>It waits for no Task: it stays parked until you unpark it.</q> / <q>It waits for 1 Task. Once it's Done, it resumes by itself.</q> / <q>It waits for &lt;n&gt; Tasks. Once each is Done, it resumes by itself.</q></td></tr>
+            <tr><th>Control bar</th><td><q>Parked until “&lt;title&gt;” is Done. …</q> (<q>until &lt;n&gt; Tasks are Done</q> for several); <q>Parked. It counts against no limit until you unpark it; …</q>; <q>Parked, its resume queued, place &lt;n&gt;. …</q>; while the turn ends, <q>Parking once the Agent's current turn ends. …</q></td></tr>
+            <tr><th>History</th><td><q>Parked by &lt;who&gt;</q> (<q>, waiting for “&lt;title&gt;”</q>), <q>Unparked by &lt;who&gt;</q> (<q>: its resume is queued, place &lt;n&gt;</q> when it didn't start at once), <q>Rejoined the queue: “&lt;title&gt;” is Done</q>.</td></tr>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var doc = document.getElementById("doc");
+        var hints = {
+          running: "The Task is In progress. Open Pause’s menu: Park… is the other way to hold it. Stop stays beside it.",
+          dialog: "The Park window. Wait for Tasks is optional; pick or search the Tasks it must wait for. Here the user picks the Task they created to unblock it.",
+          parking: "Park was asked: the Task is held once the Agent’s turn ends, as Pause holds it. Nothing else changes until then.",
+          "parked-waiting": "Parked, waiting for one Task. Its resume is queued under the lock, so it starts by itself once that Task is Done. Its slot is free, so the queued Task started.",
+          resumed: "The Task it waited for is Done: it rejoined the queue, its slot was free, and the held Implement Stage goes on, the session continuing.",
+          parked: "Parked with no Task to wait for: it stays parked until the user unparks it. Unpark’s menu keeps the ways back.",
+          queued: "Unparked: its resume is queued behind the Project limit, so Start now is offered, as on any queued Task.",
+          paused: "Paused by the user: Park… is a hold button of its own here, since Pause isn’t in the bar; it opens the same window, and the Task is parked at once, as no turn is running. Pause and Resume are unchanged.",
+          refused: "At Publish, Park is refused with the reason, shown disabled in Pause’s menu."
+        };
+        var scenario = "running";
+
+        function show(next) {
+          scenario = next;
+          document.querySelectorAll("[data-show]").forEach(function (el) {
+            el.hidden = el.getAttribute("data-show").split(" ").indexOf(next) === -1;
+          });
+          document.querySelectorAll("[data-scenario]").forEach(function (button) {
+            button.setAttribute("aria-pressed", String(button.getAttribute("data-scenario") === next));
+          });
+          document.querySelector("#scenario-hint span").textContent = hints[next];
+          closeMenus();
+          var refused = next === "refused";
+          document.querySelector("[data-park-item]").hidden = refused;
+          document.querySelector("[data-park-refused]").hidden = !refused;
+          if (refused) openMenu(document.querySelector("[data-split=pause]"));
+        }
+
+        function closeMenus() {
+          document.querySelectorAll("[data-menu]").forEach(function (menu) {
+            menu.hidden = true;
+          });
+          document.querySelectorAll("[data-menu-toggle]").forEach(function (toggle) {
+            toggle.setAttribute("aria-expanded", "false");
+          });
+        }
+
+        function openMenu(split) {
+          split.querySelector("[data-menu]").hidden = false;
+          split.querySelector("[data-menu-toggle]").setAttribute("aria-expanded", "true");
+        }
+
+        var toastTimer;
+        function toast(words) {
+          var el = document.getElementById("toast");
+          el.textContent = words;
+          el.hidden = false;
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            el.hidden = true;
+          }, 3600);
+        }
+
+        var toasts = {
+          parking: "Parking once the Agent’s current turn ends.",
+          queued: "Export the board as CSV is queued, place 1: Project limit reached (1)",
+          parked: "Taken out of the queue; it stays Parked.",
+          parkedFromPaused: "Parked: its slot is free."
+        };
+
+        var overlay = document.getElementById("park-overlay");
+
+        function openParkWindow() {
+          closeMenus();
+          overlay.hidden = false;
+        }
+
+        function closeParkWindow() {
+          if (scenario === "paused") overlay.hidden = true;
+          else show("running");
+        }
+
+        function chosenWaits() {
+          return picks.filter(function (pick) {
+            return pick.querySelector("input").checked;
+          }).length;
+        }
+
+        function confirmPark() {
+          if (scenario === "paused") {
+            toast(toasts.parkedFromPaused);
+            show(chosenWaits() > 0 ? "parked-waiting" : "parked");
+          } else {
+            toast(toasts.parking);
+            show("parking");
+          }
+        }
+
+        document.addEventListener("click", function (event) {
+          var target = event.target;
+          if (target.closest("[data-open-park]")) return openParkWindow();
+          if (target.closest("[data-close-park]")) return closeParkWindow();
+          if (target.closest("[data-confirm-park]")) return confirmPark();
+          var toggle = target.closest("[data-menu-toggle]");
+          if (toggle) {
+            var split = toggle.closest(".split");
+            var wasOpen = !split.querySelector("[data-menu]").hidden;
+            closeMenus();
+            if (!wasOpen) openMenu(split);
+            return;
+          }
+          var go = target.closest("[data-go]");
+          if (go) {
+            var next = go.getAttribute("data-go");
+            if (next === "queued" || next === "parked") toast(toasts[next]);
+            show(next);
+            return;
+          }
+          var says = target.closest("[data-toast]");
+          if (says) {
+            toast(says.getAttribute("data-toast"));
+            return;
+          }
+          var chip = target.closest("[data-scenario]");
+          if (chip) {
+            show(chip.getAttribute("data-scenario"));
+            return;
+          }
+          if (!target.closest(".menu") && !target.closest(".segmented")) closeMenus();
+        });
+
+        document.querySelectorAll(".segmented").forEach(function (group) {
+          group.addEventListener("click", function (event) {
+            var button = event.target.closest("button");
+            if (!button) return;
+            group.querySelectorAll("button").forEach(function (other) {
+              other.setAttribute("aria-pressed", String(other === button));
+            });
+            var value = button.getAttribute("data-value");
+            if (group.getAttribute("data-control") === "theme") {
+              root.setAttribute("data-palette", value);
+              if (value === "dark") root.setAttribute("data-theme", "dark");
+              else root.removeAttribute("data-theme");
+            } else {
+              doc.classList.toggle("w-900", value === "900");
+              doc.classList.toggle("w-390", value === "390");
+            }
+          });
+        });
+
+        var search = document.getElementById("wait-search");
+        var picks = Array.prototype.slice.call(document.querySelectorAll("#pick-list .pick"));
+        var empty = document.getElementById("pick-empty");
+        var summary = document.querySelector("#wait-summary span");
+
+        function filterPicks() {
+          var query = search.value.trim().toLowerCase();
+          var shown = 0;
+          picks.forEach(function (pick) {
+            var match = pick.getAttribute("data-title").toLowerCase().indexOf(query) !== -1;
+            pick.hidden = !match;
+            if (match) shown += 1;
+          });
+          empty.hidden = shown > 0;
+          empty.textContent = "No Task’s title has “" + search.value.trim() + "”.";
+        }
+
+        function summarise() {
+          var chosen = picks.filter(function (pick) {
+            return pick.querySelector("input").checked;
+          }).length;
+          if (chosen === 0) summary.textContent = "It waits for no Task: it stays parked until you unpark it.";
+          else if (chosen === 1) summary.textContent = "It waits for 1 Task. Once it’s Done, it resumes by itself.";
+          else summary.textContent = "It waits for " + chosen + " Tasks. Once each is Done, it resumes by itself.";
+        }
+
+        search.addEventListener("input", filterPicks);
+        picks.forEach(function (pick) {
+          pick.querySelector("input").addEventListener("change", summarise);
+        });
+
+        summarise();
+        show("running");
+      })();
+    </script>
+  </body>
+</html>

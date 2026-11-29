@@ -1,3 +1,4 @@
+import type { AttachmentRemoval } from "../domain/record-edits.js";
 import type { Attachment, AttachmentOwner, StoredFileAttachment } from "../domain/attachment.js";
 
 /**
@@ -34,6 +35,12 @@ export abstract class AttachmentRepository {
   /** Keeps whether a file attached before is a text file, unless it was judged already. */
   abstract keepJudgement(attachmentId: string, text: boolean): Promise<void>;
 
-  /** Nothing happens when it isn't there. */
+  /**
+   * Removes the Attachments, with their texts, and keeps `removals` for their records' History, all
+   * in one transaction. Nothing happens for one that isn't there.
+   */
+  abstract removeAll(ids: readonly string[], removals: readonly AttachmentRemoval[]): Promise<void>;
+
+  /** Removes one, its text with it, and keeps no History: Office housekeeping, no user's removal. */
   abstract remove(id: string): Promise<void>;
 }

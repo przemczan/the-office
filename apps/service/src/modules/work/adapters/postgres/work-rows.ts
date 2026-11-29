@@ -1,4 +1,15 @@
-import { and, eq, getTableColumns, inArray, sql, type Column, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type Column,
+  type SQL,
+} from "drizzle-orm";
 import type { Database } from "../../../../platform/database/database.js";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
 import type { Attachment, AttachmentOwner } from "../../domain/attachment.js";
@@ -11,9 +22,9 @@ import {
   type Initiative,
   type InitiativePlanningThread,
 } from "../../domain/initiative.js";
-import type { Task, TaskSummary, TaskTextField } from "../../domain/task.js";
+import type { Task, TaskState, TaskSummary, TaskTextField } from "../../domain/task.js";
 import type { PullRequestEnd } from "../../domain/task-pull-request.js";
-import type { EditedRecord, RecordEdit } from "../../domain/record-edits.js";
+import type { AttachmentRemoval, EditedRecord, RecordEdit } from "../../domain/record-edits.js";
 import type { StateChange, StateChangeCause } from "../../domain/state-change.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChange, DependencyChanges } from "../../domain/task-dependencies.js";
@@ -27,6 +38,7 @@ import {
   initiativePlanningThreads,
   initiatives,
   recordEdits,
+  attachmentRemovals,
   tasks,
   taskStateChanges,
   type AuthorRow,
@@ -234,8 +246,10 @@ export async function keepStateChange(
   if (!stateChange) return;
   await transaction.insert(taskStateChanges).values({
     taskId: task.id,
-    fromState: stateChange.from ?? null,
-    toState: stateChange.to,
+    fromState: stateChange.from ? rowStateOf(stateChange.from) : null,
+    fromParked: stateChange.from === "parked",
+    toState: rowStateOf(stateChange.to),
+    toParked: stateChange.to === "parked",
     changedAt: stateChange.at,
     changedBy: stateChange.by,
   });
@@ -257,6 +271,47 @@ export async function keepEdits(
       editedBy: by,
     })),
   );
+}
+
+/** Keeps the Attachment removals, in the transaction that removed the Attachments. */
+export async function keepAttachmentRemovals(
+  transaction: Transaction,
+  removals: readonly AttachmentRemoval[],
+): Promise<void> {
+  if (removals.length === 0) return;
+  await transaction.insert(attachmentRemovals).values(
+    removals.map(({ record, name, at, by }) => ({
+      recordKind: record.kind,
+      recordId: record.id,
+      attachmentName: name,
+      removedAt: at,
+      removedBy: by,
+    })),
+  );
+}
+
+/** The record's kept Attachment removals, in the order they were saved. */
+export async function attachmentRemovalsOf(
+  database: Database | Transaction,
+  record: EditedRecord,
+): Promise<AttachmentRemoval[]> {
+  if (!canBeRowId(record.id)) return [];
+  const rows = await database
+    .select()
+    .from(attachmentRemovals)
+    .where(
+      and(
+        eq(attachmentRemovals.recordKind, record.kind),
+        eq(attachmentRemovals.recordId, record.id),
+      ),
+    )
+    .orderBy(attachmentRemovals.id);
+  return rows.map((row) => ({
+    record,
+    name: row.attachmentName,
+    at: row.removedAt,
+    by: causeOf(row.removedBy),
+  }));
 }
 
 /** The record's kept edits, in the order they were saved. */
@@ -284,8 +339,8 @@ export async function stateChangesOf(
     .where(eq(taskStateChanges.taskId, taskId))
     .orderBy(taskStateChanges.id);
   return rows.map((row) => ({
-    from: row.fromState ?? undefined,
-    to: row.toState,
+    from: row.fromState ? changedStateOf(row.fromState, row.fromParked) : undefined,
+    to: changedStateOf(row.toState, row.toParked),
     at: row.changedAt,
     by: causeOf(row.changedBy),
   }));
@@ -305,7 +360,11 @@ function causeOf(row: StateChangeCauseRow): StateChangeCause {
     case "person":
       return authorOf(row);
     case "queue":
-      return { kind: "queue", queuedBy: row.queuedBy ? authorOf(row.queuedBy) : null };
+      return {
+        kind: "queue",
+        queuedBy: row.queuedBy ? authorOf(row.queuedBy) : null,
+        ...(row.rejoinedAfter !== undefined && { rejoinedAfter: row.rejoinedAfter }),
+      };
     default:
       return row;
   }
@@ -444,7 +503,8 @@ export function toTaskRow(task: Task): WrittenTaskRow {
     id: task.id,
     title: task.title,
     projectId: task.projectId,
-    state: task.state,
+    state: rowStateOf(task.state),
+    parkedAt: task.state === "parked" ? new Date() : null,
     priority: task.priority,
     tags: [...task.tags],
     order: task.order,
@@ -513,8 +573,45 @@ function modelKeptBeside(
 }
 
 /** The Task's row as an update writes it: its `model` kept only while its engine override stays. */
-export function taskRowUpdate(task: Task): WrittenTaskRow & { readonly model: SQL } {
-  return { ...toTaskRow(task), model: modelKeptBeside(tasks, task.engineOverride) };
+export function taskRowUpdate(task: Task): Omit<WrittenTaskRow, "parkedAt"> & {
+  readonly model: SQL;
+  readonly parkedAt: Date | null | SQL;
+} {
+  return {
+    ...toTaskRow(task),
+    model: modelKeptBeside(tasks, task.engineOverride),
+    // Kept while it stays Parked, so a save of its other edits doesn't move the time.
+    parkedAt: task.state === "parked" ? sql`coalesce(${tasks.parkedAt}, now())` : null,
+  };
+}
+
+/** The state a Task's row keeps: a Parked Task is a Paused row with `parked_at` set (expand-only). */
+export function rowStateOf(state: TaskState): TaskState {
+  return state === "parked" ? "paused" : state;
+}
+
+/** The Task's state from its row: a Paused row with `parked_at` set is Parked. */
+export function taskStateOf({ state, parkedAt }: Pick<TaskRow, "state" | "parkedAt">): TaskState {
+  return state === "paused" && parkedAt ? "parked" : state;
+}
+
+/** A kept state change's state from its row: `paused` with its parked flag set is Parked. */
+function changedStateOf(state: TaskState, parked: boolean): TaskState {
+  return parked ? "parked" : state;
+}
+
+/**
+ * The rows in any of `states`, for a query on the state column: Paused and Parked share a row state
+ * and tell apart by `parked_at`.
+ */
+export function inTaskStates(states: readonly TaskState[]): SQL {
+  const others = states.filter((state) => state !== "paused" && state !== "parked");
+  const parts: (SQL | undefined)[] = [others.length > 0 ? inArray(tasks.state, others) : undefined];
+  if (states.includes("paused")) parts.push(and(eq(tasks.state, "paused"), isNull(tasks.parkedAt)));
+  if (states.includes("parked")) {
+    parts.push(and(eq(tasks.state, "paused"), isNotNull(tasks.parkedAt)));
+  }
+  return or(...parts) ?? sql`false`;
 }
 
 /** The Initiative's row as an update writes it: its `model` kept only while its engine override stays. */
@@ -613,7 +710,7 @@ export function toTaskSummary(row: TaskSummaryRow): TaskSummary {
     id: row.id,
     title: row.title,
     projectId: row.projectId,
-    state: row.state,
+    state: taskStateOf(row),
     priority: row.priority,
     tags: row.tags,
     order: row.order,

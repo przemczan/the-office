@@ -50,7 +50,7 @@ export function close(pipelines: PipelinesApplication): Promise<void> {
 export async function startUp(
   pipelines: PipelinesApplication,
   taskId: string,
-  state: "in-progress" | "waiting-on-you" | "paused",
+  state: "in-progress" | "waiting-on-you" | "paused" | "parked",
 ): Promise<void> {
   pipelines.tasks.put(taskId, { state, pipelineId: "for-tests" });
   const interpreter = pipelines.app.get(StageInterpreter, { strict: false });

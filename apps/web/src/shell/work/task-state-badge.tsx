@@ -24,6 +24,16 @@ export function TaskStateBadge({
   /** Where a page's design draws it otherwise. */
   readonly tone?: NonNullable<BadgeProps["tone"]>;
 }): ReactNode {
+  if (state === "parked") {
+    return (
+      <span className="parked-badge">
+        <Badge tone={tone}>
+          <Icon name="square-parking" size={12} />
+          {taskStateWords(state)}
+        </Badge>
+      </span>
+    );
+  }
   return (
     <Badge tone={tone} dot>
       {taskStateWords(state, { pausedBy, resumesAt, stopped })}

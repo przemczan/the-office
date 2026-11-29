@@ -196,7 +196,7 @@ describe("GET /search", () => {
     const task = await createdTask("A Task");
     const document = await uploaded(`/tasks/${task.id}`, "notes.md", `The ${word} path.`);
 
-    await sendJson(work, "DELETE", `/attachments/${document.id}`);
+    await sendJson(work, "POST", "/attachments/remove", { attachmentIds: [document.id] });
 
     expect((await searched(word)).attachments).toEqual([]);
   });

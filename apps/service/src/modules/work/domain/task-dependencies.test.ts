@@ -253,3 +253,22 @@ describe("blockingTasks", () => {
     ]);
   });
 });
+
+describe("dependencies of a Parked Task", () => {
+  it("can be added while Parked, but not while In progress, and keep the no-cycle rule", () => {
+    const parked = { ...schema, state: "parked" as const };
+    const added = dependencyChanges(parked, client.id, [parked, client]);
+    expect(added.task.blockedBy).toEqual([client.id]);
+
+    const running = { ...schema, state: "in-progress" as const };
+    expect(() => dependencyChanges(running, client.id, [running, client])).toThrow(TaskRefused);
+
+    const blocking = { ...client, blockedBy: [parked.id] };
+    expect(() => dependencyChanges(parked, client.id, [parked, blocking])).toThrow(TaskRefused);
+  });
+
+  it("can be removed while Parked", () => {
+    const parked = { ...schema, state: "parked" as const, blockedBy: [client.id] };
+    expect(removeDependency(parked, client.id)?.task.blockedBy).toEqual([]);
+  });
+});

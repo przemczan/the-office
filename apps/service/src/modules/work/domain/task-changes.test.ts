@@ -3,6 +3,7 @@ import {
   changeStartedTaskState,
   createTask,
   giveTaskAllClear,
+  parkTask,
   pauseTask,
   pauseTaskForAlarm,
   pauseTaskForInitiative,
@@ -13,6 +14,7 @@ import {
 } from "./task-changes.js";
 import {
   TaskCreated,
+  TaskParked,
   TaskPaused,
   TaskResumed,
   TaskStateChanged,
@@ -223,5 +225,44 @@ describe("the Initiative's Pause, for one of its Tasks", () => {
     expect(() =>
       resumeTask(held, { alarmHoldsResume: false, initiativePaused: true }, ANN_LEE),
     ).toThrow(new TaskRefused(["The Initiative is paused: resume it to go on."]));
+  });
+});
+
+describe("Park", () => {
+  const free = { publishRunning: [] };
+
+  it("holds a Task In progress, Waiting on you or Paused by the user as Parked, naming the Tasks it waits for", () => {
+    for (const state of ["in-progress", "waiting-on-you", "paused"] as const) {
+      const parked = parkTask(aTask({ state }), free, ANN_LEE, [{ id: "b", title: "Unblock it" }]);
+
+      expect(parked.task.state).toBe("parked");
+      expect(parked.event).toBeInstanceOf(TaskParked);
+      expect(parked.event).toMatchObject({ taskId: "task-1", from: state, waitingFor: ["b"] });
+    }
+  });
+
+  it("is refused for another state, a Publish running, the alarm, the usage window or the Initiative's Pause", () => {
+    expect(() => parkTask(aTask({ state: "ready" }), free, ANN_LEE, [])).toThrow(TaskRefused);
+    expect(() =>
+      parkTask(
+        aTask({ state: "in-progress" }),
+        { publishRunning: ["A Publish is running."] },
+        ANN_LEE,
+        [],
+      ),
+    ).toThrow(TaskRefused);
+    for (const pausedBy of ["alarm", "usage-window", "initiative"] as const) {
+      expect(() => parkTask(aTask({ state: "paused", pausedBy }), free, ANN_LEE, [])).toThrow(
+        TaskRefused,
+      );
+    }
+  });
+
+  it("refuses a plain Resume of a Parked Task, and keeps it Parked when stopped", () => {
+    const parked = aTask({ state: "parked" });
+    expect(() =>
+      resumeTask(parked, { alarmHoldsResume: false, initiativePaused: false }, ANN_LEE),
+    ).toThrow(TaskRefused);
+    expect(stopTask(parked, ANN_LEE).task.state).toBe("parked");
   });
 });

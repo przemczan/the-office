@@ -24,12 +24,12 @@ export interface ChatPlace {
    * reload.
    */
   readonly proposalId: string | undefined;
+  /** The Decision card the drawer was opened at, kept as `proposalId` is. */
+  readonly decisionId: string | undefined;
 }
 
-/** Where in the Thread the drawer opens: at a Proposal's card. */
-export interface ChatLanding {
-  readonly proposal: string;
-}
+/** Where in the Thread the drawer opens: at a Proposal's or a Decision's card. */
+export type ChatLanding = { readonly proposal: string } | { readonly decision: string };
 
 /** Per browser tab, so a reload keeps the drawer and another tab has its own. */
 export const CHAT_STORAGE_KEY = "the-office.chat";
@@ -81,7 +81,7 @@ export function createChatStore(storage: Pick<Storage, "getItem" | "setItem">): 
   // Any move but the opening itself leaves the landing behind.
   const update = (changes: Partial<StoredPlace>, landing?: ChatLanding): void => {
     stored = { ...stored, ...changes };
-    place = placeOf(stored, landing?.proposal);
+    place = placeOf(stored, landing);
     try {
       storage.setItem(CHAT_STORAGE_KEY, JSON.stringify(stored));
     } catch {
@@ -145,7 +145,7 @@ function withTabOpen(
 
 function placeOf(
   { isOpen, roleKey, tabs }: StoredPlace,
-  proposalId: string | undefined,
+  landing: ChatLanding | undefined,
 ): ChatPlace {
   const shown = tabs.find((tab) => tab.roleKey === roleKey);
   return {
@@ -154,7 +154,8 @@ function placeOf(
     threadId: shown?.threadId,
     onThreadList: shown?.onThreadList ?? false,
     tabs,
-    proposalId,
+    proposalId: landing && "proposal" in landing ? landing.proposal : undefined,
+    decisionId: landing && "decision" in landing ? landing.decision : undefined,
   };
 }
 

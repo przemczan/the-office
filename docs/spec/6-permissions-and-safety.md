@@ -137,6 +137,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Merging a pull request:** merging into the base is publishing, which a Publish Stage does ([2.3.4](2.3.4-publish.md)).
 - **Stopping a person's answer in a Thread:** an Agent stopping the user's own conversation isn't its call ([2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Deleting a chat Thread:** deleting the user's own conversation, for good, isn't an Agent's call ([2.4.1](2.4.1-threads.md#deleting-a-chat-thread)).
+- **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Applying or declining a Proposal:** a Proposal is a person's call put to the user, so it stays the user's own click on its card; `answer_decision` never answers one ([A person's Office tools](#a-persons-office-tools)).
@@ -301,7 +302,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Its session is the Consultant's own, built from them alone: their Role card's permission profile and Authority, Hard switches and MCP tool settings among it, and their [Office tools](#a-persons-office-tools) but `answer_decision`, with `answer_consultation` for their answer.
 - It opens no Decision of its own, and calls someone only while the chain of calls allows one more ([2.2](2.2-people.md#chains-of-calls)).
 - A call it holds is still put, as [2.4.3 The callee's own permissions](2.4.3-consultations.md#the-callees-own-permissions) says.
-- It only reads, as its home does (a Task's worktree on a Task, every Project's base branch in a chat), with no `change_role_card`, no Allow changes and no write access, so all a call can set up is a record, a Proposal the user applies, a Project setting the Consultant's Change Project settings allows ([Project settings by Agents](#project-settings-by-agents)), or the one exception below.
+- It only reads, as its home does (a Task's worktree and the other Projects' base branches on a Task, every Project's base branch in a chat), with no `change_role_card`, no Allow changes and no write access, so all a call can set up is a record, a Proposal the user applies, a Project setting the Consultant's Change Project settings allows ([Project settings by Agents](#project-settings-by-agents)), or the one exception below.
 - A Stage that can write lends none of it to its callee.
 
 ### The one exception: the run environment definition
@@ -421,7 +422,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Refusals are logged from the hook's own decisions, `permission_denied` messages and `result.permission_denials`; the `PermissionDenied` hook is not relied on, since it fires for none of them.
 - Every shell rule has a PowerShell twin on Windows: a Bash rule does not reach the PowerShell tool (with the engine's default tool set a Bash deny rule alone would turn PowerShell off instead).
 - On Linux the Bash rules apply alone.
-- The hook alone fences Read, Grep, Glob and LSP to the session's folders (the worktree, or the base branches in chat) and its skills folder, and lets a session read the engine's output files of its own background commands (the engine's temporary folder, then the working folder's name, the session id and `tasks`).
+- The hook alone fences Read, Grep, Glob and LSP to the session's folders (the worktree on a Task, the base branches in chat, and, read-only on a Task, every other Project's base branch) and its skills folder, and lets a session read the engine's output files of its own background commands (the engine's temporary folder, then the working folder's name, the session id and `tasks`).
 - `permissions.blockReadsOutsideWorkingDirectories` is off: under it the engine also judges every shell command and refuses, past the hook's allow, any it can't show reads only inside (a variable in braces, another folder named), with no approval surface to ask (the engine check's `permissions.read-fence-off`).
 - Shell reads outside run wherever the profile allows the command, and are accepted under the threat model.
 - Without the fence the engine loads the instruction files (`CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `.claude/rules/`) of every folder above the session's as the Project's own, the user's `~/.claude/CLAUDE.md` among them when the Office data directory is under their home folder, so `claudeMdExcludes` names each of them; a Project's own instructions, inside the worktree, still load.
@@ -505,3 +506,5 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Developer (Implement, Review & fix)                      | The worktree                            | The worktree                                | Anything in the worktree except git changes; installs and publishing follow the switches | Search and fetch |
 | Reviewer (optional independent review)                   | The worktree                            | No                                          | The Project's own commands and read-only git                                             | Search and fetch |
 | Caretaker (fixed; with Allow changes on, else as a chat) | Anything but secrets                    | Anything but secrets                        | Anything, every git command included                                                     | Search and fetch |
+
+- Every profile working in a Task's worktree also reads the other Projects' base branches, read-only, with Read, Grep, Glob and LSP ([2.4.1](2.4.1-threads.md#what-a-thread-reads)).

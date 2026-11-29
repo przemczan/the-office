@@ -56,6 +56,7 @@ import {
   TaskDefinitionOfDoneSaved,
   TaskHeldAtAllClear,
   TaskMarkedPlanned,
+  TaskParked,
   TaskPaused,
   TaskPipelineConfirmed,
   TaskPipelineProposed,
@@ -270,6 +271,10 @@ export class WorkWebEvents implements OnModuleInit {
     }));
     this.forwarding.forward(TaskPaused, (event): WebEventOf<"task.paused"> => ({
       type: "task.paused",
+      taskId: event.taskId,
+    }));
+    this.forwarding.forward(TaskParked, (event): WebEventOf<"task.parked"> => ({
+      type: "task.parked",
       taskId: event.taskId,
     }));
     // Held at the all clear: still Paused, now as the user's own Pause.

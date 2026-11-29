@@ -32,7 +32,7 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 - Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
-- Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, the Office mark's name "The Office" shown, and no tooltips.
+- Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, the Office wordmark shown beside the mark ("the" light and muted, "office" bold, as in the official Logo), and no tooltips.
 - The toggle at its foot reads "Expand sidebar" / "Collapse sidebar".
 - The choice is kept in this browser's local storage, never sent to the service; icon-only when none is kept or storage is blocked.
 - The rail sets its own width and the grid follows it.
@@ -217,7 +217,7 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 - A refusal to start a Thread shows "No new Thread".
 - The Thread's `@` picker offers the Open page and a message mentioning it sends it ([thread.md](thread.md#open-page)); the drawer is the only place that offers one.
 - A Mention of a waiting Decision opens its window rather than moving the page.
-- A Proposal's card in Waiting for you opens its chat at that Thread with the Proposal's card brought into view and marked (`aria-current`, the focus ring); the mark is the drawer's own and leaves with any other move in the drawer, and is never kept in session storage.
+- A Proposal's card in Waiting for you, and a chat's title in Activity when a Decision waits on you in it (its card), open the chat at that Thread with the card brought into view and marked (`aria-current`, the focus ring); the mark is the drawer's own and leaves with any other move in the drawer, and is never kept in session storage.
 - The newest message on screen is reported to the service while the tab is visible, so what the user has seen holds in every browser ([2.4.1](../2.4.1-threads.md#what-the-user-has-seen-in-a-chat)).
 - Below 901px, "Show it on the flow" on a Proposal closes the chat; "Back to the Thread" opens it again.
 - Asking someone from a page (a Project's Commands, a library Pipeline, a Project's Pipelines) opens a new chat Thread whose composer starts from the question left for it, or shows a note while nobody holds the duty.

@@ -113,6 +113,8 @@ import { TaskConnectedDevices } from "./application/task-connected-devices.js";
 import { TaskRecords } from "./application/task-records.js";
 import { TaskStageEdits } from "./application/task-stage-edits.js";
 import { TaskStartOvers } from "./application/task-start-overs.js";
+import { TaskParks } from "./application/task-parks.js";
+import { ParkService } from "./application/park-service.js";
 import { TaskWaysBack } from "./application/task-ways-back.js";
 import { TaskEngineChecks } from "./application/task-engine-checks.js";
 import { WorkEngineLevelMoves } from "./application/work-engine-level-moves.js";
@@ -362,6 +364,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         DailyCaps,
         StartsSinceReading,
         StartService,
+        ParkService,
         UsageEstimates,
         QueueService,
         FireAlarmService,
@@ -370,6 +373,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskRecords,
         TaskStageEdits,
         TaskStartOvers,
+        TaskParks,
         TaskEngineChecks,
         WorkEngineLevelMoves,
         IdeaRecords,
@@ -424,6 +428,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskRecords,
         TaskStageEdits,
         TaskStartOvers,
+        TaskParks,
         TaskEngineChecks,
         StageScreenshots,
       ],

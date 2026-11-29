@@ -123,7 +123,8 @@
 - `actions-tile.tsx`: ActionsTile
 - `code-host-tiles.tsx`: CiTile, PullRequestsTile, RemoteSignInTile
 - `environment-tiles.tsx`: TestInstancesTile, EnvironmentTile
-- `overview-section.tsx`: ProjectOverviewSection, ProjectOverview
+- `overview-lanes.ts`: THREE_LANES_FROM_PX, TWO_LANES_FROM_PX, LaneCount, OverviewTileKey, OverviewLanes, OVERVIEW_LANES, laneCountOf, useLaneCount
+- `overview-section.tsx`: lanesOf, ProjectOverviewSection, ProjectOverview
 - `overview-tile.tsx`: TileReading, OverviewTile, TileEmpty, useNarrowToProject
 - `overview-words.ts`: OverviewInitiative, initiativesOfProject, newIdeasOfProject, activeTestInstances, NewestCiRuns, newestCiRuns, ACTIVITY_DAYS, ACTIVITY_LINES, ActivityLine, activityLines, ACTIVITY_LEADS, SettingChangeWords, settingChangeWords, firstFailedStep, RemoteSignIn, remoteSignIn
 - `overview.fixtures.ts`: NOW, PROJECT, uuid, hoursAgo, aSettingChange, aTask, anIdea, anInitiative, aCiRun, aPullRequest, anInstance

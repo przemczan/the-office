@@ -34,7 +34,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Below it a row of tabs, one per section, labelled as in [Where it is](#where-it-is); choosing one opens its address.
 - A section's tab stays chosen on its sub-addresses, such as an open Project Pipeline.
 - On a narrow pane the tabs scroll sideways.
-- Below the tabs the open section: its blocks are cards stacked in one column, 1100px at most wide; the Overview takes the pane's whole width ([Overview](#overview)).
+- Below the tabs the open section: its blocks are cards stacked in one column, 1100px at most wide; the Overview's tiles stand in lanes, 1440px at most wide ([Overview](#overview)).
 - The section breakpoints below are measured on the pane's width, not the page's.
 - At a page width of 1224px and under the page shows alone, with **‹ All Projects** above it back to the list ([projects.md](projects.md#states)).
 - At a page width of 664px and under, the page padding shrinks to 14px.
@@ -55,13 +55,18 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ## Overview
 
 - The Project's dashboard: how it stands, each tile linking to where its details live.
-- Top to bottom:
-  - the Actions tile, first, while the Project's `actions` feature switch is on ([Actions tile](#actions-tile));
-  - Onboarding;
-  - Work;
-  - a grid of tiles: Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
-- The grid's columns are at least 300px wide, as many as fit the pane; at a pane width under 640px it is one column.
-- Initiatives and Recent activity span two columns while the pane fits two.
+- Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
+- The tiles stand in lanes: equally wide columns, each a stack of its own, so a tall tile moves down only the tiles under it.
+- Every tile is one lane wide; the Overview is 1440px at most wide, from the pane's left.
+- At a pane width of 1080px and over, three lanes:
+  - Work, Initiatives, Ideas;
+  - Actions, Test instances, CI, Pull requests;
+  - Onboarding, Environment, Remote sign-in, Recent activity.
+- From 665px to 1079px, two lanes:
+  - Work, Initiatives, Ideas, Recent activity;
+  - Onboarding, Actions, Test instances, CI, Pull requests, Environment, Remote sign-in.
+- At 664px and under, one lane: Onboarding, Work, Actions, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
+- A tile gone with its feature switch leaves no gap: the tiles under it in its lane move up.
 - Each tile is a card with its icon and title, and its link at the title's end.
 - While a tile's reads load it shows a skeleton; a failed read shows its error in that tile only, the others as they are.
 - A tile tied to a feature switch is gone while the switch is off; `project.features-changed` shows or hides it.
@@ -190,7 +195,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ### Actions tile
 
 - Card **Actions** (play icon) with the link **All Actions** at its end, to the [Actions](#actions) section.
-- Up to 5 of the Project's Actions, in the Actions section's order, one line each: its name, the **Leaves the workstation** badge when it has it, its last run's state badge ([Actions](#actions)), and **Run**, which opens [the Run window](#the-run-window), disabled while its last run is running, as on [the Actions list](#the-actions-list).
+- Up to 5 of the Project's Actions, in the Actions section's order, one row each: its name, the **Leaves the workstation** badge when it has it and its last run's state badge ([Actions](#actions)), and at the row's end **Run**, which opens [the Run window](#the-run-window), disabled while its last run is running, as on [the Actions list](#the-actions-list).
 - With more than 5: "<n> more under Actions", linked.
 - With none: "No Actions yet: things to run on demand, such as an install on a phone or a release." with a link "Add one under Actions".
 - It follows `action-run.changed`.

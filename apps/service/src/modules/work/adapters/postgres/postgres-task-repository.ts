@@ -59,6 +59,7 @@ import {
   takenOrders,
   TASK_SUMMARY_COLUMNS,
   toTask,
+  inTaskStates,
   toTaskSummary,
 } from "./work-rows.js";
 
@@ -137,7 +138,7 @@ export class PostgresTaskRepository extends TaskRepository {
       const rows = await this.database
         .select(TASK_SUMMARY_COLUMNS)
         .from(tasks)
-        .where(inArray(tasks.state, [...states]))
+        .where(inTaskStates(states))
         .orderBy(...boardOrderOf(tasks));
       return rows.map(toTaskSummary);
     });
@@ -215,7 +216,7 @@ export class PostgresTaskRepository extends TaskRepository {
 
   inStates(states: readonly TaskState[]): Promise<readonly Task[]> {
     return readOnce(readKey("tasks.inStates", [...states].toSorted()), () =>
-      this.tasksWhere(inArray(tasks.state, [...states])),
+      this.tasksWhere(inTaskStates(states)),
     );
   }
 
@@ -341,7 +342,7 @@ export class PostgresTaskRepository extends TaskRepository {
         const started = await transaction
           .select()
           .from(tasks)
-          .where(inArray(tasks.state, [...STARTED_STATES]))
+          .where(inTaskStates(STARTED_STATES))
           .orderBy(asc(tasks.id))
           .for("update");
         const changes: TaskChange<Event>[] = [];
@@ -436,12 +437,12 @@ function inProjects(projects: ProjectFilter): SQL | undefined {
 function inWorkFilter(filter: WorkFilter, withOpenDecisions: readonly string[]): SQL | undefined {
   const states = WORK_FILTER_STATES[filter];
   if (states === undefined) return undefined;
-  const inStates = inArray(tasks.state, [...states]);
+  const inStates = inTaskStates(states);
   if (filter !== "waiting-on-you") return inStates;
   return or(
     inStates,
     and(
-      inArray(tasks.state, [...WAITS_ON_YOU_IN_ITS_STATE]),
+      inTaskStates(WAITS_ON_YOU_IN_ITS_STATE),
       inArray(tasks.id, withOpenDecisions.filter(canBeRowId)),
     ),
   );

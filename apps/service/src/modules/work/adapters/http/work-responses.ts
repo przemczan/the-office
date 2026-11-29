@@ -350,22 +350,20 @@ export function toUsageSettingsResponse({ measures, caps }: UsageSettings): Usag
 
 /** A record's History, oldest first, each entry's maker as the record words them after "by". */
 export function toHistoryResponse(entries: readonly HistoryEntry[]): HistoryResponse {
-  return entries.map((entry) =>
-    entry.kind === "edit"
-      ? {
-          kind: "edit",
-          at: entry.at.toISOString(),
-          field: entry.field,
-          by: stateChangeCauseWords(entry.by),
-        }
-      : {
-          kind: "state-change",
-          at: entry.at.toISOString(),
-          from: entry.from ?? null,
-          to: entry.to,
-          by: stateChangeCauseWords(entry.by),
-        },
-  );
+  return entries.map(toHistoryEntryResponse);
+}
+
+function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
+  const at = entry.at.toISOString();
+  const by = stateChangeCauseWords(entry.by);
+  switch (entry.kind) {
+    case "edit":
+      return { kind: "edit", at, field: entry.field, by };
+    case "attachment-removal":
+      return { kind: "attachment-removal", at, name: entry.name, by };
+    case "state-change":
+      return { kind: "state-change", at, from: entry.from ?? null, to: entry.to, by };
+  }
 }
 
 export function toFireAlarmResponse(alarm: FireAlarm): FireAlarmResponse {

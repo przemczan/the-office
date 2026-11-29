@@ -1,0 +1,2 @@
+ALTER TABLE "task_state_changes" ADD COLUMN "from_parked" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "task_state_changes" ADD COLUMN "to_parked" boolean DEFAULT false NOT NULL;

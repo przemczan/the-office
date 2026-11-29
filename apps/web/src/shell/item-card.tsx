@@ -4,7 +4,8 @@ import type { ReactNode, Ref } from "react";
  * What colours a card's left edge: the item's type or its status (spec §4, a deliberate deviation
  * from the design system's plain cards).
  */
-export type CardEdge = "decision" | "gate" | "message" | "running" | "done" | "failed" | "paused";
+export type CardEdge =
+  "decision" | "gate" | "message" | "running" | "done" | "failed" | "paused" | "parked";
 
 export function ItemCard({
   edge,

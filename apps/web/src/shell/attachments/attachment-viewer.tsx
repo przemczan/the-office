@@ -1,12 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
 import type { Attachment } from "@the-office/contracts";
 import { Button, Dialog, Icon } from "@the-office/ui";
 import { useEffect, useState, type ReactNode } from "react";
-import { roleQueries } from "../../api/people.ts";
 import { dayAndClockOf } from "../time.ts";
-import { useSignedInUserId } from "../use-user-name.ts";
-import { authorName } from "../work/work-words.ts";
 import { AttachmentDownloadLink } from "./attachment-download-link.tsx";
+import {
+  NO_REMOVAL,
+  WithRemoveStep,
+  type AttachmentRemoval,
+  type RemoveParts,
+} from "./remove-attachment-step.tsx";
+import { useAttachmentAuthors } from "./use-attachment-authors.ts";
 import { useAttachmentContentUrl } from "./use-attachment-content-url.ts";
 
 /**
@@ -32,21 +35,23 @@ export const IMAGE_REMOVED = "Image removed";
 
 /**
  * One image at full size, stepping through `images` by Previous and Next or the ← → keys; Esc
- * closes it.
+ * closes it. Opened from its record's list (`removal`), it ends with Remove: for the signed-in
+ * user's own image, which then steps on to the next image or closes after the last.
  */
 export function AttachmentViewer({
   images,
   index,
   onStep,
+  removal,
   onClose,
 }: {
   readonly images: readonly ViewedImage[];
   readonly index: number;
   readonly onStep: (index: number) => void;
+  readonly removal?: AttachmentRemoval;
   readonly onClose: () => void;
 }): ReactNode {
-  const roles = useQuery(roleQueries.list()).data;
-  const signedInUserId = useSignedInUserId();
+  const authors = useAttachmentAuthors();
   const viewed = images[index];
   const original = useAttachmentContentUrl(viewed?.image.id ?? "");
   // The address an image failed to load from.
@@ -71,13 +76,14 @@ export function AttachmentViewer({
   const by =
     image.kind === "message-image"
       ? `Sent by ${image.writer}, ${dayAndClockOf(image.at)}`
-      : `Added by ${authorName(image.addedBy, roles, signedInUserId)}, ${dayAndClockOf(image.addedAt)}`;
-  return (
+      : `Added by ${authors.whoAdded(image)}, ${dayAndClockOf(image.addedAt)}`;
+  const dialog = ({ removeButton, step }: RemoveParts): ReactNode => (
     <Dialog
       size="extra-large"
       maximizable
       title={image.name}
       onClose={onClose}
+      {...(step && { step })}
       actions={
         <>
           <Button
@@ -96,6 +102,7 @@ export function AttachmentViewer({
           >
             Next
           </Button>
+          {removeButton}
           <span className="dialog-hint">← → to step, Esc to close</span>
         </>
       }
@@ -131,5 +138,19 @@ export function AttachmentViewer({
         </figcaption>
       </figure>
     </Dialog>
+  );
+  return removal && image.kind !== "message-image" ? (
+    <WithRemoveStep
+      attachment={image}
+      removal={{
+        ...removal,
+        kind: image.kind,
+        lockedBy: authors.isYours(image) ? undefined : authors.whoAdded(image),
+      }}
+    >
+      {dialog}
+    </WithRemoveStep>
+  ) : (
+    dialog(NO_REMOVAL)
   );
 }

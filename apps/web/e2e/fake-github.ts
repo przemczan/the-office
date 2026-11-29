@@ -218,6 +218,24 @@ export async function grantPermissions(
   await postToFake(FAKE_PERMISSIONS_CONTROL_PATH, { account, permissions });
 }
 
+/** The fake's own route handing out user tokens; `FAKE_USER_TOKENS_CONTROL_PATH` in its source. */
+const FAKE_USER_TOKENS_CONTROL_PATH = "/_fake/user-tokens";
+
+/** A user token for `login` the fake accepts, as signing in hands out; it doesn't expire. */
+export async function issueUserToken(login: string): Promise<string> {
+  const response = await fetch(`${FAKE_GITHUB_URL}${FAKE_USER_TOKENS_CONTROL_PATH}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ login }),
+  });
+  if (!response.ok) {
+    throw new Error(
+      `The fake GitHub refused ${FAKE_USER_TOKENS_CONTROL_PATH}: ${response.status}.`,
+    );
+  }
+  return ((await response.json()) as { token: string }).token;
+}
+
 /** The fake's own route adding and changing issues; `FAKE_ISSUES_CONTROL_PATH` in its source. */
 const FAKE_ISSUES_CONTROL_PATH = "/_fake/issues";
 

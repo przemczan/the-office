@@ -45,6 +45,9 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     specHeading: THE_USERS_ALONE,
   },
 
+  // Attachments: only the user who added one removes it.
+  { route: "POST /attachments/remove", specHeading: THE_USERS_ALONE },
+
   // Decisions, Proposals, Threads.
   { route: "POST /proposals/:id/apply", specHeading: THE_USERS_ALONE },
   { route: "POST /proposals/:id/decline", specHeading: THE_USERS_ALONE },
@@ -268,7 +271,6 @@ const KNOWN_GAPS: readonly KnownGapRoute[] = [
   { route: "POST /ideas/:id/attachments/files", agent: "gap" },
   { route: "POST /initiatives/:id/attachments/links", agent: "gap" },
   { route: "POST /initiatives/:id/attachments/files", agent: "gap" },
-  { route: "DELETE /attachments/:id", agent: "gap" },
 
   // Decisions, Proposals, Threads.
   {

@@ -219,9 +219,10 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 
 ## Attachments
 
-- A fold "Attachments" (paperclip), open by default, with **Add**.
+- A fold "Attachments" (paperclip), open by default, with **Select** and **Add** at its side; either opens the fold.
 - Summary: "None" or "<n> Attachments".
 - The Initiative's Attachments in one gallery ([2.1.2](../2.1.2-ideas-and-attachments.md)).
+- **Select** picks the Attachments the signed-in user added to remove them, and everything about it, from the selection bar to the window, its refusal, the toast and Remove in the viewer, is the Task page's ([Attachments tab](task-page.md#attachments-tab)), with "this Initiative" for "this Task".
 
 ## Origin
 

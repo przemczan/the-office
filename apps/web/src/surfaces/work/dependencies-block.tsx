@@ -36,7 +36,7 @@ export function DependenciesSection({ task }: { readonly task: TaskSummary }): R
     removeDependency(task.id, blockerId),
   );
   const showToast = useToast();
-  const changeable = NOT_STARTED.includes(task.state);
+  const changeable = NOT_STARTED.includes(task.state) || task.state === "parked";
   const { blockers, waiting } = useDependencies(task);
   if (!changeable && blockers.length === 0 && waiting.length === 0) return null;
   return (

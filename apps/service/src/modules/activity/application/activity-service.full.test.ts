@@ -103,7 +103,7 @@ describe("ActivityService", () => {
         subject: { kind: "initiative", initiativeId },
         sessionKind: "thread",
         state: "waiting",
-        waitingOn: { kind: "decision", question: "Which way?" },
+        waitingOn: { kind: "decision", question: "Which way?", decisionId: "decision-1" },
         since: NOW,
       },
     ];

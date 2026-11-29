@@ -32,7 +32,6 @@ export function InitiativesTile({ project }: { readonly project: Project }): Rea
     <OverviewTile
       icon="flag"
       title="Initiatives"
-      wide
       link={
         <Link to="/work/initiatives" className="project-block-link" onClick={narrow}>
           All Initiatives
@@ -155,7 +154,6 @@ export function RecentActivityTile({ project }: { readonly project: Project }): 
     <OverviewTile
       icon="history"
       title="Recent activity"
-      wide
       link={
         <Link to="/work" className="project-block-link">
           Open in Work

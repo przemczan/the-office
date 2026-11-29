@@ -52,6 +52,7 @@ export type MovedTaskState =
   | "in-progress"
   | "waiting-on-you"
   | "paused"
+  | "parked"
   | "done"
   | "dropped";
 

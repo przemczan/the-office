@@ -1,13 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Action, Project } from "@the-office/contracts";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { actionRunQueries } from "../../../api/action-runs.ts";
 import { actionQueries } from "../../../api/actions.ts";
 import { LeavesTheWorkstationBadge } from "../actions/action-parts.tsx";
 import { ActionRunStateBadge, RunActionButton } from "../actions/action-run-parts.tsx";
 import { lastRunOf, moreUnderActionsWords, NO_ACTIONS_TILE } from "../actions/action-run-words.ts";
-import { RunWindow } from "../actions/run-window.tsx";
 import { OverviewTile, TileEmpty } from "./overview-tile.tsx";
 
 /** How many of the Project's Actions the tile names. */
@@ -17,10 +16,16 @@ const SHOWN_ACTIONS = 5;
  * The Actions tile (screens/project-page.md, "Actions tile"): up to 5 of the Project's Actions in
  * the Actions section's order, each with its last run's state and Run, which opens the Run window.
  */
-export function ActionsTile({ project }: { readonly project: Project }): ReactNode {
+export function ActionsTile({
+  project,
+  onRun,
+}: {
+  readonly project: Project;
+  /** Opens the Run window, which the Overview holds so it outlives a change of lanes. */
+  readonly onRun: (action: Action) => void;
+}): ReactNode {
   const actions = useQuery(actionQueries.list(project.id));
   const runs = useQuery(actionRunQueries.ofProject(project.id));
-  const [running, setRunning] = useState<Action>();
   const toActions = (children: string, className?: string): ReactNode => (
     <Link
       to="/projects/$projectId/actions"
@@ -53,7 +58,7 @@ export function ActionsTile({ project }: { readonly project: Project }): ReactNo
               {all.slice(0, SHOWN_ACTIONS).map((action) => {
                 const lastRun = lastRunOf(runs.data, action.key);
                 return (
-                  <li key={action.key} className="project-overview-row">
+                  <li key={action.key} className="project-overview-action">
                     <span className="project-overview-row">
                       <Link
                         to="/projects/$projectId/actions/$actionKey"
@@ -71,7 +76,7 @@ export function ActionsTile({ project }: { readonly project: Project }): ReactNo
                       action={action}
                       runEnvironment={project.runEnvironment}
                       lastRun={lastRun}
-                      onRun={() => setRunning(action)}
+                      onRun={() => onRun(action)}
                     />
                   </li>
                 );
@@ -79,9 +84,6 @@ export function ActionsTile({ project }: { readonly project: Project }): ReactNo
             </ul>
             {more > 0 && (
               <p className="project-overview-empty">{toActions(moreUnderActionsWords(more))}</p>
-            )}
-            {running && (
-              <RunWindow project={project} action={running} onClose={() => setRunning(undefined)} />
             )}
           </>
         );

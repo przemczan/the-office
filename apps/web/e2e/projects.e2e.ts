@@ -79,19 +79,30 @@ const SVG_WITH_A_SCRIPT = {
 /** In the page's order, How it looks first, as it shows on top in one column. */
 const APPEARANCE_BLOCKS = ["How it looks", "Mark", "Images"];
 
-/** The Overview's blocks in the page's order: Onboarding and Work, then the dashboard's tiles. */
-const OVERVIEW_BLOCKS = [
+/** The Overview's tiles lane by lane, as the 1600px page's pane has three. */
+const OVERVIEW_LANES = [
+  ["Work", "Initiatives", "Ideas"],
+  ["Actions", "Test instances", "CI", "Pull requests"],
+  ["Onboarding", "Environment", "Remote sign-in", "Recent activity"],
+];
+
+/** The Overview's tiles in one lane, as a narrow pane has them. */
+const OVERVIEW_ONE_LANE = [
   "Onboarding",
   "Work",
+  "Actions",
   "Initiatives",
   "Ideas",
+  "Test instances",
   "CI",
   "Pull requests",
-  "Test instances",
   "Environment",
   "Remote sign-in",
   "Recent activity",
 ];
+
+/** The Overview's blocks in the page's order, its lanes one after the other, as `ANY_BLOCK` names them. */
+const OVERVIEW_BLOCKS = OVERVIEW_LANES.flat().filter((title) => title !== "Actions");
 
 /** A Project's sections in the menu's order: each one's address and the blocks only it shows. */
 const SECTIONS = [
@@ -2289,9 +2300,20 @@ function overviewTile(page: Page, title: string): Locator {
     .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 }
 
-test("a Project's Overview is a dashboard: Onboarding, Work, then its tiles, updating live", async ({
-  page,
-}) => {
+/** The titles of the tiles in each of the Overview's lanes, left to right. */
+function overviewLaneTitles(page: Page): Promise<string[][]> {
+  return page
+    .locator(".project-overview-lane")
+    .evaluateAll((lanes) =>
+      lanes.map((lane) =>
+        [...lane.querySelectorAll(".project-overview-tile h3")].map(
+          (title) => title.textContent ?? "",
+        ),
+      ),
+    );
+}
+
+test("a Project's Overview is a dashboard: its tiles in lanes, updating live", async ({ page }) => {
   const project = await addedProject(page, "Dashboard overview");
   const created = await page.request.post("/api/tasks", {
     data: { title: "Ship the dashboard", projectId: project.id, priority: "normal" },
@@ -2303,6 +2325,7 @@ test("a Project's Overview is a dashboard: Onboarding, Work, then its tiles, upd
   await expect(
     page.locator(".project-section").getByRole("heading", { name: ANY_BLOCK }),
   ).toHaveText(OVERVIEW_BLOCKS);
+  await expect.poll(() => overviewLaneTitles(page)).toEqual(OVERVIEW_LANES);
   const activity = overviewTile(page, "Recent activity");
   await expect(activity).toContainText("Nothing in the last 7 days.");
   await expect(overviewTile(page, "Initiatives")).toContainText(
@@ -2324,17 +2347,36 @@ test("a Project's Overview is a dashboard: Onboarding, Work, then its tiles, upd
     "href",
     `/tasks/${task.id}`,
   );
-  await activity.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "light-1600-project-overview.png") });
 
-  // A narrow pane lays the tiles in one column.
+  // An Action's Run sits at the end of its row, at the lane's edge.
+  const defined = await page.request.put(`/api/projects/${project.id}/actions`, {
+    data: {
+      actions: [
+        {
+          key: "build-web",
+          name: "Build web",
+          leavesTheWorkstation: false,
+          kind: "project-command",
+          settings: { commandKey: "build", commandsBefore: [], timeLimitMinutes: null },
+        },
+      ],
+    },
+  });
+  expect(defined.status()).toBe(200);
+  await page.reload();
+  const actionsTile = overviewTile(page, "Actions");
+  const run = actionsTile.getByRole("button", { name: "Run Build web" });
+  await expect(run).toBeVisible();
+  const [runRight, tileRight] = await Promise.all([
+    run.evaluate((button) => button.getBoundingClientRect().right),
+    actionsTile.evaluate((tile) => tile.getBoundingClientRect().right),
+  ]);
+  expect(tileRight - runRight).toBeLessThan(40);
+  await screenshotScenario(page, "project-overview", { fullPage: true });
+
+  // A narrow pane stands the tiles in one lane, in their order of priority.
   await page.setViewportSize({ width: 600, height: 900 });
-  const lefts = await page
-    .locator(".project-overview-tile")
-    .evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().left)));
-  expect(new Set(lefts).size).toBe(1);
-  await overviewTile(page, "Environment").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "light-600-project-overview.png") });
+  await expect.poll(() => overviewLaneTitles(page)).toEqual([OVERVIEW_ONE_LANE]);
 });
 
 test(

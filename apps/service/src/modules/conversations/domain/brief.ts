@@ -213,23 +213,26 @@ export interface TaskThreadRecord {
   readonly open: Decision | undefined;
   /** The person's Memory notes for the Task's Project. */
   readonly memory: BriefMemory;
+  /** The Projects other than the Task's own, read-only at their base branch; its own is the worktree. */
+  readonly otherProjects: readonly BriefProject[];
 }
 
 /**
  * A Brief for a Thread on a Task: the Task's record, its answered Decisions and the one the Thread
- * waits on, and, when the Thread continues in a fresh session, that the earlier context is gone.
- * Unlike a chat's, it carries none of the Thread's exchanges: a Task's record holds what was
- * settled (spec §2.5).
+ * waits on, where the other Projects are, and, when the Thread continues in a fresh session, that
+ * the earlier context is gone. Unlike a chat's, it carries none of the Thread's exchanges: a Task's
+ * record holds what was settled (spec §2.5).
  */
 export function taskThreadBrief(
   prompts: PromptTexts,
-  { record, continuing, answered, open, memory }: TaskThreadRecord,
+  { record, continuing, answered, open, memory, otherProjects }: TaskThreadRecord,
 ): Brief {
   return briefOf(
     renderedPart(prompts, TASK_THREAD_BRIEF, {
       continuing,
       record,
       memory: memoryPart(prompts, memory),
+      otherProjects: otherProjects.length === 0 ? "" : projectsPart(prompts, otherProjects),
       answeredDecisions: answeredDecisionsPart(prompts, answered),
       openDecision:
         open === undefined

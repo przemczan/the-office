@@ -37,7 +37,11 @@ export function Rail(): ReactNode {
     <nav id={RAIL_ID} className="shell-rail" aria-label="Surfaces" data-expanded={expanded}>
       <Link to="/now" className="shell-rail-mark" aria-label="The Office">
         <OfficeMark size={30} tone={useBrandTone()} />
-        {expanded && <span className="shell-rail-name">The Office</span>}
+        {expanded && (
+          <span className="shell-rail-name" aria-hidden="true">
+            <span className="shell-rail-name-the">the</span> office
+          </span>
+        )}
       </Link>
       {SURFACES.map((surface) => (
         <RailLink key={surface.to} surface={surface} />

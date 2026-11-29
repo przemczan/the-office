@@ -1,0 +1,73 @@
+{"step":"start","brief":{"id":"brief-implement-offline-sync","text":"Implement offline sync for sightings"}}
+{"step":"event","event":{"kind":"text","text":"The design is approved, so I'm starting with the local queue: every sighting written offline goes into a Room table before anything is sent.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-1","tool":"Read","officeTool":false,"input":{"file_path":"app/src/main/kotlin/studio/kestrel/fieldnotes/data/SightingDao.kt"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-1","text":"","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-2","tool":"Edit","officeTool":false,"input":{"file_path":"app/src/main/kotlin/studio/kestrel/fieldnotes/sync/SyncQueue.kt","old_string":"class SyncQueue(","new_string":"class SyncQueue(private val clock: Clock, "},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-2","text":"","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-3","tool":"Write","officeTool":false,"input":{"file_path":"app/src/main/kotlin/studio/kestrel/fieldnotes/sync/SyncWorker.kt","content":"class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params)\n"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-3","text":"","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"text","text":"The queue and the worker are in place. Running the sync tests before I wire up the retry back-off.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-4","tool":"Bash","officeTool":false,"input":{"command":"./gradlew testDebugUnitTest --tests '*SyncQueueTest'","description":"Run the sync queue tests"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-4","text":"> Task :app:testDebugUnitTest\n\nSyncQueueTest > keeps sightings written offline PASSED\nSyncQueueTest > sends the oldest sighting first PASSED\nSyncQueueTest > the newer edit wins on a conflict PASSED\n\nBUILD SUCCESSFUL in 41s\n14 tests completed, 0 failed","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"text","text":"All 14 sync queue tests pass. Next: the retry back-off, then the settings switch for syncing on mobile data only.","withinToolCall":null}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-review-location-crash","text":"Review the crash fix"}}
+{"step":"event","event":{"kind":"text","text":"Reading the diff against the Plan and the Definition of Done.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-5","tool":"Bash","officeTool":false,"input":{"command":"git diff main --stat","description":"See what changed"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-5","text":" app/src/main/kotlin/studio/kestrel/fieldnotes/map/LocationProvider.kt | 18 +++---\n app/src/test/kotlin/studio/kestrel/fieldnotes/map/LocationProviderTest.kt | 42 +++++++\n 2 files changed, 55 insertions(+), 5 deletions(-)","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-6","tool":"Read","officeTool":false,"input":{"file_path":"app/src/main/kotlin/studio/kestrel/fieldnotes/map/LocationProvider.kt"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-6","text":"","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"text","text":"The null location is handled, but the fallback to the last known position is never cleared once the user turns location back on. I'm fixing that.","withinToolCall":null}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-postgres-17","text":"Move Ledger API to Postgres 17"}}
+{"step":"event","event":{"kind":"text","text":"The .devcontainer pins postgres:16, and the CI service container does too. Moving both to 17 and checking the extensions we load.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-7","tool":"Grep","officeTool":false,"input":{"pattern":"postgres:16","path":"."},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-7","text":".devcontainer/docker-compose.yml\n.github/workflows/ci.yml","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-8","tool":"Edit","officeTool":false,"input":{"file_path":".devcontainer/docker-compose.yml","old_string":"postgres:16","new_string":"postgres:17"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-8","text":"","isError":false,"withinToolCall":null}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-plan-export-csv","text":"Plan exporting sightings as CSV"}}
+{"step":"event","event":{"kind":"text","text":"Reading how sightings are stored and what the share sheet already offers.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-9","tool":"Grep","officeTool":false,"input":{"pattern":"ShareCompat","path":"app/src/main"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-9","text":"app/src/main/kotlin/studio/kestrel/fieldnotes/share/ShareSheet.kt","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-10","tool":"open_decision","officeTool":true,"input":{"context":"A sighting has a species, a place, a time and optional notes and photos. The export can follow the notebook's own columns or a flat layout that spreadsheets read directly.","questions":[{"question":"Which columns should the CSV hold?","options":["Everything, including notes and photo names","Only species, place and time"],"recommended":1,"why":"Notes with line breaks make some spreadsheets split a row; people who want them can ask for the long form later."},{"question":"Where should the export go?","options":["Through the share sheet","Straight into the Downloads folder"],"recommended":1,"why":"The share sheet works without storage permission and lets people send it on at once."}]},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-10","text":"","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"text","text":"I've written the Plan and asked two questions that change the work.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-plan-export-csv"],"usage":{"input":3,"output":900,"cacheRead":40000,"cacheCreation":18000},"sessionCostUsd":0.12,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":41000,"window":1000000}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-plan-rate-limit","text":"Plan rate limiting the public API"}}
+{"step":"event","event":{"kind":"text","text":"Reading how the API is fronted and which routes are public.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-11","tool":"Grep","officeTool":false,"input":{"pattern":"app.use\\(","path":"src/http"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-11","text":"src/http/server.ts","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-12","tool":"open_decision","officeTool":true,"input":{"context":"The public routes are unauthenticated today, so a limit has to key on the caller's address or on an API key where one is given.","questions":[{"question":"How many requests a minute should one caller get?","options":["60 a minute","300 a minute","1,000 a minute"],"recommended":2,"why":"The mobile app syncs in bursts of about 200 requests, which 300 a minute leaves room for."}]},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-12","text":"","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"text","text":"I've written the Plan and asked about the limit.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-plan-rate-limit"],"usage":{"input":3,"output":900,"cacheRead":40000,"cacheCreation":18000},"sessionCostUsd":0.12,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":38000,"window":1000000}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-cto-asks-devops","text":"The CTO takes the question about the Postgres upgrade"}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-13","tool":"consult","officeTool":true,"input":{"person":"Devops","kind":"request","question":"Check that the nightly backup restores a Postgres 16 dump into 17 without a manual step.","context":"Ledger API is moving to Postgres 17 and the restore script is the one thing not yet tried on it.","why":"Only Devops runs the restore."},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-13","text":"","isError":false,"withinToolCall":null}}
+{"step":"event","event":{"kind":"text","text":"I asked Devops whether the backup job restores a Postgres 16 dump into 17.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-cto-asks-devops"],"usage":{"input":3,"output":900,"cacheRead":40000,"cacheCreation":18000},"sessionCostUsd":0.12,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":36000,"window":1000000}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-devops-consultation","text":"Devops answers the CTO"}}
+{"step":"event","event":{"kind":"text","text":"Checking the restore step of the nightly backup job.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-14","tool":"Read","officeTool":false,"input":{"file_path":"ops/backup/restore.sh"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-14","text":"","isError":false,"withinToolCall":null}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-office-manager-summary","text":"The Office Manager summarises the week"}}
+{"step":"event","event":{"kind":"text","text":"Collecting what finished this week: five Tasks done, one Initiative done and two pull requests merged. Writing the summary now.","withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-call","callId":"kestrel-15","tool":"Bash","officeTool":false,"input":{"command":"ls reports","description":"See last week's reports"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"kestrel-15","text":"week-46.md\nweek-47.md","isError":false,"withinToolCall":null}}
+{"step":"wait","mark":"screenshots-taken"}
+{"step":"end"}

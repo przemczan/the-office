@@ -111,6 +111,7 @@ import { carrySessionToEngine, type SessionCarrying } from "./session-carry.js";
 import { SubAgentsAndProcesses, type FollowedSession } from "./sub-agents-and-processes.js";
 import { ContextPolicySettingsService } from "./context-policy-settings.js";
 import { OfficeInstructions } from "./office-instructions.js";
+import { ProjectBases } from "../ports/project-bases.js";
 import { ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
 
 type EngineSession = Awaited<ReturnType<EngineSessions["start"]>>;
@@ -339,7 +340,13 @@ export class StageThreads {
     private readonly engineModels: EngineModels,
     private readonly promptTemplates: PromptTemplates,
     private readonly lives: LiveSessions,
+    private readonly bases: ProjectBases,
   ) {}
+
+  /** The Projects the Stage's session reads at their base branch: every one but the Task's own. */
+  private async otherProjects(ownProjectId: string) {
+    return (await this.bases.list()).filter(({ projectId }) => projectId !== ownProjectId);
+  }
 
   /** Throws RoleNotFound when nobody fills the Stage's Role. */
   async open(request: StageThreadRequest): Promise<StageThread> {
@@ -465,6 +472,7 @@ export class StageThreads {
         kind: "project",
         projectId: request.projectId,
       }),
+      otherProjects: await this.otherProjects(request.projectId),
     });
     const move = decideContext(
       {
@@ -730,6 +738,8 @@ export class StageThreads {
     const opened = await this.opening(start, threadId, session, async (opening) => {
       canInterrupt = (await this.engine.capabilitiesOf(applying.engineId)).interrupt;
       opening.check();
+      await this.refreshBases(threadId);
+      opening.check();
       start.at("preparing skills");
       const skills = await this.sessionSkills.prepare({
         sessionId: session.id,
@@ -823,9 +833,15 @@ export class StageThreads {
       this.schedule,
       this.logger,
     );
-    // A Stage's session waits for no other, and the Task's worktree needs no refresh.
-    start.at("preparing skills");
+    // A Stage's session waits for no other; the Task's worktree needs no refresh, the bases do.
+    start.at("refreshing the Thread's folders");
     return start;
+  }
+
+  /** Checks the base branches the Stage's session reads out afresh; one that can't be is left out. */
+  private async refreshBases(threadId: string): Promise<void> {
+    const projects = await this.bases.refresh();
+    this.logger.log(`Thread ${threadId} reads ${projects.length} Projects' base branches.`);
   }
 
   /**
@@ -877,6 +893,8 @@ export class StageThreads {
     // Loaded again, as a Stand-in switch resumes a session long after the Stage opened it.
     const prompts = await this.promptTemplates.textsOf(SESSION_INSTRUCTION_TEMPLATES);
     opening.check();
+    await this.refreshBases(threadId);
+    opening.check();
     start.at("preparing skills");
     const skills = await this.sessionSkills.rebuild(session.id);
     opening.check();
@@ -923,6 +941,8 @@ export class StageThreads {
       engineId,
       model: applying.model,
       folder: request.folder,
+      // The other Projects' base branches, read-only: the fence refuses a write outside the worktree.
+      readableFolders: [this.bases.folder],
       environment: request.environment,
       effort: effort ?? undefined,
       instructions: workThreadInstructions(
@@ -1244,6 +1264,7 @@ export class StageThreads {
           kind: "project",
           projectId: request.projectId,
         }),
+        otherProjects: await this.otherProjects(request.projectId),
       }).text;
       const first = openingMessage(brief, fresh.work);
       const role = await this.roleCards.forNewSession(roleKey);

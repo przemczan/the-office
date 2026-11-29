@@ -10,7 +10,7 @@ const SPEC_FOLDER = resolve(import.meta.dirname, "../../../docs/spec");
  * How many known gaps are left. It only goes down: lower it when a gap becomes an Office action or
  * gets a written reason; never raise it (AGENTS.md, "Every user action has its Agent tool").
  */
-const KNOWN_GAPS_LEFT = 28;
+const KNOWN_GAPS_LEFT = 27;
 
 const ENTRIES = [
   ...WRITE_ROUTE_REGISTER.usersAlone,
