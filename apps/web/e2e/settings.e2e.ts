@@ -353,7 +353,13 @@ test(
     await expect(save).toBeDisabled();
     await fiveHourCap.fill("100");
     await dailyTokens.fill("900,000,000");
+    // "Saved" is already shown from the read, so the reload waits for the save itself.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/settings/usage") && response.request().method() === "PUT",
+    );
     await save.click();
+    expect((await saved).ok()).toBe(true);
     await expect(usage.getByText("Saved", { exact: true })).toBeVisible();
 
     await page.reload();
@@ -364,11 +370,17 @@ test(
     await dailyTokens.fill("1");
     await usage.getByRole("button", { name: "Discard" }).click();
     await expect(dailyTokens).toHaveValue("900000000");
+    await expect(usage.getByRole("button", { name: "Discard" })).toBeDisabled();
 
     await measure("Cost").click();
     await fiveHourCap.fill("90");
     await dailyTokens.fill("");
+    const restored = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/settings/usage") && response.request().method() === "PUT",
+    );
     await save.click();
+    expect((await restored).ok()).toBe(true);
     await expect(usage.getByText("Saved", { exact: true })).toBeVisible();
     await page.reload();
     await expect(measure("Cost")).toHaveAttribute("aria-checked", "false");

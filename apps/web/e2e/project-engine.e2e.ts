@@ -230,6 +230,9 @@ test(
 
       // Off, the person's own setting here gives it.
       await page.goto(`/projects/${project.id}/engine`);
+      // The switch is out of the tab order until the Project's settings are read, and a click then
+      // is lost.
+      await expect(force).toHaveAttribute("tabindex", "0");
       await force.click();
       await expect(force).toHaveAttribute("aria-checked", "false");
       await expect(

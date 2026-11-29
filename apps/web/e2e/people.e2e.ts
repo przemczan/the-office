@@ -6398,7 +6398,7 @@ test(
         .click();
       await expect(page).toHaveURL(/\/work\/initiatives\/[0-9a-f-]+$/);
       const initiativeUrl = page.url();
-      await expect(page.getByText("Shaping with Bob")).toBeVisible();
+      await expect(page.getByText("Shaping with Bob", { exact: true })).toBeVisible();
       // The Idea stays its origin, and its Attachments moved with it.
       const record = page.getByRole("region", { name: "Record" });
       await expect(
@@ -8087,7 +8087,7 @@ test(
       // The answer reads question by question, as a form's does.
       await expect(nina.getByText(/^Your answer to Jan:/)).toBeVisible();
       await expect(nina).toContainText(
-        "Answer, in their own words: I drafted a Proposal adding the End to end command to Called up, for the user to apply in my chat.",
+        "Answer, in their own words: I added the End to end command to Called up.",
       );
       // Her Authority lets her change the Project's commands at once: no Proposal waits.
       expect(

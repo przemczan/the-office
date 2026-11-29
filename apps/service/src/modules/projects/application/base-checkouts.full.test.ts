@@ -63,6 +63,29 @@ class FetchesThatMeet extends Worktrees {
   }
 }
 
+/** Holds each fetch until it is let go, then fails it; counts the fetches started. */
+class HeldFetches extends Worktrees {
+  private readonly held: (() => void)[] = [];
+
+  constructor(git: Git, commands: ProjectCommandRunner, officeData: OfficeDataDirectory) {
+    super(git, commands, taskCommandsOver(commands, git), officeData, new TaskBasesForTests(git));
+  }
+
+  get started(): number {
+    return this.held.length;
+  }
+
+  override freshBase(): Promise<never> {
+    return new Promise((_, reject) => {
+      this.held.push(() => reject(new Error("No origin.")));
+    });
+  }
+
+  letGo(fetch: number): void {
+    this.held[fetch]?.();
+  }
+}
+
 /** Real git, but checking nothing out under `initiative-bases/` while `failing` is set. */
 class InitiativeCheckoutsThatFail extends CommandLineGit {
   failing = false;
@@ -235,8 +258,12 @@ describe("BaseCheckouts", () => {
     const officeData = new OfficeDataDirectory(join(repository.folder, "side-by-side-office-data"));
     const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
     const commands = new ProjectCommandRunner(new ShellCommandRunner());
+    // Their repository is there, or no fetch would start.
     const sideBySide = new BaseCheckouts(
-      new ListedProjects([aProject({ id: "first" }), aProject({ id: "second" })]),
+      new ListedProjects([
+        aProject({ id: "first", path: repository.path }),
+        aProject({ id: "second", path: repository.path }),
+      ]),
       git,
       new FetchesThatMeet(2, git, commands, officeData),
       commands,
@@ -248,6 +275,36 @@ describe("BaseCheckouts", () => {
     const refreshed = await sideBySide.refresh();
 
     expect(refreshed.map(({ projectId }) => projectId)).toEqual(["first", "second"]);
+  });
+
+  it("answers refreshes asked for while one runs with one sweep after it, which fetches anew", async () => {
+    const officeData = new OfficeDataDirectory(join(repository.folder, "overlapping-office-data"));
+    const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    const commands = new ProjectCommandRunner(new ShellCommandRunner());
+    const fetches = new HeldFetches(git, commands, officeData);
+    const overlapping = new BaseCheckouts(
+      new ListedProjects([aProject({ id: "only", path: repository.path })]),
+      git,
+      fetches,
+      commands,
+      officeData,
+    );
+    await mkdir(join(overlapping.folder, "only"), { recursive: true });
+
+    const running = overlapping.refresh();
+    await expect.poll(() => fetches.started).toBe(1);
+    const afterIt = [overlapping.refresh(), overlapping.refresh()];
+    fetches.letGo(0);
+    await running;
+    await expect.poll(() => fetches.started).toBe(2);
+    fetches.letGo(1);
+    const answered = await Promise.all(afterIt);
+
+    expect(answered.map((sweep) => sweep.map(({ projectId }) => projectId))).toEqual([
+      ["only"],
+      ["only"],
+    ]);
+    expect(fetches.started).toBe(2);
   });
 });
 

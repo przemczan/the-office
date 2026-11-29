@@ -32,4 +32,7 @@ export async function screenshotScenario(
   }
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 1600, height: 900 });
+  // The page follows the system, so it is light again, laid out for 1600, before the test goes on:
+  // a click while it is still dark and narrow is lost.
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "light");
 }

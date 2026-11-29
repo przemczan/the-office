@@ -57,6 +57,8 @@ export interface InitiativeBranchReads {
 export class BaseCheckouts {
   private readonly logger = new Logger(BaseCheckouts.name);
   private readonly operatingSystem = currentOperatingSystem();
+  private sweeping: Promise<readonly BaseCheckout[]> | undefined;
+  private nextSweep: Promise<readonly BaseCheckout[]> | undefined;
 
   constructor(
     private readonly projects: ProjectRepository,
@@ -119,9 +121,31 @@ export class BaseCheckouts {
    * Checks each Project's base branch out afresh, from its upstream fetched first, as a Task's
    * worktree starts (spec §9). A Project that fails keeps the checkout it had, and is left out
    * when it has none. The folder that holds them is made even with no Project, since a chat
-   * session works in it, as Devops does onboarding the first Project.
+   * session works in it, as Devops does onboarding the first Project. Sessions starting while a
+   * refresh runs share the one sweep after it instead of each sweeping every Project again, which
+   * under many starts at once multiplied the git work and held every session's start behind it;
+   * the running sweep may have fetched before their start, so it is never theirs.
    */
-  async refresh(): Promise<readonly BaseCheckout[]> {
+  refresh(): Promise<readonly BaseCheckout[]> {
+    if (this.sweeping === undefined) return this.startSweep();
+    this.nextSweep ??= this.sweeping
+      .catch(() => undefined)
+      .then(() => {
+        this.nextSweep = undefined;
+        return this.startSweep();
+      });
+    return this.nextSweep;
+  }
+
+  private startSweep(): Promise<readonly BaseCheckout[]> {
+    const sweep: Promise<readonly BaseCheckout[]> = this.refreshEveryProject().finally(() => {
+      if (this.sweeping === sweep) this.sweeping = undefined;
+    });
+    this.sweeping = sweep;
+    return sweep;
+  }
+
+  private async refreshEveryProject(): Promise<readonly BaseCheckout[]> {
     await mkdir(this.folder, { recursive: true });
     const projects = await this.projects.list();
     const refreshed: BaseCheckout[] = [];
@@ -135,6 +159,9 @@ export class BaseCheckouts {
 
   private async refreshed(project: Project): Promise<BaseCheckout | undefined> {
     const checkout = this.checkoutOf(project);
+    // A Project whose repository folder is gone has nothing to fetch; asking git would only fail.
+    if (!(await exists(project.path)))
+      return (await exists(checkout.folder)) ? checkout : undefined;
     try {
       await this.checkOut(project, checkout.folder);
     } catch (error) {
@@ -241,6 +268,8 @@ export class BaseCheckouts {
     variables: GitVariables,
   ): Promise<void> {
     if (await exists(folder)) {
+      // Most refreshes find the branch where the checkout already is; git then has nothing to move.
+      if ((await this.git.commitOf(folder, "HEAD")) === commit) return;
       await this.git.checkoutDetached(folder, commit, variables);
       return;
     }

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
+import { expect, test, type Locator, type Page, type WebSocketRoute } from "@playwright/test";
 import {
   projectSchema,
   roleCardSchema,
@@ -234,6 +234,19 @@ for (const { density, palette, widths } of CHOSEN_DENSITIES) {
   }
 }
 
+/**
+ * Presses an Appearance choice and waits for its save: the page shows it at once, and a reload
+ * before the save lands reads the one before.
+ */
+async function pressedAndSaved(page: Page, choice: Locator): Promise<void> {
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/account/appearance") && response.request().method() === "PUT",
+  );
+  await choice.click();
+  expect((await saved).ok()).toBe(true);
+}
+
 // Chosen by a user of the test's own, as the palette and the density are each user's.
 asOwnUser.describe("the palette", { tag: "@full" }, () => {
   asOwnUser.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
@@ -280,7 +293,7 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
       expect(menuBox?.y).toBeGreaterThanOrEqual(0);
       expect((menuBox?.y ?? 0) + (menuBox?.height ?? 0)).toBeLessThanOrEqual(900);
       await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-theme-menu.png") });
-      await menu.getByRole("button", { name: "Dark", exact: true }).click();
+      await pressedAndSaved(page, menu.getByRole("button", { name: "Dark", exact: true }));
 
       await expect(html).toHaveAttribute("data-palette", "dark");
       await expect(html).toHaveAttribute("data-theme", "dark");
@@ -293,7 +306,7 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
       await expect(html).toHaveAttribute("data-theme", "dark");
 
       await page.getByRole("button", { name: "Theme" }).click();
-      await page.getByRole("menu").getByRole("button", { name: "Sage" }).click();
+      await pressedAndSaved(page, page.getByRole("menu").getByRole("button", { name: "Sage" }));
       await expect(html).toHaveAttribute("data-palette", "sage");
       await expect(html).toHaveAttribute("data-theme", "light");
       await page.reload();
@@ -308,7 +321,10 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
         ["Contrast dark", "contrast-dark", "dark"],
       ] as const) {
         await page.getByRole("button", { name: "Theme" }).click();
-        await page.getByRole("menu").getByRole("button", { name, exact: true }).click();
+        await pressedAndSaved(
+          page,
+          page.getByRole("menu").getByRole("button", { name, exact: true }),
+        );
         await expect(html).toHaveAttribute("data-palette", palette);
         await expect(html).toHaveAttribute("data-theme", base);
         await page.reload();
@@ -352,7 +368,7 @@ asOwnUser.describe("the density", { tag: "@full" }, () => {
       await page.getByRole("button", { name: "Theme" }).click();
       const menu = page.getByRole("menu");
       await expect(menu.locator(".menu-choice:has(svg)")).toHaveText(["Light", "Comfortable"]);
-      await menu.getByRole("button", { name: "Compact" }).click();
+      await pressedAndSaved(page, menu.getByRole("button", { name: "Compact" }));
 
       await expect(html).toHaveAttribute("data-density", "compact");
       await expect(html).toHaveAttribute("data-palette", "light");

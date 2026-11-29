@@ -60,8 +60,14 @@ test.describe("the Live view", () => {
       await page.keyboard.press("Escape");
       await expect(popover).toHaveCount(0);
     } else {
-      await expect(page).not.toHaveURL(/\/live-view$/);
-      await page.goBack();
+      // Their one piece of work is a page, or their chat, which opens beside the floor.
+      const chat = page.getByRole("complementary", { name: `Chat with ${CARETAKER}` });
+      await expect(async () => {
+        expect(!page.url().endsWith("/live-view") || (await chat.isVisible())).toBe(true);
+      }).toPass();
+      if (await chat.isVisible()) await page.keyboard.press("Escape");
+      else await page.goBack();
+      await expect(chat).toHaveCount(0);
     }
 
     // The List holds every person with their state in words.

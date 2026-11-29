@@ -32,6 +32,7 @@
 - Watches (pull requests, CI runs) list every Project: tests build them over their own Projects on a fake GitHub (`pull-request-watch.fixtures.ts`, `ci-run-watch.fixtures.ts`); non-uuid Task ids use `PullRequestRepositoryForTests`.
 - Secret variable values never leave the service (`shownEnvironment`, `shownTestTargets`); a Proposal carries them by name, values kept from the row. Output goes through one `OutputMask`.
 - Every everyday setting change is recorded in `project_setting_changes` only by the repository saving it, in the same transaction; callers pass who, never a summary; summaries never name a value.
+- `BaseCheckouts.refresh` calls made while a sweep runs share the one sweep after it (never the running one, which may have fetched before them), and a base whose HEAD already is the fresh commit is left alone (no checkout); a Project whose folder is gone is skipped silently.
 - `Worktrees.open` and `installOnce` lock per path under two separate `KeyedLocks` (this process only).
 - A set command is never cleared (only at add may one be blank); a key never changes (Pipelines name it); `install` and `publish` are reserved. Nothing runs a blank line (`could-not-run`, `no-command`, `skipped`).
 - The default Pipeline must run there: removing a command it (or a Kind default) runs is refused.

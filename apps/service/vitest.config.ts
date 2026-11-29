@@ -31,8 +31,10 @@ export default defineProject({
     isolate: false,
     // A worker living the whole run lets V8 grow its heap toward its default limit before
     // collecting: workers reached 1.4 GB each and the run environment killed them for memory.
-    // Most of it was garbage; at this limit a worker peaks near 600 MB.
-    execArgv: ["--max-old-space-size=768"],
+    // Most of it was garbage; the default run's worker peaks near 600 MB, but the full run loads
+    // more modules into each worker and at 768 MB its workers aborted out of memory, each leaving
+    // a core dump of over a gigabyte.
+    execArgv: ["--max-old-space-size=1280"],
     // The cache keys miss tsconfig.json, so a changed decorator flag would keep stale transforms.
     fsModuleCache: false,
     // A throwaway database for the run, on the Postgres DATABASE_URL names (test/test-database.ts).

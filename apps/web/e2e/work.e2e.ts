@@ -1285,7 +1285,14 @@ test(
         const listed = (await menu.getByRole("button").allInnerTexts()).map((words) =>
           words.trim(),
         );
-        const expected = [...(await rowWords()), "Edit…", "Attach…", "Copy link", "Drop"];
+        const expected = [
+          ...(await rowWords()),
+          "Edit…",
+          "Attach…",
+          "Remove Attachments…",
+          "Copy link",
+          "Drop",
+        ];
         return listed.join(" | ") === expected.join(" | ") ? "the same" : { listed, expected };
       })
       .toBe("the same");
