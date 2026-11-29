@@ -8,13 +8,15 @@ import type {
   AuthorityValue,
   RoleCardOptions,
 } from "@the-office/contracts";
-import { Badge, PlainMark, Select } from "@the-office/ui";
+import { Badge, Icon, PlainMark, Select } from "@the-office/ui";
 import { useId, type ReactNode } from "react";
 import {
   authorityChoiceOf,
   authorityChoices,
   authoritySettingLabel,
   authorityValueOf,
+  AUTHORITY_VALUE_LABELS,
+  AUTHORITY_VALUE_WORDS,
   CAP_REASONS,
   CAPPED_NOTE,
   ENFORCEMENT_LABELS,
@@ -63,6 +65,26 @@ export function SettingText({
 }): ReactNode {
   const words = authoritySettingLabel(setting, roleTitles);
   return atDefault ? <span className="role-card-muted">{presetDefaultWords(words)}</span> : words;
+}
+
+/** An info mark after a row's or area's name, whose words show on hover, focus and a press. */
+export function AuthorityTip({ words }: { readonly words: string }): ReactNode {
+  return (
+    <PlainMark words={words} className="authority-tip">
+      <Icon name="info" size={13} />
+    </PlainMark>
+  );
+}
+
+const VALUES_WORDS = (
+  Object.keys(AUTHORITY_VALUE_LABELS) as (keyof typeof AUTHORITY_VALUE_LABELS)[]
+)
+  .map((kind) => `${AUTHORITY_VALUE_LABELS[kind]}: ${AUTHORITY_VALUE_WORDS[kind]}`)
+  .join(" ");
+
+/** The tip that explains the five values, beside the Authority group's description. */
+export function AuthorityValuesTip(): ReactNode {
+  return <AuthorityTip words={VALUES_WORDS} />;
 }
 
 /** "Proposal, Ask me or Never only", naming its reason, whose words show on hover and focus. */

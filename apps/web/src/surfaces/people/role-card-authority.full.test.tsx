@@ -65,6 +65,13 @@ function linesOf(list: Element | null): string[] {
   return [...(list?.querySelectorAll("li") ?? [])].map(({ textContent }) => textContent);
 }
 
+/** The words of every info mark in `page`, which name them. */
+function infoMarksOf(page: HTMLElement): string[] {
+  return [...page.querySelectorAll('[role="img"]')].map(
+    (mark) => mark.getAttribute("aria-label") ?? "",
+  );
+}
+
 describe("the Role card's Authority", () => {
   it("shows each area's value, the rows that differ or are capped, then the followed rows", () => {
     const page = rendered(<AuthorityView role={roleWith()} options={OPTIONS} />);
@@ -79,6 +86,23 @@ describe("the Role card's Authority", () => {
       "Publish outside the PipelinePreset default (Never)Followed by the Agent",
       "Approve held calls and apply ProposalsPreset default (Never)Proposal, Ask me or Never only: the trust anchor",
     ]);
+  });
+
+  it("explains each area and row with an info mark named by its description", () => {
+    const page = rendered(<AuthorityView role={roleWith()} options={OPTIONS} />);
+
+    // A row inside an area shows where it is capped or differs from the area.
+    const explained = AUTHORITY_AREAS.flatMap((area) => [
+      ...(area.label === null ? [] : [area.description]),
+      ...area.rows
+        .filter(({ cap }) => cap !== null || area.label === null)
+        .map(({ description }) => description),
+    ]);
+
+    expect(infoMarksOf(page)).toEqual(expect.arrayContaining(explained));
+    expect(infoMarksOf(page).some((words) => words.startsWith("Allowed: the call runs."))).toBe(
+      true,
+    );
   });
 
   it("shows a set value plainly, and the area's value as most of its groups have it", () => {

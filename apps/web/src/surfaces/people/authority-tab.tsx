@@ -21,6 +21,8 @@ import { useToast } from "../../shell/toasts.tsx";
 import {
   asksYouUntilHired,
   AuthorityRowSelects,
+  AuthorityTip,
+  AuthorityValuesTip,
   CappedNote,
   FollowedMark,
   SettingText,
@@ -144,11 +146,14 @@ function AuthorityTable({
   return (
     <>
       <div className="authority-toolbar">
-        <Switch
-          label="Only rows where people differ"
-          checked={onlyDiffering}
-          onChange={onOnlyDifferingChange}
-        />
+        <span className="authority-toolbar-filter">
+          <Switch
+            label="Only rows where people differ"
+            checked={onlyDiffering}
+            onChange={onOnlyDifferingChange}
+          />
+          <AuthorityValuesTip />
+        </span>
         {editing.size === 0 && (
           <Button
             variant="secondary"
@@ -190,6 +195,7 @@ function AuthorityTable({
                 key={area.label ?? "outside-areas"}
                 columns={people.length + 2}
                 label={area.label}
+                description={area.description}
               >
                 {area.rows.map((row) => (
                   <tr key={row.group}>
@@ -290,10 +296,12 @@ function PersonHead({ role }: { readonly role: Role }): ReactNode {
 
 function AreaRows({
   label,
+  description,
   columns,
   children,
 }: {
   readonly label: string | null;
+  readonly description: string;
   readonly columns: number;
   readonly children: ReactNode;
 }): ReactNode {
@@ -303,6 +311,7 @@ function AreaRows({
         <tr className="authority-area">
           <th colSpan={columns} scope="colgroup">
             {label}
+            <AuthorityTip words={description} />
           </th>
         </tr>
       )}
@@ -315,6 +324,7 @@ function RowName({ row }: { readonly row: AuthorityRow }): ReactNode {
   return (
     <>
       <span className="authority-row-name">{row.label}</span>
+      <AuthorityTip words={row.description} />
       {row.cap && <CappedNote cap={row.cap} />}
       {row.followed && <FollowedMark row={row} />}
     </>

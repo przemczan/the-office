@@ -337,7 +337,7 @@ test(
     await expect(page.getByLabel("Runs", { exact: true })).toBeDisabled();
     await roleCardGroup(page, "Capabilities").getByText("Chat", { exact: true }).click();
     await expect(page.getByText("You have unsaved changes.")).toHaveCount(0);
-    await expect(page.getByLabel("Title")).toBeEditable();
+    await expect(page.getByLabel("Title", { exact: true })).toBeEditable();
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(page).toHaveURL(/\/people\/caretaker\/role$/);
   },
@@ -449,7 +449,9 @@ test("the user edits every field of a Role card, and it holds after a reload", a
   await form.getByLabel("Name", { exact: true }).fill("Adam");
   await form.getByLabel("Title", { exact: true }).fill("Senior developer");
   await form.getByLabel("Responsibilities").fill("Implements Plans and keeps the tests green.");
-  await form.getByLabel("Instructions").fill("Work from the Plan.\n\nAsk the user: a public API.");
+  await form
+    .getByLabel("Instructions", { exact: true })
+    .fill("Work from the Plan.\n\nAsk the user: a public API.");
   await form.getByLabel("Task limit").selectOption("4");
   await form.getByText("Prefer to continue", { exact: true }).click();
   const claudeCode = form.getByRole("group", { name: "Claude Code" });
@@ -663,7 +665,9 @@ test(
     await expect(form.getByLabel("Name", { exact: true })).toHaveValue("Mia");
 
     await form.getByLabel("Responsibilities").fill("Answers questions with the Project's data.");
-    await form.getByLabel("Instructions").fill("Query read-only; report what the numbers show.");
+    await form
+      .getByLabel("Instructions", { exact: true })
+      .fill("Query read-only; report what the numbers show.");
     await form.getByLabel("Runs", { exact: true }).selectOption("project-commands");
     await page.getByRole("button", { name: "Hire Mia" }).click();
 
@@ -5075,7 +5079,9 @@ test(
       await proposal.getByRole("button", { name: "Edit before applying" }).click();
 
       await expect(page).toHaveURL(/\/hire\?proposal=/);
-      const instructions = page.locator("form.role-card-form").getByLabel("Instructions");
+      const instructions = page
+        .locator("form.role-card-form")
+        .getByLabel("Instructions", { exact: true });
       await expect(instructions).toHaveValue(proposed);
       await instructions.fill(edited);
       await screenshotScenario(page, "edit-before-applying", { fullPage: false });

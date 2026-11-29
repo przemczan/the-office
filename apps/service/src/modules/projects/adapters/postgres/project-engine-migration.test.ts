@@ -55,6 +55,9 @@ async function migrated(levels: EarlierLevels): Promise<EngineRow | undefined> {
         DROP COLUMN "engine_default_type", DROP COLUMN "engine_default_engine_id",
         DROP COLUMN "engine_force", DROP COLUMN "engine_people"`,
     );
+    // Saving the engine settings, which other test files do on the shared database, also deletes
+    // every engine and lists its own: the replay waits for that save to end, then keeps others out.
+    await transaction.execute(sql`LOCK TABLE "engines", "engine_settings" IN EXCLUSIVE MODE`);
     await transaction.execute(sql`DELETE FROM "engine_settings"`);
     await transaction.execute(sql`DELETE FROM "engines"`);
     await transaction.execute(

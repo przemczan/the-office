@@ -535,6 +535,15 @@
   cursor: help;
 }
 
+/* An info mark after a row's or area's name: its words show on hover and focus. */
+.authority-tip {
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: middle;
+  color: var(--fg-muted);
+  cursor: help;
+}
+
 .role-card-authority-fields {
   display: flex;
   flex-direction: column;
@@ -877,6 +886,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.authority-toolbar-filter {
+  display: inline-flex;
+  align-items: center;
 }
 
 .authority-table-scroll {

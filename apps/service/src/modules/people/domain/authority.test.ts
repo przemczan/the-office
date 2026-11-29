@@ -31,6 +31,15 @@ describe("the Authority's tool areas", () => {
 
     expect(named).toEqual(Object.values(AUTHORITY_AREA_GROUPS));
   });
+
+  it("explain every area and every row", () => {
+    const descriptions = AUTHORITY_AREAS.flatMap((area) => [
+      area.description,
+      ...area.rows.map(({ description }) => description),
+    ]);
+
+    expect(descriptions.filter((description) => description.trim() === "")).toEqual([]);
+  });
 });
 
 describe("authorityProblems", () => {

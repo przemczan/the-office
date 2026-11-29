@@ -13,6 +13,8 @@ import type { ReactNode } from "react";
 import {
   asksYouUntilHired,
   AuthorityRowSelects,
+  AuthorityTip,
+  AuthorityValuesTip,
   CappedNote,
   FollowedMark,
   SettingText,
@@ -51,7 +53,10 @@ export function AuthorityView({
   const asksYou = (group: AuthorityGroup): boolean => role.askingYouUntilHired.includes(group);
   const rowLine = (row: AuthorityRow, className?: string): ReactNode => (
     <li key={row.group} className={className}>
-      <span className="role-card-switch-name">{row.label}</span>
+      <span className="role-card-switch-name">
+        {row.label}
+        <AuthorityTip words={row.description} />
+      </span>
       <span className="role-card-authority-value">
         <SettingText
           setting={inEffect[row.group]}
@@ -65,7 +70,7 @@ export function AuthorityView({
     </li>
   );
   return (
-    <RoleCardGroup group="authority">
+    <RoleCardGroup group="authority" tip={<AuthorityValuesTip />}>
       {options.authority.map((area) => {
         if (area.label === null) {
           return (
@@ -85,7 +90,10 @@ export function AuthorityView({
         return (
           <ul key={area.label} className="role-card-authority" aria-label={area.label}>
             <li className="role-card-authority-area">
-              <span className="role-card-authority-area-name">{area.label}</span>
+              <span className="role-card-authority-area-name">
+                {area.label}
+                <AuthorityTip words={area.description} />
+              </span>
               <span className="role-card-authority-value">
                 <SettingText
                   setting={value}
@@ -135,7 +143,7 @@ export function AuthorityFields({
   const setRow = (group: AuthorityGroup, setting: AuthoritySetting | undefined): void =>
     change({ authority: withAuthorityRow(draft.authority, group, setting, defaults) });
   return (
-    <RoleCardGroup group="authority">
+    <RoleCardGroup group="authority" tip={<AuthorityValuesTip />}>
       {options.authority.map((area) => (
         <AreaFields key={area.label ?? "outside-areas"} area={area}>
           {area.rows.map((row) => (
@@ -167,7 +175,12 @@ function AreaFields({
 }): ReactNode {
   return (
     <div className="role-card-authority-fields" role="group" aria-label={area.label ?? undefined}>
-      {area.label && <h4 className="role-card-authority-area-title">{area.label}</h4>}
+      {area.label && (
+        <h4 className="role-card-authority-area-title">
+          {area.label}
+          <AuthorityTip words={area.description} />
+        </h4>
+      )}
       {children}
     </div>
   );
@@ -223,7 +236,10 @@ function AuthorityRowField({
   }
   return (
     <div className="role-card-authority-field" role="group" aria-label={row.label}>
-      <span className="role-card-authority-row-name">{row.label}</span>
+      <span className="role-card-authority-row-name">
+        {row.label}
+        <AuthorityTip words={row.description} />
+      </span>
       {selects}
       {hint && <span className="role-card-note">{hint}</span>}
       <AuthorityRowStatus row={row}>{status}</AuthorityRowStatus>
@@ -238,9 +254,10 @@ function AuthorityRowStatus({
   readonly row: AuthorityRow;
   readonly children: ReactNode;
 }): ReactNode {
-  if (!children && !row.cap) return null;
+  if (row.ownAndOthers && !children && !row.cap) return null;
   return (
     <div className="role-card-authority-status">
+      {!row.ownAndOthers && <AuthorityTip words={row.description} />}
       {children}
       {row.cap && <CappedNote cap={row.cap} />}
     </div>

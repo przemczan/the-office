@@ -112,6 +112,8 @@ export type AuthorityCap = z.infer<typeof authorityCapSchema>;
 export const authorityRowSchema = z.object({
   group: authorityGroupSchema,
   label: z.string(),
+  /** What the row holds, in plain words, shown beside its name. */
+  description: z.string(),
   cap: authorityCapSchema.nullable(),
   /** Whether it may take an own and an others' value (Work, Initiatives and Ideas records). */
   ownAndOthers: z.boolean(),
@@ -128,6 +130,8 @@ export type AuthorityRow = z.infer<typeof authorityRowSchema>;
 export const authorityAreaSchema = z.object({
   /** The area's name; null for the followed groups and the row in no area. */
   label: z.string().nullable(),
+  /** What the area covers; the web ignores it on the area with no name. */
+  description: z.string(),
   rows: z.array(authorityRowSchema),
 });
 export type AuthorityArea = z.infer<typeof authorityAreaSchema>;

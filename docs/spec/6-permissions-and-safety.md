@@ -60,6 +60,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - **Ask me:** the call waits on the user's approval.
   - **Proposal:** the call drafts a Proposal, which the user applies.
   - **Never:** the tool isn't offered ([Tool areas](#tool-areas)).
+- **Each row explains itself:** every area and row of the catalog declares a short description with its name, which the Role card, its form and the Authority tab show beside it; the words stay in code, as the names do.
 - **One setting per tool area:** an area shows one value; a group or a single tool inside it shows only where its value differs from its area's, or where a cap or a domain rule applies to it ([the groups](#tool-areas)).
 - The card's Authority lists one row per area, with its groups and the single tools that differ, then the followed groups ([Hard switches](#hard-switches)) and the row Approve held calls and apply Proposals ([the trust anchor](#the-trust-anchor)); then, in the MCP servers group right after it, each MCP tool's setting ([MCP tools](#mcp-tools)); how the card shows them is in [People › Role card tab](screens/people.md#role-card-tab).
 - **Own work:** for one person, the Tasks, Ideas and Initiatives they created, every Task they worked a Stage of, the Stage running now included, and every Initiative they have a shaping Thread on; a planning Thread doesn't count.

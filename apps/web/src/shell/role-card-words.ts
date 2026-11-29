@@ -174,6 +174,15 @@ export const AUTHORITY_VALUE_LABELS: Readonly<Record<AuthorityValue["kind"], str
   never: "Never",
 };
 
+/** What each setting does to a call (spec §6 › Authority settings), in the Authority group's tip. */
+export const AUTHORITY_VALUE_WORDS: Readonly<Record<AuthorityValue["kind"], string>> = {
+  allowed: "the call runs.",
+  consult: "the call waits on that person's approval.",
+  "ask-me": "the call waits on your approval.",
+  proposal: "the call drafts a Proposal, which you apply.",
+  never: "the tool isn't offered.",
+};
+
 /** What a capped row takes (spec §6 › The trust anchor). */
 export const CAPPED_NOTE = "Proposal, Ask me or Never only";
 

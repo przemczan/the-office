@@ -19,6 +19,7 @@ function row(group: AuthorityRow["group"], more: Partial<AuthorityRow> = {}): Au
   return {
     group,
     label: AUTHORITY_ROW_LABELS[group],
+    description: `What ${AUTHORITY_ROW_LABELS[group]} holds.`,
     cap,
     ownAndOthers: false,
     followed: false,
@@ -32,6 +33,7 @@ function row(group: AuthorityRow["group"], more: Partial<AuthorityRow> = {}): Au
 export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   {
     label: "Work",
+    description: "Tasks and their Gates.",
     rows: [
       row("taskRecords", { ownAndOthers: true }),
       row("movingWork"),
@@ -41,10 +43,12 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   },
   {
     label: "People and Roles",
+    description: "Hiring and changing Roles.",
     rows: [row("changeRoles", { cap: "trust-anchor" }), row("memoryAndAvatar")],
   },
   {
     label: null,
+    description: "The followed groups.",
     rows: [
       row("runInstalls", {
         followed: true,
