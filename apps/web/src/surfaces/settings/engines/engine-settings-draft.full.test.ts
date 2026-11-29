@@ -18,7 +18,6 @@ import {
   draftedEngines,
   engineModelsOf,
   draftOf,
-  engineSettingsEditOf,
   keyOnSave,
   NEW_API_ENDPOINT,
   newClaudeCodeEngine,
@@ -38,6 +37,7 @@ import {
   type EngineSettingsDraft,
 } from "./engine-settings-draft.ts";
 import { saveHeldBy } from "./engine-list-words.ts";
+import { saveStepsOf } from "./engine-settings-save.ts";
 import { NO_PRICE_TEXT, type ModelPriceText } from "./model-price-fields.ts";
 
 const CLAUDE_CODE: ClaudeCodeEngine = {
@@ -80,6 +80,14 @@ const SAVED: EngineSettings = {
   modelLists: [],
   timeZone: "UTC",
 };
+
+/** An engine as Save sends it: without its id. */
+function fieldsOf<Engine extends { readonly id?: string }>({
+  id: _id,
+  ...fields
+}: Engine): Omit<Engine, "id"> {
+  return fields;
+}
 
 const STRATA_QWEN = offeredModelKey({ engineId: "strata", model: "qwen3" });
 
@@ -263,11 +271,13 @@ describe("Settings › Engines' draft", () => {
     });
     // A type with no saved engine leaves it as it was.
     expect(withOfficeDefaultType(onStrata, "codex")).toBe(onStrata);
-    expect(engineSettingsEditOf(onStrata, saved)?.officeDefault).toEqual(onStrata.officeDefault);
+    expect(saveStepsOf(onStrata, saved)).toEqual([
+      { kind: "settings", changes: { officeDefault: onStrata.officeDefault } },
+    ]);
     expect(draftChanged(onStrata, saved)).toBe(true);
   });
 
-  it("starts a new engine of every type on Not set and sends each engine's Default effort", () => {
+  it("starts a new engine of every type on Not set and sends a changed engine's Default effort alone", () => {
     expect(newClaudeCodeEngine(SAVED).defaultEffort).toBeNull();
     expect(newCodexEngine(SAVED).defaultEffort).toBeNull();
     expect(newCopilotCliEngine().defaultEffort).toBeNull();
@@ -278,13 +288,17 @@ describe("Settings › Engines' draft", () => {
       claudeCodeEngines: [{ ...CLAUDE_CODE, defaultEffort: "max" as const }],
     };
 
-    expect(
-      engineSettingsEditOf(draft, SAVED)?.engines.map(({ defaultEffort }) => defaultEffort),
-    ).toEqual(["max", null]);
+    expect(saveStepsOf(draft, SAVED)).toEqual([
+      {
+        kind: "change",
+        engineId: "claude-code",
+        change: { engine: { ...fieldsOf(CLAUDE_CODE), defaultEffort: "max" } },
+      },
+    ]);
     expect(draftChanged(draft, SAVED)).toBe(true);
   });
 
-  it("sends every engine, the Claude Code ones as saved and an endpoint with a default model it offers", () => {
+  it("sends only the engine added, an endpoint with a default model it offers", () => {
     const draft = {
       ...draftOf(SAVED),
       apiEndpoints: [
@@ -297,14 +311,19 @@ describe("Settings › Engines' draft", () => {
       ],
     };
 
-    expect(engineSettingsEditOf(draft, SAVED)?.engines).toEqual([
-      CLAUDE_CODE,
-      draftOf(SAVED).apiEndpoints[0],
+    expect(saveStepsOf(draft, SAVED)).toEqual([
       {
-        ...NEW_API_ENDPOINT,
-        name: "Local",
-        defaultModel: "coder",
-        models: draft.apiEndpoints[1]?.models,
+        kind: "add",
+        at: { kind: "openai-compatible-api", index: 1 },
+        addition: {
+          engine: {
+            ...NEW_API_ENDPOINT,
+            name: "Local",
+            defaultModel: "coder",
+            models: draft.apiEndpoints[1]?.models,
+          },
+          modelPrices: [],
+        },
       },
     ]);
   });
@@ -320,12 +339,18 @@ describe("Settings › Engines' draft", () => {
     };
 
     expect(draftChanged(draft, SAVED)).toBe(true);
-    expect(engineSettingsEditOf(draft, SAVED)?.engines[1]).toMatchObject({
-      models: [{ id: "qwen3", contextWindow: 100_000, seesImages: false }],
-    });
+    expect(saveStepsOf(draft, SAVED)).toMatchObject([
+      {
+        kind: "change",
+        engineId: "strata",
+        change: {
+          engine: { models: [{ id: "qwen3", contextWindow: 100_000, seesImages: false }] },
+        },
+      },
+    ]);
   });
 
-  it("sends every offered model with its price, and none while a price's fields don't read as one", () => {
+  it("sends a price changed with its engine, and nothing while a price's fields don't read as one", () => {
     const priced = setPrice(draftOf(SAVED), STRATA_QWEN, {
       input: "0",
       output: "0",
@@ -333,16 +358,31 @@ describe("Settings › Engines' draft", () => {
       cacheReads: "0",
     });
 
-    expect(engineSettingsEditOf(priced, SAVED)?.modelPrices).toEqual([
-      MODEL_PRICES[0],
+    expect(saveStepsOf(priced, SAVED)).toEqual([
       {
+        kind: "change",
         engineId: "strata",
-        model: "qwen3",
-        price: { input: 0, output: 0, cacheWrites: 0, cacheReads: 0 },
+        change: {
+          engine: fieldsOf(draftOf(SAVED).apiEndpoints[0]!),
+          modelPrices: [
+            { model: "qwen3", price: { input: 0, output: 0, cacheWrites: 0, cacheReads: 0 } },
+          ],
+        },
+      },
+    ]);
+    const shared = setPrice(
+      draftOf(SAVED),
+      offeredModelKey({ engineId: null, model: "claude-sonnet-5-5" }),
+      NO_PRICE_TEXT,
+    );
+    expect(saveStepsOf(shared, SAVED)).toEqual([
+      {
+        kind: "settings",
+        changes: { modelPrices: [{ engineId: null, model: "claude-sonnet-5-5", price: null }] },
       },
     ]);
     const partly = setPrice(draftOf(SAVED), STRATA_QWEN, { ...NO_PRICE_TEXT, input: "1" });
-    expect(engineSettingsEditOf(partly, SAVED)).toBeUndefined();
+    expect(saveStepsOf(partly, SAVED)).toBeUndefined();
   });
 
   it("counts a price as a change only while its model is offered", () => {
@@ -379,7 +419,7 @@ describe("Settings › Engines' draft", () => {
   });
 
   describe("Stand-in Engines", () => {
-    it("sends the Stand-in Engines in order and the switch's context size, each a change to save", () => {
+    it("sends the Stand-in Engines placed and the switch's context size, each a change to save", () => {
       const draft = {
         ...draftOf(SAVED),
         standInEngines: ["claude-code", "strata"],
@@ -387,26 +427,23 @@ describe("Settings › Engines' draft", () => {
       };
 
       expect(draftChanged(draft, SAVED)).toBe(true);
-      expect(engineSettingsEditOf(draft, SAVED)).toMatchObject({
-        standInEngines: ["claude-code", "strata"],
-        askBeforeSwitchAbove: 0,
-      });
+      expect(saveStepsOf(draft, SAVED)).toEqual([
+        { kind: "settings", changes: { askBeforeSwitchAbove: 0 } },
+        { kind: "place-stand-in", engineId: "claude-code", after: null },
+      ]);
       expect(draftChanged({ ...draftOf(SAVED), standInEngines: [] }, SAVED)).toBe(true);
       expect(draftChanged({ ...draftOf(SAVED), askBeforeSwitchAbove: "200000" }, SAVED)).toBe(true);
       expect(draftChanged({ ...draftOf(SAVED), askBeforeSwitchAbove: "100000 " }, SAVED)).toBe(
         false,
       );
-      expect(engineSettingsEditOf(draftOf(SAVED), SAVED)).toMatchObject({
-        standInEngines: ["strata"],
-        askBeforeSwitchAbove: 100_000,
-      });
+      expect(saveStepsOf(draftOf(SAVED), SAVED)).toEqual([]);
     });
 
     it("holds Save while the context size isn't a whole number of tokens", () => {
       for (const text of ["", "1.5", "-1", "10k", "1e5"]) {
         expect(switchSizeOf(text)).toBeUndefined();
         const draft = { ...draftOf(SAVED), askBeforeSwitchAbove: text };
-        expect(engineSettingsEditOf(draft, SAVED)).toBeUndefined();
+        expect(saveStepsOf(draft, SAVED)).toBeUndefined();
         expect(draftChanged(draft, SAVED)).toBe(true);
       }
       expect(switchSizeOf("250000")).toBe(250_000);
@@ -480,7 +517,7 @@ describe("Settings › Engines' draft", () => {
       ]);
     });
 
-    it("sends the Claude Code engines, then the Codex engines, then the endpoints, a Codex one with no key", () => {
+    it("sends a new Codex engine alone, with no key, its shared models' prices kept", () => {
       const draft = {
         ...draftOf(SAVED_WITH_CODEX),
         codexEngines: [
@@ -489,22 +526,20 @@ describe("Settings › Engines' draft", () => {
         ],
       };
 
-      const edit = engineSettingsEditOf(draft, SAVED_WITH_CODEX);
-      expect(edit?.engines.map(({ kind, name }) => `${kind} ${name}`)).toEqual([
-        "claude-code Claude Code",
-        "codex Codex",
-        "codex Work",
-        "openai-compatible-api Strata",
-      ]);
-      expect(edit?.engines[2]).toEqual({
-        name: "Work",
-        kind: "codex",
-        defaultModel: "gpt-5.6-terra",
-        defaultEffort: null,
-      });
-      expect(edit?.modelPrices.filter(({ engineId }) => engineId === null)).toEqual([
-        MODEL_PRICES[0],
-        ...SAVED_WITH_CODEX.modelPrices.slice(1, 4),
+      expect(saveStepsOf(draft, SAVED_WITH_CODEX)).toEqual([
+        {
+          kind: "add",
+          at: { kind: "codex", index: 1 },
+          addition: {
+            engine: {
+              name: "Work",
+              kind: "codex",
+              defaultModel: "gpt-5.6-terra",
+              defaultEffort: null,
+            },
+            modelPrices: [],
+          },
+        },
       ]);
     });
 
@@ -572,7 +607,7 @@ describe("Settings › Engines' draft", () => {
       ]);
     });
 
-    it("sends the Copilot CLI engines after the Codex engines, with Auto's price under its engine", () => {
+    it("sends a new Copilot CLI engine with Auto's price, its own", () => {
       const draft = setPrice(
         {
           ...draftOf(SAVED_WITH_COPILOT_CLI),
@@ -581,18 +616,19 @@ describe("Settings › Engines' draft", () => {
         offeredModelKey({ engineId: "work", model: "auto" }),
         { input: "1", output: "2", cacheWrites: "0", cacheReads: "0" },
       );
-      const edit = engineSettingsEditOf(draft, SAVED_WITH_COPILOT_CLI);
 
-      expect(edit?.engines.map(({ kind }) => kind)).toEqual([
-        "claude-code",
-        "copilot-cli",
-        "openai-compatible-api",
+      expect(saveStepsOf(draft, SAVED_WITH_COPILOT_CLI)).toEqual([
+        {
+          kind: "add",
+          at: { kind: "copilot-cli", index: 0 },
+          addition: {
+            engine: { ...newCopilotCliEngine(), name: "Work" },
+            modelPrices: [
+              { model: "auto", price: { input: 1, output: 2, cacheWrites: 0, cacheReads: 0 } },
+            ],
+          },
+        },
       ]);
-      expect(edit?.modelPrices).toContainEqual({
-        engineId: "work",
-        model: "auto",
-        price: { input: 1, output: 2, cacheWrites: 0, cacheReads: 0 },
-      });
     });
 
     it("gives a new Copilot CLI engine its id after the Codex engines' and before the endpoints'", () => {
@@ -726,7 +762,7 @@ describe("Settings › Engines' models each engine offers", () => {
     ]);
   });
 
-  it("keeps a default model the engine no longer offers, marked, and Save sends it unchanged", () => {
+  it("keeps a default model the engine no longer offers, marked, and Save sends no change", () => {
     const draft = draftOf(SAVED_WITH_LISTS);
     const codex = draft.codexEngines[0]!;
 
@@ -737,10 +773,7 @@ describe("Settings › Engines' models each engine offers", () => {
       { value: "gpt-5.6-terra", label: "gpt-5.6-terra · No longer offered" },
     ]);
     expect(draftChanged(draft, SAVED_WITH_LISTS)).toBe(false);
-    expect(
-      engineSettingsEditOf(draft, SAVED_WITH_LISTS)?.engines.find(({ id }) => id === "codex")
-        ?.defaultModel,
-    ).toBe("gpt-5.6-terra");
+    expect(saveStepsOf(draft, SAVED_WITH_LISTS)).toEqual([]);
   });
 
   it("marks only a default model the engine no longer offers", () => {
@@ -777,7 +810,7 @@ describe("Settings › Engines' draft of a Window start", () => {
     });
   });
 
-  it("sends each saved Window start with its times sorted, a change to save", () => {
+  it("sends a changed Window start with its engine, its times sorted, a change to save", () => {
     const draft = withWindowStart(draftOf(WITH_WINDOW_START), "claude-code", {
       setTimesOn: true,
       startAtTimes: ["17:00", "07:00"],
@@ -785,8 +818,15 @@ describe("Settings › Engines' draft of a Window start", () => {
     });
 
     expect(draftChanged(draft, WITH_WINDOW_START)).toBe(true);
-    expect(engineSettingsEditOf(draft, WITH_WINDOW_START)?.windowStarts).toEqual([
-      { engineId: "claude-code", startAtTimes: ["07:00", "17:00"], startAfterReset: true },
+    expect(saveStepsOf(draft, WITH_WINDOW_START)).toEqual([
+      {
+        kind: "change",
+        engineId: "claude-code",
+        change: {
+          engine: fieldsOf(CLAUDE_CODE),
+          windowStart: { startAtTimes: ["07:00", "17:00"], startAfterReset: true },
+        },
+      },
     ]);
   });
 
@@ -797,8 +837,8 @@ describe("Settings › Engines' draft of a Window start", () => {
       startAfterReset: false,
     });
 
-    expect(engineSettingsEditOf(draft, WITH_WINDOW_START)?.windowStarts).toEqual([
-      { engineId: "claude-code", startAtTimes: [], startAfterReset: false },
+    expect(saveStepsOf(draft, WITH_WINDOW_START)).toMatchObject([
+      { change: { windowStart: { startAtTimes: [], startAfterReset: false } } },
     ]);
   });
 
@@ -831,7 +871,7 @@ describe("Settings › Engines' draft of a Window start", () => {
         startAfterReset: false,
       });
 
-      expect(engineSettingsEditOf(draft, WITH_WINDOW_START)).toBeUndefined();
+      expect(saveStepsOf(draft, WITH_WINDOW_START)).toBeUndefined();
       expect(draftChanged(draft, WITH_WINDOW_START)).toBe(true);
       expect(saveHeldBy(draft, WITH_WINDOW_START)).toEqual({
         selection: { kind: "claude-code", index: 0 },
@@ -850,10 +890,8 @@ describe("Settings › Engines' draft of a Window start", () => {
       startAtTimes: ["07:00"],
       startAfterReset: false,
     });
-    expect(engineSettingsEditOf(draft, WITH_WINDOW_START)?.windowStarts).toEqual([
-      { engineId: "claude-code", startAtTimes: ["07:00"], startAfterReset: false },
-    ]);
+    expect(saveStepsOf(draft, WITH_WINDOW_START)).toEqual([]);
     expect(windowStartAt(draftOf(WITH_WINDOW_START), SAVED, "claude-code")).toBeUndefined();
-    expect(engineSettingsEditOf(draftOf(WITH_WINDOW_START), SAVED)?.windowStarts).toEqual([]);
+    expect(saveStepsOf(draftOf(WITH_WINDOW_START), SAVED)).toEqual([]);
   });
 });

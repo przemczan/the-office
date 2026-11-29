@@ -1,9 +1,13 @@
 import type { INestApplication } from "@nestjs/common";
 import {
+  ADD_ENGINE_ACTION,
+  CHANGE_ENGINE_ACTION,
+  CHANGE_ENGINE_SETTINGS_ACTION,
+  PLACE_STAND_IN_ENGINE_ACTION,
   REFRESH_ENGINE_MODELS_ACTION,
   REMOVE_ENGINE_ACTION,
-  SAVE_ENGINE_SETTINGS_ACTION,
-  engineSettingsRefusalSchema,
+  REMOVE_STAND_IN_ENGINE_ACTION,
+  addedEngineSchema,
   engineSettingsSchema,
   type OfficeAction,
 } from "@the-office/contracts";
@@ -110,9 +114,9 @@ function runTool(action: OfficeAction, input: unknown) {
   return found.run(found.input.parse(input), anOfficeToolCall("session-1"));
 }
 
-function put(body: unknown): Promise<Response> {
-  return fetch(`${url}/api/settings/engines`, {
-    method: "PUT",
+function send(method: string, path: string, body: unknown): Promise<Response> {
+  return fetch(`${url}/api${path}`, {
+    method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -130,13 +134,12 @@ async function stored() {
   return repository.read();
 }
 
-describe("save_engine_settings", () => {
-  it("keeps the engines a person leaves out, with their key and sign-in, and every setting left out", async () => {
-    const result = await runTool(SAVE_ENGINE_SETTINGS_ACTION, {
-      engines: [newApiEngine],
-    });
+describe("add_engine", () => {
+  it("adds an engine a person names, every other engine kept with its key and sign-in, every setting kept", async () => {
+    const result = await runTool(ADD_ENGINE_ACTION, { engine: newApiEngine });
 
     expect(result.isError).toBe(false);
+    expect(result.text).toBe("Added the engine Lab (API endpoint), its id lab.");
     const { engines, officeDefault, searchEndpoint, askBeforeSwitchAbove } = await stored();
     expect(engines.map(({ id }) => id)).toEqual(["claude-code", "strata", "codex", "lab"]);
     expect(engines.find(({ id }) => id === "strata")).toMatchObject({ key: STORED_KEY });
@@ -146,24 +149,68 @@ describe("save_engine_settings", () => {
     expect(officeDefault).toEqual(FIRST_OFFICE_DEFAULT);
     expect(searchEndpoint).toEqual({ baseUrl: "http://127.0.0.1:8888" });
     expect(askBeforeSwitchAbove).toBe(50_000);
-    expect(result.text).not.toContain(STORED_KEY);
   });
 
-  it("changes an engine a person names while its saved key stays", async () => {
-    const result = await runTool(SAVE_ENGINE_SETTINGS_ACTION, {
-      engines: [{ ...strataEdit, baseUrl: `${STRATA.baseUrl}/` }],
+  it("refuses a key a person gives, up front and when run, and adds nothing", async () => {
+    const input = ADD_ENGINE_ACTION.input.parse({ engine: { ...newApiEngine, key: GIVEN_KEY } });
+
+    const refusal = await tool(ADD_ENGINE_ACTION).authority?.check?.(
+      input,
+      anOfficeToolCall("session-1"),
+    );
+    const result = await runTool(ADD_ENGINE_ACTION, input);
+
+    expect(refusal).toContain("API keys are the user's alone");
+    expect(result.isError).toBe(true);
+    expect((await stored()).engines).toHaveLength(3);
+  });
+
+  it("takes the user's key, answering the engine's id and the settings without it", async () => {
+    const added = await send("POST", "/settings/engines", {
+      engine: { ...newApiEngine, key: GIVEN_KEY },
+    });
+
+    expect(added.status).toBe(201);
+    const body = await added.text();
+    expect(body).not.toContain(GIVEN_KEY);
+    expect(addedEngineSchema.parse(JSON.parse(body)).engineId).toBe("lab");
+    expect((await stored()).engines.find(({ id }) => id === "lab")).toMatchObject({
+      key: GIVEN_KEY,
+    });
+  });
+
+  it("applies an approved call as a person's: the same refusals", async () => {
+    const found = tool(ADD_ENGINE_ACTION);
+    const applied = await found.applyFor?.(found.input.parse({ engine: newApiEngine }), {
+      user: { id: "u", name: "U" },
+      proposedBy: "developer",
+    } as never);
+
+    expect(applied?.isError).toBe(false);
+    expect((await stored()).engines).toHaveLength(4);
+  });
+});
+
+describe("change_engine", () => {
+  it("changes the engine a person names while its saved key stays, every other engine as it is", async () => {
+    const result = await runTool(CHANGE_ENGINE_ACTION, {
+      engineId: "strata",
+      engine: { ...strataEdit, baseUrl: `${STRATA.baseUrl}/` },
     });
 
     expect(result.isError).toBe(false);
-    const strata = (await stored()).engines.find(({ id }) => id === "strata");
-    expect(strata).toMatchObject({
+    const { engines } = await stored();
+    expect(engines.find(({ id }) => id === "strata")).toMatchObject({
       models: [{ id: "qwen", contextWindow: 50_000 }],
       key: STORED_KEY,
+    });
+    expect(engines.find(({ id }) => id === "codex")).toMatchObject({
+      apiKey: CodexApiKey.of(CODEX_KEY),
     });
   });
 
   it("refuses a person's move of a saved key to another base URL, and changes nothing", async () => {
-    const result = await runTool(SAVE_ENGINE_SETTINGS_ACTION, { engines: [strataEdit] });
+    const result = await runTool(CHANGE_ENGINE_ACTION, { engineId: "strata", engine: strataEdit });
 
     expect(result.isError).toBe(true);
     expect(result.text).toContain("goes only to the base URL it was saved with");
@@ -174,15 +221,16 @@ describe("save_engine_settings", () => {
   });
 
   it("refuses a key a person gives, up front and when run, and changes nothing", async () => {
-    const input = SAVE_ENGINE_SETTINGS_ACTION.input.parse({
-      engines: [{ ...strataEdit, key: GIVEN_KEY }],
+    const input = CHANGE_ENGINE_ACTION.input.parse({
+      engineId: "strata",
+      engine: { ...strataEdit, key: GIVEN_KEY },
     });
 
-    const refusal = await tool(SAVE_ENGINE_SETTINGS_ACTION).authority?.check?.(
+    const refusal = await tool(CHANGE_ENGINE_ACTION).authority?.check?.(
       input,
       anOfficeToolCall("session-1"),
     );
-    const result = await runTool(SAVE_ENGINE_SETTINGS_ACTION, input);
+    const result = await runTool(CHANGE_ENGINE_ACTION, input);
 
     expect(refusal).toContain("API keys are the user's alone");
     expect(result.isError).toBe(true);
@@ -193,80 +241,71 @@ describe("save_engine_settings", () => {
     });
   });
 
-  it("drafts a person's call without any key, shown or fingerprinted", async () => {
-    const found = tool(SAVE_ENGINE_SETTINGS_ACTION);
+  it("drafts a person's call without any key, shown or fingerprinted, on the engine it changes", async () => {
+    const found = tool(CHANGE_ENGINE_ACTION);
     const drafted = await found.draft?.(
-      found.input.parse({ engines: [{ ...strataEdit, key: GIVEN_KEY }] }),
+      found.input.parse({ engineId: "strata", engine: { ...strataEdit, key: GIVEN_KEY } }),
     );
 
     const shown = JSON.stringify(drafted);
     expect(shown).not.toContain(GIVEN_KEY);
     expect(shown).not.toContain(STORED_KEY);
     expect(shown).not.toContain(CODEX_KEY);
-    expect(drafted?.subject).toMatchObject({ kind: "office-setting", id: "engines" });
+    expect(drafted?.subject).toMatchObject({ kind: "office-setting", id: "engine:strata" });
   });
 
-  it("applies an approved call as a person's: the same merge, the same refusals", async () => {
-    const found = tool(SAVE_ENGINE_SETTINGS_ACTION);
-    const applied = await found.applyFor?.(found.input.parse({ engines: [newApiEngine] }), {
-      user: { id: "u", name: "U" },
-      proposedBy: "developer",
-    } as never);
-
-    expect(applied?.isError).toBe(false);
-    expect((await stored()).engines).toHaveLength(4);
-  });
-
-  it("keeps the user's route as it was: the whole set, a key honoured, a saved engine left out refused", async () => {
-    const saved = await put({
-      engines: [
-        { ...FIRST_CLAUDE_CODE_ENGINE },
-        { ...strataEdit, key: GIVEN_KEY },
-        { id: "codex", name: "Codex", kind: "codex", defaultModel: "gpt-5.6-terra" },
-      ],
-      officeDefault: FIRST_OFFICE_DEFAULT,
-      searchEndpoint: null,
-      modelPrices: [],
+  it("takes the user's key and new base URL on the route", async () => {
+    const changed = await send("PUT", "/settings/engines/strata", {
+      engine: { ...strataEdit, key: GIVEN_KEY },
     });
-    expect(saved.status).toBe(200);
-    const body = await saved.text();
-    expect(body).not.toContain(GIVEN_KEY);
-    engineSettingsSchema.parse(JSON.parse(body));
-    const afterwards = await stored();
-    expect(afterwards.engines.find(({ id }) => id === "strata")).toMatchObject({
+
+    expect(changed.status).toBe(200);
+    expect(await changed.text()).not.toContain(GIVEN_KEY);
+    expect((await stored()).engines.find(({ id }) => id === "strata")).toMatchObject({
       key: GIVEN_KEY,
+      baseUrl: strataEdit.baseUrl,
     });
-    expect(afterwards.searchEndpoint).toBeNull();
-    expect(afterwards.engines.find(({ id }) => id === "codex")).toMatchObject({
-      apiKey: CodexApiKey.of(CODEX_KEY),
-    });
-
-    const refused = await put({
-      engines: [{ ...FIRST_CLAUDE_CODE_ENGINE }],
-      officeDefault: FIRST_OFFICE_DEFAULT,
-      searchEndpoint: null,
-      modelPrices: [],
-    });
-    expect(refused.status).toBe(422);
-    expect(engineSettingsRefusalSchema.parse(await refused.json()).reasons).toHaveLength(2);
   });
+});
 
-  it("keeps the Office default, the search endpoint and the Model prices the user's save leaves out", async () => {
-    const saved = await put({
-      engines: [
-        { ...FIRST_CLAUDE_CODE_ENGINE },
-        { ...strataEdit },
-        { ...CODEX, apiKey: undefined },
-      ],
-    });
+describe("change_engine_settings", () => {
+  it("changes only the settings a call names, the engines kept with their keys", async () => {
+    const result = await runTool(CHANGE_ENGINE_SETTINGS_ACTION, { searchEndpoint: null });
 
-    expect(saved.status).toBe(200);
+    expect(result.isError).toBe(false);
     const afterwards = await stored();
+    expect(afterwards.searchEndpoint).toBeNull();
     expect(afterwards.officeDefault).toEqual(FIRST_OFFICE_DEFAULT);
-    expect(afterwards.searchEndpoint).toEqual({ baseUrl: "http://127.0.0.1:8888" });
+    expect(afterwards.askBeforeSwitchAbove).toBe(50_000);
     expect(afterwards.engines.find(({ id }) => id === "strata")).toMatchObject({
       key: STORED_KEY,
     });
+  });
+
+  it("drafts a call with the settings it changes, before and after", async () => {
+    const found = tool(CHANGE_ENGINE_SETTINGS_ACTION);
+    const drafted = await found.draft?.(found.input.parse({ askBeforeSwitchAbove: 20_000 }));
+
+    expect(drafted?.fields).toEqual([expect.objectContaining({ before: "50000", after: "20000" })]);
+  });
+});
+
+describe("place_stand_in_engine and remove_stand_in_engine", () => {
+  it("place a person's Stand-in Engine after another or first, and take it off", async () => {
+    const results = [
+      await runTool(PLACE_STAND_IN_ENGINE_ACTION, { engineId: "codex", after: null }),
+      await runTool(PLACE_STAND_IN_ENGINE_ACTION, { engineId: "strata", after: null }),
+    ];
+    const listed = (await stored()).standInEngines;
+    const removed = await runTool(REMOVE_STAND_IN_ENGINE_ACTION, { engineId: "codex" });
+
+    expect(results.map(({ isError }) => isError)).toEqual([false, false]);
+    expect(results[1]?.text).toBe(
+      "The Stand-in Engines are now: Strata (API endpoint), Codex (Codex).",
+    );
+    expect(listed).toEqual(["strata", "codex"]);
+    expect(removed.isError).toBe(false);
+    expect((await stored()).standInEngines).toEqual(["strata"]);
   });
 });
 

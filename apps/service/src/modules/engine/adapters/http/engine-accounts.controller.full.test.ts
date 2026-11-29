@@ -202,57 +202,32 @@ setUpEachTest();
 
 /** Adds the Claude Code engine "Second account", whose id is `second-account`. */
 async function addSecondAccount(service: EngineSettingsService): Promise<void> {
-  const stored = await service.current();
-  await service.change({
-    ...stored,
-    engines: [
-      ...stored.engines,
-      {
-        name: "Second account",
-        kind: "claude-code",
-        claudeCodeP: false,
-        defaultModel: "claude-haiku-5-5",
-      },
-    ],
-  });
+  await service.add(
+    {
+      name: "Second account",
+      kind: "claude-code",
+      claudeCodeP: false,
+      defaultModel: "claude-haiku-5-5",
+    },
+    [],
+  );
 }
 
 /** Adds the Codex engine "Second OpenAI", whose id is `second-openai`. */
 async function addSecondOpenAi(service: EngineSettingsService): Promise<void> {
-  const stored = await service.current();
-  await service.change({
-    ...stored,
-    engines: [
-      ...stored.engines,
-      { name: "Second OpenAI", kind: "codex", defaultModel: "gpt-6-luna" },
-    ],
-  });
+  await service.add({ name: "Second OpenAI", kind: "codex", defaultModel: "gpt-6-luna" }, []);
 }
 
 const API_KEY = CodexApiKey.of("sk-proj-an-openai-key_456");
 
 /** Adds the Gemini CLI engine "Second Gemini", whose id is `second-gemini`. */
 async function addSecondGemini(service: EngineSettingsService): Promise<void> {
-  const stored = await service.current();
-  await service.change({
-    ...stored,
-    engines: [
-      ...stored.engines,
-      { name: "Second Gemini", kind: "gemini-cli", defaultModel: "auto" },
-    ],
-  });
+  await service.add({ name: "Second Gemini", kind: "gemini-cli", defaultModel: "auto" }, []);
 }
 
 /** Adds the Copilot CLI engine "Second GitHub", whose id is `second-github`. */
 async function addSecondGitHub(service: EngineSettingsService): Promise<void> {
-  const stored = await service.current();
-  await service.change({
-    ...stored,
-    engines: [
-      ...stored.engines,
-      { name: "Second GitHub", kind: "copilot-cli", defaultModel: "auto" },
-    ],
-  });
+  await service.add({ name: "Second GitHub", kind: "copilot-cli", defaultModel: "auto" }, []);
 }
 
 describe("/api/settings/engines/:engineId account and Sign in", () => {

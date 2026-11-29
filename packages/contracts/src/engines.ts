@@ -275,12 +275,6 @@ export const engineWindowStartSchema = windowStartSettingsSchema.extend({
 });
 export type EngineWindowStart = z.infer<typeof engineWindowStartSchema>;
 
-/** A Window start's settings as Settings › Engines saves them. */
-export const engineWindowStartEditSchema = windowStartSettingsSchema.extend({
-  engineId: engineIdSchema,
-});
-export type EngineWindowStartEdit = z.infer<typeof engineWindowStartEditSchema>;
-
 /**
  * The models an engine offers now, as Settings › Engines and the Role card pick among them (spec
  * §5.4.5, "Models an engine lists"): those its account listed when last asked, else its type's
@@ -303,7 +297,7 @@ export const engineModelListSchema = z.object({
 });
 export type EngineModelList = z.infer<typeof engineModelListSchema>;
 
-/** GET and PUT /settings/engines: the Office-wide settings of the engines. */
+/** GET /settings/engines: the engines and their Office-wide settings, as Settings › Engines shows them. */
 export const engineSettingsSchema = z.object({
   /** In the order Settings › Engines lists them. */
   engines: z.array(engineSchema),
@@ -405,35 +399,89 @@ export const engineEditSchema = z.discriminatedUnion("kind", [
 ]);
 export type EngineEdit = z.infer<typeof engineEditSchema>;
 
+/** An engine's fields as adding or changing it gives them: an engine edit without its `id`. */
+export const engineFieldsSchema = z.discriminatedUnion("kind", [
+  claudeCodeEngineEditSchema.omit({ id: true }),
+  apiEngineEditSchema.omit({ id: true }),
+  codexEngineEditSchema.omit({ id: true }),
+  copilotCliEngineEditSchema.omit({ id: true }),
+  geminiCliEngineEditSchema.omit({ id: true }),
+]);
+export type EngineFields = z.infer<typeof engineFieldsSchema>;
+
 /**
- * PUT /settings/engines: every engine, in order, the Office default, the search endpoint, the
- * Model prices, the Stand-in Engines and the ask-above size. A saved engine left out is refused
- * (422): DELETE /settings/engines/:engineId removes one. A price of a model the saved engines no
- * longer offer is dropped.
+ * A Model price of one of the engine's own models, by the model's id: an API endpoint's, a Copilot
+ * CLI engine's or a Gemini CLI engine's. A null price clears it. The Claude and Codex models'
+ * prices are shared by every engine of the type, so they are changed with the Office-wide settings.
  */
-export const engineSettingsEditSchema = z.object({
-  engines: z.array(engineEditSchema),
-  /**
-   * Null only with no engine listed; with any listed, one is picked, its type the engine's (422
-   * otherwise).
-   */
-  officeDefault: officeDefaultSchema.nullable(),
-  searchEndpoint: searchEndpointSchema.nullable(),
-  modelPrices: z.array(offeredModelSchema),
-  /**
-   * Left out, the stored list is kept. An engine not listed or named twice is refused (422).
-   */
-  standInEngines: z.array(engineIdSchema).optional(),
-  /** Left out, the stored size is kept. One that isn't a whole number 0–10,000,000 is refused (422). */
-  askBeforeSwitchAbove: z.number().optional(),
-  /**
-   * Left out, the stored Window starts are kept; an engine left out of the list keeps its own. A
-   * malformed or duplicate time, or a Window start on an engine without usage windows, is refused
-   * (422).
-   */
-  windowStarts: z.array(engineWindowStartEditSchema).optional(),
+export const engineModelPriceSchema = z.object({
+  model: z.string(),
+  price: modelPriceSchema.nullable(),
 });
-export type EngineSettingsEdit = z.infer<typeof engineSettingsEditSchema>;
+export type EngineModelPrice = z.infer<typeof engineModelPriceSchema>;
+
+/**
+ * POST /settings/engines: one engine added at the end of its type's engines, its id made from its
+ * name, with the prices of its own models; the first engine added while none is listed becomes the
+ * Office default. Refused with every reason (422) when it breaks a rule.
+ */
+export const engineAdditionSchema = z.object({
+  engine: engineFieldsSchema,
+  /** Left out, none of its models is priced. */
+  modelPrices: z.array(engineModelPriceSchema).optional(),
+});
+export type EngineAddition = z.infer<typeof engineAdditionSchema>;
+
+/** What adding an engine answers: the id it was given, and the settings with it. */
+export const addedEngineSchema = z.object({
+  engineId: engineIdSchema,
+  settings: engineSettingsSchema,
+});
+export type AddedEngine = z.infer<typeof addedEngineSchema>;
+
+/**
+ * PUT /settings/engines/:engineId: one saved engine changed, every other engine and setting left as
+ * it is. An engine not listed, or an edit of another kind, is refused (422) as the engines having
+ * changed meanwhile.
+ */
+export const engineChangeSchema = z.object({
+  engine: engineFieldsSchema,
+  /** Left out, the engine's prices stay; given, only the models named change. */
+  modelPrices: z.array(engineModelPriceSchema).optional(),
+  /**
+   * Left out, the stored Window start stays. A malformed or duplicate time, or a Window start on an
+   * engine without usage windows, is refused (422).
+   */
+  windowStart: windowStartSettingsSchema.optional(),
+});
+export type EngineChange = z.infer<typeof engineChangeSchema>;
+
+/**
+ * PUT /settings/engines: the engines' Office-wide settings, each left out staying as it is, so two
+ * people changing different ones keep both. Strict, so a request naming the engines is refused
+ * rather than half kept: each engine is added, changed and removed on its own.
+ */
+export const engineSettingsChangeSchema = z.strictObject({
+  /** The engine type and one of its engines (422 otherwise). */
+  officeDefault: officeDefaultSchema.optional(),
+  searchEndpoint: searchEndpointSchema.nullable().optional(),
+  /** Only the models named change; a null price clears one, a model not offered is dropped. */
+  modelPrices: z.array(offeredModelSchema).optional(),
+  /** One that isn't a whole number 0–10,000,000 is refused (422). */
+  askBeforeSwitchAbove: z.number().optional(),
+});
+export type EngineSettingsChange = z.infer<typeof engineSettingsChangeSchema>;
+
+/**
+ * PUT /settings/stand-in-engines/:engineId: the engine listed among the Office's Stand-in Engines
+ * right after `after`, or first with null; one listed already moves there. Placed on the list as
+ * stored, so two people moving different engines keep both moves. An engine not listed in Settings
+ * › Engines, or an `after` that isn't a Stand-in Engine, is refused (422).
+ */
+export const standInPlaceSchema = z.object({
+  after: engineIdSchema.nullable(),
+});
+export type StandInPlace = z.infer<typeof standInPlaceSchema>;
 
 /**
  * DELETE /settings/engines/:engineId?replacement=<engine id>: the engine that takes over everything
@@ -651,31 +699,76 @@ export function usageWindowWords(window: string): string {
     : `${window} window`;
 }
 
-/**
- * What the Save engines action takes (PUT /settings/engines). The web sends every engine and every
- * setting; an Agent may leave the settings out to keep them as they are and names only the engines
- * it adds or changes, the engines it leaves out staying as they are. An API engine's `key` is the
- * user's alone: an Agent's call that gives one is refused, and the key kept stays.
- */
-export const saveEngineSettingsSchema = engineSettingsEditSchema.extend({
-  officeDefault: officeDefaultSchema.nullable().optional(),
-  searchEndpoint: searchEndpointSchema.nullable().optional(),
-  modelPrices: z.array(offeredModelSchema).optional(),
-});
-export type SaveEngineSettings = z.infer<typeof saveEngineSettingsSchema>;
+const KEYS_STAY_THE_USERS =
+  "Never give a key: an API engine's key, a sign-in, a code or a token are the user's alone and stay as they are.";
 
-/** Office action: Save in Settings › Engines, everything but the engines' credentials. */
-export const SAVE_ENGINE_SETTINGS_ACTION = officeAction({
-  name: "save_engine_settings",
-  title: "Change the engines",
+/** Office action: an engine added in Settings › Engines, without its credentials. */
+export const ADD_ENGINE_ACTION = officeAction({
+  name: "add_engine",
+  title: "Add an engine",
+  description: `Adds one engine, its id made from its name, with the Model prices of its own models (an API endpoint's, a Copilot CLI or Gemini CLI engine's). ${KEYS_STAY_THE_USERS} Answers the engine's id and the settings saved.`,
+  input: engineAdditionSchema,
+  answer: addedEngineSchema,
+  route: { method: "POST", path: "/settings/engines" },
+  status: 201,
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: () => ({ kind: "office-setting", id: "engines" }),
+});
+
+/** Office action: one saved engine's settings changed in Settings › Engines. */
+export const CHANGE_ENGINE_ACTION = officeAction({
+  name: "change_engine",
+  title: "Change an engine",
+  description: `Changes one saved engine: the whole engine as it should be (its kind stays), the Model prices of its own models (only those named change) and its Window start; every other engine stays as it is. ${KEYS_STAY_THE_USERS} An API engine whose key is saved keeps its base URL. Answers the settings saved.`,
+  input: engineChangeSchema.extend({ engineId: engineIdSchema }),
+  answer: engineSettingsSchema,
+  route: { method: "PUT", path: "/settings/engines/:engineId" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: ({ engineId }) => ({ kind: "office-setting", id: `engine:${engineId}` }),
+});
+
+/** Office action: the engines' Office-wide settings changed in Settings › Engines. */
+export const CHANGE_ENGINE_SETTINGS_ACTION = officeAction({
+  name: "change_engine_settings",
+  title: "Change the engines' settings",
   description:
-    "Adds or changes engines and the engines' settings: the Office default, the search endpoint, the Model prices, the Stand-in Engines, the ask-above size and the Window starts. Name only the engines to add (no id) or change (their id, the whole engine); an engine left out stays as it is, and a setting left out is kept. Never give a key: an API engine's key, a sign-in, a code or a token are the user's alone and stay as they are, and an API engine whose key is saved keeps its base URL. Answers the settings saved.",
-  input: saveEngineSettingsSchema,
+    "Changes the engines' Office-wide settings: the Office default, the search endpoint, Model prices (only the models named change; a Claude or Codex model's price, its engineId null, is shared by every engine of the type) and the context size above which a switch to a Stand-in Engine asks first. A setting left out stays as it is. Answers the settings saved.",
+  input: engineSettingsChangeSchema,
   answer: engineSettingsSchema,
   route: { method: "PUT", path: "/settings/engines" },
   area: "officeSettings",
   group: "officeSettings",
   subject: () => ({ kind: "office-setting", id: "engines" }),
+});
+
+/** Office action: a Stand-in Engine added to the Office's list, or moved in it. */
+export const PLACE_STAND_IN_ENGINE_ACTION = officeAction({
+  name: "place_stand_in_engine",
+  title: "Add or move a Stand-in Engine",
+  description:
+    "Lists a saved engine among the Office's Stand-in Engines right after another Stand-in Engine, or first with after null; one listed already moves there. The rest of the list stays in its order. Answers the settings saved.",
+  input: standInPlaceSchema.extend({ engineId: engineIdSchema }),
+  answer: engineSettingsSchema,
+  route: { method: "PUT", path: "/settings/stand-in-engines/:engineId" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: () => ({ kind: "office-setting", id: "stand-in-engines" }),
+});
+
+/** Office action: a Stand-in Engine taken off the Office's list. */
+export const REMOVE_STAND_IN_ENGINE_ACTION = officeAction({
+  name: "remove_stand_in_engine",
+  title: "Remove a Stand-in Engine",
+  description:
+    "Takes an engine off the Office's Stand-in Engines; the engine stays listed in Settings › Engines. Answers the settings saved.",
+  input: z.object({ engineId: engineIdSchema }),
+  answer: engineSettingsSchema,
+  route: { method: "DELETE", path: "/settings/stand-in-engines/:engineId" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: () => ({ kind: "office-setting", id: "stand-in-engines" }),
 });
 
 /** Office action: removing an engine, with the engine that takes over everything naming it. */
@@ -709,7 +802,11 @@ export const REFRESH_ENGINE_MODELS_ACTION = officeAction({
 
 /** Engine's Office actions, each declared above. */
 export const ENGINES_OFFICE_ACTIONS = [
-  SAVE_ENGINE_SETTINGS_ACTION,
+  ADD_ENGINE_ACTION,
+  CHANGE_ENGINE_ACTION,
+  CHANGE_ENGINE_SETTINGS_ACTION,
+  PLACE_STAND_IN_ENGINE_ACTION,
+  REMOVE_STAND_IN_ENGINE_ACTION,
   REMOVE_ENGINE_ACTION,
   REFRESH_ENGINE_MODELS_ACTION,
 ] as const;

@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type {
-  EngineEdit,
-  EngineId,
-  EngineSettings,
-  EngineSettingsEdit,
-} from "@the-office/contracts";
+import type { EngineEdit, EngineId, EngineSettings } from "@the-office/contracts";
 import { Button, Card, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { changeEngineSettings, engineSettingsQuery } from "../../../api/engine.ts";
+import {
+  addEngine,
+  changeEngine as sendEngineChange,
+  changeEngineSettings,
+  engineSettingsQuery,
+  placeStandInEngine,
+  removeStandInEngine,
+} from "../../../api/engine.ts";
 import { ENGINE_CASCADE, roleCardQueries } from "../../../api/people.ts";
 import { projectQueries } from "../../../api/projects.ts";
 import { usageSettingsQuery } from "../../../api/work.ts";
@@ -36,7 +38,6 @@ import {
   draftChanged,
   draftedEngines,
   draftOf,
-  engineSettingsEditOf,
   NEW_API_ENDPOINT,
   newClaudeCodeEngine,
   newCodexEngine,
@@ -52,6 +53,14 @@ import {
   withWindowStart,
   type EngineSettingsDraft,
 } from "./engine-settings-draft.ts";
+import {
+  rebasedDraft,
+  savedSteps,
+  saveStepsOf,
+  withoutAdded,
+  type EngineSettingsSaveOutcome,
+  type EngineSettingsStep,
+} from "./engine-settings-save.ts";
 import { RemoveEngineDialog } from "./remove-engine-dialog.tsx";
 import { StandInEnginesCard } from "./stand-in-engines-card.tsx";
 import { WindowStartFields } from "./window-start-fields.tsx";
@@ -59,7 +68,8 @@ import "./engines.css";
 
 /**
  * Settings › Engines: the Defaults (the Office default and the Search endpoint) and the Stand-in
- * Engines above the list of engines beside the selected one's tabs, one draft saved whole.
+ * Engines above the list of engines beside the selected one's tabs, one draft whose Save sends each
+ * engine and setting the user changed on its own.
  */
 export function EnginesSection(): ReactNode {
   usePageHeading({ title: "Settings", crumb: "Engines" });
@@ -73,19 +83,29 @@ export function EnginesSection(): ReactNode {
 }
 
 function EngineSettingsForm({ saved }: { readonly saved: EngineSettings }): ReactNode {
-  const [draft, setDraft] = useState<EngineSettingsDraft>(() => draftOf(saved));
+  // The settings the draft was made from, so a read of another person's save keeps the user's own
+  // changes and takes theirs everywhere else.
+  const [form, setForm] = useState(() => ({ base: saved, draft: draftOf(saved) }));
+  if (form.base !== saved) {
+    setForm({ base: saved, draft: rebasedDraft(form.draft, form.base, saved) });
+  }
+  const { draft } = form;
+  const setDraft = (next: EngineSettingsDraft): void => setForm({ base: saved, draft: next });
   // An engine added since the last Save has no id yet, so the selection is its place in the draft.
   const [selection, setSelection] = useState<EngineSelection | undefined>();
   const [tab, setTab] = useState<EngineTab>("settings");
   const dirty = draftChanged(draft, saved);
-  const toSave = engineSettingsEditOf(draft, saved);
+  const toSave = saveStepsOf(draft, saved);
   const held = toSave === undefined ? saveHeldBy(draft, saved) : undefined;
   const queryClient = useQueryClient();
   const showToast = useToast();
   const [removing, setRemoving] = useState<EngineId | undefined>();
-  const takeSaved = async (result: EngineSettings): Promise<void> => {
+  const takeSaved = async (
+    result: EngineSettings,
+    nextDraft: EngineSettingsDraft = draftOf(result),
+  ): Promise<void> => {
     queryClient.setQueryData(engineSettingsQuery().queryKey, result);
-    setDraft(draftOf(result));
+    setForm({ base: result, draft: nextDraft });
     // The Role card offers each engine's models and says what the Office default gives; the
     // Usage card has caps for each engine.
     await Promise.all([
@@ -95,12 +115,19 @@ function EngineSettingsForm({ saved }: { readonly saved: EngineSettings }): Reac
     ]);
   };
   const saving = useMutation({
-    mutationFn: (sent: EngineSettingsEdit) => changeEngineSettings(sent),
-    onSuccess: async (result) => {
-      await takeSaved(result);
-      showToast("Engines saved. Sessions started from now on use them.");
+    mutationFn: (steps: readonly EngineSettingsStep[]) => savedSteps(steps, sendStep),
+    onSuccess: async ({ saved: result, added, error }: EngineSettingsSaveOutcome) => {
+      if (result === undefined) return;
+      if (error === undefined) {
+        await takeSaved(result);
+        showToast("Engines saved. Sessions started from now on use them.");
+        return;
+      }
+      // What was sent before the refusal is saved; the rest stays drafted.
+      await takeSaved(result, rebasedDraft(withoutAdded(draft, added), saved, result));
     },
   });
+  const saveError = saving.data?.error;
   const takeRemoval = async (left: EngineSettings): Promise<void> => {
     // The removal moved Project levels too; people's settings name engine types, so they stay.
     await Promise.all([takeSaved(left), queryClient.invalidateQueries(projectQueries.list())]);
@@ -241,7 +268,7 @@ function EngineSettingsForm({ saved }: { readonly saved: EngineSettings }): Reac
           )}
         </div>
       </div>
-      {saving.error && <RefusalAlert title="The engines weren't saved" error={saving.error} />}
+      {saveError && <RefusalAlert title="The engines weren't saved" error={saveError} />}
       <div className="settings-actions">
         {held ? (
           <span className="settings-actions-state engine-save-held" role="status">
@@ -283,6 +310,22 @@ function EngineSettingsForm({ saved }: { readonly saved: EngineSettings }): Reac
       )}
     </>
   );
+}
+
+/** Sends one step of a Save, answering the settings saved. */
+async function sendStep(step: EngineSettingsStep): Promise<EngineSettings> {
+  switch (step.kind) {
+    case "add":
+      return (await addEngine(step.addition)).settings;
+    case "change":
+      return sendEngineChange(step.engineId, step.change);
+    case "settings":
+      return changeEngineSettings(step.changes);
+    case "place-stand-in":
+      return placeStandInEngine(step.engineId, step.after);
+    case "remove-stand-in":
+      return removeStandInEngine(step.engineId);
+  }
 }
 
 /**

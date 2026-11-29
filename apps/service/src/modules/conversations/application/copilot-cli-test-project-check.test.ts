@@ -7,6 +7,7 @@ import type { INestApplication } from "@nestjs/common";
 import {
   COPILOT_CLI_AUTO_MODEL,
   engineAccountSchema,
+  addedEngineSchema,
   engineSettingsSchema,
   ideaSchema,
   messageListSchema,
@@ -126,29 +127,17 @@ async function startOffice(): Promise<Api> {
  */
 async function officeOnCopilot(): Promise<OfficeOnCopilot> {
   const api = await startOffice();
-  const saved = engineSettingsSchema.parse(await api("GET", "/settings/engines"));
-  const claudeCode = saved.engines.filter(({ kind }) => kind === "claude-code");
-  const edit = { name: "Copilot", kind: "copilot-cli", defaultModel: MODEL } as const;
-  const added = engineSettingsSchema.parse(
-    await api("PUT", "/settings/engines", {
-      engines: [...claudeCode, edit],
-      officeDefault: saved.officeDefault,
-      searchEndpoint: null,
-      modelPrices: [],
+  const { engineId } = addedEngineSchema.parse(
+    await api("POST", "/settings/engines", {
+      engine: { name: "Copilot", kind: "copilot-cli", defaultModel: MODEL },
     }),
   );
-  const copilot = added.engines.find(({ kind }) => kind === "copilot-cli");
-  if (!copilot) throw new Error("Settings › Engines lists no Copilot CLI engine after the Save.");
-  // A second Save, as only a saved engine has the id the Office default names it by.
   await api("PUT", "/settings/engines", {
-    engines: [...claudeCode, { ...edit, id: copilot.id }],
-    officeDefault: { engineType: "copilot-cli", engineId: copilot.id },
-    searchEndpoint: null,
-    modelPrices: [],
+    officeDefault: { engineType: "copilot-cli", engineId },
   });
-  await api("PUT", `/settings/engines/${copilot.id}/token`, { token: TOKEN });
+  await api("PUT", `/settings/engines/${engineId}/token`, { token: TOKEN });
   const account = engineAccountSchema.parse(
-    await api("GET", `/settings/engines/${copilot.id}/account`),
+    await api("GET", `/settings/engines/${engineId}/account`),
   );
   expect(account).toMatchObject({ signedIn: true, pastedToken: true });
 
@@ -161,8 +150,8 @@ async function officeOnCopilot(): Promise<OfficeOnCopilot> {
     skills: [],
     capabilities: { ...hired.card.capabilities, chat: true },
   });
-  await note(`The Developer on ${copilot.id}/${MODEL}, signed in by a pasted token`);
-  return { api, engineId: copilot.id };
+  await note(`The Developer on ${engineId}/${MODEL}, signed in by a pasted token`);
+  return { api, engineId };
 }
 
 /**

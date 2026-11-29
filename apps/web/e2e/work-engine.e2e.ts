@@ -235,6 +235,8 @@ test.describe("a Task's and an Initiative's engine override", { tag: "@full" }, 
       expect((await savedTask(page, task)).peopleEngineSettings).toHaveLength(1);
     }
 
+    // The switch is held out of the tab order while the effort saves; a click then is lost.
+    await expect(models).toHaveAttribute("tabindex", "0");
     await models.click();
     await expect(models).toHaveAttribute("aria-checked", "false");
     await expect.poll(async () => (await savedTask(page, task)).peopleEngineSettings).toEqual([]);

@@ -3,7 +3,7 @@
 ## Owns
 
 - The engines Settings › Engines lists (`engines`: id from the name, kind `claude-code` (with `-p`), `codex`, `copilot-cli`, `gemini-cli`, `openai-compatible-api`), the Office default, Default effort, Stand-in Engines and `askBeforeSwitchAbove` (`engine_settings`), Model prices (`model_prices`), model lists (`engine_model_lists`), Window starts (`engine_window_starts`).
-- Removal with reference moves (`EngineSettingsService.remove`, `removalPreview`), `ENGINES_OFFICE_ACTIONS`; accounts and sign-in per kind (`EngineAccounts`, `EngineAccountsModule`).
+- Saving one engine or setting at a time (`EngineSettingsService.add`, `changeEngine`, `changeSettings`, `placeStandIn`, `removeStandIn`; handlers in `engine-settings-handlers.ts`), removal with reference moves (`remove`, `removalPreview`), `ENGINES_OFFICE_ACTIONS`; accounts and sign-in per kind (`EngineAccounts`, `EngineAccountsModule`).
 - The `AgentEngine` port and its adapters (`AgentEngines`), `EngineSessions` (start, resume, carry, capabilities, stand-ins), the Office rules hook, `OfficeToolRegistry` and `officeActionTool`, usage windows (`UsageWindowState`, `UsageWindowChecks`, `usage_window_samples`, `engine_day_usage`), engine call telemetry (`EngineCallSpans`).
 - `engineToRunOn` and `engineThroughStandIns` (`domain/stand-in-engines.ts`); `index.domain.ts` re-exports the pure values other domains use.
 
@@ -18,7 +18,7 @@
 - Adapters stay apart: each engine type's folder imports only itself, `shared/` and engine-neutral adapters (`office-rules/`, `mcp-servers/`, `skills/`); only `agent-sdk/` and `claude-code-p/` share `claude-code/`. Lint `office/module-boundaries` enforces it.
 - `OfficeToolRegistry.named(names, ruling)` requires an `OfficeToolRuling` and wraps every `run`: no adapter builds an unruled tool. A new action is declared once as an Office action ([the module template](../../../docs/module-template.md)).
 - An action's `draft` fingerprint must hold every field the handler reads and writes. The `list_office_tools`/`call_office_tool` pair is unruled; only its inner call is.
-- `EngineReferenceLock` is one key over `KeyedLocks` (one process), re-entrant along the async chain: publish `EngineRemoved`/`EngineAdded` after `holding` returns; take no other lock under it. A Save writes every engine back with its key, so key setters run under the lock.
+- `EngineReferenceLock` is one key over `KeyedLocks` (one process), re-entrant along the async chain: publish `EngineRemoved`/`EngineAdded` after `holding` returns; take no other lock under it. Each save writes every engine back with its key, so key setters run under the lock; each save builds its change from the settings read under the lock (`kept`), never from a copy read before.
 - A new engine never takes a listed id; contracts' `engineIdFor` mirrors the service's. Tests give engines ids of their own (`RemovedEngineUsage` forgets shared rows). Engine settings are shared: tests use `EngineSettingsForTests`.
 - Engine folders share `engines/`; each adapter's startup clean-up weighs every kind in `KINDS_WITH_A_FOLDER`, or it removes the other kinds' folders. `removeEngineConfigFolder` refuses anything not directly in `engines/`.
 - Rollback: the release before can't read `codex` (0160), `copilot-cli` (0173) or `gemini-cli` (0177) rows; `office_default_model` is still written.
@@ -234,7 +234,9 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 
 ### adapters/office-actions/
 
-- `engine-office-actions.ts`: EngineCaller, EngineOfficeActions
+- `engine-action-handler.ts`: EngineCaller, EngineActionHandler, AnyEngineActionHandler, handler, answered
+- `engine-office-actions.ts`: EngineOfficeActions
+- `engine-settings-handlers.ts`: engineSettingsHandlers
 - Tests: engine-office-actions.test.ts
 
 ### adapters/office-rules/
@@ -367,7 +369,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `engine-reference-moves.ts`: EngineReferences, EngineReferenceMoves
 - `engine-sessions.ts`: SessionSettings, SessionStart, EngineSessions, StandInOptions
 - `engine-settings-checks.ts`: EngineCascadeSettings, engineCascadeSettingsOf, EngineSettingsSave, EngineSettingsCheck, EngineSettingsChecks
-- `engine-settings-service.ts`: EngineSettingsService, EngineRemovalPreview, EngineWindowStartEdit, EngineSettingsChange, EngineModelChoices, EngineWindowStart, EngineWindowStarts
+- `engine-settings-service.ts`: EngineSettingsService, EngineRemovalPreview, EngineModelChoices, EngineWindowStart, EngineWindowStarts
 - `model-prices.ts`: ModelPrices
 - `next-window-starts.ts`: NextWindowStarts
 - `office-tool-pair.ts`: LIST_OFFICE_TOOLS, CALL_OFFICE_TOOL, officeToolPair
@@ -403,14 +405,14 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `engine-removal.ts`: EngineRemoval, MovedEngineReference, MovedWork, MovedTaskState, MovedInitiativeState, movedEngineOverride, movedEngineId, movedStandInList, engineRemovalAmong
 - `engine-settings-refused.ts`: EngineSettingsRefused, ENGINES_CHANGED_MEANWHILE
 - `engine-settings.fixtures.ts`: strata, codex, codexEdit, stored, claudeCodeEdit, strataEdit, editOf, refusal
-- `engine-settings.ts`: SearchEndpoint, EngineSettings, DEFAULT_ASK_BEFORE_SWITCH_ABOVE, ASK_BEFORE_SWITCH_ABOVE_MOST, FIRST_OFFICE_DEFAULT, DEFAULT_ENGINE_SETTINGS, ClaudeCodeEngineEdit, ApiEngineEdit, CodexEngineEdit, CopilotCliEngineEdit, GeminiCliEngineEdit, EngineEdit, EngineSettingsEdit, ENGINE_NAME_LENGTH, offeredModelPrices, changedEngineSettings, officeDefaultEngineModel, settingsWithoutEngine
+- `engine-settings.ts`: SearchEndpoint, EngineSettings, DEFAULT_ASK_BEFORE_SWITCH_ABOVE, ASK_BEFORE_SWITCH_ABOVE_MOST, FIRST_OFFICE_DEFAULT, DEFAULT_ENGINE_SETTINGS, ClaudeCodeEngineEdit, ApiEngineEdit, CodexEngineEdit, CopilotCliEngineEdit, GeminiCliEngineEdit, EngineEdit, EngineSettingsEdit, ENGINE_NAME_LENGTH, offeredModelPrices, changedEngineSettings, EngineModelPriceEdit, EngineSettingsChanges, settingsWithEngineAdded, settingsWithEngineChanged, settingsWithChanges, engineEditOf, officeDefaultEngineModel, settingsWithoutEngine
 - `engine-type-offers.ts`: EngineTypeOffers, ModelAndEffortSetting, engineTypeOffersOf, modelEffortProblems
 - `engines.ts`: EngineId, EngineKind, ENGINE_TYPE_NAMES, Effort, effortsTakenBy, ClaudeCodeEngine, ApiEngine, CodexEngine, CopilotCliEngine, GeminiCliEngine, Engine, CLAUDE_CODE_MODELS, CODEX_MODELS, COPILOT_CLI_AUTO_MODEL, COPILOT_CLI_MODELS, GEMINI_CLI_MODELS, FIRST_CLAUDE_CODE_ENGINE, engineIdFor, offeredModels, listsItsModels, hasUsageWindows, pricedPerEngine, EngineModel, OfficeDefault
 - `gemini-api-key.ts`: NotAGeminiApiKey, GeminiApiKey
 - `git-commands.ts`: READ_ONLY_GIT_COMMANDS, isGit, gitChange
 - `language-servers.ts`: LanguageServer, LANGUAGE_SERVERS, withLeftOutLanguageServers
 - `model-lists.ts`: EngineModelList, MODEL_LIST_REFRESH_AGE_MS, MODEL_LIST_ASK_GAP_MS, modelListIsStale
-- `model-prices.ts`: ModelPrice, PricedModel, OfferedModel, OfferedOn, pricedModels, keptModelPrices, priceOf
+- `model-prices.ts`: ModelPrice, PricedModel, OfferedModel, OfferedOn, pricedModels, keptModelPrices, priceKeyOf, priceOf
 - `office-reach-commands.ts`: OfficeReach, officeReach
 - `office-rules.ts`: ToolDecision, WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL, READ_ONLY_SHELL_RULE, OfficeRules
 - `pasted-token.ts`: NotAPastedToken, PastedToken
@@ -420,7 +422,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `shell-commands.ts`: ShellDialect, Redirect, SimpleCommand, UnreadableCommand, simpleCommands, programWords, programName
 - `skill-calls.ts`: SKILL_TOOL, skillNameOf, calledSkill
 - `skill-listing.ts`: listingProblems
-- `stand-in-engines.ts`: EngineStandInChoice, StandInNeeds, engineThroughStandIns, engineToRunOn, standInListProblems, standInListWithout
+- `stand-in-engines.ts`: EngineStandInChoice, StandInNeeds, engineThroughStandIns, engineToRunOn, standInListProblems, standInListWithPlaced, standInListWithout
 - `usage-window-samples.ts`: POOLED_SAMPLES, PairedReading, UsageWindowSample, UsageWindowRatios, NO_USAGE_WINDOW_RATIOS, sampleBetween, pooledRatios
 - `usage-window-words.ts`: usageWindowWords
 - `usage-windows.ts`: UsageWindow, ReadingSource, UsageWindows, showsFree, sameUsageWindows, USAGE_WINDOW_NAMES, KnownUsageWindowName, UsageWindowName

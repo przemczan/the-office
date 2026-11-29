@@ -244,7 +244,7 @@ export function hasUsageWindows(engine: Engine): boolean {
  * engine's and a Gemini CLI engine's are; the Claude and Codex models share one price across their
  * engines.
  */
-export function pricedPerEngine(engine: Engine): boolean {
+export function pricedPerEngine(engine: Pick<Engine, "kind">): boolean {
   return (
     engine.kind === "openai-compatible-api" ||
     engine.kind === "copilot-cli" ||

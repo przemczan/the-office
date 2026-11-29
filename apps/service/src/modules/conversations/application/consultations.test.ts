@@ -111,7 +111,11 @@ function consultationToolsOfARoleFromScratch(): string[] {
     ).filter((name) => !neverFromScratch.has(name)),
     // The Engine module is started here and registers its Office settings actions, which a Role
     // from scratch is offered while its Office settings row isn't Never.
-    "save_engine_settings",
+    "add_engine",
+    "change_engine",
+    "change_engine_settings",
+    "place_stand_in_engine",
+    "remove_stand_in_engine",
     "remove_engine",
     "refresh_engine_models",
   ];

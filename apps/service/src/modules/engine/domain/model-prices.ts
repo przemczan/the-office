@@ -79,7 +79,8 @@ export function keptModelPrices(
   );
 }
 
-function priceKeyOf({ engineId, model }: Pick<PricedModel, "engineId" | "model">): string {
+/** A Model price's key: its engine (none for a shared price) and its model. */
+export function priceKeyOf({ engineId, model }: Pick<PricedModel, "engineId" | "model">): string {
   return JSON.stringify([engineId, model]);
 }
 

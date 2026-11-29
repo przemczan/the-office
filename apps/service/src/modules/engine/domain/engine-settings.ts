@@ -22,7 +22,9 @@ import {
 } from "./engines.js";
 import {
   keptModelPrices,
+  priceKeyOf,
   pricedModels,
+  type ModelPrice,
   type OfferedModel,
   type PricedModel,
 } from "./model-prices.js";
@@ -191,6 +193,151 @@ export function changedEngineSettings(
   edit: EngineSettingsEdit,
 ): EngineSettings {
   return settingsOf(stored, edit, leftOutEngineProblems(stored.engines, edit.engines));
+}
+
+/** A Model price of one of an engine's own models, by the model's id; null clears it. */
+export interface EngineModelPriceEdit {
+  readonly model: string;
+  readonly price: ModelPrice | null;
+}
+
+/** The engines' Office-wide settings a change gives; each left out stays as stored. */
+export interface EngineSettingsChanges {
+  readonly officeDefault?: OfficeDefault;
+  readonly searchEndpoint?: SearchEndpoint | null;
+  /** Only the models named change. */
+  readonly modelPrices?: readonly OfferedModel[];
+  readonly askBeforeSwitchAbove?: number;
+  readonly standInEngines?: readonly EngineId[];
+}
+
+/**
+ * The settings with one engine added at the end, and the id it takes from its name; its own models
+ * priced as `ownPrices` gives. Refuses with every reason when they break a rule.
+ */
+export function settingsWithEngineAdded(
+  stored: EngineSettings,
+  engine: EngineEdit,
+  ownPrices: readonly EngineModelPriceEdit[],
+): { readonly settings: EngineSettings; readonly engineId: EngineId } {
+  // As `changedEnginesOf` gives it, every other engine of the edit being a stored one.
+  const engineId = engineIdFor(engine.name.trim(), new Set(stored.engines.map(({ id }) => id)));
+  const { id: _id, ...added } = engine;
+  const unchanged = unchangedEditOf(stored);
+  const settings = changedEngineSettings(stored, {
+    ...unchanged,
+    engines: [...unchanged.engines, added],
+    modelPrices: withPricesGiven(unchanged.modelPrices, ownPricesOn(engine, engineId, ownPrices)),
+  });
+  return { settings, engineId };
+}
+
+/**
+ * The settings with the stored engine `engineId` changed in its place, its own models priced as
+ * `ownPrices` gives (only those named change), every other engine as stored. Refuses with every
+ * reason when they break a rule, or when the engine isn't listed or the edit changes its kind.
+ */
+export function settingsWithEngineChanged(
+  stored: EngineSettings,
+  engineId: EngineId,
+  engine: EngineEdit,
+  ownPrices: readonly EngineModelPriceEdit[],
+): EngineSettings {
+  if (stored.engines.find(({ id }) => id === engineId)?.kind !== engine.kind) {
+    throw new EngineSettingsRefused([ENGINES_CHANGED_MEANWHILE]);
+  }
+  const unchanged = unchangedEditOf(stored);
+  return changedEngineSettings(stored, {
+    ...unchanged,
+    engines: unchanged.engines.map((each) =>
+      each.id === engineId ? { ...engine, id: engineId } : each,
+    ),
+    modelPrices: withPricesGiven(unchanged.modelPrices, ownPricesOn(engine, engineId, ownPrices)),
+  });
+}
+
+/**
+ * The settings with the Office-wide settings `changes` gives, each left out as stored, and the
+ * Model prices named merged onto the stored ones. Refuses with every reason when they break a rule.
+ */
+export function settingsWithChanges(
+  stored: EngineSettings,
+  changes: EngineSettingsChanges,
+): EngineSettings {
+  const unchanged = unchangedEditOf(stored);
+  return changedEngineSettings(stored, {
+    ...unchanged,
+    ...(changes.officeDefault === undefined ? {} : { officeDefault: changes.officeDefault }),
+    ...(changes.searchEndpoint === undefined ? {} : { searchEndpoint: changes.searchEndpoint }),
+    ...(changes.askBeforeSwitchAbove === undefined
+      ? {}
+      : { askBeforeSwitchAbove: changes.askBeforeSwitchAbove }),
+    ...(changes.standInEngines === undefined ? {} : { standInEngines: changes.standInEngines }),
+    modelPrices: withPricesGiven(unchanged.modelPrices, changes.modelPrices ?? []),
+  });
+}
+
+/** The stored settings as an edit that changes nothing: every engine without its key, so each stays. */
+function unchangedEditOf(stored: EngineSettings): Required<EngineSettingsEdit> {
+  return {
+    engines: stored.engines.map(engineEditOf),
+    officeDefault: stored.officeDefault,
+    searchEndpoint: stored.searchEndpoint,
+    modelPrices: offeredModelPrices(stored),
+    standInEngines: stored.standInEngines,
+    askBeforeSwitchAbove: stored.askBeforeSwitchAbove,
+  };
+}
+
+/** An engine as an edit that changes nothing: no key, token or sign-in, so each is kept. */
+export function engineEditOf(engine: Engine): EngineEdit {
+  const { id, name, defaultModel, defaultEffort } = engine;
+  const common = { id, name, defaultModel, defaultEffort };
+  switch (engine.kind) {
+    case "claude-code":
+      return { ...common, kind: engine.kind, claudeCodeP: engine.claudeCodeP };
+    case "codex":
+    case "copilot-cli":
+    case "gemini-cli":
+      return { ...common, kind: engine.kind };
+    case "openai-compatible-api":
+      return {
+        ...common,
+        kind: engine.kind,
+        baseUrl: engine.baseUrl,
+        models: engine.models.map((model) => ({ ...model })),
+      };
+  }
+}
+
+/** `offered` with each price `given` in its model's place, or added when it isn't offered there. */
+function withPricesGiven(
+  offered: readonly OfferedModel[],
+  given: readonly OfferedModel[],
+): OfferedModel[] {
+  const givenByKey = new Map(given.map((each) => [priceKeyOf(each), each]));
+  const offeredKeys = new Set(offered.map(priceKeyOf));
+  return [
+    ...offered.map((each) => givenByKey.get(priceKeyOf(each)) ?? each),
+    ...given.filter((each) => !offeredKeys.has(priceKeyOf(each))),
+  ];
+}
+
+/**
+ * An engine's own prices as Model prices on `engineId`. Only an engine priced on its own takes them:
+ * the Claude and Codex models' prices are shared, so they're changed Office-wide.
+ */
+function ownPricesOn(
+  engine: EngineEdit,
+  engineId: EngineId,
+  ownPrices: readonly EngineModelPriceEdit[],
+): OfferedModel[] {
+  if (ownPrices.length > 0 && !pricedPerEngine(engine)) {
+    throw new EngineSettingsRefused([
+      `The ${ENGINE_TYPE_NAMES[engine.kind]} models' prices are shared by every ${ENGINE_TYPE_NAMES[engine.kind]} engine: change them with the engines' settings.`,
+    ]);
+  }
+  return ownPrices.map(({ model, price }) => ({ engineId, model, price }));
 }
 
 /**

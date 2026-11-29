@@ -12,7 +12,6 @@ import type { ManualSchedule } from "../../../../platform/schedule/schedule.fixt
 import { ScheduleModule } from "../../../../platform/schedule/schedule.module.js";
 import { AgentEngines } from "../../application/agent-engines.js";
 import { EngineModelLists } from "../../application/engine-model-lists.js";
-import { DEFAULT_ENGINE_SETTINGS, FIRST_OFFICE_DEFAULT } from "../../domain/engine-settings.js";
 import {
   CLAUDE_CODE_MODELS,
   CODEX_MODELS,
@@ -123,11 +122,12 @@ function refresh(engineId: string): Promise<Response> {
   return fetch(`${url}/api/settings/engines/${engineId}/models/refresh`, { method: "POST" });
 }
 
-function put(body: unknown): Promise<Response> {
-  return fetch(`${url}/api/settings/engines`, {
+/** Changes the first Claude Code engine to `engine`, as Settings › Engines saves it. */
+function changeClaudeCode(claudeCode: unknown): Promise<Response> {
+  return fetch(`${url}/api/settings/engines/claude-code`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ engine: claudeCode }),
   });
 }
 
@@ -217,37 +217,31 @@ describe("refresh_engine_models, as the Agent's tool", () => {
   });
 });
 
-describe("PUT /api/settings/engines with listed models", () => {
-  const edit = {
-    ...DEFAULT_ENGINE_SETTINGS,
-    officeDefault: FIRST_OFFICE_DEFAULT,
-    modelPrices: [],
-  };
-
+describe("PUT /api/settings/engines/:engineId with listed models", () => {
   it("keeps a default model the account no longer lists, and refuses picking one it doesn't", async () => {
     await settings.replace({
       ...(await settings.read()),
       engines: [{ ...FIRST_CLAUDE_CODE_ENGINE, defaultModel: "claude-haiku-5-5" }, CODEX, LAB],
     });
 
-    const kept = await put({
-      ...edit,
-      engines: [{ ...FIRST_CLAUDE_CODE_ENGINE, defaultModel: "claude-haiku-5-5" }, CODEX, LAB],
+    const kept = await changeClaudeCode({
+      ...FIRST_CLAUDE_CODE_ENGINE,
+      defaultModel: "claude-haiku-5-5",
     });
     expect(kept.status).toBe(200);
 
-    const refused = await put({
-      ...edit,
-      engines: [{ ...FIRST_CLAUDE_CODE_ENGINE, defaultModel: CLAUDE_CODE_MODELS[0] }, CODEX, LAB],
+    const refused = await changeClaudeCode({
+      ...FIRST_CLAUDE_CODE_ENGINE,
+      defaultModel: CLAUDE_CODE_MODELS[0],
     });
     expect(refused.status).toBe(422);
     expect(engineSettingsRefusalSchema.parse(await refused.json()).reasons).toEqual([
       'Pick the default model of "Claude Code" among its models.',
     ]);
 
-    const listedPick = await put({
-      ...edit,
-      engines: [{ ...FIRST_CLAUDE_CODE_ENGINE, defaultModel: "claude-opus-6" }, CODEX, LAB],
+    const listedPick = await changeClaudeCode({
+      ...FIRST_CLAUDE_CODE_ENGINE,
+      defaultModel: "claude-opus-6",
     });
     expect(listedPick.status).toBe(200);
   });

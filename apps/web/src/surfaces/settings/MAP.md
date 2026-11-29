@@ -18,7 +18,7 @@
 - Saving a Stage template changes no Stage; applying its edit does, to the ticked linked Stages; the dialog decides what changed from the template as it opened (`fieldsChanged`).
 - `skill.used` refetches the library list alone, by exact key.
 - Secrets and keys never come back: drafts leave them out (keeping them) unless typed or removed.
-- Engines are edited as one draft sent whole by `PUT /settings/engines`; `engine.window-start-changed` and `engine.account-changed` re-read exactly, keeping the draft.
+- Engines are edited as one draft; Save sends only what changed, one request per engine or setting (`saveStepsOf`, stopping at a refusal), and every re-read rebases the draft (`rebasedDraft`), so the user's changes stay and another person's show. `engine.window-start-changed` and `engine.account-changed` re-read exactly.
 - A saved default model no longer listed stays as "<model> · No longer offered".
 - Test instance ports are checked with contracts' `testInstanceSettingsSchema` before sending; refusals mark their field.
 
@@ -61,7 +61,8 @@
 - `engine-model-words.ts`: modelsListedWords
 - `engine-prices.tsx`: PriceFields, ClaudeModelPrices, CodexModelPrices, PerEngineModelPrices, ApiEndpointModels
 - `engine-removal-words.ts`: movedReferencePlace, endedStateOf, movedReferenceChange, suggestedReplacement, removalTypeNotes
-- `engine-settings-draft.ts`: EngineSettingsDraft, WindowStartDraft, PricedModel, Drafted, DraftedEndpoint, DraftedEngines, draftOf, windowStartAt, withWindowStart, setTimeProblems, windowStartProblem, savedApiEngines, offeredModelKey, draftedEngines, modelListOf, ListingEngineEdit, engineModelsOf, defaultModelNoLongerOffered, defaultModelChoicesOf, isCodexModel, claudeModelsOf, codexModelsOf, offeredModelsOf, modelsOf, priceTextIn, engineSettingsEditOf, switchSizeProblem, switchSizeOf, StandInChoice, standInsOf, offeredDefaultModel, newClaudeCodeEngine, newCodexEngine, newCopilotCliEngine, newGeminiCliEngine, SavedEngineChoice, savedEnginesOf, officeDefaultChoicesOf, withOfficeDefaultType, draftChanged, NEW_API_ENDPOINT, KeyOnSave, keyOnSave, KEY_ON_SAVE_WORDS, searchEndpointOf
+- `engine-settings-draft.ts`: EngineSettingsDraft, WindowStartDraft, PricedModel, Drafted, DraftedEndpoint, DraftedEngines, draftOf, windowStartAt, withWindowStart, setTimeProblems, windowStartProblem, windowStartSettingsOf, savedApiEngines, offeredModelKey, draftedEngines, modelListOf, ListingEngineEdit, engineModelsOf, defaultModelNoLongerOffered, defaultModelChoicesOf, isCodexModel, claudeModelsOf, codexModelsOf, offeredModelsOf, modelsOf, priceTextIn, saveHeldInDraft, switchSizeProblem, switchSizeOf, StandInChoice, standInsOf, withOfferedDefaultModel, offeredDefaultModel, newClaudeCodeEngine, newCodexEngine, newCopilotCliEngine, newGeminiCliEngine, SavedEngineChoice, savedEnginesOf, officeDefaultChoicesOf, withOfficeDefaultType, draftChanged, NEW_API_ENDPOINT, KeyOnSave, keyOnSave, KEY_ON_SAVE_WORDS, searchEndpointOf
+- `engine-settings-save.ts`: EngineSettingsStep, saveStepsOf, standInStepsOf, rebasedDraft, EngineSettingsSaveOutcome, savedSteps, withoutAdded
 - `engines-section.tsx`: EnginesSection
 - `gemini-cli-engine-account.tsx`: GeminiCliEngineAccount
 - `gemini-cli-engine-fields.tsx`: GeminiCliEngineFields
@@ -70,7 +71,7 @@
 - `stand-in-engines-card.tsx`: STAND_IN_ENGINES_NOTE, NO_STAND_IN_ENGINE_YET, StandInEnginesCard
 - `window-start-fields.tsx`: WindowStartFields
 - `window-start-words.ts`: WINDOW_START_SKIP_REASON_WORDS, timesInWords, nextStartWords, lastWords, nextWholeHourIn
-- Tests: claude-code-engine-account.test.tsx, engine-account-words.full.test.ts, engine-list-words.full.test.ts, engine-model-words.full.test.ts, engine-removal-words.full.test.ts, engine-settings-draft.full.test.ts, model-price-fields.full.test.ts, stand-in-engines-card.test.tsx, window-start-fields.test.tsx, window-start-words.full.test.ts
+- Tests: claude-code-engine-account.test.tsx, engine-account-words.full.test.ts, engine-list-words.full.test.ts, engine-model-words.full.test.ts, engine-removal-words.full.test.ts, engine-settings-draft.full.test.ts, engine-settings-save.test.ts, model-price-fields.full.test.ts, stand-in-engines-card.test.tsx, window-start-fields.test.tsx, window-start-words.full.test.ts
 
 ### first-run-setup/
 

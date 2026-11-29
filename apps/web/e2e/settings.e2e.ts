@@ -8,9 +8,10 @@ import {
   stageTemplateSchema,
   taskSchema,
   taskStagesSchema,
-  type Effort,
   type EngineSettings,
-  type EngineSettingsEdit,
+  type EngineChange,
+  type EngineSettingsChange,
+  type StandInPlace,
   type EngineWindowStart,
   type NewProject,
   type Pipeline,
@@ -1208,7 +1209,7 @@ async function addedProject(
   return projectSchema.parse(await response.json());
 }
 
-// Nothing is saved: people.e2e.ts saves engines, and a Save sends every engine whole.
+// Nothing is saved: the first engine's name is the Office's, which other files read.
 test(
   "Settings › Engines' rows hold one line each, a long name cut beside the Office default",
   { tag: "@full" },
@@ -1253,8 +1254,8 @@ test(
   },
 );
 
-// The engines' settings are routed, never saved: people.e2e.ts adds and removes engines meanwhile,
-// and a Save sends every engine whole. The PUT is checked and answered as the service answers it.
+// The engines' settings are routed, never saved: people.e2e.ts lists Stand-in Engines of its own
+// meanwhile. Each request a Save sends is checked and answered as the service answers it.
 test(
   "Settings › Engines' Stand-in Engines are added, reordered and saved with the switch's context size",
   { tag: "@full" },
@@ -1267,32 +1268,44 @@ test(
       defaultEffort: null,
       claudeCodeP: false,
     } as const;
-    let stored: Pick<EngineSettings, "standInEngines" | "askBeforeSwitchAbove"> | undefined;
+    let stored: Pick<EngineSettings, "standInEngines" | "askBeforeSwitchAbove"> = {
+      standInEngines: [],
+      askBeforeSwitchAbove: 100_000,
+    };
     const sent: unknown[] = [];
-    await page.route("**/api/settings/engines", async (route) => {
+    const shown = async (): Promise<EngineSettings> => {
       // Read apart from the page, which page.route doesn't reach.
       const saved = (await (
         await page.request.get("/api/settings/engines")
       ).json()) as EngineSettings;
-      const shown: EngineSettings = {
-        ...saved,
-        engines: [...saved.engines, nightRuns],
-        standInEngines: [],
-        ...stored,
-      };
+      return { ...saved, engines: [...saved.engines, nightRuns], ...stored };
+    };
+    await page.route("**/api/settings/engines", async (route) => {
       if (route.request().method() === "PUT") {
-        const edit = route.request().postDataJSON() as Pick<
-          EngineSettings,
-          "standInEngines" | "askBeforeSwitchAbove"
-        >;
-        sent.push(edit);
-        stored = {
-          standInEngines: edit.standInEngines,
-          askBeforeSwitchAbove: edit.askBeforeSwitchAbove,
-        };
-        return route.fulfill({ json: { ...shown, ...stored } });
+        const changes = route.request().postDataJSON() as EngineSettingsChange;
+        sent.push(changes);
+        stored = { ...stored, ...changes };
       }
-      return route.fulfill({ json: shown });
+      return route.fulfill({ json: await shown() });
+    });
+    await page.route("**/api/settings/stand-in-engines/*", async (route) => {
+      const engineId = decodeURIComponent(
+        new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
+      );
+      const others = stored.standInEngines.filter((each) => each !== engineId);
+      if (route.request().method() === "DELETE") {
+        sent.push({ removed: engineId });
+        stored = { ...stored, standInEngines: others };
+      } else {
+        const { after } = route.request().postDataJSON() as StandInPlace;
+        sent.push({ placed: engineId, after });
+        const at = after === null ? 0 : others.indexOf(after) + 1;
+        stored = {
+          ...stored,
+          standInEngines: [...others.slice(0, at), engineId, ...others.slice(at)],
+        };
+      }
+      return route.fulfill({ json: await shown() });
     });
     await page.goto("/settings/engines");
     const firstSaved = (
@@ -1335,11 +1348,11 @@ test(
     });
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+    // The size alone, then each engine placed after the one it follows.
     expect(sent).toEqual([
-      expect.objectContaining({
-        standInEngines: [firstSaved?.id, nightRuns.id],
-        askBeforeSwitchAbove: 150_000,
-      }),
+      { askBeforeSwitchAbove: 150_000 },
+      { placed: firstSaved?.id, after: null },
+      { placed: nightRuns.id, after: firstSaved?.id },
     ]);
 
     await page.reload();
@@ -1354,7 +1367,7 @@ test(
 );
 
 // The engines' settings are routed, never saved, as above: two engines of the test's own are shown
-// beside the saved ones, and the PUT is checked and answered as the service answers it.
+// beside the saved ones, and each request a Save sends is checked and answered as the service would.
 test(
   "Settings › Engines' Office default is an engine type and one of its accounts, and a Default effort shows in the row's line",
   { tag: "@full" },
@@ -1374,9 +1387,9 @@ test(
       defaultModel: "gpt-6-luna",
       defaultEffort: null,
     } as const;
-    let stored: Pick<EngineSettings, "engines" | "officeDefault"> | undefined;
-    const sent: EngineSettingsEdit[] = [];
-    await page.route("**/api/settings/engines", async (route) => {
+    let stored: Partial<Pick<EngineSettings, "engines" | "officeDefault">> = {};
+    const sent: { readonly path: string; readonly body: unknown }[] = [];
+    await page.route(/\/api\/settings\/engines(\/(night|luna)-runs)?$/, async (route) => {
       const saved = (await (
         await page.request.get("/api/settings/engines")
       ).json()) as EngineSettings;
@@ -1386,18 +1399,19 @@ test(
         ...stored,
       };
       if (route.request().method() === "PUT") {
-        const edit = route.request().postDataJSON() as EngineSettingsEdit;
-        sent.push(edit);
-        const effortOf = (id: string): Effort | null | undefined =>
-          edit.engines.find((engine) => engine.id === id)?.defaultEffort;
-        stored = {
-          engines: shown.engines.map((engine) =>
-            engine.id === lunaRuns.id
-              ? { ...engine, defaultEffort: effortOf(engine.id) ?? null }
-              : engine,
-          ),
-          officeDefault: edit.officeDefault,
-        };
+        const { pathname } = new URL(route.request().url());
+        const body = route.request().postDataJSON() as EngineChange & EngineSettingsChange;
+        sent.push({ path: pathname, body });
+        stored = pathname.endsWith(`/${lunaRuns.id}`)
+          ? {
+              ...stored,
+              engines: shown.engines.map((engine) =>
+                engine.id === lunaRuns.id
+                  ? { ...engine, defaultEffort: body.engine.defaultEffort ?? null }
+                  : engine,
+              ),
+            }
+          : { ...stored, officeDefault: body.officeDefault ?? shown.officeDefault };
         return route.fulfill({ json: { ...shown, ...stored } });
       }
       return route.fulfill({ json: shown });
@@ -1459,10 +1473,24 @@ test(
 
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-    expect(sent).toHaveLength(1);
-    expect(sent[0]?.officeDefault).toEqual({ engineType: "codex", engineId: lunaRuns.id });
-    expect(sent[0]?.engines.find(({ id }) => id === lunaRuns.id)?.defaultEffort).toBe("high");
-    expect(sent[0]?.engines.find(({ id }) => id === nightRuns.id)?.defaultEffort).toBe("max");
+    // Only what changed: Luna runs on its own, then the Office default; Night runs isn't sent.
+    expect(sent).toEqual([
+      {
+        path: `/api/settings/engines/${lunaRuns.id}`,
+        body: {
+          engine: {
+            name: lunaRuns.name,
+            kind: "codex",
+            defaultModel: lunaRuns.defaultModel,
+            defaultEffort: "high",
+          },
+        },
+      },
+      {
+        path: "/api/settings/engines",
+        body: { officeDefault: { engineType: "codex", engineId: lunaRuns.id } },
+      },
+    ]);
 
     await page.reload();
     await expect(engineType).toHaveValue("codex");
@@ -1594,8 +1622,8 @@ test.describe("Settings › Engines' Window start", { tag: "@full" }, () => {
       },
     };
     let refusing = true;
-    const sent: EngineSettingsEdit[] = [];
-    await page.route("**/api/settings/engines", async (route) => {
+    const sent: EngineChange[] = [];
+    await page.route(/\/api\/settings\/engines(\/night-runs)?$/, async (route) => {
       // Read apart from the page, which page.route doesn't reach.
       const saved = (await (
         await page.request.get("/api/settings/engines")
@@ -1607,8 +1635,8 @@ test.describe("Settings › Engines' Window start", { tag: "@full" }, () => {
         timeZone: "Europe/Warsaw",
       });
       if (route.request().method() === "PUT") {
-        const edit = route.request().postDataJSON() as EngineSettingsEdit;
-        sent.push(edit);
+        const change = route.request().postDataJSON() as EngineChange;
+        sent.push(change);
         if (refusing) {
           refusing = false;
           return route.fulfill({
@@ -1622,12 +1650,9 @@ test.describe("Settings › Engines' Window start", { tag: "@full" }, () => {
             },
           });
         }
-        const sentWindowStart = edit.windowStarts?.find(
-          ({ engineId }) => engineId === nightRuns.id,
-        );
         windowStart = {
           ...windowStart,
-          ...sentWindowStart,
+          ...change.windowStart,
           nextStartAt: "2030-01-15T06:30:00.000Z",
         };
         return route.fulfill({ json: shown() });
@@ -1718,8 +1743,7 @@ test.describe("Settings › Engines' Window start", { tag: "@full" }, () => {
     await save.click();
     await expect(saveBar.getByText("Saved", { exact: true })).toBeVisible();
     expect(sent).toHaveLength(2);
-    expect(sent[1]?.windowStarts).toContainEqual({
-      engineId: nightRuns.id,
+    expect(sent[1]?.windowStart).toEqual({
       startAtTimes: ["07:30", "21:15"],
       startAfterReset: true,
     });

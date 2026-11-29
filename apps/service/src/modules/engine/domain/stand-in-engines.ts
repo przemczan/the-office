@@ -94,6 +94,23 @@ export function standInListProblems(
 }
 
 /**
+ * A Stand-in Engine list with `engineId` placed right after `after`, or first with null; one listed
+ * already moves there, the others keeping their order. Undefined when `after` isn't another
+ * engine of the list. Placing one engine at a time is what keeps two people's moves both kept.
+ */
+export function standInListWithPlaced(
+  standIns: readonly EngineId[],
+  engineId: EngineId,
+  after: EngineId | null,
+): EngineId[] | undefined {
+  const others = standIns.filter((each) => each !== engineId);
+  if (after === null) return [engineId, ...others];
+  const at = others.indexOf(after);
+  if (at < 0) return undefined;
+  return [...others.slice(0, at + 1), engineId, ...others.slice(at + 1)];
+}
+
+/**
  * A Stand-in Engine list once `engineId` is removed (spec §5.4.5, "Removing an engine"): the
  * replacement takes its place, or, when the list already names the replacement or there is none,
  * the engine is just dropped.

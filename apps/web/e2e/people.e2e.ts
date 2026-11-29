@@ -10,6 +10,7 @@ import {
 } from "@playwright/test";
 import {
   autoModeSettingSchema,
+  addedEngineSchema,
   engineSettingsSchema,
   ideaSchema,
   initiativeSchema,
@@ -44,8 +45,7 @@ import {
   threadSchema,
   type Duty,
   type Thread,
-  type ClaudeCodeEngineEdit,
-  type EngineSettings,
+  type EngineFields,
   type NewProject,
   type Project,
   type Stage,
@@ -131,26 +131,22 @@ function roleCardGroup(page: Page, group: string) {
   return page.getByRole("region", { name: group });
 }
 
-/** Saves Settings › Engines through the API with the engines `change` gives from those saved. */
-async function saveEngines(
-  page: Page,
-  change: (
-    saved: EngineSettings["engines"],
-  ) => readonly (EngineSettings["engines"][number] | ClaudeCodeEngineEdit)[],
-): Promise<void> {
-  const saved = engineSettingsSchema.parse(
-    await (await page.request.get("/api/settings/engines")).json(),
-  );
-  const kept = await page.request.put("/api/settings/engines", {
-    data: {
-      ...saved,
-      engines: change(saved.engines).map((engine) =>
-        // An endpoint without its key keeps the one kept.
-        engine.kind === "claude-code" ? engine : { ...engine, keySet: undefined },
-      ),
-    },
+/**
+ * Adds an engine through the API, as Settings › Engines adds one: on its own, so engines other
+ * files save meanwhile stay.
+ */
+async function addEngineThroughTheApi(page: Page, engine: EngineFields): Promise<string> {
+  const added = await page.request.post("/api/settings/engines", { data: { engine } });
+  expect(added.status()).toBe(201);
+  return addedEngineSchema.parse(await added.json()).engineId;
+}
+
+/** Lists the engine first among the Office's Stand-in Engines, as Settings › Engines places one. */
+async function placeStandInFirst(page: Page, engineId: string): Promise<void> {
+  const placed = await page.request.put(`/api/settings/stand-in-engines/${engineId}`, {
+    data: { after: null },
   });
-  expect(kept.ok()).toBe(true);
+  expect(placed.ok()).toBe(true);
 }
 
 /** The id of the engine called `name`, empty when none is listed. */
@@ -947,16 +943,12 @@ test(
     let project: Project | undefined;
     try {
       // An engine of the test's own: removing one moves every reference to it, whoever made it.
-      await saveEngines(page, (saved) => [
-        ...saved,
-        {
-          kind: "claude-code",
-          name: "Leaving account",
-          defaultModel: "claude-sonnet-5-5",
-          claudeCodeP: false,
-        },
-      ]);
-      const leaving = await engineIdOf(page, "Leaving account");
+      const leaving = await addEngineThroughTheApi(page, {
+        kind: "claude-code",
+        name: "Leaving account",
+        defaultModel: "claude-sonnet-5-5",
+        claudeCodeP: false,
+      });
       project = await addedProject(page, repository, "Removal shop", "RS");
       const ownSettings = {
         roleKey: "developer",
@@ -1025,10 +1017,12 @@ test(
   { tag: "@full" },
   async ({ page }) => {
     const name = "Account check";
-    await saveEngines(page, (saved) => [
-      ...saved,
-      { kind: "claude-code", name, defaultModel: "claude-haiku-5-5", claudeCodeP: false },
-    ]);
+    await addEngineThroughTheApi(page, {
+      kind: "claude-code",
+      name,
+      defaultModel: "claude-haiku-5-5",
+      claudeCodeP: false,
+    });
     await page.goto("/settings/engines");
     await openEngine(page, name, "Account");
     const account = page
@@ -8575,31 +8569,18 @@ test.describe("a Stage on a Stand-in Engine", { tag: "@full" }, () => {
     const standInName = "Stand-in account";
     const repository = await createTemporaryRepository();
     try {
-      await saveEngines(page, (engines) => [
-        ...engines,
-        {
-          kind: "claude-code",
-          name: standInName,
-          defaultModel: "claude-sonnet-5-5",
-          claudeCodeP: false,
-        },
-      ]);
+      const standInId = await addEngineThroughTheApi(page, {
+        kind: "claude-code",
+        name: standInName,
+        defaultModel: "claude-sonnet-5-5",
+        claudeCodeP: false,
+      });
       const settings = engineSettingsSchema.parse(
         await (await page.request.get("/api/settings/engines")).json(),
       );
-      const standInId = await engineIdOf(page, standInName);
       const engineName = settings.engines.find(({ id }) => id === "claude-code")?.name ?? "";
       expect(engineName).not.toBe("");
-      const standIns = await page.request.put("/api/settings/engines", {
-        data: {
-          ...settings,
-          engines: settings.engines.map((engine) =>
-            engine.kind === "claude-code" ? engine : { ...engine, keySet: undefined },
-          ),
-          standInEngines: [standInId],
-        },
-      });
-      expect(standIns.ok()).toBe(true);
+      await placeStandInFirst(page, standInId);
 
       const project = await addedProject(page, repository, "Sorted export", "SE", PASSING_COMMANDS);
       const title = "Sorted export keeps its sort order";
@@ -8695,33 +8676,23 @@ test.describe("a Stage on a Stand-in Engine", { tag: "@full" }, () => {
       await (await page.request.get("/api/settings/engines")).json(),
     );
     try {
-      await saveEngines(page, (engines) => [
-        ...engines,
-        {
-          kind: "claude-code",
-          name: standInName,
-          defaultModel: "claude-sonnet-5-5",
-          claudeCodeP: false,
-        },
-      ]);
+      const standInId = await addEngineThroughTheApi(page, {
+        kind: "claude-code",
+        name: standInName,
+        defaultModel: "claude-sonnet-5-5",
+        claudeCodeP: false,
+      });
       const settings = engineSettingsSchema.parse(
         await (await page.request.get("/api/settings/engines")).json(),
       );
-      const standInId = await engineIdOf(page, standInName);
       const engineName = settings.engines.find(({ id }) => id === "claude-code")?.name ?? "";
       expect(engineName).not.toBe("");
+      await placeStandInFirst(page, standInId);
       // The scripted sessions' context is 30,100 tokens, over the 20,000 asked first above.
-      const standIns = await page.request.put("/api/settings/engines", {
-        data: {
-          ...settings,
-          engines: settings.engines.map((engine) =>
-            engine.kind === "claude-code" ? engine : { ...engine, keySet: undefined },
-          ),
-          standInEngines: [standInId],
-          askBeforeSwitchAbove: 20_000,
-        },
+      const askAbove = await page.request.put("/api/settings/engines", {
+        data: { askBeforeSwitchAbove: 20_000 },
       });
-      expect(standIns.ok()).toBe(true);
+      expect(askAbove.ok()).toBe(true);
 
       const project = await addedProject(
         page,
@@ -8870,17 +8841,8 @@ test.describe("a Stage on a Stand-in Engine", { tag: "@full" }, () => {
         if (left > 0) await page.waitForTimeout(left + 2_000);
       }
       await removeEngine(page, standInName);
-      const saved = engineSettingsSchema.parse(
-        await (await page.request.get("/api/settings/engines")).json(),
-      );
       const restored = await page.request.put("/api/settings/engines", {
-        data: {
-          ...saved,
-          engines: saved.engines.map((engine) =>
-            engine.kind === "claude-code" ? engine : { ...engine, keySet: undefined },
-          ),
-          askBeforeSwitchAbove,
-        },
+        data: { askBeforeSwitchAbove },
       });
       expect(restored.ok()).toBe(true);
       await setDevelopersTaskLimit(page, taskLimit);

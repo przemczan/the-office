@@ -5,6 +5,7 @@ import {
   engineThroughStandIns,
   engineToRunOn,
   standInListProblems,
+  standInListWithPlaced,
   standInListWithout,
 } from "./stand-in-engines.js";
 
@@ -114,6 +115,25 @@ describe("standInListProblems", () => {
       "Pick each Stand-in Engine among the engines listed.",
       '"Home" is listed twice as a Stand-in Engine.',
     ]);
+  });
+});
+
+describe("standInListWithPlaced", () => {
+  it("places an engine first or right after another, moving one listed already", () => {
+    expect(standInListWithPlaced(["a", "b"], "c", null)).toEqual(["c", "a", "b"]);
+    expect(standInListWithPlaced(["a", "b"], "c", "a")).toEqual(["a", "c", "b"]);
+    expect(standInListWithPlaced(["a", "b", "c"], "a", "c")).toEqual(["b", "c", "a"]);
+  });
+
+  it("keeps a move another person made meanwhile, placing one engine alone", () => {
+    // One person moved "c" first while another moved "a" after "b".
+    const movedMeanwhile = standInListWithPlaced(["a", "b", "c"], "c", null) ?? [];
+    expect(standInListWithPlaced(movedMeanwhile, "a", "b")).toEqual(["c", "b", "a"]);
+  });
+
+  it("refuses a place after an engine that isn't another one of the list", () => {
+    expect(standInListWithPlaced(["a"], "b", "gone")).toBeUndefined();
+    expect(standInListWithPlaced(["a"], "a", "a")).toBeUndefined();
   });
 });
 

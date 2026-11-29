@@ -4,7 +4,8 @@ import {
   engineEditSchema,
   engineIdFor,
   engineSchema,
-  engineSettingsEditSchema,
+  engineChangeSchema,
+  engineSettingsChangeSchema,
   engineSettingsSchema,
   engineSignInSchema,
   engineTokenSchema,
@@ -146,14 +147,21 @@ describe("the Office default", () => {
       timeZone: "Europe/Warsaw",
     };
     expect(engineSettingsSchema.parse(settings).officeDefault).toBeNull();
-    expect(
-      engineSettingsEditSchema.parse({
-        engines: [],
-        officeDefault,
-        searchEndpoint: null,
-        modelPrices: [],
-      }).officeDefault,
-    ).toEqual(officeDefault);
+    expect(engineSettingsChangeSchema.parse({ officeDefault }).officeDefault).toEqual(
+      officeDefault,
+    );
+  });
+});
+
+describe("the engines' Office-wide settings", () => {
+  it("are changed one by one, each left out staying", () => {
+    expect(engineSettingsChangeSchema.parse({ askBeforeSwitchAbove: 0 })).toEqual({
+      askBeforeSwitchAbove: 0,
+    });
+  });
+
+  it("never carry the engines, which are added and changed on their own", () => {
+    expect(engineSettingsChangeSchema.safeParse({ engines: [] }).success).toBe(false);
   });
 });
 
@@ -210,15 +218,11 @@ describe("an engine's Window start", () => {
     ).toBe(false);
   });
 
-  it("is saved with the settings, or left out to keep the stored ones", () => {
-    const edit = { engines: [], officeDefault: null, searchEndpoint: null, modelPrices: [] };
-    expect(engineSettingsEditSchema.parse(edit).windowStarts).toBeUndefined();
-    const windowStarts = [
-      { engineId: "claude-code", startAtTimes: ["07:00"], startAfterReset: false },
-    ];
-    expect(engineSettingsEditSchema.parse({ ...edit, windowStarts }).windowStarts).toEqual(
-      windowStarts,
-    );
+  it("is saved with its engine's change, or left out to keep the stored one", () => {
+    const change = { engine: { kind: "codex", name: "Codex", defaultModel: "gpt-5.5" } };
+    expect(engineChangeSchema.parse(change).windowStart).toBeUndefined();
+    const windowStart = { startAtTimes: ["07:00"], startAfterReset: false };
+    expect(engineChangeSchema.parse({ ...change, windowStart }).windowStart).toEqual(windowStart);
   });
 
   it("takes set times as HH:MM, 00:00 to 23:59", () => {

@@ -1,16 +1,31 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import {
+  ADD_ENGINE_ACTION,
+  CHANGE_ENGINE_ACTION,
+  CHANGE_ENGINE_SETTINGS_ACTION,
+  PLACE_STAND_IN_ENGINE_ACTION,
+  REMOVE_STAND_IN_ENGINE_ACTION,
   engineAccountSchema,
   engineRemovalPreviewSchema,
   engineSettingsSchema,
   engineSignInSchema,
   engineWebEventSchema,
+  type AddedEngine,
+  type EngineAddition,
+  type EngineChange,
+  type EngineId,
   type EngineSettings,
-  type EngineSettingsEdit,
+  type EngineSettingsChange,
   type EngineSignIn,
   type EngineWebEvent,
 } from "@the-office/contracts";
-import { deleteFromApi, getFromApi, sendToApi, sendToApiWithNoAnswer } from "./api-client.ts";
+import {
+  callOfficeAction,
+  deleteFromApi,
+  getFromApi,
+  sendToApi,
+  sendToApiWithNoAnswer,
+} from "./api-client.ts";
 import {
   useOfficeEvent,
   type EventCacheUpdates,
@@ -37,12 +52,32 @@ export const engineSettingsQuery = () =>
     queryFn: ({ signal }) => getFromApi("/settings/engines", engineSettingsSchema, signal),
   });
 
-/**
- * Saves every engine, in order, the Office default, the Search endpoint and the Model prices;
- * refused with every reason.
- */
-export function changeEngineSettings(edit: EngineSettingsEdit): Promise<EngineSettings> {
-  return sendToApi("PUT", "/settings/engines", edit, engineSettingsSchema);
+/** Adds one engine with its own models' prices; answers its id and the settings saved. */
+export function addEngine(addition: EngineAddition): Promise<AddedEngine> {
+  return callOfficeAction(ADD_ENGINE_ACTION, addition);
+}
+
+/** Changes one saved engine, its own models' prices and its Window start; refused with every reason. */
+export function changeEngine(engineId: EngineId, change: EngineChange): Promise<EngineSettings> {
+  return callOfficeAction(CHANGE_ENGINE_ACTION, { ...change, engineId });
+}
+
+/** Changes the Office-wide settings `changes` names, each left out staying as it is. */
+export function changeEngineSettings(changes: EngineSettingsChange): Promise<EngineSettings> {
+  return callOfficeAction(CHANGE_ENGINE_SETTINGS_ACTION, changes);
+}
+
+/** Lists the engine among the Stand-in Engines right after `after`, or first with null. */
+export function placeStandInEngine(
+  engineId: EngineId,
+  after: EngineId | null,
+): Promise<EngineSettings> {
+  return callOfficeAction(PLACE_STAND_IN_ENGINE_ACTION, { engineId, after });
+}
+
+/** Takes the engine off the Stand-in Engines. */
+export function removeStandInEngine(engineId: EngineId): Promise<EngineSettings> {
+  return callOfficeAction(REMOVE_STAND_IN_ENGINE_ACTION, { engineId });
 }
 
 /**

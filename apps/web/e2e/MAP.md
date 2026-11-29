@@ -19,7 +19,7 @@
 - `people.e2e.ts` is the only file that hires; no test gives a duty to a non-default Role. A Task's conversation needs the Planner hired: run with `--workers=1 -g` naming both tests.
 - Sign in with GitHub tests live in `office-identity.e2e.ts`'s serial describe. All files share one user: at most one wrong password in a row, then a right one; never sign out the saved device. Use `asOwnUser` for per-user settings (Notifications, authenticator, appearance).
 - A script names places by placeholder, never a record id: Tasks get fixed ids through `giveTasksFixedIds`.
-- A test adding an engine removes it at its end (`removeEngine`); Settings › Engines' Save sends every engine.
+- A test adding an engine removes it at its end (`removeEngine`); it adds and changes engines one at a time (`POST /api/settings/engines`, `PUT /api/settings/engines/:id`), never a whole list read before, which would undo another file's engines.
 - `queue.e2e.ts` seeds queued Tasks and empties the queue after each test; the fire alarm pauses every file's started Tasks.
 - Only `settings.e2e.ts` saves the Office instructions and Resolve's Brief, resetting them after; only `test-instances.e2e.ts` changes `test_instance_settings` and Proxy ports (4396–4399), restoring them in `finally`; only `signing-in.e2e.ts` saves a Google client.
 - Agent-only records (Consultations, Proposals, Link cards) are seeded in the service's own shape with their `thread_messages` row; a seeded Proposal sends no event, so reload.

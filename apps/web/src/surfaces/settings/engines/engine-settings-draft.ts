@@ -17,8 +17,6 @@ import {
   type EngineKind,
   type EngineModelList,
   type EngineSettings,
-  type EngineSettingsEdit,
-  type EngineWindowStartEdit,
   type GeminiCliEngineEdit,
   type OfferedModel,
   type OfficeDefault,
@@ -198,29 +196,12 @@ export function windowStartProblem({
  * time holds Save (`windowStartProblem`), so the times sent are unique; it is kept here, so the
  * repeat counts as a change.
  */
-function windowStartEditOf(
-  engineId: EngineId,
-  { setTimesOn, startAtTimes, startAfterReset }: WindowStartDraft,
-): EngineWindowStartEdit {
-  return {
-    engineId,
-    startAtTimes: setTimesOn ? startAtTimes.toSorted() : [],
-    startAfterReset,
-  };
-}
-
-/** Every saved Window start as Save sends it, or undefined while one holds Save. */
-function windowStartEditsOf(
-  draft: EngineSettingsDraft,
-  saved: EngineSettings,
-): EngineWindowStartEdit[] | undefined {
-  const edits: EngineWindowStartEdit[] = [];
-  for (const { engineId } of saved.windowStarts) {
-    const windowStart = windowStartAt(draft, saved, engineId);
-    if (!windowStart || windowStartProblem(windowStart) !== undefined) return undefined;
-    edits.push(windowStartEditOf(engineId, windowStart));
-  }
-  return edits;
+export function windowStartSettingsOf({
+  setTimesOn,
+  startAtTimes,
+  startAfterReset,
+}: WindowStartDraft): WindowStartSettings {
+  return { startAtTimes: setTimesOn ? startAtTimes.toSorted() : [], startAfterReset };
 }
 
 /** The API engines among the saved engines, in order. */
@@ -417,38 +398,20 @@ export function priceTextIn(draft: EngineSettingsDraft, offered: PricedModel): M
 }
 
 /**
- * What Save sends, or undefined while a Model price's fields or the switch's context size don't
- * read as one.
+ * Whether something drafted holds Save: a Model price's fields or the switch's context size that
+ * don't read as one, or a Window start's set times.
  */
-export function engineSettingsEditOf(
-  draft: EngineSettingsDraft,
-  saved: EngineSettings,
-): EngineSettingsEdit | undefined {
-  const modelPrices: OfferedModel[] = [];
-  for (const offered of offeredModelsOf(draft, saved)) {
-    const price = priceOf(priceTextIn(draft, offered));
-    if (price === undefined) return undefined;
-    modelPrices.push({ ...offered, price });
-  }
-  const askBeforeSwitchAbove = switchSizeOf(draft.askBeforeSwitchAbove);
-  if (askBeforeSwitchAbove === undefined) return undefined;
-  const windowStarts = windowStartEditsOf(draft, saved);
-  if (windowStarts === undefined) return undefined;
-  return {
-    engines: [
-      ...draft.claudeCodeEngines,
-      ...draft.codexEngines,
-      ...draft.copilotCliEngines,
-      ...draft.geminiCliEngines,
-      ...draft.apiEndpoints.map(withOfferedDefaultModel),
-    ],
-    officeDefault: draft.officeDefault,
-    searchEndpoint: draft.searchEndpoint,
-    modelPrices,
-    standInEngines: [...draft.standInEngines],
-    askBeforeSwitchAbove,
-    windowStarts,
-  };
+export function saveHeldInDraft(draft: EngineSettingsDraft, saved: EngineSettings): boolean {
+  return (
+    offeredModelsOf(draft, saved).some(
+      (offered) => priceOf(priceTextIn(draft, offered)) === undefined,
+    ) ||
+    switchSizeOf(draft.askBeforeSwitchAbove) === undefined ||
+    saved.windowStarts.some(({ engineId }) => {
+      const windowStart = windowStartAt(draft, saved, engineId);
+      return !windowStart || windowStartProblem(windowStart) !== undefined;
+    })
+  );
 }
 
 /** What's wrong with the switch's context size as typed, or undefined: a whole number of tokens. */
@@ -488,7 +451,7 @@ export function standInsOf(draft: EngineSettingsDraft): {
   };
 }
 
-function withOfferedDefaultModel(endpoint: ApiEngineEdit): ApiEngineEdit {
+export function withOfferedDefaultModel(endpoint: ApiEngineEdit): ApiEngineEdit {
   return { ...endpoint, defaultModel: offeredDefaultModel(endpoint) };
 }
 
@@ -628,7 +591,7 @@ function whatSaveSees(draft: EngineSettingsDraft, saved: EngineSettings): unknow
     // As Save sends them, so a time moved in the list or set while the times are off isn't a change.
     windowStarts: saved.windowStarts.flatMap(({ engineId }) => {
       const windowStart = windowStartAt(draft, saved, engineId);
-      return windowStart ? [windowStartEditOf(engineId, windowStart)] : [];
+      return windowStart ? [{ engineId, ...windowStartSettingsOf(windowStart) }] : [];
     }),
   };
 }

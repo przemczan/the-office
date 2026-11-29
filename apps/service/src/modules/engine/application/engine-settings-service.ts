@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { EngineAdded, EngineRemoved, WindowStartSettingsChanged } from "../domain/engine-events.js";
+import { standInListWithPlaced } from "../domain/stand-in-engines.js";
 import {
   engineRemovalAmong,
   movedStandInList,
@@ -8,10 +9,14 @@ import {
   type MovedEngineReference,
 } from "../domain/engine-removal.js";
 import {
-  changedEngineSettings,
+  settingsWithChanges,
+  settingsWithEngineAdded,
+  settingsWithEngineChanged,
   settingsWithoutEngine,
+  type EngineEdit,
+  type EngineModelPriceEdit,
   type EngineSettings,
-  type EngineSettingsEdit,
+  type EngineSettingsChanges,
 } from "../domain/engine-settings.js";
 import { EngineSettingsRefused } from "../domain/engine-settings-refused.js";
 import {
@@ -112,12 +117,82 @@ export class EngineSettingsService {
   }
 
   /**
-   * Keeps the settings `edit` makes, refusing with every reason when they break a rule or a
-   * registered check refuses them, and announces each engine added. Held under the
-   * `EngineReferenceLock` from the read through the write, so a removal can't come in between.
+   * Adds one engine, its own models priced as `ownPrices` gives, and announces it; answers the id
+   * it took from its name with the settings saved.
    */
-  async change(edit: EngineSettingsChange): Promise<EngineSettings> {
-    const { stored, changed, windowStartsChanged } = await this.lock.holding(() => this.kept(edit));
+  async add(
+    engine: EngineEdit,
+    ownPrices: readonly EngineModelPriceEdit[],
+  ): Promise<{ readonly engineId: EngineId; readonly settings: EngineSettings }> {
+    let engineId = "";
+    const settings = await this.kept((stored) => {
+      const added = settingsWithEngineAdded(stored, engine, ownPrices);
+      engineId = added.engineId;
+      return added.settings;
+    });
+    return { engineId, settings };
+  }
+
+  /**
+   * Changes the one engine `engineId`, its own models' prices named and its Window start, every
+   * other engine as stored.
+   */
+  async changeEngine(
+    engineId: EngineId,
+    engine: EngineEdit,
+    ownPrices: readonly EngineModelPriceEdit[],
+    windowStart: WindowStartSettings | undefined,
+  ): Promise<EngineSettings> {
+    return this.kept(
+      (stored) => settingsWithEngineChanged(stored, engineId, engine, ownPrices),
+      windowStart === undefined ? [] : [{ engineId, ...windowStart }],
+    );
+  }
+
+  /** Changes the engines' Office-wide settings `changes` names, each left out as stored. */
+  async changeSettings(changes: EngineSettingsChanges): Promise<EngineSettings> {
+    return this.kept((stored) => settingsWithChanges(stored, changes));
+  }
+
+  /**
+   * Lists `engineId` among the Office's Stand-in Engines right after `after`, or first with null,
+   * moving it there when listed already; refused when `after` isn't another Stand-in Engine.
+   */
+  async placeStandIn(engineId: EngineId, after: EngineId | null): Promise<EngineSettings> {
+    return this.kept((stored) => {
+      const standInEngines = standInListWithPlaced(stored.standInEngines, engineId, after);
+      if (standInEngines === undefined) {
+        throw new EngineSettingsRefused([
+          "Place the Stand-in Engine after another Stand-in Engine, or first.",
+        ]);
+      }
+      return settingsWithChanges(stored, { standInEngines });
+    });
+  }
+
+  /** Takes `engineId` off the Office's Stand-in Engines, which it leaves as they are without it. */
+  async removeStandIn(engineId: EngineId): Promise<EngineSettings> {
+    return this.kept((stored) =>
+      settingsWithChanges(stored, {
+        standInEngines: stored.standInEngines.filter((each) => each !== engineId),
+      }),
+    );
+  }
+
+  /**
+   * Keeps the settings `changedOf` makes of the stored ones, with the Window starts given, refusing
+   * with every reason when they break a rule or a registered check refuses them, and announces each
+   * engine added and each Window start changed.
+   * Held under the `EngineReferenceLock` from the read through the write, so each change lands on
+   * the settings as stored, never on a copy another save or a removal changed meanwhile.
+   */
+  private async kept(
+    changedOf: (stored: EngineSettings) => EngineSettings,
+    windowStarts: readonly EngineWindowStartEdit[] = [],
+  ): Promise<EngineSettings> {
+    const { stored, changed, windowStartsChanged } = await this.lock.holding(() =>
+      this.written(changedOf, windowStarts),
+    );
     for (const { id, kind } of enginesMissingFrom(changed.engines, stored.engines)) {
       await this.events.publish(new EngineAdded(id, kind));
     }
@@ -127,17 +202,20 @@ export class EngineSettingsService {
     return changed;
   }
 
-  private async kept(edit: EngineSettingsChange): Promise<{
+  private async written(
+    changedOf: (stored: EngineSettings) => EngineSettings,
+    windowStarts: readonly EngineWindowStartEdit[],
+  ): Promise<{
     readonly stored: EngineSettings;
     readonly changed: EngineSettings;
     readonly windowStartsChanged: readonly EngineId[];
   }> {
     // Listed, so a default model is weighed against the models the account offers now.
     const stored = await this.stored();
-    const windowStartProblems = this.windowStartProblems(stored, edit.windowStarts ?? []);
+    const windowStartProblems = this.windowStartProblems(stored, windowStarts);
     let changed: EngineSettings;
     try {
-      changed = changedEngineSettings(stored, edit);
+      changed = changedOf(stored);
     } catch (error) {
       if (!(error instanceof EngineSettingsRefused)) throw error;
       throw new EngineSettingsRefused([...error.reasons, ...windowStartProblems]);
@@ -151,7 +229,7 @@ export class EngineSettingsService {
     ];
     if (problems.length > 0) throw new EngineSettingsRefused(problems);
     await this.repository.replace(changed);
-    const windowStartsChanged = await this.savedWindowStarts(edit.windowStarts ?? []);
+    const windowStartsChanged = await this.savedWindowStarts(windowStarts);
     return { stored, changed, windowStartsChanged };
   }
 
@@ -281,14 +359,9 @@ export interface EngineRemovalPreview {
   readonly problems: readonly string[];
 }
 
-/** An engine's Window start settings as a Save of Settings › Engines gives them. */
-export interface EngineWindowStartEdit extends WindowStartSettings {
+/** An engine's Window start settings as changing the engine gives them. */
+interface EngineWindowStartEdit extends WindowStartSettings {
   readonly engineId: EngineId;
-}
-
-/** What a Save of Settings › Engines changes; Window starts left out keep the stored ones. */
-export interface EngineSettingsChange extends EngineSettingsEdit {
-  readonly windowStarts?: readonly EngineWindowStartEdit[];
 }
 
 /** The models an engine offers, as Settings › Engines and the Role card pick among them. */

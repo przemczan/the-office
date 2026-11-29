@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { INestApplication } from "@nestjs/common";
 import {
-  engineSettingsSchema,
+  addedEngineSchema,
   ideaSchema,
   messageListSchema,
   pipelineSchema,
@@ -106,32 +106,20 @@ async function officeOnTheEndpoint(): Promise<Api> {
     ],
   }));
   const { api } = checkApi(url);
-  const saved = engineSettingsSchema.parse(await api("GET", "/settings/engines"));
-  const claudeCode = saved.engines.filter(({ kind }) => kind === "claude-code");
-  const edit = {
-    name: "Strata",
-    kind: "openai-compatible-api",
-    defaultModel: MODEL,
-    baseUrl: BASE_URL,
-    key: "",
-    models: [{ id: MODEL, contextWindow: CONTEXT_WINDOW }],
-  } as const;
-  const settings = engineSettingsSchema.parse(
-    await api("PUT", "/settings/engines", {
-      engines: [...claudeCode, edit],
-      officeDefault: saved.officeDefault,
-      searchEndpoint: null,
-      modelPrices: [],
+  const { engineId } = addedEngineSchema.parse(
+    await api("POST", "/settings/engines", {
+      engine: {
+        name: "Strata",
+        kind: "openai-compatible-api",
+        defaultModel: MODEL,
+        baseUrl: BASE_URL,
+        key: "",
+        models: [{ id: MODEL, contextWindow: CONTEXT_WINDOW }],
+      },
     }),
   );
-  const strata = settings.engines.find(({ kind }) => kind === "openai-compatible-api");
-  if (!strata) throw new Error("Settings › Engines lists no API endpoint after the Save.");
-  // A second Save, as only a saved engine has the id the Office default names it by.
   await api("PUT", "/settings/engines", {
-    engines: [...claudeCode, { ...edit, id: strata.id }],
-    officeDefault: { engineType: "openai-compatible-api", engineId: strata.id },
-    searchEndpoint: null,
-    modelPrices: [],
+    officeDefault: { engineType: "openai-compatible-api", engineId },
   });
   const hired = roleSchema.parse(
     await api("POST", "/roles", { roleKey: "developer", name: "Ada" }),
@@ -142,7 +130,7 @@ async function officeOnTheEndpoint(): Promise<Api> {
     skills: [],
     capabilities: { ...hired.card.capabilities, chat: true },
   });
-  await note(`The Developer on ${strata.id}/${MODEL}`);
+  await note(`The Developer on ${engineId}/${MODEL}`);
   return api;
 }
 

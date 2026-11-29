@@ -5170,7 +5170,11 @@ function namesOf(
 }
 
 const ENGINE_SETTINGS_TOOLS: ReadonlySet<string> = new Set([
-  "save_engine_settings",
+  "add_engine",
+  "change_engine",
+  "change_engine_settings",
+  "place_stand_in_engine",
+  "remove_stand_in_engine",
   "remove_engine",
   "refresh_engine_models",
 ]);

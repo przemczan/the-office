@@ -1,8 +1,9 @@
 import {
+  addedEngineSchema,
   engineRemovalPreviewSchema,
   engineSettingsRefusalSchema,
   engineSettingsSchema,
-  type EngineSettingsEdit,
+  type EngineFields,
 } from "@the-office/contracts";
 import { beforeEach, describe, expect, it, afterEach } from "vitest";
 import { EventBus } from "../../../../platform/events/event-bus.js";
@@ -18,7 +19,6 @@ import {
 import { EngineSettingsRefused } from "../../domain/engine-settings-refused.js";
 import { EngineAdded, EngineRemoved } from "../../domain/engine-events.js";
 import type { EngineRemoval } from "../../domain/engine-removal.js";
-import { DEFAULT_ENGINE_SETTINGS, FIRST_OFFICE_DEFAULT } from "../../domain/engine-settings.js";
 import { FIRST_CLAUDE_CODE_ENGINE } from "../../domain/engines.js";
 import type { INestApplication } from "@nestjs/common";
 import { startTestApplication } from "../../../../../test/test-application.js";
@@ -50,21 +50,13 @@ const UNPRICED_CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-
   (model) => ({ engineId: null, model, price: null }),
 );
 
-const strataEdit: EngineSettingsEdit = {
-  engines: [
-    { ...FIRST_CLAUDE_CODE_ENGINE },
-    {
-      name: "Strata",
-      kind: "openai-compatible-api",
-      defaultModel: "qwen3.8-flash",
-      baseUrl: "http://127.0.0.1:8080/v1",
-      key: KEY,
-      models: [{ id: "qwen3.8-flash", contextWindow: 100_000, seesImages: false }],
-    },
-  ],
-  officeDefault: FIRST_OFFICE_DEFAULT,
-  searchEndpoint: { baseUrl: "http://127.0.0.1:8888" },
-  modelPrices: [],
+const STRATA: EngineFields = {
+  name: "Strata",
+  kind: "openai-compatible-api",
+  defaultModel: "qwen3.8-flash",
+  baseUrl: "http://127.0.0.1:8080/v1",
+  key: KEY,
+  models: [{ id: "qwen3.8-flash", contextWindow: 100_000, seesImages: false }],
 };
 
 /** The Office default on Strata, as Settings › Engines sets it. */
@@ -80,12 +72,37 @@ let url: string;
 
 let repository: EngineSettingsForTests;
 
-function put(body: unknown): Promise<Response> {
-  return fetch(`${url}/api/settings/engines`, {
-    method: "PUT",
+function send(method: string, path: string, body: unknown): Promise<Response> {
+  return fetch(`${url}/api${path}`, {
+    method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
+}
+
+function addEngine(engine: unknown, modelPrices?: unknown): Promise<Response> {
+  return send("POST", "/settings/engines", {
+    engine,
+    ...(modelPrices === undefined ? {} : { modelPrices }),
+  });
+}
+
+function changeEngine(engineId: string, engine: unknown): Promise<Response> {
+  return send("PUT", `/settings/engines/${engineId}`, { engine });
+}
+
+function changeSettings(changes: unknown): Promise<Response> {
+  return send("PUT", "/settings/engines", changes);
+}
+
+/** Adds Strata and makes it the Office default, failing the test when either is refused. */
+async function addStrataAsTheOfficeDefault(): Promise<void> {
+  for (const saved of [
+    await addEngine(STRATA),
+    await changeSettings({ officeDefault: STRATA_DEFAULT }),
+  ]) {
+    if (!saved.ok) throw new Error(`Strata wasn't saved: ${saved.status}`);
+  }
 }
 
 /** References that move by `move` and tell of no move beforehand. */
@@ -167,8 +184,8 @@ describe("/api/settings/engines", () => {
   });
 
   it("keeps each offered model's Model price, a Claude model's for every Claude Code engine", async () => {
-    const saved = await put({
-      ...strataEdit,
+    await addEngine(STRATA);
+    const saved = await changeSettings({
       modelPrices: [
         { engineId: null, model: "claude-sonnet-5-5", price: SONNET_PRICE },
         { engineId: null, model: "claude-gone-1", price: SONNET_PRICE },
@@ -189,19 +206,11 @@ describe("/api/settings/engines", () => {
     ]);
   });
 
-  it("keeps the key of an engine saved again without one, and its id on a rename", async () => {
-    await put(strataEdit);
-    const { engines } = engineSettingsSchema.parse(JSON.parse(await read()));
-    const renamed = engines.map((engine) => {
-      if (engine.kind === "claude-code") return { ...engine, name: "Work account" };
-      if (engine.kind !== "openai-compatible-api") {
-        throw new Error(`No ${engine.kind} engine was saved.`);
-      }
-      const { keySet: _keySet, ...edit } = engine;
-      return { ...edit, name: "Strata box" };
-    });
+  it("keeps the key of an engine changed without one, and its id on a rename", async () => {
+    await addEngine(STRATA);
 
-    await put({ ...strataEdit, engines: renamed });
+    await changeEngine("claude-code", { ...FIRST_CLAUDE_CODE_ENGINE, name: "Work account" });
+    await changeEngine("strata", { ...STRATA, key: undefined, name: "Strata box" });
 
     expect((await repository.read()).engines).toEqual([
       expect.objectContaining({ id: "claude-code", name: "Work account" }),
@@ -216,10 +225,8 @@ describe("/api/settings/engines", () => {
     events.subscribe(EngineRemoved, (event) => void announced.push(event));
     const secondAccount = { name: "Second account", kind: "claude-code", claudeCodeP: false };
 
-    await put({
-      ...strataEdit,
-      engines: [...strataEdit.engines, { ...secondAccount, defaultModel: "claude-haiku-5-5" }],
-    });
+    await addEngine(STRATA);
+    await addEngine({ ...secondAccount, defaultModel: "claude-haiku-5-5" });
     await remove("strata", "claude-code");
     await remove("second-account", "claude-code");
 
@@ -242,13 +249,24 @@ describe("/api/settings/engines", () => {
     const announced: EngineAdded[] = [];
     app.get(EventBus).subscribe(EngineAdded, (event) => void announced.push(event));
 
-    const refused = await put({ ...strataEdit, officeDefault: STRATA_DEFAULT });
+    app
+      .get(EngineSettingsChecks)
+      .register(async ({ after }) =>
+        after.engines.some(({ id }) => id === "refused") ? [refusal] : [],
+      );
+    await addEngine(STRATA);
+    const kept = await repository.read();
+    saves.length = 0;
+    announced.length = 0;
+
+    const refused = await changeSettings({ officeDefault: STRATA_DEFAULT });
+    const refusedEngine = await addEngine({ ...STRATA, name: "Refused" });
 
     expect(refused.status).toBe(422);
     expect(engineSettingsRefusalSchema.parse(await refused.json()).reasons).toEqual([refusal]);
-    expect(saves).toHaveLength(1);
+    expect(refusedEngine.status).toBe(422);
     expect(saves[0]?.before).toEqual({
-      engines: DEFAULT_ENGINE_SETTINGS.engines,
+      engines: kept.engines,
       officeDefault: CLAUDE_CODE_ON_ITS_MODEL,
       standInEngines: [],
     });
@@ -256,22 +274,15 @@ describe("/api/settings/engines", () => {
       engines: [FIRST_CLAUDE_CODE_ENGINE, { id: "strata", name: "Strata" }],
       officeDefault: STRATA_ON_ITS_MODEL,
     });
-    expect(await repository.read()).toEqual(DEFAULT_ENGINE_SETTINGS);
+    expect(await repository.read()).toEqual(kept);
     expect(announced).toEqual([]);
   });
 
-  it("keeps the stored default effort on a PUT that leaves it out", async () => {
-    const [claudeCode, strata] = strataEdit.engines;
-    await put({ ...strataEdit, engines: [{ ...claudeCode, defaultEffort: "max" }, strata] });
+  it("keeps the stored default effort on a change that leaves it out", async () => {
+    await changeEngine("claude-code", { ...FIRST_CLAUDE_CODE_ENGINE, defaultEffort: "max" });
     const { defaultEffort: _leftOut, ...withoutEffort } = { ...FIRST_CLAUDE_CODE_ENGINE };
 
-    const saved = await put({
-      ...strataEdit,
-      engines: [
-        { ...withoutEffort, name: "Work account" },
-        { ...strata, id: "strata" },
-      ],
-    });
+    const saved = await changeEngine("claude-code", { ...withoutEffort, name: "Work account" });
 
     expect(saved.status).toBe(200);
     expect(engineSettingsSchema.parse(await saved.json()).engines[0]).toMatchObject({
@@ -281,34 +292,27 @@ describe("/api/settings/engines", () => {
   });
 
   it("refuses an Office default whose type isn't its account's, and an effort its type doesn't take, in words", async () => {
-    const [claudeCode, strata] = strataEdit.engines;
-
-    const refused = await put({
-      ...strataEdit,
-      engines: [claudeCode!, { ...strata!, defaultEffort: "low" }],
+    const refusedEngine = await addEngine({ ...STRATA, defaultEffort: "low" });
+    const refusedDefault = await changeSettings({
       officeDefault: { engineType: "codex", engineId: "claude-code" },
     });
 
-    expect(refused.status).toBe(422);
-    expect(await reasonsOf(refused)).toEqual([
+    expect([refusedEngine.status, refusedDefault.status]).toEqual([422, 422]);
+    expect(await reasonsOf(refusedEngine)).toEqual([
       'Pick the default effort of "Strata" among the efforts API endpoint takes.',
+    ]);
+    expect(await reasonsOf(refusedDefault)).toEqual([
       "Pick the Office default's account among the Codex engines.",
     ]);
   });
 
   it("refuses a model without its context window in words, as Settings › Engines shows them", async () => {
-    const refused = await put({
-      ...strataEdit,
-      engines: [
-        { ...FIRST_CLAUDE_CODE_ENGINE },
-        {
-          name: "Strata",
-          kind: "openai-compatible-api",
-          defaultModel: "qwen3",
-          baseUrl: "http://strata",
-          models: [{ id: "qwen3", contextWindow: 0 }],
-        },
-      ],
+    const refused = await addEngine({
+      name: "Strata",
+      kind: "openai-compatible-api",
+      defaultModel: "qwen3",
+      baseUrl: "http://strata",
+      models: [{ id: "qwen3", contextWindow: 0 }],
     });
 
     expect(refused.status).toBe(422);
@@ -318,7 +322,7 @@ describe("/api/settings/engines", () => {
   });
 
   it("refuses a body outside the contract", async () => {
-    const refused = await put({ engines: [{ name: "Strata" }] });
+    const refused = await addEngine({ name: "Strata" });
 
     expect(refused.status).toBe(400);
   });
@@ -328,8 +332,7 @@ describe("POST /api/settings/engines/:engineId/removal", () => {
   const strataDefault = STRATA_DEFAULT;
 
   beforeEach(async () => {
-    const saved = await put({ ...strataEdit, officeDefault: strataDefault });
-    if (!saved.ok) throw new Error(`Strata wasn't saved: ${saved.status}`);
+    await addStrataAsTheOfficeDefault();
   });
 
   it("removes the first Claude Code engine too", async () => {
@@ -401,13 +404,8 @@ describe("POST /api/settings/engines/:engineId/removal", () => {
 
     const removing = settings.remove("strata", "claude-code");
     await moveStarted;
-    // Edited from the settings read before the removal, as a Settings › Engines save would be.
-    const [claudeCode, strata] = strataEdit.engines;
-    const saving = settings.change({
-      ...strataEdit,
-      engines: [claudeCode!, { ...strata!, id: "strata" }],
-      officeDefault: strataDefault,
-    });
+    // A change of the engine as Settings › Engines read it before the removal.
+    const saving = settings.changeEngine("strata", { ...STRATA, key: undefined }, [], undefined);
     releaseMove();
 
     await removing;
@@ -435,14 +433,12 @@ describe("POST /api/settings/engines/:engineId/removal", () => {
     await remove("strata", "claude-code");
     await remove("claude-code");
 
-    const added = await put({
-      ...strataEdit,
-      engines: strataEdit.engines.slice(1),
-      officeDefault: null,
-    });
+    const added = await addEngine(STRATA);
 
-    expect(added.status).toBe(200);
-    expect(engineSettingsSchema.parse(await added.json()).officeDefault).toEqual(strataDefault);
+    expect(added.status).toBe(201);
+    expect(addedEngineSchema.parse(await added.json()).settings.officeDefault).toEqual(
+      strataDefault,
+    );
   });
 });
 
@@ -456,8 +452,7 @@ describe("GET /api/settings/engines/:engineId/removal", () => {
   };
 
   beforeEach(async () => {
-    const saved = await put({ ...strataEdit, officeDefault: strataDefault });
-    if (!saved.ok) throw new Error(`Strata wasn't saved: ${saved.status}`);
+    await addStrataAsTheOfficeDefault();
   });
 
   it("lists the Office default and every registered move, the check's refusals too, moving nothing", async () => {
@@ -492,13 +487,7 @@ describe("GET /api/settings/engines/:engineId/removal", () => {
   });
 
   it("lists the Office's Stand-in Engine list's move, which the removal makes", async () => {
-    const [claudeCode, strata] = strataEdit.engines;
-    const saved = await put({
-      ...strataEdit,
-      engines: [claudeCode!, { ...strata!, id: "strata" }],
-      officeDefault: strataDefault,
-      standInEngines: ["strata"],
-    });
+    const saved = await send("PUT", "/settings/stand-in-engines/strata", { after: null });
     expect(saved.status).toBe(200);
 
     const preview = await previewOf("strata", "claude-code");
@@ -524,7 +513,7 @@ describe("GET /api/settings/engines/:engineId/removal", () => {
 
   it("lists no move of the Office default when it names another engine", async () => {
     expect((await remove("strata", "claude-code")).status).toBe(200);
-    expect((await put(strataEdit)).status).toBe(200);
+    expect((await addEngine(STRATA)).status).toBe(201);
 
     const preview = await previewOf("strata", "claude-code");
 
