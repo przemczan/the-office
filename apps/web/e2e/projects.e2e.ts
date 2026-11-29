@@ -454,7 +454,7 @@ test(
     await expect(page).toHaveURL(/\/projects\/storefront$/);
     await expect(page.getByText("Repository URL")).toBeVisible();
     await expect(page.getByText(url)).toBeVisible();
-    await expect(page.getByText("· release")).toBeVisible();
+    await expect(page.getByText("· release", { exact: true })).toBeVisible();
   },
 );
 
@@ -618,7 +618,9 @@ test(
     await expect(page.getByText("None: a worktree installs once.")).toBeVisible();
 
     await page.getByRole("button", { name: "Change the install inputs" }).click();
-    await page.getByLabel("Install inputs").fill("package-lock.json, apps/web/package.json");
+    await page
+      .getByRole("textbox", { name: "Install inputs" })
+      .fill("package-lock.json, apps/web/package.json");
     await page.keyboard.press("Enter");
 
     await expect(page.getByText("Install inputs saved.")).toBeVisible();
@@ -626,7 +628,7 @@ test(
     await expect(page.getByText("package-lock.json, apps/web/package.json")).toBeVisible();
 
     await page.getByRole("button", { name: "Change the install inputs" }).click();
-    await page.getByLabel("Install inputs").fill("../package-lock.json");
+    await page.getByRole("textbox", { name: "Install inputs" }).fill("../package-lock.json");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("alert")).toHaveText(
       'An install input is a path inside the repository; "../package-lock.json" is not.',
@@ -1461,7 +1463,7 @@ asOwnUser(
     await settings.goto("/account/appearance");
     await settings
       .getByRole("group", { name: "Palette" })
-      .getByRole("button", { name: "Dark" })
+      .getByRole("button", { name: "Dark", exact: true })
       .click();
 
     await expect(page.locator("html")).toHaveAttribute("data-palette", "dark");
@@ -1487,7 +1489,10 @@ asOwnUser(
       ["Contrast light", "contrast-light", "Light", lightAddress],
       ["Contrast dark", "contrast-dark", "Dark", darkAddress],
     ] as const) {
-      await settings.getByRole("group", { name: "Palette" }).getByRole("button", { name }).click();
+      await settings
+        .getByRole("group", { name: "Palette" })
+        .getByRole("button", { name, exact: true })
+        .click();
       await expect(page.locator("html")).toHaveAttribute("data-palette", palette);
       await page.goto(`/projects/${project.id}/appearance`);
       await expect(headLogo).toHaveAttribute("src", address);
@@ -1511,7 +1516,7 @@ asOwnUser(
     expect((await page.request.get(darkAddress)).status()).toBe(404);
     await settings
       .getByRole("group", { name: "Palette" })
-      .getByRole("button", { name: "Light" })
+      .getByRole("button", { name: "Light", exact: true })
       .click();
     await settings.close();
   },

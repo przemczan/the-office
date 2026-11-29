@@ -231,9 +231,15 @@ test(
       }
     }
 
+    // The reload waits for the service to keep the empty text.
     await text.fill("");
+    const emptied = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/settings/office-instructions") &&
+        response.request().method() === "PUT",
+    );
     await save.click();
-    await expect(save).toBeDisabled();
+    expect((await emptied).ok()).toBe(true);
     await page.reload();
     await expect(text).toHaveValue("");
   },
@@ -251,7 +257,8 @@ test(
       await expect(page).toHaveURL(/\/settings\/prompt-templates/);
       await page.getByRole("tab", { name: /^Pipelines/ }).click();
       const templates = page.getByRole("navigation", { name: "Pipelines Prompt templates" });
-      await templates.getByRole("link", { name: /^Resolve's Brief/ }).click();
+      // Not "Resolve's Brief after a failed Test" nor "… after the user sent it back".
+      await templates.getByRole("link", { name: /^Resolve's Brief(?! after)/ }).click();
       await expect(page).toHaveURL(
         /\/settings\/prompt-templates\?(?=.*domain=pipelines)(?=.*template=pipelines\.resolve-brief)/,
       );
@@ -1807,6 +1814,19 @@ async function screenshotEachLook(
 
 // Account › Appearance, here since it moved from Settings. A palette and a density are each user's,
 // so each test chooses as a user of its own and the shared user's stay as every file expects.
+/**
+ * Presses an Appearance choice and waits for its save: the page shows it at once, and a reload
+ * before the save lands reads the one before.
+ */
+async function chosen(page: Page, choice: Locator): Promise<void> {
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/account/appearance") && response.request().method() === "PUT",
+  );
+  await choice.click();
+  expect((await saved).ok()).toBe(true);
+}
+
 asOwnUser.describe("Account › Appearance", { tag: "@full" }, () => {
   // A system in dark, so each choice shows as a change from what the system gives.
   asOwnUser.use({ colorScheme: "dark" });
@@ -1849,13 +1869,16 @@ asOwnUser.describe("Account › Appearance", { tag: "@full" }, () => {
         ["Contrast light", "contrast-light", "light"],
         ["Contrast dark", "contrast-dark", "dark"],
       ] as const) {
-        await palette.getByRole("button", { name }).click();
+        await chosen(page, palette.getByRole("button", { name, exact: true }));
         await expect(html).toHaveAttribute("data-palette", shown);
         await expect(html).toHaveAttribute("data-theme", base);
         await page.reload();
         await expect(html).toHaveAttribute("data-palette", shown);
         await expect(html).toHaveAttribute("data-theme", base);
-        await expect(palette.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+        await expect(palette.getByRole("button", { name, exact: true })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
         for (const width of [1600, 600]) {
           await page.setViewportSize({ width, height: 900 });
           const sideways = await html.evaluate((root) => root.scrollWidth - root.clientWidth);
@@ -1867,7 +1890,7 @@ asOwnUser.describe("Account › Appearance", { tag: "@full" }, () => {
         await page.setViewportSize({ width: 1600, height: 900 });
       }
 
-      await palette.getByRole("button", { name: "Follow the system" }).click();
+      await chosen(page, palette.getByRole("button", { name: "Follow the system" }));
       await page.reload();
       await expect(palette.getByRole("button", { name: "Follow the system" })).toHaveAttribute(
         "aria-pressed",
@@ -1902,7 +1925,7 @@ asOwnUser.describe("Account › Appearance", { tag: "@full" }, () => {
       ["Relaxed", "relaxed", 32],
       ["Comfortable", "comfortable", 24],
     ] as const) {
-      await density.getByRole("button", { name }).click();
+      await chosen(page, density.getByRole("button", { name }));
       await expect(html).toHaveAttribute("data-density", shown);
       await page.reload();
       await expect(html).toHaveAttribute("data-density", shown);

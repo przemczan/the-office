@@ -280,7 +280,7 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
       expect(menuBox?.y).toBeGreaterThanOrEqual(0);
       expect((menuBox?.y ?? 0) + (menuBox?.height ?? 0)).toBeLessThanOrEqual(900);
       await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-theme-menu.png") });
-      await menu.getByRole("button", { name: "Dark" }).click();
+      await menu.getByRole("button", { name: "Dark", exact: true }).click();
 
       await expect(html).toHaveAttribute("data-palette", "dark");
       await expect(html).toHaveAttribute("data-theme", "dark");
@@ -308,7 +308,7 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
         ["Contrast dark", "contrast-dark", "dark"],
       ] as const) {
         await page.getByRole("button", { name: "Theme" }).click();
-        await page.getByRole("menu").getByRole("button", { name }).click();
+        await page.getByRole("menu").getByRole("button", { name, exact: true }).click();
         await expect(html).toHaveAttribute("data-palette", palette);
         await expect(html).toHaveAttribute("data-theme", base);
         await page.reload();

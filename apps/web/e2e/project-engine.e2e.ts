@@ -92,13 +92,15 @@ async function caretakersTask(page: Page, project: Project, title: string): Prom
   return task;
 }
 
-/** The Caretaker's line in the Task page's Runs on, its Engine fold unfolded. */
+/** The Caretaker's line in the Runs on of the Task page's Engine tab, whose Engine fold starts open. */
 async function caretakerRunsOn(page: Page, task: Task, name: string): Promise<Locator> {
   await page.goto(`/tasks/${task.id}`);
+  await page.getByRole("tab", { name: "Engine" }).click();
   const fold = page.getByRole("region", { name: "Engine", exact: true });
-  const head = fold.getByRole("button", { name: /^Engine/ });
-  if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
-  await expect(head).toHaveAttribute("aria-expanded", "true");
+  await expect(fold.getByRole("button", { name: /^Engine/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   return fold
     .getByRole("list", { name: "Runs on" })
     .getByRole("listitem")

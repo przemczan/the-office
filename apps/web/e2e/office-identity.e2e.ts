@@ -371,8 +371,11 @@ test.describe.serial("Sign in with GitHub", () => {
           "Not set",
         ]);
         await page.screenshot({ path: path.join(SCREENSHOTS, "light-1280-commands-not-set.png") });
-        await page.getByRole("button", { name: "Change the test command" }).click();
-        await page.getByLabel("Test command").fill("npm test");
+        await page.getByRole("button", { name: "Change the Test command" }).click();
+        await page
+          .getByRole("form", { name: "Change the Test command" })
+          .getByLabel("Command line")
+          .fill("npm test");
         await page.keyboard.press("Enter");
         await expect(page.locator(".command-line")).toHaveText(["npm test"]);
       } finally {

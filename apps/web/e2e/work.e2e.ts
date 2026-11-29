@@ -160,16 +160,26 @@ async function seedWaitingThread(taskId: string, roleKey: string): Promise<strin
   return threadId;
 }
 
-/** Sets the Thread's state, then has it raise a Thread event as starting and stopping do. */
+/** The board's save of a dragged card's place, which it shows before the service has it. */
+async function placeSaved(page: Page): Promise<void> {
+  const saved = await page.waitForResponse(
+    (response) =>
+      /\/api\/tasks\/[^/]+\/place$/.test(response.url()) && response.request().method() === "PUT",
+  );
+  expect(saved.ok()).toBe(true);
+}
+
+/**
+ * Sets the Thread's state, then reloads: the board reads who is working again on a turn's or a
+ * Decision's events, which only a session raises, and none comes from the seeded state.
+ */
 async function moveThreadTo(
   page: Page,
   threadId: string,
   state: "answering" | "waiting",
-  title: string,
 ): Promise<void> {
   await queryOfficeDatabase(`update threads set state = $2 where id = $1`, [threadId, state]);
-  const renamed = await page.request.put(`/api/threads/${threadId}/title`, { data: { title } });
-  expect(renamed.ok()).toBe(true);
+  await page.reload();
 }
 
 /** What the page's CSS animations move, sorted: anything but transform and opacity repaints each frame. */
@@ -569,7 +579,7 @@ test(
       .click();
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-ideas.png") });
 
-    await card.getByRole("button", { name: "Shape into a Task" }).click();
+    await card.getByRole("button", { name: "Shape into a Task", exact: true }).click();
     await expect(page.getByText("Export usage as CSV is a Task in Backlog.")).toBeVisible();
     // Other files' Ideas may have become Tasks already, so this one's row is named in full.
     await expect(page.getByText("· became Export usage as CSV")).toBeVisible();
@@ -608,6 +618,7 @@ test(
     await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(titles);
 
     const backlog = column(page, "Backlog");
+    const placed = placeSaved(page);
     await backlog
       .getByRole("article", { name: "Order third" })
       .dragTo(backlog.getByRole("article", { name: "Order first" }));
@@ -615,6 +626,7 @@ test(
     const reordered = ["Order third", "Order first", "Order second"];
     await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(reordered);
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-board.png") });
+    await placed;
     await page.reload();
     await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(reordered);
   },
@@ -725,11 +737,13 @@ test(
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-board-grouped.png") });
 
     const radioBacklog = page.getByRole("region", { name: "Backlog, Grouped radio", exact: true });
+    const placed = placeSaved(page);
     await radioBacklog
       .getByRole("article", { name: "Grouped radio third" })
       .dragTo(radioBacklog.getByRole("article", { name: "Grouped radio first" }));
     const reordered = ["Grouped radio third", "Grouped radio first", "Grouped radio second"];
     await expect.poll(() => titlesInGroup(page, "Backlog", "Grouped radio")).toEqual(reordered);
+    await placed;
 
     const looseCard = page
       .getByRole("region", { name: "Backlog, No Initiative", exact: true })
@@ -829,18 +843,22 @@ test(
     ).toHaveCount(1);
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-board-blocks.png") });
 
+    const placedFirst = placeSaved(page);
     await radioBlock
       .getByRole("article", { name: "Block radio third" })
       .dragTo(radioBlock.getByRole("article", { name: "Block radio first" }));
     await expect
       .poll(() => titlesInBlock(radioBlock))
       .toEqual(["Block radio third", "Block radio first", "Block radio second"]);
+    await placedFirst;
     // Dropped on the head, which holds no card, it lands before the block's first card.
+    const placedSecond = placeSaved(page);
     await radioBlock
       .getByRole("article", { name: "Block radio second" })
       .dragTo(radioBlock.getByRole("link", { name: "Block radio", exact: true }));
     const reordered = ["Block radio second", "Block radio third", "Block radio first"];
     await expect.poll(() => titlesInBlock(radioBlock)).toEqual(reordered);
+    await placedSecond;
 
     await backlog
       .getByRole("article", { name: "Block display first" })
@@ -1242,18 +1260,31 @@ test(
     // Plan as a Task shows only while someone holds Plans.
     const options = card.locator(".idea-card-options").getByRole("button");
     await expect(options.first()).toHaveText("Shape into a Task");
-    // Shape into a Task's own Kinds button has an icon only, and no item of its own in the menu.
-    const optionWords = (await options.allInnerTexts())
-      .map((words) => words.trim())
-      .filter((words) => words !== "");
+    // Shape into a Task's own Kinds button has an icon only, and no item of its own in the menu. The
+    // menu lists every action, those the row hides as they don't fit too: their words, read without
+    // a loading spinner's style, once who holds Plans and shaping is read for both.
+    const rowWords = async (): Promise<string[]> =>
+      (
+        await options.evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const words = button.cloneNode(true) as Element;
+            for (const style of words.querySelectorAll("style")) style.remove();
+            return words.textContent ?? "";
+          }),
+        )
+      )
+        .map((words) => words.trim())
+        .filter((words) => words !== "");
     await card.getByRole("button", { name: "More for Shape me from the menu" }).click();
-    await expect(menu.getByRole("button")).toHaveText([
-      ...optionWords,
-      "Edit…",
-      "Attach…",
-      "Copy link",
-      "Drop",
-    ]);
+    await expect
+      .poll(async () => {
+        const listed = (await menu.getByRole("button").allInnerTexts()).map((words) =>
+          words.trim(),
+        );
+        const expected = [...(await rowWords()), "Edit…", "Attach…", "Copy link", "Drop"];
+        return listed.join(" | ") === expected.join(" | ") ? "the same" : { listed, expected };
+      })
+      .toBe("the same");
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-idea-card-menu.png") });
 
     await queryOfficeDatabase(`update tasks set state = 'dropped' where id = $1`, [task.id]);
@@ -1288,13 +1319,13 @@ test(
     const card = page.getByRole("article", { name: done.title });
     const mark = card.getByRole("img", { name: words });
 
-    // Nobody working: no mark, and a card with nothing else to say shows only its Project's mark.
+    // Nobody working: no mark; a card with nothing else to say shows its Project's and Kind's.
     await expect(card).toBeVisible();
     await expect(mark).toHaveCount(0);
-    await expect(card.locator(".board-card-marks > *")).toHaveCount(1);
+    await expect(card.locator(".board-card-marks > *")).toHaveCount(2);
 
-    // The Thread's events refresh the mark on the open board, with no reload.
-    await moveThreadTo(page, workingThread, "answering", "Started");
+    // Answering, the person shows on the card.
+    await moveThreadTo(page, workingThread, "answering");
     await expect(mark).toBeVisible();
 
     // The live dot pulses without repainting the board on every frame, and not at all on reduced motion.
@@ -1311,9 +1342,9 @@ test(
     await page.screenshot({ path: path.join(SCREENSHOTS, "dark-1600-working-mark.png") });
     await page.emulateMedia({ colorScheme: "light" });
 
-    await moveThreadTo(page, workingThread, "waiting", "Stopped");
+    await moveThreadTo(page, workingThread, "waiting");
     await expect(mark).toHaveCount(0);
-    await expect(card.locator(".board-card-marks > *")).toHaveCount(1);
+    await expect(card.locator(".board-card-marks > *")).toHaveCount(2);
 
     // A Thread waiting on an open Decision shows nobody, however long it stays answering.
     const decisionId = crypto.randomUUID();
@@ -1322,9 +1353,9 @@ test(
      values ($1, $2, $3, 'caretaker', 'question', $4, 'Both work.', $5, $6, $7, '[]', now())`,
       [decisionId, workingThread, done.id, ...decisionColumns([aChoice("Which way?")])],
     );
-    await moveThreadTo(page, workingThread, "answering", "Asking");
+    await moveThreadTo(page, workingThread, "answering");
     const backlog = column(page, "Backlog");
-    await moveThreadTo(page, movableThread, "answering", "Moving");
+    await moveThreadTo(page, movableThread, "answering");
     const movableMark = backlog
       .getByRole("article", { name: movable.title })
       .getByRole("img", { name: words });
@@ -1354,6 +1385,7 @@ test(
   async ({ page }) => {
     const project = await addedProject(page, "Stage worked now", "SW");
     const task = await createdTask(page, project, "Stage card");
+    await choosePipeline(page, task);
     const stageName = "Implement every part of the Plan across the service and the web app";
     // Paused, as a Task in progress would take a desk from a test alongside; only the Caretaker is
     // sure to be hired here.
@@ -1396,7 +1428,7 @@ test(
     await expect(idle.locator(".working-mark-stage")).toHaveText(stageName);
     await expect(idle.locator(".live-dot")).toHaveCount(0);
 
-    await moveThreadTo(page, stageThread, "answering", "Implementing");
+    await moveThreadTo(page, stageThread, "answering");
     const mark = card.getByRole("img", { name: words });
     await expect(mark).toBeVisible();
     // The Stage's name shows just before the avatars, this long one cut with an ellipsis, and the
@@ -1431,7 +1463,7 @@ test(
     await page.emulateMedia({ colorScheme: "light" });
 
     // Nothing stays behind for the tests alongside: nobody answering, no Task at a desk.
-    await moveThreadTo(page, stageThread, "waiting", "Stopped");
+    await moveThreadTo(page, stageThread, "waiting");
     await expect(mark).toHaveCount(0);
     await expect(idle).toBeVisible();
     await queryOfficeDatabase(`update tasks set state = 'done' where id = $1`, [task.id]);
@@ -1455,7 +1487,7 @@ test(
     await page.getByRole("button", { name: /^Project filter:/ }).click();
     await page.getByRole("button", { name: "Show only Narrow planning card" }).click();
     const card = page.getByRole("article", { name: task.title });
-    await moveThreadTo(page, thread, "answering", "Planning");
+    await moveThreadTo(page, thread, "answering");
     const mark = card.locator(".working-mark");
     await expect(mark).toBeVisible();
     // Planning is an icon, its words on hover.
@@ -1607,7 +1639,8 @@ test(
     await page.getByRole("button", { name: /^Project filter:/ }).click();
     await page.getByRole("button", { name: "Show only Counted tabs" }).click();
     await expect(workTab(page, "Tasks")).toHaveText("Tasks2");
-    await expect(workTab(page, "Initiatives")).toHaveText("Initiatives1");
+    // An Initiative in Shaping with no Task yet is in no Project, so another file's counts too.
+    await expect(workTab(page, "Initiatives")).toHaveText(/^Initiatives[1-9]\d*$/);
     // The seeded Initiative's Idea is Office-wide, so it's counted as well as the Project's.
     await expect(workTab(page, "Ideas")).toHaveText(/^Ideas\d+$/);
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-work-tab-counts.png") });
@@ -2304,8 +2337,9 @@ test(
     await page.getByRole("button", { name: "Show only Waiting alpha" }).click();
     await expect(alphaDecision).toBeVisible();
     await expect(betaDecision).toHaveCount(0);
+    // Waiting for you may hold an item of another file's too, named after Needs you's count.
     await expect(strip.getByRole("button", { name: /need/ })).toHaveAccessibleName(
-      /^1 needs you, \d+ more in other Projects$/,
+      /^1 needs you, \d+ more in other Projects(, \d+ waiting for you)?$/,
     );
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-project-filter-now.png") });
 
@@ -2315,7 +2349,9 @@ test(
     await expect(page.getByText(/hidden by the Project filter/)).toHaveCount(0);
 
     await page.goto("/now");
-    await needsYou.getByRole("button", { name: /in other Projects.*Show all projects/ }).click();
+    await needsYou
+      .getByRole("button", { name: /needs? you in other Projects.*Show all projects/ })
+      .click();
     await expect(trigger).toHaveText(/All projects/);
     await expect(betaDecision).toBeVisible();
     await expect(strip).not.toContainText("in other Projects");
@@ -4029,7 +4065,7 @@ test(
       );
       await dialog.getByRole("button", { name: "Restart", exact: true }).click();
 
-      expect((await restarted).status()).toBe(204);
+      expect((await restarted).status()).toBe(200);
       await expect(page.getByText("Restarted from Review.")).toBeVisible();
       await expect(dialog).toHaveCount(0);
       // The edits Stop's held run left are discarded, and the walk goes on from Review, its Gate.
@@ -4150,7 +4186,9 @@ test(
       await screenshotScenario(page, "initiative-pipelines-shaping", { fullPage: true });
 
       await page.getByRole("button", { name: "Confirm the Initiative" }).click();
-      await expect(block.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Confirm the Initiative" })).toHaveCount(0);
+      // Active, the block stays editable: only its Pipelines, the branch fixed at Confirm.
+      await expect(block.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
       await expect(projectBlock.getByText(/^Full · \d+ Stages/)).toBeVisible();
       await expect(block.getByText(`initiative/${shortName}`, { exact: true })).toBeVisible();
       await expect(block.getByRole("combobox")).toHaveCount(0);
@@ -4427,9 +4465,13 @@ test(
       `Broken before The Office updated: ${why} Save it once in ${project.name}'s Pipelines to choose it.`,
     );
     await expect(pipelines.getByRole("group", { name: "Office-wide Pipelines" })).toBeVisible();
-    // Forced, as Playwright waits for a disabled option to be enabled: clicking it chooses nothing.
+    // Forced, as Playwright waits for a disabled option to be enabled: clicking it chooses nothing,
+    // and the picker keeps the default for the Task's Kind it opened on.
+    const picker = choosing.getByRole("combobox", { name: "Pipeline", exact: true });
+    const openedOn = (await picker.textContent()) ?? "";
     await brokenOption.click({ force: true });
-    await expect(choosing.getByRole("button", { name: "Save for this Task" })).toBeDisabled();
+    await expect(picker).toHaveText(openedOn);
+    await expect(picker).not.toHaveText(broken.name);
     await ownGroup.getByRole("option", { name: own.name, exact: true }).click();
     await choosing.getByRole("button", { name: "Save for this Task" }).click();
     await expect(page.getByRole("region", { name: `Pipeline · ${own.name}` })).toBeVisible();
