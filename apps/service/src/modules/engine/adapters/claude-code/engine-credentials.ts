@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { access, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { replaceOwnerOnlyFile } from "../../../../platform/files/owner-only-files.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
 import type { AnthropicApiKey } from "../../domain/anthropic-api-key.js";
 import type { PastedToken } from "../../domain/pasted-token.js";
@@ -45,7 +45,7 @@ export async function writePastedToken(
       scopes: ["user:inference"],
     },
   };
-  await writeOwnerOnly(configFolder, CREDENTIALS_FILE, JSON.stringify(credentials));
+  await replaceOwnerOnlyFile(join(configFolder, CREDENTIALS_FILE), JSON.stringify(credentials));
   await removeApiKey(configFolder);
 }
 
@@ -55,7 +55,7 @@ export async function writePastedToken(
  * is written.
  */
 export async function writeApiKey(configFolder: string, key: AnthropicApiKey): Promise<void> {
-  await writeOwnerOnly(configFolder, API_KEY_FILE, key.reveal());
+  await replaceOwnerOnlyFile(join(configFolder, API_KEY_FILE), key.reveal());
   await rm(join(configFolder, CREDENTIALS_FILE), { force: true });
 }
 
@@ -104,20 +104,6 @@ export async function holdsPastedToken(configFolder: string): Promise<boolean> {
     throw error;
   }
   return pastedTokenCredentialsSchema.safeParse(parsedJson(text)).success;
-}
-
-/**
- * Written beside and moved into place, so a session starting meanwhile never reads half of it.
- * Owner-only where the system has file modes; on Windows it takes the data directory's access list.
- */
-async function writeOwnerOnly(configFolder: string, name: string, text: string): Promise<void> {
-  const written = join(configFolder, `${name}-${randomUUID()}`);
-  try {
-    await writeFile(written, text, { flag: "wx", mode: 0o600 });
-    await rename(written, join(configFolder, name));
-  } finally {
-    await rm(written, { force: true });
-  }
 }
 
 async function exists(file: string): Promise<boolean> {

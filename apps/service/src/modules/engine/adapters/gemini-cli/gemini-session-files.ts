@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  ownerOnlyFolder,
+  writeOwnerOnlyFile,
+} from "../../../../platform/files/owner-only-files.js";
 
 /** What one opening of a session writes for the CLI and its relays. */
 export interface GeminiSessionFileContents {
@@ -25,9 +29,7 @@ export async function preparedGeminiSessionHome(
   engineFolder: string,
   sessionId: string,
 ): Promise<string> {
-  const home = join(engineFolder, "sessions", sessionId);
-  await mkdir(home, { recursive: true, mode: 0o700 });
-  return home;
+  return ownerOnlyFolder(join(engineFolder, "sessions", sessionId));
 }
 
 /**
@@ -66,14 +68,12 @@ export class GeminiSessionFiles {
   }
 
   async write({ settings, channel, instructions }: GeminiSessionFileContents): Promise<void> {
-    await mkdir(join(this.channelFile, ".."), { recursive: true, mode: 0o700 });
-    await writeFile(this.channelFile, JSON.stringify(channel), { flag: "wx", mode: 0o600 });
-    await mkdir(join(this.settingsFile, ".."), { recursive: true, mode: 0o700 });
-    await writeFile(this.settingsFile, JSON.stringify(settings, null, 2), { mode: 0o600 });
-    // A file an earlier opening wrote keeps its mode when written over; it stays owner-only.
-    await chmod(this.settingsFile, 0o600);
+    await ownerOnlyFolder(join(this.channelFile, ".."));
+    await writeOwnerOnlyFile(this.channelFile, JSON.stringify(channel), "wx");
+    await ownerOnlyFolder(join(this.settingsFile, ".."));
+    await writeOwnerOnlyFile(this.settingsFile, JSON.stringify(settings, null, 2));
     if (this.instructionsFile !== undefined) {
-      await writeFile(this.instructionsFile, instructions, { flag: "wx", mode: 0o600 });
+      await writeOwnerOnlyFile(this.instructionsFile, instructions, "wx");
     }
   }
 

@@ -2,6 +2,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
+import { isOwnerOnly } from "../../../../platform/os/owner-only.fixtures.js";
 import { FIRST_CLAUDE_CODE_ENGINE } from "../../domain/engines.js";
 import {
   engineConfigFolder,
@@ -37,11 +38,10 @@ describe("the engine's config folder", () => {
     );
   });
 
-  // Windows has no file modes: the folder takes the data directory's access list.
-  it.skipIf(currentOperatingSystem().name === "Windows")("is the owner's only", async () => {
+  it("is the owner's only", async () => {
     const folder = await preparedEngineConfigFolder(officeData, FIRST_CLAUDE_CODE_ENGINE.id);
 
-    expect((await stat(folder)).mode & 0o777).toBe(0o700);
+    expect(await isOwnerOnly(folder)).toBe(true);
   });
 
   it("lists the engines with a folder, none before the engines' folder is made", async () => {

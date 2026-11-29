@@ -1,7 +1,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Injectable } from "@nestjs/common";
+import {
+  restrictExistingToOwner,
+  writeOwnerOnlyFile,
+} from "../../../platform/files/owner-only-files.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { TEST_BUILD_LINK_MS } from "../domain/test-build.js";
@@ -79,11 +83,15 @@ export class TestBuildLinks {
     const folder = this.officeData.folder("test-builds");
     const file = join(folder, KEY_FILE);
     const kept = await readFile(file).catch(() => undefined);
-    if (kept?.length === KEY_BYTES) return kept;
+    if (kept?.length === KEY_BYTES) {
+      // An earlier release left it to the folder's access list on Windows.
+      await restrictExistingToOwner(file, "file");
+      return kept;
+    }
     await mkdir(folder, { recursive: true });
     const key = randomBytes(KEY_BYTES);
     try {
-      await writeFile(file, key, { mode: 0o600, flag: kept === undefined ? "wx" : "w" });
+      await writeOwnerOnlyFile(file, key, kept === undefined ? "wx" : "w");
       return key;
     } catch (error) {
       // Made meanwhile by another start: that one is the key.

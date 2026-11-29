@@ -1,7 +1,7 @@
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
+import { isOwnerOnly } from "../../../../platform/os/owner-only.fixtures.js";
 import { SignInFailed, SignInNotRunning } from "../../ports/claude-code-accounts.js";
 import { engineConfigFolder } from "../engine-folders/engine-config-folder.js";
 import { TOKEN, officeData, accounts, setUpEachTest } from "./claude-code-cli-accounts.fixtures.js";
@@ -82,16 +82,12 @@ describe("the Claude Code accounts through the binary", () => {
     });
   });
 
-  // Windows has no file modes: the file takes the data directory's access list.
-  it.skipIf(currentOperatingSystem().name === "Windows")(
-    "lets only its owner read a pasted token",
-    async () => {
-      await accounts.setPastedToken("work", TOKEN);
+  it("lets only its owner read a pasted token", async () => {
+    await accounts.setPastedToken("work", TOKEN);
 
-      const file = join(engineConfigFolder(officeData, "work"), ".credentials.json");
-      expect((await stat(file)).mode & 0o777).toBe(0o600);
-    },
-  );
+    const file = join(engineConfigFolder(officeData, "work"), ".credentials.json");
+    expect(await isOwnerOnly(file)).toBe(true);
+  });
 
   it("takes a pasted token in place of a Sign in's login, ending a Sign in under way", async () => {
     const first = await accounts.signIn("work");

@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, Secret variables, test instances, Connected devices and Project devices, Actions, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, owner-only files, Secret variables, test instances, Connected devices and Project devices, Actions, build rules, Authority by role.
 
 ## Threat model
 
@@ -343,6 +343,17 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The list is kept apart from The Office's own files: every session but the Caretaker's with Allow changes on is refused The Office's own data as well; that one is refused the secrets only, and the Caretaker's read-only Thread reads the engines' transcripts besides.
 - A `.env` inside the worktree stays readable.
 - The clones of Projects added by Repository URL, in `<office-data>/repositories/`, are left out of The Office's own data, so a cloned Project's folder reads as a path-added one's does.
+
+## Owner-only files
+
+- An owner-only file or folder is readable and writable by the user The Office runs as alone; it keeps the secrets from the computer's other users, not from that user's own programs, which the hook's refusals are for ([Secrets](#secrets)).
+- On Linux it is a file's mode: `0600` for a file, `0700` for a folder.
+- On Windows it is an access list of one entry, full control for that user, nothing inherited; a folder's entry is inherited by what goes in it.
+- Neither SYSTEM nor Administrators keep an entry, as root keeps no special mode on Linux; a backup reads by its backup right, and an administrator can still take a file over.
+- A file is restricted while still empty, before its secret is written; one written beside and renamed into place keeps the restriction.
+- Owner-only are the Office identity's folder and its key, each engine's folder (`<office-data>/engines/<id>/`, its account, sign-in, API key and transcripts), the Gemini CLI's session homes and their settings, the sessions' folders (`<office-data>/sessions/`: MCP configs, channel files, conversations), the link key of Build to install and the telemetry setting.
+- The rest of the Office data directory keeps the access list it inherits: worktrees and what run environments mount are read by Docker Desktop, which runs as the user and reads an owner-only folder as well.
+- Each start makes the engines' and the sessions' folders owner-only, made when missing, and the telemetry setting, so what an earlier release left to the data directory's access list is restricted too; a folder already owner-only is left as it is.
 
 ## Secret variables
 

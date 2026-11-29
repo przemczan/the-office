@@ -1,5 +1,6 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { ownerOnlyFolder } from "../../../../platform/files/owner-only-files.js";
 import type { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import type { EngineId } from "../../domain/engines.js";
 
@@ -15,15 +16,13 @@ export function engineConfigFolder(officeData: OfficeDataDirectory, engineId: En
 
 /**
  * The engine's folder, made when missing: the engine the upgrade made has none until its first
- * session. Owner-only on Linux; on Windows it takes the data directory's access list.
+ * session. Owner-only (spec §6), so what Claude Code writes in it starts so too.
  */
 export async function preparedEngineConfigFolder(
   officeData: OfficeDataDirectory,
   engineId: EngineId,
 ): Promise<string> {
-  const folder = engineConfigFolder(officeData, engineId);
-  await mkdir(folder, { recursive: true, mode: 0o700 });
-  return folder;
+  return ownerOnlyFolder(engineConfigFolder(officeData, engineId));
 }
 
 /** An engine id that names no folder of its own under the engines' folder. */

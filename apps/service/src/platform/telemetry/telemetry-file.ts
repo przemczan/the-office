@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { telemetryChoiceSchema, type TelemetryChoice } from "@the-office/contracts";
-import { currentOperatingSystem } from "../os/current-operating-system.js";
+import { replaceOwnerOnlyFile } from "../files/owner-only-files.js";
 
 /** The telemetry setting's file, in the Office data directory itself. */
 export const TELEMETRY_FILE = "telemetry.json";
@@ -46,12 +45,5 @@ export async function readTelemetryFile(path: string): Promise<TelemetryFileRead
  */
 export async function writeTelemetryFile(path: string, choice: TelemetryChoice): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  const written = `${path}.${randomUUID()}`;
-  try {
-    await writeFile(written, `${JSON.stringify(choice, null, 2)}\n`, { flag: "wx", mode: 0o600 });
-    await currentOperatingSystem().restrictToOwner(written, "file");
-    await rename(written, path);
-  } finally {
-    await rm(written, { force: true });
-  }
+  await replaceOwnerOnlyFile(path, `${JSON.stringify(choice, null, 2)}\n`);
 }

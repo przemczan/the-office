@@ -28,6 +28,7 @@ import { addressToOpen } from "./platform/config/address-to-open.js";
 import { InvalidOfficeConfigError } from "./platform/config/invalid-office-config-error.js";
 import { readOfficeConfig, type OfficeConfig } from "./platform/config/office-config.js";
 import { configureHttp, HTTP_APPLICATION_OPTIONS } from "./platform/http/configure-http.js";
+import { OwnerOnlyOfficeData } from "./platform/office-data/owner-only-office-data.js";
 import { currentOperatingSystem } from "./platform/os/current-operating-system.js";
 import { BundledGrafanaKeeper } from "./platform/telemetry/bundled-grafana/bundled-grafana-keeper.js";
 import { OfficeLogger } from "./platform/telemetry/office-logger.js";
@@ -131,7 +132,8 @@ function logUnhandledRejections(): void {
 }
 
 /**
- * Puts right the answers and the background Sub-agents the last run cut short, finishes a fire
+ * Makes the Office data directory's secrets owner-only (spec §6), then puts right the answers and
+ * the background Sub-agents the last run cut short, finishes a fire
  * alarm's sounding it stopped during (spec §2.8), which also pauses again the Tasks an all clear it
  * stopped during had resumed before turning the alarm off, drops the Tasks that Initiatives dropped
  * earlier left open (spec §2.1), so none of them starts, closes the Decisions left open on dropped
@@ -146,6 +148,12 @@ function logUnhandledRejections(): void {
  * ones the last run left.
  */
 async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void> {
+  await app
+    .get(OwnerOnlyOfficeData)
+    .restrict()
+    .catch((error: unknown) => {
+      logger.warn(`The Office data directory's secrets were not made owner-only: ${String(error)}`);
+    });
   const answersCutShort = await app.get(InterruptedAnswers).recover();
   const subAgentsLost = await app.get(SubAgentsAndProcesses).recover();
   await app.get(FireAlarmService).finishSounding();

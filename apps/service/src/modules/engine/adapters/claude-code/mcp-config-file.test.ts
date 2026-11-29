@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
+import { isOwnerOnly } from "../../../../platform/os/owner-only.fixtures.js";
 import { FIRST_CLAUDE_CODE_ENGINE } from "../../domain/engines.js";
 import type { SessionOptions } from "../../ports/session-options.js";
 import { toolDecision } from "../office-rules/tool-decision.js";
@@ -38,15 +39,11 @@ describe("McpConfigFile", () => {
     expect(JSON.parse(await readFile(file.path, "utf8"))).toEqual(CONFIG);
   });
 
-  // Windows has no file modes: the file takes the data directory's access list.
-  it.skipIf(currentOperatingSystem().name === "Windows")(
-    "lets only its owner read it",
-    async () => {
-      const file = await McpConfigFile.write(sessionsFolder(), SESSION_ID, CONFIG);
+  it("lets only its owner read it", async () => {
+    const file = await McpConfigFile.write(sessionsFolder(), SESSION_ID, CONFIG);
 
-      expect((await stat(file.path)).mode & 0o777).toBe(0o600);
-    },
-  );
+    expect(await isOwnerOnly(file.path)).toBe(true);
+  });
 
   it("gives each start and resume its own file, which removing leaves the other's", async () => {
     const ended = await McpConfigFile.write(sessionsFolder(), SESSION_ID, CONFIG);

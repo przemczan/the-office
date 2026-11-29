@@ -1,4 +1,3 @@
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { win32 } from "node:path";
@@ -7,6 +6,7 @@ import type { OperatingSystem, SshPrograms, UserEnvironment } from "./operating-
 import { pathLengthProblem, type PathLimits, type PathRules } from "./path-rules.js";
 import { doubleQuoted, printFileCommand } from "./print-file-command.js";
 import type { AgentShellProgram, FailedShellCommand, Shell } from "./shell.js";
+import { restrictToWindowsOwner } from "./windows-owner-only.js";
 import { windowsProcessTrees } from "./windows-process-trees.js";
 
 /*
@@ -105,7 +105,7 @@ export function windows({ variables, homeDirectory }: UserEnvironment): Operatin
     nodeScriptHookCommand: (script, args) =>
       `& ${[process.execPath, script, ...args].map(powerShellQuoted).join(" ")}`,
     gitHomeDirectory: (commandVariables) => gitForWindowsHome(commandVariables, homeDirectory),
-    restrictToOwner: (path, kind) => icaclsOwnerOnly(variables, path, kind),
+    restrictToOwner: (path, kind) => restrictToWindowsOwner(variables, path, kind),
   };
 }
 
@@ -163,35 +163,6 @@ function foldersHoldingGit(variables: UserEnvironment["variables"]): string[] {
     .split(";")
     .map((entry) => entry.replaceAll('"', "").trim())
     .filter((folder) => folder !== "" && existsSync(win32.join(folder, "git.exe")));
-}
-
-/**
- * Replaces the inherited access list with full control for the user alone; a folder's entry is
- * inherited by what it holds.
- */
-function icaclsOwnerOnly(
-  variables: UserEnvironment["variables"],
-  path: string,
-  kind: "file" | "folder",
-): Promise<void> {
-  const file = win32.join(variables["SystemRoot"] || "C:\\Windows", "System32", "icacls.exe");
-  const user = variables["USERDOMAIN"]
-    ? `${variables["USERDOMAIN"]}\\${variables["USERNAME"] ?? ""}`
-    : (variables["USERNAME"] ?? "");
-  const access = kind === "folder" ? "(OI)(CI)(F)" : "(F)";
-  return new Promise((resolve, reject) => {
-    execFile(
-      file,
-      [path, "/inheritance:r", "/grant:r", `${user}:${access}`],
-      { windowsHide: true },
-      (error, _stdout, stderr) =>
-        error
-          ? reject(
-              new Error(`icacls could not restrict ${path}: ${stderr.trim()}`, { cause: error }),
-            )
-          : resolve(),
-    );
-  });
 }
 
 const windowsPaths: PathRules = {

@@ -34,6 +34,7 @@
 - Own endpoint's Grafana address and token apply at once, outside `TelemetryInEffect`.
 - Metric attributes are names with few values, never ids (spec §5.2). A test reading a log record's trace after an await needs `AsyncLocalStorageContextManager`.
 - `resolvedInside` is how a folder's file is read: a link an Agent planted never reads as the folder's own.
+- A secret file or folder goes through `files/owner-only-files.ts`, never a bare `mode: 0o600`: on Windows modes do nothing, and the access list is set before the secret is written (spec §6, Owner-only files). `OwnerOnlyOfficeData` restricts the engines' and sessions' folders at each start; tests check with `isOwnerOnly`.
 - `officeDayOf`/`officeDayBounds` are the one definition of the office day.
 - A `ToWebEvent` may give undefined, keeping an event inside the service. The web app's files are served by middleware (System health counts them Unmatched).
 - `KnowledgeBaseModule` is global, held by `AppModule` and every test app.
@@ -98,8 +99,9 @@
 
 ### files/
 
+- `owner-only-files.ts`: ownerOnlyFolder, restrictExistingToOwner, writeOwnerOnlyFile, replaceOwnerOnlyFile
 - `resolved-inside.ts`: ResolvedInside, resolvedInside
-- Tests: resolved-inside.test.ts
+- Tests: owner-only-files.test.ts, resolved-inside.test.ts
 
 ### health/
 
@@ -162,6 +164,8 @@
 
 - `office-data-directory.ts`: OfficeDataFolder, OfficeDataDirectory
 - `office-data.module.ts`: OfficeDataModule
+- `owner-only-office-data.ts`: OwnerOnlyOfficeData
+- Tests: owner-only-office-data.test.ts
 
 ### office-reach/
 
@@ -183,9 +187,10 @@
 - `process-trees.ts`: RunningProcess, StartedProcess, startedProcess, ProcessTrees
 - `program.ts`: Program, startProgram, isOnPath
 - `shell.ts`: AgentShell, ShellProgram, AgentShellProgram, Shell, ShellInvocation, FailedShellCommand
+- `windows-owner-only.ts`: restrictToWindowsOwner, isOwnerOnlyAccessList, windowsUser
 - `windows-process-trees.ts`: ListedProcess, TreeRoot, processesToEnd, windowsProcessTrees
 - `windows.ts`: windows, programOf, programCandidates
-- Tests: codex-build.test.ts, current-operating-system.full.test.ts, current-operating-system.test.ts, linux-processes.full.test.ts, linux.full.test.ts, linux.test.ts, move-when-free.full.test.ts, move-when-free.test.ts, program.full.test.ts, program.test.ts, windows-process-trees.full.test.ts, windows-process-trees.test.ts, windows.full.test.ts, windows.test.ts
+- Tests: codex-build.test.ts, current-operating-system.full.test.ts, current-operating-system.test.ts, linux-processes.full.test.ts, linux.full.test.ts, linux.test.ts, move-when-free.full.test.ts, move-when-free.test.ts, program.full.test.ts, program.test.ts, windows-owner-only.test.ts, windows-process-trees.full.test.ts, windows-process-trees.test.ts, windows.full.test.ts, windows.test.ts
 
 ### paging/
 

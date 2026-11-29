@@ -333,6 +333,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Office data directory**: [5.2 Data](5.2-stack.md#data); [5.1 The service](5.1-shape.md#the-service)
 - **Operating systems (Windows and Linux)**: [5.1 Operating systems](5.1-shape.md#operating-systems); [5.1 Windows and Linux](5.1-shape.md#windows-and-linux)
 - **Only hashes are stored**: [6 Only hashes are stored](6-permissions-and-safety.md#only-hashes-are-stored)
+- **Owner-only files (file modes on Linux, an access list on Windows)**: [6 Owner-only files](6-permissions-and-safety.md#owner-only-files)
 - **Permissions: the two layers and the threat model**: [6 Threat model](6-permissions-and-safety.md#threat-model); [6 Two layers](6-permissions-and-safety.md#two-layers)
 - **Publish**: [2.3.4 Publish](2.3.4-publish.md#publish); [2.3.4 Merge mode when the base moved](2.3.4-publish.md#merge-mode-when-the-base-moved); [2.3.4 Conflicts in the flow](2.3.4-publish.md#conflicts-in-the-flow)
 - **Releases and installs**: [5.1.1 Released versions](5.1.1-releases-and-installs.md#released-versions)

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { z } from "zod";
 import { SdkMcpClient } from "../../../../platform/mcp/sdk-mcp-client.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
+import { isOwnerOnly } from "../../../../platform/os/owner-only.fixtures.js";
 import { GeminiApiKey } from "../../domain/gemini-api-key.js";
 import type { Engine, GeminiCliEngine } from "../../domain/engines.js";
 import { describeAgentEngineContract } from "../../ports/agent-engine.contract.js";
@@ -215,23 +216,19 @@ describe("GeminiCliHeadlessEngine on a fake CLI", () => {
     });
   });
 
-  // Windows has no file modes: the files take the data directory's access list.
-  it.skipIf(currentOperatingSystem().name === "Windows")(
-    "keeps the home, its settings and the channel file owner-only",
-    async () => {
-      const { id, session, log } = await started(message("answer hi"));
-      await log.turn(0);
-      const sessionFolder = join(officeData, "sessions", id);
-      const files = await readdir(sessionFolder);
-      const channelFile = files.find((name) => name.startsWith("gemini-channel-")) ?? "";
-      const home = join(officeData, "engines", ENGINE.id, "sessions", id);
+  it("keeps the home, its settings and the channel file owner-only", async () => {
+    const { id, session, log } = await started(message("answer hi"));
+    await log.turn(0);
+    const sessionFolder = join(officeData, "sessions", id);
+    const files = await readdir(sessionFolder);
+    const channelFile = files.find((name) => name.startsWith("gemini-channel-")) ?? "";
+    const home = join(officeData, "engines", ENGINE.id, "sessions", id);
 
-      expect((await stat(home)).mode & 0o777).toBe(0o700);
-      expect((await stat(join(home, ".gemini", "settings.json"))).mode & 0o777).toBe(0o600);
-      expect((await stat(join(sessionFolder, channelFile))).mode & 0o777).toBe(0o600);
-      await session.end();
-    },
-  );
+    expect(await isOwnerOnly(home)).toBe(true);
+    expect(await isOwnerOnly(join(home, ".gemini", "settings.json"))).toBe(true);
+    expect(await isOwnerOnly(join(sessionFolder, channelFile))).toBe(true);
+    await session.end();
+  });
 
   it("removes the channel and the instructions as the session ends", async () => {
     const { id, session, log } = await started(message("answer hi"));
