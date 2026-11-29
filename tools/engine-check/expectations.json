@@ -346,7 +346,7 @@
   "engine.lean-options": {
     "win32": {
       "officeOptions": {
-        "firstCallContext": "about 30k",
+        "firstCallContext": "about 20k",
         "builtInTools": [
           "Bash",
           "CronCreate",
@@ -373,7 +373,6 @@
           "TaskStop",
           "ToolSearch",
           "WebSearch",
-          "Workflow",
           "Write"
         ],
         "claudeAiConnectorsLoaded": false
@@ -578,7 +577,6 @@
     "win32": {
       "eventArrived": true,
       "topLevel": {
-        "utilization": false,
         "resetsAt": true
       },
       "eventWindows": ["five_hour", "seven_day"],

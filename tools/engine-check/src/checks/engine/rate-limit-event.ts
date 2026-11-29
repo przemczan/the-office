@@ -26,8 +26,9 @@ export const rateLimitEventCheck: Check = {
     });
     return {
       eventArrived: events.length > 0,
+      // The top-level `utilization` is left out: the engine sends it only once a window has passed its
+      // warning threshold, so it follows the account's use, not the runtime.
       topLevel: {
-        utilization: events.some(({ rate_limit_info: info }) => info.utilization !== undefined),
         resetsAt: events.some(({ rate_limit_info: info }) => info.resetsAt !== undefined),
       },
       eventWindows: sortedNames(events.flatMap((event) => Object.keys(unifiedWindows(event)))),

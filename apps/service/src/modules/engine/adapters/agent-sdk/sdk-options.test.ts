@@ -29,6 +29,7 @@ describe("sdkOptions", () => {
         autoCompactEnabled: false,
         idleCompaction: false,
         autoDreamEnabled: false,
+        enableWorkflows: false,
         enabledPlugins: {
           "cc-plugin-agents-md@builtin": false,
           "cc-plugin-telemetry@builtin": false,

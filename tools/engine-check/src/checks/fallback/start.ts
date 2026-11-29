@@ -11,6 +11,8 @@ import { requestsToHost, usageWindows } from "./observations.ts";
 const SESSION_SKILLS = [skill("alpha"), skill("beta")];
 /** Project skills: one the Role has, one turned off; `-p` has no allowlist, so only the override hides it. */
 const PROJECT_SKILLS = { kept: "lint", off: "deploy" } as const;
+/** The engine drops LSP from a session with no language server, and this one has none (`engine.lsp-tool`). */
+const TOOLS_WITHOUT_LANGUAGE_SERVER = OFFICE_TOOLS.filter((tool) => tool !== "LSP");
 
 /**
  * The fallback's start without a model call (spec §5.4 Defaults, §5.6): the pinned binary in `-p`,
@@ -72,7 +74,9 @@ export const fallbackStartCheck: Check = {
           init.tools.filter((tool) => !OFFICE_TOOLS.includes(tool) && tool !== officeTool),
         ),
         officeToolsMissing: sortedNames(
-          [...OFFICE_TOOLS, officeTool].filter((tool) => !init.tools.includes(tool)),
+          [...TOOLS_WITHOUT_LANGUAGE_SERVER, officeTool].filter(
+            (tool) => !init.tools.includes(tool),
+          ),
         ),
         mcpServers: Object.fromEntries(
           init.mcp_servers.map((server) => [server.name, server.status]),

@@ -18,8 +18,9 @@ const BUILT_IN_PLUGINS = [
 
 /**
  * The built-in tools, named explicitly so both platforms get the same set (spec §5.4): the engine's
- * Linux default drops Grep and Glob for shell search. This is the Windows default of 2.1.310, and
- * LSP, which the engine drops from a session with no language server (`engine.lsp-tool`).
+ * Linux default drops Grep and Glob for shell search. This is the Windows default of 2.1.310 without
+ * Workflow, which `enableWorkflows` turns off (`engine.lean-options`), and with LSP, which the engine
+ * drops from a session with no language server (`engine.lsp-tool`).
  */
 export const OFFICE_TOOLS = [
   "Bash",
@@ -47,7 +48,6 @@ export const OFFICE_TOOLS = [
   "TaskStop",
   "ToolSearch",
   "WebSearch",
-  "Workflow",
   "Write",
   ...(process.platform === "win32" ? ["PowerShell"] : []),
 ];
@@ -127,6 +127,8 @@ export function sessionSettings(workingFolder: string, overrides: Settings = {})
     disableClaudeAiConnectors: true,
     autoMemoryEnabled: false,
     autoDreamEnabled: false,
+    // Offered by the account's plan unless set (engine.lean-options).
+    enableWorkflows: false,
     enabledPlugins: Object.fromEntries(
       BUILT_IN_PLUGINS.map((plugin) => [`${plugin}@builtin`, false]),
     ),

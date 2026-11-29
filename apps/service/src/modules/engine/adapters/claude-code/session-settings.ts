@@ -8,8 +8,9 @@ import { OFFICE_TOOL_SERVER } from "../office-rules/office-tool-names.js";
 
 /**
  * The engine's built-in tools besides the shells, named explicitly so both systems get the same
- * set (spec §5.4): the Linux default drops Grep and Glob. The Windows default of Claude Code 2.1.310,
- * and LSP, which the engine drops from a session with no language server.
+ * set (spec §5.4): the Linux default drops Grep and Glob. The Windows default of Claude Code 2.1.310
+ * without Workflow, which `enableWorkflows` turns off, and with LSP, which the engine drops from a
+ * session with no language server.
  */
 const BUILT_IN_TOOLS = [
   "CronCreate",
@@ -36,7 +37,6 @@ const BUILT_IN_TOOLS = [
   "TaskStop",
   "ToolSearch",
   "WebSearch",
-  "Workflow",
   "Write",
 ];
 
@@ -111,6 +111,9 @@ export function sessionSettings(
     autoCompactEnabled: false,
     idleCompaction: false,
     autoDreamEnabled: false,
+    // The engine offers its Workflow tool by the account's plan (not on Pro), about 8k of context;
+    // pinned off, every session starts with the same tools (spec §5.4, engine.lean-options).
+    enableWorkflows: false,
     enabledPlugins: Object.fromEntries(
       BUILT_IN_PLUGINS.map((plugin) => [`${plugin}@builtin`, false]),
     ),
