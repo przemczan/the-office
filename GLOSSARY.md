@@ -118,8 +118,16 @@ A Task The Office makes and starts at once, kept off the Work board: a Project's
 _Avoid_: Background Task, hidden Task, system Task, set-up Task
 
 **Drop reason**:
-Why a Task was Dropped, optional: Won't fix, Duplicate (of another Task), Can't reproduce, or Other (with words).
+Why a Task was Dropped, optional: a saved Drop reason, a custom reason written for that Task alone, or Duplicate (of another Task).
 _Avoid_: Resolution, Close reason
+
+**Saved Drop reason**:
+One of the Office-wide list's reasons, offered under Reason at every Drop and kept in Settings › Drop reasons.
+_Avoid_: Preset, template, Other
+
+**Custom reason**:
+A Drop reason's words written for one Task, never saved.
+_Avoid_: Other, free text
 
 **History**:
 A Task's, an Idea's or an Initiative's record of what happened to it, oldest first: its state changes and each edit of its fields (which field, when, and who: the user, a person or The Office), never the old or new text. Shown on the record's page and read by Agents with its record. See [2.1.3](docs/spec/2.1.3-tasks.md#history). Not the Stage history, which is a Task's Stage runs.

@@ -17,6 +17,7 @@ import {
   TaskResumed,
   TaskStateChanged,
 } from "../domain/task-events.js";
+import { SavedDropReasonUsed } from "../domain/saved-drop-reason-events.js";
 import { TaskRefused } from "../domain/task-refused.js";
 import { ALARM_HOLDS_THE_TASK } from "../domain/task-states.js";
 import type { Task } from "../domain/task.js";
@@ -34,6 +35,7 @@ import {
   startWorkApplication,
   type WorkApplication,
 } from "../work-application.fixtures.js";
+import { SavedDropReasonService } from "./saved-drop-reason-service.js";
 import { TaskService } from "./task-service.js";
 
 /**
@@ -322,6 +324,41 @@ describe("TaskService.drop", () => {
     });
     const links = await tasks().dependenciesOf(await tasks().read(original.id));
     expect(links.duplicates.map(({ id }) => id)).toEqual([duplicate.id]);
+  });
+
+  it("marks the saved reason with a Drop's Other words, ignoring case, as used", async () => {
+    const words = `Out of scope ${randomUUID().slice(0, 8)}`;
+    const reasons = work.app.get(SavedDropReasonService);
+    const reason = await reasons.add(words);
+    try {
+      const gate = await create();
+      await tasks().drop(gate.id, ANN_LEE, { kind: "other", text: ` ${words.toUpperCase()} ` });
+      const other = await create();
+      await tasks().drop(other.id, ANN_LEE, { kind: "other", text: "Words nobody saved" });
+
+      const used = (await reasons.list()).find(({ id }) => id === reason.id);
+      expect(used?.lastUsedAt).toBeInstanceOf(Date);
+      expect(work.published.some((event) => event instanceof SavedDropReasonUsed)).toBe(true);
+      expect(await tasks().read(gate.id)).toMatchObject({
+        dropReason: { kind: "other", text: words.toUpperCase() },
+      });
+    } finally {
+      await reasons.remove(reason.id);
+    }
+  });
+
+  it("marks it used by a Drop at a Gate too", async () => {
+    const words = `Gate reason ${randomUUID().slice(0, 8)}`;
+    const reasons = work.app.get(SavedDropReasonService);
+    const reason = await reasons.add(words);
+    try {
+      const id = await startedTask();
+      await tasks().changeState(id, "dropped", { kind: "other", text: words });
+      const used = (await reasons.list()).find((each) => each.id === reason.id);
+      expect(used?.lastUsedAt).toBeInstanceOf(Date);
+    } finally {
+      await reasons.remove(reason.id);
+    }
   });
 
   it("tells a second Drop of a dropped Task nothing", async () => {

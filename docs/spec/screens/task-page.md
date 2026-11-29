@@ -34,7 +34,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Right: the Go to icons (see Head actions), then **More**.
 - Under the head: the Off-board Task note, the drop note, then the control bar (see Head actions), which holds the Start notes (see Start and the queue).
 - Off-board Task note: on an Off-board Task, "The Office started this Off-board Task at once and keeps it off the Work board. Follow it here or on <Project>'s page.", the last words a link to the Project page's Onboarding (an Onboard Task) or Run environment (a "Set up the run environment" Task).
-- Drop note: on a Task dropped with a reason, "Dropped: won't fix", "Dropped: can't reproduce", "Dropped: <Other's words>" or "Dropped as a duplicate of <Task>" (linked, with its state badge), then when; none for a Task dropped with no reason ([2.1.3](../2.1.3-tasks.md#drop-reason)); gone once the Task is reopened, the reason staying in History.
+- Drop note: on a Task dropped with a reason, "Dropped: <the reason>", as written (an older "won't fix" or "can't reproduce" reads as it did), or "Dropped as a duplicate of <Task>" (linked, with its state badge), then when; none for a Task dropped with no reason ([2.1.3](../2.1.3-tasks.md#drop-reason)); gone once the Task is reopened, the reason staying in History.
 
 ## Head actions
 
@@ -69,11 +69,16 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - **Reopen…**: on a Dropped Task, as in the head; on an archived one it is offered once the Task is Restored.
 - A divider, then **Drop…** (danger), until it ends.
 - Drop… opens "Drop <title>?" (Small) with the button **Drop the Task**; it says the Task moves to Done as dropped, stays readable there, and can be reopened later; a refusal shows as "The Task can't be dropped"; success toasts "Task dropped."
-- Its optional **Reason** (hint "Optional."): a radio list of **Won't fix**, **Duplicate**, **Can't reproduce** and **Other**, none picked at first; pressing the picked one again clears it ([2.1.3](../2.1.3-tasks.md#drop-reason)).
-  - What Duplicate and Other ask shows right under them while picked.
-  - Duplicate shows "Find a Task by its title", a searchable select of every other Task in any Project and state, with the hint "The Task this one duplicates. Required for Duplicate."; Drop the Task waits with "Pick the Task it duplicates".
-  - Other shows a required box of three rows, up to 500 characters; Drop the Task waits with "Write the reason first".
-  - When the Task has a GitHub issue and its Project closes issues of dropped Tasks: "GitHub issue #<n> will be closed with this reason, as <Project> closes issues of dropped Tasks."
+- Its optional **Reason** (hint "Optional."): a radio list of **None** (picked at first), **Reason**, **Custom reason** and **Duplicate of a Task** ([2.1.3](../2.1.3-tasks.md#drop-reason)); a Gate's Drop step holds the same field.
+  - **Reason**, a saved reason, shows a searchable select of the saved reasons, last used first, each with "Last used <date>" or "Not used yet" under it, and **+** (Add a reason) beside it; the line says how many are saved. It lists the 10 last used and typing narrows it to any of them; "No saved reason matches" when nothing does.
+  - **+** opens "New reason" under the select: an input with **Add** and **Cancel**. Add (or Enter) saves the reason at once and picks it, with "“<words>” saved and picked." under it; Cancel, Esc or **+** again closes it, keeping what was picked.
+  - New words equal to a saved reason, ignoring case, add nothing: it is picked, with "“<words>” is saved already, so it's picked."
+  - With the list full, Add says "The list holds 100 reasons: remove one in Settings › Drop reasons first." and keeps the words.
+  - With no saved reason yet, picking Reason opens New reason at once, and the select says "No saved reason yet. Add one with +".
+  - **Custom reason** shows a one-line input "Why it is dropped" (1 to 500 characters) with "For this Task alone: it isn't saved."
+  - **Duplicate of a Task** shows "Find a Task by its title", a searchable select of every other Task in any Project and state, with the hint "The Task this one duplicates. Required for Duplicate."
+  - Drop the Task waits, with why on hover: "Pick a saved reason first", "Add or cancel the new reason first" (New reason open), "Write the reason first" (empty Custom reason), "Pick the Task it duplicates".
+  - When the Task has a GitHub issue and its Project closes issues of dropped Tasks, and a saved or custom reason is picked: "GitHub issue #<n> will be closed with this reason, as <Project> closes issues of dropped Tasks."
   - A picked reason is unsaved input, so closing asks first.
 
 ## Delete branch window

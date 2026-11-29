@@ -88,6 +88,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Details**: [2.9.3 The details](2.9.3-streaming-and-ui.md#the-details); screen: [Decision card › The details window](screens/decision-card.md#the-details-window-open-details)
 - **Devices section, Connect a device, Pair over wireless debugging**: [2.13 Two ways to connect](2.13-connected-devices.md#two-ways-to-connect); [2.13 Who connects](2.13-connected-devices.md#who-connects); screen: [Task page › Devices](screens/task-page.md#devices)
 - **Drop, who may Drop**: [2.1.3 Dropping](2.1.3-tasks.md#dropping); [2.1.4 An Initiative is done](2.1.4-initiatives.md#an-initiative-is-done)
+- **Saved Drop reasons**: [2.1.3 Saved Drop reasons](2.1.3-tasks.md#saved-drop-reasons); screen: [Settings › Drop reasons](screens/settings.md#drop-reasons)
 - **Drop reason**: [2.1.3 Drop reason](2.1.3-tasks.md#drop-reason); screen: [Task page › Task menu](screens/task-page.md#task-menu); [Archived tab › Archived Tasks](screens/archived.md#archived-tasks)
 - **Dismiss, Dismissed**: [2.4.2 Dismiss](2.4.2-decisions.md#sending-a-decision); screen: [Decision card › Dismiss](screens/decision-card.md#dismiss)
 - **Duty, a duty is a job (who does it, who is asked first), not a permission**: [2.2 Duty](2.2-people.md#duty); [2.2 Duties](2.2-people.md#duties); screen: [Settings › Duties](screens/settings.md#duties)
@@ -469,6 +470,7 @@ Where each default lives, by page:
   - [Plan as a Task with the Planner](2.1.2-ideas-and-attachments.md#plan-as-a-task-with-the-planner)
 - 2.1.3 Tasks
   - [New Tasks are Features](2.1.3-tasks.md#new-tasks-are-features)
+  - [Saved Drop reasons list](2.1.3-tasks.md#saved-drop-reasons-list)
   - [Tasks of an Initiative still being shaped](2.1.3-tasks.md#tasks-of-an-initiative-still-being-shaped)
   - [Archive](2.1.3-tasks.md#archive)
   - [Moving a Task](2.1.3-tasks.md#moving-a-task)

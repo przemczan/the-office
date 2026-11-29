@@ -43,6 +43,12 @@ import {
   TaskQueued,
   TaskQueueReasonsChanged,
 } from "../../domain/queue-events.js";
+import {
+  SavedDropReasonAdded,
+  SavedDropReasonRemoved,
+  SavedDropReasonRenamed,
+  SavedDropReasonUsed,
+} from "../../domain/saved-drop-reason-events.js";
 import { SavedViewRemoved, SavedViewSaved } from "../../domain/saved-view-events.js";
 import {
   TaskCreated,
@@ -92,6 +98,10 @@ type WebEventOf<Type extends WorkWebEvent["type"]> = Omit<
   "occurredAt"
 >;
 
+const dropReasonsChanged = (): WebEventOf<"drop-reasons.changed"> => ({
+  type: "drop-reasons.changed",
+});
+
 /** Every Work event reaches the web, naming what changed, so an open page refetches it. */
 @Injectable()
 export class WorkWebEvents implements OnModuleInit {
@@ -105,6 +115,7 @@ export class WorkWebEvents implements OnModuleInit {
     this.forwardPlanningEvents();
     this.forwardAttachmentEvents();
     this.forwardSavedViewEvents();
+    this.forwardSavedDropReasonEvents();
     this.forwarding.forward(
       OfficeWideLimitChanged,
       (): WebEventOf<"office-wide-limit.changed"> => ({ type: "office-wide-limit.changed" }),
@@ -500,6 +511,13 @@ export class WorkWebEvents implements OnModuleInit {
       type: "saved-view.removed",
       savedViewId: event.savedViewId,
     }));
+  }
+
+  private forwardSavedDropReasonEvents(): void {
+    this.forwarding.forward(SavedDropReasonAdded, dropReasonsChanged);
+    this.forwarding.forward(SavedDropReasonRenamed, dropReasonsChanged);
+    this.forwarding.forward(SavedDropReasonRemoved, dropReasonsChanged);
+    this.forwarding.forward(SavedDropReasonUsed, dropReasonsChanged);
   }
 
   private forwardAttachmentEvents(): void {

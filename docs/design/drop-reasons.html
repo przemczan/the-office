@@ -1,0 +1,2584 @@
+<!doctype html>
+<html lang="en" data-palette="light" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Saved Drop reasons · design proposal · The Office</title>
+    <style>
+      /* ---------- Tokens (design-system/tokens/ and packages/ui palettes, as in park-tasks.html) ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--gray-100);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-400);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --primary: var(--gray-900);
+        --primary-hover: var(--gray-700);
+        --primary-fg: var(--white);
+        --control-hover: var(--gray-50);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+        --overlay: color-mix(in oklab, var(--gray-950) 45%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-xl: 12px;
+        --radius-full: 999px;
+        --control-xs: 24px;
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.05);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-base: 200ms;
+      }
+      [data-theme="dark"] {
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --overlay: color-mix(in oklab, #000 65%, transparent);
+        --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      :root[data-palette="light"] {
+        --fg-1: var(--gray-800);
+        --fg-2: var(--gray-500);
+        --fg-3: var(--gray-400);
+        --border: var(--gray-100);
+        --border-subtle: #efefec;
+        --border-strong: var(--gray-150);
+        --neutral-fg: var(--gray-500);
+        --neutral-border: var(--gray-100);
+      }
+      :root[data-palette="dark"] {
+        --bg: #161615;
+        --surface: #1d1d1b;
+        --surface-raised: #242422;
+        --surface-sunken: #131312;
+        --surface-hover: #222220;
+        --surface-selected: #2a2a27;
+        --fg-1: #d9d9d5;
+        --fg-2: #9a9a94;
+        --fg-3: #6f6f69;
+        --fg-disabled: var(--gray-600);
+        --border: #262624;
+        --border-subtle: #222220;
+        --border-strong: #33332f;
+        --primary: #d9d9d5;
+        --primary-fg: #161615;
+        --primary-hover: #e6e6e2;
+        --control-hover: #262624;
+        --neutral-subtle: #242422;
+        --neutral-fg: #9a9a94;
+        --neutral-border: #2e2e2b;
+      }
+
+      /* ---------- Base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      svg.i {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      svg.i.s14 {
+        width: 14px;
+        height: 14px;
+      }
+      svg.i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      a {
+        color: inherit;
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        padding: 1px 4px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        border: 1px solid var(--border-subtle);
+      }
+
+      /* ---------- The document around the mocks ---------- */
+      .doc {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 32px 28px 72px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 16px 32px;
+        margin-bottom: 20px;
+      }
+      .doc-head-text {
+        flex: 1 1 520px;
+      }
+      .overline {
+        margin: 0 0 6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .doc h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .doc-lede {
+        margin: 0;
+        max-width: 80ch;
+        color: var(--fg-2);
+      }
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+      }
+      .control-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .segmented {
+        display: inline-flex;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+      }
+      .segmented button {
+        height: 26px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .segmented button[aria-pressed="true"] {
+        background: var(--primary);
+        color: var(--primary-fg);
+      }
+      .scenarios {
+        display: grid;
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+      .scenario-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+      .scenario-row > span {
+        min-width: 150px;
+      }
+      .chip-button {
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .chip-button:hover {
+        background: var(--control-hover);
+      }
+      .chip-button[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+      }
+      .chip-button[disabled] {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .chip-button[disabled]:hover {
+        background: var(--surface);
+      }
+      .chip-button b {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        margin-right: 4px;
+      }
+      .hint {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 14px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .hint svg {
+        margin-top: 2px;
+        color: var(--fg-3);
+      }
+      .doc-section {
+        margin-top: 56px;
+      }
+      .doc-section h2 {
+        margin: 0 0 6px;
+        font: var(--type-section-title);
+        font-size: 20px;
+      }
+      .doc-section h3 {
+        margin: 24px 0 8px;
+        font-size: var(--text-md);
+        font-weight: 600;
+      }
+      .section-lede {
+        margin: 0 0 18px;
+        max-width: 80ch;
+        color: var(--fg-2);
+      }
+      .new-mark {
+        outline: 2px solid color-mix(in oklab, var(--accent) 55%, transparent);
+        outline-offset: 2px;
+        border-radius: var(--radius-sm);
+      }
+
+      /* ---------- The browser frame ---------- */
+      .frame-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 18px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-xl);
+        background: color-mix(in oklab, var(--bg) 70%, var(--surface-sunken));
+        overflow-x: auto;
+      }
+      .frame-wrap + .frame-wrap {
+        margin-top: 18px;
+      }
+      .frame {
+        position: relative;
+        flex: none;
+        width: 100%;
+        max-width: 1220px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--bg);
+        box-shadow: var(--shadow-2);
+        overflow: hidden;
+        transition: width var(--duration-base) var(--ease-out);
+      }
+      .frame.task-frame {
+        min-height: 640px;
+      }
+      .w-900 .frame {
+        width: 900px;
+      }
+      .w-390 .frame {
+        width: 390px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .topbar b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .page {
+        padding: 20px 24px 40px;
+      }
+      .w-390 .page {
+        padding: 14px 14px 32px;
+      }
+
+      /* ---------- Buttons, badges ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-md);
+        padding: 0 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--fg-1);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .btn:hover:not([disabled]) {
+        background: var(--control-hover);
+      }
+      .btn.sm {
+        height: var(--control-sm);
+        padding: 0 10px;
+      }
+      .btn.icon {
+        width: var(--control-md);
+        padding: 0;
+      }
+      .btn.icon.sm {
+        width: var(--control-sm);
+      }
+      .btn.ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .btn.ghost:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .btn.primary {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: var(--primary-fg);
+      }
+      .btn.primary:hover:not([disabled]) {
+        background: var(--primary-hover);
+      }
+      .btn.danger {
+        border-color: var(--danger);
+        background: var(--danger);
+        color: var(--white);
+      }
+      .btn.danger:hover:not([disabled]) {
+        background: var(--red-700);
+      }
+      .btn.ghost.danger-icon:hover {
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .btn.tone-hold {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .btn.tone-plan {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .btn[disabled] {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-full);
+        background: var(--neutral-subtle);
+        font-size: var(--text-xs);
+        font-weight: 500;
+        color: var(--neutral-fg);
+        white-space: nowrap;
+      }
+      .badge.sm {
+        height: 20px;
+        padding: 0 6px;
+        font-size: var(--text-2xs);
+      }
+      .badge.info {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .badge.success {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .badge.danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 8px 0 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font-size: var(--text-xs);
+        font-weight: 500;
+        color: var(--fg-2);
+        white-space: nowrap;
+      }
+      .mark {
+        display: inline-grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: var(--radius-sm);
+        background: var(--accent);
+        color: var(--white);
+        font-size: 10px;
+        font-weight: 700;
+      }
+
+      /* ---------- Task page, behind the window ---------- */
+      .task-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        margin-bottom: 4px;
+      }
+      .task-head h3 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+      .task-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        margin-bottom: 14px;
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+      .drop-note {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        margin: 0 0 12px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .drop-note svg {
+        color: var(--fg-3);
+      }
+      .drop-note span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .drop-note time {
+        margin-left: auto;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .control-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .control-bar .say {
+        flex: 1 1 240px;
+      }
+      .divider {
+        width: 1px;
+        height: 22px;
+        background: var(--border);
+      }
+      .record {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      .w-900 .record,
+      .w-390 .record {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .w-900 .record aside,
+      .w-390 .record aside {
+        display: none;
+      }
+      .block {
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+      .block h4 {
+        margin: 0 0 8px;
+        font-size: var(--text-sm);
+        font-weight: 600;
+      }
+      .ghost-line {
+        height: 10px;
+        margin: 8px 0;
+        border-radius: var(--radius-full);
+        background: var(--border-subtle);
+      }
+      .ghost-line.w60 {
+        width: 60%;
+      }
+      .ghost-line.w80 {
+        width: 80%;
+      }
+      .ghost-line.w40 {
+        width: 40%;
+      }
+
+      /* ---------- Window (dialog) ---------- */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 48px 16px 16px;
+        overflow-y: auto;
+        background: var(--overlay);
+      }
+      .dialog {
+        width: 480px;
+        max-width: 94%;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+      }
+      .w-390 .dialog {
+        max-width: 100%;
+      }
+      .dialog-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 16px 16px 4px 20px;
+      }
+      .dialog-head h4 {
+        flex: 1;
+        min-width: 0;
+        margin: 4px 0 0;
+        font-size: var(--text-lg);
+        line-height: 1.35;
+      }
+      .dialog-body {
+        padding: 8px 20px 8px;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .dialog-body > p {
+        margin: 0 0 14px;
+      }
+      .dialog-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 20px 16px;
+        border-top: 1px solid var(--border-subtle);
+        margin-top: 10px;
+      }
+      .dialog-bar .spacer {
+        flex: 1;
+      }
+      .field-label {
+        display: block;
+        margin: 0 0 2px;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--fg-1);
+      }
+      .field-hint {
+        margin: 0 0 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .dialog-body > p.field-label {
+        margin: 0 0 2px;
+      }
+      .dialog-body > p.field-hint {
+        margin: 0 0 8px;
+      }
+      .dialog-body > p.issue-line {
+        margin: 10px 0 0;
+      }
+      .issue-line {
+        display: flex;
+        gap: 6px;
+        margin: 10px 0 0;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .issue-line svg {
+        margin-top: 1px;
+      }
+
+      /* ---------- The searchable select (packages/ui SearchableSelect) ---------- */
+      .combo {
+        position: relative;
+      }
+      .combo-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: var(--control-md);
+        padding: 0 4px 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        color: var(--fg-3);
+      }
+      .combo-box:focus-within {
+        border-color: var(--fg-3);
+        box-shadow: var(--focus-ring);
+      }
+      .combo-box input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .combo-box input:focus-visible {
+        box-shadow: none;
+      }
+      .combo-box input::placeholder {
+        color: var(--fg-3);
+      }
+      .combo-box .lead {
+        display: inline-flex;
+        color: var(--fg-3);
+      }
+      .combo-clear {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--fg-3);
+        cursor: pointer;
+      }
+      .combo-clear:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .combo-list {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 20;
+        max-height: 260px;
+        padding: 4px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+      }
+      .combo-option {
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 8px;
+        padding: 6px 8px;
+        border-radius: var(--radius-md);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+        cursor: pointer;
+      }
+      .combo-option.active {
+        background: var(--surface-selected);
+      }
+      .combo-option .tick {
+        color: var(--fg-1);
+      }
+      .combo-option .label {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .combo-option .label mark {
+        background: transparent;
+        color: inherit;
+        font-weight: 600;
+      }
+      .combo-option .line {
+        grid-column: 2 / 4;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .combo-option .aside {
+        color: var(--fg-3);
+      }
+      .combo-none {
+        padding: 10px 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+
+      /* ---------- The radio list (packages/ui RadioList) ---------- */
+      .radio-list {
+        display: grid;
+        gap: 10px;
+      }
+      .radio-item.new-mark {
+        outline-offset: 1px;
+      }
+      .radio-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 38px;
+        padding: 7px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+        cursor: pointer;
+      }
+      .radio-item:hover {
+        background: var(--surface-hover);
+      }
+      .radio-item.picked {
+        border-color: var(--fg-3);
+        background: var(--surface-selected);
+      }
+      .radio-item:has(input:focus-visible) {
+        outline: 2px solid var(--fg-3);
+        outline-offset: 1px;
+      }
+      .radio-item input {
+        flex: none;
+        margin: 0;
+        accent-color: var(--accent);
+      }
+      /* The row's outline is the focus ring; the radio draws none of its own. */
+      .radio-item input:focus-visible {
+        box-shadow: none;
+        outline: 0;
+      }
+      .radio-label {
+        flex: 1;
+        min-width: 0;
+      }
+      .radio-aside {
+        flex: none;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      /* What the picked option asks further, indented under its label. */
+      .radio-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 2px 0 4px 35px;
+      }
+      .w-390 .radio-detail {
+        padding-left: 12px;
+      }
+      .radio-detail .text-input {
+        display: block;
+        width: 100%;
+        flex: none;
+      }
+      .radio-detail .field-hint {
+        margin: 0;
+      }
+      .pick-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .pick-row .combo {
+        flex: 1;
+        min-width: 0;
+      }
+      .add-toggle {
+        flex: none;
+        width: var(--control-md);
+        height: var(--control-md);
+      }
+      .add-toggle[aria-expanded="true"] {
+        border-color: var(--fg-3);
+        background: var(--surface-selected);
+      }
+      .add-panel {
+        display: grid;
+        gap: 8px;
+        padding: 10px 12px 12px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        background: var(--surface-sunken);
+      }
+      .add-panel .sub-label {
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: var(--fg-1);
+      }
+      .add-panel .edit-error {
+        margin-top: -2px;
+      }
+      .add-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .saved-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--success-fg);
+      }
+      .saved-note svg {
+        flex: none;
+        margin-top: 1px;
+      }
+      .saved-note span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      /* ---------- Settings ---------- */
+      .settings {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .settings-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .settings-menu a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: var(--radius-md);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .settings-menu a:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .settings-menu a.active {
+        background: var(--surface-selected);
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+      .w-900 .settings,
+      .w-390 .settings {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .w-900 .settings-menu,
+      .w-390 .settings-menu {
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 4px;
+      }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        max-width: 760px;
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 14px 16px 6px;
+      }
+      .card-head h3 {
+        flex: 1;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0;
+        font-size: var(--text-md);
+        font-weight: 600;
+      }
+      .card-head .count {
+        font-weight: 400;
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+      .card-text {
+        margin: 0;
+        padding: 0 16px 12px;
+        max-width: 68ch;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .reason-rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .reason-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        padding: 8px 10px 8px 16px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .reason-row:last-child {
+        border-bottom: 0;
+      }
+      .reason-row:hover {
+        background: var(--surface-hover);
+      }
+      .reason-words {
+        flex: 1;
+        min-width: 0;
+      }
+      .reason-text {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--fg-1);
+      }
+      .reason-when {
+        display: block;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .reason-actions {
+        display: flex;
+        gap: 2px;
+      }
+      .reason-edit {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .text-input {
+        flex: 1 1 220px;
+        min-width: 0;
+        height: var(--control-md);
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+        outline: 0;
+      }
+      .text-input:focus {
+        border-color: var(--fg-3);
+        box-shadow: var(--focus-ring);
+      }
+      .text-input[aria-invalid="true"] {
+        border-color: var(--danger);
+      }
+      .edit-error {
+        flex-basis: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        margin: 0;
+        font-size: var(--text-xs);
+        color: var(--danger-fg);
+      }
+      .card-empty {
+        margin: 0;
+        padding: 22px 16px 24px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+        text-align: center;
+      }
+      .card-note {
+        max-width: 760px;
+        margin: 8px 2px 0;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .row-new {
+        animation: flash 1.6s var(--ease-out);
+      }
+      @keyframes flash {
+        from {
+          background: var(--accent-subtle);
+        }
+        to {
+          background: transparent;
+        }
+      }
+
+      /* ---------- Toast ---------- */
+      .toast {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: calc(100% - 32px);
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .toast svg {
+        color: var(--success);
+      }
+
+      /* ---------- Static mocks: where it reads, choices ---------- */
+      .reads {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      @media (max-width: 900px) {
+        .reads {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .read-card {
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+      .read-card > .overline {
+        margin-bottom: 10px;
+      }
+      .read-card p {
+        margin: 8px 0 0;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .arch-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 150px 90px;
+        gap: 10px;
+        align-items: start;
+        padding: 8px 0;
+        border-top: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+      }
+      @media (max-width: 480px) {
+        .arch-row {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .arch-row > :last-child {
+          display: none;
+        }
+      }
+      .arch-row.head {
+        border-top: 0;
+        padding-top: 0;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .arch-state small {
+        display: block;
+        margin-top: 3px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .gh-comment {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        font-size: var(--text-sm);
+      }
+      .gh-comment-head {
+        display: flex;
+        gap: 6px;
+        padding: 6px 10px;
+        background: var(--surface-sunken);
+        border-bottom: 1px solid var(--border);
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .gh-comment-body {
+        padding: 10px;
+        color: var(--fg-1);
+      }
+      .history-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border-top: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+      }
+      .history-line:first-of-type {
+        border-top: 0;
+      }
+      .history-line time {
+        flex: none;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .questions {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: q;
+        display: grid;
+        gap: 10px;
+      }
+      .questions li {
+        counter-increment: q;
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 4px 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .questions li::before {
+        content: counter(q);
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        color: var(--fg-1);
+      }
+      .questions b {
+        color: var(--fg-1);
+      }
+      .questions .rec {
+        grid-column: 2;
+        color: var(--accent-subtle-fg);
+      }
+      .facts {
+        margin: 0;
+        padding-left: 18px;
+        max-width: 92ch;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .facts li + li {
+        margin-top: 5px;
+      }
+      .facts b {
+        color: var(--fg-1);
+      }
+      .changes {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      .changes th,
+      .changes td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+        vertical-align: top;
+      }
+      .changes th {
+        font-size: var(--text-xs);
+        font-weight: 500;
+        color: var(--fg-3);
+        background: var(--surface-sunken);
+      }
+      .changes td:first-child {
+        width: 30%;
+        color: var(--fg-1);
+      }
+      .changes td {
+        color: var(--fg-2);
+      }
+      .changes tr:last-child td {
+        border-bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z" /><path d="m15 5 4 4" /></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" /></symbol>
+        <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m4.9 4.9 14.2 14.2" /></symbol>
+        <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" /></symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+        <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></symbol>
+        <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3" /><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" /><circle cx="18" cy="5" r="3" /></symbol>
+        <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /><rect width="20" height="14" x="2" y="6" rx="2" /></symbol>
+        <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.13 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z" /></symbol>
+        <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></symbol>
+        <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2" /><rect width="6" height="6" x="9" y="9" rx="1" /><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" /></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
+        <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M15 12h-5" /><path d="M15 8h-5" /><path d="M19 17V5a2 2 0 0 0-2-2H4" /><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 13H8M16 17H8M16 13h-2" /></symbol>
+        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 16h5v5" /></symbol>
+      </defs>
+    </svg>
+
+    <div class="doc" id="doc">
+      <header class="doc-head">
+        <div class="doc-head-text">
+          <p class="overline">Design proposal · Work › Tasks · Drop</p>
+          <h1>Saved Drop reasons</h1>
+          <p class="doc-lede">
+            Today a Drop reason is one of four fixed kinds: Won't fix, Duplicate, Can't reproduce or Other. With this
+            design the Reason field has three options: <b>None</b>, <b>Reason</b>, which picks a saved reason or adds one
+            with +, and <b>Custom reason</b>, written for this Task alone, plus Duplicate of a Task if you keep it. The saved list starts empty and grows as you
+            add reasons. Settings › Drop reasons renames and removes them. Pick a scenario below. Both frames share one
+            list, so a reason you add in the Drop window shows up in Settings. An ember outline marks what is new.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="control-group">
+            Theme
+            <div class="segmented" data-control="theme">
+              <button type="button" data-value="light" aria-pressed="true">Light</button>
+              <button type="button" data-value="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+          <div class="control-group">
+            Duplicate
+            <div class="segmented" data-control="duplicate">
+              <button type="button" data-value="kept" aria-pressed="true">Kept</button>
+              <button type="button" data-value="out" aria-pressed="false">Left out</button>
+            </div>
+          </div>
+          <div class="control-group">
+            Width
+            <div class="segmented" data-control="width">
+              <button type="button" data-value="wide" aria-pressed="true">Wide</button>
+              <button type="button" data-value="900" aria-pressed="false">900</button>
+              <button type="button" data-value="390" aria-pressed="false">390</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="scenarios" role="group" aria-label="Scenarios">
+        <div class="scenario-row">
+          <span>Drop window</span>
+          <button type="button" class="chip-button" data-scenario="first"><b>1</b>First Drop, nothing saved</button>
+          <button type="button" class="chip-button" data-scenario="adding"><b>2</b>Adding a reason with +</button>
+          <button type="button" class="chip-button" data-scenario="saved"><b>3</b>Picking a saved one</button>
+          <button type="button" class="chip-button" data-scenario="custom"><b>4</b>A custom reason</button>
+          <button type="button" class="chip-button" data-scenario="duplicate"><b>5</b>Duplicate of a Task</button>
+          <button type="button" class="chip-button" data-scenario="issue"><b>6</b>With a GitHub issue</button>
+        </div>
+        <div class="scenario-row">
+          <span>Settings</span>
+          <button type="button" class="chip-button" data-scenario="settings-empty"><b>7</b>None saved yet</button>
+          <button type="button" class="chip-button" data-scenario="settings-list"><b>8</b>Saved reasons</button>
+          <button type="button" class="chip-button" data-scenario="settings-rename"><b>9</b>Renaming one</button>
+        </div>
+      </div>
+      <p class="hint" id="scenario-hint"><svg class="i"><use href="#i-info" /></svg><span></span></p>
+
+      <!-- ======================= Task page with the Drop window ======================= -->
+      <div class="frame-wrap" data-frame="task">
+        <div class="frame task-frame">
+          <div class="topbar"><b>Work</b> › Tasks › Export the board as CSV</div>
+          <div class="page">
+            <div class="task-head">
+              <span class="chip"><span class="mark">O</span>the-office</span>
+              <h3>Export the board as CSV</h3>
+              <span class="badge" id="state-badge">Backlog</span>
+            </div>
+            <div class="task-meta"><span>Feature</span><span>·</span><span>Created by Przemysław Telążka, Nov 24</span></div>
+
+            <div class="drop-note new-mark" id="drop-note" hidden>
+              <svg class="i s14"><use href="#i-ban" /></svg>
+              <span id="drop-note-words"></span>
+              <time>Nov 29, 14:05</time>
+            </div>
+
+            <div class="control-bar" id="control-bar">
+              <span class="say" id="control-say">Not planned yet. Plan it to make it Ready.</span>
+              <button type="button" class="btn tone-plan sm"><svg class="i s14"><use href="#i-message" /></svg>Plan with Petra</button>
+              <span class="divider"></span>
+              <button type="button" class="btn icon sm" aria-label="More: Drop…" title="More › Drop…" data-open-drop><svg class="i s14"><use href="#i-more" /></svg></button>
+            </div>
+
+            <div class="record">
+              <div class="block">
+                <h4>Description</h4>
+                <div class="ghost-line w80"></div>
+                <div class="ghost-line"></div>
+                <div class="ghost-line w60"></div>
+                <div class="ghost-line w80"></div>
+                <div class="ghost-line w40"></div>
+              </div>
+              <aside class="block">
+                <h4>History</h4>
+                <div class="ghost-line w60"></div>
+                <div class="ghost-line w80"></div>
+                <div class="ghost-line w40"></div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- Drop window -->
+          <div class="overlay" id="drop-overlay">
+            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="drop-title">
+              <div class="dialog-head">
+                <h4 id="drop-title">Drop Export the board as CSV?</h4>
+                <button type="button" class="btn ghost icon sm" aria-label="Close" data-close-drop><svg class="i s14"><use href="#i-x" /></svg></button>
+              </div>
+              <div class="dialog-body">
+                <p>It moves to Done as dropped and stays readable there; Reopen… brings it back to Backlog or Ready.</p>
+
+                <p class="field-label" id="reason-label">Reason</p>
+                <p class="field-hint">Optional.</p>
+                <div class="radio-list" role="radiogroup" aria-labelledby="reason-label" id="reason-radios">
+                  <label class="radio-item" data-kind="none">
+                    <input type="radio" name="drop-reason" value="none" checked />
+                    <span class="radio-label">None</span>
+                  </label>
+
+                  <label class="radio-item new-mark" data-kind="saved">
+                    <input type="radio" name="drop-reason" value="saved" />
+                    <span class="radio-label">Reason</span>
+                    <span class="radio-aside" id="saved-count"></span>
+                  </label>
+                  <div class="radio-detail" id="detail-saved" hidden>
+                    <div class="pick-row">
+                      <div class="combo" id="reason-combo">
+                        <div class="combo-box">
+                          <span class="lead" aria-hidden="true"><svg class="i s14"><use href="#i-search" /></svg></span>
+                          <input id="reason-box" type="text" role="combobox" aria-label="Saved reason" aria-expanded="false" aria-controls="reason-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Pick a saved reason" />
+                          <button type="button" class="combo-clear" id="reason-clear" aria-label="Clear the saved reason" title="Clear the saved reason" hidden><svg class="i s14"><use href="#i-x" /></svg></button>
+                          <span class="lead" aria-hidden="true"><svg class="i s14"><use href="#i-chevron" /></svg></span>
+                        </div>
+                        <div class="combo-list" id="reason-list" role="listbox" aria-label="Saved reasons" hidden></div>
+                      </div>
+                      <button type="button" class="btn icon add-toggle" id="add-open" aria-label="Add a reason" title="Add a reason" aria-expanded="false" aria-controls="add-panel"><svg class="i s14"><use href="#i-plus" /></svg></button>
+                    </div>
+                    <div class="add-panel" id="add-panel" hidden>
+                      <label class="sub-label" for="add-input">New reason</label>
+                      <input class="text-input" id="add-input" type="text" maxlength="500" autocomplete="off" placeholder="Write the reason" />
+                      <p class="edit-error" id="add-error" hidden></p>
+                      <div class="add-actions">
+                        <button type="button" class="btn primary sm" id="add-save">Add</button>
+                        <button type="button" class="btn sm" id="add-cancel">Cancel</button>
+                      </div>
+                    </div>
+                    <p class="saved-note" id="saved-note" hidden><svg class="i s14"><use href="#i-check" /></svg><span></span></p>
+                    <p class="field-hint" id="saved-hint"></p>
+                  </div>
+
+                  <label class="radio-item new-mark" data-kind="custom">
+                    <input type="radio" name="drop-reason" value="custom" />
+                    <span class="radio-label">Custom reason</span>
+                  </label>
+                  <div class="radio-detail" id="detail-custom" hidden>
+                    <input class="text-input" id="custom-input" type="text" maxlength="500" autocomplete="off" aria-label="Custom reason" placeholder="Why it is dropped" />
+                    <p class="field-hint">For this Task alone: it isn't saved.</p>
+                  </div>
+
+                  <label class="radio-item" data-kind="duplicate" id="duplicate-item">
+                    <input type="radio" name="drop-reason" value="duplicate" />
+                    <span class="radio-label">Duplicate of a Task</span>
+                  </label>
+                  <div class="radio-detail" id="detail-duplicate" hidden>
+                    <div class="combo" id="task-combo">
+                      <div class="combo-box">
+                        <span class="lead" aria-hidden="true"><svg class="i s14"><use href="#i-search" /></svg></span>
+                        <input id="task-box" type="text" role="combobox" aria-label="The Task it duplicates" aria-expanded="false" aria-controls="task-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Find a Task by its title" />
+                        <button type="button" class="combo-clear" id="task-clear" aria-label="Clear the Task it duplicates" title="Clear the Task it duplicates" hidden><svg class="i s14"><use href="#i-x" /></svg></button>
+                      </div>
+                      <div class="combo-list" id="task-list" role="listbox" aria-label="The Task it duplicates" hidden></div>
+                    </div>
+                    <p class="field-hint">The Task this one duplicates. Required for Duplicate.</p>
+                  </div>
+                </div>
+
+                <p class="issue-line" id="issue-line" hidden>
+                  <svg class="i s12"><use href="#i-github" /></svg>
+                  <span>GitHub issue #418 will be closed with this reason, as the-office closes issues of dropped Tasks.</span>
+                </p>
+              </div>
+              <div class="dialog-bar">
+                <button type="button" class="btn danger" id="drop-button">Drop the Task</button>
+                <span class="spacer"></span>
+                <button type="button" class="btn" data-close-drop>Close</button>
+              </div>
+            </div>
+          </div>
+          <div class="toast" id="task-toast" hidden><svg class="i s14"><use href="#i-check" /></svg><span></span></div>
+        </div>
+      </div>
+
+      <!-- ======================= Settings › Drop reasons ======================= -->
+      <div class="frame-wrap" data-frame="settings">
+        <div class="frame" id="settings-frame">
+          <div class="topbar"><b>Settings</b> › Drop reasons</div>
+          <div class="page">
+            <div class="settings">
+              <nav aria-label="Settings">
+                <ul class="settings-menu">
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-route" /></svg>Pipelines</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-briefcase" /></svg>Duties</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-sparkles" /></svg>Skills</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-plug" /></svg>MCP servers</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-cpu" /></svg>Engines</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-users" /></svg>Users</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-gauge" /></svg>Office limits</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-scroll" /></svg>Office instructions</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-file" /></svg>Prompt templates</a></li>
+                  <li><a href="#settings" class="active new-mark" aria-current="page"><svg class="i s14"><use href="#i-tag" /></svg>Drop reasons</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-activity" /></svg>Telemetry</a></li>
+                  <li><a href="#settings"><svg class="i s14"><use href="#i-refresh" /></svg>Updates</a></li>
+                </ul>
+              </nav>
+              <div>
+                <section class="card new-mark" aria-labelledby="reasons-title">
+                  <header class="card-head">
+                    <h3 id="reasons-title">Drop reasons <span class="count" id="reasons-count">0</span></h3>
+                    <button type="button" class="btn sm" id="add-reason"><svg class="i s14"><use href="#i-plus" /></svg>Add a reason</button>
+                  </header>
+                  <p class="card-text">
+                    The reasons the Drop window offers under Reason, the last used first. A reason added there with + is
+                    saved here too. Renaming or removing one changes only what is offered: Tasks already dropped keep the
+                    words they were dropped with.
+                  </p>
+                  <ul class="reason-rows" id="reason-rows"></ul>
+                  <p class="card-empty" id="reasons-empty" hidden>No saved reason yet. Add one here, or with + when you drop a Task.</p>
+                </section>
+                <p class="card-note">Up to 100 reasons, each 1 to 500 characters. A custom reason is for one Task alone and isn't listed here.</p>
+              </div>
+            </div>
+          </div>
+          <div class="toast" id="settings-toast" hidden><svg class="i s14"><use href="#i-check" /></svg><span></span></div>
+        </div>
+      </div>
+
+      <!-- ======================= Where the reason reads ======================= -->
+      <section class="doc-section">
+        <h2>Where the reason shows</h2>
+        <p class="section-lede">
+          Every place that shows the reason shows its words as they were picked or written, a saved reason and a custom
+          one alike. A Duplicate still shows its Task. Tasks dropped before this change keep their reason, and their
+          Won't fix and Can't reproduce read as they do today.
+        </p>
+        <div class="reads">
+          <div class="read-card">
+            <p class="overline">Task page · drop note</p>
+            <div class="drop-note" style="margin: 0">
+              <svg class="i s14"><use href="#i-ban" /></svg><span>Dropped: Out of scope</span><time>Nov 29, 14:05</time>
+            </div>
+            <p>"Dropped: &lt;the reason&gt;", as written, in place of today's lower-cased "won't fix". "Dropped as a duplicate of &lt;Task&gt;" stays.</p>
+          </div>
+          <div class="read-card">
+            <p class="overline">Work › Archived · State cell</p>
+            <div class="arch-row head"><span>Task</span><span>State</span><span>Archived</span></div>
+            <div class="arch-row">
+              <span>Export the board as CSV</span>
+              <span class="arch-state"><span class="badge sm danger">Dropped</span><small>Out of scope</small></span>
+              <span style="color: var(--fg-3); font-size: var(--text-xs)">Dec 6</span>
+            </div>
+            <div class="arch-row">
+              <span>Old login page flickers</span>
+              <span class="arch-state"><span class="badge sm danger">Dropped</span><small>Can't reproduce</small></span>
+              <span style="color: var(--fg-3); font-size: var(--text-xs)">Oct 2</span>
+            </div>
+            <p>The second row was dropped before this change, with the old built-in kind. It reads as it always did.</p>
+          </div>
+          <div class="read-card">
+            <p class="overline">GitHub issue · closing comment</p>
+            <div class="gh-comment">
+              <div class="gh-comment-head"><svg class="i s12"><use href="#i-github" /></svg>The Office commented on issue #418</div>
+              <div class="gh-comment-body">Closed: Out of scope</div>
+            </div>
+            <p>"Closed: &lt;the reason&gt;" for a saved or custom reason. Duplicate's comment and the no-reason comment stay as they are.</p>
+          </div>
+          <div class="read-card">
+            <p class="overline">Task page · History and Work › Days</p>
+            <div class="history-line"><span>Dropped by Przemysław Telążka: Out of scope</span><time>Nov 29, 14:05</time></div>
+            <div class="history-line"><span>Days › Failed or dropped: <span class="badge sm danger">Dropped</span> Export the board as CSV · Out of scope</span></div>
+            <p>History keeps the reason after a Reopen, as today.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= The choices ======================= -->
+      <section class="doc-section">
+        <h2>Choices to confirm at this Gate</h2>
+        <p class="section-lede">
+          The frames follow your three options. One thing they didn't name is Duplicate, which today links two Tasks: the
+          other Task lists this one under Duplicates, and a GitHub issue closes as a duplicate of the other issue. A
+          custom reason that says "duplicate" can't do either. Switch Duplicate at the top of the page to see both.
+        </p>
+        <ol class="questions">
+          <li><span><b>Duplicate:</b> keep it as a fourth option, "Duplicate of a Task", after Custom reason, or leave it out and lose the Duplicates section and the duplicate issue close for new drops?</span><span class="rec">Recommended: keep it. Tasks already dropped as duplicates keep their link either way.</span></li>
+          <li><span><b>Whose list:</b> one Office-wide list in Settings, or one list per Project?</span><span class="rec">Recommended: Office-wide. Reasons like "Out of scope" hold across Projects, and Settings already holds Office-wide lists.</span></li>
+          <li><span><b>The first list:</b> start empty, or fill it once from the reasons Tasks were already dropped with (Won't fix, Can't reproduce and every Other's words)?</span><span class="rec">Recommended: start empty, as asked. Old Tasks keep their reasons either way.</span></li>
+          <li><span><b>An Agent's drop:</b> <code>drop_task</code> names a saved reason by its words or gives custom words. Can an Agent add to the saved list?</span><span class="rec">Recommended: no. Only people add saved reasons, so the list stays the user's. Custom words that match a saved reason, ignoring case, count as that reason.</span></li>
+        </ol>
+      </section>
+
+      <!-- ======================= Rules ======================= -->
+      <section class="doc-section">
+        <h2>How it works</h2>
+        <ul class="facts">
+          <li><b>A Drop reason</b> is optional, as today. The Reason field is a radio list: <b>None</b>, picked at first; <b>Reason</b>, a saved reason; <b>Custom reason</b>, words for this Task alone; and, if kept, <b>Duplicate of a Task</b>. None takes the place of today's "press the picked one again to clear it".</li>
+          <li><b>Saved reasons</b> are one Office-wide list in Settings › Drop reasons, empty at first, with up to 100 reasons of 1 to 500 characters. Two saved reasons can't have the same words, ignoring case and the spaces around them.</li>
+          <li>The list is ordered by when each reason was last used, newest first. A reason that hasn't been used yet goes by when it was added. The Drop window and Settings use the same order. Reason's line says how many are saved.</li>
+          <li><b>Reason</b> shows a searchable select of the saved reasons, each with "Last used &lt;date&gt;" or "Not used yet" under it, and <b>+</b> (Add a reason) beside it. The list shows the 10 last used, as <code>SearchableSelect</code> does, and typing narrows it to any of them. "No saved reason matches" when nothing does.</li>
+          <li><b>+</b> opens "New reason" under the select: an input with <b>Add</b> and <b>Cancel</b>. Add (or Enter) saves the reason to the list at once and picks it in the select, with "“&lt;words&gt;” saved and picked." under it. Cancel, Esc or + again closes it, keeping what was picked.</li>
+          <li>A reason added stays saved when the window is then closed without dropping, as it is saved at Add, not at Drop.</li>
+          <li>New words that match a saved reason, ignoring case, add nothing: that reason is picked, with "“&lt;words&gt;” is saved already, so it's picked."</li>
+          <li>With the list full, Add says under the input "The list holds 100 reasons: remove one in Settings › Drop reasons first." and keeps the words.</li>
+          <li>With <b>no saved reason yet</b>, picking Reason opens New reason at once, and the select's list says "No saved reason yet. Add one with +".</li>
+          <li><b>Custom reason</b> shows a one-line input, "Why it is dropped", 1 to 500 characters, with "For this Task alone: it isn't saved." Custom words that match a saved reason, ignoring case, count as that reason and mark it used.</li>
+          <li>The Task <b>keeps a copy</b> of its words, saved or custom. Renaming or removing a saved reason changes only what is offered later. Tasks already dropped, their History and their GitHub comments stay as they are.</li>
+          <li>Dropping with a saved reason marks it as just used, so it moves to the top.</li>
+          <li>A Gate's Drop step uses the same field, + and Add included.</li>
+          <li><b>Drop the Task</b> waits, saying why on hover: "Pick a saved reason first" for Reason with none picked, "Add or cancel the new reason first" while New reason is open, "Write the reason first" for an empty Custom reason, and "Pick the Task it duplicates" for Duplicate.</li>
+          <li><b>Settings › Drop reasons</b>: "Add a reason" opens an input at the top of the list. Each row has Rename (pencil), which edits the words in place with Enter or ✓ to save and Esc or ✕ to cancel, and Remove (trash), which removes it at once with the toast "“&lt;words&gt;” removed. Tasks dropped with it keep it." Refusals show under the row: "“&lt;words&gt;” is saved already." and "The list holds 100 reasons: remove one first."</li>
+          <li><b>Tasks dropped before</b> keep their reason. Won't fix and Can't reproduce read as today, and Other's words read as written. Nothing is copied into the saved list unless choice 3 says so.</li>
+          <li><b>An Agent</b> drops with <code>drop_task</code> naming a saved reason by its words, or custom words, or Duplicate. It never adds to the saved list (choice 4).</li>
+        </ul>
+      </section>
+
+      <!-- ======================= Spec and build changes ======================= -->
+      <section class="doc-section">
+        <h2>Spec and build changes</h2>
+        <p class="section-lede">For the Implement Stage. Where this page and the spec differ, the spec pages as changed win.</p>
+        <table class="changes">
+          <thead><tr><th>Where</th><th>Change</th></tr></thead>
+          <tbody>
+            <tr><td><code>docs/spec/2.1.3-tasks.md</code> › Drop reason</td><td>Rewrite the kinds: a saved Drop reason, a custom reason (1 to 500, not saved) or Duplicate (choice 1). Add the saved list (Office-wide, up to 100, ordered by last used), saving at Add, the copy kept on the Task, matching ignoring case, an Agent never adding (choice 4), and the old kinds still readable.</td></tr>
+            <tr><td><code>GLOSSARY.md</code> › Drop reason</td><td>"Why a Task was Dropped, optional: a saved Drop reason, a custom reason written for that Task alone, or Duplicate (of another Task)." Add <b>Saved Drop reason</b>: one of the Office-wide list's reasons, offered under Reason at every Drop. Add <b>Custom reason</b>: a Drop reason's words written for one Task, never saved. <i>Avoid</i>: preset, template, Other.</td></tr>
+            <tr><td><code>docs/spec/screens/task-page.md</code> › Task menu, drop note, Gate window</td><td>The Reason field as drawn here: the radio list None, Reason, Custom reason (and Duplicate of a Task), None picked at first; Reason's select and +, New reason with Add and Cancel, the saved and refused notes, the empty-list behaviour, and Drop's waits (four with Duplicate). The GitHub line says "with this reason" only while a saved or custom reason is picked. Drop note: "Dropped: &lt;the reason&gt;" as written. The Gate's Drop step holds the same field.</td></tr>
+            <tr><td><code>docs/spec/screens/settings.md</code></td><td>New section <b>Drop reasons</b> at <code>/settings/drop-reasons</code>, after Prompt templates in the menu (icon <code>tag</code>), with the card, its rows, Add, Rename, Remove, empty text, toasts and refusals. Add it to Covers and the Layout lists.</td></tr>
+            <tr><td><code>docs/spec/screens/archived.md</code>, <code>days.md</code>, <code>project-page.md</code></td><td>"the Other words" becomes "the reason's words". Old "Won't fix" and "Can't reproduce" still read as they do.</td></tr>
+            <tr><td><code>docs/spec/2.1.1-projects.md</code> › GitHub issues</td><td>The closing comment: "Closed: &lt;the reason's words&gt;" for any words. "Closed: won't fix." and "Closed: can't be reproduced." stay for Tasks dropped with the old kinds.</td></tr>
+            <tr><td><code>docs/spec/README.md</code></td><td>Topic map: Saved Drop reasons → 2.1.3 and Settings › Drop reasons. Defaults: at most 100 saved Drop reasons.</td></tr>
+            <tr><td>Storage (Work module)</td><td>New table of saved Drop reasons: id, words, added, last used, who added. New drops store a saved or custom reason's words as today's <code>other</code> kind with its text, so the previous release still reads them (expand only); renaming the stored kind waits for a later release. <code>wont-fix</code> and <code>cant-reproduce</code> stay readable and are no longer written.</td></tr>
+            <tr><td>Contracts and routes</td><td>The Drop reason contract: <code>saved</code> (the saved reason's id), <code>custom</code> (words) or <code>duplicate</code>, on Drop and on the Gate's Drop; no reason for None. Saved reasons: list, add, rename, remove. Each write route becomes an Office action or gets a write-route register entry (AGENTS.md rule). <code>drop_task</code> takes a saved reason's words, custom words or Duplicate, and adds nothing (choice 4).</td></tr>
+            <tr><td><code>packages/ui</code></td><td>No new component: <code>RadioList</code> (not clearable, as None is an option) with each option's detail, <code>SearchableSelect</code> with each saved reason's second line, <code>Input</code> and <code>Button</code>.</td></tr>
+            <tr><td><code>apps/web/src/shell/work/drop-reason-field.tsx</code></td><td>Replace the four kinds with None, Reason, Custom reason (and Duplicate). <code>dropReasonOf</code> gives the waits; <code>dropReasonWords</code> reads words as written and the old kinds as today.</td></tr>
+            <tr><td><code>docs/design/README.md</code></td><td>Its line for this page says the three options.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var doc = document.getElementById("doc");
+
+        var SAMPLE_SAVED = [
+          { words: "Out of scope", used: "Nov 27" },
+          { words: "Fixed by another change", used: "Nov 21" },
+          { words: "Superseded by the board redesign", used: "Nov 14" },
+          { words: "Works as intended", used: "Oct 30" },
+          { words: "Too costly for now", used: "" }
+        ];
+        var TASKS = [
+          { id: "t1", title: "Export Tasks to a spreadsheet", state: "Ready" },
+          { id: "t2", title: "Board export button", state: "Done" },
+          { id: "t3", title: "Download the board as a file", state: "Backlog" },
+          { id: "t4", title: "Fix the date format in exports", state: "In progress" },
+          { id: "t5", title: "Sign the release tarball", state: "Planning" }
+        ];
+        var MAX_SAVED = 100;
+        var CHECK_ICON = "<svg class=\"i s14\"><use href=\"#i-check\" /></svg>";
+
+        var HINTS = {
+          first: "The first Drop in an office: nothing is saved yet, so None is picked and Reason says None saved yet. Pick Reason: with an empty list, New reason opens at once.",
+          adding: "Adding a reason with +. Add (or Enter) saves it to the list at once and picks it, and Settings below shows it. Cancel or Esc closes it and keeps what was picked.",
+          saved: "Picking a saved reason. The list shows the reasons used last first, and typing narrows it. Press Drop the Task: the reason moves to the top of the list.",
+          custom: "A custom reason, for this Task alone. It shows on the Task like any reason but isn't saved, so Settings below doesn't change.",
+          duplicate: "Duplicate of a Task, the fourth option if kept, since it links the two Tasks. Drop the Task waits until the Task is picked.",
+          issue: "This Task came from a GitHub issue and its Project closes issues of dropped Tasks, so the window says the issue will be closed with the reason.",
+          "settings-empty": "Settings › Drop reasons before anything is saved. Add a reason here, or with + at the next Drop.",
+          "settings-list": "The saved reasons, last used first. Rename edits in place, and Remove removes at once: Tasks dropped with a reason keep their words.",
+          "settings-rename": "Renaming a reason in place. Enter or ✓ saves and Esc or ✕ cancels. Words that another saved reason already has are refused under the row."
+        };
+
+        var state = {
+          saved: [],
+          kind: "none",
+          savedPick: "",
+          typed: null,
+          open: false,
+          active: 0,
+          addOpen: false,
+          addDraft: "",
+          addError: "",
+          savedNote: "",
+          custom: "",
+          withDuplicate: true,
+          taskId: "",
+          taskTyped: null,
+          taskOpen: false,
+          taskActive: 0,
+          dropped: false,
+          issue: false,
+          editing: -1,
+          adding: false,
+          editError: "",
+          editDraft: "",
+          flash: ""
+        };
+
+        function el(id) {
+          return document.getElementById(id);
+        }
+        function escapeHtml(text) {
+          return String(text).replace(/[&<>"]/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c];
+          });
+        }
+        function same(a, b) {
+          return a.trim().toLowerCase() === b.trim().toLowerCase();
+        }
+        function savedIndexOf(words) {
+          for (var i = 0; i < state.saved.length; i++) {
+            if (same(state.saved[i].words, words)) return i;
+          }
+          return -1;
+        }
+        function highlight(label, text) {
+          var t = (text || "").trim();
+          if (t === "") return escapeHtml(label);
+          var at = label.toLowerCase().indexOf(t.toLowerCase());
+          if (at < 0) return escapeHtml(label);
+          return escapeHtml(label.slice(0, at)) + "<mark>" + escapeHtml(label.slice(at, at + t.length)) + "</mark>" + escapeHtml(label.slice(at + t.length));
+        }
+        function usedLine(reason) {
+          return reason.used === "" ? "Not used yet" : "Last used " + reason.used;
+        }
+
+        /* ---------- The Reason field: None, Reason, Custom reason, Duplicate ---------- */
+        function renderField() {
+          document.querySelectorAll("#reason-radios .radio-item").forEach(function (item) {
+            var picked = item.getAttribute("data-kind") === state.kind;
+            item.querySelector("input").checked = picked;
+            item.classList.toggle("picked", picked);
+          });
+          el("duplicate-item").hidden = !state.withDuplicate;
+          el("detail-saved").hidden = state.kind !== "saved";
+          el("detail-custom").hidden = state.kind !== "custom";
+          el("detail-duplicate").hidden = state.kind !== "duplicate";
+          el("saved-count").textContent = state.saved.length === 0 ? "None saved yet" : state.saved.length + " saved";
+          var customInput = el("custom-input");
+          if (customInput.value !== state.custom) customInput.value = state.custom;
+          el("issue-line").hidden = !state.issue;
+          el("issue-line").querySelector("span").textContent =
+            state.kind === "saved" || state.kind === "custom"
+              ? "GitHub issue #418 will be closed with this reason, as the-office closes issues of dropped Tasks."
+              : state.kind === "duplicate"
+                ? "GitHub issue #418 will be closed as a duplicate, as the-office closes issues of dropped Tasks."
+                : "GitHub issue #418 will be closed, as the-office closes issues of dropped Tasks.";
+          renderSavedSelect();
+          renderAddPanel();
+          renderTask();
+          renderDropButton();
+        }
+        // Focus moves into the picked option's field only after a click: arrow keys keep it on the radios.
+        function pickKind(kind, moveFocus) {
+          if (kind === state.kind) return;
+          state.kind = kind;
+          state.open = false;
+          state.typed = null;
+          state.taskOpen = false;
+          state.taskTyped = null;
+          state.savedNote = "";
+          closeAdd();
+          // With nothing saved yet, Reason has nothing to pick: it opens New reason at once.
+          if (kind === "saved" && state.saved.length === 0) openAdd();
+          renderField();
+          if (!moveFocus) return;
+          if (kind === "saved") (state.addOpen ? el("add-input") : el("reason-box")).focus();
+          else if (kind === "custom") el("custom-input").focus();
+          else if (kind === "duplicate") el("task-box").focus();
+        }
+
+        /* ---------- Reason: the saved reasons (packages/ui SearchableSelect) ---------- */
+        function savedRows() {
+          var text = state.typed === null ? "" : state.typed.trim().toLowerCase();
+          return state.saved
+            .filter(function (reason) {
+              return text === "" || reason.words.toLowerCase().indexOf(text) >= 0;
+            })
+            .slice(0, 10);
+        }
+        function renderSavedSelect() {
+          var box = el("reason-box");
+          if (document.activeElement !== box || state.typed === null) {
+            box.value = state.typed === null ? state.savedPick : state.typed;
+          }
+          box.setAttribute("aria-expanded", String(state.open));
+          el("reason-clear").hidden = state.savedPick === "";
+          var list = el("reason-list");
+          list.hidden = !state.open;
+          if (!state.open) return;
+          var rows = savedRows();
+          if (rows.length === 0) {
+            list.innerHTML = "<div class=\"combo-none\">" + (state.saved.length === 0 ? "No saved reason yet. Add one with +" : "No saved reason matches") + "</div>";
+            return;
+          }
+          if (state.active >= rows.length) state.active = rows.length - 1;
+          list.innerHTML = rows
+            .map(function (reason, index) {
+              var selected = state.savedPick !== "" && same(reason.words, state.savedPick);
+              return (
+                "<div class=\"combo-option" + (index === state.active ? " active" : "") + "\" role=\"option\" aria-selected=\"" + selected + "\" data-reason-option=\"" + index + "\">" +
+                "<span class=\"tick\">" + (selected ? CHECK_ICON : "") + "</span>" +
+                "<span class=\"label\">" + highlight(reason.words, state.typed) + "</span>" +
+                "<span class=\"aside\"></span>" +
+                "<span class=\"line\">" + escapeHtml(usedLine(reason)) + "</span>" +
+                "</div>"
+              );
+            })
+            .join("");
+          showActive(list);
+        }
+        function showActive(list) {
+          var active = list.querySelector(".active");
+          if (active) active.scrollIntoView({ block: "nearest" });
+        }
+        function chooseSaved(index) {
+          var reason = savedRows()[index];
+          if (!reason) return;
+          state.savedPick = reason.words;
+          state.savedNote = "";
+          state.typed = null;
+          state.open = false;
+          renderField();
+        }
+
+        /* ---------- Reason: + and New reason ---------- */
+        function openAdd() {
+          state.addOpen = true;
+          state.addDraft = "";
+          state.addError = "";
+          state.savedNote = "";
+          state.open = false;
+          state.typed = null;
+        }
+        function closeAdd() {
+          state.addOpen = false;
+          state.addDraft = "";
+          state.addError = "";
+        }
+        function renderAddPanel() {
+          el("add-panel").hidden = !state.addOpen;
+          el("add-open").setAttribute("aria-expanded", String(state.addOpen));
+          var input = el("add-input");
+          if (input.value !== state.addDraft) input.value = state.addDraft;
+          if (state.addError) input.setAttribute("aria-invalid", "true");
+          else input.removeAttribute("aria-invalid");
+          el("add-error").hidden = state.addError === "";
+          el("add-error").textContent = state.addError;
+          el("add-save").disabled = state.addDraft.trim() === "";
+          el("saved-note").hidden = state.savedNote === "";
+          el("saved-note").querySelector("span").textContent = state.savedNote;
+          var hint = el("saved-hint");
+          hint.hidden = state.addOpen || state.savedNote !== "";
+          hint.textContent = state.saved.length === 0 ? "No saved reason yet. Add one with +." : "Settings › Drop reasons keeps them. + adds one.";
+        }
+        function addReason() {
+          var words = state.addDraft.trim();
+          if (words === "") return;
+          var at = savedIndexOf(words);
+          if (at < 0 && state.saved.length >= MAX_SAVED) {
+            state.addError = "The list holds " + MAX_SAVED + " reasons: remove one in Settings › Drop reasons first.";
+            renderField();
+            return;
+          }
+          if (at >= 0) {
+            state.savedPick = state.saved[at].words;
+            state.savedNote = "“" + state.saved[at].words + "” is saved already, so it's picked.";
+          } else {
+            // Saved at Add, not at Drop: it stays saved if the window is closed without dropping.
+            keepEditingRow(function () {
+              state.saved.unshift({ words: words, used: "" });
+            });
+            state.savedPick = words;
+            state.savedNote = "“" + words + "” saved and picked.";
+            state.flash = words;
+            renderSettings();
+          }
+          closeAdd();
+          renderField();
+          el("reason-box").focus();
+        }
+        function cancelAdd() {
+          closeAdd();
+          renderField();
+          el("add-open").focus();
+        }
+
+        /* ---------- The Task it duplicates ---------- */
+        function taskRows() {
+          var text = state.taskTyped === null ? "" : state.taskTyped.trim().toLowerCase();
+          return TASKS.filter(function (task) {
+            return text === "" || task.title.toLowerCase().indexOf(text) >= 0;
+          });
+        }
+        function renderTask() {
+          var box = el("task-box");
+          var chosen = TASKS.filter(function (task) {
+            return task.id === state.taskId;
+          })[0];
+          if (document.activeElement !== box || state.taskTyped === null) {
+            box.value = state.taskTyped === null ? (chosen ? chosen.title : "") : state.taskTyped;
+          }
+          box.setAttribute("aria-expanded", String(state.taskOpen));
+          el("task-clear").hidden = !chosen;
+          var list = el("task-list");
+          list.hidden = !state.taskOpen;
+          if (!state.taskOpen) return;
+          var rows = taskRows();
+          if (rows.length === 0) {
+            list.innerHTML = "<div class=\"combo-none\">No Task matches</div>";
+            return;
+          }
+          if (state.taskActive >= rows.length) state.taskActive = rows.length - 1;
+          list.innerHTML = rows
+            .map(function (task, index) {
+              var selected = task.id === state.taskId;
+              return (
+                "<div class=\"combo-option" + (index === state.taskActive ? " active" : "") + "\" role=\"option\" aria-selected=\"" + selected + "\" data-task-option=\"" + index + "\">" +
+                "<span class=\"tick\">" + (selected ? CHECK_ICON : "") + "</span>" +
+                "<span class=\"label\">" + highlight(task.title, state.taskTyped) + "</span>" +
+                "<span class=\"aside\"><span class=\"badge sm\">" + escapeHtml(task.state) + "</span></span>" +
+                "</div>"
+              );
+            })
+            .join("");
+          showActive(list);
+        }
+        function chooseTask(index) {
+          var task = taskRows()[index];
+          if (!task) return;
+          state.taskId = task.id;
+          state.taskTyped = null;
+          state.taskOpen = false;
+          renderField();
+        }
+
+        /* ---------- Drop ---------- */
+        function dropWait() {
+          if (state.kind === "saved" && state.addOpen) return "Add or cancel the new reason first";
+          if (state.kind === "saved" && state.savedPick === "") return "Pick a saved reason first";
+          if (state.kind === "custom" && state.custom.trim() === "") return "Write the reason first";
+          if (state.kind === "duplicate" && state.taskId === "") return "Pick the Task it duplicates";
+          return "";
+        }
+        function renderDropButton() {
+          var button = el("drop-button");
+          var wait = dropWait();
+          button.disabled = wait !== "";
+          if (wait !== "") button.title = wait;
+          else button.removeAttribute("title");
+        }
+        function dropWords() {
+          if (state.kind === "duplicate") {
+            var task = TASKS.filter(function (t) {
+              return t.id === state.taskId;
+            })[0];
+            return "Dropped as a duplicate of " + (task ? task.title : "a Task");
+          }
+          if (state.kind === "saved") return "Dropped: " + state.savedPick;
+          if (state.kind === "custom") {
+            // Custom words that match a saved reason count as that reason, in its words.
+            var at = savedIndexOf(state.custom);
+            return "Dropped: " + (at >= 0 ? state.saved[at].words : state.custom.trim());
+          }
+          return "";
+        }
+        // A saved reason dropped with, or custom words that match one, moves to the top of the list.
+        function markUsed(words) {
+          var at = savedIndexOf(words);
+          if (at < 0) return;
+          var reason = state.saved[at];
+          keepEditingRow(function () {
+            state.saved.splice(at, 1);
+            state.saved.unshift(reason);
+          });
+          reason.used = "today";
+          state.flash = reason.words;
+        }
+        function drop() {
+          if (dropWait() !== "") return;
+          if (state.kind === "saved") markUsed(state.savedPick);
+          if (state.kind === "custom") markUsed(state.custom);
+          state.dropped = true;
+          var words = dropWords();
+          el("drop-overlay").hidden = true;
+          el("drop-note").hidden = words === "";
+          el("drop-note-words").textContent = words;
+          el("state-badge").textContent = "Dropped";
+          el("state-badge").className = "badge danger";
+          el("control-say").textContent = "This Task was dropped.";
+          toast("task-toast", "Task dropped.");
+          renderSettings();
+        }
+        function openDrop() {
+          if (state.adding || state.editing >= 0) cancelEdit();
+          renderField();
+          el("drop-overlay").hidden = false;
+          document.querySelector("#reason-radios input[name=\"drop-reason\"]:checked").focus();
+        }
+        function closeDrop() {
+          state.open = false;
+          state.typed = null;
+          state.taskOpen = false;
+          state.taskTyped = null;
+          closeAdd();
+          renderField();
+          el("drop-overlay").hidden = true;
+        }
+
+        /* ---------- Settings › Drop reasons ---------- */
+        // focusInput: only a render Settings itself started moves the focus into its edit row.
+        function renderSettings(focusInput) {
+          el("reasons-count").textContent = String(state.saved.length);
+          var rows = el("reason-rows");
+          var html = "";
+          if (state.adding) {
+            html += editRow(-1);
+          }
+          state.saved.forEach(function (reason, index) {
+            if (index === state.editing) {
+              html += editRow(index);
+              return;
+            }
+            html +=
+              "<li class=\"reason-row" + (state.flash !== "" && same(state.flash, reason.words) ? " row-new" : "") + "\">" +
+              "<span class=\"reason-words\"><span class=\"reason-text\" title=\"" + escapeHtml(reason.words) + "\">" + escapeHtml(reason.words) + "</span>" +
+              "<span class=\"reason-when\">" + escapeHtml(usedLine(reason)) + "</span></span>" +
+              "<span class=\"reason-actions\">" +
+              "<button type=\"button\" class=\"btn ghost icon sm\" data-rename=\"" + index + "\" aria-label=\"Rename “" + escapeHtml(reason.words) + "”\" title=\"Rename\"><svg class=\"i s14\"><use href=\"#i-pencil\" /></svg></button>" +
+              "<button type=\"button\" class=\"btn ghost icon sm danger-icon\" data-remove=\"" + index + "\" aria-label=\"Remove “" + escapeHtml(reason.words) + "”\" title=\"Remove\"><svg class=\"i s14\"><use href=\"#i-trash\" /></svg></button>" +
+              "</span></li>";
+          });
+          rows.innerHTML = html;
+          rows.hidden = html === "";
+          el("reasons-empty").hidden = html !== "";
+          el("add-reason").disabled = state.adding;
+          state.flash = "";
+          var input = rows.querySelector("input");
+          if (input && focusInput) {
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+          }
+        }
+        // The row shows the words as typed so far, so a render from the Drop window or a refusal keeps them.
+        function editRow(index) {
+          var words = state.editDraft;
+          return (
+            "<li class=\"reason-row\">" +
+            "<span class=\"reason-edit\">" +
+            "<input class=\"text-input\" type=\"text\" maxlength=\"500\" data-edit-input=\"" + index + "\" aria-label=\"" + (index < 0 ? "New reason" : "Reason") + "\" placeholder=\"" + (index < 0 ? "Write the reason" : "") + "\" value=\"" + escapeHtml(words) + "\"" + (state.editError ? " aria-invalid=\"true\"" : "") + " />" +
+            "<button type=\"button\" class=\"btn ghost icon sm\" data-edit-save=\"" + index + "\" aria-label=\"Save\" title=\"Save\"><svg class=\"i s14\"><use href=\"#i-check\" /></svg></button>" +
+            "<button type=\"button\" class=\"btn ghost icon sm\" data-edit-cancel aria-label=\"Cancel\" title=\"Cancel\"><svg class=\"i s14\"><use href=\"#i-x\" /></svg></button>" +
+            (state.editError ? "<p class=\"edit-error\">" + escapeHtml(state.editError) + "</p>" : "") +
+            "</span></li>"
+          );
+        }
+        function saveEdit(index) {
+          var words = state.editDraft.trim();
+          if (words === "") {
+            state.editError = "Write the reason first.";
+            renderSettings(true);
+            return;
+          }
+          var at = savedIndexOf(words);
+          if (at >= 0 && at !== index) {
+            state.editError = "“" + state.saved[at].words + "” is saved already.";
+            renderSettings(true);
+            return;
+          }
+          if (index < 0 && state.saved.length >= MAX_SAVED) {
+            state.editError = "The list holds " + MAX_SAVED + " reasons: remove one first.";
+            renderSettings(true);
+            return;
+          }
+          if (index < 0) {
+            state.saved.unshift({ words: words, used: "" });
+            state.flash = words;
+            toast("settings-toast", "“" + words + "” added.");
+          } else {
+            // The Drop window's pick follows the rename.
+            if (state.savedPick !== "" && same(state.savedPick, state.saved[index].words)) state.savedPick = words;
+            state.saved[index].words = words;
+            toast("settings-toast", "Renamed to “" + words + "”.");
+          }
+          state.adding = false;
+          state.editing = -1;
+          state.editError = "";
+          renderSettings();
+          renderField();
+        }
+        function startEdit(index) {
+          state.editing = index;
+          state.adding = index < 0;
+          state.editDraft = index < 0 ? "" : state.saved[index].words;
+          state.editError = "";
+          renderSettings(true);
+        }
+        function cancelEdit() {
+          state.adding = false;
+          state.editing = -1;
+          state.editError = "";
+          renderSettings();
+        }
+        // A change to the list from the Drop window keeps Settings' open Rename on the same reason.
+        function keepEditingRow(change) {
+          var editingWords = state.editing >= 0 ? state.saved[state.editing].words : null;
+          change();
+          if (editingWords !== null) state.editing = savedIndexOf(editingWords);
+        }
+
+        /* ---------- Toasts ---------- */
+        var toastTimers = {};
+        function toast(id, words) {
+          var box = el(id);
+          box.querySelector("span").textContent = words;
+          box.hidden = false;
+          clearTimeout(toastTimers[id]);
+          toastTimers[id] = setTimeout(function () {
+            box.hidden = true;
+          }, 3200);
+        }
+
+        /* ---------- Scenarios ---------- */
+        function copySaved() {
+          return SAMPLE_SAVED.map(function (reason) {
+            return { words: reason.words, used: reason.used };
+          });
+        }
+        function show(name) {
+          var withSaved = ["saved", "custom", "issue", "duplicate", "settings-list", "settings-rename"].indexOf(name) >= 0;
+          state.saved = withSaved ? copySaved() : [];
+          state.kind = "none";
+          state.savedPick = "";
+          state.typed = null;
+          state.open = false;
+          state.active = 0;
+          closeAdd();
+          state.savedNote = "";
+          state.custom = "";
+          state.taskId = "";
+          state.taskTyped = null;
+          state.taskOpen = false;
+          state.taskActive = 0;
+          state.dropped = false;
+          state.issue = name === "issue";
+          state.editing = name === "settings-rename" ? 1 : -1;
+          state.editDraft = name === "settings-rename" ? state.saved[1].words : "";
+          state.adding = false;
+          state.editError = "";
+          state.flash = "";
+          if (name === "adding") {
+            state.kind = "saved";
+            state.addOpen = true;
+            state.addDraft = "Out of scope";
+          }
+          if (name === "saved") {
+            state.kind = "saved";
+            state.open = true;
+          }
+          if (name === "custom") {
+            state.kind = "custom";
+            state.custom = "Asked for by one customer, who has since left";
+          }
+          if (name === "duplicate" && state.withDuplicate) state.kind = "duplicate";
+          if (name === "issue") {
+            state.kind = "saved";
+            state.savedPick = "Works as intended";
+          }
+
+          var onSettings = name.indexOf("settings") === 0;
+          el("drop-overlay").hidden = onSettings;
+          el("drop-note").hidden = true;
+          el("state-badge").textContent = "Backlog";
+          el("state-badge").className = "badge";
+          el("control-say").textContent = "Not planned yet. Plan it to make it Ready.";
+          el("task-toast").hidden = true;
+          el("settings-toast").hidden = true;
+          el("scenario-hint").querySelector("span").textContent = HINTS[name];
+          document.querySelectorAll("[data-scenario]").forEach(function (chip) {
+            chip.setAttribute("aria-pressed", String(chip.getAttribute("data-scenario") === name));
+          });
+          renderField();
+          renderSettings(name === "settings-rename");
+          if (onSettings) {
+            el("settings-frame").scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        }
+
+        /* ---------- Events ---------- */
+        var pickedByPointer = false;
+        el("reason-radios").addEventListener("pointerdown", function () {
+          pickedByPointer = true;
+        });
+        el("reason-radios").addEventListener("keydown", function () {
+          pickedByPointer = false;
+        });
+        el("reason-radios").addEventListener("change", function (event) {
+          if (event.target.name === "drop-reason") pickKind(event.target.value, pickedByPointer);
+          pickedByPointer = false;
+        });
+
+        var reasonBox = el("reason-box");
+        reasonBox.addEventListener("input", function () {
+          state.typed = reasonBox.value;
+          state.open = true;
+          state.active = 0;
+          renderSavedSelect();
+        });
+        reasonBox.addEventListener("click", function () {
+          if (!state.open) {
+            state.open = true;
+            state.active = 0;
+            renderSavedSelect();
+          }
+        });
+        reasonBox.addEventListener("keydown", function (event) {
+          var rows = savedRows();
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!state.open) state.open = true;
+            else state.active = Math.max(0, Math.min(state.active + (event.key === "ArrowDown" ? 1 : -1), rows.length - 1));
+            renderSavedSelect();
+          } else if (event.key === "Enter" && state.open) {
+            event.preventDefault();
+            chooseSaved(state.active);
+          } else if (event.key === "Escape" && (state.open || state.typed !== null)) {
+            event.preventDefault();
+            event.stopPropagation();
+            state.open = false;
+            state.typed = null;
+            renderSavedSelect();
+          } else if (event.key === "Tab") {
+            state.open = false;
+            state.typed = null;
+            renderSavedSelect();
+          }
+        });
+        reasonBox.addEventListener("blur", function () {
+          state.open = false;
+          state.typed = null;
+          renderSavedSelect();
+        });
+        el("reason-list").addEventListener("mousedown", function (event) {
+          event.preventDefault();
+          var option = event.target.closest("[data-reason-option]");
+          if (option) chooseSaved(Number(option.getAttribute("data-reason-option")));
+        });
+        el("reason-clear").addEventListener("click", function () {
+          state.savedPick = "";
+          state.savedNote = "";
+          state.typed = null;
+          renderField();
+          reasonBox.focus();
+        });
+
+        el("add-open").addEventListener("click", function () {
+          if (state.addOpen) {
+            cancelAdd();
+            return;
+          }
+          openAdd();
+          renderField();
+          el("add-input").focus();
+        });
+        var addInput = el("add-input");
+        addInput.addEventListener("input", function () {
+          state.addDraft = addInput.value;
+          state.addError = "";
+          renderAddPanel();
+          renderDropButton();
+        });
+        addInput.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            addReason();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            cancelAdd();
+          }
+        });
+        el("add-save").addEventListener("click", addReason);
+        el("add-cancel").addEventListener("click", cancelAdd);
+
+        el("custom-input").addEventListener("input", function (event) {
+          state.custom = event.target.value;
+          renderDropButton();
+        });
+
+        var taskBox = el("task-box");
+        taskBox.addEventListener("input", function () {
+          state.taskTyped = taskBox.value;
+          state.taskOpen = true;
+          state.taskActive = 0;
+          renderTask();
+        });
+        taskBox.addEventListener("click", function () {
+          if (!state.taskOpen) {
+            state.taskOpen = true;
+            renderTask();
+          }
+        });
+        taskBox.addEventListener("keydown", function (event) {
+          var rows = taskRows();
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            if (!state.taskOpen) state.taskOpen = true;
+            else state.taskActive = Math.max(0, Math.min(state.taskActive + (event.key === "ArrowDown" ? 1 : -1), rows.length - 1));
+            renderTask();
+          } else if (event.key === "Enter" && state.taskOpen) {
+            event.preventDefault();
+            chooseTask(state.taskActive);
+          } else if (event.key === "Escape" && (state.taskOpen || state.taskTyped !== null)) {
+            event.preventDefault();
+            event.stopPropagation();
+            state.taskOpen = false;
+            state.taskTyped = null;
+            renderTask();
+          }
+        });
+        taskBox.addEventListener("blur", function () {
+          state.taskOpen = false;
+          state.taskTyped = null;
+          renderTask();
+        });
+        el("task-list").addEventListener("mousedown", function (event) {
+          event.preventDefault();
+          var option = event.target.closest("[data-task-option]");
+          if (option) chooseTask(Number(option.getAttribute("data-task-option")));
+        });
+        el("task-clear").addEventListener("click", function () {
+          state.taskId = "";
+          renderField();
+          taskBox.focus();
+        });
+
+        el("drop-button").addEventListener("click", drop);
+
+        el("add-reason").addEventListener("click", function () {
+          startEdit(-1);
+        });
+        el("reason-rows").addEventListener("input", function (event) {
+          if (event.target.hasAttribute("data-edit-input")) state.editDraft = event.target.value;
+        });
+        el("reason-rows").addEventListener("click", function (event) {
+          var target = event.target.closest("button");
+          if (!target) return;
+          if (target.hasAttribute("data-rename")) {
+            startEdit(Number(target.getAttribute("data-rename")));
+          } else if (target.hasAttribute("data-remove")) {
+            var removed = state.saved.splice(Number(target.getAttribute("data-remove")), 1)[0];
+            state.editing = -1;
+            // A removed reason can't stay picked in the Drop window.
+            if (state.savedPick !== "" && same(state.savedPick, removed.words)) {
+              state.savedPick = "";
+              state.savedNote = "";
+            }
+            renderSettings();
+            renderField();
+            toast("settings-toast", "“" + removed.words + "” removed. Tasks dropped with it keep it.");
+          } else if (target.hasAttribute("data-edit-save")) {
+            saveEdit(Number(target.getAttribute("data-edit-save")));
+          } else if (target.hasAttribute("data-edit-cancel")) {
+            cancelEdit();
+          }
+        });
+        el("reason-rows").addEventListener("keydown", function (event) {
+          var input = event.target.closest("[data-edit-input]");
+          if (!input) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            saveEdit(Number(input.getAttribute("data-edit-input")));
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            cancelEdit();
+          }
+        });
+
+        document.addEventListener("click", function (event) {
+          var target = event.target;
+          if (state.open && !target.closest("#reason-combo")) {
+            state.open = false;
+            state.typed = null;
+            renderSavedSelect();
+          }
+          if (target.closest("[data-close-drop]")) {
+            closeDrop();
+            return;
+          }
+          if (target.closest("[data-open-drop]") && !state.dropped) {
+            openDrop();
+            return;
+          }
+          var chip = target.closest("[data-scenario]");
+          if (chip && !chip.disabled) show(chip.getAttribute("data-scenario"));
+          var link = target.closest("a[href=\"#settings\"]");
+          if (link) event.preventDefault();
+        });
+        el("drop-overlay").addEventListener("mousedown", function (event) {
+          var overlay = el("drop-overlay");
+          // A press on the backdrop closes the window; one on its scrollbar doesn't.
+          if (event.target === overlay && event.offsetX < overlay.clientWidth) closeDrop();
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape" || el("drop-overlay").hidden || event.defaultPrevented) return;
+          // One Esc closes one thing: an open list first, then New reason, then the window.
+          if (state.open || state.taskOpen) {
+            state.open = false;
+            state.taskOpen = false;
+            state.typed = null;
+            state.taskTyped = null;
+            renderField();
+            return;
+          }
+          if (state.addOpen) {
+            cancelAdd();
+            return;
+          }
+          closeDrop();
+        });
+
+        function showDuplicate(kept) {
+          state.withDuplicate = kept;
+          if (!kept && state.kind === "duplicate") {
+            state.kind = "none";
+            state.taskOpen = false;
+            state.taskTyped = null;
+          }
+          var chip = document.querySelector("[data-scenario=\"duplicate\"]");
+          var onDuplicateScenario = chip.getAttribute("aria-pressed") === "true";
+          chip.disabled = !kept;
+          if (kept) chip.removeAttribute("title");
+          else chip.title = "Duplicate is left out: switch it back at the top of the page";
+          // Its scenario has nothing to show without Duplicate, so the page goes back to the first one.
+          if (!kept && onDuplicateScenario) show("first");
+          else renderField();
+        }
+
+        document.querySelectorAll(".segmented").forEach(function (group) {
+          group.addEventListener("click", function (event) {
+            var button = event.target.closest("button");
+            if (!button) return;
+            group.querySelectorAll("button").forEach(function (other) {
+              other.setAttribute("aria-pressed", String(other === button));
+            });
+            var value = button.getAttribute("data-value");
+            var control = group.getAttribute("data-control");
+            if (control === "theme") {
+              root.setAttribute("data-palette", value);
+              if (value === "dark") root.setAttribute("data-theme", "dark");
+              else root.removeAttribute("data-theme");
+            } else if (control === "duplicate") {
+              showDuplicate(value === "kept");
+            } else {
+              doc.classList.toggle("w-900", value === "900");
+              doc.classList.toggle("w-390", value === "390");
+            }
+          });
+        });
+
+        show("first");
+      })();
+    </script>
+  </body>
+</html>

@@ -3,7 +3,7 @@
 ## Owns
 
 - Tasks (states, Kind, priority, Tags, Description, Plan, Definition of Done, Pipeline id, dependencies, Archive mark, commit message, pull request end, History), Ideas, Initiatives (shaping, planning Threads, a Pipeline per Project, Short name, branches, Pause), Attachments (of an Idea, Initiative, Task or Thread).
-- Start, the Office-wide queue, Usage estimates, Office limits and engine caps (`work_settings`, `engine_caps`), the fire alarm (`fire_alarm`), Saved views, the full-text search.
+- Start, the Office-wide queue, Usage estimates, Office limits and engine caps (`work_settings`, `engine_caps`), the fire alarm (`fire_alarm`), Saved views, the Saved Drop reasons (`saved_drop_reasons`; a Drop with Other's words that match one marks it used, in TaskService.drop and changeState), the full-text search.
 - Off-board Tasks (`domain/off-board-task.ts`, `madeFor`): Onboard, Set up the run environment, Set up test targets (no new ones made), Conflict resolution; Publishing Tasks.
 - The planner's, shaper's and asking Threads' Briefs and instructions (`WORK_PROMPT_TEMPLATES`), Days, Ways back, Branch cleanup, a Task's and an Initiative's engine override and per-person settings.
 - Office actions: `WorkOfficeActions` (`adapters/office-actions/`), its routes derived by `work-office-actions.controller.ts`; `WorkSettingsOfficeActions` for limits and Usage. A new action on a Work record is made this way, never a hand-written route plus tool.
@@ -71,6 +71,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `domain/initiative-events.ts`: InitiativeCreated, InitiativeStateChanged, InitiativeBranchDeleted, InitiativeArchived, InitiativeRestored, InitiativeOutcomeWritten, InitiativePipelineChosen, InitiativePipelinesSet, InitiativeEngineOverrideSet, InitiativeShortNameWritten, InitiativeBranchMade, InitiativePaused, InitiativeResumed, InitiativePlanningStarted
 - `domain/office-limit-events.ts`: OfficeWideLimitChanged, ArchivePeriodChanged, UsageSettingsChanged
 - `domain/queue-events.ts`: TaskQueued, TaskLeftQueue, TaskQueueReasonsChanged, TaskMovedUpInQueue
+- `domain/saved-drop-reason-events.ts`: SavedDropReasonAdded, SavedDropReasonRenamed, SavedDropReasonRemoved, SavedDropReasonUsed
 - `domain/saved-view-events.ts`: SavedViewSaved, SavedViewRemoved
 - `domain/task-events.ts`: TaskCreated, TaskDiscarded, TaskStateChanged, TaskArchived, TaskRestored, TaskPriorityChanged, TaskTitleChanged, TaskKindChanged, TaskEngineOverrideSet, TaskInitiativeEngineOverrideChanged, TaskBugDetailsChanged, TaskDescriptionChanged, TaskCommitMessageChanged, TaskBranchDeleted, TaskPullRequestEnded, TaskPullRequestReopened, TaskTagsChanged, TaskReordered, TaskPlanProposed, TaskPlanSaved, TaskMovedToProject, TaskPlanConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDefinitionOfDoneConfirmed, TaskPipelineProposed, TaskPipelineConfirmed, TaskMarkedPlanned, TaskAcceptedInAutoMode, TaskMarkedReadyAsItStands, TaskRewrittenInInitiative, TaskPaused, TaskParked, TaskStopped, TaskHeldAtAllClear, TaskResumed, TaskWentOnOnStandIn, TaskDependencyAdded, TaskDependencyRemoved, TaskAddedToInitiative, TaskTakenOutOfInitiative, TaskStarted, TaskStartedOver, TaskReopened
 
@@ -111,6 +112,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `GET /onboardings`: OnboardingsController.list
 - `GET /roles/:roleKey/tasks`: PersonTasksController.list
 - `GET /queue`: QueueController.list
+- `GET /drop-reasons`: SavedDropReasonsController.list
 - `GET /saved-views`: SavedViewsController.list
 - `GET /search`: SearchController.everything
 - `POST /tasks`: TasksController.create
@@ -132,6 +134,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 
 - `adapters/postgres/fire-alarm.schema.ts`: fire_alarm
 - `adapters/postgres/queue.schema.ts`: queue
+- `adapters/postgres/saved-drop-reasons.schema.ts`: saved_drop_reasons
 - `adapters/postgres/saved-views.schema.ts`: saved_views
 - `adapters/postgres/work-settings.schema.ts`: work_settings, engine_caps
 - `adapters/postgres/work.schema.ts`: ideas, initiatives, initiative_planning_threads, tasks, task_state_changes, record_edits, attachment_removals, attachments, attachment_texts
@@ -191,6 +194,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `onboardings.controller.ts`: OnboardingsController
 - `person-tasks.controller.ts`: PersonTasksController
 - `queue.controller.ts`: QueueController
+- `saved-drop-reasons.controller.ts`: SavedDropReasonsController
 - `saved-views.controller.ts`: SavedViewsController
 - `search.controller.ts`: SearchController
 - `searched-query.ts`: searchedQuery
@@ -202,9 +206,9 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `usage-settings.controller.ts`: UsageSettingsController
 - `work-office-actions.controller.ts`: WorkOfficeActionsController
 - `work-refusals.filter.ts`: WorkRefusalsFilter
-- `work-responses.ts`: toIdeaResponse, toInitiativeResponse, toArchivedInitiativesPageResponse, toTaskResponse, toTaskSummaryResponse, toPullRequestEndedByResponse, toAttachmentResponse, toSearchResultsResponse, toOwnerResponse, toSavedViewResponse, toQueueResponse, toUsageEstimateResponse, toUsageSettingsResponse, toHistoryResponse, toFireAlarmResponse
+- `work-responses.ts`: toIdeaResponse, toInitiativeResponse, toArchivedInitiativesPageResponse, toTaskResponse, toTaskSummaryResponse, toPullRequestEndedByResponse, toAttachmentResponse, toSearchResultsResponse, toOwnerResponse, toSavedDropReasonResponse, toSavedViewResponse, toQueueResponse, toUsageEstimateResponse, toUsageSettingsResponse, toHistoryResponse, toFireAlarmResponse
 - `work-settings-office-actions.controller.ts`: WorkSettingsOfficeActionsController
-- Tests: attachments.controller.full.test.ts, attachments.controller.test.ts, codex-usage.controller.test.ts, days.controller.test.ts, ideas.controller.full.test.ts, ideas.controller.test.ts, initiatives.controller.full.test.ts, initiatives.controller.test.ts, office-limits.controller.test.ts, person-tasks.controller.test.ts, records-name-the-user.test.ts, saved-views.controller.full.test.ts, saved-views.controller.test.ts, search.controller.full.test.ts, search.controller.test.ts, task-kinds.controller.test.ts, task-walks.full.test.ts, task-walks.test.ts, task-ways-back.controller.test.ts, tasks.controller.full.test.ts, tasks.controller.test.ts, test-targets-set-ups.controller.test.ts, usage-settings.controller.full.test.ts, usage-settings.controller.test.ts, usage-window-pause.controller.test.ts, work-engine.controller.test.ts
+- Tests: attachments.controller.full.test.ts, attachments.controller.test.ts, codex-usage.controller.test.ts, days.controller.test.ts, ideas.controller.full.test.ts, ideas.controller.test.ts, initiatives.controller.full.test.ts, initiatives.controller.test.ts, office-limits.controller.test.ts, person-tasks.controller.test.ts, records-name-the-user.test.ts, saved-drop-reasons.controller.test.ts, saved-views.controller.full.test.ts, saved-views.controller.test.ts, search.controller.full.test.ts, search.controller.test.ts, task-kinds.controller.test.ts, task-walks.full.test.ts, task-walks.test.ts, task-ways-back.controller.test.ts, tasks.controller.full.test.ts, tasks.controller.test.ts, test-targets-set-ups.controller.test.ts, usage-settings.controller.full.test.ts, usage-settings.controller.test.ts, usage-window-pause.controller.test.ts, work-engine.controller.test.ts
 
 ### adapters/office-actions/
 
@@ -247,12 +251,14 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `postgres-queue-repository.fixtures.ts`: OwnProjectsQueueRepository, ownProjectsQueue
 - `postgres-queue-repository.ts`: PostgresQueueRepository
 - `postgres-record-edits.ts`: PostgresRecordEdits
+- `postgres-saved-drop-reason-repository.ts`: PostgresSavedDropReasonRepository
 - `postgres-saved-view-repository.ts`: PostgresSavedViewRepository
 - `postgres-task-repository.ts`: PostgresTaskRepository
 - `postgres-work-repositories.fixtures.ts`: WorkRepositories, startWorkRepositories, aProjectId, workRecords
 - `postgres-work-search.ts`: initiativeVector, PostgresWorkSearch
 - `postgres-work-settings.ts`: PostgresWorkSettings
 - `queue.schema.ts`: queue
+- `saved-drop-reasons.schema.ts`: savedDropReasons
 - `saved-views.schema.ts`: savedViews
 - `search-vector.ts`: searchVectorOf, TaskSearchColumns, taskSearchVector, matching, bestFirst
 - `work-earlier-records.ts`: WorkEarlierRecords
@@ -319,6 +325,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `queue-service.ts`: QueueService
 - `removed-engine-caps.ts`: RemovedEngineCaps
 - `run-environment-set-ups.ts`: RunEnvironmentSetUps
+- `saved-drop-reason-service.ts`: SavedDropReasonService
 - `saved-view-service.ts`: SavedViewService
 - `search-service.ts`: Found, InOtherProjects, SearchResults, SearchService
 - `stage-screenshots.ts`: ScreenshotsAttaching, StageScreenshots
@@ -397,6 +404,10 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `record-words.ts`: HandoverNote, AllStageResults, DecisionWaitingOnTheUser, TaskRecordParts, taskRecordText, InitiativeRecord, initiativeRecordText, initiativePipelineLines, outcomeWords, initiativeTaskLine, ShapedInto, ideaRecordText
 - `rendered-text.ts`: renderedText, flagField
 - `run-environment-set-up.ts`: SET_UP_RUN_ENVIRONMENT_PIPELINE, RUN_ENVIRONMENT_SET_UP_TITLE, runEnvironmentSetUpPlan, RUN_ENVIRONMENT_SET_UP_DEFINITION_OF_DONE, createRunEnvironmentSetUpTask, isOpenRunEnvironmentSetUp
+- `saved-drop-reason-events.ts`: SavedDropReasonAdded, SavedDropReasonRenamed, SavedDropReasonRemoved, SavedDropReasonUsed
+- `saved-drop-reason-not-found.ts`: SavedDropReasonNotFound
+- `saved-drop-reason-refused.ts`: SavedDropReasonRefused
+- `saved-drop-reason.ts`: SAVED_DROP_REASONS_MAX, DROP_REASON_WORDS_MAX, SavedDropReason, sameDropReasonWords, inOfferedOrder, addSavedDropReason, renameSavedDropReason
 - `saved-view-events.ts`: SavedViewSaved, SavedViewRemoved
 - `saved-view-not-found.ts`: SavedViewNotFound
 - `saved-view-refused.ts`: SavedViewRefused
@@ -441,7 +452,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `work-prompts.golden.ts`: GOLDEN_OUTPUTS
 - `work.fixtures.ts`: ANN_LEE, BEN_ITO, anIdea, anInitiative, aPlanningThread, aTask, aPlannedTask, aLink, NO_USAGE_AT_START
 - `written-parts.ts`: PlanWriting, WrittenPlanAndDefinitionOfDone, WrittenPlan, writtenParts, trimmedStatements, writtenPlanProblems, planProblems, definitionOfDoneProblems, confirmationWords, planWithFilesToChange
-- Tests: asking.full.test.ts, attachment-changes.full.test.ts, branch-deletion.test.ts, cap-waits.full.test.ts, cap-waits.test.ts, conflict-resolution.test.ts, day-summary.test.ts, idea-changes.full.test.ts, initiative-archive.full.test.ts, initiative-changes.full.test.ts, initiative-edit.full.test.ts, initiative-membership.test.ts, initiative-pause.test.ts, initiative-pipeline.test.ts, initiative-planning.test.ts, initiative-section.full.test.ts, initiative-start.test.ts, manual-order.full.test.ts, off-board-task.full.test.ts, onboarding.full.test.ts, person-tasks.test.ts, pipeline-commands.test.ts, planning-changes.full.test.ts, planning.full.test.ts, project-filter.full.test.ts, publishing-task.test.ts, queue.full.test.ts, queue.test.ts, record-words.full.test.ts, run-environment-set-up.full.test.ts, search.full.test.ts, short-name.test.ts, stand-ins-at-start.test.ts, start-past-usage-caps.test.ts, state-change.full.test.ts, task-archive.full.test.ts, task-branch-base.test.ts, task-changes.full.test.ts, task-changes.test.ts, task-commit-message.test.ts, task-dependencies.full.test.ts, task-dependencies.test.ts, task-description.full.test.ts, task-kinds.full.test.ts, task-kinds.test.ts, task-move.full.test.ts, task-overlap.full.test.ts, task-pull-request.test.ts, task-start.full.test.ts, task-start.test.ts, task-states.full.test.ts, task-states.test.ts, task-tags.full.test.ts, task-ways-back.test.ts, test-targets-set-up.full.test.ts, text-lines.full.test.ts, usage-estimate.full.test.ts, usage-window-pause.test.ts, who-asked.test.ts, work-engine.test.ts, work-prompts.golden.test.ts
+- Tests: asking.full.test.ts, attachment-changes.full.test.ts, branch-deletion.test.ts, cap-waits.full.test.ts, cap-waits.test.ts, conflict-resolution.test.ts, day-summary.test.ts, idea-changes.full.test.ts, initiative-archive.full.test.ts, initiative-changes.full.test.ts, initiative-edit.full.test.ts, initiative-membership.test.ts, initiative-pause.test.ts, initiative-pipeline.test.ts, initiative-planning.test.ts, initiative-section.full.test.ts, initiative-start.test.ts, manual-order.full.test.ts, off-board-task.full.test.ts, onboarding.full.test.ts, person-tasks.test.ts, pipeline-commands.test.ts, planning-changes.full.test.ts, planning.full.test.ts, project-filter.full.test.ts, publishing-task.test.ts, queue.full.test.ts, queue.test.ts, record-words.full.test.ts, run-environment-set-up.full.test.ts, saved-drop-reason.test.ts, search.full.test.ts, short-name.test.ts, stand-ins-at-start.test.ts, start-past-usage-caps.test.ts, state-change.full.test.ts, task-archive.full.test.ts, task-branch-base.test.ts, task-changes.full.test.ts, task-changes.test.ts, task-commit-message.test.ts, task-dependencies.full.test.ts, task-dependencies.test.ts, task-description.full.test.ts, task-kinds.full.test.ts, task-kinds.test.ts, task-move.full.test.ts, task-overlap.full.test.ts, task-pull-request.test.ts, task-start.full.test.ts, task-start.test.ts, task-states.full.test.ts, task-states.test.ts, task-tags.full.test.ts, task-ways-back.test.ts, test-targets-set-up.full.test.ts, text-lines.full.test.ts, usage-estimate.full.test.ts, usage-window-pause.test.ts, who-asked.test.ts, work-engine.test.ts, work-prompts.golden.test.ts
 
 ### ports/
 
@@ -470,6 +481,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `proposal-drafts.ts`: ProposedInitiativeChange, ProposedProject, WorkProposedChange, ProposalDrafts
 - `queue-repository.ts`: HeldForRelease, QueueRepository
 - `record-edits.ts`: RecordEdits
+- `saved-drop-reason-repository.ts`: SavedDropReasonRepository
 - `saved-view-repository.ts`: SavedViewRepository
 - `session-initiatives.ts`: SessionInitiativeThread, SessionInitiatives
 - `session-people.ts`: SessionPeople

@@ -92,7 +92,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - **Failed**: "<Stage> failed, and its rounds are used up."
   - While the holder of Asked first when a Stage runs out of tries has it: "Asked <Person> (<title>) first. It comes to you, here and in Needs you, if <Person> passes it on.", with no Retry.
   - Once it is the user's: a danger alert with the error, **Retry**, **Open the Decision** and "Retry runs <Stage> again, with the failure in its Brief."; a refusal shows **Nothing was retried**.
-- **Done**: "Done on <day>" and its tokens; **Dropped**: "Dropped on <day>", the Drop reason and its tokens.
+- **Done**: "Done on <day>" and its tokens; **Dropped**: "Dropped on <day>", the reason's words and its tokens.
 - **Ready**, for one made before: "Made before Off-board Tasks started at once, so it waits for your Start." with **Start**.
 
 ### Work

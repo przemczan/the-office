@@ -24,6 +24,7 @@ export type OfficeActionSubjectKind =
   | "office-setting"
   | "test-instance"
   | "saved-view"
+  | "drop-reason"
   | "stage-run";
 
 /** The one subject a call of an Office action changes, by its kind and its id. */

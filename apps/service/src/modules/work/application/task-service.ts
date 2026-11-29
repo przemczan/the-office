@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { SavedDropReasonService } from "./saved-drop-reason-service.js";
 import { TaskLocks } from "./task-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { EngineModels, EngineReferenceLock, type EngineId } from "../../engine/index.js";
@@ -139,6 +140,7 @@ export class TaskService {
     private readonly engineModels: EngineModels,
     private readonly engineReferences: EngineReferenceLock,
     private readonly edits: RecordEdits,
+    private readonly dropReasons: SavedDropReasonService,
   ) {}
 
   /**
@@ -539,7 +541,15 @@ export class TaskService {
   async drop(id: string, by: Author, reason?: DropReason): Promise<Task> {
     if (reason?.kind === "duplicate" && reason.taskId !== id)
       await this.refuseUnknown(reason.taskId);
-    return this.updateHoldingTheTask(id, (task) => dropTask(task, by, reason));
+    const dropped = await this.updateHoldingTheTask(id, (task) => dropTask(task, by, reason));
+    await this.markReasonUsed(dropped, reason);
+    return dropped;
+  }
+
+  /** A Drop with Other's words that a Saved Drop reason has, ignoring case, uses that reason. */
+  private async markReasonUsed(task: Task, reason: DropReason | undefined): Promise<void> {
+    if (task.state !== "dropped" || reason?.kind !== "other") return;
+    await this.dropReasons.markUsed(reason.text);
   }
 
   /**
@@ -764,11 +774,13 @@ export class TaskService {
     if (dropReason?.kind === "duplicate" && dropReason.taskId !== id) {
       await this.refuseUnknown(dropReason.taskId);
     }
-    return this.update(id, (task) => {
+    const changed = await this.update(id, (task) => {
       const change = changeStartedTaskState(task, state);
       if (!change || state !== "dropped" || !dropReason) return change;
       return dropTask(task, BY_THE_PIPELINE, dropReason);
     });
+    await this.markReasonUsed(changed, dropReason);
+    return changed;
   }
 
   /** Refuses a link to a Task there is none of. */

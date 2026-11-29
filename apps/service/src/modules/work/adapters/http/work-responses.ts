@@ -11,6 +11,7 @@ import type {
   PullRequestEnd as PullRequestEndResponse,
   PullRequestEndedBy as PullRequestEndedByResponse,
   QueuedTask as QueuedTaskResponse,
+  SavedDropReason as SavedDropReasonResponse,
   SavedView as SavedViewResponse,
   SearchResults as SearchResultsResponse,
   Task as TaskResponse,
@@ -38,6 +39,7 @@ import {
 import type { QueuedTask } from "../../domain/queue.js";
 import type { HistoryEntry } from "../../domain/record-edits.js";
 import { stateChangeCauseWords } from "../../domain/state-change.js";
+import type { SavedDropReason } from "../../domain/saved-drop-reason.js";
 import type { SavedView } from "../../domain/saved-view.js";
 import { initiativeBranchOf } from "../../domain/short-name.js";
 import type { Task, TaskSummary } from "../../domain/task.js";
@@ -286,6 +288,15 @@ function toAuthorResponse(author: Author): AuthorResponse {
     roleKey,
     ...(askedBy && { askedBy: { userId: askedBy.userId, name: askedBy.name } }),
     ...(allowedBy && { allowedBy: { userId: allowedBy.userId, name: allowedBy.name } }),
+  };
+}
+
+export function toSavedDropReasonResponse(reason: SavedDropReason): SavedDropReasonResponse {
+  return {
+    id: reason.id,
+    words: reason.words,
+    addedAt: reason.addedAt.toISOString(),
+    lastUsedAt: reason.lastUsedAt?.toISOString() ?? null,
   };
 }
 

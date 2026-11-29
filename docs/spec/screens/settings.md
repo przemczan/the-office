@@ -1,6 +1,6 @@
 # Settings
 
-Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Telemetry, Updates), First-run setup.
+Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
 
 ## Where it is
 
@@ -12,8 +12,8 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 ## Layout
 
 - A left-hand menu named "Settings" beside the open section.
-- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Telemetry**, **Updates**.
-- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/telemetry`, `/settings/updates`.
+- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
+- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
 - Most sections are cards. A card with a draft has **Save** and **Discard** (disabled while nothing changed; titles "No changes to save", "No changes to discard"); a refusal shows as an alert under the card with the service's reasons.
 - A section that can't read its data shows a problem alert named "The <thing> can't be read".
 
@@ -163,6 +163,16 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - The open template: its name with **Customised** or **Default** (who saved or reset it, and when), the stored problems as a warning ("The saved text no longer passes the check, so The Office uses the default until it is fixed."), a text box named "<name> text" (hint "At most <N> words."; compared exactly, no trimming), **Save**, **Discard**, **Reset to default** (confirms "Reset <name> to default?": "The saved text is replaced by the default that ships with The Office.") and "Variables", each as it is written ("This template uses no variables." when none).
 - A refused save names each problem's line and column and keeps the typed text. Toasts: "Prompt template saved", "Prompt template reset to default".
 - Facts: [2.2](../2.2-people.md#prompt-templates).
+
+## Drop reasons
+
+- Route: `/settings/drop-reasons`.
+- Card "Drop reasons": the saved Drop reasons of the Office, last used first, each row with its words and "Last used <date>" or "Not used yet" ([2.1.3](../2.1.3-tasks.md#saved-drop-reasons)). Empty: "No saved reason yet. Add one here, or with + when you drop a Task."
+- **Add a reason** opens an input at the top of the list; Enter or the check saves, Esc or the cross cancels.
+- Under the card: "<n> of 100 reasons saved, each 1 to 500 characters. A custom reason is for one Task alone and isn't listed here."
+- Each row has **Rename** (pencil), which edits the words in place: Enter or the check saves, Esc or the cross cancels; and **Remove** (trash), which removes it at once with the toast "“<words>” removed. Tasks dropped with it keep it."
+- Refusals show under the row: "“<words>” is saved already." and "The list holds 100 reasons: remove one first."
+- Facts: [2.1.3](../2.1.3-tasks.md#saved-drop-reasons).
 
 ## Telemetry
 

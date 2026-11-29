@@ -8,6 +8,8 @@ import { IdeaNotFound } from "../../domain/idea-not-found.js";
 import { IdeaRefused } from "../../domain/idea-refused.js";
 import { InitiativeNotFound } from "../../domain/initiative-not-found.js";
 import { InitiativeRefused } from "../../domain/initiative-refused.js";
+import { SavedDropReasonNotFound } from "../../domain/saved-drop-reason-not-found.js";
+import { SavedDropReasonRefused } from "../../domain/saved-drop-reason-refused.js";
 import { SavedViewNotFound } from "../../domain/saved-view-not-found.js";
 import { SavedViewRefused } from "../../domain/saved-view-refused.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
@@ -19,9 +21,15 @@ type WorkRefused =
   | TaskRefused
   | AttachmentRefused
   | SavedViewRefused
+  | SavedDropReasonRefused
   | FireAlarmRefused;
 type WorkNotFound =
-  IdeaNotFound | InitiativeNotFound | TaskNotFound | AttachmentNotFound | SavedViewNotFound;
+  | IdeaNotFound
+  | InitiativeNotFound
+  | TaskNotFound
+  | AttachmentNotFound
+  | SavedViewNotFound
+  | SavedDropReasonNotFound;
 
 /** Answers Work's own refusals as Nest answers its errors, with `message` for the web. */
 @Catch(
@@ -30,12 +38,14 @@ type WorkNotFound =
   TaskRefused,
   AttachmentRefused,
   SavedViewRefused,
+  SavedDropReasonRefused,
   FireAlarmRefused,
   IdeaNotFound,
   InitiativeNotFound,
   TaskNotFound,
   AttachmentNotFound,
   SavedViewNotFound,
+  SavedDropReasonNotFound,
 )
 export class WorkRefusalsFilter implements ExceptionFilter<WorkRefused | WorkNotFound> {
   catch(error: WorkRefused | WorkNotFound, host: ArgumentsHost): void {

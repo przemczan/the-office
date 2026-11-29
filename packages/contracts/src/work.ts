@@ -1032,7 +1032,7 @@ export const DROP_TASK_ACTION = officeAction({
   name: "drop_task",
   title: "Drop a Task",
   description:
-    "Drops a Task, with an optional Drop reason: won't fix, can't reproduce, or a duplicate of another Task, named by its id. A Dropped Task leaves the work but stays on the board until it is archived. You may Drop only a Task that hasn't started; one that has is the user's to Drop.",
+    "Drops a Task, with an optional Drop reason: words, as kind other (a Saved Drop reason's words, which marks it used, or a custom reason for this Task alone), or a duplicate of another Task, named by its id. Won't fix and can't reproduce are older kinds, no longer offered. A Dropped Task leaves the work but stays on the board until it is archived. You may Drop only a Task that hasn't started; one that has is the user's to Drop.",
   input: z.object({
     taskId: taskIdInput,
     reason: dropReasonSchema.optional().describe("Why it is dropped; none when left out."),
@@ -1735,6 +1735,30 @@ export type SavedView = z.infer<typeof savedViewSchema>;
 /** GET /saved-views: every Saved view, in the order saved. */
 export const savedViewListSchema = z.array(savedViewSchema);
 
+/** The most Saved Drop reasons the Office-wide list holds. */
+export const SAVED_DROP_REASONS_MAX = 100;
+/** The most characters a Drop reason's words hold, saved or custom. */
+export const DROP_REASON_WORDS_MAX = 500;
+
+const dropReasonWordsSchema = z.string().trim().min(1).max(DROP_REASON_WORDS_MAX);
+
+/** POST /drop-reasons: a new Saved Drop reason; PUT /drop-reasons/:id: its new words. */
+export const dropReasonWordsInputSchema = z.object({ words: dropReasonWordsSchema });
+export type DropReasonWordsInput = z.infer<typeof dropReasonWordsInputSchema>;
+
+/** One of the Office-wide list of Saved Drop reasons, offered under Reason at every Drop. */
+export const savedDropReasonSchema = z.object({
+  id: z.uuid(),
+  words: z.string(),
+  addedAt: z.iso.datetime(),
+  /** When a Drop last used it; null while none has. */
+  lastUsedAt: z.iso.datetime().nullable(),
+});
+export type SavedDropReason = z.infer<typeof savedDropReasonSchema>;
+
+/** GET /drop-reasons: every Saved Drop reason, the last used first, those not used yet by when added. */
+export const savedDropReasonListSchema = z.array(savedDropReasonSchema);
+
 /** Settings › Office limits: the most desks the stepper offers (prototypes/app/settings.js). */
 export const OFFICE_WIDE_LIMIT_MAX = 12;
 
@@ -2023,6 +2047,8 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   }),
   webEventSchema.extend({ type: z.literal("saved-view.saved"), savedViewId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("saved-view.removed"), savedViewId: z.uuid() }),
+  /** A Saved Drop reason was added, renamed, removed or used by a Drop: the list is read again. */
+  webEventSchema.extend({ type: z.literal("drop-reasons.changed") }),
   webEventSchema.extend({ type: z.literal("office-wide-limit.changed") }),
   webEventSchema.extend({ type: z.literal("archive-period.changed") }),
   /** The ticked measures or a cap changed: Settings › Office limits and the estimates read again. */
@@ -2474,6 +2500,50 @@ export const DELETE_VIEW_ACTION = officeAction({
   subject: ({ id }) => ({ kind: "saved-view", id }),
 });
 
+/** Office action: add a Saved Drop reason. */
+export const ADD_DROP_REASON_ACTION = officeAction({
+  name: "add_drop_reason",
+  title: "Add a Drop reason",
+  description: `Adds a Saved Drop reason to the Office-wide list offered at every Drop, 1 to ${DROP_REASON_WORDS_MAX} characters, at most ${SAVED_DROP_REASONS_MAX} in the list. Refused when the list already has those words, ignoring case.`,
+  input: dropReasonWordsInputSchema,
+  answer: savedDropReasonSchema,
+  route: { method: "POST", path: "/drop-reasons" },
+  area: "officeSettings",
+  group: "officeSettings",
+  // A new reason has no id yet: its words stand for it in the record of the call.
+  subject: ({ words }) => ({ kind: "drop-reason", id: words }),
+});
+
+/** Office action: rename a Saved Drop reason. */
+export const RENAME_DROP_REASON_ACTION = officeAction({
+  name: "rename_drop_reason",
+  title: "Rename a Drop reason",
+  description:
+    "Changes the words of a Saved Drop reason. Tasks already dropped with it keep their words. Refused when another saved reason has those words, ignoring case.",
+  input: dropReasonWordsInputSchema.extend({
+    id: z.uuid().describe("The id of the Saved Drop reason."),
+  }),
+  answer: savedDropReasonSchema,
+  route: { method: "PUT", path: "/drop-reasons/:id" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: ({ id }) => ({ kind: "drop-reason", id }),
+});
+
+/** Office action: remove a Saved Drop reason. */
+export const REMOVE_DROP_REASON_ACTION = officeAction({
+  name: "remove_drop_reason",
+  title: "Remove a Drop reason",
+  description:
+    "Removes a Saved Drop reason from the list. Tasks already dropped with it keep their words.",
+  input: z.object({ id: z.uuid().describe("The id of the Saved Drop reason.") }),
+  answer: z.object({}),
+  route: { method: "DELETE", path: "/drop-reasons/:id" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: ({ id }) => ({ kind: "drop-reason", id }),
+});
+
 /** Office action: the Task's commit message, until Publish lands it; empty takes the default again. */
 export const WRITE_COMMIT_MESSAGE_ACTION = officeAction({
   name: "write_commit_message",
@@ -2587,6 +2657,9 @@ export const WORK_OFFICE_ACTIONS = [
   RESOLVE_CONFLICTS_ACTION,
   SAVE_VIEW_ACTION,
   DELETE_VIEW_ACTION,
+  ADD_DROP_REASON_ACTION,
+  RENAME_DROP_REASON_ACTION,
+  REMOVE_DROP_REASON_ACTION,
 ] as const;
 
 /** Office action: the Office-wide limit of Settings › Office limits. */

@@ -7,9 +7,9 @@ import { momentWords } from "../../shell/time.ts";
 import { TaskStateBadge } from "../../shell/work/task-state-badge.tsx";
 
 /**
- * Why a Dropped Task was dropped, under its head: "Dropped: won't fix", "Dropped: can't
- * reproduce", "Dropped: <Other's words>" or "Dropped as a duplicate of <Task>". A Task dropped with
- * no reason has none: its badge says it all.
+ * Why a Dropped Task was dropped, under its head: "Dropped: <the reason's words>", saved or custom,
+ * or "Dropped as a duplicate of <Task>"; a Task dropped with the older kinds reads "Dropped: won't
+ * fix" or "Dropped: can't reproduce". A Task dropped with no reason has none: its badge says it all.
  */
 export function DropNote({ task }: { readonly task: TaskSummary }): ReactNode {
   const tasks = useEveryTask().data;

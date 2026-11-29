@@ -71,6 +71,7 @@ import { DutiesSection } from "./surfaces/settings/duties/duties-section.tsx";
 import { SigningInSection } from "./surfaces/settings/signing-in/signing-in-section.tsx";
 import { TelemetrySection } from "./surfaces/settings/telemetry/telemetry-section.tsx";
 import { UsersSection } from "./surfaces/settings/users/users-section.tsx";
+import { DropReasonsSection } from "./surfaces/settings/drop-reasons/drop-reasons-section.tsx";
 import { OfficeInstructionsSection } from "./surfaces/settings/office-instructions/office-instructions-section.tsx";
 import { PromptTemplatesSection } from "./surfaces/settings/prompt-templates/prompt-templates-section.tsx";
 import { OfficeLimitsSection } from "./surfaces/settings/office-limits/office-limits-section.tsx";
@@ -844,6 +845,13 @@ const settingsPromptTemplatesRoute = createRoute({
   staticData: { title: "Settings" },
 });
 
+const settingsDropReasonsRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "drop-reasons",
+  component: DropReasonsSection,
+  staticData: { title: "Settings" },
+});
+
 const settingsUpdatesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "updates",
@@ -991,6 +999,7 @@ export const router = createRouter({
       settingsOfficeLimitsRoute,
       settingsOfficeInstructionsRoute,
       settingsPromptTemplatesRoute,
+      settingsDropReasonsRoute,
       settingsUsersRoute,
       settingsSigningInRoute,
       settingsTelemetryRoute,

@@ -14,7 +14,8 @@ import { createTemporaryRepository, type TemporaryRepository } from "./temporary
 import { createFromTopBar } from "./top-bar.ts";
 
 // A Task's Kind (docs/design/issues-as-tasks.html): the card's Kind mark and the board's Kind
-// filter, New Task's Bug outline, and Drop's Duplicate reason. None opens a session.
+// filter, New Task's Bug outline, and Drop's reasons (docs/design/drop-reasons.html). None opens a
+// session.
 
 let repository: TemporaryRepository;
 
@@ -244,6 +245,86 @@ test(
     await expect(row).toContainText(`Duplicate of ${original.title}`);
     await expect(row.getByRole("img", { name: "Bug" })).toBeAttached();
     await screenshotScenario(page, "archived-drop-reason", { inView: row });
+  },
+);
+
+async function dropWindow(page: Page, title: string): Promise<Locator> {
+  await page.goto("/work");
+  await backlog(page)
+    .getByRole("article", { name: title })
+    .getByRole("button", { name: `More for ${title}` })
+    .click();
+  await page.getByRole("menu").getByRole("menuitem", { name: "Drop…" }).click();
+  return page.getByRole("dialog", { name: `Drop ${title}?` });
+}
+
+test(
+  "Drop adds a saved reason with + and picks it, takes a custom reason for one Task, and Settings › Drop reasons renames and removes it",
+  { tag: "@full" },
+  async ({ page }) => {
+    const project = await addedProject(page, "Drop reasons", "DR");
+    const stamp = Date.now();
+    const banner = await createdTask(page, project, `Retire the onboarding banner ${stamp}`);
+    const flag = await createdTask(page, project, `Remove the beta flag ${stamp}`);
+    // Saved reasons are Office-wide and every test shares the database: these words are this test's.
+    const words = `Out of scope ${stamp}`;
+    const renamed = `Not planned ${stamp}`;
+
+    const dialog = await dropWindow(page, banner.title);
+    const drop = dialog.getByRole("button", { name: "Drop the Task" });
+    await expect(dialog.getByRole("radio", { name: "None", exact: true })).toBeChecked();
+    // Its name ends with how many are saved.
+    await dialog.getByRole("radio", { name: /^Reason\b/ }).check();
+    const newReason = dialog.getByLabel("New reason");
+    // With nothing saved yet, Reason opens New reason at once; else + opens it.
+    if (!(await newReason.isVisible())) {
+      await dialog.getByRole("button", { name: "Add a reason" }).click();
+    }
+    await expect(drop).toHaveAttribute("title", "Add or cancel the new reason first");
+    await newReason.fill(words);
+    await screenshotScenario(page, "drop-task-new-reason");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(dialog.getByRole("status")).toHaveText(`“${words}” saved and picked.`);
+    await expect(dialog.getByRole("combobox", { name: "Saved reason" })).toHaveValue(words);
+    await expect(drop).toBeEnabled();
+    await screenshotScenario(page, "drop-task-saved-reason");
+    await drop.click();
+    await expect(dialog).toBeHidden();
+
+    const flagDialog = await dropWindow(page, flag.title);
+    const flagDrop = flagDialog.getByRole("button", { name: "Drop the Task" });
+    await flagDialog.getByRole("radio", { name: "Custom reason" }).check();
+    await expect(flagDrop).toHaveAttribute("title", "Write the reason first");
+    await flagDialog
+      .getByRole("textbox", { name: "Custom reason" })
+      .fill("The flag is already gone in main");
+    await screenshotScenario(page, "drop-task-custom-reason");
+    await flagDrop.click();
+    await expect(flagDialog).toBeHidden();
+
+    await page.goto("/settings/drop-reasons");
+    const list = page.getByRole("list", { name: "Drop reasons" });
+    const row = list.getByRole("listitem").filter({ hasText: words });
+    await expect(row).toContainText("Last used");
+    await expect(list).not.toContainText("The flag is already gone in main");
+    await screenshotScenario(page, "settings-drop-reasons", { inView: row });
+
+    await row.getByRole("button", { name: `Rename “${words}”` }).click();
+    await list.getByLabel("Reason", { exact: true }).fill(renamed);
+    await screenshotScenario(page, "settings-drop-reasons-rename", { inView: list });
+    await page.keyboard.press("Enter");
+    const renamedRow = list.getByRole("listitem").filter({ hasText: renamed });
+    await expect(renamedRow).toBeVisible();
+    await renamedRow.getByRole("button", { name: `Remove “${renamed}”` }).click();
+    await expect(
+      page.getByText(`“${renamed}” removed. Tasks dropped with it keep it.`),
+    ).toBeVisible();
+    await expect(page.getByText(renamed, { exact: true })).toHaveCount(0);
+
+    await page.goto(`/tasks/${banner.id}`);
+    await expect(page.getByRole("note", { name: "Why it was dropped" })).toContainText(
+      `Dropped: ${words}`,
+    );
   },
 );
 

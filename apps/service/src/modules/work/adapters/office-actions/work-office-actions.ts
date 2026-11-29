@@ -16,6 +16,7 @@ import {
   CHOOSE_TASK_PIPELINE_ACTION,
   CONFIRM_TASK_DEFINITION_OF_DONE_ACTION,
   CONFIRM_TASK_PLAN_ACTION,
+  ADD_DROP_REASON_ACTION,
   DELETE_VIEW_ACTION,
   MAKE_A_PLAN_ACTION,
   MARK_TASK_READY_ACTION,
@@ -29,6 +30,8 @@ import {
   PLAN_WITH_ACTION,
   RESOLVE_CONFLICTS_ACTION,
   RESUME_TASK_ACTION,
+  REMOVE_DROP_REASON_ACTION,
+  RENAME_DROP_REASON_ACTION,
   SAVE_VIEW_ACTION,
   START_TASK_ACTION,
   STOP_TASK_ACTION,
@@ -79,6 +82,7 @@ import { ConflictResolutions } from "../../application/conflict-resolutions.js";
 import { OnboardingService } from "../../application/onboarding-service.js";
 import { PlanningService } from "../../application/planning-service.js";
 import { QueueService } from "../../application/queue-service.js";
+import { SavedDropReasonService } from "../../application/saved-drop-reason-service.js";
 import { SavedViewService } from "../../application/saved-view-service.js";
 import { ParkService } from "../../application/park-service.js";
 import { StartService } from "../../application/start-service.js";
@@ -111,6 +115,7 @@ import {
   toFireAlarmResponse,
   toIdeaResponse,
   toQueueResponse,
+  toSavedDropReasonResponse,
   toSavedViewResponse,
 } from "../http/work-responses.js";
 import { attachedWords } from "../office-tools/attachment-office-tools.js";
@@ -173,6 +178,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly queue: QueueService,
     private readonly conflictResolutions: ConflictResolutions,
     private readonly savedViews: SavedViewService,
+    private readonly dropReasons: SavedDropReasonService,
     private readonly readyTasks: InitiativeStart,
     private readonly pausing: InitiativePause,
     private readonly attachments: AttachmentService,
@@ -223,6 +229,9 @@ export class WorkOfficeActions implements OnModuleInit {
         this.resolveConflicts(),
         this.saveView(),
         this.deleteView(),
+        this.addDropReason(),
+        this.renameDropReason(),
+        this.removeDropReason(),
         this.editIdea(),
         this.dropIdea(),
         this.restoreIdea(),
@@ -564,6 +573,33 @@ export class WorkOfficeActions implements OnModuleInit {
       handle: ({ id }) => this.savedViews.remove(id),
       response: async () => ({}),
       words: async () => "The view is deleted.",
+    });
+  }
+
+  private addDropReason(): AnyWorkActionHandler {
+    return handler({
+      action: ADD_DROP_REASON_ACTION,
+      handle: ({ words }) => this.dropReasons.add(words),
+      response: async (reason) => toSavedDropReasonResponse(reason),
+      words: async (reason) => `The Drop reason "${reason.words}" is saved.`,
+    });
+  }
+
+  private renameDropReason(): AnyWorkActionHandler {
+    return handler({
+      action: RENAME_DROP_REASON_ACTION,
+      handle: ({ id, words }) => this.dropReasons.rename(id, words),
+      response: async (reason) => toSavedDropReasonResponse(reason),
+      words: async (reason) => `The Drop reason is now "${reason.words}".`,
+    });
+  }
+
+  private removeDropReason(): AnyWorkActionHandler {
+    return handler({
+      action: REMOVE_DROP_REASON_ACTION,
+      handle: ({ id }) => this.dropReasons.remove(id),
+      response: async () => ({}),
+      words: async () => "The Drop reason is removed.",
     });
   }
 

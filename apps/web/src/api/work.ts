@@ -17,6 +17,9 @@ import {
   CHANGE_TASK_TITLE_ACTION,
   DROP_IDEA_ACTION,
   DROP_INITIATIVE_ACTION,
+  ADD_DROP_REASON_ACTION,
+  RENAME_DROP_REASON_ACTION,
+  REMOVE_DROP_REASON_ACTION,
   DROP_TASK_ACTION,
   EDIT_IDEA_ACTION,
   REMOVE_DEPENDENCY_ACTION,
@@ -44,6 +47,7 @@ import {
   projectOnboardingListSchema,
   readinessSchema,
   readyTasksStartedSchema,
+  savedDropReasonListSchema,
   savedViewListSchema,
   savedViewSchema,
   searchResultsSchema,
@@ -86,6 +90,7 @@ import {
   type Readiness,
   type ReadyTasksStarted,
   type RemoveAttachments,
+  type SavedDropReason,
   type SavedView,
   type QueuedTask,
   type StartAnswer,
@@ -141,6 +146,7 @@ const ARCHIVE_PERIOD = ["settings", "archive-period"] as const;
 const USAGE_SETTINGS = ["settings", "usage"] as const;
 const AUTO_MODE = ["settings", "auto-mode"] as const;
 const SAVED_VIEWS = ["saved-views"] as const;
+const DROP_REASONS = ["drop-reasons"] as const;
 const SEARCH = ["search"] as const;
 /** The fire alarm and the Threads it is lifted for. */
 export const FIRE_ALARM = ["fire-alarm"] as const;
@@ -294,6 +300,30 @@ export function saveView(newSavedView: NewSavedView): Promise<SavedView> {
 
 export function removeView(id: string): Promise<void> {
   return deleteFromApi(`/saved-views/${encodeURIComponent(id)}`);
+}
+
+/** The Saved Drop reasons, as the service orders them: the last used first, the unused by when added. */
+export const dropReasonQueries = {
+  list: () =>
+    queryOptions({
+      queryKey: DROP_REASONS,
+      queryFn: ({ signal }) => getFromApi("/drop-reasons", savedDropReasonListSchema, signal),
+    }),
+};
+
+/** Adds a Saved Drop reason to the Office-wide list. */
+export function addDropReason(words: string): Promise<SavedDropReason> {
+  return callOfficeAction(ADD_DROP_REASON_ACTION, { words });
+}
+
+/** Renames a Saved Drop reason; Tasks already dropped with it keep their words. */
+export function renameDropReason(id: string, words: string): Promise<SavedDropReason> {
+  return callOfficeAction(RENAME_DROP_REASON_ACTION, { id, words });
+}
+
+/** Removes a Saved Drop reason from the list; Tasks already dropped with it keep their words. */
+export function removeDropReason(id: string): Promise<unknown> {
+  return callOfficeAction(REMOVE_DROP_REASON_ACTION, { id });
 }
 
 /**
@@ -1051,6 +1081,7 @@ export const workEventInvalidations: Readonly<
   "attachment.removed": () => [ATTACHMENTS, SEARCH],
   "saved-view.saved": () => [SAVED_VIEWS],
   "saved-view.removed": () => [SAVED_VIEWS],
+  "drop-reasons.changed": () => [DROP_REASONS],
   // Each Task's start check reads the limit too.
   "office-wide-limit.changed": () => [OFFICE_WIDE_LIMIT, TASKS],
   "archive-period.changed": () => [ARCHIVE_PERIOD],

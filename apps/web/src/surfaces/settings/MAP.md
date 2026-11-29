@@ -3,7 +3,7 @@
 ## Owns
 
 - Settings (`settings-page.tsx`, the shell's `SectionLayout`): Pipelines and Stage templates (`pipelines/`), Skills (`skills/`), MCP servers (`mcp-servers/`), Engines (`engines/`: Defaults, Stand-in Engines, each kind's fields, accounts, models, Window starts, removal), Office limits (`office-limits/`: limits, Usage, Context policy, Run environments, Test instances, Actions).
-- Also: Duties (`duties/`), Office instructions (`office-instructions/`), Prompt templates (`prompt-templates/`), Office identity (`office-identity/`), Users (`users/`), Signing in (`signing-in/`), Telemetry (`telemetry/`), Updates (`updates/`), and First-run setup (`first-run-setup/`, drawn outside the shell at `/setup`).
+- Also: Duties (`duties/`), Office instructions (`office-instructions/`), Prompt templates (`prompt-templates/`), Drop reasons (`drop-reasons/`), Office identity (`office-identity/`), Users (`users/`), Signing in (`signing-in/`), Telemetry (`telemetry/`), Updates (`updates/`), and First-run setup (`first-run-setup/`, drawn outside the shell at `/setup`).
 
 ## Talks to
 
@@ -20,6 +20,7 @@
 - Secrets and keys never come back: drafts leave them out (keeping them) unless typed or removed.
 - Engines are edited as one draft; Save sends only what changed, one request per engine or setting (`saveStepsOf`, stopping at a refusal), and every re-read rebases the draft (`rebasedDraft`), so the user's changes stay and another person's show. `engine.window-start-changed` and `engine.account-changed` re-read exactly.
 - A saved default model no longer listed stays as "<model> · No longer offered".
+- Drop reasons: the list's order is the service's (last used first); `drop-reasons.changed` re-reads it, and the Drop window's pick follows a rename and lets go of a removal.
 - Test instance ports are checked with contracts' `testInstanceSettingsSchema` before sending; refusals mark their field.
 
 ## Spec
@@ -35,6 +36,11 @@
 
 - `settings-card-parts.tsx`: SettingsCardTitle, SettingsProblem
 - `settings-page.tsx`: SettingsPage
+
+### drop-reasons/
+
+- `drop-reasons-section.tsx`: DropReasonsSection
+- Tests: drop-reasons-section.test.tsx
 
 ### duties/
 

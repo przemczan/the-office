@@ -1,0 +1,39 @@
+/* Drop's Reason field (docs/design/drop-reasons.html): the saved reasons' select with +, and New reason. */
+
+.drop-reason-aside {
+  flex: none;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.drop-reason-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drop-reason-pick > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.drop-reason-new {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+}
+
+.drop-reason-new-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.drop-reason-saved {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--success-fg);
+  overflow-wrap: anywhere;
+}
