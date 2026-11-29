@@ -37,11 +37,12 @@ interface Trial {
 
 let trials = 0;
 
-/** A repository and a plugin naming `command` as the session's language server. */
-async function trial(
-  { sandbox }: Pick<CheckContext, "sandbox">,
-  command: string = process.execPath,
-): Promise<Trial> {
+/**
+ * A repository and a plugin naming `command` as the session's language server. By its bare name,
+ * as The Office names a server: the engine refuses a command holding a space, as Windows' Node
+ * path under `Program Files` does, and looks a bare name up on the session's `PATH`.
+ */
+async function trial({ sandbox }: Pick<CheckContext, "sandbox">, command = "node"): Promise<Trial> {
   trials += 1;
   const repository = await sandbox.createRepository(`repository-${trials}`);
   await writeFile(join(repository, SAMPLE), SAMPLE_TEXT);

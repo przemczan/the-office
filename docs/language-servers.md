@@ -22,7 +22,7 @@ The Office's own machine (Ubuntu 24.04 x64) has them: 1.4 GB in `/opt/language-s
 2. Unpack `clangd-windows-23.1.0.zip` from <https://github.com/clangd/clangd/releases/tag/23.1.0> (SHA-256 `23412a240756a162e7b98a282f36aa2a23a88db5ce16a0cbc4fef7253768c810`) and add its `bin` to `PATH`.
 3. Unpack `kotlin-server-263.7084.0.win.zip` from `https://download.jetbrains.com/language-server/kotlin-server/263.7084.0/` (SHA-256 `be3bc4ef430cde315e6a83900ffb5d9cc454a36aabe9dd3ba7d4141b2d628164`), and make `kotlin-lsp` find its launcher on `PATH`.
 
-The Office finds a `.cmd` command such as `typescript-language-server.cmd` by `PATHEXT`; whether the engine starts it on Windows is unchecked.
+The Office names each server to the engine by its command's bare name, never a path: Claude Code refuses a command holding a space unless it starts with `/` ("Command should not contain spaces"), which a Windows folder such as `C:\Program Files\LLVM\bin` would trip. On Windows the engine looks a bare name up with `where.exe` on its own `PATH` (the session's), taking the first `.com`, `.exe`, `.bat` or `.cmd` outside the session's folder, so a folder with spaces on `PATH` is fine. The Office finds a `.cmd` command such as `typescript-language-server.cmd` by `PATHEXT` the same way; the engine check starts its stand-in as `node.exe`, so a `.cmd` server starting on Windows is read from the engine's code, not checked live.
 
 A server missing from the workstation is left out of new sessions, whose brief says so; nothing else changes. A session keeps the servers it started with on each resume.
 

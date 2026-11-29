@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LANGUAGE_SERVERS } from "../../domain/language-servers.js";
-import { writeLanguageServerPlugin } from "./language-server-plugin.js";
+import { languageServerManifest, writeLanguageServerPlugin } from "./language-server-plugin.js";
 
 describe("writeLanguageServerPlugin", () => {
   let sessions: string;
@@ -42,5 +42,17 @@ describe("writeLanguageServerPlugin", () => {
         "kotlin-lsp": { extensionToLanguage: { ".kt": "kotlin" } },
       },
     });
+  });
+
+  it("names each server's command by its bare name, never a path", () => {
+    // The engine refuses a command holding a space, as a Windows path under `Program Files` does,
+    // and finds a bare name on the session's PATH (where.exe on Windows).
+    const { lspServers } = languageServerManifest(LANGUAGE_SERVERS) as {
+      lspServers: Record<string, { command: string }>;
+    };
+
+    for (const { command } of Object.values(lspServers)) {
+      expect(command).toMatch(/^[\w.-]+$/);
+    }
   });
 });

@@ -425,6 +425,66 @@
       }
     }
   },
+  "engine.lsp-tool": {
+    "win32": {
+      "agentSdk": {
+        "withServer": {
+          "listedInInitTools": true,
+          "reloadHeld": false,
+          "pluginErrors": 0,
+          "startedBeforeTheCall": false,
+          "call": {
+            "outcome": "allowed",
+            "preToolUseFirst": true,
+            "permissionDeniedMessage": null,
+            "permissionDeniedHook": false
+          },
+          "inputFields": ["character", "filePath", "line", "operation"],
+          "answerNamesTheDefinition": true,
+          "serverAsked": true
+        },
+        "startedByAnEdit": true,
+        "refusedByTheHook": {
+          "outcome": "denied",
+          "serverAsked": false
+        },
+        "missingCommand": {
+          "listedInInitTools": true,
+          "pluginErrors": 0,
+          "turn": "success"
+        },
+        "listedWithoutServers": false
+      },
+      "claudeCodeP": {
+        "withServer": {
+          "listedInInitTools": true,
+          "reloadHeld": false,
+          "pluginErrors": 0,
+          "startedBeforeTheCall": false,
+          "call": {
+            "outcome": "allowed",
+            "preToolUseFirst": true,
+            "permissionDeniedMessage": null,
+            "permissionDeniedHook": false
+          },
+          "inputFields": ["character", "filePath", "line", "operation"],
+          "answerNamesTheDefinition": true,
+          "serverAsked": true
+        },
+        "startedByAnEdit": true,
+        "refusedByTheHook": {
+          "outcome": "denied",
+          "serverAsked": false
+        },
+        "missingCommand": {
+          "listedInInitTools": true,
+          "pluginErrors": 0,
+          "turn": "success"
+        },
+        "listedWithoutServers": false
+      }
+    }
+  },
   "engine.office-tool": {
     "win32": {
       "listedInInitTools": true,
