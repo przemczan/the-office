@@ -720,6 +720,7 @@ test(
       .selectOption({ label: templateName });
     await flow.getByRole("button", { name: templateName, exact: true }).click();
     await panel.getByRole("button", { name: "Add a route" }).click();
+    await page.getByRole("menu").getByRole("button", { name: "Otherwise" }).click();
     await page.getByRole("button", { name: "Save the Pipeline" }).click();
     await expect(page.getByText("Pipeline saved.", { exact: false })).toBeVisible();
     await page.reload();
@@ -731,7 +732,7 @@ test(
       ...copied,
       templateId: template.id,
       key: `publish-preview-${stamp}`,
-      place: expect.any(Object),
+      position: expect.any(Object),
       routes: [{ to: null, condition: null, limit: null }],
     });
     await page.locator(".settings-split").screenshot({
@@ -781,6 +782,7 @@ test(
         .selectOption({ label: copyName });
       await taskFlow.getByRole("button", { name: copyName, exact: true }).click();
       await copyPanel.getByRole("button", { name: "Add a route" }).click();
+      await page.getByRole("menu").getByRole("button", { name: "Otherwise" }).click();
       await expect(dialog.getByRole("list", { name: "Problems" })).toHaveCount(0);
       await page.screenshot({
         path: path.join(SCREENSHOTS, "light-1600-edit-for-this-task-from-template.png"),
@@ -799,13 +801,13 @@ test(
         ...copied,
         name: copyName,
         key: `publish-preview-${stamp}-2`,
-        place: expect.any(Object),
+        position: expect.any(Object),
         routes: expect.any(Array),
       });
 
       // The template lists the Pipeline's Stage, linked, never the Task's copy.
       await page.goto(`/settings/pipelines/stage-templates/${template.id}`);
-      await expect(page.getByText("Linked Stages · 1")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Linked Stages · 1" })).toBeVisible();
       // Saving an edit asks which linked Stages get it; saving only the template changes none.
       await page
         .getByLabel("Publishes")
@@ -1254,6 +1256,11 @@ test(
   },
 );
 
+/** The one saved engine shown beside a test's own, the Office default's: other files save engines too. */
+function savedShown({ engines, officeDefault }: EngineSettings): EngineSettings["engines"] {
+  return engines.filter(({ id }) => id === (officeDefault?.engineId ?? engines[0]?.id));
+}
+
 // The engines' settings are routed, never saved: people.e2e.ts lists Stand-in Engines of its own
 // meanwhile. Each request a Save sends is checked and answered as the service answers it.
 test(
@@ -1273,12 +1280,12 @@ test(
       askBeforeSwitchAbove: 100_000,
     };
     const sent: unknown[] = [];
+    // Read apart from the page, which page.route doesn't reach.
+    const saved = async (): Promise<EngineSettings> =>
+      (await (await page.request.get("/api/settings/engines")).json()) as EngineSettings;
     const shown = async (): Promise<EngineSettings> => {
-      // Read apart from the page, which page.route doesn't reach.
-      const saved = (await (
-        await page.request.get("/api/settings/engines")
-      ).json()) as EngineSettings;
-      return { ...saved, engines: [...saved.engines, nightRuns], ...stored };
+      const settings = await saved();
+      return { ...settings, engines: [...savedShown(settings), nightRuns], ...stored };
     };
     await page.route("**/api/settings/engines", async (route) => {
       if (route.request().method() === "PUT") {
@@ -1308,9 +1315,7 @@ test(
       return route.fulfill({ json: await shown() });
     });
     await page.goto("/settings/engines");
-    const firstSaved = (
-      (await (await page.request.get("/api/settings/engines")).json()) as EngineSettings
-    ).engines[0];
+    const firstSaved = savedShown(await saved())[0];
     expect(firstSaved).toBeDefined();
     const firstName = firstSaved?.name ?? "";
 

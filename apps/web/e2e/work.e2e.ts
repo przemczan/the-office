@@ -1251,14 +1251,17 @@ test(
     ]);
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-task-head-menu.png") });
 
+    // Its own title, as a retry's Idea shows beside the first one's.
+    const ideaTitle = `Shape me from the menu ${Date.now()}`;
     const idea = await page.request.post("/api/ideas", {
-      data: { title: "Shape me from the menu", notes: "", projectId: project.id },
+      data: { title: ideaTitle, notes: "", projectId: project.id },
     });
     expect(idea.status()).toBe(201);
     await page.goto("/work/ideas");
-    const card = page.getByRole("article", { name: "Shape me from the menu" });
+    const card = page.getByRole("article", { name: ideaTitle });
     // Plan as a Task shows only while someone holds Plans.
-    const options = card.locator(".idea-card-options").getByRole("button");
+    // Hidden ones too: a long label, such as the shaper's name another file hires, may not fit.
+    const options = card.locator(".idea-card-options").getByRole("button", { includeHidden: true });
     await expect(options.first()).toHaveText("Shape into a Task");
     // Shape into a Task's own Kinds button has an icon only, and no item of its own in the menu. The
     // menu lists every action, those the row hides as they don't fit too: their words, read without
@@ -1275,7 +1278,7 @@ test(
       )
         .map((words) => words.trim())
         .filter((words) => words !== "");
-    await card.getByRole("button", { name: "More for Shape me from the menu" }).click();
+    await card.getByRole("button", { name: `More for ${ideaTitle}` }).click();
     await expect
       .poll(async () => {
         const listed = (await menu.getByRole("button").allInnerTexts()).map((words) =>

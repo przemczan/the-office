@@ -442,16 +442,18 @@ describe("a Task in Shaping", () => {
     const initiative = await shape(await capture());
     const blocker = await addTask(initiative);
     const task = await addTask(initiative);
+    const word = aWord();
+    const description = `CSV first, ${word}.`;
 
-    await sendJson(work, "PUT", `/tasks/${task.id}/description`, { description: "CSV first." });
+    await sendJson(work, "PUT", `/tasks/${task.id}/description`, { description });
     await sendJson(work, "POST", `/tasks/${task.id}/dependencies`, { blockerId: blocker.id });
 
     expect(await taskOf(task)).toMatchObject({
       state: "shaping",
-      description: "CSV first.",
+      description,
       blockedBy: [blocker.id],
     });
-    const found = await sendJson(work, "GET", `/search?query=${encodeURIComponent(task.title)}`);
+    const found = await sendJson(work, "GET", `/search?query=${word}`);
     expect(JSON.stringify(await found.json())).toContain(task.id);
     await sendJson(work, "POST", `/tasks/${task.id}/drop`);
     expect((await taskOf(task)).state).toBe("dropped");
