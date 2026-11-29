@@ -10,6 +10,7 @@ import {
   taskThreadBrief,
   withKnowledgeBase,
   type Brief,
+  type BriefProject,
 } from "../domain/brief.js";
 import { BRIEF_TEMPLATES } from "../domain/brief-templates.js";
 import type { Message } from "../domain/message.js";
@@ -90,6 +91,7 @@ export class Briefs {
     const memoryOf = onceByKey(({ roleKey, projectId }: { roleKey: string; projectId: string }) =>
       this.memory.forBrief(roleKey, { kind: "project", projectId }),
     );
+    let bases: ReturnType<ProjectBases["list"]> | undefined;
     return async (thread, setup, logBefore) => {
       const { home } = thread;
       if (home.kind !== "task") throw new Error(`Thread ${thread.id} is not on a Task.`);
@@ -110,6 +112,7 @@ export class Briefs {
           // A Thread on a Task waits on one Decision at most.
           open: thread.openDecisions[0],
           memory,
+          otherProjects: otherProjectsOf(setup, await (bases ??= this.bases.list())),
         }),
       );
     };
@@ -134,6 +137,7 @@ export class Briefs {
           kind: "project",
           projectId: setup.projectId,
         }),
+        otherProjects: otherProjectsOf(setup, await this.bases.list()),
       }),
     );
   }
@@ -192,4 +196,16 @@ export class Briefs {
   private texts(): Promise<PromptTexts> {
     return this.promptTemplates.textsOf(BRIEF_TEMPLATES);
   }
+}
+
+/**
+ * The Projects a session on the Task reads beside its worktree, every one but the Task's own; none
+ * for a Task with no worktree yet, whose session works among the checkouts themselves.
+ */
+function otherProjectsOf(
+  setup: TaskThreadSetup,
+  projects: readonly BriefProject[],
+): readonly BriefProject[] {
+  if (setup.folder === undefined) return [];
+  return projects.filter(({ projectId }) => projectId !== setup.projectId);
 }

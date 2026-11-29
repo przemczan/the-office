@@ -209,7 +209,13 @@ describe("Briefs", () => {
     const taskId = randomUUID();
     const home = { kind: "task", taskId } as const;
 
-    const record = { record: recordOf(taskId), answered: [], open: undefined, memory: MEMORY };
+    const record = {
+      record: recordOf(taskId),
+      answered: [],
+      open: undefined,
+      memory: MEMORY,
+      otherProjects: PROJECTS.filter(({ projectId }) => projectId !== "admin-panel"),
+    };
 
     await expect(briefs.forThread(aThread({ home }))).resolves.toEqual(
       led(taskThreadBrief(PROMPTS, { ...record, continuing: false })),
@@ -319,6 +325,7 @@ describe("Briefs", () => {
           answered: [first, second],
           open,
           memory: MEMORY,
+          otherProjects: PROJECTS.filter(({ projectId }) => projectId !== "admin-panel"),
         }),
       ),
     );

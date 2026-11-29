@@ -209,6 +209,7 @@ describe("a Brief for a Thread on a Task", () => {
         answered: [],
         open: undefined,
         memory: NO_MEMORY,
+        otherProjects: [],
       }).text,
     ).toBe("## The Task");
   });
@@ -244,6 +245,7 @@ describe("a Brief for a Thread on a Task", () => {
         ],
       }),
       memory: NO_MEMORY,
+      otherProjects: [],
     });
 
     expect(text).toMatch(/^You are continuing a Thread on a Task in a fresh session/);
@@ -283,6 +285,31 @@ describe("a Brief for a Thread on a Task", () => {
       ].join("\n"),
     );
     expect(text).toMatch(/They haven't answered it yet/);
+  });
+});
+
+describe("the other Projects in a Task Thread's Brief", () => {
+  const brief = (otherProjects: readonly BriefProject[]) =>
+    taskThreadBrief(PROMPTS, {
+      record: "## The Task",
+      continuing: false,
+      answered: [],
+      open: undefined,
+      memory: NO_MEMORY,
+      otherProjects,
+    }).text;
+
+  it("lists each with its folder and base branch, read-only, to read with the read tools", () => {
+    const text = brief([
+      { projectId: "site", name: "Site", baseBranch: "trunk", folder: "/office/bases/site" },
+    ]);
+
+    expect(text).toContain("- Site: its trunk branch, read-only, at /office/bases/site");
+    expect(text).toContain("Read, Grep, Glob and LSP tools, not the shell");
+  });
+
+  it("says nothing of Projects when the Task has no other", () => {
+    expect(brief([])).toBe("## The Task");
   });
 });
 

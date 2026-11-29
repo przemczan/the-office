@@ -61,6 +61,7 @@ import { PostgresThreadRepository } from "../adapters/postgres/postgres-thread-r
 import { DecisionAnswered, ProcessOutputKept } from "../domain/conversation-events.js";
 import type { Message, MessageDraft } from "../domain/message.js";
 import { type Thread } from "../domain/thread.js";
+import type { BriefProject } from "../domain/brief.js";
 import { ProjectBases } from "../ports/project-bases.js";
 import { noProjectBases } from "../ports/project-bases.fixtures.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
@@ -141,6 +142,10 @@ let cascade: EngineCascadeStandIn;
 
 let forgotten: string[];
 
+/** The Projects checked out at their base branch, and how often their checkouts were refreshed. */
+let baseProjects: BriefProject[];
+let refreshedBases: number;
+
 /** What the MCP servers module stands in for, and the servers it gives new and resumed sessions. */
 let mcpServers: SessionMcpServersStandIn;
 
@@ -192,7 +197,16 @@ async function startOn(
       forNewSession: personIn,
       forResumedSession: personIn,
     };
-  const bases = noProjectBases(join(officeData, "bases"));
+  baseProjects = [];
+  refreshedBases = 0;
+  const bases = {
+    ...noProjectBases(join(officeData, "bases")),
+    list: () => Promise.resolve(baseProjects),
+    refresh: () => {
+      refreshedBases += 1;
+      return Promise.resolve(baseProjects);
+    },
+  };
   ({ app } = await startTestApplication({
     database: true,
     imports: [
@@ -604,6 +618,25 @@ describe("StageThreads", () => {
     ]);
   });
 
+  it("reads the other Projects' base branches, refreshed as the session opens, and names them in the Brief", async () => {
+    await startWith(started(...aTurn({ status: "done" })));
+    const request = aStage({ roleKey: aPerson("Ada") });
+    baseProjects = [
+      { projectId: request.projectId, name: "Admin panel", baseBranch: "main", folder: "/b/own" },
+      { projectId: "site", name: "Site", baseBranch: "trunk", folder: "/b/site" },
+    ];
+
+    await aStageRun(request);
+
+    const [session] = engine.sessions;
+    expect(refreshedBases).toBe(1);
+    expect(session?.options.readableFolders).toContain(join(officeData, "bases"));
+    const opening = session?.received[0];
+    const brief = opening?.step === "start" ? opening.brief.text : "";
+    expect(brief).toContain("- Site: its trunk branch, read-only, at /b/site");
+    expect(brief).not.toContain("/b/own");
+  });
+
   it("continues the previous Stage's session in its Thread when the same person works the next", async () => {
     await startWith(
       started(...aTurn({ status: "done" })),
@@ -632,6 +665,8 @@ describe("StageThreads", () => {
       message: { text: "## The Stage: Review & fix" },
     });
     expect(mcpServers.rebuilt).toEqual([resumedSession?.id]);
+    // Refreshed again as the session resumes, as it opened.
+    expect(refreshedBases).toBe(2);
     const log = drafts(await repository.messages(first.stageThread.threadId));
     expect(log.slice(3)).toEqual([
       expect.objectContaining({ kind: "context", move: "resume", reason: "stage-declared" }),

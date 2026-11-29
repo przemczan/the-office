@@ -321,6 +321,11 @@ export const TASK_THREAD_BRIEF = promptTemplate({
     ...CONTINUING_VARIABLE,
     record: { kind: "text", description: "The Task's record, as Work words it." },
     ...MEMORY_VARIABLE,
+    otherProjects: {
+      kind: "text",
+      description:
+        "Where the Task's other Projects are read, as the Brief's Projects template words them; empty when there is none.",
+    },
     answeredDecisions: {
       kind: "text",
       description:
@@ -341,6 +346,12 @@ You are continuing a Thread on a Task in a fresh session: the earlier session's 
 
 {{memory}}
 {{/memory}}
+{{#otherProjects}}
+
+{{otherProjects}}
+
+These are the Task's other Projects: read them with the Read, Grep, Glob and LSP tools, not the shell. The Task's own Project is its worktree, the only place you change anything.
+{{/otherProjects}}
 {{#answeredDecisions}}
 
 {{answeredDecisions}}

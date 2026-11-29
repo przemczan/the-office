@@ -11,6 +11,7 @@ const BRIEF = taskThreadBrief(PROMPTS, {
   answered: [],
   open: undefined,
   memory: NO_MEMORY,
+  otherProjects: [],
 });
 
 describe("the knowledge base in a Brief", () => {

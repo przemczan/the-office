@@ -320,6 +320,7 @@ export function goldenCaseOutputs(
       answered: [],
       open: undefined,
       memory: NO_MEMORY,
+      otherProjects: [],
     }).text,
     "Task Thread Brief, continuing, answered and open": taskThreadBrief(prompts, {
       record: "## The Task\n\nExport the Projects.",
@@ -327,6 +328,15 @@ export function goldenCaseOutputs(
       answered: ANSWERED,
       open: OPEN,
       memory: ONE_LEFT_OUT,
+      otherProjects: [],
+    }).text,
+    "Task Thread Brief, with the other Projects": taskThreadBrief(prompts, {
+      record: "## The Task\n\nExport the Projects.",
+      continuing: false,
+      answered: [],
+      open: undefined,
+      memory: NO_MEMORY,
+      otherProjects: BASE_PROJECTS,
     }).text,
     "Initiative Thread Brief, open Decision put to the user": initiativeThreadBrief(prompts, {
       record: "## The Initiative\n\nSync.",

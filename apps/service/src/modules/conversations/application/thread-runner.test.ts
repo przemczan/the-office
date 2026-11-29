@@ -2091,6 +2091,8 @@ describe("a Thread on a Task", () => {
     );
     expect(session?.options).toMatchObject({
       folder: worktree,
+      // The other Projects' base branches, read-only, with the knowledge base.
+      readableFolders: [...KNOWLEDGE_BASE.readableFolders, join(officeData, "bases")],
       environment: { PROJECT_VARIABLE: "set" },
       profile: { edit: false, run: { kind: "read-only-git" }, web: true },
       readsEngineTranscripts: false,
