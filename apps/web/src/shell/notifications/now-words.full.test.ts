@@ -23,6 +23,13 @@ describe("desksWords", () => {
   it("counts the running Tasks against the Office-wide limit", () => {
     expect(desksWords({ desks: { inUse: 2, limit: 3 } })).toBe("2 of 3 desks");
   });
+
+  it("says how many Parked Tasks the desks don't count", () => {
+    const running = [{ state: "parked" }, { state: "in-progress" }] as Parameters<
+      typeof desksWords
+    >[0]["running"];
+    expect(desksWords({ desks: { inUse: 1, limit: 3 }, running })).toBe("1 of 3 desks · 1 parked");
+  });
 });
 
 describe("sinceWords", () => {

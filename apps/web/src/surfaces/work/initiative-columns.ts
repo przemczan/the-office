@@ -98,8 +98,9 @@ export function whatMovesNow(
 ): WhatMovesNow {
   return {
     waitingOnYou: initiativeTasks.filter(waitsOnYou).length,
-    inProgress: initiativeTasks.filter(({ state }) => state === "in-progress" || state === "paused")
-      .length,
+    inProgress: initiativeTasks.filter(
+      ({ state }) => state === "in-progress" || state === "paused" || state === "parked",
+    ).length,
     blocked: initiativeTasks.filter(
       (task) => NOT_STARTED.includes(task.state) && blockingTasksOf(task, tasks).length > 0,
     ).length,

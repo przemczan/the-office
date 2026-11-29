@@ -4,8 +4,12 @@ import { useState } from "react";
 import { decisionQueries, threadQueries } from "../../api/conversations.ts";
 import { roleQueries } from "../../api/people.ts";
 import { pipelineQueries } from "../../api/pipelines.ts";
-import { pauseTask, resumeTask, stopTask, taskQueries } from "../../api/work.ts";
+import { pauseTask, resumeTask, stopTask, taskQueries, unparkTask } from "../../api/work.ts";
 import { useToast } from "../../shell/toasts.tsx";
+import { ParkTaskDialog } from "./park-task-dialog.tsx";
+import { UNPARKED_TOAST } from "./park-words.ts";
+import { queuedWords } from "./conflict-resolution-words.ts";
+import { useQueued } from "./queue-parts.tsx";
 import { RestartTaskDialog } from "./restart-task-dialog.tsx";
 import { StartOverDialog } from "./start-over-dialog.tsx";
 import type { RecordAction } from "./record-actions.tsx";
@@ -15,15 +19,26 @@ import { latestRunOf, resumeWords } from "./resume-words.ts";
  * Pause and Stop while a Task is In progress or Waiting on you, Resume once it is Paused
  * (prototypes/app/task.js, spec §2.4). Resume's label says how the Task goes on. Beside it, on a
  * Task held by the user's own Pause or Stop, Restart from… and Start over, each disabled with why
- * while the service doesn't offer it (spec §2.4.5).
+ * while the service doesn't offer it (spec §2.4.5). Park… is another way to hold: in Pause's split
+ * menu, or a hold button of its own on a Task the user paused. A Parked Task has Unpark, or the
+ * queue's own controls while its resume is queued (docs/design/park-tasks.html).
  */
 export function useRunControlActions(task: Task): RecordAction[] {
   const paused = task.state === "paused";
   const pausing = useRunControl(pauseTask, "Pausing once the Agent's current turn ends.");
   const stopping = useRunControl(stopTask, "Stopped: the Stage's uncommitted edits are discarded.");
   const resume = useResumeAction(task, paused);
-  const waysBack = useWaysBackActions(task, paused && task.pausedBy === null);
-  if (paused) return [resume, ...waysBack];
+  const parked = task.state === "parked";
+  const queued = useQueued(task.id);
+  const park = useParkAction(task, paused ? "hold-button" : "alternative");
+  const unpark = useUnparkAction(task);
+  const waysBack = useWaysBackActions(
+    task,
+    (paused && task.pausedBy === null) || parked,
+    parked ? (queued ? "more" : "unpark") : "resume",
+  );
+  if (parked) return queued ? waysBack : [unpark, ...waysBack];
+  if (paused) return [...(task.pausedBy === null ? [park] : []), resume, ...waysBack];
   if (task.state !== "in-progress" && task.state !== "waiting-on-you") return [];
   return [
     {
@@ -36,6 +51,7 @@ export function useRunControlActions(task: Task): RecordAction[] {
       pending: pausing.isPending,
       onSelect: () => pausing.mutate(task.id),
     },
+    park,
     {
       key: "stop",
       label: "Stop",
@@ -52,7 +68,11 @@ export function useRunControlActions(task: Task): RecordAction[] {
 type OpenWayBack = "restart" | "start-over";
 
 /** Restart from… and Start over, with the window each opens; none until the ways back are read. */
-function useWaysBackActions(task: Task, offered: boolean): RecordAction[] {
+function useWaysBackActions(
+  task: Task,
+  offered: boolean,
+  beside: "resume" | "unpark" | "more",
+): RecordAction[] {
   const waysBack = useQuery({ ...taskQueries.waysBack(task.id), enabled: offered }).data;
   const [open, setOpen] = useState<OpenWayBack>();
   if (!offered || waysBack === undefined) return [];
@@ -63,7 +83,7 @@ function useWaysBackActions(task: Task, offered: boolean): RecordAction[] {
       label: "Restart from…",
       icon: "rotate-ccw",
       tone: "go",
-      alternativeTo: "resume",
+      ...(beside === "more" ? { zone: "more" as const } : { alternativeTo: beside }),
       ...offeredOrWhy(
         waysBack.restart,
         "End the held run and go on from a Stage you pick, with feedback if you like",
@@ -76,7 +96,7 @@ function useWaysBackActions(task: Task, offered: boolean): RecordAction[] {
       label: "Start over",
       icon: "refresh-ccw",
       tone: "go",
-      alternativeTo: "resume",
+      ...(beside === "more" ? { zone: "more" as const } : { alternativeTo: beside }),
       ...offeredOrWhy(
         waysBack.startOver,
         "Take the Task back to Ready, to start from its first Stage",
@@ -96,6 +116,53 @@ export function offeredOrWhy(
 ): Pick<RecordAction, "hint" | "disabled"> {
   if (wayBack.offered) return { hint };
   return { hint: wayBack.why ?? "Not offered now", disabled: true };
+}
+
+/**
+ * Park…, which opens the Park window: in Pause's split menu while the Task runs, a hold button of
+ * its own on a Task the user paused, as Pause isn't in the bar then.
+ */
+function useParkAction(task: Task, as: "alternative" | "hold-button"): RecordAction {
+  const [open, setOpen] = useState(false);
+  return {
+    key: "park",
+    label: "Park…",
+    icon: "square-parking",
+    tone: "hold",
+    zone: "hold",
+    ...(as === "alternative" && { alternativeTo: "pause" }),
+    hint: "Hold it once the turn ends and free its slot, until you unpark it or the Tasks it waits for are Done",
+    onSelect: () => setOpen(true),
+    ...(open && { dialog: <ParkTaskDialog task={task} onClose={() => setOpen(false)} /> }),
+  };
+}
+
+/** Unpark: its resume is queued, or it goes on at once when nothing holds it. */
+function useUnparkAction(task: Task): RecordAction {
+  const queryClient = useQueryClient();
+  const showToast = useToast();
+  const unparking = useMutation({
+    mutationFn: unparkTask,
+    onSuccess: ({ task: unparked, queued }) => {
+      queryClient.setQueryData(taskQueries.one(unparked.id).queryKey, unparked);
+      showToast(queued ? queuedWords(unparked, queued) : UNPARKED_TOAST);
+    },
+    onError: (error) => showToast(error.message),
+    onSettled: async () => {
+      await queryClient.invalidateQueries(taskQueries.list());
+      await queryClient.invalidateQueries(taskQueries.queue());
+    },
+  });
+  return {
+    key: "unpark",
+    label: "Unpark",
+    icon: "play",
+    tone: "go",
+    variant: "primary",
+    hint: "Put its resume in the queue; it goes on from where it was parked once nothing holds it",
+    pending: unparking.isPending,
+    onSelect: () => unparking.mutate(task.id),
+  };
 }
 
 /** Resume, its words read only while the Task is paused. */

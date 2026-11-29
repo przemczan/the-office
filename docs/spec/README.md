@@ -202,6 +202,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 - **Palette**: [4 Palettes](4-ux-direction.md#palettes); [4 Palette](4-ux-direction.md#palette); screen: [Shell › Theme menu](screens/shell.md#theme-menu)
 - **Passkey**: [2.10 Ways to sign in](2.10-users-and-signing-in.md#ways-to-sign-in); screen: [Account › Passkeys](screens/account.md#passkeys)
+- **Park, Parked, Unpark, Wait for Tasks**: [2.4.5 Park and Unpark](2.4.5-stopping-and-restarts.md#park-and-unpark); screen: [Task page › Run controls](screens/task-page.md#run-controls)
 - **Pause the Initiative, Resume the Initiative**: [2.1.4 Pause the Initiative](2.1.4-initiatives.md#pause-the-initiative); [2.8 The alarm and an Initiative's Pause](2.8-fire-alarm.md#the-alarm-and-an-initiatives-pause)
 - **Pinned version, Source, Update (skills)**: [2.6 The pinned version](2.6-skills.md#the-pinned-version); [2.6 Installing from a source](2.6-skills.md#installing-from-a-source); [2.6 Updates are flagged, then proposed](2.6-skills.md#updates-are-flagged-then-proposed)
 - **Pipeline**: [2.3.2 A Pipeline is a flow](2.3.2-flows.md#a-pipeline-is-a-flow); screen: [Pipeline flow editor](screens/pipeline-flow-editor.md#pipeline-flow-editor)
@@ -342,6 +343,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Restart from, Skipped by a restart**: [2.4.5 Restart from](2.4.5-stopping-and-restarts.md#restart-from); screen: [Task page › Run controls](screens/task-page.md#run-controls)
 - **Start over, Reset the branch, earlier start**: [2.4.5 Start over](2.4.5-stopping-and-restarts.md#start-over); screen: [Task page › Run controls](screens/task-page.md#run-controls)
 - **Stop and Pause a Task**: [2.4.5 Stop and Pause](2.4.5-stopping-and-restarts.md#stop-and-pause)
+- **Park and Unpark a Task**: [2.4.5 Park and Unpark](2.4.5-stopping-and-restarts.md#park-and-unpark)
 - **Task states**: [2.1.3 Task states](2.1.3-tasks.md#task-states)
 - **Telemetry, traces, metrics and logs**: [5.2 Telemetry](5.2-stack.md#telemetry); [5.2 The telemetry setting](5.2-stack.md#the-telemetry-setting)
 - **Themes and palettes**: [4 Palettes](4-ux-direction.md#palettes); [4 Palette](4-ux-direction.md#palette)
@@ -382,7 +384,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.4.2 Decisions](2.4.2-decisions.md): the form, Submit and Ask me again, the Bug Task Decision, where it shows, Waiting for you.
   - [2.4.3 Consultations](2.4.3-consultations.md): Consultation, calls from chats, Proposals in a Consultation.
   - [2.4.4 Messages](2.4.4-messages.md): barge-in, Office actions, Mentions, images, Open page, commands.
-  - [2.4.5 Stopping and restarts](2.4.5-stopping-and-restarts.md): Stop, Pause, Restart from, Start over, shutdown, restarts, refused turns.
+  - [2.4.5 Stopping and restarts](2.4.5-stopping-and-restarts.md): Stop, Pause, Park, Restart from, Start over, shutdown, restarts, refused turns.
   - [2.4.6 Reading records](2.4.6-reading-records.md): reading the Stage history and the Threads.
 - [2.5 Context policy](2.5-context-policy.md): resume, fresh or hand off; the Brief, the Handover note, overrides, a Stage's context limits.
 - [2.6 Skills](2.6-skills.md): the library, adding skills, Project skills, what a session gets.
@@ -502,7 +504,7 @@ Where each default lives, by page:
   - [The Pull requests tab](2.1.6-board-and-search.md#the-pull-requests-tab)
   - [The CI tab](2.1.6-board-and-search.md#the-ci-tab)
 - 2.2 People
-  - [A Task waiting on the user or paused still counts](2.2-people.md#a-task-waiting-on-the-user-or-paused-still-counts)
+  - [A Task waiting on the user or paused still counts](2.2-people.md#a-task-waiting-on-the-user-or-paused-still-counts), a Parked one counts against no limit
   - [The Office-wide limit on running Tasks](2.2-people.md#the-office-wide-limit-on-running-tasks)
   - [Preset Task limits](2.2-people.md#preset-task-limits)
   - [Duties](2.2-people.md#duties)

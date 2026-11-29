@@ -22,7 +22,9 @@ import {
   MOVE_TASK_ACTION,
   MOVE_TO_TOP_OF_QUEUE_ACTION,
   MOVE_UP_IN_QUEUE_ACTION,
+  PARK_TASK_ACTION,
   PAUSE_TASK_ACTION,
+  UNPARK_TASK_ACTION,
   PLACE_TASK_ACTION,
   PLAN_WITH_ACTION,
   RESOLVE_CONFLICTS_ACTION,
@@ -78,6 +80,7 @@ import { OnboardingService } from "../../application/onboarding-service.js";
 import { PlanningService } from "../../application/planning-service.js";
 import { QueueService } from "../../application/queue-service.js";
 import { SavedViewService } from "../../application/saved-view-service.js";
+import { ParkService } from "../../application/park-service.js";
 import { StartService } from "../../application/start-service.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskWaysBack } from "../../application/task-ways-back.js";
@@ -166,6 +169,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly sessionPeople: SessionPeople,
     private readonly responses: TaskResponses,
     private readonly starting: StartService,
+    private readonly parking: ParkService,
     private readonly queue: QueueService,
     private readonly conflictResolutions: ConflictResolutions,
     private readonly savedViews: SavedViewService,
@@ -208,6 +212,8 @@ export class WorkOfficeActions implements OnModuleInit {
         this.planWith(),
         this.startTask(),
         this.pauseTask(),
+        this.parkTask(),
+        this.unparkTask(),
         this.stopTask(),
         this.resumeTask(),
         this.moveTask(),
@@ -417,6 +423,43 @@ export class WorkOfficeActions implements OnModuleInit {
         queued
           ? `"${task.title}" is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
           : `"${task.title}" is started, ${stateWords(task)}.`,
+    });
+  }
+
+  private parkTask(): AnyWorkActionHandler {
+    return handler({
+      action: PARK_TASK_ACTION,
+      handle: async ({ taskId, waitFor }, by): Promise<StartedOrQueued> => {
+        const task = await this.parking.park(taskId, waitFor ?? [], by);
+        return { task, queued: await this.queuedPlace(taskId) };
+      },
+      response: async ({ task, queued }: StartedOrQueued) => ({
+        task: await this.responses.task(task),
+        queued,
+      }),
+      words: async ({ task, queued }: StartedOrQueued) =>
+        queued
+          ? `"${task.title}" is parked; its resume is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          : `"${task.title}" is parked.`,
+    });
+  }
+
+  private unparkTask(): AnyWorkActionHandler {
+    return handler({
+      action: UNPARK_TASK_ACTION,
+      handle: async ({ taskId }, by): Promise<StartedOrQueued> => {
+        const starting = await this.starting.unpark(taskId, { onOverlap: undefined }, by);
+        if (starting.kind === "started") return { task: starting.change.task, queued: null };
+        return { task: await this.tasks.read(taskId), queued: await this.queuedPlace(taskId) };
+      },
+      response: async ({ task, queued }: StartedOrQueued) => ({
+        task: await this.responses.task(task),
+        queued,
+      }),
+      words: async ({ task, queued }: StartedOrQueued) =>
+        queued
+          ? `"${task.title}" is unparked; its resume is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          : `"${task.title}" is unparked, ${stateWords(task)}.`,
     });
   }
 

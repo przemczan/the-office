@@ -74,3 +74,14 @@ describe("cardMarks", () => {
     expect(kinds({ state: "ready" })).not.toContain("plan");
   });
 });
+
+describe("cardMarks for a Parked Task", () => {
+  it("shows the Parked mark, with Waiting on you before it when a Decision is open", () => {
+    const parked = { ...READY, state: "parked" } as const;
+    expect(cardMarks(parked)).toEqual([{ kind: "parked" }]);
+    expect(cardMarks({ ...parked, waiting: true })).toEqual([
+      { kind: "waiting-on-you" },
+      { kind: "parked" },
+    ]);
+  });
+});

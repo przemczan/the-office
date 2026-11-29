@@ -51,7 +51,11 @@ export type StateChangeCauseRow =
   | Exclude<StateChangeCause, { readonly kind: "user" | "queue" }>
   | AuthorRow
   | UserWayBack
-  | { readonly kind: "queue"; readonly queuedBy?: AuthorRow | null };
+  | {
+      readonly kind: "queue";
+      readonly queuedBy?: AuthorRow | null;
+      readonly rejoinedAfter?: string;
+    };
 
 /** A Task's Move to another Project as jsonb keeps it: its time as an ISO string. */
 export interface ProjectMoveRow {
@@ -265,6 +269,11 @@ export const tasks = pgTable(
       .$type<TaskPersonEngine[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    /**
+     * Set while it is Parked: its row's state stays `paused`, so a release that doesn't know Park
+     * reads a Paused Task (`taskStateOf` maps the two to Parked).
+     */
+    parkedAt: timestamp("parked_at", { withTimezone: true }),
     /** Null unless the fire alarm, its Initiative's Pause or the usage window holds it Paused. */
     pausedBy: text("paused_by").$type<TaskHolder>(),
     /** Null unless the usage window paused it: the window's reset, when it resumes by itself. */
@@ -395,6 +404,12 @@ export const taskStateChanges = pgTable(
       .references(() => tasks.id),
     fromState: text("from_state").$type<TaskState>(),
     toState: text("to_state").$type<TaskState>().notNull(),
+    /**
+     * Whether the move was from or to Parked: the state columns keep `paused` for it, so a release
+     * that doesn't know Park reads a Paused Task's record (`changedStateOf` maps the two to Parked).
+     */
+    fromParked: boolean("from_parked").notNull().default(false),
+    toParked: boolean("to_parked").notNull().default(false),
     changedAt: timestamp("changed_at", { withTimezone: true }).notNull(),
     changedBy: jsonb("changed_by").$type<StateChangeCauseRow>().notNull(),
   },

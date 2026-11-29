@@ -458,11 +458,13 @@ describe("the fire alarm on Now", () => {
 
   it("lists the started Tasks a softer way lets go on, beside those it paused", () => {
     const working: OfficeTask = { ...byAlarm, id: "t4", state: "in-progress", pausedBy: undefined };
+    const parked: OfficeTask = { ...byAlarm, id: "t5", state: "parked", pausedBy: undefined };
     const parts: NowParts = {
       ...PARTS,
       started: [
         { task: working, stages: undefined },
         { task: usersOwn, stages: undefined },
+        { task: parked, stages: undefined },
       ],
       fireAlarm: { on: true, since, way: "after-stages" },
       resumes: new Map(),

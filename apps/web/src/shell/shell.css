@@ -946,6 +946,17 @@ button.shell-strip-alarm:hover {
   --edge: var(--warning);
 }
 
+.item-card.edge-parked {
+  --edge: var(--fg-3);
+  border-left-style: dashed;
+}
+
+/* Parked is out of the way, not asking for anything: neutral, with a dashed border. */
+.parked-badge > * {
+  border: 1px dashed var(--fg-3);
+  background: transparent;
+}
+
 .item-card.edge-gate {
   --edge: var(--info);
 }

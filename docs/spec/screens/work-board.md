@@ -93,7 +93,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - **Planning**: Tasks in Planning. Hint "Plan and Definition of Done with <the holder of Plans>", or "whoever holds Plans" when nobody holds it.
 - **Ready**: Ready Tasks that aren't in the queue for Start. Hint "Starting is your call".
 - **Queued**: Ready Tasks in the queue, in queue place order. Hint "They start by themselves when their turn comes".
-- **In progress**: In progress, Waiting on you and Paused Tasks. Hint "Agents work its Pipeline".
+- **In progress**: In progress, Waiting on you, Paused and Parked Tasks. Hint "Agents work its Pipeline".
 - **Done**: Done and Dropped Tasks, the one that ended last on top (Tasks with no end after them). Hint "Done and dropped".
 - Every other column keeps the service's order: priority, then manual order.
 - A queued Task stays Ready; the Queued column only shows it apart.
@@ -119,7 +119,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - A card is one link: its title opens the Task page ([task-page.md](task-page.md)); the whole card is stretched over by that link, and the menu, buttons and links on it sit above it.
 - Head row: the priority glyph before the title for High and Low only (Normal shows none), the title, and the **More** menu.
 - A card shows no Tags.
-- The edge is coloured for a Task waiting on you, a Paused one and a Dropped one only.
+- The edge is coloured for a Task waiting on you, a Paused one and a Dropped one only; a Parked card has a dashed, neutral edge.
 - Under the title, one row of marks: the Project's mark first, then the others in this order.
 
 ### Marks
@@ -127,6 +127,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - **Kind** (right after the Project's mark, on every card): the Kind's glyph in a 20px box, sparkles for Feature, bug for Bug, wrench for Chore; only Bug is coloured (danger tone), the others muted; hover names it ("Feature", "Bug" or "Chore").
 - **Waiting on you** (hand icon, warning): the state is Waiting on you, or the Task is in Planning or Paused with a Decision open.
 - **Paused** (pause icon, warning): the state is Paused; its hover words follow the Task's Paused words. A Paused Task with a Decision open shows Waiting on you and Paused.
+- **Parked** (icon only, neutral): the state is Parked; hover: "Parked", with the Tasks it waits for or "its resume is queued, place <n>". A queued resume's Queued mark is shown as for a queued Start.
 - **Dropped** (circle-x icon): the state is Dropped.
 - **Blocked** (lock icon with the number of blocking Tasks): a press opens a popover "Blocked by <n> Task(s)" with "It must be Done first." or "Each must be Done first.", and a line per blocker with its Project mark, its link and its state badge. Hover: "Blocked by <n> Task(s): press for them".
 - **Queued** (clock icon, info): hover "Queued: <short reasons>" or "Queued"; a press opens "Queued, place <n>" with "It starts by itself once nothing holds it." and "Waiting for:", the full reasons, the Tasks it is queued behind as links, and "And its <n> blocker(s), under the lock." The reasons beside its blockers only, as the lock holds those.

@@ -21,7 +21,10 @@ interface Tile {
 }
 
 const TILES: readonly Tile[] = [
-  { label: "Running", includes: ({ state }) => state === "in-progress" || state === "paused" },
+  {
+    label: "Running",
+    includes: ({ state }) => state === "in-progress" || state === "paused" || state === "parked",
+  },
   { label: "Waiting on you", includes: (task, waitsOnYou) => waitsOnYou(task) },
   { label: "Ready to start", includes: ({ state }) => state === "ready" },
   {

@@ -173,10 +173,11 @@ export function QueueActions({
 export function useQueueActions(
   queued: QueuedTask | undefined,
   size: "sm" | "md" = "md",
+  stays: "Ready" | "Parked" = "Ready",
 ): RecordAction[] {
   const movingUp = useQueueChange(moveUpInQueue, "Moved up in the queue.");
   const movingToTop = useQueueChange(moveToTopOfQueue, "Moved to the top of the queue.");
-  const takingOut = useQueueChange(takeOutOfQueue, "Taken out of the queue; it stays Ready.");
+  const takingOut = useQueueChange(takeOutOfQueue, `Taken out of the queue; it stays ${stays}.`);
   if (!queued) return [];
   const moving = movingUp.isPending || movingToTop.isPending;
   const moveUp = (): void => movingUp.mutate(queued.taskId);

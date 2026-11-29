@@ -8,7 +8,7 @@ import { pipelineQueries } from "../../api/pipelines.ts";
 import { BlockLoader, type BlockRead } from "../../shell/block-loader.tsx";
 import { useEveryPipelineRead } from "../../shell/pipelines/use-pipelines.ts";
 import { projectQueries } from "../../api/projects.ts";
-import { attachmentQueries, taskQueries } from "../../api/work.ts";
+import { attachmentQueries, taskQueries, useEveryTask } from "../../api/work.ts";
 import { stoppedAtCurrentStage } from "./stage-rail-words.ts";
 import {
   engineStandInsReasons,
@@ -45,6 +45,7 @@ import { StartNotes } from "./start-action.tsx";
 import { useTaskActions } from "./task-actions.ts";
 import { ChangesTab } from "./task-changes.tsx";
 import { TaskConversation } from "./task-conversation.tsx";
+import { parkedWaits } from "./park-words.ts";
 import { TaskMenu } from "./task-menu.tsx";
 import { TaskRecord } from "./task-record.tsx";
 import { TaskTitle } from "./task-title.tsx";
@@ -232,6 +233,7 @@ function TaskHead({
   const actions = useTaskActions(task, taskStages?.stages);
   const planner = usePlanner()?.card.name;
   const queued = useQueued(task.id);
+  const everyTask = useEveryTask().data;
   return (
     <header className="task-head">
       <div className="task-head-grow">
@@ -288,6 +290,7 @@ function TaskHead({
         words={taskBarWords(task, {
           ...(planner && { planner }),
           ...(queued && { queuedPlace: queued.place }),
+          ...(task.state === "parked" && { waits: parkedWaits(task, everyTask ?? []) }),
         })}
         actions={actions}
       >

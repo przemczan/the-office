@@ -55,6 +55,7 @@ import { TaskRoleEngines } from "./application/task-role-engines.js";
 import { TaskStagesService } from "./application/task-stages-service.js";
 import { TaskRestarts } from "./application/task-restarts.js";
 import { TaskStartOverWork } from "./application/task-start-over-work.js";
+import { TaskParkRefusals } from "./application/task-park-refusals.js";
 import { PipelineLibraryModule } from "./pipeline-library.module.js";
 import { KnownPeople } from "./ports/known-people.js";
 import { PipelineInitiatives } from "./ports/pipeline-initiatives.js";
@@ -215,6 +216,7 @@ export class PipelinesModule {
         GateService,
         TaskRestarts,
         TaskStartOverWork,
+        TaskParkRefusals,
         PipelineProposals,
         StageHistory,
         StandInChoices,

@@ -39,6 +39,7 @@ import {
   WorkPortsForTestsModule,
 } from "./ports/work-ports.fixtures.js";
 import { TaskStageEdits } from "./application/task-stage-edits.js";
+import { TaskParks } from "./application/task-parks.js";
 import { TaskStartOvers, type StartOverWork } from "./application/task-start-overs.js";
 import { WorkModule } from "./work.module.js";
 import { ownProjectsQueue } from "./adapters/postgres/postgres-queue-repository.fixtures.js";
@@ -78,6 +79,8 @@ export async function startWorkApplication(
   app.get(TaskStageEdits).register(async () => false);
   // Nor to start a Task's work over: nothing refuses, no Task had started, and no branch is reset.
   app.get(TaskStartOvers).register(START_OVER_WORK_FOR_TESTS);
+  // No Publish runs a Stage, so nothing refuses a Park.
+  app.get(TaskParks).register(async () => []);
   return { app, url, published };
 }
 

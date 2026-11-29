@@ -1,4 +1,5 @@
 import type { Initiative, Task, TaskSummary } from "@the-office/contracts";
+import { parkedUntilWords } from "./park-words.ts";
 import type { ControlBarWords } from "./record-actions.tsx";
 
 function tasksCount(count: number): string {
@@ -12,7 +13,16 @@ function tasksCount(count: number): string {
  */
 export function taskBarWords(
   task: Pick<Task, "state" | "pausedBy">,
-  { planner, queuedPlace }: { readonly planner?: string; readonly queuedPlace?: number },
+  {
+    planner,
+    queuedPlace,
+    waits = [],
+  }: {
+    readonly planner?: string;
+    readonly queuedPlace?: number;
+    /** The Tasks a Parked Task still waits for. */
+    readonly waits?: readonly Pick<TaskSummary, "title">[];
+  },
 ): ControlBarWords {
   switch (task.state) {
     case "shaping":
@@ -63,6 +73,31 @@ export function taskBarWords(
             ? "Resume goes on from where you paused it, or pick another way back from its menu."
             : "The Office holds it and goes on by itself when it can.",
         icon: "circle-pause",
+        tone: "hold",
+      };
+    case "parked":
+      if (waits.length > 0) {
+        return {
+          lead: `Parked until ${parkedUntilWords(waits)}.`,
+          words:
+            "It counts against no limit meanwhile, then resumes by itself when its turn comes.",
+          icon: "square-parking",
+          tone: "hold",
+        };
+      }
+      if (queuedPlace !== undefined) {
+        return {
+          lead: `Parked, its resume queued, place ${queuedPlace}.`,
+          words: "It goes on from where it was parked once nothing holds it.",
+          icon: "square-parking",
+          tone: "hold",
+        };
+      }
+      return {
+        lead: "Parked.",
+        words:
+          "It counts against no limit until you unpark it; Unpark puts its resume in the queue.",
+        icon: "square-parking",
         tone: "hold",
       };
     case "done":

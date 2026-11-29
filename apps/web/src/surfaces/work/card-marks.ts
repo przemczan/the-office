@@ -8,6 +8,7 @@ import type { TaskState } from "@the-office/contracts";
 export type CardMark =
   | { readonly kind: "waiting-on-you" }
   | { readonly kind: "paused" }
+  | { readonly kind: "parked" }
   | { readonly kind: "dropped" }
   | { readonly kind: "blocked"; readonly count: number }
   | { readonly kind: "queued" }
@@ -31,7 +32,7 @@ export interface CardFacts {
 }
 
 /** The states of a started Task, which shows its current Stage. */
-const STARTED: readonly TaskState[] = ["in-progress", "waiting-on-you", "paused"];
+const STARTED: readonly TaskState[] = ["in-progress", "waiting-on-you", "paused", "parked"];
 
 /** The card's marks after its Project's, in their order; a state its column names shows none. */
 export function cardMarks(facts: CardFacts): readonly CardMark[] {
@@ -55,6 +56,8 @@ function needsTheUser({ state, waiting }: CardFacts): readonly CardMark[] {
     // Held with a Decision its Agent opened before: Paused and Waiting on you at once (spec §2.4).
     case "paused":
       return waiting ? [{ kind: "waiting-on-you" }, { kind: "paused" }] : [{ kind: "paused" }];
+    case "parked":
+      return waiting ? [{ kind: "waiting-on-you" }, { kind: "parked" }] : [{ kind: "parked" }];
     case "dropped":
       return [{ kind: "dropped" }];
     default:

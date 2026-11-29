@@ -9,7 +9,7 @@ import { titleProblem } from "./title.js";
 import type { TaskPersonEngine } from "./work-engine.js";
 
 /**
- * Backlog → Planning → Ready → In progress → Done, with Waiting on you and Paused beside In
+ * Backlog → Planning → Ready → In progress → Done, with Waiting on you, Paused and Parked beside In
  * progress and Dropped as the exit, and Shaping before Backlog for a Task of an Initiative not yet
  * confirmed (spec §2.1); the moves between them are in task-states.ts.
  */
@@ -21,6 +21,7 @@ export const TASK_STATES = [
   "in-progress",
   "waiting-on-you",
   "paused",
+  "parked",
   "done",
   "dropped",
 ] as const;

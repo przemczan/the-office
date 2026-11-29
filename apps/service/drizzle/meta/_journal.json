@@ -1625,6 +1625,20 @@
       "when": 1795901428556,
       "tag": "0231_attachment_removals",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1795937631980,
+      "tag": "0232_task_parked_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1795940980308,
+      "tag": "0233_task_state_change_parked",
+      "breakpoints": true
     }
   ]
 }

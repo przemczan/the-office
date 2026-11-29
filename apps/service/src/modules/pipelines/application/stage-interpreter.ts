@@ -16,6 +16,7 @@ import {
   AlarmSounded,
   STARTED_STATES,
   TaskDependencyRemoved,
+  TaskParked,
   TaskPaused,
   TaskResumed,
   TaskStarted,
@@ -175,6 +176,10 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       if (by === "alarm") await this.interrupt(taskId, "alarm");
       else await this.interrupt(taskId, "pause", user && holdingUserOf(user));
     });
+    // Park holds the run as Pause does, once the Agent's current turn ends.
+    this.events.subscribe(TaskParked, ({ taskId, user }) =>
+      this.interrupt(taskId, "pause", user && holdingUserOf(user)),
+    );
     // Only ASAP sets a hard stop; the softer ways let each running Stage end by itself.
     this.events.subscribe(AlarmSounded, ({ hardStopAt }) => {
       if (hardStopAt) this.hardStopAt(hardStopAt);
@@ -764,6 +769,7 @@ function heldByAfterRestart({
   state,
   pausedBy,
 }: Pick<StartedTask, "state" | "pausedBy">): StageInterruption {
+  if (state === "parked") return "pause";
   if (state !== "paused") return "restart";
   if (pausedBy === "usage-window") return "usage-window";
   return pausedBy === "alarm" ? "alarm" : "pause";

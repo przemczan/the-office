@@ -198,6 +198,25 @@ describe("Starting with a run left running", () => {
     expect((await pipelines.tasks.read(taskId)).state).toBe("done");
   });
 
+  it("holds the run of a Parked Task as the user's Pause holds it, its edits kept, and the resume goes on with it", async () => {
+    const pipelines = await start([anAgentSession(aDoneResult())]);
+    const threadId = randomUUID();
+    const taskId = await aRunLeftRunning(pipelines, [implement], threadId);
+    pipelines.git.uncommitted.set(taskId, ["src/dialog.ts"]);
+
+    await startUp(pipelines, taskId, "parked");
+
+    const [held] = await runsOf(pipelines, taskId);
+    expect(held?.outcome).toEqual(CUT_SHORT_PAUSE);
+    expect(pipelines.git.discarded).toEqual([]);
+    expect((await pipelines.tasks.read(taskId)).state).toBe("parked");
+
+    await resume(pipelines, taskId);
+
+    expect(pipelines.stageThreads.requests[0]?.work).toContain(PAUSED_AND_CUT_SHORT);
+    expect((await pipelines.tasks.read(taskId)).state).toBe("done");
+  });
+
   it("honours the user's Stop recorded on a run a crash left running: its edits discarded, the Task Paused, nothing asked", async () => {
     const before = await start();
     const threadId = randomUUID();

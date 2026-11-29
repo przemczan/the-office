@@ -6,7 +6,7 @@ import { retriedTransaction } from "../../../../platform/database/retried-transa
 import type { QueuedTask, Release, Starting } from "../../domain/queue.js";
 import type { Task } from "../../domain/task.js";
 import type { TaskChange } from "../../domain/task-changes.js";
-import type { TaskStarted } from "../../domain/task-events.js";
+import type { TaskResumed, TaskStarted } from "../../domain/task-events.js";
 import type { HeldAtStart } from "../../domain/task-start.js";
 import { STARTED_STATES } from "../../domain/task-states.js";
 import { QueueRepository, type HeldForRelease } from "../../ports/queue-repository.js";
@@ -16,6 +16,7 @@ import { initiatives, tasks } from "./work.schema.js";
 import {
   authorOf,
   heldTask,
+  inTaskStates,
   holdStarts,
   keepStateChange,
   toTask,
@@ -157,10 +158,7 @@ async function pausedInitiativeIds(transaction: Transaction): Promise<ReadonlySe
 
 /** Every started Task, read in the hold of Starts, which only a Start or a release changes. */
 async function startedTasks(transaction: Transaction): Promise<Task[]> {
-  const rows = await transaction
-    .select()
-    .from(tasks)
-    .where(inArray(tasks.state, [...STARTED_STATES]));
+  const rows = await transaction.select().from(tasks).where(inTaskStates(STARTED_STATES));
   return rows.map(toTask);
 }
 
@@ -192,7 +190,7 @@ async function heldQueue(transaction: Transaction): Promise<QueuedTask[]> {
 /** Saves the started Task, which leaves the queue if it was in it. */
 async function saveStarted(
   transaction: Transaction,
-  started: TaskChange<TaskStarted>,
+  started: TaskChange<TaskStarted | TaskResumed>,
 ): Promise<void> {
   const { task } = started;
   await transaction.update(tasks).set(taskRowUpdate(task)).where(eq(tasks.id, task.id));

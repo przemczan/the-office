@@ -9,7 +9,7 @@ import {
   type DayUse,
 } from "../domain/cap-waits.js";
 import type { TaskSummary } from "../domain/task.js";
-import { STARTED_STATES } from "../domain/task-states.js";
+import { DESK_STATES } from "../domain/task-states.js";
 import { countedTokens } from "../domain/usage-estimate.js";
 import type { EngineCaps } from "../domain/usage-settings.js";
 import { DayUsage } from "../ports/day-usage.js";
@@ -71,7 +71,7 @@ export class DailyCaps {
     weighed: readonly TaskSummary[],
     estimateOf: TaskEstimator,
   ): Promise<Map<EngineId, DayUse>> {
-    const started = weighed.filter(({ state }) => STARTED_STATES.includes(state));
+    const started = weighed.filter(({ state }) => DESK_STATES.includes(state));
     const left = new Map<EngineId, DayUse>();
     for (const task of started) {
       const [estimate, soFar] = await Promise.all([

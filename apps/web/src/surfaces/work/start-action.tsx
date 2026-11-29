@@ -14,11 +14,12 @@ import type {
 } from "@the-office/contracts";
 import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { startTask, taskQueries } from "../../api/work.ts";
+import { startTask, taskQueries, useEveryTask } from "../../api/work.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { UsageEstimateLine } from "../../shell/work/usage-estimate-line.tsx";
 import { QueuedMark, useQueueActions, useQueued } from "./queue-parts.tsx";
 import type { RecordAction } from "./record-actions.tsx";
+import { parkedWaits } from "./park-words.ts";
 import { useStartPastLimitsAction } from "./start-past-limits.tsx";
 import { useStartPastUsageCapsAction } from "./start-past-usage-caps.tsx";
 
@@ -36,9 +37,16 @@ interface StartStanding {
  * its blockers and Overlaps.
  */
 function useStartStanding(task: Task): StartStanding {
-  const ready = task.state === "ready";
-  const check = useQuery({ ...taskQueries.startCheck(task.id), enabled: ready }).data;
   const queued = useQueued(task.id);
+  const tasks = useEveryTask().data;
+  // A Parked Task whose resume is queued stands as a queued Ready one does, but while it still
+  // waits for Tasks only its sentence shows: stopping to wait is under Dependencies.
+  const ready =
+    task.state === "ready" ||
+    (task.state === "parked" &&
+      queued !== undefined &&
+      (tasks === undefined || parkedWaits(task, tasks).length === 0));
+  const check = useQuery({ ...taskQueries.startCheck(task.id), enabled: ready }).data;
   const refused = (check?.refusals.length ?? 0) > 0;
   return {
     ready,
@@ -76,7 +84,7 @@ function useStartingActions(
   { ready, check, queued, refused, blockers, overlaps }: StartStanding,
 ): RecordAction[] {
   const starting = useStarting();
-  const queueActions = useQueueActions(queued);
+  const queueActions = useQueueActions(queued, "md", task.state === "parked" ? "Parked" : "Ready");
   const startPastCaps = useStartPastUsageCapsAction(task, queued && check?.pastUsageCaps);
   if (!ready) return [];
   if (queued) return startPastCaps ? [startPastCaps, ...queueActions] : queueActions;
@@ -132,6 +140,7 @@ function useStartingActions(
  */
 export function StartNotes({ task }: { readonly task: Task }): ReactNode {
   const { ready, check, queued, overlaps } = useStartStanding(task);
+  if (task.state === "parked") return queued ? <ParkedNotes queued={queued} /> : null;
   if (!ready) return null;
   if (queued) {
     return (
@@ -146,6 +155,22 @@ export function StartNotes({ task }: { readonly task: Task }): ReactNode {
       {overlaps.length > 0 && <OverlapNote overlaps={overlaps} />}
       <HeldNote check={check} />
       <UsageEstimateLine estimate={check.usageEstimate} />
+    </div>
+  );
+}
+
+/** A Parked Task's queued resume: its place and what holds it, and that it keeps nothing running. */
+function ParkedNotes({ queued }: { readonly queued: QueuedTask }): ReactNode {
+  return (
+    <div className="task-head-notes">
+      <QueuedMark queued={queued} />
+      <span className="task-head-note">
+        <Icon name="square-parking" size={14} />
+        <span>
+          Its run environment is stopped; its files are kept, and it starts again when the Task
+          resumes.
+        </span>
+      </span>
     </div>
   );
 }

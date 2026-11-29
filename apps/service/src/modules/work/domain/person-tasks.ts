@@ -20,14 +20,14 @@ export type WorkFilter = (typeof WORK_FILTERS)[number];
 export const WORK_FILTER_STATES: Readonly<Record<WorkFilter, readonly TaskState[] | undefined>> = {
   all: undefined,
   "not-started": ["shaping", "backlog", "planning", "ready"],
-  "in-progress": ["in-progress", "paused"],
+  "in-progress": ["in-progress", "paused", "parked"],
   "waiting-on-you": ["waiting-on-you"],
   done: ["done"],
   dropped: ["dropped"],
 };
 
 /** The states in which a Task waits on the user only while a Decision on it is open. */
-export const WAITS_ON_YOU_IN_ITS_STATE: readonly TaskState[] = ["planning", "paused"];
+export const WAITS_ON_YOU_IN_ITS_STATE: readonly TaskState[] = ["planning", "paused", "parked"];
 
 /** A Pipeline as the person's part reads it: its Stages, a Project Pipeline's built. */
 export interface PipelineWithStages {

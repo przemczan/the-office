@@ -157,6 +157,11 @@ function RunningFeed({
   );
 }
 
+function runningEdge(state: RunningTask["state"]): "running" | "paused" | "parked" {
+  if (state === "in-progress") return "running";
+  return state === "parked" ? "parked" : "paused";
+}
+
 function RunningCard({
   task,
   projects,
@@ -171,10 +176,7 @@ function RunningCard({
   const { stage } = task;
   const person = stage?.role ? roles?.find(({ key }) => key === stage.role) : undefined;
   return (
-    <ItemCard
-      edge={task.state === "in-progress" ? "running" : "paused"}
-      label={`Running: ${task.title}`}
-    >
+    <ItemCard edge={runningEdge(task.state)} label={`Running: ${task.title}`}>
       <div className="now-item">
         <div className="now-item-heading">
           <Link to="/tasks/$taskId" params={{ taskId: task.taskId }} className="now-item-title">

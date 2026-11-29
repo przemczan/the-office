@@ -17,6 +17,7 @@ import {
   TaskHeldAtAllClear,
   TaskKindChanged,
   TaskMarkedReadyAsItStands,
+  TaskParked,
   TaskPaused,
   TaskPlanConfirmed,
   TaskPriorityChanged,
@@ -47,6 +48,8 @@ import { restoreTask } from "./task-archive.js";
 import { writtenParts, type WrittenPlanAndDefinitionOfDone } from "./written-parts.js";
 import {
   ALARM_HOLDS_THE_TASK,
+  PARKED_RESUME,
+  USAGE_WINDOW_HOLDS_THE_TASK,
   CONDITIONS_KEPT_WHEN_CONFIRMING,
   INITIATIVE_PAUSED_RESUME,
   NOT_STARTED_STATES,
@@ -411,7 +414,7 @@ export function changeStartedTaskState(
       `Only a started Task moves along its Pipeline; this one is in ${TASK_STATE_NAMES[task.state]}.`,
     ]);
   }
-  if (task.state === "paused") return undefined;
+  if (task.state === "paused" || task.state === "parked") return undefined;
   return changeTaskState(task, to, BY_THE_PIPELINE);
 }
 
@@ -430,6 +433,63 @@ export function pauseTask(task: Task, by: StateChangeCause): TaskChange<TaskPaus
     },
     task,
     by,
+  );
+}
+
+/** A Task a Parked Task waits for, as Park names it: its id and, for its History, its title. */
+export interface ParkedWait {
+  readonly id: string;
+  readonly title: string;
+}
+
+/**
+ * Why the user can't Park the Task now, besides its state: a Publish running its Stage (Pipelines
+ * says), the fire alarm, a used-up usage window or its Initiative's Pause holding it. Empty when
+ * nothing does.
+ */
+export function parkProblems(
+  task: Task,
+  holds: { readonly publishRunning: readonly string[] },
+): string[] {
+  const states: readonly Task["state"][] = ["in-progress", "waiting-on-you", "paused"];
+  if (!states.includes(task.state)) {
+    return [
+      `Only a Task in progress, Waiting on you or Paused by the user can be parked; this one is in ${TASK_STATE_NAMES[task.state]}.`,
+    ];
+  }
+  if (task.pausedBy === "alarm") return [ALARM_HOLDS_THE_TASK];
+  if (task.pausedBy === "usage-window") return [USAGE_WINDOW_HOLDS_THE_TASK];
+  if (task.pausedBy === "initiative") return [INITIATIVE_PAUSED_RESUME];
+  return [...holds.publishRunning];
+}
+
+/**
+ * Park (spec §2.4.5): a Task In progress, Waiting on you or Paused by the user is held as Parked,
+ * its running Stage once the Agent's current turn ends, and counts against no limit. `waitingFor`
+ * are the Tasks it waits for, kept in its History. Refused as `parkProblems` says.
+ */
+export function parkTask(
+  task: Task,
+  holds: { readonly publishRunning: readonly string[] },
+  by: Author,
+  waitingFor: readonly ParkedWait[],
+): TaskChange<TaskParked> {
+  const problems = parkProblems(task, holds);
+  if (problems.length > 0) throw new TaskRefused(problems);
+  const { user, person } = wayBackTakenBy(by);
+  const step = { kind: "park", waitingFor: waitingFor.map(({ title }) => title) } as const;
+  return withStateChange(
+    {
+      task: { ...task, state: "parked", pausedBy: undefined, ...NO_USAGE_WINDOW_RESUME },
+      event: new TaskParked(
+        task.id,
+        task.state,
+        waitingFor.map(({ id }) => id),
+        user,
+      ),
+    },
+    task,
+    byWayBack(user, step, person),
   );
 }
 
@@ -570,10 +630,12 @@ function resumedFromUsageWindow(
  * the fire alarm paused.
  */
 export function stopTask(task: Task, by: Author): TaskChange<TaskStopped> {
-  if (task.state !== "paused") refuseUnlessRunning(task, "stopped");
+  if (task.state !== "paused" && task.state !== "parked") refuseUnlessRunning(task, "stopped");
+  // A Parked Task stays Parked: the Stop only discards the edits it kept.
+  const state = task.state === "parked" ? "parked" : "paused";
   return withStateChange(
     {
-      task: { ...task, state: "paused", pausedBy: undefined, ...NO_USAGE_WINDOW_RESUME },
+      task: { ...task, state, pausedBy: undefined, ...NO_USAGE_WINDOW_RESUME },
       event: new TaskStopped(task.id, task.state, userBehind(by)),
     },
     task,
@@ -650,6 +712,7 @@ export function resumeTask(
   }: { readonly alarmHoldsResume: boolean; readonly initiativePaused: boolean },
   by: Author,
 ): TaskChange<TaskResumed | TaskPaused> {
+  if (task.state === "parked") throw new TaskRefused([PARKED_RESUME]);
   if (task.state !== "paused") {
     throw new TaskRefused([
       `Only a Paused Task can be resumed; this one is in ${TASK_STATE_NAMES[task.state]}.`,

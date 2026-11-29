@@ -24,6 +24,7 @@ export const TASK_STATE_NAMES: Readonly<Record<TaskState, string>> = {
   "in-progress": "In progress",
   "waiting-on-you": "Waiting on you",
   paused: "Paused",
+  parked: "Parked",
   done: "Done",
   dropped: "Dropped",
 };
@@ -92,6 +93,7 @@ export const TASK_STATE_TONES: Readonly<Record<TaskState, NonNullable<BadgeProps
   "in-progress": "success",
   "waiting-on-you": "warning",
   paused: "warning",
+  parked: "neutral",
   done: "success",
   dropped: "danger",
 };

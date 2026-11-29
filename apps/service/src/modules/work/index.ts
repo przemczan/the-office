@@ -35,6 +35,7 @@ export {
 } from "./application/task-connected-devices.js";
 export { TaskRecords } from "./application/task-records.js";
 export type { EngineStandIn } from "./domain/stand-ins-at-start.js";
+export { TaskParks, type TaskParkRefusals } from "./application/task-parks.js";
 export { TaskStageEdits, type TaskStageEditLookup } from "./application/task-stage-edits.js";
 export {
   TaskStartOvers,
@@ -86,6 +87,7 @@ export {
   TaskDefinitionOfDoneProposed,
   TaskDefinitionOfDoneSaved,
   TaskDependencyRemoved,
+  TaskParked,
   TaskPaused,
   type UsageWindowRefusal,
   TaskPipelineConfirmed,

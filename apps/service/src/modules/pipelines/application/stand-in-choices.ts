@@ -2,7 +2,13 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
 import { EngineSessions, type EngineCapability, type EngineModel } from "../../engine/index.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
-import { TaskPaused, TaskResumed, TaskStateChanged, TaskStopped } from "../../work/index.js";
+import {
+  TaskParked,
+  TaskPaused,
+  TaskResumed,
+  TaskStateChanged,
+  TaskStopped,
+} from "../../work/index.js";
 import { asFlow } from "../domain/flow.js";
 import type { StageRun, StageRunStandIn, StandInChoice } from "../domain/stage-run.js";
 import { StandInChoicesChanged, StageRunEnded } from "../domain/stage-run-events.js";
@@ -79,6 +85,7 @@ export class StandInChoices implements OnModuleInit {
     );
     this.events.subscribe(TaskResumed, ({ taskId }) => this.toldIfAsked(taskId));
     this.events.subscribe(TaskStopped, ({ taskId }) => this.toldIfAsked(taskId));
+    this.events.subscribe(TaskParked, ({ taskId }) => this.toldIfAsked(taskId));
     this.events.subscribe(TaskPaused, ({ taskId, by }) =>
       by === "usage-window" ? undefined : this.toldIfAsked(taskId),
     );

@@ -16,5 +16,6 @@ export function personStatus(roleKey: string, running: readonly RunningTask[]): 
 function taskWords({ state, stage }: RunningTask): string {
   if (state === "waiting-on-you") return "Waiting on you";
   if (state === "paused") return "Paused";
+  if (state === "parked") return "Parked";
   return stage?.name ?? "Starting";
 }

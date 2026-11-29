@@ -17,6 +17,7 @@ import {
   type StartReasons,
 } from "../domain/task-start.js";
 import { TaskNotFound } from "../domain/task-not-found.js";
+import { TaskRefused } from "../domain/task-refused.js";
 import { STATES_A_START_WEIGHS } from "../domain/task-states.js";
 import type { UsageEstimate } from "../domain/usage-estimate.js";
 import { FireAlarmRepository } from "../ports/fire-alarm-repository.js";
@@ -96,6 +97,16 @@ export class StartService {
     const event = starting.kind === "started" ? starting.change.event : starting.event;
     if (event) await this.events.publish(event);
     return starting;
+  }
+
+  /**
+   * Unpark (spec §2.4.5, "Park and Unpark"): queues the Parked Task's resume, which starts at once
+   * when nothing holds it. Refused for a Task that isn't Parked.
+   */
+  async unpark(id: string, choices: StartChoices, by: Author): Promise<Starting> {
+    const task = await this.read(id);
+    if (task.state !== "parked") throw new TaskRefused(["Only a Parked Task can be unparked."]);
+    return this.start(id, choices, by);
   }
 
   /** What Start would meet now, for the Task page to show beside Start; all empty when nothing. */

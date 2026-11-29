@@ -22,6 +22,8 @@ export interface BranchReset {
  */
 export type WayBackStep =
   | { readonly kind: "restart"; readonly stageName: string }
+  | { readonly kind: "park"; readonly waitingFor: readonly string[] }
+  | { readonly kind: "unpark" }
   | { readonly kind: "start-over"; readonly branchReset: BranchReset | null }
   | {
       readonly kind: "reopen";
@@ -73,7 +75,12 @@ export type StateChangeCause =
   | PersonWayBack
   | { readonly kind: "pipeline" }
   | { readonly kind: "fire-alarm" }
-  | { readonly kind: "queue"; readonly queuedBy: Author | null }
+  | {
+      readonly kind: "queue";
+      readonly queuedBy: Author | null;
+      /** The title of the last Task a Parked Task waited for, which was Done as it rejoined. */
+      readonly rejoinedAfter?: string;
+    }
   | { readonly kind: "usage-window" }
   | { readonly kind: "auto-mode"; readonly confirmed: readonly AutoModeConfirmation[] }
   | { readonly kind: "office"; readonly reason: string };
@@ -111,6 +118,9 @@ export function stateChangeCauseWords(cause: StateChangeCause): string {
     case "fire-alarm":
       return "the fire alarm";
     case "queue":
+      if (cause.rejoinedAfter !== undefined) {
+        return `rejoining the queue: "${cause.rejoinedAfter}" is Done`;
+      }
       return cause.queuedBy
         ? `the queue, as its turn came (queued by ${authorWords(cause.queuedBy)})`
         : "the queue, as its turn came";
@@ -128,6 +138,12 @@ export function wayBackWords(step: WayBackStep): string {
   switch (step.kind) {
     case "restart":
       return `Restarted from ${step.stageName}`;
+    case "park":
+      return step.waitingFor.length === 0
+        ? "Parked"
+        : `Parked, waiting for ${listWords(step.waitingFor.map((title) => `"${title}"`))}`;
+    case "unpark":
+      return "Unparked";
     case "start-over":
       return `Started over${branchResetWords(step.branchReset)}`;
     case "reopen": {

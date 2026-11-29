@@ -63,6 +63,7 @@ import {
   type Idea,
   type Initiative,
   type InitiativePauseAnswer,
+  type ParkRequest,
   type InitiativePipelinesChange,
   type IdeaEdit,
   type IdeaShaping,
@@ -821,6 +822,19 @@ export function pauseTask(id: string): Promise<Task> {
   return sendToApi("POST", `${taskPath(id)}/pause`, {}, taskSchema);
 }
 
+/**
+ * Park: held as Pause holds it, but counting against no limit; with `waitFor` its resume is queued
+ * at once, held until each of those Tasks is Done. Answers as Start does.
+ */
+export function parkTask(id: string, request: ParkRequest = {}): Promise<StartAnswer> {
+  return sendToApi("POST", `${taskPath(id)}/park`, request, startAnswerSchema);
+}
+
+/** Unpark: the resume is queued, or the Task goes on at once when nothing holds it. */
+export function unparkTask(id: string): Promise<StartAnswer> {
+  return sendToApi("POST", `${taskPath(id)}/unpark`, {}, startAnswerSchema);
+}
+
 /** Stop: the Agent's turn is interrupted now and the Stage's uncommitted edits discarded. */
 export function stopTask(id: string): Promise<Task> {
   return sendToApi("POST", `${taskPath(id)}/stop`, {}, taskSchema);
@@ -989,6 +1003,7 @@ export const workEventInvalidations: Readonly<
   ],
   "task.started": () => [TASKS],
   "task.paused": () => [TASKS],
+  "task.parked": () => [TASKS],
   "task.stopped": () => [TASKS],
   "task.resumed": () => [TASKS],
   "task.went-on-on-stand-in": () => [TASKS],

@@ -17,7 +17,7 @@ export function waitsOnYouInItsState(
   openDecisions: readonly Decision[],
 ): boolean {
   return (
-    (task.state === "planning" || task.state === "paused") &&
+    (task.state === "planning" || task.state === "paused" || task.state === "parked") &&
     openDecisions.some(({ taskId }) => taskId === task.id)
   );
 }

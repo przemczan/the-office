@@ -1,6 +1,12 @@
 import { behindWaits, type QueuedTask } from "./queue.js";
 import type { Task } from "./task.js";
-import { limitWaits, startReasons, type HeldAtStart, type StartConditions } from "./task-start.js";
+import {
+  isStartable,
+  limitWaits,
+  startReasons,
+  type HeldAtStart,
+  type StartConditions,
+} from "./task-start.js";
 import { reasonsOf } from "./wait.js";
 
 /*
@@ -28,7 +34,7 @@ export function startPastLimits(
   held: HeldAtStart,
   queued: QueuedTask | undefined,
 ): StartPastLimits | undefined {
-  if (task.state !== "ready") return undefined;
+  if (!isStartable(task)) return undefined;
   const limits = limitWaits(task, conditions, held);
   if (limits.length === 0) return undefined;
   const { refusals, waits } = startReasons(task, conditions, held, "wait", "start-anyway");

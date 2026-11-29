@@ -36,7 +36,7 @@ import { StartQueue } from "./start-queue.js";
 import { TaskStageProgress } from "./task-stage-progress.js";
 import { WaitingInConversations } from "./waiting-in-conversations.js";
 
-const STARTED_STATES: readonly string[] = ["in-progress", "waiting-on-you", "paused"];
+const STARTED_STATES: readonly string[] = ["in-progress", "waiting-on-you", "paused", "parked"];
 
 export class OfficeTasksForTests extends OfficeTasks {
   tasks: OfficeTask[] = [];

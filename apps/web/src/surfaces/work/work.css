@@ -103,6 +103,11 @@
   --edge: var(--warning);
 }
 
+.board-card.edge-parked {
+  --edge: var(--fg-3);
+  border-left-style: dashed;
+}
+
 .board-card.edge-failed {
   --edge: var(--danger);
 }

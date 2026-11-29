@@ -17,6 +17,7 @@ export const taskStateSchema = z.enum([
   "in-progress",
   "waiting-on-you",
   "paused",
+  "parked",
   "done",
   "dropped",
 ]);

@@ -1,6 +1,6 @@
 # Task page
 
-Covers: the Task page's head and actions, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, and the Task's conversation.
 
 ## Where it is
 
@@ -41,14 +41,14 @@ Covers: the Task page's head and actions, the Kind, the drop note, Start and the
 - Every action has one place ([the design](../../design/head-actions.html), C): **Go to** icons in the head, then in the control bar under it **hold** actions, a divider, and the **next step** last.
 - The head holds only the Go to icons and **More**: the places the Task leads to, each a link drawn as a ghost icon button, with its words in its tooltip and no tone.
 - The control bar is a card under the head: an icon and a sentence on where the Task is, then its buttons; it wraps the buttons under the sentence, at its end, on a narrow page and shows the sentence alone when the Task offers no button, as on a Done Task.
-- The sentence, by state: "Shaping.", "Backlog. Plan it with <Planner>, or mark it Ready as it stands.", "Planning. <Planner> is making its plan.", "Ready. Start it to begin its Pipeline.", "Queued, place <n>.", "In progress. Pause holds it once the Agent's turn ends; Stop interrupts it now.", "Waiting on you. A Decision or a Gate needs you; Pause or Stop hold it meanwhile.", "Paused. Resume goes on from where you paused it, or pick another way back from its menu." (a Task The Office holds: "The Office holds it and goes on by itself when it can."), "Done.", "Dropped."
+- The sentence, by state: "Shaping.", "Backlog. Plan it with <Planner>, or mark it Ready as it stands.", "Planning. <Planner> is making its plan.", "Ready. Start it to begin its Pipeline.", "Queued, place <n>.", "In progress. Pause holds it once the Agent's turn ends; Stop interrupts it now.", "Waiting on you. A Decision or a Gate needs you; Pause or Stop hold it meanwhile.", "Paused. Resume goes on from where you paused it, or pick another way back from its menu.", "Parked. It counts against no limit until you unpark it." (waiting for Tasks: "Parked until \"<title>\" is Done.", or "until <n> Tasks are Done"; its resume queued: "Parked, its resume queued, place <n>."; before the turn ends: "Parking once the Agent's current turn ends.") (a Task The Office holds: "The Office holds it and goes on by itself when it can."), "Done.", "Dropped."
 - The Start notes (see Start and the queue) sit in the bar under the sentence.
-- Hold zone: **Pause**, **Stop**, **Queue behind it**, **Move up**, **Take out of the queue**; amber and red. Next step: **Start**, **Start anyway**, **Mark Ready**, **Plan with <Planner>**, **Resume**, **Reopen…**, **Restore**; the one primary, always last.
+- Hold zone: **Pause** (a split button with **Park…** in its menu), **Park…** (on a Paused Task), **Stop**, **Queue behind it**, **Move up**, **Take out of the queue**; amber and red. Next step: **Start**, **Start anyway**, **Mark Ready**, **Plan with <Planner>**, **Resume**, **Unpark**, **Reopen…**, **Restore**; the one primary, always last.
 - Go to icons: **Open pull request**, **Browse files**; the planning Thread isn't one on a Task.
 - **More** lists only what the head and the bar don't show (see Task menu).
 - Each button is coloured by its tone ([Action tones](../4.1-ui-rules.md#action-tones)).
 - Planning actions: **Plan with <Planner>** and **Mark Ready** (see Planning actions).
-- Run controls: **Pause**, **Stop**, **Resume**, with **Restart from…** and **Start over** in Resume's split menu (see Run controls).
+- Run controls: **Pause**, **Park…**, **Stop**, **Resume**, **Unpark**, with **Restart from…** and **Start over** in Resume's split menu (see Run controls).
 - **Reopen…**: on a Dropped Task, after the planning actions (see Reopen window).
 - **Open pull request**: an icon that opens the pull request in a new tab, shown once the newest finished Publish opened a pull request, or the ended pull request's address is known.
 - Once the pull request ended, a badge sits beside the icon: "Pull request merged" or "Pull request closed"; hover says the method, who ("on GitHub" for the code host) and when.
@@ -132,8 +132,15 @@ Covers: the Task page's head and actions, the Kind, the drop note, Start and the
 - **Pause** and **Stop**: while the Task is In progress or Waiting on you.
 - Pause hint: "Hold the Task once the Agent's current turn ends, keeping the Stage's edits"; toast "Pausing once the Agent's current turn ends."
 - Stop hint: "Interrupt the Agent now and discard the Stage's uncommitted edits"; toast "Stopped: the Stage's uncommitted edits are discarded."
+- **Park…** (in Pause's split menu while In progress or Waiting on you; a button of its own on a Paused Task, where Pause isn't shown): opens the Park window; shown disabled with the reason where Park is refused ([2.4.5](../2.4.5-stopping-and-restarts.md#park-and-unpark)); toast "Parking once the Agent's current turn ends." (on a Paused Task: "Parked: its slot is free.").
+- Park window: title "Park <title>?"; the optional field **Wait for Tasks**, one or several, with the Add window's "Find a Task by its title" search and its candidates (archived Tasks and those already waiting for it left out) as checkboxes; no candidates: "No other Task can hold it back: the rest are Done, Dropped, or already wait for it."; no match: "No Task's title has “<search>”."; button **Park the Task**.
+  - A refusal, such as a pick that closes a cycle, shows in the window as "The Task can't be parked" with the reason; a redundant wait is left out and the window says which Task it already waits through.
+  - Summary: "It waits for no Task: it stays parked until you unpark it." / "It waits for 1 Task. Once it's Done, it resumes by itself." / "It waits for <n> Tasks. Once each is Done, it resumes by itself."
+- **Unpark** (play, primary, a split button): on a Parked Task; its menu keeps the ways back, **Restart from…** and **Start over**, and **Start now** or **Take out of the queue** while its resume is queued; toast "Resumed." when nothing holds it, else the queue's own "<title> is queued, place <n>: <reasons>"; taking it out of the queue: "Taken out of the queue; it stays Parked." **Resume** isn't offered on a Parked Task.
+- Dependencies stay editable while Parked ([2.4.5](../2.4.5-stopping-and-restarts.md#park-and-unpark)).
+- History reads "Parked by <who>" (", waiting for “<title>”"), "Unparked by <who>" (": its resume is queued, place <n>" when it didn't start at once) and "Rejoined the queue: “<title>” is Done".
 - **Resume** (play, primary, a split button): on a Paused Task; its label and hint say how the Task goes on (from the latest run, its Thread's context and whether a Decision is open); toast "Resumed."
-- **Restart from…** and **Start over**: in Resume's split menu, on a Paused Task, including one Stopped; an Agent's call to either is in Work › Gates and runs, ruled by its [Authority](../6-permissions-and-safety.md#authority) ([6](../6-permissions-and-safety.md#authority-by-role)), not [the user's alone](../6-permissions-and-safety.md#the-users-alone); while the fire alarm, a usage window or a paused Initiative holds the Task they are refused with the reason, as Pause and Stop are.
+- **Restart from…** and **Start over**: in Resume's split menu, on a Paused Task (a Parked one's too, in Unpark's), including one Stopped; an Agent's call to either is in Work › Gates and runs, ruled by its [Authority](../6-permissions-and-safety.md#authority) ([6](../6-permissions-and-safety.md#authority-by-role)), not [the user's alone](../6-permissions-and-safety.md#the-users-alone); while the fire alarm, a usage window or a paused Initiative holds the Task they are refused with the reason, as Pause and Stop are.
 - Restart from… opens a window "Restart <title> from…" with a **Restart from** picker of every Stage of the Pipeline, later ones too, optional **Feedback**, and the button **Restart**; it says the held run ends and the Stage's uncommitted edits Pause kept are discarded; toast "Restarted from <Stage>."
 - Start over opens "Start <title> over?" (Small): it says the held run ends, the Task goes back, not queued, and its earlier Stage runs stay as history; the button **Start over**.
 - Radios **Start over to**: **To Ready**, the default, with "Its Plan, Definition of Done and Pipeline stay confirmed, to start again from its first Stage."; **To Backlog**, with "Its Plan, Definition of Done and Pipeline stay but go back to Not confirmed, to plan again, and its Stages edited for this Task are dropped."
@@ -141,7 +148,7 @@ Covers: the Task page's head and actions, the Kind, the drop note, Start and the
 - Toast "Started over: the Task is Ready.", or "Started over: the Task is in Backlog, to plan again."
 - A Task whose Publish pushed its branch or opened a pull request can be started over, its reset unchecked and disabled: "Not reset: Its work has left the workstation, so its branch isn't reset: the next Publish pushes onto the same branch and pull request."
 - After a Start over, the Pipeline's picker and **Edit for this Task** treat a Stage as started only for a run since it: the first Stage's person can be changed again.
-- Rules: [2.4.5](../2.4.5-stopping-and-restarts.md#stop-and-pause), [Restart from](../2.4.5-stopping-and-restarts.md#restart-from), [Start over](../2.4.5-stopping-and-restarts.md#start-over).
+- Rules: [2.4.5](../2.4.5-stopping-and-restarts.md#stop-and-pause), [Park and Unpark](../2.4.5-stopping-and-restarts.md#park-and-unpark), [Restart from](../2.4.5-stopping-and-restarts.md#restart-from), [Start over](../2.4.5-stopping-and-restarts.md#start-over).
 
 ## Reopen window
 
@@ -544,6 +551,7 @@ Covers: the Task page's head and actions, the Kind, the drop note, Start and the
 - [Stages](../2.3.1-stages.md), [Gates](../2.3.3-gates-and-checks.md), [Publish](../2.3.4-publish.md)
 - [Decisions](../2.4.2-decisions.md), [Consultations](../2.4.3-consultations.md), [Threads](../2.4.1-threads.md)
 - [Stop and Pause](../2.4.5-stopping-and-restarts.md#stop-and-pause)
+- [Park and Unpark](../2.4.5-stopping-and-restarts.md#park-and-unpark)
 - [A worktree per Task](../5.5-git-and-isolation.md#a-worktree-per-task), [Deleting merged branches](../5.5-git-and-isolation.md#deleting-merged-branches)
 - [Connected devices](../2.13-connected-devices.md)
 - Related screens: [work-board.md](work-board.md), [initiative-page.md](initiative-page.md), [thread.md](thread.md), [decision-card.md](decision-card.md), [pull-requests.md](pull-requests.md)

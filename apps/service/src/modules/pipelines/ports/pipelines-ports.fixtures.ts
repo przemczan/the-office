@@ -22,6 +22,7 @@ import {
   TaskPaused,
   TaskResumed,
   TaskStageEdits,
+  TaskParks,
   TaskStartOvers,
   TaskStateChanged,
 } from "../../work/index.js";
@@ -270,7 +271,7 @@ export class PipelineInitiativesForTests extends PipelineInitiatives {
 }
 
 /** The states Work's started Tasks are in. */
-const STARTED_STATES: readonly string[] = ["in-progress", "waiting-on-you", "paused"];
+const STARTED_STATES: readonly string[] = ["in-progress", "waiting-on-you", "paused", "parked"];
 
 /** Work's Tasks in memory: a test starts each one it walks. */
 @Injectable()
@@ -1500,6 +1501,7 @@ export class PipelinesPortsForTestsModule {
       PipelineRoleSources,
       TaskStageEdits,
       TaskStartOvers,
+      TaskParks,
       TaskEngineChecks,
     ];
     return { module: PipelinesPortsForTestsModule, imports, providers, exports: providers };

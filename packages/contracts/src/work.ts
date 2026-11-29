@@ -1456,6 +1456,7 @@ export const offBoardTaskStatusSchema = z.discriminatedUnion("state", [
     question: z.string().nullable(),
   }),
   z.object({ state: z.literal("paused") }),
+  z.object({ state: z.literal("parked") }),
   z.object({
     state: z.literal("failed"),
     stageName: z.string(),
@@ -1923,6 +1924,7 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   }),
   webEventSchema.extend({ type: z.literal("task.started"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.paused"), taskId: z.uuid() }),
+  webEventSchema.extend({ type: z.literal("task.parked"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.stopped"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.resumed"), taskId: z.uuid() }),
   /**
@@ -2338,6 +2340,46 @@ export const RESUME_TASK_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
+/**
+ * POST /tasks/:id/park, Park a started Task: held as Pause holds it, but counting against no limit.
+ * `waitFor` names the Tasks it waits for: its resume is queued at once, held until each is Done.
+ * POST /tasks/:id/unpark, Unpark it: its resume is queued, or it goes on at once when nothing holds
+ * it. Both answer as Start does: the Task and its place in the queue, null when it isn't queued.
+ */
+export const parkRequestFieldsSchema = z.object({
+  waitFor: z.array(z.uuid()).optional(),
+});
+export const parkRequestSchema = parkRequestFieldsSchema.default({});
+export type ParkRequest = z.infer<typeof parkRequestSchema>;
+
+/** Office action: Park a started Task. */
+export const PARK_TASK_ACTION = officeAction({
+  name: "park_task",
+  title: "Park a Task",
+  description:
+    "Parks a Task In progress, Waiting on you or Paused by the user: it is held once the Agent's current turn ends, its edits, branch, worktree and session kept, but it counts against no limit, so queued Tasks can start. With waitFor, it waits for those Tasks: its resume is queued at once and starts by itself once each is Done. Refused while a Publish runs, the fire alarm is on or its engine's usage window is used up.",
+  input: parkRequestFieldsSchema.extend({ taskId: taskIdInput }),
+  answer: startAnswerSchema,
+  route: { method: "POST", path: "/tasks/:taskId/park" },
+  area: "work",
+  group: "movingWork",
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Office action: Unpark a Parked Task. */
+export const UNPARK_TASK_ACTION = officeAction({
+  name: "unpark_task",
+  title: "Unpark a Task",
+  description:
+    "Unparks a Parked Task: its resume is queued and obeys every hold a queued Start obeys; when it starts, the held Stage goes on where it left off. Resumes at once when nothing holds it.",
+  input: z.object({ taskId: taskIdInput }),
+  answer: startAnswerSchema,
+  route: { method: "POST", path: "/tasks/:taskId/unpark" },
+  area: "work",
+  group: "movingWork",
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
 /** Office action: Move the Task to another Project. */
 export const MOVE_TASK_ACTION = officeAction({
   name: "move_task",
@@ -2536,6 +2578,8 @@ export const WORK_OFFICE_ACTIONS = [
   PAUSE_TASK_ACTION,
   STOP_TASK_ACTION,
   RESUME_TASK_ACTION,
+  PARK_TASK_ACTION,
+  UNPARK_TASK_ACTION,
   MOVE_TASK_ACTION,
   TAKE_OUT_OF_QUEUE_ACTION,
   MOVE_UP_IN_QUEUE_ACTION,

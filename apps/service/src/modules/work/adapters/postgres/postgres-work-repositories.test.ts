@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
+import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import type { Attachment } from "../../domain/attachment.js";
@@ -7,7 +8,7 @@ import { createConflictResolutionTask } from "../../domain/conflict-resolution.j
 import { orderAfter } from "../../domain/manual-order.js";
 import { confirmPipeline } from "../../domain/planning-changes.js";
 import type { Task } from "../../domain/task.js";
-import { changeTaskState } from "../../domain/task-changes.js";
+import { changeTaskState, withStateChange } from "../../domain/task-changes.js";
 import { changeCommitMessage, publishCommitMessage } from "../../domain/task-commit-message.js";
 import { changeTitle } from "../../domain/task-description.js";
 import { TaskCommitMessageChanged } from "../../domain/task-events.js";
@@ -131,6 +132,34 @@ describe("PostgresTaskRepository", () => {
     await expect(tasks.find(created.id)).resolves.toMatchObject({ pullRequestEnd: closed });
     await tasks.update(created.id, (task) => clearPullRequestEnd(task, 12, new Date()));
     await expect(tasks.find(created.id)).resolves.toMatchObject({ pullRequestEnd: undefined });
+  });
+
+  it("keeps a move to and from Parked as Paused for the release before, and reads it back as Parked", async () => {
+    const database = app.get<Database>(DATABASE);
+    const created = await createdTask(aProjectId());
+
+    await tasks.update(created.id, moveTo("parked"));
+    await tasks.update(created.id, moveTo("ready"));
+
+    const moves = (await tasks.stateChangesOf(created.id)).map(({ from, to }) => ({ from, to }));
+    expect(moves.slice(-2)).toEqual([
+      { from: created.state, to: "parked" },
+      { from: "parked", to: "ready" },
+    ]);
+    const rows = await database
+      .select({
+        fromState: taskStateChanges.fromState,
+        fromParked: taskStateChanges.fromParked,
+        toState: taskStateChanges.toState,
+        toParked: taskStateChanges.toParked,
+      })
+      .from(taskStateChanges)
+      .where(eq(taskStateChanges.taskId, created.id))
+      .orderBy(asc(taskStateChanges.id));
+    expect(rows.slice(-2)).toEqual([
+      { fromState: created.state, fromParked: false, toState: "paused", toParked: true },
+      { fromState: "paused", fromParked: true, toState: "ready", toParked: false },
+    ]);
   });
 });
 
@@ -331,6 +360,16 @@ describe("PostgresWorkSettings", () => {
     expect(seen).toEqual([DEFAULT_USAGE_SETTINGS, kept, 7, withoutLab, false, true, 7]);
   });
 });
+
+/** The change moving the Task to `state`, its move kept, as Ann Lee made it. */
+function moveTo(state: Task["state"]) {
+  return (task: Task) =>
+    withStateChange(
+      { task: { ...task, state }, event: new TaskCommitMessageChanged(task.id) },
+      task,
+      ANN_LEE,
+    );
+}
 
 function move(taskId: string, toState: "done" | "in-progress", changedAt: Date) {
   return {

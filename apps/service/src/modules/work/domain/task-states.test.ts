@@ -21,14 +21,20 @@ const ALLOWED: readonly string[] = [
   "ready → dropped",
   "in-progress → waiting-on-you",
   "in-progress → paused",
+  "in-progress → parked",
   "in-progress → done",
   "in-progress → dropped",
   "waiting-on-you → in-progress",
   "waiting-on-you → paused",
+  "waiting-on-you → parked",
   "waiting-on-you → dropped",
   "paused → in-progress",
   "paused → waiting-on-you",
+  "paused → parked",
   "paused → dropped",
+  "parked → in-progress",
+  "parked → waiting-on-you",
+  "parked → dropped",
 ];
 
 const moves = TASK_STATES.flatMap((from) =>

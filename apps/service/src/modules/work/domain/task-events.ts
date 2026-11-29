@@ -370,6 +370,22 @@ export class TaskPaused extends DomainEvent {
 }
 
 /**
+ * The user Parked the Task (spec §2.4.5): held as a Pause holds it, its running Stage once the
+ * Agent's current turn ends, but counting against no limit. `from` is the state it was in;
+ * `waitingFor` the Tasks it waits for, whose Done queues its resume; `user` is who parked it.
+ */
+export class TaskParked extends DomainEvent {
+  constructor(
+    readonly taskId: string,
+    readonly from: TaskState,
+    readonly waitingFor: readonly string[] = [],
+    readonly user?: UserRef,
+  ) {
+    super();
+  }
+}
+
+/**
  * The user stopped the Task: the Stage running now is interrupted, and the Task held (spec §2.4).
  * `from` is Paused when the user paused it first; `user` is the user who stopped it.
  */

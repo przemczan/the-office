@@ -45,7 +45,7 @@ export const SESSION_WORDS: Readonly<Record<ContextMove, string>> = {
 };
 
 /** The states of a started Task, whose run may work on Stand-in Engines. */
-const STARTED: readonly TaskState[] = ["in-progress", "waiting-on-you", "paused"];
+const STARTED: readonly TaskState[] = ["in-progress", "waiting-on-you", "paused", "parked"];
 
 /** The Stand-in Engines the Task's run works on, none unless it is started. */
 export function engineStandInsShown({

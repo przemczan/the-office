@@ -230,6 +230,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stand-in-choices.ts`: STAGE_STAND_IN_NEEDS, HeldForStandInChoice, WaitingStandInChoice, StandInChoices, heldForChoice
 - `stand-in-switches.ts`: StandInSwitchOutcome, StandInSwitchResult, StandInSwitches
 - `task-gate-runs.ts`: TaskGateRuns
+- `task-park-refusals.ts`: PUBLISH_RUNNING_AGAINST_PARK, TaskParkRefusals
 - `task-restarts.ts`: RestartChoice, TaskRestarts
 - `task-role-engines.ts`: StageOwnEffort, TaskRoleWork, TaskRoleEngine, TaskEngines, TaskRoleEngines
 - `task-stages-service.fixtures.ts`: builtIn, quickFix, withGate, taskCopyOf, refusalOf

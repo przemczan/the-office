@@ -23,6 +23,7 @@ const BADGES: Readonly<
   running: { label: "Running", tone: "info" },
   "waiting-on-you": { label: "Waiting on you", tone: "warning" },
   paused: { label: "Paused", tone: "warning" },
+  parked: { label: "Parked", tone: "neutral", icon: "square-parking" },
   failed: { label: "Failed", tone: "danger" },
   ready: { label: "Ready", tone: "neutral" },
   done: { label: "Done", tone: "success", icon: "check" },
@@ -36,6 +37,7 @@ const CURRENT_MARK: Readonly<Partial<Record<Status["state"], RailMark>>> = {
   running: "now",
   "waiting-on-you": "wait",
   paused: "wait",
+  parked: "wait",
   failed: "fail",
 };
 
@@ -164,6 +166,13 @@ function StateBody({ task }: { readonly task: OffBoardTask }): ReactNode {
       return <WaitingOnYou task={task} status={status} tokens={tokens} />;
     case "paused":
       return <Paused task={task} tokens={tokens} />;
+    case "parked":
+      return (
+        <Meta>
+          <span>Parked at {momentWords(task.since)}</span>
+          <span>{tokens}</span>
+        </Meta>
+      );
     case "failed":
       return <Failed task={task} status={status} />;
     case "ready":

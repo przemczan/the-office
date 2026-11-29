@@ -12,7 +12,7 @@ import {
 import type { EngineForcedBy } from "../domain/stand-ins-at-start.js";
 import type { EngineInCascade } from "../ports/known-engine-cascade.js";
 import { hasPipeline, type TaskSummary } from "../domain/task.js";
-import { STARTED_STATES } from "../domain/task-states.js";
+import { DESK_STATES } from "../domain/task-states.js";
 import {
   HISTORY_WINS_AT,
   historyUsage,
@@ -276,7 +276,7 @@ export class UsageEstimates {
     task: TaskSummary,
     reads: StageReads,
   ): Promise<readonly Engine[] | undefined> {
-    if (!STARTED_STATES.includes(task.state) || task.engineStandIns.length === 0) return undefined;
+    if (!DESK_STATES.includes(task.state) || task.engineStandIns.length === 0) return undefined;
     return reads.engines();
   }
 

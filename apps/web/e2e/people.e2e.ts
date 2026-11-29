@@ -2891,8 +2891,8 @@ test("the user starts the planned Task and answers its Developer's Decision, whi
     page.locator(".task-head").getByText("Waiting on you", { exact: true }),
   ).toBeVisible();
   await expect(implement).toContainText("Waiting on you");
-  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   // Implement's Thread reads in the Stage history, not here: its Decision isn't in a person's Thread,
   // and no Stage runs, so the first tab is the Planner's, showing only Planning's answered Decision.
   const janTab = conversation.getByRole("tab", { name: /Jan/ });

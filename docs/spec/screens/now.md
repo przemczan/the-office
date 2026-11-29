@@ -53,10 +53,11 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 
 ## Running
 
-- Heading: activity icon, **Running**, the desks as "N of M desks", and the action **Open Work** (`/work`).
+- Heading: activity icon, **Running**, the desks as "N of M desks" ("1 of 3 desks · 1 parked" with a Parked Task, which holds no desk), and the action **Open Work** (`/work`).
 - One card per running Task: its title (link), the **Off-board Task** badge on an Off-board Task ([2.1.3](../2.1.3-tasks.md#off-board-tasks)), its Project chip, and a badge when it isn't In progress (Paused, Waiting on you…, with how it was paused and when it resumes).
 - Second line: "Starting" before a Stage exists; else the person's avatar and name (or "No Agent"), a badge with the Stage's name, and "<time> in Stage" counted from the Stage's latest run.
-- Left edge: running while In progress, paused otherwise.
+- Left edge: running while In progress, paused otherwise, dashed and neutral for a Parked Task.
+- A Parked Task is listed last, its badge **Parked** with what it waits for ([2.4.5](../2.4.5-stopping-and-restarts.md#park-and-unpark)).
 - Empty: "Nothing is running." or "Nothing is running in these Projects."
 - Note: "N more Tasks in other Projects."
 
@@ -81,7 +82,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 ## Queue
 
 - Shown only while a Task is queued; heading: list-ordered icon, **Queue**, the count.
-- A Task is queued for Start; it starts by itself once a desk and its person are free and its caps allow it.
+- A Task is queued for Start, or for the resume of an Unpark; it starts by itself once a desk and its person are free and its caps allow it.
 - One compact row per queued Task, on one line: its place as a small muted figure (read as "Place N"), its title (link, cut with an ellipsis, the full title on hover), the **Off-board Task** badge on an Off-board Task, its Project chip, its short reasons joined with " · " (muted, the full reasons in their tooltip), then its Usage estimate (from Work's `GET /usage-estimates`).
 - A row has no Queued badge: the heading says Queue. It keeps the card's warning edge, with less padding and a smaller gap between rows than the cards above.
 - A row with no reasons or no Usage estimate leaves them out, with no separator; a narrow window wraps the row.
