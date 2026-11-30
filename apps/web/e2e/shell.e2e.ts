@@ -185,8 +185,8 @@ for (const { palette, base } of CHOSEN_PALETTES) {
  * Relaxed once.
  */
 const CHOSEN_DENSITIES = [
-  { density: "compact", palette: "light", widths: [1600, 600] },
-  { density: "relaxed", palette: "light", widths: [1600, 600] },
+  { density: "compact", palette: "light", widths: [1600, 601] },
+  { density: "relaxed", palette: "light", widths: [1600, 601] },
   { density: "compact", palette: "graphite", widths: [1600] },
   { density: "relaxed", palette: "paper", widths: [1600] },
 ] as const;

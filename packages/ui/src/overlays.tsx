@@ -444,7 +444,7 @@ interface BackdropPress {
  * drag from inside lets go on the backdrop, and its click lands there too; a press closing a menu
  * or a popover inside closes only that.
  */
-function usePressOutside(
+export function usePressOutside(
   open: boolean,
   element: RefObject<HTMLElement | null>,
   backdrop: () => Element | null,

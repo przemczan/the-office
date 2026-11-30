@@ -40,6 +40,13 @@
   border-left: 0;
 }
 
+/* Over the page but not the phone's tab bar, whose Chat tab closes it. */
+@media (max-width: 600px) {
+  .chat-drawer.fills {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 .chat-head {
   display: flex;
   flex: none;

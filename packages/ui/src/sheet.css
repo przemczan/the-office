@@ -1,0 +1,98 @@
+/* The phone's window (docs/spec/4.1-ui-rules.md#sheets): rises from the bottom over a dimmed
+   backdrop, padded by the bottom safe area, and no taller than the window less the top safe area and
+   the Test instance banner. */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-end;
+  background: var(--overlay);
+}
+
+.sheet-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(
+    100vh - env(safe-area-inset-top, 0px) - var(--test-instance-banner-height, 0px) - 24px
+  );
+  max-height: calc(
+    100dvh - env(safe-area-inset-top, 0px) - var(--test-instance-banner-height, 0px) - 24px
+  );
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-3);
+  color: var(--fg-1);
+  animation: sheet-rise 240ms var(--ease-out);
+}
+
+.sheet-frame:focus {
+  outline: none;
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-frame {
+    animation: none;
+  }
+}
+
+.sheet-grabber {
+  flex: none;
+  width: 36px;
+  height: 5px;
+  margin: 7px auto 2px;
+  border-radius: 3px;
+  background: var(--border-strong);
+}
+
+.sheet-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 8px 18px;
+}
+
+.sheet-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-heading h2 {
+  margin: 0;
+  overflow: hidden;
+  font: 600 var(--text-lg) / 1.3 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-heading p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font: var(--type-caption);
+  color: var(--fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-head > button {
+  min-width: 44px;
+  min-height: 44px;
+}

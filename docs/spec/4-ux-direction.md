@@ -38,6 +38,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ## Shell A3 · Desk
 
 - A 56px icon **rail** with the seven surfaces; a toggle at its foot expands it to show each one's name beside its icon, the choice kept in this browser.
+- On a phone (600px wide or less) a bottom **Tab bar** replaces the rail, and what it doesn't hold is in the More sheet ([Shell › Phone](screens/shell.md#phone)).
 - A top bar: the title, the Project filter, search, **Create**, the fire alarm, the user menu and the Chat button.
 - **Create** is one window, Task or Idea chosen at its top, each starting in the Project of the page or the one the filter shows; it is the one place to create either, as Work has no "+ Task".
 - The top bar's user menu holds the signed-in user's name, **Account** and **Sign out**.
@@ -285,3 +286,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ### Rail
 
 - Icons only, 56px; the expanded choice is kept in this browser.
+
+### Phone
+
+- A window 600px wide or less; held sideways (601-900px) it gets the layout of a narrow window, with the rail.

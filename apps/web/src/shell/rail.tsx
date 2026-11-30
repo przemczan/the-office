@@ -1,29 +1,11 @@
-import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useBrandTone } from "./brand-tone.ts";
 import { OfficeMark } from "./office-mark.tsx";
 import { ThemeMenu } from "./theme-menu.tsx";
 import { RailItemFace, RailItemTooltip } from "./rail-item.tsx";
 import { useRailExpansion } from "./rail-store.ts";
-
-interface Surface {
-  readonly to: NonNullable<LinkProps["to"]>;
-  readonly label: string;
-  readonly icon: string;
-  /** Pages outside its path that belong to it, by the start of their path. */
-  readonly alsoOn?: readonly string[];
-}
-
-const SURFACES: readonly Surface[] = [
-  { to: "/now", label: "Now", icon: "inbox" },
-  { to: "/work", label: "Work", icon: "kanban", alsoOn: ["/tasks/"] },
-  { to: "/projects", label: "Projects", icon: "folder-git-2" },
-  { to: "/people", label: "People", icon: "users" },
-  { to: "/stats", label: "Stats", icon: "chart-column" },
-  { to: "/live-view", label: "Live view", icon: "building-2" },
-];
-
-const SETTINGS: Surface = { to: "/settings", label: "Settings", icon: "settings-2" };
+import { SETTINGS, SURFACES, type Surface } from "./surfaces.ts";
 
 const RAIL_ID = "shell-rail";
 

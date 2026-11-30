@@ -3,6 +3,7 @@
   display: grid;
   place-items: start center;
   min-height: calc(100vh - var(--test-instance-banner-height, 0px));
+  min-height: calc(100dvh - var(--test-instance-banner-height, 0px));
   padding: max(48px, 12vh) var(--pad-page) 48px;
   background: var(--bg);
   box-sizing: border-box;

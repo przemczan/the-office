@@ -16,12 +16,13 @@ import { PageHeadingProvider, usePageHeadingState } from "./page-heading.tsx";
 import { Rail } from "./rail.tsx";
 import "./shell.css";
 import { StatusStrip } from "./status-strip.tsx";
+import { TabBar } from "./tab-bar.tsx";
 import { ToastProvider } from "./toasts.tsx";
 import { TopBar } from "./top-bar.tsx";
 import { usePageScrollReset } from "./use-page-scroll-reset.ts";
 import { useReportingActivity } from "./user-activity.ts";
 
-/** Shell A3 · Desk: the frame every surface opens in. */
+/** Shell A3 · Desk: the frame every surface opens in. A phone gets the tab bar in the rail's place. */
 export function Shell(): ReactNode {
   useReportingActivity();
   return (
@@ -75,6 +76,7 @@ function ShellFrame(): ReactNode {
           <Outlet />
         </PageHeadingProvider>
       </main>
+      <TabBar />
       <ChatDrawer />
     </div>
   );

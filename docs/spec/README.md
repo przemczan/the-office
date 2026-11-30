@@ -61,6 +61,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Caretaker**: [2.2 Caretaker](2.2-people.md#caretaker); [6 The Caretaker with Allow changes on](6-permissions-and-safety.md#the-caretaker-with-allow-changes-on)
 - **Change Project settings, Project settings by Agents, `change_project_settings`**: [6 Project settings by Agents](6-permissions-and-safety.md#project-settings-by-agents); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches)
 - **CI run, Workflow**: [2.1.6 The CI tab](2.1.6-board-and-search.md#the-ci-tab); screen: [CI tab › Start a workflow window](screens/ci-runs.md#start-a-workflow-window)
+- **Phone, Tab bar, More sheet**: [4 Phone](4-ux-direction.md#phone); screen: [Shell › Phone](screens/shell.md#phone)
+- **Sheet**: [4.1 Sheets](4.1-ui-rules.md#sheets); screen: [Shell › More sheet](screens/shell.md#more-sheet)
 - **Chat drawer**: [4.1 The chat drawer](4.1-ui-rules.md#the-chat-drawer); screen: [Shell › The chat drawer](screens/shell.md#the-chat-drawer)
 - **Checks**: [2.3.3 Gates](2.3.3-gates-and-checks.md#gates); [2.3.4 Publish](2.3.4-publish.md#publish); screen: [Pull requests › Table](screens/pull-requests.md#table)
 - **Choice, Choice of several, Question, Open question, Comment, General comment, Submit**: [2.4.2 The Decision form](2.4.2-decisions.md#the-decision-form); screen: [Decision card › Submit](screens/decision-card.md#submit)
@@ -682,6 +684,7 @@ Where each default lives, by page:
   - [Palette](4-ux-direction.md#palette)
   - [Density](4-ux-direction.md#density)
   - [Rail](4-ux-direction.md#rail)
+  - [Phone](4-ux-direction.md#phone)
 - 4.1 UI rules
   - [Window sizes](4.1-ui-rules.md#window-sizes)
   - [Chat drawer width](4.1-ui-rules.md#chat-drawer-width)

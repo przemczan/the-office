@@ -6,12 +6,42 @@ import { userQueries } from "../api/users.ts";
 import { FloatingMenu } from "./floating-menu.tsx";
 import { useSignOut } from "./use-sign-out.ts";
 
-/** The top bar's user menu: the signed-in user's name, opening Account and Sign out. */
-export function UserMenu(): ReactNode {
+export interface UserMenuItem {
+  readonly icon: ReactNode;
+  readonly label: string;
+  readonly disabled?: boolean;
+  readonly onSelect: () => void;
+}
+
+/** The signed-in user's name, and what the user menu and the More sheet offer: Account and Sign out. */
+export function useUserMenuItems(): {
+  readonly name: string;
+  readonly items: UserMenuItem[];
+} {
   const account = useQuery(userQueries.account());
   const navigate = useNavigate();
   const signingOut = useSignOut();
-  const name = account.data?.name ?? "Account";
+  return {
+    name: account.data?.name ?? "Account",
+    items: [
+      {
+        icon: <Icon name="user-round" size={14} />,
+        label: "Account",
+        onSelect: () => void navigate({ to: "/account" }),
+      },
+      {
+        icon: <Icon name="log-out" size={14} />,
+        label: "Sign out",
+        disabled: signingOut.isPending,
+        onSelect: () => signingOut.mutate({ thisDevice: true }),
+      },
+    ],
+  };
+}
+
+/** The top bar's user menu: the signed-in user's name, opening Account and Sign out. */
+export function UserMenu(): ReactNode {
+  const { name, items } = useUserMenuItems();
   return (
     <FloatingMenu
       align="end"
@@ -25,19 +55,7 @@ export function UserMenu(): ReactNode {
           <span className="shell-top-words user-menu-name">{name}</span>
         </Button>
       }
-      items={[
-        {
-          icon: <Icon name="user-round" size={14} />,
-          label: "Account",
-          onSelect: () => void navigate({ to: "/account" }),
-        },
-        {
-          icon: <Icon name="log-out" size={14} />,
-          label: "Sign out",
-          disabled: signingOut.isPending,
-          onSelect: () => signingOut.mutate({ thisDevice: true }),
-        },
-      ]}
+      items={items}
     />
   );
 }

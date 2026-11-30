@@ -10,7 +10,13 @@ export const E2E_DOMAINS = {
   work: ["work.e2e.ts", "work-engine.e2e.ts", "task-kinds.e2e.ts", "days.e2e.ts"],
   projects: ["projects.e2e.ts", "project-engine.e2e.ts", "test-instances.e2e.ts"],
   settings: ["settings.e2e.ts", "skills.e2e.ts", "mcp-servers.e2e.ts"],
-  shell: ["shell.e2e.ts", "live-view.e2e.ts", "stats.e2e.ts", "activity.e2e.ts"],
+  shell: [
+    "shell.e2e.ts",
+    "shell.phone.e2e.ts",
+    "live-view.e2e.ts",
+    "stats.e2e.ts",
+    "activity.e2e.ts",
+  ],
   accounts: [
     "sign-in.e2e.ts",
     "signing-in.e2e.ts",

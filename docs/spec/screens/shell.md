@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them), the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them), the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -11,16 +11,18 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 
 ## Layout
 
-- A grid: the rail in column 1; the top bar (56px), the status strip and the page in column 2; the chat drawer in column 3 under the strip.
+- A grid: the rail in column 1 (on a phone the [Tab bar](#phone) takes its place, below the page); the top bar (56px), the status strip and the page in column 2; the chat drawer in column 3 under the strip.
 - Page, top to bottom: top bar, status strip, `main` (the page, scrolling).
 - The status strip's height (52px, or 94px at two rows) sets the grid's second row.
 - The open chat drawer pushes the page aside; at 601-900px it lies over it; at 600px and under it fills the window ([the chat drawer](#the-chat-drawer)).
 - A page lays itself out by its own width (`@container page`), so an open drawer folds it; only what is on the body keeps `@media`.
 - Toasts stack in the page's corner.
 - In a test instance of The Office the grid gets a row above the rail and the top bar for the [Test instance banner](#test-instance-banner).
+- The shell is `100dvh` high (less the banner) and pads left and right by the safe areas ([Phone](#phone)).
 
 ## Test instance banner
 
+- On a phone it is one 28px line ([Phone](#phone)).
 - Shown on every page of a service started with `OFFICE_TEST_INSTANCE=true`, `/sign-in` and `/setup` included, above the rail and the top bar; it can't be closed.
 - Amber (the warning tones), with a filled "Test instance" mark, so it is never taken for the real Office in the next tab; `role="note"`.
 - The web reads `testInstance` from `/api/health`, which needs no sign-in.
@@ -28,7 +30,7 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 
 ## Rail
 
-- A nav named "Surfaces". At its head the Office mark, a link to `/now` named "The Office".
+- A nav named "Surfaces", shown above 600px; on a phone the [Tab bar](#phone) replaces it. At its head the Office mark, a link to `/now` named "The Office".
 - Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
@@ -52,7 +54,43 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 - The title and crumb come from the page; a route without its own uses its static title.
 - Right, in order: Project filter, search, **Create**, fire alarm control, user menu, Chat button.
 - At 900px wide and under the search is hidden and a button keeps its mark alone (the words "Create", "Sound the alarm", "All clear…", the user's name and "Chat" are hidden); under 720px the bar's padding shrinks and the Project filter shows no label.
+- On a phone the bar is another one: Back, the mini title, Search as an icon button, and no user menu or Chat button ([Phone](#phone)).
 - The bar never makes the window scroll sideways.
+
+## Phone
+
+- A phone is a window 600px wide or less (`@media (max-width: 600px)` on the body), the width at which the chat drawer fills the window; a phone held sideways (601-900px) gets the layout above.
+- Pages still lay out by their own width (`@container page`).
+- The shell is `100dvh` high, less the Test instance banner, and pads left and right by the safe areas; Sign in and First-run setup are `100dvh` too; the viewport has `viewport-fit=cover`.
+
+### Tab bar
+
+- A nav named "Tab bar" at the foot replaces the rail: 56px high plus the bottom safe area, five equal tabs, each an icon over its label, with no tooltips.
+- In order: **Now**, **Work**, **Chat**, **Needs you**, **More**.
+- **Now** and **Work** are links, lit (`aria-current="page"`) on their pages; Work is lit on a Task's page too.
+- **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens and closes the chat drawer as it does.
+- **Needs you** shows a badge with the Needs you count, none at 0, and opens and closes the [Needs you panel](#needs-you-panel).
+- **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account.
+
+### More sheet
+
+- A [Sheet](../4.1-ui-rules.md#sheets) whose head shows the user's name and email.
+- Its body lists, in order: Projects, People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
+- Each item does what its rail or menu item does ([Theme menu](#theme-menu), [User menu](#user-menu)).
+- A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.
+
+### Top bar on a phone
+
+- 48px high plus the top safe area.
+- A page without a parent shows its title; a page with a parent shows **Back** (a chevron, named "Back to <label>") and its title becomes the mini title, shown once the page has scrolled.
+- The crumb is hidden.
+- Kept: the Project filter, **Search** as an icon button, **Create** and the fire alarm control, each at least 44 by 44px; the fire alarm is always in the bar.
+- Search opens its field across the whole bar and closes as the wide search does ([Search](#search)).
+- The user menu and the Chat button are hidden: they have moved to the More sheet and the Chat tab.
+
+### Test instance banner on a phone
+
+- One 28px line under the top safe area, without the variable's name `OFFICE_TEST_INSTANCE`; the words stay, cut with an ellipsis.
 
 ## Project filter
 
@@ -127,7 +165,7 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 - It shows a face and a dot, never a number: nothing new is a `message-circle` icon, named "Chat: nothing new"; a person answering shows their avatar with an answering dot, "Chat: <name> is answering"; an answer waiting shows up to the 2 latest answerers' avatars with an answered dot, "Chat: <A> and <B> answered".
 - With an answer waiting it opens that person's chat on the newest answer; otherwise where the user left off.
 - It reads `GET /chats/activity` with the hired people who have chat on.
-- Closing the drawer gives focus back to the button.
+- Closing the drawer gives focus back to the button, or to the Chat tab on a phone.
 
 ## Status strip
 
@@ -232,7 +270,7 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 - Signed out: any `/api` 401 sends the page to `/sign-in?returnTo=<path and query>`; the WebSocket's close code 4401 stops the stream until the user signs in again in the tab, when it connects anew.
 - An answer this tab can't read, as after an Office update: the place that read it says "The Office answered in a way this page can't read, as after an update. Reload the page."; it isn't tried again.
 - First-run setup open: every page but `/setup` and `/settings/engines` goes to `/setup` ([sign-in.md](sign-in.md)).
-- Narrow window: see Layout and the widths above; at 900px and under the top bar shows marks alone ([Top bar](#top-bar)).
+- Narrow window: see Layout and the widths above, and [Phone](#phone) at 600px and under; at 900px and under the top bar shows marks alone ([Top bar](#top-bar)).
 - Reduced motion: no pops, pulses or blinking.
 
 ## Domain facts

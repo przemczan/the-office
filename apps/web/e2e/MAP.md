@@ -5,7 +5,7 @@
 - The Playwright tests (`*.e2e.ts`) and what they share: `serve-office.ts` (the built service on the scripted engine), `office-database.ts` (seeding what the UI can't make), `office-data.ts`, `temporary-repository.ts`, `git-host.ts` (`https://git.example.test/` via `insteadOf`).
 - Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`.
 - Domains (`domains.ts`: every `*.e2e.ts` file in exactly one, which `playwright.config.ts` refuses to run without) and the launcher `run-e2e.ts`.
-- Projects: `setup` (`sign-in.setup.ts`, first), `hires` (`@hires` tests of a domain run without `people.e2e.ts`), `chromium`, then `queue` and `updates` alone; one config, `playwright.config.ts`, `officeRun(domain, level)`.
+- Projects: `setup` (`sign-in.setup.ts`, first), `hires` (`@hires` tests of a domain run without `people.e2e.ts`), `chromium` (ignores `*.phone.e2e.ts`), `phone` (Desktop Chrome at 390x844, `hasTouch`, `isMobile`; runs `*.phone.e2e.ts`), then `queue` and `updates` alone; one config, `playwright.config.ts`, `officeRun(domain, level)`.
 - Also: review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Kestrel Studio" into `docs/screenshots/`).
 
 ## Talks to
@@ -32,6 +32,7 @@
 ## Traps
 
 
+- `phone` runs beside `chromium` on the same Office, so a phone test narrows counts to its own data as any test does.
 - One run at a time per host or run environment: ports 4390/4391, the database and `/tmp` folders are shared and cleared by `serve-office.ts`, which takes 4391 first. In a Task's run environment run e2e through `run_project_command`, never the Agent's own shell on the host. The screenshots run clears the same.
 - Workers come from `idle-cpus.ts`; on one worker files run in name order on one Office, so a test names its own things in full and never assumes it is alone. Titles differ across files (`getByRole` matches substrings); counts and empty states hold only narrowed to the test's own Project.
 - The scripted engine hands out `sessions.jsonl` in the order sessions open, so every session-opening test lives in `people.e2e.ts`, serial, in order, no retry, 180 s each; Off-board Task tests park their script and drop the Task in `finally` (`dropParkedOffBoardTask`).
@@ -93,6 +94,7 @@
 - `serve-office.ts`
 - `settings.e2e.ts`
 - `shell.e2e.ts`
+- `shell.phone.e2e.ts`
 - `sign-in.e2e.ts`
 - `sign-in.setup.ts`
 - `signing-in.e2e.ts`

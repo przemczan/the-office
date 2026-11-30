@@ -161,6 +161,7 @@ export {
   type DialogStep,
   type TooltipProps,
 } from "./overlays.tsx";
+export { Sheet, type SheetProps } from "./sheet.tsx";
 export { PlainMark, Popover, type PlainMarkProps, type PopoverProps } from "./popover.tsx";
 export { Card } from "./card.tsx";
 export {

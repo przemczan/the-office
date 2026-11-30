@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Button, Icon } from "@the-office/ui";
-import { useState, type ReactNode } from "react";
+import { Button, Icon, IconButton } from "@the-office/ui";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { taskQueries } from "../api/work.ts";
 import { DocumentDialog } from "./attachments/attachment-chips.tsx";
 import { ChatButton } from "./chat/chat-button.tsx";
@@ -14,22 +14,60 @@ import { TopBarSearch } from "./search/top-bar-search.tsx";
 import { UserMenu } from "./user-menu.tsx";
 import { CreateDialog } from "./work/create-dialog.tsx";
 
+/** How far the page scrolls before a Back page's title takes the top bar. */
+const MINI_TITLE_SCROLL_PX = 40;
+
+/** Whether the page has scrolled far enough that the top bar shows the title on a phone. */
+function usePageScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const page = document.querySelector(".shell-main");
+    if (page === null) return;
+    const note = (): void => setScrolled(page.scrollTop > MINI_TITLE_SCROLL_PX);
+    note();
+    page.addEventListener("scroll", note, { passive: true });
+    return () => page.removeEventListener("scroll", note);
+  }, []);
+  return scrolled;
+}
+
 /**
  * The page's title with its crumb, the Project filter, the search, "Create", which opens one window
  * to add a Task or capture an Idea from any page, the fire alarm, the user menu (Account, Sign out),
  * and the Chat button at the end, above where the drawer opens.
+ *
+ * On a phone (600px or less) the user menu and the Chat button move to More and the Chat tab, the
+ * crumb gives way to Back for a page with a parent (its title shown once the page scrolls), and
+ * Search is an icon button that shows the field across the bar.
  */
 export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNode {
   const [creating, setCreating] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [reading, setReading] = useState<{ readonly id: string; readonly name: string }>();
+  const bar = useRef<HTMLElement>(null);
+  const scrolled = usePageScrolled();
   // On a Project's or a Task's page what is created starts in that Project, and elsewhere in the
   // one Project the filter shows, unless the user chooses otherwise.
   const { projectId, taskId } = useParams({ strict: false });
   const task = useQuery({ ...taskQueries.one(taskId ?? ""), enabled: taskId !== undefined });
   const { filter } = useProjectFilter();
   const startingProjectId = projectId ?? task.data?.projectId ?? onlyProjectShown(filter) ?? null;
+  useEffect(() => {
+    if (searching) bar.current?.querySelector<HTMLInputElement>(".top-search-field")?.focus();
+  }, [searching]);
   return (
-    <header className="shell-top">
+    <header
+      ref={bar}
+      className="shell-top"
+      data-searching={searching}
+      data-has-parent={parent !== undefined}
+      data-scrolled={scrolled}
+    >
+      {parent && (
+        <Link to={parent.to} className="shell-top-back" aria-label={`Back to ${parent.label}`}>
+          <Icon name="chevron-left" size={20} />
+        </Link>
+      )}
       <h1>{title}</h1>
       {(crumb !== undefined || parent !== undefined) && (
         <span className="shell-top-crumb">
@@ -44,7 +82,24 @@ export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNod
       )}
       <span className="shell-grow" />
       <ProjectFilterMenu />
-      <TopBarSearch onOpenDocument={setReading} />
+      <span className="shell-top-search-button">
+        <IconButton
+          icon={<Icon name="search" />}
+          label="Search"
+          onClick={() => setSearching(true)}
+        />
+      </span>
+      <div
+        className="shell-top-search"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setSearching(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setSearching(false);
+        }}
+      >
+        <TopBarSearch onOpenDocument={setReading} />
+      </div>
       <Button
         variant="secondary"
         iconLeft={<Icon name="plus" size={14} />}
@@ -54,8 +109,10 @@ export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNod
         <span className="shell-top-words">Create</span>
       </Button>
       <AlarmButton />
-      <UserMenu />
-      <ChatButton />
+      <span className="shell-top-account">
+        <UserMenu />
+        <ChatButton />
+      </span>
       {creating && (
         <CreateDialog projectId={startingProjectId} onClose={() => setCreating(false)} />
       )}

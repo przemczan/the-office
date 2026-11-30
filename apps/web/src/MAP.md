@@ -3,6 +3,7 @@
 ## Owns
 
 - The shell (`shell/`): rail (`rail.tsx`, state in `rail-store.ts`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
+- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`.
 - Shared kits a surface may draw (a surface never imports another): the Work kit (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - Also shared: conversation views and cards (`shell/conversation/`: Decisions, Proposals, Link cards, bug-task, Allow changes), Notifications (`shell/notifications/`), Attachments (`shell/attachments/`), mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view and its copy.
 - Shared words (`*-words.ts`: engine, role card, duty, tone, CI run, device state, environment check, usage window, token, notification time).
@@ -37,7 +38,10 @@
 - Every Notification line with `at` goes through `notificationLineOf`.
 - The device relay's `writable()` backpressure must be awaited before reading the device again; serial stamped changes re-anchor each time (`MonotonicClock`); register test transports on top (`registerDeviceTransport` stacks).
 - Appearance: `AccountAppearance` cancels reads begun before a save; `api/appearance-ids.test.ts` holds contracts' ids equal to `packages/ui`'s.
-- Anything new sized to the window takes `--test-instance-banner-height` off `100vh`.
+- Anything new sized to the window takes `--test-instance-banner-height` off `100dvh`.
+- Phone means `@media (max-width: 600px)` on the body: the rail and the tab bar are both rendered and CSS shows one, so a jsdom test of the shell sees both.
+- A Sheet never holds a `role="menu"` or `menuitem`: `menuIsOpen()` treats any `[role="menu"]` as an open menu, and Escape stops working.
+- The Chat tab and the Chat button both carry `data-chat-opener`; `focusChatOpener()` returns focus to the one on screen.
 - The design system's tabs' inline styles can't be cloned by jsdom (`create-dialog.test.tsx` reads words without `shownText`); `vitest.setup.ts` gives jsdom a light `matchMedia`.
 - Use the density aliases (`--pad-card`, `--pad-row`, …) where a part is drawn; spacing inside a part stays fixed.
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
@@ -147,6 +151,7 @@
 - `markdown-text.fixtures.tsx`: rendered, documentOf
 - `markdown-text.tsx`: MarkdownText, MarkdownDocument
 - `menu-placement.ts`: Box, Size, Placement, menuPlacement
+- `more-sheet.tsx`: MoreSheet
 - `office-mark.tsx`: OfficeMark
 - `open-page-chip.tsx`: OpenPageChip
 - `page-heading.tsx`: PageHeading, usePageHeadingState, PageHeadingProvider, usePageHeading
@@ -182,10 +187,12 @@
 - `stand-in-engine-rows.tsx`: StandInEngineRow, StandInEngineChoice, withStandInMoved, StandInEngineRows, AddStandIn
 - `status-strip.tsx`: StatusStrip
 - `strip-figure.tsx`: StripFigureAction, StripFigure, StripLabel
+- `surfaces.ts`: Surface, SURFACES, SETTINGS, ACCOUNT_PATH, isOnSurface
+- `tab-bar.tsx`: TabBar
 - `test-instance-banner.tsx`: TestInstanceBanner
 - `test-target-words.ts`: TEST_TARGET_KIND_LABELS, BUILT_TEST_TARGET_KINDS, ENTRY_POINT_KIND_LABELS, TEST_TARGET_FIELD_LABELS, entryPointWords, testTargetFieldsOf, testTargetFieldWords, commandsBeforeWords, memoryWords
 - `text-diff.ts`: textDiff
-- `theme-menu.tsx`: ThemeMenu
+- `theme-menu.tsx`: ThemeChoice, ThemeChoices, useThemeChoices, ThemeMenu
 - `time.ts`: dayOf, dayAndClockOf, clockOf, sameDay, dayLineWords, momentWords, durationWords, shortDurationWords, namedTimeWords, timeMarkWords
 - `toasts.tsx`: Notice, Notices, ToastProvider, useToast, useNotices
 - `token-count.tsx`: TokenCount, TokenFigure, TokenMeter, TokenInfo
@@ -211,10 +218,10 @@
 - `use-tab-visible.ts`: useTabVisible
 - `use-user-name.ts`: You, UserNamer, isSignedInUser, userName, useSignedInUserId, useUserName
 - `user-activity.ts`: pageAt, useReportingActivity
-- `user-menu.tsx`: UserMenu
+- `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
-- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, office-mark.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
+- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, office-mark.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 
 ### shell/activity/
 
@@ -255,7 +262,7 @@
 ### shell/chat/
 
 - `ask-in-chat.tsx`: AskInChat, ChatThreadToOpen, useOpenWithDraft, useAskInChat, AskInChatButton
-- `chat-button.tsx`: CHAT_BUTTON_ELEMENT_ID, ChatButton
+- `chat-button.tsx`: focusChatOpener, useChatToggle, ChatButton, ChatMark
 - `chat-drawer-width.ts`: CHAT_DRAWER_WIDTH_STORAGE_KEY, CHAT_DRAWER_WIDTHS, OVER_QUERY, ChatDrawerPlace, ChatDrawerLayout, showChatDrawerWidth, rememberChatDrawerWidth, chatDrawerLayout, useChatDrawerLayout
 - `chat-drawer.tsx`: ChatDrawer
 - `chat-standing.tsx`: StandingWords, StandingDot

@@ -41,12 +41,14 @@ export interface E2eSelection {
   readonly level: E2eLevel;
 }
 
+const isPhone = (file: string): boolean => file.endsWith(".phone.e2e.ts");
+
 const inFiles = (files: readonly string[]): string[] => files.map((file) => `**/${file}`);
 
 /**
  * The run of a selection: the same projects for every one, each taking the files of its own among
- * the selected domain's. `chromium` runs the files that run in parallel, then `queue` and
- * `updates` run alone and last.
+ * the selected domain's. `chromium` and `phone` run the files that run in parallel, then `queue`
+ * and `updates` run alone and last.
  */
 export function officeRun({ domain, level }: E2eSelection) {
   const stray = filesWithoutDomain();
@@ -100,8 +102,21 @@ export function officeRun({ domain, level }: E2eSelection) {
       {
         name: "chromium",
         use: browser,
-        testMatch: inFiles(files.filter((file) => !alone.includes(file))),
+        testMatch: inFiles(files.filter((file) => !alone.includes(file) && !isPhone(file))),
+        testIgnore: "**/*.phone.e2e.ts",
         dependencies: needsHires ? ["setup", "hires"] : ["setup"],
+      },
+      // The phone shell at a phone's size (Desktop Chrome: WebKit isn't installed), beside chromium.
+      {
+        name: "phone",
+        use: {
+          ...browser,
+          viewport: { width: 390, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        },
+        testMatch: inFiles(files.filter(isPhone)),
+        dependencies: ["setup"],
       },
       // The queue is one for the Office and any release weighs all of it: its test runs alone,
       // after every other file.
@@ -109,7 +124,7 @@ export function officeRun({ domain, level }: E2eSelection) {
         name: "queue",
         use: browser,
         testMatch: inFiles(files.filter((file) => file === QUEUE_FILE)),
-        dependencies: ["chromium"],
+        dependencies: ["chromium", "phone"],
       },
       // A scheduled Office update holds every Start and each Task's next Stage: it runs alone, last.
       {

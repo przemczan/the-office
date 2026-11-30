@@ -1,0 +1,68 @@
+// `Sheet` is the phone's window: it rises from the bottom over a dimmed backdrop, closed by Escape,
+// its X or a press on the backdrop, as a `Dialog` is, and by the same rules (overlays.tsx owns what
+// is topmost and what counts as a press outside). Never put a `role="menu"` inside it: an open
+// menu holds Escape back from every window.
+import { useCallback, useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "../../../design-system/components/core/Icon.jsx";
+import { useCloseOnEscape, usePressOutside } from "./overlays.tsx";
+import { IconButton } from "./sized-controls.tsx";
+
+export interface SheetProps {
+  readonly open: boolean;
+  /** Names the sheet. */
+  readonly title: string;
+  /** A line under the title. */
+  readonly description?: string;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}
+
+/** Focus moves into the sheet as it opens and back to what had it as it closes. */
+function useFocusInAndBack(open: boolean, frame: { readonly current: HTMLElement | null }): void {
+  useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement;
+    frame.current?.focus();
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, [open, frame]);
+}
+
+export function Sheet({ open, title, description, onClose, children }: SheetProps): ReactNode {
+  const titleId = useId();
+  const frame = useRef<HTMLElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  useCloseOnEscape(open, onClose, frame);
+  useFocusInAndBack(open, frame);
+  const backdropElement = useCallback(() => backdrop.current, []);
+  const pressedOutside = usePressOutside(open, frame, backdropElement);
+  if (!open) return null;
+  const closeOnPressOutside = (event: MouseEvent<HTMLDivElement>): void => {
+    if (event.target === event.currentTarget && pressedOutside()) onClose();
+  };
+  return createPortal(
+    <div ref={backdrop} className="sheet-backdrop" onClick={closeOnPressOutside}>
+      <section
+        ref={frame}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="sheet-frame"
+      >
+        <div className="sheet-grabber" aria-hidden="true" />
+        <header className="sheet-head">
+          <div className="sheet-heading">
+            <h2 id={titleId}>{title}</h2>
+            {description && <p>{description}</p>}
+          </div>
+          <IconButton icon={<Icon name="x" />} label="Close (Esc)" onClick={onClose} />
+        </header>
+        <div className="sheet-body">{children}</div>
+      </section>
+    </div>,
+    document.body,
+  );
+}

@@ -34,7 +34,7 @@ import { ShowMore } from "../show-more.tsx";
 import { dayAndClockOf } from "../time.ts";
 import { useClosedFromOutside } from "../use-closed-from-outside.ts";
 import { useTabVisible } from "../use-tab-visible.ts";
-import { CHAT_BUTTON_ELEMENT_ID } from "./chat-button.tsx";
+import { focusChatOpener } from "./chat-button.tsx";
 import {
   CHAT_DRAWER_WIDTHS,
   rememberChatDrawerWidth,
@@ -122,7 +122,7 @@ export function ChatDrawer(): ReactNode {
 
 /**
  * Opening moves focus into the drawer, where a Thread's composer takes it. Closing gives it back to
- * the Chat button, unless what closed the drawer has already taken it elsewhere.
+ * the Chat button (or the Chat tab on a phone), unless what closed the drawer has already taken it elsewhere.
  */
 function useDrawerFocus(open: boolean, frame: RefObject<HTMLElement | null>): void {
   const wasOpen = useRef(false);
@@ -131,7 +131,7 @@ function useDrawerFocus(open: boolean, frame: RefObject<HTMLElement | null>): vo
     wasOpen.current = open;
     if (open) frame.current?.focus();
     else if (document.activeElement === document.body) {
-      document.getElementById(CHAT_BUTTON_ELEMENT_ID)?.focus();
+      focusChatOpener();
     }
   }, [open, frame]);
 }

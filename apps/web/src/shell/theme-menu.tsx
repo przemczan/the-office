@@ -21,8 +21,39 @@ const DENSITY_ICONS: Record<Density, string> = {
   relaxed: "rows-2",
 };
 
+export interface ThemeChoice<Id extends string> {
+  readonly id: Id;
+  readonly name: string;
+  readonly chosen: boolean;
+  readonly choose: () => void;
+}
+
+export interface ThemeChoices {
+  readonly palettes: readonly ThemeChoice<Palette>[];
+  readonly densities: readonly ThemeChoice<Density>[];
+}
+
+/** The palettes and densities with the one in use marked, as the rail's Theme menu and More offer them. */
+export function useThemeChoices(): ThemeChoices {
+  const { palette, choosePalette, density, chooseDensity } = useAppearance();
+  return {
+    palettes: PALETTE_IDS.map((id) => ({
+      id,
+      name: PALETTES[id].name,
+      chosen: id === palette,
+      choose: () => choosePalette(id),
+    })),
+    densities: DENSITY_IDS.map((id) => ({
+      id,
+      name: DENSITIES[id].name,
+      chosen: id === density,
+      choose: () => chooseDensity(id),
+    })),
+  };
+}
+
 /** A choice's name, with a check when it is the one in use. */
-function ThemeChoice({ name, chosen }: { readonly name: string; readonly chosen: boolean }) {
+function ThemeChoiceName({ name, chosen }: { readonly name: string; readonly chosen: boolean }) {
   return (
     <span className="menu-choice">
       {name}
@@ -36,7 +67,7 @@ function ThemeChoice({ name, chosen }: { readonly name: string; readonly chosen:
  * account (`AccountAppearance`); until a palette is chosen the system's light or dark is shown.
  */
 export function ThemeMenu(): ReactNode {
-  const { palette, choosePalette, density, chooseDensity } = useAppearance();
+  const { palettes, densities } = useThemeChoices();
   const [open, setOpen] = useState(false);
   return (
     <span className="shell-theme-menu">
@@ -55,17 +86,17 @@ export function ThemeMenu(): ReactNode {
         }
         items={[
           { heading: "Palette" },
-          ...PALETTE_IDS.map((id) => ({
+          ...palettes.map(({ id, name, chosen, choose }) => ({
             icon: <PaletteSwatch palette={id} />,
-            label: <ThemeChoice name={PALETTES[id].name} chosen={id === palette} />,
-            onSelect: () => choosePalette(id),
+            label: <ThemeChoiceName name={name} chosen={chosen} />,
+            onSelect: choose,
           })),
           { divider: true },
           { heading: "Density" },
-          ...DENSITY_IDS.map((id) => ({
+          ...densities.map(({ id, name, chosen, choose }) => ({
             icon: <Icon name={DENSITY_ICONS[id]} size={14} />,
-            label: <ThemeChoice name={DENSITIES[id].name} chosen={id === density} />,
-            onSelect: () => chooseDensity(id),
+            label: <ThemeChoiceName name={name} chosen={chosen} />,
+            onSelect: choose,
           })),
         ]}
       />

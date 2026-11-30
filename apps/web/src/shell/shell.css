@@ -7,6 +7,11 @@ body,
   height: 100%;
 }
 
+/* The top safe area, which the Test instance banner takes when it is there. */
+:root {
+  --shell-safe-top: env(safe-area-inset-top, 0px);
+}
+
 .shell {
   /* Holds the chat drawer over the page in the page's row (chat.css). */
   position: relative;
@@ -17,12 +22,18 @@ body,
   /* The status strip sets its own height: 52px, or 94px in two rows on a narrow strip. */
   grid-template-rows: 56px auto minmax(0, 1fr);
   height: calc(100vh - var(--test-instance-banner-height, 0px));
+  height: calc(100dvh - var(--test-instance-banner-height, 0px));
+  /* A phone's notch or rounded corners, held sideways. */
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
 }
 
 /* ---- the Test instance banner: above the rail and the top bar, or a page outside the shell, on a
    test instance alone; one line high, so the frame under it gives up just that. */
 :root:has(.test-instance-banner) {
   --test-instance-banner-height: 34px;
+  --shell-safe-top: 0px;
 }
 
 .test-instance-banner {
@@ -65,6 +76,22 @@ body,
   flex: none;
   font-size: var(--text-xs);
   color: var(--warning-fg);
+}
+
+/* ---- the tab bar: the phone's, in the rail's place; hidden elsewhere, so it is out of the
+   accessibility tree too. Drawn from the design's .tabbar and .tab (docs/design/mobile-view.html). */
+.shell-tabs {
+  display: none;
+}
+
+.shell-top-back,
+.shell-top-search-button {
+  display: none;
+}
+
+.shell-top-search,
+.shell-top-account {
+  display: contents;
 }
 
 /* ---- rail */
@@ -2032,4 +2059,279 @@ a.person-tag:hover .person-tag-name {
   display: block;
   font-weight: 400;
   opacity: 0.8;
+}
+
+/* ---- a phone: 600px or less, the same width the chat drawer fills the window at. The bottom tab bar
+   replaces the rail; the rows are the top bar, the strip, the page and the tab bar. Held sideways, a
+   phone is wider and gets the layout above. The body's width is what `@media` reads; pages go by
+   their own (`@container page`). */
+@media (max-width: 600px) {
+  :root:has(.test-instance-banner) {
+    --test-instance-banner-height: calc(28px + env(safe-area-inset-top, 0px));
+  }
+
+  .test-instance-banner {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    font: var(--type-caption);
+  }
+
+  /* The words stay, with an ellipsis; the variable's name is for the wide banner. */
+  .test-instance-banner code {
+    display: none;
+  }
+
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows:
+      calc(48px + var(--shell-safe-top))
+      auto
+      minmax(0, 1fr)
+      calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .shell-rail {
+    display: none;
+  }
+
+  .shell-top,
+  .shell-strip,
+  .shell-main {
+    grid-column: 1;
+  }
+
+  .shell-top {
+    position: relative;
+    gap: 4px;
+    padding: var(--shell-safe-top) 8px 0 14px;
+    box-sizing: border-box;
+  }
+
+  /* The user menu and the Chat button have moved to More and the Chat tab. */
+  .shell-top-crumb,
+  .shell-top-account {
+    display: none;
+  }
+
+  /* Each action of the top bar is a target of 44px at least; not the rows of the menus it opens,
+     which are drawn inside the bar. */
+  .shell-top button:not([role="menu"] button, .project-filter-menu button),
+  .shell-top .project-filter-trigger {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .shell-top-back {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: -12px;
+    color: var(--fg-1);
+  }
+
+  .shell-top-search-button {
+    display: inline-flex;
+  }
+
+  /* A Back page's title is the mini title: it takes the bar once the page has scrolled. */
+  .shell-top[data-has-parent="true"] h1 {
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .shell-top[data-has-parent="true"][data-scrolled="true"] h1 {
+    opacity: 1;
+  }
+
+  /* Search shows its field across the whole bar, over the title and the actions. */
+  .shell-top-search {
+    display: none;
+  }
+
+  .shell-top[data-searching="true"] .shell-top-search {
+    position: absolute;
+    inset: var(--shell-safe-top) 0 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    padding: 0 8px 0 14px;
+    background: var(--bg);
+  }
+
+  .shell-top[data-searching="true"] .top-search {
+    display: flex;
+    flex: 1;
+    height: 40px;
+  }
+
+  .shell-top[data-searching="true"] .top-search-shortcut {
+    display: none;
+  }
+
+  .shell-top[data-searching="true"] .top-search-results {
+    position: fixed;
+    top: calc(var(--test-instance-banner-height, 0px) + 48px + var(--shell-safe-top) + 4px);
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+
+  .project-filter-menu {
+    top: calc(var(--test-instance-banner-height, 0px) + var(--shell-safe-top) + 48px);
+  }
+
+  .shell-tabs {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    margin: 0 calc(-1 * env(safe-area-inset-right, 0px)) 0 calc(-1 * env(safe-area-inset-left, 0px));
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-sizing: border-box;
+    /* Over the chat drawer and the Needs you panel, which fill the window, so the Chat and Needs you
+       tabs close what they opened; under windows and sheets. */
+    position: relative;
+    z-index: calc(var(--z-drawer) + 1);
+  }
+
+  .shell-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg-3);
+    font: 500 var(--text-2xs) / 1.2 var(--font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .shell-tab-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 28px;
+    border-radius: 14px;
+    transition: background var(--duration-base) var(--ease-out);
+  }
+
+  .shell-tab[aria-current="page"],
+  .shell-tab[aria-expanded="true"] {
+    color: var(--fg-1);
+    font-weight: 600;
+  }
+
+  .shell-tab[aria-current="page"] .shell-tab-icon,
+  .shell-tab[aria-expanded="true"] .shell-tab-icon {
+    background: var(--accent-subtle);
+    color: var(--accent-subtle-fg);
+  }
+
+  .shell-tab-count {
+    position: absolute;
+    top: -5px;
+    left: 30px;
+    box-sizing: content-box;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid var(--surface);
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--fg-on-accent);
+    font: 600 var(--text-2xs) / 18px var(--font-sans);
+    text-align: center;
+  }
+
+  /* One line above the tab bar; the offset is refined where toasts are made to fit a phone. */
+  .toasts {
+    right: 12px;
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 12px);
+    left: 12px;
+  }
+}
+
+/* ---- the More sheet (more-sheet.tsx): rows 48px high, the theme under them */
+.shell-more-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--fg-1);
+  font: 400 15px/1.3 var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.shell-more-row:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+
+.shell-more-row:disabled {
+  color: var(--fg-disabled);
+}
+
+.shell-more-row > svg {
+  color: var(--fg-2);
+}
+
+.shell-more-section {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.shell-more-section > h3 {
+  margin: 4px 10px 0;
+}
+
+.shell-more-palettes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.shell-more-palette {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--fg-1);
+  font: var(--type-body-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.shell-more-palette[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-selected);
+  font-weight: 600;
 }

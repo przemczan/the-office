@@ -405,6 +405,18 @@ _Avoid_: Session, chat (for the record), channel
 The side panel on the right edge where the user talks with a person in their chat, opened from any page; it lists direct chats only. Not the conversation's drawer, which is a Task's or an Initiative's own conversation folded on a narrow page.
 _Avoid_: Chat modal, chat window, chat panel
 
+**Tab bar**:
+The phone's bottom bar, in the rail's place at 600px and under: Now, Work, Chat, Needs you and More.
+_Avoid_: Bottom nav, bottom bar, tab strip
+
+**More sheet**:
+The Sheet the Tab bar's More tab opens: the surfaces the bar doesn't hold, Settings, Theme, Account and Sign out.
+_Avoid_: More menu (that is a Task's menu), hamburger menu, drawer
+
+**Sheet**:
+The phone's window: it rises from the bottom over a dimmed backdrop and closes on Esc, its X or a press outside. Not the chat drawer, a side panel, nor a window (the `Dialog`).
+_Avoid_: Bottom sheet, modal, popup
+
 **Turn**:
 One author's neighbouring messages in a Thread, shown together under one name.
 _Avoid_: Bubble
