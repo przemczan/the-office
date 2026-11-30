@@ -2477,7 +2477,8 @@ test(
     await page.keyboard.press("Escape");
     await proposedPipeline.getByRole("button", { name: "Use Quick fix" }).click();
     await expect(page.getByRole("region", { name: "Pipeline · Quick fix" })).toBeVisible();
-    await expect(page.getByText(/A small change with tests/)).toHaveCount(0);
+    // The proposal, with its why, is gone; the Thread's log still shows the propose_pipeline call.
+    await expect(page.getByRole("region", { name: "Pipeline proposal" })).toHaveCount(0);
     await expect(readinessLine("Pipeline chosen")).toHaveClass(/task-checklist-met/);
     await expect(markReady).toBeDisabled();
 

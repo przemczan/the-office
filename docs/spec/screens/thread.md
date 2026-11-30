@@ -56,6 +56,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - New messages are read on from the last one the log holds (`GET /threads/:id/messages?after=<message id>`), never the whole log again; the Thread, its Sub-agents and Processes and the lists showing it are read again only when it changed besides its log (its title, state or session), and a chat Thread's row and its chat's activity with every message.
 - A Decision's link opens the log at its card once, centred.
 - Tool calls: a lone call shows whole (tool name and summary); neighbouring calls fold under "N tool calls · <latest tool and summary>", opening to every call. They show only while Details is on.
+- A tool call's summary is the file, pattern, command or command line, address or query the call was about, whole; a call with none of them shows its input fields, one `name: value` per line, each value cut at 200 characters, leaving out empty ones.
 - While the person answers: a row "<name> is working" with three dots; with Details off it adds the latest tool call, opening to the call whole.
 - With Details off and only hidden lines to show: "Tool activity is hidden. Turn on Details to see it."
 - A call whose card shows it (a Decision, a Proposal, a Link card, an Idea, the Office status) has no activity line.

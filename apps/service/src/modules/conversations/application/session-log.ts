@@ -40,7 +40,7 @@ export function sessionLogLines(
           kind: "tool-activity",
           roleKey,
           tool: event.tool,
-          summary: mask.mask(toolActivitySummary(event.input, folder)),
+          summary: toolActivitySummary(event.input, folder, (text) => mask.mask(text)),
         },
       ];
     case "tool-refused":
