@@ -258,7 +258,13 @@ export const PLANNING_BRIEF = promptTemplate({
     ...WORKTREE_VARIABLES,
     startsFrom: {
       kind: "text",
-      description: "The branch the worktree started from: the base branch or the Initiative's.",
+      description:
+        "The branch the Task starts from and its Publish lands it on: its Target branch, else the Initiative's branch, else the base branch.",
+    },
+    landing: {
+      kind: "text",
+      description:
+        "How the Task's Publish lands its branch there, such as a pull request from office/x into main or one commit onto main.",
     },
     fromIdea: { kind: "flag", description: "The Task was shaped from an Idea." },
     ideaTitle: { kind: "text", description: "The Idea's title; empty from no Idea." },
@@ -350,6 +356,10 @@ The Task's worktree, at {{worktreePath}} on the branch {{worktreeBranch}}, which
 ${NO_WORKTREE_YET_TEXT}
 {{/worktree}}
 
+## The Target branch
+
+The Task starts from {{startsFrom}} and its Publish lands it on {{startsFrom}} by {{landing}}. The Target branch is set on the Task ("Publishes into"), and The Office does all branching and publishing: the Plan never says which branch to start from, merge into or push to.
+
 ## Where it came from
 
 {{^fromIdea}}
@@ -377,7 +387,7 @@ The Idea "{{ideaTitle}}". Its notes:
 
 ## The Initiative's branch
 
-The Initiative has the Pipeline {{initiativePipeline}} in this Project, so this Task starts from its branch {{initiativeBranch}} and publishes into it by merge, never into {{baseBranch}} directly. The Initiative's Pipeline runs only in the Project's Publishing Task, which takes {{initiativeBranch}} into {{baseBranch}} once its Tasks are done; this Task keeps a Pipeline of its own, the one you propose below.
+The Initiative has the Pipeline {{initiativePipeline}} in this Project, so this Task's Target branch is its branch {{initiativeBranch}}, never {{baseBranch}} directly. The Initiative's Pipeline runs only in the Project's Publishing Task, which takes {{initiativeBranch}} into {{baseBranch}} once its Tasks are done; this Task keeps a Pipeline of its own, the one you propose below.
 {{/initiativeBranch}}
 
 ${ATTACHMENTS_SECTION}

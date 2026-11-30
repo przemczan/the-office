@@ -109,7 +109,10 @@ export interface PlanningRecord {
   readonly task: Task;
   /** The Task's kept state changes, oldest first, which say who moved it to Planning. */
   readonly stateChanges: readonly StateChange[];
-  readonly project: PlanningProject;
+  readonly project: PlanningProject & {
+    /** How its Tasks' Publish lands them: by a pull request or by a merge. */
+    readonly publishingMode: "push-and-pull-request" | "merge";
+  };
   /** Undefined while the Task has none yet, as one planned in its Initiative's Thread. */
   readonly worktree: { readonly path: string; readonly branch: string } | undefined;
   /** The records the Task is linked to: the Idea it was shaped from among them. */
@@ -154,6 +157,7 @@ export function planningBrief(
   }: PlanningRecord,
 ): string {
   const whoAsked = taskWhoAsked(task, stateChanges, "planning");
+  const targetBranch = task.targetBranch ?? startsFrom?.branch ?? project.baseBranch;
   return renderedText(prompts, PLANNING_BRIEF, {
     taskTitle: task.title,
     taskId: task.id,
@@ -165,7 +169,8 @@ export function planningBrief(
     ...kindValues(task),
     bugDetails: bugDetailsWords(task, links.causedBy),
     ...worktreeValues(worktree),
-    startsFrom: startsFrom?.branch ?? project.baseBranch,
+    startsFrom: targetBranch,
+    landing: landingWords(task, project, startsFrom),
     ...originValues(links.idea, task.description),
     linkedRecords: linkedRecordsSection(links) ?? "",
     initiative: initiative ? initiativeSection(initiative, task.id) : "",
@@ -178,6 +183,22 @@ export function planningBrief(
     autoMode: task.autoMode,
     ...planValues(task),
   });
+}
+
+/**
+ * How the Task's Publish lands its branch on the one it started from: one commit onto an
+ * Initiative's branch, else by the Project's publishing mode, a pull request or one commit.
+ */
+function landingWords(
+  task: Pick<Task, "id" | "targetBranch">,
+  project: Pick<PlanningRecord["project"], "baseBranch" | "publishingMode">,
+  startsFrom: InitiativeBranchStart | undefined,
+): string {
+  if (startsFrom) return `one commit onto ${startsFrom.branch}`;
+  const target = task.targetBranch ?? project.baseBranch;
+  return project.publishingMode === "push-and-pull-request"
+    ? `a pull request from office/${task.id} into ${target}`
+    : `one commit onto ${target}`;
 }
 
 /** The Task's Kind as a Brief names it, with the commit type it suggests. */

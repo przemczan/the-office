@@ -18,6 +18,23 @@ export function baseWords({ project, initiativeBranch, publishingTask }: TaskBas
     : `${initiativeBranch}, then ${project.baseBranch}`;
 }
 
+/**
+ * What an ordinary Task's Publish does with its branch, after "its Publish": lands it on the
+ * Target (or base) branch in the Project's publishing mode, or pushes the branch only when the
+ * Pipeline's Publish Stages all do.
+ */
+export function publishLandingWords(
+  mode: "push-and-pull-request" | "merge" | undefined,
+  branch: string,
+  targetBranch: string,
+  branchOnly: boolean,
+): string {
+  if (branchOnly) return `pushes ${branch} only, with no pull request and no merge`;
+  return mode === "push-and-pull-request"
+    ? `lands it on ${targetBranch} by a pull request from ${branch} into ${targetBranch}`
+    : `lands it on ${targetBranch} as one commit`;
+}
+
 /** How a Publishing Task's Publish puts the Initiative's branch into the base branch. */
 export function publishingModeWords(
   mode: "push-and-pull-request" | "merge" | undefined,

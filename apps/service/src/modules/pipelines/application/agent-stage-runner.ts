@@ -44,7 +44,12 @@ import {
 import { failedInstall, installRuns } from "../domain/stage-command-run.js";
 import { effectiveStageContextLimits } from "../domain/stage-context-limits.js";
 import { closingOf, interruptedOutcome } from "../domain/stage-interruption.js";
-import type { AgentStage, Stage } from "../domain/stage.js";
+import {
+  isPublishStage,
+  publishesByThePublishingMode,
+  type AgentStage,
+  type Stage,
+} from "../domain/stage.js";
 import { budgetOutcome, budgetReached } from "../domain/stage-budget.js";
 import { staffedRole, unstaffedWords } from "../domain/stage-staffing.js";
 import {
@@ -654,6 +659,8 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         initiativeBranch: task.initiativeBranch,
         publishingTask: task.publishingTask,
         publishingMode: task.project.publishingMode,
+        publishesBranchOnly:
+          stages.some(isPublishStage) && !stages.some(publishesByThePublishingMode),
         worktree: task.worktree,
       },
       earlier: earlierResults(stages, earlierRuns),

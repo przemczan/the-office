@@ -67,6 +67,11 @@ export interface TaskRecordParts {
   readonly connectedDeviceLines: readonly string[];
   /** The engines' names its engine override is named by; by its id when left out. */
   readonly engineNames?: EngineNames;
+  /** The Task's Project, whose base branch and publishing mode name where Publish lands it. */
+  readonly project?: {
+    readonly baseBranch: string;
+    readonly publishingMode: "push-and-pull-request" | "merge";
+  };
 }
 
 function pipelineWords({ pipelineId }: Task): string {
@@ -91,6 +96,7 @@ export function taskRecordText(
     decisionsWaiting,
     connectedDeviceLines,
     engineNames = new Map(),
+    project,
   }: TaskRecordParts,
 ): string {
   return [
@@ -100,6 +106,7 @@ export function taskRecordText(
     ...taskEngineLines(task, links.initiative?.engineOverride ?? null, engineNames),
     ...(task.state === "planning" && task.autoMode ? ["- Planning in auto mode"] : []),
     ...publishingTaskLines(task, links),
+    ...publishesIntoLines(task, links, project),
     ...(task.tags.length > 0 ? [`- Tags: ${task.tags.join(", ")}`] : []),
     `- Created by ${authorWords(task.createdBy)} on ${task.createdAt.toISOString()}`,
     ...archiveLines(task),
@@ -198,6 +205,29 @@ function publishingTaskLines(task: Task, { initiative }: TaskLinks): string[] {
   return [
     `- Publishing Task: it publishes the Initiative's whole change in this Project from ${initiativeBranchOf(initiative.shortName)}, which its worktree holds itself, into the base branch`,
   ];
+}
+
+/**
+ * Where the Task starts and its Publish lands it, as it stands in its Brief: its Target branch,
+ * else its Initiative's branch (by merge), else the Project's base branch by its publishing mode.
+ * A Publishing Task's own line says what it publishes.
+ */
+function publishesIntoLines(
+  task: Task,
+  { initiative }: TaskLinks,
+  project: TaskRecordParts["project"],
+): string[] {
+  if (!project || isPublishingTask(task)) return [];
+  const byMode = project.publishingMode === "push-and-pull-request" ? "pull request" : "merge";
+  if (task.targetBranch !== undefined) {
+    return [`- Target branch: publishes into ${task.targetBranch}, by ${byMode}`];
+  }
+  if (initiative?.shortName !== undefined && pipelineIn(initiative, task.projectId) !== undefined) {
+    return [
+      `- Publishes into the Initiative's branch ${initiativeBranchOf(initiative.shortName)}, by merge`,
+    ];
+  }
+  return [`- Publishes into the base branch ${project.baseBranch}, by ${byMode}`];
 }
 
 /**

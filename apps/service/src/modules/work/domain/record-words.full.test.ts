@@ -53,6 +53,33 @@ describe("taskRecordText", () => {
     );
   });
 
+  it("names where the Task's Publish lands it: its Target branch, its Initiative's branch or the base branch", () => {
+    const project = { baseBranch: "main", publishingMode: "push-and-pull-request" } as const;
+    const publishes = (
+      task: Task,
+      links: TaskLinks = NOTHING.links,
+      mode: NonNullable<TaskRecordParts["project"]> = project,
+    ) =>
+      taskRecordText(task, { ...NOTHING, links, project: mode })
+        .split("\n")
+        .filter((line) => /publishes into|Target branch/i.test(line));
+    const initiative = anInitiative({
+      shortName: "usage-exports",
+      pipelines: [{ projectId: aTask().projectId, pipelineId: "full" }],
+    });
+
+    expect(publishes(aTask())).toEqual(["- Publishes into the base branch main, by pull request"]);
+    expect(publishes(aTask(), NOTHING.links, { ...project, publishingMode: "merge" })).toEqual([
+      "- Publishes into the base branch main, by merge",
+    ]);
+    expect(publishes(aTask({ targetBranch: "release/2.x" }))).toEqual([
+      "- Target branch: publishes into release/2.x, by pull request",
+    ]);
+    expect(
+      publishes(aTask({ initiativeId: initiative.id }), { ...NOTHING.links, initiative }),
+    ).toEqual(["- Publishes into the Initiative's branch initiative/usage-exports, by merge"]);
+  });
+
   it("names a Bug's Kind and the version it was found in", () => {
     const lines = taskRecordText(aTask({ kind: "bug", foundInVersion: "v1.14.2" }), NOTHING).split(
       "\n",

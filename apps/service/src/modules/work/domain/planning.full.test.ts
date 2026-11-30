@@ -40,6 +40,7 @@ const RECORD: PlanningRecord = {
     name: "Admin panel",
     baseBranch: "main",
     defaultPipeline: "full",
+    publishingMode: "push-and-pull-request",
     installCommand: "npm install",
     commands: [
       { key: "build", name: "Build", commandLine: "npm run build" },
@@ -68,6 +69,7 @@ describe("a planning Brief", () => {
         "## Who asked\n\nThe Task was created by the user Ann Lee.",
         "## What the user wants, in their own words\n\nNone: the title is all there is.",
         "## Where you work\n\nThe Task's worktree, at /office/worktrees/admin-panel/task-1 on the branch office/task-1, which started from the freshly fetched main.",
+        '## The Target branch\n\nThe Task starts from main and its Publish lands it on main by a pull request from office/task-1 into main. The Target branch is set on the Task ("Publishes into"), and The Office does all branching and publishing: the Plan never says which branch to start from, merge into or push to.',
         '## Where it came from\n\nThe Idea "Export usage as CSV". Its notes:\n\nMonthly, per Project, for the accountant.',
         "## Linked records\n\n- Shaped from: Export usage as CSV (Idea idea-1), in the Project admin-panel, shaped; read_idea reads it\n\nRead them with read_task, read_idea and read_initiative, and their Attachments with read_attachment: a text file or a PDF's text by its lines, a long one in slices or by searching it for a phrase, an image as a picture where the engine shows one, and any other file by its name, kind and size.",
         "## Attachments\n\nRead one with read_attachment, by its id: a text file or a PDF's text by its lines, a long one in slices or by searching it for a phrase; an image as a picture where the engine shows one; any other file by its name, kind and size.\n\n- CSV format notes (link to https://example.com/csv) · Attachment attachment-1",
@@ -157,8 +159,28 @@ describe("a planning Brief", () => {
       "on the branch office/task-1, which started from the freshly fetched initiative/usage-exports.",
     );
     expect(brief).toContain(
-      "## The Initiative's branch\n\nThe Initiative has the Pipeline Full (full) in this Project, so this Task starts from its branch initiative/usage-exports and publishes into it by merge, never into main directly. The Initiative's Pipeline runs only in the Project's Publishing Task, which takes initiative/usage-exports into main once its Tasks are done; this Task keeps a Pipeline of its own, the one you propose below.",
+      "## The Initiative's branch\n\nThe Initiative has the Pipeline Full (full) in this Project, so this Task's Target branch is its branch initiative/usage-exports, never main directly. The Initiative's Pipeline runs only in the Project's Publishing Task, which takes initiative/usage-exports into main once its Tasks are done; this Task keeps a Pipeline of its own, the one you propose below.",
     );
+  });
+
+  it("says a Task with a chosen Target branch starts from it and lands on it, with or without a worktree", () => {
+    const record = { ...RECORD, task: aTask({ targetBranch: "release/2.x" }) };
+    const landing =
+      "The Task starts from release/2.x and its Publish lands it on release/2.x by a pull request from office/task-1 into release/2.x.";
+
+    const withWorktree = planningBrief(prompts, record);
+    const withoutWorktree = planningBrief(prompts, { ...record, worktree: undefined });
+
+    expect(withWorktree).toContain("which started from the freshly fetched release/2.x.");
+    expect(withWorktree).toContain(landing);
+    expect(withoutWorktree).toContain(landing);
+    expect(withWorktree).not.toContain("from the freshly fetched main");
+    expect(
+      planningBrief(prompts, {
+        ...record,
+        project: { ...record.project, publishingMode: "merge" },
+      }),
+    ).toContain("lands it on release/2.x by one commit onto release/2.x.");
   });
 
   it("says nothing of an Initiative's branch for a Task of the base branch", () => {
