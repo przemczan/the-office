@@ -719,10 +719,11 @@ export class Worktrees {
    * branch itself (spec §2.3, "A Publishing Task's Publish"), a Conflict resolution Task's on the
    * branch of the pull request it resolves (spec §2.3, "Resolve conflicts"). The local branch is
    * fast-forwarded first to its copy on the base branch's remote when that is ahead, from the
-   * commit it was read at, so a branch moved meanwhile stays as it is. A pull request's branch gone
-   * from here is made again from the remote's copy; an Initiative's gone is refused. Refused too,
-   * saying where, while another worktree or the user's checkout has the branch, and when it has
-   * diverged from its remote's (ExistingBranchUnusable, in the words of `kind`).
+   * commit it was read at, so a branch moved meanwhile stays as it is. A branch gone from here is
+   * made again from the remote's copy, whatever its kind (`TaskBases.freshExistingBranch`).
+   * Refused when it is on neither, and, saying where, while another worktree or the user's checkout
+   * has the branch, and when it has diverged from its remote's (ExistingBranchUnusable, in the
+   * words of `kind`).
    */
   private async addOnExistingBranch(
     project: Project,
@@ -732,7 +733,6 @@ export class Worktrees {
   ): Promise<void> {
     const { branch } = worktree;
     await this.git.exclusively(project.path, async () => {
-      if (kind === "pull-request") await this.restoreFromRemote(project, branch, variables);
       const fresh = await this.taskBases.freshExistingBranch(project, branch, variables, kind);
       const checkedOutIn = await this.git.worktreeOf(project.path, branch);
       if (checkedOutIn !== undefined) {
@@ -748,24 +748,6 @@ export class Worktrees {
         variables,
       );
     });
-  }
-
-  /**
-   * Makes the local `branch` again at its copy on the base branch's remote when it is gone from
-   * here and the remote has it; leaves it as it is otherwise.
-   */
-  private async restoreFromRemote(
-    project: Project,
-    branch: string,
-    variables: GitVariables,
-  ): Promise<void> {
-    if (await this.git.hasBranch(project.path, branch)) return;
-    const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
-    if (!upstream) return;
-    const remote = { remote: upstream.remote, branch };
-    if (!(await this.git.remoteHasBranch(project.path, remote, variables))) return;
-    const fetched = await this.git.fetch(project.path, remote, variables);
-    await this.git.createRef(project.path, `refs/heads/${branch}`, fetched);
   }
 
   private async startPointOf(

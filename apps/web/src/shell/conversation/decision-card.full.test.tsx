@@ -859,6 +859,29 @@ describe("in the feed of Now and the Needs you panel", () => {
     );
   });
 
+  it("puts Ask me again and Dismiss in the window's More sheet on a phone", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    try {
+      await rendered(card(aDecision({ questions: [FORMAT, FILE_NAME] }), { where: "feed" }));
+      await click(buttonNamed("Open details"));
+      expect(buttonsNamed("Ask me again")).toHaveLength(0);
+
+      await click(buttonNamed("More actions"));
+
+      expect(buttonsNamed("Ask me again")).toHaveLength(1);
+      // The compact card behind has its own Dismiss.
+      expect(buttonsNamed("Dismiss")).toHaveLength(2);
+      expect(document.body.querySelector("[role='menu']")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps one question in place", async () => {
     await rendered(card(aDecision(), { where: "feed" }));
 

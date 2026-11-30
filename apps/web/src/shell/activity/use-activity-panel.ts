@@ -1,12 +1,7 @@
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { closePagePanels } from "../side-panels.ts";
+import { useShellPanel, type ShellPanelControls } from "../side-panels.ts";
 
 /** Whether the Activity panel is open over the page, and opening and closing it. */
-export interface ActivityPanelControls {
-  readonly isOpen: boolean;
-  open(): void;
-  close(): void;
-}
+export type ActivityPanelControls = ShellPanelControls;
 
 /**
  * The panel lives in the address (`?activity=true`), so it opens over any page; opening it closes
@@ -14,18 +9,5 @@ export interface ActivityPanelControls {
  * chat drawer stays open under it.
  */
 export function useActivityPanel(): ActivityPanelControls {
-  const { activity } = useSearch({ strict: false });
-  const navigate = useNavigate();
-  return {
-    isOpen: activity === true,
-    open: () => {
-      closePagePanels();
-      void navigate({
-        to: ".",
-        search: (current) => ({ ...current, activity: true, needsYou: undefined }),
-      });
-    },
-    close: () =>
-      void navigate({ to: ".", search: (current) => ({ ...current, activity: undefined }) }),
-  };
+  return useShellPanel("activity");
 }

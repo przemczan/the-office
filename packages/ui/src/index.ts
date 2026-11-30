@@ -156,12 +156,21 @@ export {
   Tooltip,
   useCloseOnEscape,
   useEscapeWaitsFor,
+  type DialogMoreAction,
   type DialogProps,
   type DialogSize,
   type DialogStep,
   type TooltipProps,
 } from "./overlays.tsx";
-export { Sheet, type SheetProps } from "./sheet.tsx";
+export { Sheet, SheetAction, type SheetProps } from "./sheet.tsx";
+export { useNoHover, usePhone } from "./phone.ts";
+export {
+  BackClosesProvider,
+  browserHistoryLayers,
+  layerDepthOf,
+  useBackCloses,
+  type BackLayers,
+} from "./back-closes.tsx";
 export { PlainMark, Popover, type PlainMarkProps, type PopoverProps } from "./popover.tsx";
 export { Card } from "./card.tsx";
 export {
@@ -199,8 +208,4 @@ export {
 export { TextButton } from "./text-button.tsx";
 export { RadioList, type RadioListOption, type RadioListProps } from "./radio-list.tsx";
 export { CheckboxList, type CheckboxListOption, type CheckboxListProps } from "./checkbox-list.tsx";
-export {
-  Menu,
-  type MenuItem,
-  type MenuProps,
-} from "../../../design-system/components/overlays/Menu.jsx";
+export { Menu, type MenuItem, type MenuProps } from "./menu.tsx";

@@ -96,3 +96,46 @@
   min-width: 44px;
   min-height: 44px;
 }
+
+/* A row of a sheet's list, as a menu's items and a window's More actions are on a phone. */
+.sheet-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--fg-1);
+  font: 400 var(--text-body) / 1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet-action:hover:not(:disabled),
+.sheet-action:active:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.sheet-action:disabled {
+  color: var(--fg-disabled, var(--fg-3));
+  cursor: not-allowed;
+}
+
+.sheet-action.danger {
+  color: var(--danger-fg, var(--danger));
+}
+
+.sheet-heading-row {
+  margin: var(--space-3) var(--space-4) var(--space-1);
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.sheet-divider {
+  margin: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}

@@ -79,7 +79,7 @@ export function initiativeBranchGone(
   projectName: string,
 ): InitiativeBranchUnusable {
   return new InitiativeBranchUnusable(
-    `The Initiative's branch ${branch} is gone from ${projectName}.`,
+    `The Initiative's branch ${branch} is gone from ${projectName} and from its remote.`,
   );
 }
 
@@ -106,7 +106,9 @@ export function initiativeBranchCheckedOut(
 
 /** The Target branch the user picked is gone from the Project and its remote. */
 export function chosenBranchGone(branch: string, projectName: string): ExistingBranchUnusable {
-  return new ExistingBranchUnusable(`The Target branch ${branch} is gone from ${projectName}.`);
+  return new ExistingBranchUnusable(
+    `The Target branch ${branch} is gone from ${projectName} and from its remote.`,
+  );
 }
 
 export function chosenBranchDiverged(

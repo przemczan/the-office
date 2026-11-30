@@ -54,3 +54,10 @@
   gap: var(--space-1);
   padding-inline-start: var(--space-5);
 }
+
+/* A phone: a row is a 48px target (docs/spec/4.1-ui-rules.md, Phone). */
+@media (max-width: 600px) {
+  .radio-list-item {
+    min-height: 48px;
+  }
+}

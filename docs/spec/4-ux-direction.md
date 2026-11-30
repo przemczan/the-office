@@ -48,7 +48,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - The 5-hour window figure: one engine's 5-hour window with its meter, reset time and 7-day window; each engine's 5-hour window for two or three engines; the highest 5-hour window and a count for four or more; amber from 90% and red when used up; a press on it lists each engine's windows and reset times.
 - On the right: the **Workstation figure**, the CPU use now and the logical cores of the computer The Office runs on, opening a panel with its CPU, memory, The Office's own memory and uptime, refreshed every 2 s while the tab is visible.
 - Also on the right, one slot of a fixed width for what The Office tells the user (its Notifications, reconnecting, a scheduled update, the desktop notifications ask): its newest by a short line, the rest in a list.
-- The status strip lays itself out by its own width and takes a second row under 600px.
+- The status strip lays itself out by its own width and takes a second row under 600px; on a phone it is one row, with the rest in the Figures sheet ([Shell › Status strip on a phone](screens/shell.md#status-strip-on-a-phone)).
 - Content is three panels filling the width, folding to two then one; every item is a card with air around it.
 - **Each block's left edge is coloured by its type or status**, a deliberate deviation from the design system.
 
@@ -59,6 +59,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - The chat drawer stays open as one of them opens, and that one covers it.
 - Opening the chat, whatever opens it (the Chat button, a Proposal or a Decision in a chat, a Link card, Ask in chat, an address with `?chat=`), closes the Needs you panel, the Activity panel and the conversation's drawer, so the chat is never shown under one.
 - Esc closes the side panel opened last, then the next ([4.1](4.1-ui-rules.md#closing-a-window)).
+- On a phone the panels run down to the Tab bar, and Back closes the one opened last ([Shell › Panels, windows and Back](screens/shell.md#panels-windows-and-back)).
 
 ## Project mark
 

@@ -61,12 +61,12 @@ export function taskBranchBase(
 
 /** Start's refusal of a Task whose Target branch the user deleted. */
 export function targetBranchGoneRefusal(branch: string, projectName: string): string {
-  return `The Target branch ${branch} is gone from ${projectName}, so the Task can't start.`;
+  return `The Target branch ${branch} is gone from ${projectName} and from its remote, so the Task can't start.`;
 }
 
 /** Start's refusal of a Task whose Initiative's branch the user deleted (spec 5.5, "Kept"). */
 export function initiativeBranchGoneRefusal(branch: string, projectName: string): string {
-  return `The Initiative's branch ${branch} is gone from ${projectName}, so the Task can't start.`;
+  return `The Initiative's branch ${branch} is gone from ${projectName} and from its remote, so the Task can't start.`;
 }
 
 /**

@@ -639,8 +639,10 @@ test.describe("the usage figure", () => {
   });
 });
 
-test.describe("the status strip on a phone", () => {
-  test.use({ colorScheme: "light", viewport: { width: 390, height: 844 } });
+// Past 600px the rail stays, and a strip narrower than 600px beside it is two rows; a phone's is one
+// row (shell.phone.e2e.ts).
+test.describe("a narrow status strip beside the rail", () => {
+  test.use({ colorScheme: "light", viewport: { width: 620, height: 844 } });
 
   // A read still in a route when a test ends would fail it: its response is gone by then.
   test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
@@ -862,6 +864,84 @@ test(
     expect(violations).toEqual([]);
   },
 );
+
+/** The selectors of what runs forever now, in the page's own words: a class or the element's name. */
+function runningEndlessAnimations(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation.playState === "running" &&
+          animation.effect?.getComputedTiming().iterations === Infinity,
+      )
+      .map((animation) => {
+        const target = (animation.effect as KeyframeEffect).target as Element;
+        const owner = target.closest(".shell-strip") ? "status strip" : "page";
+        return `${owner}: ${(animation as CSSAnimation).animationName}`;
+      }),
+  );
+}
+
+test.describe("endless animations", () => {
+  test(
+    "pulses, blinks and spinners run only while the window is focused and the tab shown, and never in the status strip",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      await page.goto("/now");
+      const strip = page.getByRole("status", { name: "Status strip" });
+      await expect(strip).toContainText("Tokens today");
+      // A live dot in the strip's label and one in the page, as a running Task shows them, and the
+      // design system's loading spinner, an inline style as its Button sets it.
+      await page.evaluate(() => {
+        for (const parent of [
+          document.querySelector(".shell-strip-label"),
+          document.querySelector(".shell-main"),
+        ]) {
+          const dot = document.createElement("span");
+          dot.className = "live-dot";
+          parent?.prepend(dot);
+        }
+        const spinner = document.createElement("span");
+        spinner.style.animation = "nns-spin .7s linear infinite";
+        spinner.innerHTML = "<style>@keyframes nns-spin{to{transform:rotate(360deg)}}</style>";
+        document.querySelector(".shell-main")?.prepend(spinner);
+      });
+      const focusedEndless = ["page: nns-spin", "page: pulse-dot"];
+
+      await expect
+        .poll(async () => (await runningEndlessAnimations(page)).toSorted())
+        .toEqual(focusedEndless);
+
+      // The browser reports the window unfocused, then focused again.
+      await page.evaluate(() => {
+        document.hasFocus = () => false;
+        window.dispatchEvent(new Event("blur"));
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
+      expect(await runningEndlessAnimations(page)).toEqual([]);
+      await page.evaluate(() => {
+        document.hasFocus = () => true;
+        window.dispatchEvent(new Event("focus"));
+      });
+      await expect(page.locator("html")).not.toHaveAttribute("data-motion");
+      await expect
+        .poll(async () => (await runningEndlessAnimations(page)).toSorted())
+        .toEqual(focusedEndless);
+
+      // The tab hidden.
+      await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          get: () => "hidden",
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-motion", "paused");
+      expect(await runningEndlessAnimations(page)).toEqual([]);
+    },
+  );
+});
 
 test.describe("an Office update while a tab is open", () => {
   test.use({ colorScheme: "light" });

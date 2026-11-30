@@ -106,3 +106,15 @@
   font-weight: 600;
   font-size: var(--text-item);
 }
+
+/* A phone (docs/spec/screens/task-page.md, The Gate): the card's buttons are 44px targets, and the
+   window's four facts sit two by two. */
+@media (max-width: 600px) {
+  .gate-actions button {
+    min-height: 44px;
+  }
+
+  .gate-window .gate-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

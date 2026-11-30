@@ -1,7 +1,22 @@
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button, Card, DataTable, IconButton, Input, SegmentedControl, Select } from "./index.ts";
+import { NO_HOVER_QUERY, stubScreen } from "./screen.fixtures.ts";
 import { tableDensity } from "./sized-controls.tsx";
+
+// jsdom has no ResizeObserver; the tooltip's placing only needs it to exist.
+globalThis.ResizeObserver = class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean;
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 function firstElement(markup: string, selector: string): HTMLElement {
   const page = document.createElement("div");
@@ -110,5 +125,50 @@ describe("a table's density", () => {
 
     // The design system's compact rows are 36 px tall.
     expect(firstElement(markup, "tbody tr").style.height).toBe("36px");
+  });
+});
+
+function render(): { page: HTMLDivElement; unmount: () => void } {
+  const page = document.createElement("div");
+  document.body.append(page);
+  const root = createRoot(page);
+  act(() =>
+    root.render(
+      <Button disabled title="Answer every question first">
+        Submit
+      </Button>,
+    ),
+  );
+  return {
+    page,
+    unmount: () => {
+      act(() => root.unmount());
+      page.remove();
+    },
+  };
+}
+
+describe("a disabled Button with a reason on a screen with no hover", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("stays disabled and shows its reason when pressed", () => {
+    stubScreen(new Set([NO_HOVER_QUERY]));
+    const { page, unmount } = render();
+
+    expect(page.querySelector("button")?.disabled).toBe(true);
+    act(() => page.querySelector<HTMLElement>(".disabled-reason")?.click());
+
+    expect(document.querySelector("[role=tooltip]")?.textContent).toBe(
+      "Answer every question first",
+    );
+    unmount();
+  });
+
+  it("is a plain Button where there is hover", () => {
+    stubScreen(new Set());
+    const { page, unmount } = render();
+
+    expect(page.querySelector(".disabled-reason")).toBeNull();
+    unmount();
   });
 });

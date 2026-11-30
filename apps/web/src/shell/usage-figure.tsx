@@ -105,7 +105,7 @@ function Percent({ reading }: { readonly reading: UsageReading }): ReactNode {
   );
 }
 
-function UsageMeter({
+export function UsageMeter({
   reading,
 }: {
   readonly reading: Pick<UsageReading, "filled" | "tone">;
@@ -117,7 +117,7 @@ function UsageMeter({
   );
 }
 
-function EngineUsage({ windows }: { readonly windows: NamedUsageWindows }): ReactNode {
+export function EngineUsage({ windows }: { readonly windows: NamedUsageWindows }): ReactNode {
   return (
     <li>
       <span className="shell-usage-engine">{windows.engineName}</span>

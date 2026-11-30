@@ -3,6 +3,7 @@ import { createPortal, flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dialog, Drawer, Tooltip, useCloseOnEscape, useEscapeWaitsFor } from "./index.ts";
+import { NO_HOVER_QUERY, PHONE_QUERY, stubScreen } from "./screen.fixtures.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -992,3 +993,101 @@ function WindowWithViewer({ onCloseUnder }: { readonly onCloseUnder: () => void 
     </Dialog>
   );
 }
+
+describe("a window's More actions", () => {
+  const choose = vi.fn<() => void>();
+  const moreActions = [
+    { label: "Open Changes", onSelect: choose },
+    { label: "Drop", danger: true, onSelect: () => {} },
+  ];
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("are buttons after the actions on a wide screen", () => {
+    stubScreen(new Set());
+    act(() =>
+      root.render(
+        <Dialog size="large" title="Gate" moreActions={moreActions} onClose={() => {}}>
+          body
+        </Dialog>,
+      ),
+    );
+
+    const bar = [...document.querySelectorAll(".dialog-bar button")].map((each) =>
+      each.textContent?.replace(/@keyframes.*/, ""),
+    );
+    expect(bar).toEqual(["Open Changes", "Drop", "Close"]);
+  });
+
+  it("are one More actions button that opens a sheet with no menu on a phone", () => {
+    stubScreen(new Set([PHONE_QUERY]));
+    act(() =>
+      root.render(
+        <Dialog size="large" title="Gate" moreActions={moreActions} onClose={() => {}}>
+          body
+        </Dialog>,
+      ),
+    );
+
+    expect(document.querySelector(".dialog-bar [aria-label='Open Changes']")).toBeNull();
+    act(() => document.querySelector<HTMLElement>("[aria-label='More actions']")?.click());
+
+    expect(document.querySelector("[role=menu], [role=menuitem]")).toBeNull();
+    const rows = [...document.querySelectorAll(".sheet-action")];
+    expect(rows.map((each) => each.textContent)).toEqual(["Open Changes", "Drop"]);
+    act(() => (rows[0] as HTMLElement).click());
+    expect(choose).toHaveBeenCalledOnce();
+    expect(document.querySelector(".sheet-action")).toBeNull();
+  });
+
+  it("offers no Maximize on a phone", () => {
+    stubScreen(new Set([PHONE_QUERY]));
+    act(() =>
+      root.render(
+        <Dialog size="extra-large" title="Preview" maximizable onClose={() => {}}>
+          body
+        </Dialog>,
+      ),
+    );
+
+    expect(document.querySelector("[aria-label='Maximize']")).toBeNull();
+  });
+});
+
+describe("a Tooltip on a screen with no hover", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("opens on hover with a pointer, and not on touch", () => {
+    stubScreen(new Set());
+    act(() =>
+      root.render(
+        <Tooltip content="Words">
+          <button>mark</button>
+        </Tooltip>,
+      ),
+    );
+    act(() =>
+      document
+        .querySelector(".tooltip-trigger")
+        ?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })),
+    );
+    expect(document.querySelector("[role=tooltip]")?.textContent).toBe("Words");
+    vi.restoreAllMocks();
+
+    stubScreen(new Set([NO_HOVER_QUERY]));
+    act(() => root.render(<></>));
+    act(() =>
+      root.render(
+        <Tooltip content="Words">
+          <button>mark</button>
+        </Tooltip>,
+      ),
+    );
+    act(() =>
+      document
+        .querySelector(".tooltip-trigger")
+        ?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })),
+    );
+    expect(document.querySelector("[role=tooltip]")).toBeNull();
+  });
+});

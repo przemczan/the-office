@@ -413,6 +413,10 @@ _Avoid_: Bottom nav, bottom bar, tab strip
 The Sheet the Tab bar's More tab opens: the surfaces the bar doesn't hold, Settings, Theme, Account and Sign out.
 _Avoid_: More menu (that is a Task's menu), hamburger menu, drawer
 
+**Figures sheet**:
+The Sheet a phone's status strip opens, titled "Status strip": every figure of the wide strip, one 48px row each, and the Office Notifications.
+_Avoid_: Status sheet, stats sheet, strip menu
+
 **Sheet**:
 The phone's window: it rises from the bottom over a dimmed backdrop and closes on Esc, its X or a press outside. Not the chat drawer, a side panel, nor a window (the `Dialog`).
 _Avoid_: Bottom sheet, modal, popup

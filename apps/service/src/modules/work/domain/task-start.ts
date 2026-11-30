@@ -37,7 +37,7 @@ export const DEFAULT_OFFICE_WIDE_LIMIT = 3;
 
 /**
  * Whether Start waits for the Office-wide limit and the Project limit, or starts anyway past them
- * (spec §2.1, "Start now past the limits").
+ * (spec §2.1, "Start past the limit").
  */
 export type LimitsChoice = "wait" | "start-anyway";
 
@@ -151,7 +151,7 @@ export function startReasons(
 
 /**
  * Every reason the Task can't start now but what it is expected to use: the refusals, and the
- * waits that aren't usage waits (spec §2.1, "Start anyway past the usage caps").
+ * waits that aren't usage waits (spec §2.1, "Start past usage caps").
  */
 export function reasonsBesideUsage(
   task: Task,
@@ -287,7 +287,10 @@ function initiativeBranchRefusals(task: Task, conditions: StartConditions): stri
   ];
 }
 
-/** The Office-wide and Project limit waits that hold the Task now, as Start now past them passes. */
+/**
+ * The Office-wide and Project limit waits that hold the Task now, which Start past the limit
+ * passes.
+ */
 export function limitWaits(
   task: Task,
   conditions: StartConditions,

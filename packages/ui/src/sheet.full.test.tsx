@@ -1,7 +1,8 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Dialog, Sheet } from "./index.ts";
+import { BackClosesProvider, browserHistoryLayers, Dialog, Sheet } from "./index.ts";
+import { PHONE_QUERY, stubScreen } from "./screen.fixtures.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -124,5 +125,30 @@ describe("Sheet", () => {
     pressEscape();
     expect(onCloseWindow).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("a sheet on a phone", () => {
+  it("closes when Back leaves its entry and adds none on a wide screen", async () => {
+    stubScreen(new Set([PHONE_QUERY]));
+    const before = history.length;
+    const onClose = vi.fn<() => void>();
+    show(
+      <BackClosesProvider layers={browserHistoryLayers()}>
+        <Opened onClose={onClose} />
+      </BackClosesProvider>,
+    );
+    expect(history.length).toBe(before + 1);
+
+    await act(async () => {
+      const popped = new Promise((resolve) =>
+        window.addEventListener("popstate", resolve, { once: true }),
+      );
+      history.back();
+      await popped;
+    });
+
+    expect(onClose).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
   });
 });

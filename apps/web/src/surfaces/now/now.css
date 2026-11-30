@@ -303,3 +303,33 @@
     flex-wrap: wrap;
   }
 }
+
+/* A phone (docs/spec/screens/now.md, Layout): one column with nothing wider than the page; long
+   titles and ids wrap; each action is a 44px target. */
+@media (max-width: 600px) {
+  .now-item-title,
+  .now-queued-title,
+  .alarm-task-line,
+  .now-item-sub {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .item-card.now-queued {
+    flex-wrap: wrap;
+  }
+
+  .now-item .link-button,
+  .now-queued a,
+  .alarm-panel button,
+  .alarm-choices button {
+    min-height: 44px;
+  }
+
+  .alarm-panel-head,
+  .alarm-panel-foot,
+  .alarm-panel-actions,
+  .alarm-resume-row {
+    flex-wrap: wrap;
+  }
+}

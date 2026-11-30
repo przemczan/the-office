@@ -229,3 +229,185 @@ test.describe("the pages on a phone", () => {
     });
   }
 });
+
+/** Pins part of the Now, in the read and in every `now.changed`. */
+async function stubNow(page: Page, patch: Partial<Now>): Promise<void> {
+  await page.route(/\/api\/now$/, async (route) => {
+    const now = (await (await route.fetch()).json()) as Now;
+    await route.fulfill({ json: { ...now, ...patch } });
+  });
+  await page.routeWebSocket(/\/api\/events$/, (stream) => {
+    const service = stream.connectToServer();
+    service.onMessage((message) => {
+      if (typeof message !== "string") return void stream.send(message);
+      const sent = JSON.parse(message) as { type?: string; event?: { type?: string; now?: Now } };
+      if (sent.type !== "event" || sent.event?.type !== "now.changed" || !sent.event.now) {
+        return void stream.send(message);
+      }
+      const now = { ...sent.event.now, ...patch };
+      stream.send(JSON.stringify({ ...sent, event: { ...sent.event, now } }));
+    });
+  });
+}
+
+const strip = (page: Page) => page.getByRole("status", { name: "Status strip" });
+const figures = (page: Page) => page.getByRole("dialog", { name: "Status strip" });
+const needsYouPanel = (page: Page) =>
+  page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("heading", { name: "Needs you", exact: true }) });
+
+test.describe("the status strip on a phone", () => {
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
+  test("is one row with Activity first, the fullest engine's 5-hour window and the figures button", async ({
+    page,
+  }) => {
+    const resetsAt = new Date(Date.now() + 3_600_000).toISOString();
+    await stubNow(page, {
+      usageWindows: [
+        {
+          engineId: "engine-low",
+          fiveHour: { percentUsed: 20, resetsAt },
+          sevenDay: { percentUsed: 10, resetsAt },
+        },
+        {
+          engineId: "engine-high",
+          fiveHour: { percentUsed: 64, resetsAt },
+          sevenDay: { percentUsed: 30, resetsAt },
+        },
+      ],
+    });
+    await page.goto("/now");
+
+    await expect(strip(page).getByRole("button", { name: /^Activity/ })).toBeVisible();
+    const buttons = strip(page).getByRole("button");
+    await expect(buttons.first()).toHaveAccessibleName(/^Activity/);
+    await expect(strip(page).getByText("64%").first()).toBeVisible();
+    await expect(strip(page).getByText("20%")).toBeHidden();
+    await expect(buttons.last()).toHaveAccessibleName("Every figure and the Office Notifications");
+    // 40px of row and the strip's 1px border.
+    expect((await strip(page).boundingBox())?.height).toBeLessThanOrEqual(41);
+  });
+
+  test("opens a figures sheet that lists every engine, and its Needs you row opens the panel", async ({
+    page,
+  }) => {
+    const resetsAt = new Date(Date.now() + 3_600_000).toISOString();
+    await stubNow(page, {
+      needsYou: [
+        {
+          kind: "gate",
+          taskId: randomUUID(),
+          projectId: randomUUID(),
+          stageKey: "look",
+          waitingSince: new Date().toISOString(),
+        },
+      ],
+      usageWindows: ["engine-low", "engine-high"].map((engineId) => ({
+        engineId,
+        fiveHour: { percentUsed: 30, resetsAt },
+        sevenDay: { percentUsed: 10, resetsAt },
+      })),
+    });
+    await page.goto("/now");
+
+    await strip(page)
+      .getByRole("button", { name: "Every figure and the Office Notifications" })
+      .click();
+    await expect(figures(page)).toBeVisible();
+    await expect(figures(page).getByRole("menu")).toHaveCount(0);
+    await expect(
+      figures(page).getByRole("region", { name: "Usage by engine" }).getByRole("listitem"),
+    ).toHaveCount(2);
+    await expect(figures(page).getByText("Desks in use")).toBeVisible();
+    await expect(figures(page).getByText("Tokens today")).toBeVisible();
+
+    await figures(page)
+      .getByRole("button", { name: /^Needs you/ })
+      .click();
+    await expect(figures(page)).toHaveCount(0);
+    await expect(needsYouPanel(page)).toBeVisible();
+  });
+});
+
+test.describe("panels, windows and Back on a phone", () => {
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
+  test("the Needs you panel runs down to the tab bar, and closes by ×, Escape and Back", async ({
+    page,
+  }) => {
+    await stubNeedsYou(page, 2);
+    await page.goto("/now");
+    const tab = tabBar(page).getByRole("button", { name: /^Needs you/ });
+    await tab.click();
+    const panel = needsYouPanel(page);
+    await expect(panel).toBeVisible();
+    const panelBox = await panel.boundingBox();
+    const tabBox = await tabBar(page).boundingBox();
+    expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeLessThanOrEqual((tabBox?.y ?? 0) + 1);
+    expect(panelBox?.width).toBeGreaterThanOrEqual(388);
+    const close = panel.getByRole("button", { name: /^Close/ });
+    expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+    await close.click();
+    await expect(panel).toHaveCount(0);
+    // Back after × leaves the panel closed.
+    await page.goBack().catch(() => undefined);
+    await expect(panel).toHaveCount(0);
+
+    await page.goto("/now");
+    await tab.click();
+    await expect(panel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+
+    await tab.click();
+    await expect(panel).toBeVisible();
+    await page.goBack();
+    await expect(panel).toHaveCount(0);
+    await expect(page).toHaveURL(/\/now$/);
+  });
+
+  test("Create fills the screen and closes by ×, Escape and Back", async ({ page }) => {
+    await page.goto("/now");
+    const create = page.getByRole("banner").getByRole("button", { name: "Create", exact: true });
+
+    await create.click();
+    const choice = page
+      .getByRole("dialog")
+      .filter({ has: page.getByRole("tab", { name: "Task", exact: true }) });
+    await expect(choice).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(choice).toHaveCount(0);
+
+    await create.click();
+    await expect(choice).toBeVisible();
+    await page.goBack();
+    await expect(choice).toHaveCount(0);
+    await expect(page).toHaveURL(/\/now$/);
+  });
+
+  test("the fire alarm's menu is a sheet, not a menu", async ({ page }) => {
+    await page.goto("/now");
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /^(Sound the alarm|All clear…)$/ })
+      .click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("Search fills the page and Back closes it", async ({ page }) => {
+    await page.goto("/now");
+    await page.getByRole("banner").getByRole("button", { name: "Search", exact: true }).click();
+    const field = page.getByLabel("Search The Office").first();
+    await expect(field).toBeFocused();
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await page.goBack();
+    await expect(field).toBeHidden();
+    await expect(page).toHaveURL(/\/now$/);
+  });
+});

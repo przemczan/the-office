@@ -1,30 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { countedTokens, type FireAlarmOnNow, type Now } from "@the-office/contracts";
-import { Icon } from "@the-office/ui";
+import { Icon, usePhone } from "@the-office/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { notificationQueries, nowQueries } from "../api/notifications.ts";
-import { officeUpdateQueries } from "../api/office-updates.ts";
-import { useEventStreamStatus, useWebAppUpdated } from "../api/event-stream-provider.tsx";
-import { roleQueries } from "../api/people.ts";
+import { nowQueries } from "../api/notifications.ts";
 import { ActivityFigure } from "./activity/activity-figure.tsx";
 import { tokensShort } from "./conversation/context-words.ts";
 import { alarmFigureWords } from "./fire-alarm/fire-alarm-words.ts";
 import { useFireAlarmReview } from "./fire-alarm/fire-alarm-review.tsx";
 import {
-  askForDesktopPermission,
-  desktopPermission,
-  type DesktopPermission,
-} from "./notifications/desktop-channel.ts";
-import { needsYouWords } from "./notifications/now-words.ts";
-import { officeMessages } from "./notifications/office-messages.ts";
-import { OfficeMessages } from "./notifications/office-messages-slot.tsx";
+  desksInUseShown,
+  fullestFiveHour,
+  meterFilled,
+  needsYouWords,
+  percentWords,
+  resetMomentWords,
+  usageFigureLabel,
+  usageTone,
+} from "./notifications/now-words.ts";
+import { OfficeMessages, useOfficeMessages } from "./notifications/office-messages-slot.tsx";
+import { useUsageWindows } from "./notifications/use-usage-windows.ts";
 import { useNeedsYou } from "./notifications/use-needs-you.ts";
 import { useNeedsYouPanel } from "./notifications/use-needs-you-panel.ts";
 import { useWaitingForYou } from "./notifications/use-waiting-for-you.ts";
 import { StripFigure, StripLabel } from "./strip-figure.tsx";
 import { TokenInfo } from "./token-count.tsx";
-import { UsageFigure } from "./usage-figure.tsx";
+import { FiguresSheet } from "./figures-sheet.tsx";
+import { UsageFigure, UsageMeter } from "./usage-figure.tsx";
 import { WorkstationFigure } from "./workstation/workstation-figure.tsx";
 
 /**
@@ -38,23 +40,27 @@ import { WorkstationFigure } from "./workstation/workstation-figure.tsx";
  */
 export function StatusStrip(): ReactNode {
   const now = useQuery(nowQueries.now()).data;
+  // Chosen by the hook and not by CSS: both rows drawn would name each button twice.
+  const phone = usePhone();
   return (
     <div className="shell-strip" role="status" aria-label="Status strip">
-      <div className="shell-strip-row">
-        {now && <Figures now={now} />}
-        {now?.fireAlarm && <AlarmFigure alarm={now.fireAlarm} />}
-        <span className="shell-grow" />
-        <WorkstationFigure />
-        <OfficeMessagesSlot />
-      </div>
+      {phone ? (
+        <PhoneStripRow now={now} />
+      ) : (
+        <div className="shell-strip-row">
+          {now && <Figures now={now} />}
+          {now?.fireAlarm && <AlarmFigure alarm={now.fireAlarm} />}
+          <span className="shell-grow" />
+          <WorkstationFigure />
+          <OfficeMessagesSlot />
+        </div>
+      )}
     </div>
   );
 }
 
 function Figures({ now }: { readonly now: Now }): ReactNode {
-  // While the alarm is on ASAP nothing runs at a desk, though its Tasks keep theirs; a softer way
-  // lets the started Tasks go on at theirs.
-  const inUse = now.fireAlarm?.way === "asap" ? 0 : now.desks.inUse;
+  const inUse = desksInUseShown(now);
   return (
     <div className="shell-strip-figures">
       <NeedsYouFigure />
@@ -194,32 +200,80 @@ function AlarmFigure({ alarm }: { readonly alarm: FireAlarmOnNow }): ReactNode {
   );
 }
 
-/**
- * Gathers what The Office tells the user into the slot: the web reconnecting, The Office updated
- * since the page opened until it is reloaded, the Office's own Notifications until they clear, an
- * Office update or restart while one is scheduled, and the desktop ask until the user answers,
- * after which the browser keeps the answer.
- */
+/** The slot of the wide strip: what The Office tells the user, while there is something. */
 function OfficeMessagesSlot(): ReactNode {
-  const reconnecting = useEventStreamStatus() === "reconnecting";
-  const updated = useWebAppUpdated();
-  const notifications = useQuery(notificationQueries.open()).data ?? [];
-  const roles = useQuery(roleQueries.list()).data;
-  const scheduled = useQuery(officeUpdateQueries.officeUpdate()).data?.scheduled;
-  const [permission, setPermission] = useState<DesktopPermission>(desktopPermission);
-  const messages = officeMessages({
-    reconnecting,
-    updated,
-    notifications,
-    scheduled: scheduled && { kind: scheduled.kind, waitingFor: scheduled.busy.length },
-    desktopAsk: permission === "default",
-  });
-  if (!messages) return null;
+  const told = useOfficeMessages();
+  return told && <OfficeMessages {...told} />;
+}
+
+/**
+ * On a phone the strip is one row of 40px: Activity, the fullest engine's 5-hour window and a
+ * chevron, both the window and the chevron opening the figures sheet with every other figure.
+ * Words the width leaves out stay in the DOM (`shell-strip-from-420`, `-460`). Needs you is only
+ * on the tab bar; its row is in the sheet.
+ */
+function PhoneStripRow({ now }: { readonly now: Now | undefined }): ReactNode {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const told = useOfficeMessages();
+  const alarm = now?.fireAlarm ?? null;
   return (
-    <OfficeMessages
-      messages={messages}
-      roles={roles}
-      onAskForDesktop={() => void askForDesktopPermission().then(setPermission)}
+    <div className="shell-strip-phone">
+      {now && (
+        <>
+          <ActivityFigure phone />
+          <PhoneUsageFigure now={now} onOpen={() => setSheetOpen(true)} />
+        </>
+      )}
+      <span className="shell-grow" />
+      <button
+        type="button"
+        className={`shell-strip-all${alarm ? " alarm" : ""}`}
+        aria-label="Every figure and the Office Notifications"
+        aria-haspopup="dialog"
+        aria-expanded={sheetOpen}
+        onClick={() => setSheetOpen(true)}
+      >
+        <Icon name="chevron-down" size={16} />
+        {told && <span className="shell-strip-all-dot" aria-hidden="true" />}
+      </button>
+      <FiguresSheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        now={now}
+        messages={told}
+      />
+    </div>
+  );
+}
+
+/** The fullest engine's 5-hour window: meter and %, its 7-day % and its reset by the width. */
+function PhoneUsageFigure({
+  now,
+  onOpen,
+}: {
+  readonly now: Now;
+  readonly onOpen: () => void;
+}): ReactNode {
+  const windows = useUsageWindows(now);
+  const fullest = fullestFiveHour(windows);
+  if (!fullest) return null;
+  const tone = usageTone(fullest.fiveHour);
+  const resets = resetMomentWords(fullest.fiveHour.resetsAt);
+  return (
+    <StripFigure
+      className="shell-strip-usage"
+      label="5h"
+      value={
+        <>
+          <UsageMeter reading={{ filled: meterFilled(fullest.fiveHour), tone }} />
+          <b data-tone={tone}>{percentWords(fullest.fiveHour)}</b>
+          <span className="shell-strip-faint shell-strip-from-420">
+            · 7d {percentWords(fullest.sevenDay)}
+          </span>
+          {resets && <span className="shell-strip-faint shell-strip-from-460">{resets}</span>}
+        </>
+      }
+      action={{ kind: "button", name: usageFigureLabel(windows), onClick: onOpen }}
     />
   );
 }

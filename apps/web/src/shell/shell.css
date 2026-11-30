@@ -662,6 +662,7 @@ button.shell-strip-alarm:hover {
 
 .shell-strip-slot.pulse .shell-strip-slot-icon {
   animation: slot-blink 1.4s ease-in-out infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes slot-blink {
@@ -1470,6 +1471,15 @@ button.shell-strip-alarm:hover {
   opacity: 1;
 }
 
+/* Touch has no hover to reveal it, and it is a 44px target. */
+@media (hover: none) {
+  .project-filter-only {
+    min-width: 44px;
+    min-height: 44px;
+    opacity: 1;
+  }
+}
+
 .project-filter-only:hover {
   background: var(--surface);
   color: var(--fg-1);
@@ -1957,6 +1967,16 @@ a.person-tag:hover .person-tag-name {
   color: var(--fg-3);
 }
 
+/* Endless animations opt in to this switch with `animation-play-state: var(--endless-play-state)`;
+   useMotionWhenSeen pauses them while the tab is hidden or the window isn't focused. */
+:root {
+  --endless-play-state: running;
+}
+
+:root[data-motion="paused"] {
+  --endless-play-state: paused;
+}
+
 /* The ring pulses on transform and opacity alone, so it runs on the compositor without repainting.
    Unbounded, an animated transform may overlap anything, so the browser gives what is painted after
    it layers of its own, and a board of dots grows over a hundred. So the dot's box is as big as the
@@ -1994,6 +2014,7 @@ a.person-tag:hover .person-tag-name {
 .live-dot::after {
   opacity: 0;
   animation: pulse-dot 1.6s var(--ease-out) infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes pulse-dot {
@@ -2011,6 +2032,12 @@ a.person-tag:hover .person-tag-name {
     opacity: 0;
     transform: scale(1);
   }
+}
+
+/* The status strip is on every page, so its dots hold still: the count, the tint and the pop carry
+   the signal. */
+.shell-strip-label .live-dot::after {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2066,6 +2093,11 @@ a.person-tag:hover .person-tag-name {
    phone is wider and gets the layout above. The body's width is what `@media` reads; pages go by
    their own (`@container page`). */
 @media (max-width: 600px) {
+  /* The tab bar's height: where anything fixed above it stops, as a panel or a toast does. */
+  :root {
+    --shell-tab-bar-height: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
   :root:has(.test-instance-banner) {
     --test-instance-banner-height: calc(28px + env(safe-area-inset-top, 0px));
   }
@@ -2088,7 +2120,7 @@ a.person-tag:hover .person-tag-name {
       calc(48px + var(--shell-safe-top))
       auto
       minmax(0, 1fr)
-      calc(56px + env(safe-area-inset-bottom, 0px));
+      var(--shell-tab-bar-height);
   }
 
   .shell-rail {
@@ -2173,12 +2205,28 @@ a.person-tag:hover .person-tag-name {
     display: none;
   }
 
+  /* The results fill the page, from under the bar down to the tab bar. */
   .shell-top[data-searching="true"] .top-search-results {
     position: fixed;
-    top: calc(var(--test-instance-banner-height, 0px) + 48px + var(--shell-safe-top) + 4px);
-    right: 8px;
-    left: 8px;
+    top: calc(var(--test-instance-banner-height, 0px) + 48px + var(--shell-safe-top));
+    right: 0;
+    bottom: var(--shell-tab-bar-height);
+    left: 0;
     width: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .shell-top[data-searching="true"] .top-search-cancel {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: 4px;
+    padding: 0 8px;
   }
 
   .project-filter-menu {
@@ -2258,12 +2306,25 @@ a.person-tag:hover .person-tag-name {
     text-align: center;
   }
 
-  /* One line above the tab bar; the offset is refined where toasts are made to fit a phone. */
+  /* Full width, one line above the tab bar. */
   .toasts {
-    right: 12px;
-    bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 12px);
-    left: 12px;
+    right: 0;
+    bottom: calc(var(--shell-tab-bar-height) + 8px);
+    left: 0;
+    padding: 0 12px;
+    box-sizing: border-box;
   }
+
+  .toasts > * {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+  }
+}
+
+/* Cancel closes Search on a phone, where it shows (the phone block above). */
+.top-search-cancel {
+  display: none;
 }
 
 /* ---- the More sheet (more-sheet.tsx): rows 48px high, the theme under them */
@@ -2334,4 +2395,128 @@ a.person-tag:hover .person-tag-name {
   border-color: var(--accent);
   background: var(--surface-selected);
   font-weight: 600;
+}
+
+/* ---- the phone's strip: one row of 40px, in place of the two rows above. Chosen by `usePhone()`
+   in status-strip.tsx, never by CSS, as both rows drawn would name each button twice. Each figure
+   is its label and value side by side; the words a narrow strip leaves out stay in the DOM. */
+.shell-strip-phone {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 4px 0 6px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.shell-strip-phone .shell-strip-figure {
+  flex-direction: row;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 36px;
+  gap: 6px;
+  margin: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
+.shell-strip-phone .shell-strip-figure .shell-strip-meter {
+  display: inline-block;
+  width: 38px;
+}
+
+.shell-strip-phone .shell-strip-value {
+  gap: 6px;
+  min-width: 0;
+}
+
+.shell-strip-phone > .shell-grow {
+  display: block;
+  flex: 1;
+}
+
+.shell-strip-all {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fg-1);
+  cursor: pointer;
+}
+
+.shell-strip-all.alarm {
+  border-color: var(--danger);
+  background: var(--danger-subtle);
+  color: var(--danger-fg);
+}
+
+.shell-strip-all-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--info);
+}
+
+@container strip (max-width: 459px) {
+  .shell-strip-from-460 {
+    display: none;
+  }
+}
+
+@container strip (max-width: 419px) {
+  .shell-strip-from-420 {
+    display: none;
+  }
+}
+
+/* ---- the figures sheet (figures-sheet.tsx): rows 48px high, the usage and the Notifications whole */
+.shell-figures {
+  display: grid;
+}
+
+.shell-figures .sheet-action b,
+.shell-figures-row b {
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-figures-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.shell-figures-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  color: var(--fg-1);
+  font: 400 var(--text-body) / 1.3 var(--font-sans);
+}
+
+.shell-figures-usage {
+  min-height: 48px;
+}
+
+.shell-figures-usage .shell-usage-list {
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+}
+
+.shell-figures .shell-office-messages {
+  margin-top: var(--space-2);
 }

@@ -10,10 +10,10 @@ import {
 import { reasonsOf } from "./wait.js";
 
 /*
- * Start anyway past the usage caps (spec §2.1, "Start anyway past the usage caps"): a Task held by
- * its usage alone (a Window cap, a Daily cap, a used-up window, no Stand-in Engine with room) may
- * start at the user's word on the first engine, the cascade's then its Stand-in Engines, whose
- * window isn't used up, as an engine with a used-up window would refuse its turns at once.
+ * Start past usage caps (spec §2.1, "Start past usage caps"): a Task held by its usage alone (a
+ * Window cap, a Daily cap, a used-up window, no Stand-in Engine with room) may start at the user's
+ * word on the first engine, the cascade's then its Stand-in Engines, whose window isn't used up, as
+ * an engine with a used-up window would refuse its turns at once.
  */
 
 /** An engine the Task's Stages would run on, by its name, and the cascade's engine it stands in for. */
@@ -32,7 +32,7 @@ export interface StartPastUsageCaps {
   readonly refusals: readonly string[];
 }
 
-/** Start anyway past the usage caps, or undefined when anything but its usage holds the Task. */
+/** Start past usage caps, or undefined when anything but its usage holds the Task. */
 export function startPastUsageCaps(
   task: Task,
   conditions: StartConditions,

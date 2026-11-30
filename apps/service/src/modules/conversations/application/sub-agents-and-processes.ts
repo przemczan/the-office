@@ -465,7 +465,7 @@ export class SessionFollowing {
         return this.ofSubAgent(event.withinToolCall, {
           kind: "tool-activity",
           tool: event.tool,
-          summary: mask.mask(toolActivitySummary(event.input, folder)),
+          summary: toolActivitySummary(event.input, folder, (text) => mask.mask(text)),
         });
       case "tool-refused":
         return this.ofSubAgent(this.subAgentCalls.get(event.callId), {

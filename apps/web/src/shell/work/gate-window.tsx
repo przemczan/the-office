@@ -1,7 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useMatch } from "@tanstack/react-router";
+import { Link, useMatch, useNavigate } from "@tanstack/react-router";
 import type { Role, Task, TaskChanges, TaskStages } from "@the-office/contracts";
-import { Badge, Button, Dialog, type DialogStep } from "@the-office/ui";
+import {
+  Badge,
+  Button,
+  Dialog,
+  usePhone,
+  type DialogMoreAction,
+  type DialogStep,
+} from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { dropAtGate } from "../../api/pipelines.ts";
 import { projectQueries } from "../../api/projects.ts";
@@ -80,6 +87,8 @@ export function GateWindow({
   const unmet = unmetAtTheCheck(task, taskStages, waiting);
   const continueWords = continueAtGateLabel(waiting, unmet);
   const cancelStep = (): void => setStep(undefined);
+  const phone = usePhone();
+  const openChanges = useOpeningChanges(task.id, onClose);
   const steps: Record<GateStep, DialogStep> = {
     "continue-with-notes": continueWithNotesStep(continuingWithNotes, continueWords, cancelStep),
     "send-back": sendBackStep(sending, cancelStep),
@@ -100,6 +109,33 @@ export function GateWindow({
       },
     },
   };
+  const continueButton = (
+    <Button
+      variant="accent"
+      loading={continuing.isPending}
+      disabled={busy}
+      onClick={() => continuing.mutate(undefined, { onSuccess: onClose })}
+    >
+      {continueWords}
+    </Button>
+  );
+  // On a phone the bar holds Continue, More and Close: the rest are the More sheet's rows.
+  const moreActions: DialogMoreAction[] = [
+    { label: "Open Changes", onSelect: openChanges },
+    ...(waiting.nextAgentStage
+      ? [
+          {
+            label: CONTINUE_WITH_NOTES,
+            disabled: busy,
+            onSelect: () => setStep("continue-with-notes"),
+          },
+        ]
+      : []),
+    ...(waiting.sendBackTargets.length > 0
+      ? [{ label: SEND_BACK_WITH_NOTES, disabled: busy, onSelect: () => setStep("send-back") }]
+      : []),
+    { label: "Drop", danger: true, disabled: busy, onSelect: () => setStep("drop") },
+  ];
   return (
     <Dialog
       size="large"
@@ -111,36 +147,33 @@ export function GateWindow({
       }
       onClose={onClose}
       step={step && steps[step]}
-      actions={
-        <>
-          <Button
-            variant="accent"
-            loading={continuing.isPending}
-            disabled={busy}
-            onClick={() => continuing.mutate(undefined, { onSuccess: onClose })}
-          >
-            {continueWords}
-          </Button>
-          <OpenChanges taskId={task.id} onOpen={onClose} />
-          {waiting.nextAgentStage && (
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => setStep("continue-with-notes")}
-            >
-              {CONTINUE_WITH_NOTES}
-            </Button>
-          )}
-          {waiting.sendBackTargets.length > 0 && (
-            <Button variant="secondary" disabled={busy} onClick={() => setStep("send-back")}>
-              {SEND_BACK_WITH_NOTES}
-            </Button>
-          )}
-          <Button variant="danger" disabled={busy} onClick={() => setStep("drop")}>
-            Drop
-          </Button>
-        </>
-      }
+      {...(phone
+        ? { actions: continueButton, moreActions }
+        : {
+            actions: (
+              <>
+                {continueButton}
+                <OpenChanges taskId={task.id} onOpen={onClose} />
+                {waiting.nextAgentStage && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => setStep("continue-with-notes")}
+                  >
+                    {CONTINUE_WITH_NOTES}
+                  </Button>
+                )}
+                {waiting.sendBackTargets.length > 0 && (
+                  <Button variant="secondary" disabled={busy} onClick={() => setStep("send-back")}>
+                    {SEND_BACK_WITH_NOTES}
+                  </Button>
+                )}
+                <Button variant="danger" disabled={busy} onClick={() => setStep("drop")}>
+                  Drop
+                </Button>
+              </>
+            ),
+          })}
     >
       <div className="gate-window">
         {continuing.error && <ContinueRefused error={continuing.error} />}
@@ -249,10 +282,29 @@ function LinesFact({ changes }: { readonly changes: TaskChanges }): ReactNode {
 }
 
 /**
- * The Task's Changes tab, wherever the window opened; leaving the panel out of the address closes
- * it. On the Task's own page the tab is brought into view: the card may have pushed it below the
- * fold.
+ * Opens the Task's Changes tab, wherever the window opened; leaving the panel out of the address
+ * closes it. On the Task's own page the tab is brought into view: the card may have pushed it
+ * below the fold.
  */
+function useOpeningChanges(taskId: string, onOpen: () => void): () => void {
+  const navigate = useNavigate();
+  const onItsPage =
+    useMatch({ from: "/tasks/$taskId", shouldThrow: false })?.params.taskId === taskId;
+  return () => {
+    onOpen();
+    void navigate({
+      to: "/tasks/$taskId",
+      params: { taskId },
+      search: (shown) =>
+        onItsPage
+          ? { ...shown, recordTab: "changes", needsYou: undefined }
+          : { recordTab: "changes" },
+    });
+    if (onItsPage) document.getElementById(RECORD_ELEMENT_ID)?.scrollIntoView({ block: "start" });
+  };
+}
+
+/** The wide bar's link to the Task's Changes tab. */
 function OpenChanges({
   taskId,
   onOpen,

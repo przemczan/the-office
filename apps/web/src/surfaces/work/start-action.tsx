@@ -61,13 +61,13 @@ function useStartStanding(task: Task): StartStanding {
 
 /**
  * Start on a Ready Task (prototypes/app/task.js): disabled while a vacant Role refuses it. An
- * Overlap with a Task in progress in the Project makes Start "Start anyway" or "Queue behind it"
- * (spec §2.1, "Overlaps at Start"). A blocked Task can't start anyway, so "Queue behind it" is all
- * it offers, behind any Overlap too. A queued Task has the queue's actions instead, after Start
- * anyway while only its usage holds it (spec §2.1, "Start anyway past the usage caps"). What each
- * of these says is in `StartNotes`. While the Office-wide or the Project limit holds it, Start now
- * follows them, queued or not, starting it anyway past an Overlap not yet answered (spec §2.1,
- * "Start now past the limits"). None but on a Ready Task.
+ * Overlap with a Task in progress in the Project makes Start "Start despite overlap" or "Queue
+ * behind it" (spec §2.1, "Overlaps at Start"). A blocked Task can't start anyway, so "Queue behind
+ * it" is all it offers, behind any Overlap too. A queued Task has the queue's actions instead, after
+ * Start past usage caps while only its usage holds it (spec §2.1, "Start past usage caps"). What
+ * each of these says is in `StartNotes`. While the Office-wide or the Project limit holds it, Start
+ * past the limit follows them, queued or not, starting it anyway past an Overlap not yet answered
+ * (spec §2.1, "Start past the limit"). None but on a Ready Task.
  */
 export function useStartActions(task: Task): RecordAction[] {
   const standing = useStartStanding(task);
@@ -109,7 +109,7 @@ function useStartingActions(
     return [
       {
         key: "start-anyway",
-        label: "Start anyway",
+        label: "Start despite overlap",
         icon: "play",
         tone: "go",
         variant: "primary",

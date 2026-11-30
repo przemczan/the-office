@@ -760,6 +760,7 @@
   border-radius: 50%;
   background: var(--fg-3);
   animation: message-answering-blink 1.2s infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 .message-answering-dots i:nth-child(2) {
@@ -2213,6 +2214,7 @@
   border-right-color: transparent;
   border-radius: 50%;
   animation: composer-stop-spin 0.7s linear infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes composer-stop-spin {
@@ -2230,4 +2232,25 @@
 /* Send again, beside the mark of a message the user's Stop kept from landing. */
 .message-delivery button {
   margin-left: 6px;
+}
+
+/* A phone (docs/spec/screens/decision-card.md, The details window): options are rows of 48px,
+   inputs take 16px text so the browser doesn't zoom into them, and the General comment gives way
+   while a question's text box has the keyboard. */
+@media (max-width: 600px) {
+  .decision-window input,
+  .decision-window textarea,
+  .decision-form-question-body input,
+  .decision-form-question-body textarea,
+  .decision-general textarea {
+    font-size: 16px;
+  }
+
+  .decision-actions button {
+    min-height: 44px;
+  }
+
+  .decision-window:has(.decision-form-question textarea:focus) .decision-general {
+    display: none;
+  }
 }

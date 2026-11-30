@@ -1413,6 +1413,7 @@
   border: 2px solid var(--info);
   border-radius: inherit;
   animation: pulse-ring 1.6s var(--ease-out) infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 .stage-mark-skipped {
@@ -3175,7 +3176,7 @@
   color: var(--fg-1);
 }
 
-/* Start anyway past the usage caps, last, apart from what holds the Task; why it can't below. */
+/* Start past usage caps, last, apart from what holds the Task; why it can't below. */
 .queued-start-anyway {
   display: grid;
   justify-items: start;
@@ -3190,7 +3191,7 @@
   color: var(--fg-3);
 }
 
-/* The caps a Start anyway passes, one to a line. */
+/* The caps a Start past usage caps passes, one to a line. */
 .start-past-usage-caps {
   display: flex;
   flex-direction: column;

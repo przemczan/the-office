@@ -16,6 +16,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Each section is a heading (icon, title, a count or words) over a feed of cards.
 - Panels are named "Needs you" and "Running and since you left".
 - At 1,224px of page width and under the panels are 1.2fr and 1fr; at 664px and under one column, with 14px padding.
+- On a phone Now is one column: nothing is wider than the page, long titles wrap and tap targets are at least 44px ([4.1 Phone](../4.1-ui-rules.md#phone)).
 - Nothing else is on Now.
 - All of it comes from the one `now` query, which `now.changed` replaces whole, except Agents (the Live view's snapshot, which `live-view.changed` replaces whole; its titles and Projects come from Work's Task and Initiative queries), Since you left (own per user), the queued Tasks' Usage estimates and what each Needs you card reads for itself.
 

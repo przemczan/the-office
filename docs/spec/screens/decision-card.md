@@ -113,6 +113,11 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 - With one question: the context and the question alone, scrolling.
 - The general comment and the hints are at the window's foot.
 - It opens at the question the progress line named, else the first.
+- On a phone it is full screen, one question at a time ([4.1 Phone](../4.1-ui-rules.md#phone)):
+  - the options are 48px rows and the inputs 16px text;
+  - the bar is **Submit** (widest), **More actions** (**Ask me again**, **Dismiss**) and **Close**;
+  - the general comment hides while a text box has focus;
+  - a disabled Submit shows its reason when pressed.
 
 ## The answered card
 

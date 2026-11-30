@@ -7,7 +7,13 @@ import { fileURLToPath } from "node:url";
  */
 export const E2E_DOMAINS = {
   people: ["people.e2e.ts", "chat-stop-and-delete.e2e.ts"],
-  work: ["work.e2e.ts", "work-engine.e2e.ts", "task-kinds.e2e.ts", "days.e2e.ts"],
+  work: [
+    "work.e2e.ts",
+    "work-engine.e2e.ts",
+    "task-kinds.e2e.ts",
+    "days.e2e.ts",
+    "now.phone.e2e.ts",
+  ],
   projects: ["projects.e2e.ts", "project-engine.e2e.ts", "test-instances.e2e.ts"],
   settings: ["settings.e2e.ts", "skills.e2e.ts", "mcp-servers.e2e.ts"],
   shell: [

@@ -58,7 +58,7 @@ import { screenshotScenario } from "./task-screenshots.ts";
 /** Saved on every run, for a person to compare with the click-through's. */
 const SCREENSHOTS = path.resolve(import.meta.dirname, "../e2e-results/screenshots");
 let repository: TemporaryRepository;
-/** Start now past the Office-wide and Project limits, which the Tasks of the tests alongside share. */
+/** Start past the Office-wide and Project limits, which the Tasks of the tests alongside share. */
 const START_PAST_LIMITS: StartRequest = { onLimits: "start-anyway" };
 
 test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });

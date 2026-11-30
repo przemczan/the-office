@@ -15,7 +15,7 @@
 ## Domains
 
 - people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`.
-- work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `days.e2e.ts`.
+- work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `days.e2e.ts`, `now.phone.e2e.ts`.
 - projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`.
 - settings: `settings.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`.
@@ -77,6 +77,7 @@
 - `git-host.ts`: E2E_GIT_HOST, E2E_GIT_HOST_FOLDER, gitHostVariables, serveRepository, branchOnHost
 - `live-view.e2e.ts`
 - `mcp-servers.e2e.ts`
+- `now.phone.e2e.ts`
 - `office-checkout.ts`: NEWER_SUBJECTS, createOfficeCheckout
 - `office-data.ts`: E2E_OFFICE_DATA, taskWorktreePath
 - `office-database.ts`: E2E_ENVIRONMENT, E2E_DATABASE_SERVER, E2E_DATABASE_NAME, E2E_DATABASE_URL, queryOfficeDatabase, required

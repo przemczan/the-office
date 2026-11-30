@@ -110,10 +110,10 @@ function press(page: HTMLElement): void {
 const tooltip = (): Element | null => document.querySelector('[role="tooltip"]');
 const popover = (): Element | null => document.querySelector('[role="dialog"]');
 
-const startAnywayButton = (): HTMLButtonElement | undefined =>
+const startPastUsageCapsButton = (): HTMLButtonElement | undefined =>
   [...document.querySelectorAll<HTMLButtonElement>("button")].find(
     // The design system's button carries its spinner's keyframes in its text.
-    (button) => button.textContent.startsWith("Start anyway"),
+    (button) => button.textContent.startsWith("Start past usage caps"),
   );
 
 const fullReasons = (): string[] =>
@@ -179,7 +179,7 @@ describe("QueuedCardMark", () => {
     expect(link?.getAttribute("href")).toBe("/tasks/0b7f0c6e-2d0b-4c55-9d1c-6f0e2b9d4a11");
   });
 
-  it("offers Start anyway while only its usage holds it, asking first with the caps and engines", async () => {
+  it("offers Start past usage caps while only its usage holds it, asking first with the caps and engines", async () => {
     const page = await rendered(
       queuedTask([[WINDOW_CAP, "5-hour window cap (80%) · resets 14:30"]]),
       [],
@@ -191,18 +191,18 @@ describe("QueuedCardMark", () => {
       },
     );
     press(page);
-    const startAnyway = startAnywayButton();
-    expect(startAnyway?.disabled).toBe(false);
+    const startPastUsageCaps = startPastUsageCapsButton();
+    expect(startPastUsageCaps?.disabled).toBe(false);
 
-    act(() => startAnyway?.click());
+    act(() => startPastUsageCaps?.click());
 
     const asked = document.querySelector('[aria-modal="true"]');
-    expect(asked?.textContent).toContain("Start Hosted test instances anyway?");
+    expect(asked?.textContent).toContain("Start Hosted test instances past usage caps?");
     expect(asked?.textContent).toContain("Personal: 5-hour window cap (80%) · resets 14:30");
     expect(asked?.textContent).toContain("Its Stages run on Personal, standing in for Work.");
   });
 
-  it("disables Start anyway with why while every engine's window is used up", async () => {
+  it("disables Start past usage caps with why while every engine's window is used up", async () => {
     const usedUp = "Work's 7-day window is used up until Sat 08:00.";
     const page = await rendered(
       queuedTask([[usedUp, "7-day window used up · until Sat 08:00"]]),
@@ -213,16 +213,16 @@ describe("QueuedCardMark", () => {
 
     press(page);
 
-    expect(startAnywayButton()?.disabled).toBe(true);
+    expect(startPastUsageCapsButton()?.disabled).toBe(true);
     expect(popover()?.textContent).toContain(usedUp);
   });
 
-  it("offers no Start anyway while anything but its usage holds it", async () => {
+  it("offers no Start past usage caps while anything but its usage holds it", async () => {
     const page = await rendered(queuedTask([[OFFICE_WIDE_LIMIT, "Office-wide limit reached (3)"]]));
 
     press(page);
 
-    expect(startAnywayButton()).toBeUndefined();
+    expect(startPastUsageCapsButton()).toBeUndefined();
   });
 
   it("says only Queued on hover when its blockers alone hold it", async () => {

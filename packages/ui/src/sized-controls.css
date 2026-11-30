@@ -11,3 +11,42 @@ select[data-control-size="md"] {
 select[data-control-size="lg"] {
   height: calc(var(--control-h) + 12px) !important;
 }
+
+/* A disabled button with a reason, on a screen with no hover: the press goes to its wrapper, which
+   shows the reason (ReasonOnPress). */
+.disabled-reason {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+/* As a Tooltip looks, drawn above the button. */
+.disabled-reason-words {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: var(--z-tooltip);
+  width: max-content;
+  max-width: min(300px, 90vw);
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inverse);
+  box-shadow: var(--shadow-2);
+  color: var(--fg-inverse);
+  font: 500 12px/1.35 var(--font-sans);
+  pointer-events: none;
+}
+
+.disabled-reason > button {
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .dialog-bar > .disabled-reason:first-child {
+    flex: 1;
+  }
+
+  .dialog-bar > .disabled-reason:first-child > button {
+    width: 100%;
+  }
+}

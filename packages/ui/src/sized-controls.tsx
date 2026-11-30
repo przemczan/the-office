@@ -2,7 +2,7 @@
 // fixed pixels, and design-system/ stays as it is: so each size is restated here on the
 // density's --control-h, `sm` being the alias itself and the larger sizes a fixed step above it,
 // which keeps Comfortable's 28, 32 and 40 px. Spacing inside a control stays the design system's.
-import type { JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import {
   Button as DesignSystemButton,
   type ButtonProps,
@@ -29,6 +29,7 @@ import {
 } from "../../../design-system/components/forms/Select.jsx";
 import type { Density } from "./appearance/apply-appearance.ts";
 import { useAppearance } from "./appearance/use-appearance.ts";
+import { useNoHover } from "./phone.ts";
 
 type ControlSize = "xs" | "sm" | "md" | "lg";
 
@@ -42,9 +43,45 @@ export function controlHeight(size: ControlSize): string {
   return `calc(var(--control-h) ${step > 0 ? "+" : "-"} ${Math.abs(step)}px)`;
 }
 
+/** How long a disabled button's reason stays after a press. */
+const REASON_SHOWN_MS = 4000;
+
 export function Button({ size = "md", style, ...props }: ButtonProps): JSX.Element {
-  return (
+  const button = (
     <DesignSystemButton size={size} style={{ height: controlHeight(size), ...style }} {...props} />
+  );
+  const noHover = useNoHover();
+  const reason = props.disabled === true ? props.title : undefined;
+  return noHover && reason ? <ReasonOnPress reason={reason}>{button}</ReasonOnPress> : button;
+}
+
+/**
+ * A touch screen has no hover to show why a button is disabled, so a press on it shows the reason.
+ * The button stays disabled; its `pointer-events: none` (sized-controls.css) lets the press reach
+ * this wrapper.
+ */
+function ReasonOnPress({
+  reason,
+  children,
+}: {
+  readonly reason: string;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = window.setTimeout(() => setShown(false), REASON_SHOWN_MS);
+    return () => window.clearTimeout(timer);
+  }, [shown]);
+  return (
+    <span className="disabled-reason" onClick={() => setShown(true)}>
+      {children}
+      {shown && (
+        <span role="tooltip" className="disabled-reason-words">
+          {reason}
+        </span>
+      )}
+    </span>
   );
 }
 

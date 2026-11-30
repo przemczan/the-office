@@ -8,8 +8,10 @@ import type {
 } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationQueries, nowQueries } from "../api/notifications.ts";
+import { activityQueries } from "../api/activity.ts";
+import { engineSettingsQuery } from "../api/engine.ts";
 import { roleQueries } from "../api/people.ts";
 import { StatusStrip } from "./status-strip.tsx";
 import { momentWords } from "./time.ts";
@@ -36,6 +38,11 @@ vi.mock("@tanstack/react-router", () => ({
   Link: () => null,
   useNavigate: () => () => undefined,
   useSearch: () => ({}),
+  useRouter: () => ({ state: { location: { search: {}, state: {} } }, navigate: () => undefined }),
+}));
+
+vi.mock("./fire-alarm/fire-alarm-review.tsx", () => ({
+  useFireAlarmReview: () => ({ open: () => undefined }),
 }));
 
 const WINDOW_RESET: Notification = {
@@ -277,4 +284,103 @@ it("shows no Waiting for you count while nothing waits", () => {
   expect(figure?.querySelector(".shell-strip-waiting")).toBeNull();
   expect(figure?.getAttribute("aria-label")).not.toContain("waiting");
   expect(figure?.querySelector(".live-dot")).not.toBeNull();
+});
+
+const FIVE_HOURS = (percentUsed: number) => ({ percentUsed, resetsAt: null });
+
+function names(): string[] {
+  return [...strip.querySelectorAll("button")].map(
+    (button) => button.getAttribute("aria-label") ?? "",
+  );
+}
+
+describe("on a phone", () => {
+  const TWO_ENGINES: Now = {
+    ...NOW,
+    usageWindows: [
+      { engineId: "claude", fiveHour: FIVE_HOURS(62), sevenDay: FIVE_HOURS(30) },
+      { engineId: "codex", fiveHour: FIVE_HOURS(12), sevenDay: FIVE_HOURS(5) },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    queryClient.setQueryData(engineSettingsQuery().queryKey, {
+      engines: [
+        { id: "claude", name: "Claude Code" },
+        { id: "codex", name: "Codex" },
+      ],
+    } as never);
+    queryClient.setQueryData(activityQueries.list().queryKey, {
+      activities: [],
+      otherWork: [],
+      count: 2,
+    });
+    queryClient.setQueryData(nowQueries.now().queryKey, TWO_ENGINES);
+  });
+
+  it("is one row with Activity first, then the fullest engine's window, then the chevron", () => {
+    renderWith([]);
+
+    expect(strip.querySelectorAll(".shell-strip-row")).toHaveLength(0);
+    expect(strip.querySelectorAll(".shell-strip-phone")).toHaveLength(1);
+    expect(names()).toEqual([
+      "Activity: 0 sessions, 0 other running",
+      "5-hour window: Claude Code 62%, Codex 12%",
+      "Every figure and the Office Notifications",
+    ]);
+    const usage = strip.querySelector(".shell-strip-usage");
+    expect(usage?.querySelector("b")?.textContent).toBe("62%");
+    expect(usage?.textContent).toContain("7d 30%");
+    expect(strip.querySelector(".shell-strip-needs-you")).toBeNull();
+  });
+
+  it("shows the other engine's window when it is the fuller", () => {
+    queryClient.setQueryData(nowQueries.now().queryKey, {
+      ...TWO_ENGINES,
+      usageWindows: [
+        { engineId: "claude", fiveHour: FIVE_HOURS(10), sevenDay: FIVE_HOURS(30) },
+        { engineId: "codex", fiveHour: FIVE_HOURS(91), sevenDay: FIVE_HOURS(5) },
+      ],
+    });
+    renderWith([]);
+
+    const usage = strip.querySelector(".shell-strip-usage");
+    expect(usage?.querySelector("b")?.textContent).toBe("91%");
+    expect(usage?.querySelector("b")?.getAttribute("data-tone")).toBe("nearly-used");
+  });
+
+  it("opens the figures sheet from the window and from the chevron, which turns danger with the alarm", () => {
+    renderWith([]);
+    const chevron = strip.querySelector<HTMLButtonElement>(".shell-strip-all");
+    expect(chevron?.getAttribute("aria-expanded")).toBe("false");
+    expect(chevron?.className).not.toContain("alarm");
+    expect(strip.querySelector(".shell-strip-all-dot")).not.toBeNull();
+
+    act(() => chevron?.click());
+    expect(chevron?.getAttribute("aria-expanded")).toBe("true");
+    expect(document.body.querySelector(".sheet-frame")?.textContent).toContain("Status strip");
+  });
+
+  it("marks the chevron as danger while the fire alarm is on", () => {
+    queryClient.setQueryData(nowQueries.now().queryKey, {
+      ...TWO_ENGINES,
+      fireAlarm: {
+        since: "2026-11-21T14:02:00.000Z",
+        way: "asap",
+        stopping: false,
+        paused: [],
+        goingOn: [],
+        resumeTokens: 0,
+      },
+    });
+    renderWith([]);
+
+    expect(strip.querySelector(".shell-strip-all")?.className).toContain("alarm");
+  });
 });

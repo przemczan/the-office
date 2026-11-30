@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   desksWords,
+  fullestFiveHour,
   fiveHourWindowName,
   inStageWords,
   namedUsageWindows,
@@ -178,6 +179,19 @@ describe("usageFigureWords", () => {
     expect(figure).toMatchObject({ shows: "highest", detail: "5 engines", after: "highest" });
     expect(percents(windows)).toEqual([["E1", "80%"]]);
     expect(usageFigureWords(windows.slice(0, 4))?.detail).toBe("4 engines");
+  });
+});
+
+describe("fullestFiveHour", () => {
+  it("is the engine with the highest 5-hour window, the first of equals", () => {
+    const [home, work, third] = [named("Home", 42), named("Work", 80), named("Third", 80)];
+
+    expect(fullestFiveHour([home, work, third])).toBe(work);
+    expect(fullestFiveHour([home])).toBe(home);
+  });
+
+  it("is none without engines", () => {
+    expect(fullestFiveHour([])).toBeUndefined();
   });
 });
 

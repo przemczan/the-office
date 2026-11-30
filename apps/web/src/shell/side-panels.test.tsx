@@ -75,6 +75,7 @@ function Panels(): ReactNode {
     <>
       <button data-open="needs-you" onClick={needsYou.open} />
       <button data-open="activity" onClick={activity.open} />
+      <button data-close="needs-you" onClick={needsYou.close} />
       <button
         data-open="page-panel"
         onClick={() => {
@@ -94,7 +95,7 @@ function Panels(): ReactNode {
   );
 }
 
-async function shown(address: string): Promise<void> {
+async function shown(address: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -134,6 +135,7 @@ async function shown(address: string): Promise<void> {
     );
     await router.load();
   });
+  return router;
 }
 
 async function press(element: HTMLElement | null): Promise<void> {
@@ -196,6 +198,42 @@ describe("one side panel open at a time", () => {
     await opening("chat");
 
     expect(openPanels()).toBe("chat");
+  });
+
+  it("closes by going back to the page it covered, so Back after × doesn't open the panel again", async () => {
+    const router = await shown("/");
+    await opening("needs-you");
+    expect(router.history.canGoBack()).toBe(true);
+
+    await press(document.querySelector<HTMLElement>("[data-close='needs-you']"));
+
+    expect(openPanels()).toBe("");
+    expect(router.history.canGoBack()).toBe(false);
+  });
+
+  it("goes back past the entry a window opened from the panel left when its own action closed it", async () => {
+    const router = await shown("/");
+    await opening("needs-you");
+    // What a window's Submit leaves on a phone: its entry over the panel's, with its mark cleared.
+    const { href, state } = router.history.location;
+    await act(async () => {
+      router.history.push(href, { ...state, officeLayers: [], officeLayerDepth: 1 });
+      await router.load();
+    });
+
+    await press(document.querySelector<HTMLElement>("[data-close='needs-you']"));
+
+    expect(openPanels()).toBe("");
+    expect(router.history.canGoBack()).toBe(false);
+  });
+
+  it("closes a panel the address opened with a replace, keeping the entries before it", async () => {
+    const router = await shown("/?needsYou=true");
+
+    await press(document.querySelector<HTMLElement>("[data-close='needs-you']"));
+
+    expect(openPanels()).toBe("");
+    expect(router.history.location.search).toBe("");
   });
 
   it("opens a chat from the address with the panel it names closed, in one move", async () => {

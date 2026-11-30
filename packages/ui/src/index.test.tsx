@@ -31,4 +31,15 @@ describe("@the-office/ui", () => {
 
     expect(markup).toMatch(/^<button[^>]*>Add Project</);
   });
+
+  it("exports the phone hooks and what Back closes", () => {
+    expect(ui).toMatchObject({
+      usePhone: expect.any(Function),
+      useNoHover: expect.any(Function),
+      useBackCloses: expect.any(Function),
+      BackClosesProvider: expect.any(Function),
+      layerDepthOf: expect.any(Function),
+      SheetAction: expect.any(Function),
+    });
+  });
 });

@@ -20,7 +20,6 @@ import {
   useState,
   type MouseEvent,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../../../design-system/components/core/Icon.jsx";
@@ -28,6 +27,10 @@ import {
   Drawer as DesignSystemDrawer,
   type DrawerProps,
 } from "../../../design-system/components/overlays/Drawer.jsx";
+import { useBackCloses } from "./back-closes.tsx";
+import { menuIsOpen, useCloseOnEscape, usePressOutside } from "./layer-close.ts";
+import { useNoHover, usePhone } from "./phone.ts";
+import { Sheet, SheetAction } from "./sheet.tsx";
 import { Button, IconButton } from "./sized-controls.tsx";
 import {
   tooltipPlace,
@@ -44,6 +47,14 @@ export interface DialogStep {
   readonly onCancel: () => void;
 }
 
+/** One of a window's further actions. */
+export interface DialogMoreAction {
+  readonly label: string;
+  readonly danger?: boolean;
+  readonly disabled?: boolean;
+  readonly onSelect: () => void;
+}
+
 interface DialogContentProps {
   readonly open?: boolean;
   /** What the window is: its title, or its badge and whose it is. */
@@ -51,6 +62,11 @@ interface DialogContentProps {
   readonly children?: ReactNode;
   /** The bar's actions, on the left: the main one first, a destructive one last. Close is added on the right. */
   readonly actions?: ReactNode;
+  /**
+   * Further actions of the bar, after `actions`: buttons beside them on a wide screen, and on a
+   * phone one More actions button that opens a sheet of them, so the main action keeps the room.
+   */
+  readonly moreActions?: readonly DialogMoreAction[];
   readonly step?: DialogStep;
   /**
    * Offers Maximize next to the X: the window fills the browser window, less a margin, until
@@ -105,7 +121,12 @@ export function Drawer(props: DrawerProps): ReactNode {
     if (pressedOutside()) onClose?.();
   };
   return (
-    <div ref={frame} style={{ display: "contents" }} onClickCapture={closeOnPressOutside}>
+    <div
+      ref={frame}
+      className="ui-drawer"
+      style={{ display: "contents" }}
+      onClickCapture={closeOnPressOutside}
+    >
       <DesignSystemDrawer {...props} onClose={onClose && closeUnlessForAMenu} />
     </div>
   );
@@ -120,6 +141,7 @@ export function Dialog({
   title,
   children,
   actions,
+  moreActions,
   step,
   maximizable = false,
   unsavedChanges,
@@ -131,7 +153,15 @@ export function Dialog({
   const [maximized, setMaximized] = useState(false);
   const [entered, setEntered] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
-  useCloseOnEscape(open, onClose, frame);
+  const [seeingMoreActions, setSeeingMoreActions] = useState(false);
+  const phone = usePhone();
+  // On a phone each of the window, its step and its confirmation adds a history entry, so Back
+  // closes the topmost first.
+  const closeByUser = useBackCloses(open, onClose);
+  const cancelStepByUser = useBackCloses(open && step !== undefined, () => step?.onCancel());
+  const cancelConfirmation = useCallback(() => setConfirmingClose(false), []);
+  const cancelConfirmationByUser = useBackCloses(open && confirmingClose, cancelConfirmation);
+  useCloseOnEscape(open, closeByUser, frame);
   const backdropElement = useCallback(() => backdrop.current, []);
   const pressedOutside = usePressOutside(open, frame, backdropElement);
   // A window kept mounted while closed opens again at its own size, with nothing entered.
@@ -145,7 +175,7 @@ export function Dialog({
   const closeOnPressOutside = (event: MouseEvent<HTMLDivElement>): void => {
     if (event.target !== event.currentTarget || !pressedOutside()) return;
     if (holdsUnsavedInput) setConfirmingClose(true);
-    else onClose();
+    else closeByUser();
   };
   // In the capture phase, so a field that stops its events still counts; a picker portalled out of
   // the window still bubbles through it in React's tree.
@@ -164,14 +194,16 @@ export function Dialog({
             Close without saving
           </Button>
         ),
-        onCancel: () => setConfirmingClose(false),
+        onCancel: cancelConfirmationByUser,
       }
     : undefined;
-  const barStep = closeStep ?? step;
+  // A step's Cancel goes back too, so its entry never outlives it.
+  const barStep = closeStep ?? (step && { ...step, onCancel: cancelStepByUser });
   const isMaximized = maximizable && maximized;
   const frameClasses = ["dialog-frame", size];
   if (keepsHeight) frameClasses.push("keeps-height");
   if (isMaximized) frameClasses.push("maximized");
+  if (barStep) frameClasses.push("has-step");
   // On the body, so a window opened from inside a card is over the whole page and takes none of the
   // card's styles.
   return createPortal(
@@ -191,7 +223,7 @@ export function Dialog({
       >
         <header className="dialog-head">
           <h2 id={titleId}>{title}</h2>
-          {maximizable && (
+          {maximizable && !phone && (
             <IconButton
               icon={<Icon name={isMaximized ? "minimize-2" : "maximize-2"} />}
               label={isMaximized ? "Restore" : "Maximize"}
@@ -199,7 +231,12 @@ export function Dialog({
               onClick={() => setMaximized(!isMaximized)}
             />
           )}
-          <IconButton icon={<Icon name="x" />} label="Close (Esc)" size="sm" onClick={onClose} />
+          <IconButton
+            icon={<Icon name="x" />}
+            label="Close (Esc)"
+            size="sm"
+            onClick={closeByUser}
+          />
         </header>
         <div className="dialog-body">{children}</div>
         {/* Kept while the confirmation is over it, so Cancel brings it back as it was. */}
@@ -218,99 +255,61 @@ export function Dialog({
               </Button>
             </>
           ) : (
-            actions
+            <>
+              {actions}
+              {moreActions &&
+                moreActions.length > 0 &&
+                (phone ? (
+                  <IconButton
+                    icon={<Icon name="ellipsis" />}
+                    label="More actions"
+                    variant="secondary"
+                    onClick={() => setSeeingMoreActions(true)}
+                  />
+                ) : (
+                  moreActions.map(({ label, danger, disabled, onSelect }) => (
+                    <Button
+                      key={label}
+                      variant={danger ? "danger" : "secondary"}
+                      disabled={disabled}
+                      onClick={onSelect}
+                    >
+                      {label}
+                    </Button>
+                  ))
+                ))}
+            </>
           )}
           <span className="dialog-bar-gap" />
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={closeByUser}>
             Close
           </Button>
         </footer>
+        {phone && moreActions && (
+          <Sheet
+            open={seeingMoreActions}
+            title="More actions"
+            onClose={() => setSeeingMoreActions(false)}
+          >
+            {moreActions.map(({ label, danger, disabled, onSelect }) => (
+              <SheetAction
+                key={label}
+                danger={danger}
+                disabled={disabled}
+                onSelect={() => {
+                  setSeeingMoreActions(false);
+                  onSelect();
+                }}
+              >
+                {label}
+              </SheetAction>
+            ))}
+          </Sheet>
+        )}
       </div>
     </div>,
     document.body,
   );
-}
-
-/** What Escape closes: a window closes before any side panel, whichever opened first. */
-export type EscapeLayer = "window" | "side-panel";
-
-/** The side panels open now, the one opened last at the end. */
-const openSidePanels: RefObject<HTMLElement | null>[] = [];
-/** The menus open that aren't the design system's, which `[role="menu"]` finds. */
-let escapeWaitsFor = 0;
-
-/** Windows are on the body, so what opened over another comes later in the document. */
-function topmostWindow(): Element | undefined {
-  const opened = [...document.querySelectorAll('[aria-modal="true"]')];
-  const windows = opened.filter(
-    (element) => !openSidePanels.some(({ current }) => current?.contains(element)),
-  );
-  return windows.at(-1);
-}
-
-/** A menu listens on `window`, which is why Escape must get there untouched while one is open. */
-function menuIsOpen(): boolean {
-  return escapeWaitsFor > 0 || document.querySelector('[role="menu"]') !== null;
-}
-
-/** Whether nothing is open over this part of the page. */
-export function isTopmost(element: Element | null): boolean {
-  if (element === null || menuIsOpen()) return false;
-  const topmost = topmostWindow() ?? openSidePanels.at(-1)?.current;
-  return topmost === undefined || topmost === null || topmost.contains(element);
-}
-
-/** For a menu or a picker that closes itself on Escape on `window`: while `open`, it goes first. */
-export function useEscapeWaitsFor(open: boolean): void {
-  useEffect(() => {
-    if (!open) return;
-    escapeWaitsFor += 1;
-    return () => {
-      escapeWaitsFor -= 1;
-    };
-  }, [open]);
-}
-
-/**
- * Escape closes `element`, a window or a side panel, unless something is over it, which closes
- * alone: one press closes only the topmost thing.
- */
-export function useCloseOnEscape(
-  open: boolean,
-  onClose: () => void,
-  element: RefObject<HTMLElement | null>,
-  layer: EscapeLayer = "window",
-): void {
-  // Read in the capture phase, before any window handles the key: the browser lets React commit
-  // between two listeners, so the window over this one can be gone by the time this one's turn
-  // comes, and which turn comes first changes with every re-render, as `onClose` does.
-  const topmostAtKeyPress = useRef(false);
-  useEffect(() => {
-    if (!open || layer !== "side-panel") return;
-    openSidePanels.push(element);
-    return () => {
-      openSidePanels.splice(openSidePanels.indexOf(element), 1);
-    };
-  }, [open, element, layer]);
-  useEffect(() => {
-    if (!open) return;
-    const noteWhetherTopmost = (): void => {
-      topmostAtKeyPress.current = isTopmost(element.current);
-    };
-    const closeOnEscape = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || !topmostAtKeyPress.current) return;
-      // Kept from `window`, where the design system's Drawer listens for Escape with no idea of
-      // what is over it. A field's own Escape, as the mention picker's, comes before `document`.
-      event.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", noteWhetherTopmost, { capture: true });
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.removeEventListener("keydown", noteWhetherTopmost, { capture: true });
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open, onClose, element]);
 }
 
 /** Where longer words wrap, so they read as a short paragraph rather than one long line. */
@@ -339,6 +338,10 @@ export function Tooltip({
   // Held as state, not a ref: a Tooltip mounted open runs its body's layout effect before a ref on
   // the trigger is attached, so the body waits for the trigger's element instead.
   const [trigger, setTrigger] = useState<HTMLSpanElement | null>(null);
+  // Touch has no hover, and a press focuses what it presses, so a touch screen opens none: a mark's
+  // words show in a `Popover` (`PlainMark`) and a disabled button's reason on a press.
+  const noHover = useNoHover();
+  const shown = open ?? (pointedAt && !noHover);
   useCloseOnTriggerMove(pointedAt, setPointedAt, trigger);
   return (
     <span
@@ -351,9 +354,7 @@ export function Tooltip({
       onBlur={() => setPointedAt(false)}
     >
       {children}
-      {(open ?? pointedAt) && trigger !== null && (
-        <TooltipBody content={content} side={side} trigger={trigger} />
-      )}
+      {shown && trigger !== null && <TooltipBody content={content} side={side} trigger={trigger} />}
     </span>
   );
 }
@@ -433,46 +434,10 @@ function useCloseOnTriggerMove(
   }, [pointedAt, setPointedAt, trigger]);
 }
 
-interface BackdropPress {
-  startedOnBackdrop: boolean;
-  endedOnBackdrop: boolean;
-}
-
-/**
- * Whether the click now landing on the backdrop of `element`, a window or a side panel, was a
- * press outside it: one that started and ended on the backdrop while nothing was open over it. A
- * drag from inside lets go on the backdrop, and its click lands there too; a press closing a menu
- * or a popover inside closes only that.
- */
-export function usePressOutside(
-  open: boolean,
-  element: RefObject<HTMLElement | null>,
-  backdrop: () => Element | null,
-): () => boolean {
-  const press = useRef<BackdropPress>({ startedOnBackdrop: false, endedOnBackdrop: false });
-  useEffect(() => {
-    if (!open) return;
-    // In the capture phase on `window`, before a popover closes on the same press, as Escape's
-    // topmost check is read before a menu closes.
-    const noteStart = ({ target }: PointerEvent): void => {
-      press.current = {
-        startedOnBackdrop: target === backdrop() && isTopmost(element.current),
-        endedOnBackdrop: false,
-      };
-    };
-    const noteEnd = ({ target }: PointerEvent): void => {
-      press.current.endedOnBackdrop = target === backdrop();
-    };
-    window.addEventListener("pointerdown", noteStart, { capture: true });
-    window.addEventListener("pointerup", noteEnd, { capture: true });
-    return () => {
-      window.removeEventListener("pointerdown", noteStart, { capture: true });
-      window.removeEventListener("pointerup", noteEnd, { capture: true });
-    };
-  }, [open, element, backdrop]);
-  return () => {
-    const { startedOnBackdrop, endedOnBackdrop } = press.current;
-    press.current = { startedOnBackdrop: false, endedOnBackdrop: false };
-    return startedOnBackdrop && endedOnBackdrop;
-  };
-}
+export {
+  isTopmost,
+  useCloseOnEscape,
+  useEscapeWaitsFor,
+  usePressOutside,
+  type EscapeLayer,
+} from "./layer-close.ts";

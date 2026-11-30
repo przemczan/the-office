@@ -91,6 +91,14 @@ export function namedUsageWindows(
   return [...listed, ...unlisted];
 }
 
+/**
+ * The desks in use the strip shows: while the alarm is on ASAP nothing runs at a desk, though its
+ * Tasks keep theirs; a softer way lets the started Tasks go on at theirs.
+ */
+export function desksInUseShown({ fireAlarm, desks }: Pick<Now, "fireAlarm" | "desks">): number {
+  return fireAlarm?.way === "asap" ? 0 : desks.inUse;
+}
+
 /** "Work account's 5-hour window", as the window's Notifications name it. */
 export function fiveHourWindowName({ engineName }: Pick<NamedUsageWindows, "engineName">): string {
   return `${engineName}'s 5-hour window`;
@@ -156,12 +164,21 @@ export function usageFigureWords(
   }
   const detail = `${windows.length} engines`;
   if (windows.length > MOST_ENGINES_SHOWN_ONE_BY_ONE) {
-    const highest = windows.reduce((top, engine) =>
-      engine.fiveHour.percentUsed > top.fiveHour.percentUsed ? engine : top,
-    );
+    const highest = fullestFiveHour(windows) ?? first;
     return { shows: "highest", detail, readings: [readingOf(highest)], after: "highest" };
   }
   return { shows: "each", detail, readings: windows.map(readingOf), after: undefined };
+}
+
+/** The engine whose 5-hour window is the fullest (the first of equals); none without engines. */
+export function fullestFiveHour(
+  windows: readonly NamedUsageWindows[],
+): NamedUsageWindows | undefined {
+  return windows.reduce<NamedUsageWindows | undefined>(
+    (top, engine) =>
+      top && engine.fiveHour.percentUsed <= top.fiveHour.percentUsed ? top : engine,
+    undefined,
+  );
 }
 
 function oneEngineDetail(fiveHour: UsageWindow): string | undefined {

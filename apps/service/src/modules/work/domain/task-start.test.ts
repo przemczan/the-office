@@ -281,7 +281,7 @@ describe("startReasons", () => {
 
     expect(startReasons(ready, gone, held([]))).toEqual(
       refused(
-        "The Initiative's branch initiative/x is gone from Admin panel, so the Task can't start.",
+        "The Initiative's branch initiative/x is gone from Admin panel and from its remote, so the Task can't start.",
       ),
     );
   });

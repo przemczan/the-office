@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them), the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -13,7 +13,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 
 - A grid: the rail in column 1 (on a phone the [Tab bar](#phone) takes its place, below the page); the top bar (56px), the status strip and the page in column 2; the chat drawer in column 3 under the strip.
 - Page, top to bottom: top bar, status strip, `main` (the page, scrolling).
-- The status strip's height (52px, or 94px at two rows) sets the grid's second row.
+- The status strip's height (52px, or 94px at two rows; one row of 40px on a phone) sets the grid's second row.
 - The open chat drawer pushes the page aside; at 601-900px it lies over it; at 600px and under it fills the window ([the chat drawer](#the-chat-drawer)).
 - A page lays itself out by its own width (`@container page`), so an open drawer folds it; only what is on the body keeps `@media`.
 - Toasts stack in the page's corner.
@@ -92,6 +92,37 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 
 - One 28px line under the top safe area, without the variable's name `OFFICE_TEST_INSTANCE`; the words stay, cut with an ellipsis.
 
+### Status strip on a phone
+
+- The strip is one row of 40px, chosen by the phone test in code, not by the strip's width, so it never shows both the wide and the phone strip.
+- Left to right: **Activity**, the fullest engine's **5-hour window**, a spacer, and a chevron button named "Every figure and the Office Notifications".
+- Activity shows its count, with "· N other" from 460px.
+- The 5-hour window shows the fullest engine's meter and %, with "· 7d N%" from 420px and "resets 14:20" from 460px.
+- The chevron button shows a dot while Office Notifications exist, and is danger while the fire alarm is on.
+- Needs you's count is not in the strip; it shows on the Needs you tab ([Tab bar](#tab-bar)).
+- Pressing Activity opens the [Activity panel](activity.md).
+- Pressing the window or the chevron button opens the **Figures sheet**.
+
+#### Figures sheet
+
+- A [Sheet](../4.1-ui-rules.md#sheets) titled "Status strip" with rows 48px high.
+- Rows in order: the fire alarm (while it is on), Needs you with its count, Activity, every engine's 5-hour and 7-day windows, Desks in use, Tokens today, the Workstation (its Medium window) and the Office Notifications.
+- Pressing a row closes the sheet and opens what the same figure opens in the wide strip ([Status strip](#status-strip)).
+
+### Panels, windows and Back
+
+- The Needs you panel, the Activity panel and Search run from under the top bar (or the Test instance banner) down to the Tab bar, which stays visible and pressable.
+- Their close buttons are at least 44px; Search has a **Cancel** text button.
+- A window of Medium, Large or Extra large size fills the screen (`100dvh` less the Test instance banner, the safe areas, no radius) and has no Maximize; a Small window is a bottom Sheet ([4.1 Phone](../4.1-ui-rules.md#phone)).
+- Every menu opens as a Sheet, its items 48px high, with no `menu` role.
+- A window's bar runs: its main action, widest; **More actions**, a Sheet of its other actions; **Close**.
+- An open step takes the body's place.
+- Toasts and touch rules: [Toasts](#toasts), [4.1 Phone](../4.1-ui-rules.md#phone).
+- Each window, step, Sheet, panel and Search adds one history entry; Back closes the topmost first.
+- ×, Close, Esc and a press outside go back when the layer's entry is on top.
+- Closing by an action that navigates (Open Changes, Submit) never goes back past the new page, and a replace never closes a layer.
+- At every width the Needs you and Activity panels' × goes back, past the entries left by windows opened from the panel and closed by their own action, so Back after × doesn't reopen the panel.
+
 ## Project filter
 
 - A button named "Project filter: <label>" with `aria-haspopup`; the label is **All projects**, the one Project's name, or "<N> projects".
@@ -120,6 +151,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - Picking opens: a Task's page, an Initiative's page, Work › Ideas with `?idea=<id>`, a person's page, or a document in a window rendered as Markdown (held by the top bar so it stays once the search closes).
 - Picking closes the search and clears the text.
 - Records are also found by their id or a pasted link ([2.1.6](../2.1.6-board-and-search.md)).
+- On a phone it runs down to the Tab bar and has a **Cancel** text button; it is one history entry ([Panels, windows and Back](#panels-windows-and-back)).
 
 ## Create
 
@@ -174,12 +206,13 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - Right: the Workstation figure and the Office messages slot.
 - Each figure is a small label over its value; one that opens something is a button, the rest are plain.
 - Widths (by the strip's own width): under 1,180px the Workstation's cores and a narrower slot (260px); under 900px shorter words, gaps of 12px and a slot of 216px; under 600px two rows (93px high), labels shortened ("Desks in use" to "Desks", "Tokens today" to "Tokens", "5-hour window" to "5h window"). A figure is never hidden by width, only words. Words hidden by width stay in the DOM.
-- Needs you: label "Needs you" with a live dot while the count is above 0, then the count of items in the Projects shown, then, while Waiting for you holds items in the Projects shown, a small faint "· N waiting" ("·N" when tight, title "N waiting for you"), and "+N in other Projects" ("+N" when tight, title "N more in other Projects") while more wait elsewhere. A button named "<N> need(s) you[, N more in other Projects][, N waiting for you]", which opens the [Needs you panel](#needs-you-panel). It is an alert while something waits in the Projects shown, a softer tint while only other Projects have something, and quiet otherwise; it pops once each time the count goes up (not on the first load; reduced motion has no pop). Waiting for you's count never changes the tone, the pop or the live dot.
+- Needs you: label "Needs you" with a still live dot (no pulsing ring) while the count is above 0, then the count of items in the Projects shown, then, while Waiting for you holds items in the Projects shown, a small faint "· N waiting" ("·N" when tight, title "N waiting for you"), and "+N in other Projects" ("+N" when tight, title "N more in other Projects") while more wait elsewhere. A button named "<N> need(s) you[, N more in other Projects][, N waiting for you]", which opens the [Needs you panel](#needs-you-panel). It is an alert while something waits in the Projects shown, a softer tint while only other Projects have something, and quiet otherwise; it pops once each time the count goes up (not on the first load; reduced motion has no pop). Waiting for you's count never changes the tone, the pop or the live dot.
 - 5-hour window: nothing until an engine's windows are read. One engine: its % with a meter, "resets 14:20" (or "used up until 14:20" / "used up"), and "7d N%". Two or three engines: each engine's meter and %. More than three: the highest, and the word "highest". The % and meter turn amber from 90% (nearly used) and red at 100% (used up). A button named "5-hour window: <engine> N%, …" that opens a list "Usage by engine": per engine, the 5h and 7d windows each with a meter, % and "resets …"; engines in Settings › Engines' order, one no longer listed last by its id. The list is drawn on the body, placed under the figure.
 - Desks in use: a dot (running while above 0, idle otherwise), the count and "/ <limit>"; title "N of M desks in use". While the fire alarm is on ASAP it reads 0, though its Tasks keep their desks; under a softer way it counts as usual.
-- Activity: label "Activity" with a live dot while anything runs, then in bold the count `GET /activity` answers (the activities and the other running work, [2.14 The count](../2.14-activity.md#the-count)); shown once it has answered, and live from `activity.changed`. A button named "Activity: N sessions, M other running", which opens the [Activity panel](activity.md).
+- Activity: label "Activity" with a still live dot (no pulsing ring) while anything runs, then in bold the count `GET /activity` answers (the activities and the other running work, [2.14 The count](../2.14-activity.md#the-count)); shown once it has answered, and live from `activity.changed`. A button named "Activity: N sessions, M other running", which opens the [Activity panel](activity.md).
 - Tokens today: the count of input, output and cache writes (cache reads left out) with an info icon giving each kind and its cost.
 - Fire alarm figure: a siren icon and "Fire alarm", then "Stopping at safe points" or "On since 14:02" ("On" when tight) under ASAP, "Stopping after Stages" or "Stopping after Tasks" under a softer way. A button named "Fire alarm: <words>. See what will resume, then give the all clear", which opens the review on Now.
+- On a phone the strip is one row with the Figures sheet ([Status strip on a phone](#status-strip-on-a-phone)).
 - See [2.11.3](../2.11.3-system-health.md) for Stats; the strip's figures are Office-wide whatever the Project filter shows, except Needs you.
 
 ## Workstation figure
@@ -211,6 +244,8 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - Opening it closes the Activity panel and a conversation's drawer, and leaves the chat drawer open under it; opening the chat closes it ([4 Side panels](../4-ux-direction.md#side-panels)).
 - Esc closes one thing at a time: a menu, then a window, then the side panel opened last (the panel, the Activity panel, the chat drawer and a conversation's drawer are side panels).
 - Nothing shows while the panel is closed or Needs you is unread.
+- On a phone it runs under the top bar down to the Tab bar, its × is at least 44px, and Back closes it ([Panels, windows and Back](#panels-windows-and-back)).
+- At every width its × goes back, so Back after × doesn't reopen it.
 - A Decision or Gate is answered in place; a Gate window's Open Changes goes to the Task and leaves the panel out of the address.
 
 ## Notification channels
@@ -228,6 +263,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - Short messages in the page's corner. A confirmation of what the user just did stays 4 s; a Notification's notice (with a title and a description) stays 10 s.
 - Each toast is a status of its own, with a close button; the stack has no role.
 - A toast with the same key replaces the earlier one.
+- On a phone a toast is full width, one line, above the Tab bar.
 
 ## The chat drawer
 
@@ -272,6 +308,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - First-run setup open: every page but `/setup` and `/settings/engines` goes to `/setup` ([sign-in.md](sign-in.md)).
 - Narrow window: see Layout and the widths above, and [Phone](#phone) at 600px and under; at 900px and under the top bar shows marks alone ([Top bar](#top-bar)).
 - Reduced motion: no pops, pulses or blinking.
+- Window unfocused or tab hidden: endless pulses, blinks and spinners pause and run on again when the window is focused; pops, popovers and toasts still play.
 
 ## Domain facts
 

@@ -116,7 +116,7 @@ export function officeRun({ domain, level }: E2eSelection) {
           isMobile: true,
         },
         testMatch: inFiles(files.filter(isPhone)),
-        dependencies: ["setup"],
+        dependencies: needsHires ? ["setup", "hires"] : ["setup"],
       },
       // The queue is one for the Office and any release weighs all of it: its test runs alone,
       // after every other file.

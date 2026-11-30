@@ -252,7 +252,7 @@ describe("Publishing into the Initiative's branch", PUBLISHING_TEST, () => {
 
     await expect(publish(project, task.taskId, "publishing-mode")).resolves.toEqual({
       kind: "failed",
-      error: `The Initiative's branch ${branch} is gone from ${project.name}.`,
+      error: `The Initiative's branch ${branch} is gone from ${project.name} and from its remote.`,
     });
   });
 
@@ -298,7 +298,22 @@ describe("Publishing into the Initiative's branch", PUBLISHING_TEST, () => {
     testbed.taskBases.initiativeBranches.set("never-made", "initiative/never-made");
 
     await expect(testbed.worktrees.open(project, "never-made")).rejects.toThrow(
-      `The Initiative's branch initiative/never-made is gone from ${project.name}.`,
+      `The Initiative's branch initiative/never-made is gone from ${project.name} and from its remote.`,
     );
+  });
+
+  it("makes the Initiative's branch locally from the remote's copy when it is only there", async () => {
+    const project = testbed.mergingProject();
+    const branch = testbed.anInitiativeBranch("remote-only", { pushed: true });
+    const remoteTip = testbed.originCommitOf(branch);
+    gitIn(repository.path, "branch", "--quiet", "-D", branch);
+
+    testbed.taskBases.initiativeBranches.set("remote-only-task", branch);
+
+    const worktree = await testbed.worktrees.open(project, "remote-only-task");
+
+    expect(remoteTip).toBeDefined();
+    expect(testbed.localCommitOf(branch)).toBe(remoteTip);
+    expect(gitIn(worktree.path, "rev-parse", "HEAD")).toBe(remoteTip);
   });
 });

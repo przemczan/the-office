@@ -10,7 +10,12 @@ import { useActivityPanel } from "./use-activity-panel.ts";
  * After Desks in use: everything The Office is running, Office-wide, with a live dot while anything
  * runs; it opens the Activity panel (spec 2.14).
  */
-export function ActivityFigure(): ReactNode {
+export function ActivityFigure({
+  phone = false,
+}: {
+  /** On the phone's one-row strip: no separator after it, and how many of them are other work. */
+  readonly phone?: boolean;
+} = {}): ReactNode {
   const activity = useQuery(activityQueries.list()).data;
   const panel = useActivityPanel();
   if (!activity) return null;
@@ -25,7 +30,17 @@ export function ActivityFigure(): ReactNode {
             Activity
           </>
         }
-        value={<b>{activity.count}</b>}
+        value={
+          <>
+            <b>{activity.count}</b>
+            {phone && activity.otherWork.length > 0 && (
+              // Out of the DOM never: the strip hides it by its width (shell-strip-from-460).
+              <span className="shell-strip-faint shell-strip-from-460">
+                · {activity.otherWork.length} other
+              </span>
+            )}
+          </>
+        }
         action={{
           kind: "button",
           name: activityFigureName(activity),
@@ -33,7 +48,7 @@ export function ActivityFigure(): ReactNode {
           onClick: panel.open,
         }}
       />
-      <span className="shell-strip-separator" />
+      {!phone && <span className="shell-strip-separator" />}
     </>
   );
 }

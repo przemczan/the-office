@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FloatingMenu } from "./floating-menu.tsx";
@@ -22,28 +22,31 @@ beforeEach(() => {
   page = document.createElement("div");
   document.body.append(page);
   root = createRoot(page);
-  act(() =>
-    root.render(
-      <FloatingMenu
-        trigger={<button type="button">More</button>}
-        items={[
-          { heading: "Priority" },
-          { label: "High" },
-          { label: "Low", disabled: true },
-          { divider: true },
-          { label: "Archive", onSelect: archived },
-          { label: "Drop…", danger: true },
-        ]}
-      />,
-    ),
-  );
+  act(() => root.render(<Menu />));
 });
 
 afterEach(() => {
   act(() => root.unmount());
   document.body.replaceChildren();
   archived.mockReset();
+  vi.unstubAllGlobals();
 });
+
+function Menu(): ReactNode {
+  return (
+    <FloatingMenu
+      trigger={<button type="button">More</button>}
+      items={[
+        { heading: "Priority" },
+        { label: "High" },
+        { label: "Low", disabled: true },
+        { divider: true },
+        { label: "Archive", onSelect: archived },
+        { label: "Drop…", danger: true },
+      ]}
+    />
+  );
+}
 
 function trigger(): HTMLButtonElement {
   const found = page.querySelector("button");
@@ -107,4 +110,33 @@ it("closes once an item is chosen, giving focus back to its trigger", () => {
   expect(archived).toHaveBeenCalledOnce();
   expect(document.body.querySelector('[role="menu"]')).toBeNull();
   expect(document.activeElement).toBe(trigger());
+});
+
+it("stays open while the window crosses the phone width, as a sheet then a list", () => {
+  let phone = false;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query.includes("max-width") && phone;
+    },
+    media: query,
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+  }));
+  const turn = (toPhone: boolean): void => {
+    phone = toPhone;
+    act(() => listeners.forEach((listener) => listener()));
+  };
+  act(() => root.unmount());
+  root = createRoot(page);
+  act(() => root.render(<Menu />));
+  opened();
+
+  turn(true);
+  expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(document.body.querySelector('[role="menu"]')).toBeNull();
+
+  turn(false);
+  expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+  expect(document.body.querySelector('[role="dialog"]')).toBeNull();
 });

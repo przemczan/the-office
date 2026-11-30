@@ -1,5 +1,6 @@
-import { Outlet, useMatches } from "@tanstack/react-router";
-import type { CSSProperties, ReactNode } from "react";
+import { Outlet, useMatches, useRouter } from "@tanstack/react-router";
+import { BackClosesProvider, browserHistoryLayers } from "@the-office/ui";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { AccountAppearance } from "./account-appearance.tsx";
 import { ActivityPanel } from "./activity/activity-panel.tsx";
 import { ChatDrawer } from "./chat/chat-drawer.tsx";
@@ -12,6 +13,7 @@ import { ThreadDraftsProvider } from "./conversation/thread-drafts.tsx";
 import { FireAlarmReviewProvider } from "./fire-alarm/fire-alarm-review.tsx";
 import { NeedsYouPanel } from "./notifications/needs-you-panel.tsx";
 import { NotificationChannels } from "./notifications/notification-channels.ts";
+import { useMotionWhenSeen } from "./motion-when-seen.ts";
 import { PageHeadingProvider, usePageHeadingState } from "./page-heading.tsx";
 import { Rail } from "./rail.tsx";
 import "./shell.css";
@@ -25,24 +27,29 @@ import { useReportingActivity } from "./user-activity.ts";
 /** Shell A3 · Desk: the frame every surface opens in. A phone gets the tab bar in the rail's place. */
 export function Shell(): ReactNode {
   useReportingActivity();
+  useMotionWhenSeen();
+  const router = useRouter();
+  const historyLayers = useMemo(() => browserHistoryLayers(() => router.history.flush()), [router]);
   return (
-    <ToastProvider>
-      <AccountAppearance />
-      <HandoverNotesProvider>
-        <ThreadDraftsProvider>
-          <DecisionDraftsProvider>
-            <ChatProvider>
-              <FireAlarmReviewProvider>
-                <ShellFrame />
-              </FireAlarmReviewProvider>
-              <NeedsYouPanel />
-              <ActivityPanel />
-              <NotificationChannels />
-            </ChatProvider>
-          </DecisionDraftsProvider>
-        </ThreadDraftsProvider>
-      </HandoverNotesProvider>
-    </ToastProvider>
+    <BackClosesProvider layers={historyLayers}>
+      <ToastProvider>
+        <AccountAppearance />
+        <HandoverNotesProvider>
+          <ThreadDraftsProvider>
+            <DecisionDraftsProvider>
+              <ChatProvider>
+                <FireAlarmReviewProvider>
+                  <ShellFrame />
+                </FireAlarmReviewProvider>
+                <NeedsYouPanel />
+                <ActivityPanel />
+                <NotificationChannels />
+              </ChatProvider>
+            </DecisionDraftsProvider>
+          </ThreadDraftsProvider>
+        </HandoverNotesProvider>
+      </ToastProvider>
+    </BackClosesProvider>
   );
 }
 

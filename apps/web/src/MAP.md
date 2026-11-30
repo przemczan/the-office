@@ -3,7 +3,7 @@
 ## Owns
 
 - The shell (`shell/`): rail (`rail.tsx`, state in `rail-store.ts`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
-- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`.
+- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
 - Shared kits a surface may draw (a surface never imports another): the Work kit (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - Also shared: conversation views and cards (`shell/conversation/`: Decisions, Proposals, Link cards, bug-task, Allow changes), Notifications (`shell/notifications/`), Attachments (`shell/attachments/`), mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view and its copy.
 - Shared words (`*-words.ts`: engine, role card, duty, tone, CI run, device state, environment check, usage window, token, notification time).
@@ -28,6 +28,8 @@
 - Markdown copy reads the rendered DOM: a heading out of the outline carries `data-heading`, a chip `data-markdown-href`, buttons are dropped; a new rendering must carry what the converter needs.
 - The flow canvas is scaled by a transform: a measure or pointer divides by drawn width over `offsetWidth`; anything drawn over the page from inside goes to the body. Full screen moves the element to the body and leaves on Escape first. A pressable ≤N× mark is left out of the viewport's pan, or the press pans.
 - Anything that animates forever runs on `transform`/`opacity` in a box with `contain: paint`; `.shell-main` stays opaque. Restyle `.live-dot` only through its variables.
+- Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test fails otherwise): `useMotionWhenSeen` pauses them while the tab is hidden or the window unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
+- Check by hand: on an idle, unfocused page `document.getAnimations().filter(a => a.playState === "running").length` is 0 (paused ones still count in plain `getAnimations().length`).
 - The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`. The strip hides words by width but keeps them in the DOM: tests read a figure by accessible name, title or one part.
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
@@ -43,6 +45,12 @@
 - A Sheet never holds a `role="menu"` or `menuitem`: `menuIsOpen()` treats any `[role="menu"]` as an open menu, and Escape stops working.
 - The Chat tab and the Chat button both carry `data-chat-opener`; `focusChatOpener()` returns focus to the one on screen.
 - The design system's tabs' inline styles can't be cloned by jsdom (`create-dialog.test.tsx` reads words without `shownText`); `vitest.setup.ts` gives jsdom a light `matchMedia`.
+- History, one entry per layer (window, step, Sheet, panel, Search): copy `history.state` and add the layer id, never overwrite it (the chat drawers use the same).
+- Only a user close (×, Close, Esc, press outside) goes back, and only when the layer's entry is on top; a parent's close (Submit, a link) only clears its marker with a replace; a `replace` never closes a layer.
+- `useBackCloses` and `BackClosesProvider` are in `@the-office/ui`; the shell provides `browserHistoryLayers(() => router.history.flush())`: the router queues its push to a microtask, and a layer's `replaceState` landing first leaves the router on the old page. Layers use raw `pushState` (the router reloads on it, but the page keeps its scroll: `usePageScrollReset` keys on the path).
+- The phone strip is chosen by `usePhone()` (a hook, not CSS): both rows would duplicate button names, and jsdom applies no CSS.
+- `--shell-tab-bar-height` is the offset for anything fixed above the tab bar.
+- Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is the current one, else replaces (`useShellPanel` in `side-panels.ts`).
 - Use the density aliases (`--pad-card`, `--pad-row`, …) where a part is drawn; spacing inside a part stays fixed.
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
 
@@ -63,7 +71,7 @@
 - `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, TaskSearch, HireSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
 - `signed-out.ts`: officeQueryClient, sendToSignIn
 - `zod-without-eval.ts`
-- Tests: app.test.tsx, first-run-setup.test.tsx
+- Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx
 
 ### api/
 
@@ -138,6 +146,7 @@
 - `engine-type-account-fields.tsx`: EngineTypeAccount, AccountChoice, EngineTypeChoice, OfficeDefaultChoice, officeDefaultLabel, EngineTypeAccountFields
 - `engine-words.ts`: ENGINE_KIND_LABELS, ENGINE_KIND_ICONS, ENGINE_KINDS, EFFORT_LABELS, modelLabel, noLongerOfferedModelLabel, runEngineWords, standInForWords
 - `environment-check-words.ts`: ENVIRONMENT_CHECK_STATE_WORDS
+- `figures-sheet.tsx`: FiguresSheet
 - `floating-menu.tsx`: FloatingMenu
 - `github-permissions-prompt.tsx`: permissionWords, GitHubPermissionsPrompt
 - `google-mark.tsx`: GoogleMark
@@ -152,6 +161,7 @@
 - `markdown-text.tsx`: MarkdownText, MarkdownDocument
 - `menu-placement.ts`: Box, Size, Placement, menuPlacement
 - `more-sheet.tsx`: MoreSheet
+- `motion-when-seen.ts`: useMotionWhenSeen
 - `office-mark.tsx`: OfficeMark
 - `open-page-chip.tsx`: OpenPageChip
 - `page-heading.tsx`: PageHeading, usePageHeadingState, PageHeadingProvider, usePageHeading
@@ -178,7 +188,7 @@
 - `show-more.tsx`: ShowMore
 - `shown-image.ts`: ShownImage, useShownImage
 - `side-panel-layout.ts`: SidePanelLayout, sidePanelLayout, useSidePanelLayout
-- `side-panels.ts`: SHELL_PANELS_CLOSED, closePagePanels, usePagePanel, useClosingShellPanels
+- `side-panels.ts`: SHELL_PANELS_CLOSED, closePagePanels, usePagePanel, useClosingShellPanels, ShellPanel, ShellPanelControls, useShellPanel
 - `skill-chip.tsx`: SkillChip
 - `skill-update-diff.tsx`: SkillUpdateDiff
 - `skill-uses.ts`: skillUsesLabel
@@ -203,7 +213,7 @@
 - `try-again-words.ts`: tryAgainWords, useTryAgainWords
 - `unified-diff-view.tsx`: UnifiedDiffView
 - `unified-diff.ts`: DiffLineKind, DiffLine, diffLines
-- `usage-figure.tsx`: UsageFigure
+- `usage-figure.tsx`: UsageFigure, UsageMeter, EngineUsage
 - `usage-window-words.ts`: pausedByUsageWindowWords, usageWindowUsedUpWords, engineSwitchedWords
 - `use-clock.ts`: useClock
 - `use-closed-from-outside.ts`: useClosedFromOutside
@@ -221,7 +231,7 @@
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
-- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, office-mark.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
+- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 
 ### shell/activity/
 
@@ -395,9 +405,9 @@
 - `notification-channel.ts`: NotificationPerson, ShownNotification, NotificationChannel
 - `notification-channels.ts`: useNotificationChannels, NotificationChannels
 - `notification-words.ts`: OFFICE_TITLE, NotificationTarget, targetOf, serviceDown, tabTitle, blinkingTabTitle, personOf, aboutLine, notificationLineOf
-- `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageFigureWords, usageFigureWords, usageFigureLabel
+- `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, desksInUseShown, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageFigureWords, usageFigureWords, fullestFiveHour, usageFigureLabel
 - `off-board-failed-card.tsx`: OFF_BOARD_TASK_FAILED, RETRY, OPEN_THE_DECISION, failedLineWords, retryHintWords, agoWords, retryAnswer, OffBoardFailedCard, isOffBoardFailure
-- `office-messages-slot.tsx`: OfficeMessages
+- `office-messages-slot.tsx`: useOfficeMessages, OfficeMessages, OfficeMessageList
 - `office-messages.ts`: OfficeMessage, OfficeMessageSources, OfficeMessageList, officeMessages, OfficeMessageTone, OfficeMessageWords, officeMessageWords, officeMessageKey
 - `stand-in-choice-card.tsx`: StandInChoiceCard, StandInChoiceOnTask, useShownChoices
 - `stand-in-choice-words.ts`: STAND_IN_CHOICE_TITLE, SWITCH_NOW, SWITCH_ALL_NOW, standInContextLine, contextSizeWords, ranOutWords, NO_ROOM, standInWords, waitsForResetWords, leftWithoutGoingOn, choiceName, whySwitchDisabled, whySwitchAllDisabled, shownChoices, ChoiceNarrowing

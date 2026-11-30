@@ -1,4 +1,4 @@
-import type { MenuItem, MenuProps } from "@the-office/ui";
+import { Menu, usePhone, type MenuItem, type MenuProps } from "@the-office/ui";
 import {
   useCallback,
   useEffect,
@@ -20,15 +20,16 @@ import { usePlacedList } from "./use-placed-list.ts";
  * As a menu button's, it takes focus to its first item as it opens; Up and Down move between its
  * items, Home and End to the first and the last; choosing one, Esc or Tab closes it, giving focus
  * back to the trigger.
+ * On a phone it is the sheet `Menu` opens there (packages/ui), with no `role="menu"`.
  */
 export function FloatingMenu({
-  trigger,
-  items = [],
-  align = "end",
-  width = 200,
   open: controlledOpen,
   onOpenChange,
+  ...props
 }: Omit<MenuProps, "style">): ReactNode {
+  const phone = usePhone();
+  // Held here, not in either rendering, so a menu open while the window crosses the phone width
+  // stays open, as a sheet or as a list.
   const [ownOpen, setOwnOpen] = useState(false);
   const open = controlledOpen ?? ownOpen;
   const setOpen = useCallback(
@@ -38,6 +39,24 @@ export function FloatingMenu({
     },
     [onOpenChange],
   );
+  return phone ? (
+    <Menu {...props} open={open} onOpenChange={setOpen} />
+  ) : (
+    <FloatingMenuList {...props} open={open} setOpen={setOpen} />
+  );
+}
+
+function FloatingMenuList({
+  trigger,
+  items = [],
+  align = "end",
+  width = 200,
+  open,
+  setOpen,
+}: Omit<MenuProps, "style" | "title" | "open" | "onOpenChange"> & {
+  readonly open: boolean;
+  readonly setOpen: (open: boolean) => void;
+}): ReactNode {
   const list = useRef<HTMLDivElement>(null);
   const anchor = useClosedFromOutside(open, setOpen, list);
   usePlacedList(open, anchor, list, align);

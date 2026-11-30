@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Button, Icon, IconButton } from "@the-office/ui";
+import { Button, Icon, IconButton, TextButton, useBackCloses } from "@the-office/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { taskQueries } from "../api/work.ts";
 import { DocumentDialog } from "./attachments/attachment-chips.tsx";
@@ -52,6 +52,8 @@ export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNod
   const task = useQuery({ ...taskQueries.one(taskId ?? ""), enabled: taskId !== undefined });
   const { filter } = useProjectFilter();
   const startingProjectId = projectId ?? task.data?.projectId ?? onlyProjectShown(filter) ?? null;
+  // On a phone Search fills the page, so it is a layer Back closes, as Cancel and Escape do.
+  const closeSearchByUser = useBackCloses(searching, () => setSearching(false));
   useEffect(() => {
     if (searching) bar.current?.querySelector<HTMLInputElement>(".top-search-field")?.focus();
   }, [searching]);
@@ -95,10 +97,13 @@ export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNod
           if (!event.currentTarget.contains(event.relatedTarget)) setSearching(false);
         }}
         onKeyDown={(event) => {
-          if (event.key === "Escape") setSearching(false);
+          if (event.key === "Escape") closeSearchByUser();
         }}
       >
         <TopBarSearch onOpenDocument={setReading} />
+        <TextButton className="top-search-cancel" onClick={closeSearchByUser}>
+          Cancel
+        </TextButton>
       </div>
       <Button
         variant="secondary"

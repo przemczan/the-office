@@ -10,6 +10,8 @@ import {
   RadioList,
   TextButton,
   Textarea,
+  usePhone,
+  type DialogMoreAction,
 } from "@the-office/ui";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AttachmentGallery } from "../attachments/attachment-gallery.tsx";
@@ -287,6 +289,28 @@ function FormWindow({
     setCurrent(index);
   };
   const question = decision.questions[current];
+  const phone = usePhone();
+  // On a phone the bar holds Submit, More and Close: Ask me again and Dismiss are the sheet's rows.
+  const moreActions: DialogMoreAction[] = [
+    ...(form.canAskAgain
+      ? [
+          {
+            label: "Ask me again",
+            disabled: form.askAgainBlocked !== undefined,
+            onSelect: () => form.setAskingAgain(true),
+          },
+        ]
+      : []),
+    ...(form.dismissal.can
+      ? [
+          {
+            label: "Dismiss",
+            disabled: form.dismissal.blocked !== undefined,
+            onSelect: () => form.dismissal.setOpen(true),
+          },
+        ]
+      : []),
+  ];
   return (
     <Dialog
       size="large"
@@ -299,13 +323,17 @@ function FormWindow({
       }
       unsavedChanges={false}
       onClose={onClose}
-      actions={
-        <>
-          <SubmitButton form={form} onSent={onClose} />
-          {form.canAskAgain && <AskMeAgainButton form={form} />}
-          {form.dismissal.can && <DismissButton dismissal={form.dismissal} />}
-        </>
-      }
+      {...(phone
+        ? { actions: <SubmitButton form={form} onSent={onClose} />, moreActions }
+        : {
+            actions: (
+              <>
+                <SubmitButton form={form} onSent={onClose} />
+                {form.canAskAgain && <AskMeAgainButton form={form} />}
+                {form.dismissal.can && <DismissButton dismissal={form.dismissal} />}
+              </>
+            ),
+          })}
       step={
         form.askingAgain
           ? {

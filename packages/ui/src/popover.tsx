@@ -8,7 +8,6 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -17,6 +16,7 @@ import {
 import { createPortal } from "react-dom";
 import { Tooltip, useEscapeWaitsFor } from "./overlays.tsx";
 import { usePlaceUnder } from "./place-under.ts";
+import { useNoHover } from "./phone.ts";
 
 export interface PopoverProps {
   /** What the popover holds, named so by its trigger and itself. */
@@ -38,9 +38,6 @@ export interface PopoverProps {
 
 /** Closes the popover open now, so opening another closes it. */
 let closeOpenPopover: (() => void) | undefined;
-
-/** A screen with no hover, such as a phone's, where only a press can show a mark's words. */
-const NO_HOVER_QUERY = "(hover: none)";
 
 const FOCUSABLE = "a[href], button:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
@@ -239,7 +236,7 @@ export interface PlainMarkProps {
  * keyboard focus, and in a `Popover` on a press on a screen without hover.
  */
 export function PlainMark({ words, className, children }: PlainMarkProps): ReactNode {
-  const noHover = useSyncExternalStore(subscribeToHover, screenHasNoHover);
+  const noHover = useNoHover();
   const classes = className ? `plain-mark ${className}` : "plain-mark";
   if (noHover) {
     return (
@@ -255,14 +252,4 @@ export function PlainMark({ words, className, children }: PlainMarkProps): React
       </span>
     </Tooltip>
   );
-}
-
-function screenHasNoHover(): boolean {
-  return window.matchMedia(NO_HOVER_QUERY).matches;
-}
-
-function subscribeToHover(onChange: () => void): () => void {
-  const query = window.matchMedia(NO_HOVER_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
 }

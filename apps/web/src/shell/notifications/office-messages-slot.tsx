@@ -1,16 +1,61 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Role } from "@the-office/contracts";
 import { Button, Icon, Popover } from "@the-office/ui";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { notificationQueries } from "../../api/notifications.ts";
+import { officeUpdateQueries } from "../../api/office-updates.ts";
+import { useEventStreamStatus, useWebAppUpdated } from "../../api/event-stream-provider.tsx";
+import { roleQueries } from "../../api/people.ts";
 import { PersonAvatar } from "../person-avatar.tsx";
 import { momentWords } from "../time.ts";
 import { personOf } from "./notification-words.ts";
 import {
   officeMessageKey,
+  officeMessages,
   officeMessageWords,
   type OfficeMessage,
-  type OfficeMessageList,
+  type OfficeMessageList as Messages,
 } from "./office-messages.ts";
+import {
+  askForDesktopPermission,
+  desktopPermission,
+  type DesktopPermission,
+} from "./desktop-channel.ts";
+
+/**
+ * What The Office tells the user now: the web reconnecting, The Office updated since the page
+ * opened until it is reloaded, the Office's own Notifications until they clear, an Office update
+ * or restart while one is scheduled, and the desktop ask until the user answers, after which the
+ * browser keeps the answer. None while there is nothing to tell.
+ */
+export function useOfficeMessages():
+  | {
+      readonly messages: Messages;
+      readonly roles: readonly Role[] | undefined;
+      readonly onAskForDesktop: () => void;
+    }
+  | undefined {
+  const reconnecting = useEventStreamStatus() === "reconnecting";
+  const updated = useWebAppUpdated();
+  const notifications = useQuery(notificationQueries.open()).data ?? [];
+  const roles = useQuery(roleQueries.list()).data;
+  const scheduled = useQuery(officeUpdateQueries.officeUpdate()).data?.scheduled;
+  const [permission, setPermission] = useState<DesktopPermission>(desktopPermission);
+  const messages = officeMessages({
+    reconnecting,
+    updated,
+    notifications,
+    scheduled: scheduled && { kind: scheduled.kind, waitingFor: scheduled.busy.length },
+    desktopAsk: permission === "default",
+  });
+  if (!messages) return undefined;
+  return {
+    messages,
+    roles,
+    onAskForDesktop: () => void askForDesktopPermission().then(setPermission),
+  };
+}
 
 /**
  * The status strip's one slot for what The Office tells the user, of a fixed width at its right
@@ -22,11 +67,11 @@ export function OfficeMessages({
   roles,
   onAskForDesktop,
 }: {
-  readonly messages: OfficeMessageList;
+  readonly messages: Messages;
   readonly roles: readonly Role[] | undefined;
   readonly onAskForDesktop: () => void;
 }): ReactNode {
-  const { all, first, more } = messages;
+  const { first, more } = messages;
   const words = officeMessageWords(first);
   return (
     <Popover
@@ -48,22 +93,38 @@ export function OfficeMessages({
         </>
       }
     >
-      <div className="shell-office-messages">
-        <p className="popover-head">
-          Office Notifications <span className="shell-strip-faint">· {all.length}</span>
-        </p>
-        <ul>
-          {all.map((message) => (
-            <MessageItem
-              key={officeMessageKey(message)}
-              message={message}
-              roles={roles}
-              onAskForDesktop={onAskForDesktop}
-            />
-          ))}
-        </ul>
-      </div>
+      <OfficeMessageList messages={messages} roles={roles} onAskForDesktop={onAskForDesktop} />
     </Popover>
+  );
+}
+
+/** Every message whole with its action, as the slot's list and the phone's figures sheet show them. */
+export function OfficeMessageList({
+  messages,
+  roles,
+  onAskForDesktop,
+}: {
+  readonly messages: Messages;
+  readonly roles: readonly Role[] | undefined;
+  readonly onAskForDesktop: () => void;
+}): ReactNode {
+  const { all } = messages;
+  return (
+    <div className="shell-office-messages">
+      <p className="popover-head">
+        Office Notifications <span className="shell-strip-faint">· {all.length}</span>
+      </p>
+      <ul>
+        {all.map((message) => (
+          <MessageItem
+            key={officeMessageKey(message)}
+            message={message}
+            roles={roles}
+            onAskForDesktop={onAskForDesktop}
+          />
+        ))}
+      </ul>
+    </div>
   );
 }
 

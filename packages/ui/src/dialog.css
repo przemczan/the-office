@@ -140,3 +140,78 @@
   font: var(--type-caption);
   color: var(--fg-3);
 }
+
+/* A phone (docs/spec/4.1-ui-rules.md#windows): Medium, Large and Extra large fill the screen under
+   the Test instance banner, over the tab bar, with no Maximize; Small is a sheet from the bottom.
+   The bar runs: the main action widest, then More, then Close, each at least 44px. */
+@media (max-width: 600px) {
+  .dialog-backdrop {
+    padding: 0;
+    align-items: end;
+    padding-top: var(--test-instance-banner-height, 0px);
+  }
+
+  .dialog-frame.medium,
+  .dialog-frame.large,
+  .dialog-frame.extra-large {
+    width: 100%;
+    max-width: none;
+    height: calc(100vh - var(--test-instance-banner-height, 0px));
+    height: calc(100dvh - var(--test-instance-banner-height, 0px));
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .dialog-frame.small {
+    max-width: none;
+    border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+  }
+
+  .dialog-head {
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  }
+
+  .dialog-head button {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .dialog-body {
+    padding: var(--space-4);
+  }
+
+  /* An open step takes the body's place. */
+  .dialog-frame.has-step > .dialog-body {
+    display: none;
+  }
+
+  .dialog-frame.has-step > .dialog-step {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border-top: 0;
+    padding: var(--space-4);
+  }
+
+  .dialog-bar {
+    flex-wrap: nowrap;
+    padding: var(--space-3) var(--space-4);
+    padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dialog-bar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* The main action takes the room the gap would. */
+  .dialog-bar > :first-child:not(.dialog-bar-gap) {
+    flex: 1;
+  }
+
+  .dialog-bar-gap {
+    display: none;
+  }
+}

@@ -1,11 +1,13 @@
 // `Sheet` is the phone's window: it rises from the bottom over a dimmed backdrop, closed by Escape,
 // its X or a press on the backdrop, as a `Dialog` is, and by the same rules (overlays.tsx owns what
-// is topmost and what counts as a press outside). Never put a `role="menu"` inside it: an open
-// menu holds Escape back from every window.
+// is topmost and what counts as a press outside). While open it adds one history entry, so Back
+// closes it (back-closes.tsx). Never put a `role="menu"` inside it: an open menu holds Escape back
+// from every window.
 import { useCallback, useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../../../design-system/components/core/Icon.jsx";
-import { useCloseOnEscape, usePressOutside } from "./overlays.tsx";
+import { useBackCloses } from "./back-closes.tsx";
+import { useCloseOnEscape, usePressOutside } from "./layer-close.ts";
 import { IconButton } from "./sized-controls.tsx";
 
 export interface SheetProps {
@@ -30,17 +32,42 @@ function useFocusInAndBack(open: boolean, frame: { readonly current: HTMLElement
   }, [open, frame]);
 }
 
+/** A plain button row of a sheet's list: 48px high, so a thumb hits it. */
+export function SheetAction({
+  children,
+  danger = false,
+  disabled = false,
+  onSelect,
+}: {
+  readonly children: ReactNode;
+  readonly danger?: boolean;
+  readonly disabled?: boolean;
+  readonly onSelect: () => void;
+}): ReactNode {
+  return (
+    <button
+      type="button"
+      className={danger ? "sheet-action danger" : "sheet-action"}
+      disabled={disabled}
+      onClick={onSelect}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function Sheet({ open, title, description, onClose, children }: SheetProps): ReactNode {
   const titleId = useId();
   const frame = useRef<HTMLElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
-  useCloseOnEscape(open, onClose, frame);
+  const closeByUser = useBackCloses(open, onClose);
+  useCloseOnEscape(open, closeByUser, frame);
   useFocusInAndBack(open, frame);
   const backdropElement = useCallback(() => backdrop.current, []);
   const pressedOutside = usePressOutside(open, frame, backdropElement);
   if (!open) return null;
   const closeOnPressOutside = (event: MouseEvent<HTMLDivElement>): void => {
-    if (event.target === event.currentTarget && pressedOutside()) onClose();
+    if (event.target === event.currentTarget && pressedOutside()) closeByUser();
   };
   return createPortal(
     <div ref={backdrop} className="sheet-backdrop" onClick={closeOnPressOutside}>
@@ -58,7 +85,7 @@ export function Sheet({ open, title, description, onClose, children }: SheetProp
             <h2 id={titleId}>{title}</h2>
             {description && <p>{description}</p>}
           </div>
-          <IconButton icon={<Icon name="x" />} label="Close (Esc)" onClick={onClose} />
+          <IconButton icon={<Icon name="x" />} label="Close (Esc)" onClick={closeByUser} />
         </header>
         <div className="sheet-body">{children}</div>
       </section>

@@ -148,6 +148,7 @@
   margin-right: 4px;
   contain: paint;
   animation: action-run-spin 1s linear infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @media (prefers-reduced-motion: reduce) {
