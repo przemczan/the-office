@@ -47,7 +47,7 @@
 - Agent-only records (Consultations, Proposals, Link cards) are seeded in the service's own shape with their `thread_messages` row; a seeded Proposal sends no event, so reload.
 - `serve-office.ts` starts without `OTEL_*`: telemetry follows Settings › Telemetry. Appearance is per user; seeding local storage sets nothing.
 - Playwright puts no files on the clipboard: dispatch a `ClipboardEvent("paste")` with a `DataTransfer`.
-- `packages/ui`'s `Switch` has no accessible name: click its label text or the switch inside a named group. A `type="time"` field shows the locale: check `toHaveValue`.
+- `packages/ui`'s `Switch` has no accessible name: click its label text or the switch inside a named group. One held off is only out of the tab order and drops a click, so wait for `tabindex="0"` (its card loaded) before clicking. A `type="time"` field shows the locale: check `toHaveValue`.
 - Live view tests set `timezoneId: "Etc/UTC"`; tests of the hours also fix the clock a day ahead.
 - No e2e test connects a device over USB (relay helpers never end under `ScriptedAdb`). The Office device helper is a stand-in `office-checkout.ts` writes, never run, so no run needs Go.
 - The service's log goes to `e2e-results/service.log`, rewritten each run.

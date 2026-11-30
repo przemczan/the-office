@@ -107,6 +107,16 @@ async function caretakerRunsOn(page: Page, task: Task, name: string): Promise<Lo
     .filter({ hasText: name });
 }
 
+/**
+ * Clicks one of the Engine card's switches once the card can take it. A switch is held off by
+ * leaving it out of the tab order while the Engine settings and options load or a change saves, and
+ * a click then is lost, leaving the switch as it was.
+ */
+async function clickSwitch(theSwitch: Locator): Promise<void> {
+  await expect(theSwitch).toHaveAttribute("tabindex", "0");
+  await theSwitch.click();
+}
+
 /** The Caretaker's Role card's line for the Project, among the Projects where something else applies. */
 async function roleCardLine(page: Page, project: Project): Promise<Locator> {
   await page.goto(`/people/${CARETAKER}/role`);
@@ -154,7 +164,7 @@ test("the user sets a Project's engine type and account, forces a model and effo
     await expect(account).toHaveValue("claude-code");
 
     // The force starts on each engine's default, then takes a model and an effort.
-    await force.click();
+    await clickSwitch(force);
     await expect(force).toHaveAttribute("aria-checked", "true");
     await expect(
       page.getByText(
@@ -227,10 +237,7 @@ test("the user sets a Project's engine type and account, forces a model and effo
 
     // Off, the person's own setting here gives it.
     await page.goto(`/projects/${project.id}/engine`);
-    // The switch is out of the tab order until the Project's settings are read, and a click then
-    // is lost.
-    await expect(force).toHaveAttribute("tabindex", "0");
-    await force.click();
+    await clickSwitch(force);
     await expect(force).toHaveAttribute("aria-checked", "false");
     await expect(
       page.getByText(`People in ${project.name} work with their own settings again.`),
@@ -333,7 +340,7 @@ test("the user turns on a Project's own Stand-in Engines, adds one and goes back
     await screenshotScenario(page, "project-engine-stand-ins-office", { inView: standIns });
 
     // On: the Project's own list, empty at first, then a stand-in added.
-    await ownList.click();
+    await clickSwitch(ownList);
     await expect(page.getByText(`${project.name} uses its own Stand-in Engines.`)).toBeVisible();
     await expect(ownList).toHaveAttribute("aria-checked", "true");
     await expect(standIns).toContainText(
@@ -358,7 +365,7 @@ test("the user turns on a Project's own Stand-in Engines, adds one and goes back
     await expect(rows).toHaveCount(1);
 
     // Off again: the Office's list, greyed out; the Project's list kept for next time.
-    await ownList.click();
+    await clickSwitch(ownList);
     await expect(
       page.getByText(`${project.name} uses the Office's Stand-in Engines again.`),
     ).toBeVisible();
