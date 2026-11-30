@@ -1,11 +1,5 @@
 import type { PathRules } from "../../../../platform/os/path-rules.js";
-import type { AgentShell } from "../../../../platform/os/shell.js";
-import {
-  programName,
-  simpleCommands,
-  type ShellDialect,
-  type SimpleCommand,
-} from "../../domain/shell-commands.js";
+import { programName, simpleCommands, type SimpleCommand } from "../../domain/shell-commands.js";
 import type { ToolDecider } from "../office-rules/office-tool-call.js";
 import {
   mcpToolName,
@@ -26,9 +20,6 @@ import {
   type CodexThreadItem,
 } from "./codex-protocol.js";
 import type { RuledMcpCalls } from "./ruled-mcp-calls.js";
-
-/** The shell tool a command is judged as, as Claude Code names it (spec §6). */
-export type ShellTool = "Bash" | "PowerShell";
 
 /**
  * A call the Office rules refused, for the session to report as `tool-refused` by the Office
@@ -56,8 +47,6 @@ export interface CodexApprovalParts {
   /** The folder the session works in, where its commands run unless a request names another. */
   readonly folder: string;
   readonly paths: Pick<PathRules, "resolve">;
-  /** The shell a command line Codex didn't wrap in a known shell is judged in. */
-  readonly defaultShell: ShellTool;
   /**
    * Whether a command may run outside Codex's sandbox when the rules allow it: only a session
    * reaching the workstation (spec §6); every other keeps its commands in the worktree.
@@ -200,13 +189,8 @@ export class CodexApprovals {
   }
 }
 
-/** The shell tool Codex's commands run in on this system: PowerShell where Agents have it. */
-export function codexShellTool(agentShells: readonly { readonly shell: AgentShell }[]): ShellTool {
-  return agentShells.some(({ shell }) => shell === "powershell") ? "PowerShell" : "Bash";
-}
-
 /**
- * A command's request as a shell tool's call: Codex wraps the model's command line in the shell
+ * A command's request as a Bash call: Codex wraps the model's command line in the shell
  * that runs it (`/bin/bash -lc '<command>'`), which the rules would judge as running a shell, so
  * the line inside is judged as that shell's own; one that runs elsewhere than the session's
  * folder moves there first, so the rules read its paths from there. Kind `writeStdin` (input to
@@ -214,42 +198,27 @@ export function codexShellTool(agentShells: readonly { readonly shell: AgentShel
  */
 function judgedCommand(
   { command, cwd }: CodexCommandApprovalParams,
-  { folder, paths, defaultShell }: CodexApprovalParts,
-): { readonly tool: ShellTool; readonly input: { readonly command: string } } {
-  const { tool, script } = unwrappedCommand(command ?? "", defaultShell);
+  { folder, paths }: CodexApprovalParts,
+): { readonly tool: "Bash"; readonly input: { readonly command: string } } {
+  const script = unwrappedCommand(command ?? "");
   const elsewhere =
     cwd !== undefined && cwd !== null && paths.resolve(folder, cwd) !== paths.resolve(folder, ".");
-  if (!elsewhere) return { tool, input: { command: script } };
-  return {
-    tool,
-    input: {
-      command:
-        tool === "Bash"
-          ? `cd ${bashQuoted(cwd)} && ${script}`
-          : `cd ${powerShellQuoted(cwd)}; ${script}`,
-    },
-  };
+  if (!elsewhere) return { tool: "Bash", input: { command: script } };
+  return { tool: "Bash", input: { command: `cd ${bashQuoted(cwd)} && ${script}` } };
 }
 
 const POSIX_SHELLS: ReadonlySet<string> = new Set(["bash", "sh", "zsh", "dash"]);
-const POWERSHELLS: ReadonlySet<string> = new Set(["powershell", "pwsh"]);
 
 /**
- * The command line Codex's shell wrapper runs, and the shell, when the whole line is one such
- * wrapper: a POSIX shell's `-c`/`-lc` script, or PowerShell's `-Command`. Anything else is judged
- * whole, in the system's shell.
+ * The command line Codex's shell wrapper runs, when the whole line is one such wrapper: a POSIX
+ * shell's `-c`/`-lc` script. Anything else is judged whole.
  */
-export function unwrappedCommand(
-  command: string,
-  defaultShell: ShellTool,
-): { readonly tool: ShellTool; readonly script: string } {
-  return (
-    posixScript(command) ?? powerShellScript(command) ?? { tool: defaultShell, script: command }
-  );
+export function unwrappedCommand(command: string): string {
+  return posixScript(command) ?? command;
 }
 
-function posixScript(command: string): { tool: ShellTool; script: string } | undefined {
-  const commands = readCommands(command, "bash");
+function posixScript(command: string): string | undefined {
+  const commands = readCommands(command);
   const [shell, option, script, ...rest] = commands?.[0]?.words ?? [];
   if (
     commands === undefined ||
@@ -261,33 +230,15 @@ function posixScript(command: string): { tool: ShellTool; script: string } | und
   ) {
     return undefined;
   }
-  return onlyCommand(commands, script, "bash") ? { tool: "Bash", script } : undefined;
-}
-
-function powerShellScript(command: string): { tool: ShellTool; script: string } | undefined {
-  const commands = readCommands(command, "powershell");
-  const [shell, ...parameters] = commands?.[0]?.words ?? [];
-  if (commands === undefined || shell === undefined || !POWERSHELLS.has(programName(shell))) {
-    return undefined;
-  }
-  const option = parameters.findIndex((word) => /^-c(o(m(m(a(n(d)?)?)?)?)?)?$/i.test(word));
-  if (option === -1 || parameters.slice(0, option).some((word) => !word.startsWith("-"))) {
-    return undefined;
-  }
-  const script = parameters.slice(option + 1).join(" ");
-  return onlyCommand(commands, script, "powershell") ? { tool: "PowerShell", script } : undefined;
+  return onlyCommand(commands, script) ? script : undefined;
 }
 
 /**
  * Whether the wrapper is the whole command line: every command read in it, but the wrapper, is
  * one of its script's, so nothing runs beside the wrapper unjudged as its own.
  */
-function onlyCommand(
-  commands: readonly SimpleCommand[],
-  script: string,
-  dialect: ShellDialect,
-): boolean {
-  const inner = readCommands(script, dialect);
+function onlyCommand(commands: readonly SimpleCommand[], script: string): boolean {
+  const inner = readCommands(script);
   return (
     inner !== undefined &&
     commands[0]?.redirects.length === 0 &&
@@ -295,9 +246,9 @@ function onlyCommand(
   );
 }
 
-function readCommands(command: string, dialect: ShellDialect): SimpleCommand[] | undefined {
+function readCommands(command: string): SimpleCommand[] | undefined {
   try {
-    return simpleCommands(command, dialect);
+    return simpleCommands(command);
   } catch {
     return undefined;
   }
@@ -363,8 +314,4 @@ function elicitationAnswer(action: "accept" | "decline"): unknown {
 
 function bashQuoted(text: string): string {
   return `'${text.replaceAll("'", "'\\''")}'`;
-}
-
-function powerShellQuoted(text: string): string {
-  return `'${text.replaceAll("'", "''")}'`;
 }

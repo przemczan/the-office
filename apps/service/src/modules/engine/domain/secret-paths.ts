@@ -1,17 +1,15 @@
 import type { SessionRules } from "./session-rules.js";
 
 /**
- * A variable as Bash (`$NAME`, `${NAME}`), PowerShell (`$env:NAME`, `${env:NAME}`) or cmd.exe
- * (`%NAME%`) names it.
+ * A variable as Bash names it: `$NAME` or `${NAME}`.
  */
-const VARIABLE =
-  /\$\{env:([A-Za-z_]\w*)\}|\$env:([A-Za-z_]\w*)|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|%([A-Za-z_][\w()]*)%/gi;
+const VARIABLE = /\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)/g;
 
 /** `~` alone or before a slash: the home folder. */
-const HOME = /^~(?=$|[\\/])/;
+const HOME = /^~(?=$|\/)/;
 
-/** Variables a shell sets to the home folder itself when the environment doesn't: Git Bash's HOME, PowerShell's $HOME. */
-const HOME_VARIABLES: ReadonlySet<string> = new Set(["HOME", "USERPROFILE"]);
+/** The variable Bash sets to the home folder itself when the environment doesn't. */
+const HOME_VARIABLE = "HOME";
 
 /**
  * Finds the secrets of spec §6 in what a tool call names: the user's and The Office's (SSH keys,
@@ -109,16 +107,15 @@ export class SecretPaths {
     return word
       .replace(HOME, this.rules.homeFolder)
       .replaceAll(VARIABLE, (whole, ...names: (string | undefined)[]) => {
-        const name = names.slice(0, 5).find((candidate) => candidate !== undefined) ?? "";
+        const name = names.slice(0, 2).find((candidate) => candidate !== undefined) ?? "";
         return this.variable(name) ?? whole;
       });
   }
 
   private variable(name: string): string | undefined {
-    const value = Object.entries(this.rules.environment).find(
-      ([variable]) => variable.toUpperCase() === name.toUpperCase(),
-    )?.[1];
-    return value ?? (HOME_VARIABLES.has(name.toUpperCase()) ? this.rules.homeFolder : undefined);
+    return (
+      this.rules.environment[name] ?? (name === HOME_VARIABLE ? this.rules.homeFolder : undefined)
+    );
   }
 }
 

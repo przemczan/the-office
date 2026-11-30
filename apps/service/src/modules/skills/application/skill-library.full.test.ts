@@ -24,7 +24,7 @@ import { SkillsModule } from "../skills.module.js";
 import { SkillLibrary } from "./skill-library.js";
 import { SkillSources, type SkillInstall } from "./skill-sources.js";
 
-/** git on Windows is slow while every test file runs at once. */
+/** git is slow while every test file runs at once. */
 const GIT_TEST_TIMEOUT_MS = 30_000;
 
 let officeData: string;

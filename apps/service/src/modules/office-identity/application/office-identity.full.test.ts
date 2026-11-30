@@ -40,11 +40,6 @@ const USER_ENVIRONMENT = {
   UNSET: undefined,
 };
 
-/** A path as the identity hands it to ssh, and as its global config file includes one. */
-function forSsh(path: string): string {
-  return path.split("\\").join("/");
-}
-
 describe("OfficeIdentity", { timeout: 30_000 }, () => {
   let officeData: string;
   let meta: FakeGitHubMeta;
@@ -101,8 +96,8 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     expect(await readFile(globalConfig, "utf8")).toContain(
       [
         "[include]",
-        `\tpath = "${forSsh(join("/home/user", ".config", "git", "config"))}"`,
-        `\tpath = "${forSsh(join("/home/user", ".gitconfig"))}"`,
+        `\tpath = "${join("/home/user", ".config", "git", "config")}"`,
+        `\tpath = "${join("/home/user", ".gitconfig")}"`,
       ].join("\n"),
     );
   });

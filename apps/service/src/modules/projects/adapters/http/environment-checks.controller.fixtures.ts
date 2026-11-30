@@ -31,7 +31,7 @@ export function states(check: EnvironmentCheck): [string, string][] {
   return check.checks.map((each) => [each.step === "command" ? each.key : each.step, each.state]);
 }
 
-/** A check runs git and five commands, which take a few seconds on Windows. */
+/** A check runs git and five commands, which take a few seconds. */
 export const CHECK_TIMEOUT = { timeout: 30_000 };
 
 /** The requests the environment check routes' tests share, on whatever app `current` gives. */

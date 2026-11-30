@@ -25,15 +25,11 @@ export function pinnedBinaryPath(): string {
 }
 
 function binaryCandidates(): string[] {
-  const { platform, arch } = process;
-  const executable = platform === "win32" ? "claude.exe" : "claude";
-  const packages =
-    platform === "linux"
-      ? hasGlibc()
-        ? [`linux-${arch}`, `linux-${arch}-musl`]
-        : [`linux-${arch}-musl`, `linux-${arch}`]
-      : [`${platform}-${arch}`];
-  return packages.map((suffix) => `${SDK_PACKAGE}-${suffix}/${executable}`);
+  const { arch } = process;
+  const packages = hasGlibc()
+    ? [`linux-${arch}`, `linux-${arch}-musl`]
+    : [`linux-${arch}-musl`, `linux-${arch}`];
+  return packages.map((suffix) => `${SDK_PACKAGE}-${suffix}/claude`);
 }
 
 function hasGlibc(): boolean {

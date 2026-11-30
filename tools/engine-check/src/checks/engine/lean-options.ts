@@ -7,7 +7,7 @@ import { promptTokens, requestUsages, roundedTokens, type RequestUsage } from ".
  * The reference runner's lean set beyond what the Office already passes: an explicit built-in tool
  * list and no MCP servers but the session's own.
  */
-const LEAN_TOOLS = ["Bash", "Edit", "Glob", "Grep", "PowerShell", "Read", "Skill", "Write"];
+const LEAN_TOOLS = ["Bash", "Edit", "Glob", "Grep", "Read", "Skill", "Write"];
 
 /**
  * What a session costs before any work under the Office's options, and whether two Tasks' worktrees

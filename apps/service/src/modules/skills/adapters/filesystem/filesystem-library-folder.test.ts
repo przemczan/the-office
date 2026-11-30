@@ -51,8 +51,7 @@ describe("FilesystemLibraryFolder", () => {
   describe("read", () => {
     it("refuses a link in the version's folder", async () => {
       const filesHash = await library.keep("tdd", files);
-      // A junction on Windows, which needs no privilege there; a link elsewhere.
-      await symlink(officeData, join(versionFolder(filesHash), "elsewhere"), "junction");
+      await symlink(officeData, join(versionFolder(filesHash), "elsewhere"));
 
       await expect(library.read("tdd", filesHash)).rejects.toThrow(
         new SkillVersionMissing("tdd", filesHash, `"elsewhere" is not a regular file.`),

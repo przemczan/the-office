@@ -1,7 +1,6 @@
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import { isOwnerOnly } from "../../../../platform/os/owner-only.fixtures.js";
 import { FIRST_CLAUDE_CODE_ENGINE } from "../../domain/engines.js";
 import {
@@ -90,16 +89,5 @@ describe("the engine's config folder", () => {
         reason: expect.stringContaining("holds the user's secrets or The Office's own files"),
       });
     });
-
-    it.runIf(currentOperatingSystem().name === "Windows")(
-      "through PowerShell's variable",
-      async () => {
-        await expect(
-          decide("PowerShell", {
-            command: "Get-Content $env:CLAUDE_CONFIG_DIR\\.credentials.json",
-          }),
-        ).resolves.toMatchObject({ allowed: false });
-      },
-    );
   });
 });

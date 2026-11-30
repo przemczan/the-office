@@ -11,7 +11,7 @@ interface CliManifest {
 
 /**
  * The pinned CLI's JS entry (`bundle/gemini.js`), which a session runs with `process.execPath`, so no
- * `.cmd` shim stands between it and The Office on Windows.
+ * shim stands between it and The Office.
  */
 export function pinnedCliEntry(): string {
   const { manifestPath, manifest } = readManifest();

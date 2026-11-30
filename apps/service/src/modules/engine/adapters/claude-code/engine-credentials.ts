@@ -6,7 +6,7 @@ import type { OperatingSystem } from "../../../../platform/os/operating-system.j
 import type { AnthropicApiKey } from "../../domain/anthropic-api-key.js";
 import type { PastedToken } from "../../domain/pasted-token.js";
 
-/** Where the binary keeps a config folder's login on Windows and Linux. */
+/** Where the binary keeps a config folder's login . */
 const CREDENTIALS_FILE = ".credentials.json";
 
 /*

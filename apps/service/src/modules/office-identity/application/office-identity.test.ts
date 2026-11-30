@@ -25,7 +25,7 @@ import {
 
 const run = promisify(execFile);
 const operatingSystem = currentOperatingSystem();
-const [bash] = operatingSystem.agentShells;
+const bash = operatingSystem.agentShell;
 const gitLfsInstalled = await isGitLfsInstalled();
 
 const USER_ENVIRONMENT = {
@@ -40,19 +40,13 @@ const USER_ENVIRONMENT = {
   UNSET: undefined,
 };
 
-/** Whether an Authorization header is the Windows sign-in, or a Kerberos ticket on Linux. */
+/** Whether an Authorization header is an integrated sign-in (NTLM or Negotiate). */
 function isSignIn(authorization: string): boolean {
   return /^(Negotiate|NTLM) /.test(authorization);
 }
 
-/** A path as the identity hands it to ssh, and as its global config file includes one. */
-function forSsh(path: string): string {
-  return path.split("\\").join("/");
-}
-
 /** The configuration ssh resolves for the identity's command and a host, from `ssh -G`. */
 async function resolvedSshConfig(identity: GitCommandIdentity): Promise<Map<string, string>> {
-  if (bash === undefined) throw new Error("No Bash to run ssh in.");
   const invocation = bash.invocation(`${identity.variables["GIT_SSH_COMMAND"]} -G github.com`);
   const { stdout } = await run(invocation.file, invocation.arguments, {
     env: identity.variables,
@@ -140,8 +134,8 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     );
 
     // ssh shows the key's file as given, its `%` escaped, and the known hosts' expanded.
-    expect(config.get("identityfile")).toBe(forSsh(sshKey.privateKeyPath).replace("%", "%%"));
-    expect(config.get("userknownhostsfile")).toBe(forSsh(knownHosts.path));
+    expect(config.get("identityfile")).toBe(sshKey.privateKeyPath.replace("%", "%%"));
+    expect(config.get("userknownhostsfile")).toBe(knownHosts.path);
     expect(Object.fromEntries(config)).toMatchObject({
       identitiesonly: "yes",
       identityagent: "none",

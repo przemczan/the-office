@@ -54,10 +54,9 @@ function refusal(reason: string): CopilotToolJudgement {
 /**
  * Puts one runtime tool call into the tools the Office rules judge, when the pre-tool-use hook asks:
  *
- * - `bash` / `powershell`: Bash / PowerShell (`detach` or `mode: "async"` is `run_in_background`);
- * - `read_bash`, `list_bash`, `stop_bash` (`read_powershell`, `list_powershell`, `stop_powershell`
- *   on Windows): TaskStop, the engine's own management of a command the rules already allowed to
- *   start, allowed under every profile;
+ * - `bash`: Bash (`detach` or `mode: "async"` is `run_in_background`);
+ * - `read_bash`, `list_bash`, `stop_bash`: TaskStop, the engine's own management of a command the
+ *   rules already allowed to start, allowed under every profile;
  * - `view`: Read; `glob`: Glob; `grep` and `rg`: a Grep of each path they name;
  * - `create`: Write; `edit`: Edit; `apply_patch`: a Write or an Edit of each file the patch names;
  * - `web_fetch`: WebFetch; `skill`: Skill;
@@ -116,15 +115,10 @@ const SUB_AGENT_REFUSAL =
 function builtInCall(toolName: string, args: unknown): CopilotToolJudgement | undefined {
   switch (toolName) {
     case "bash":
-      return shellCall("Bash", args);
-    case "powershell":
-      return shellCall("PowerShell", args);
+      return shellCall(args);
     case "read_bash":
     case "list_bash":
     case "stop_bash":
-    case "read_powershell":
-    case "list_powershell":
-    case "stop_powershell":
       return judged([{ tool: "TaskStop", input: args ?? {} }]);
     case "view":
       return judged([{ tool: "Read", input: { file_path: text(args, "path", "file_path") } }]);
@@ -172,11 +166,11 @@ function builtInCall(toolName: string, args: unknown): CopilotToolJudgement | un
   }
 }
 
-function shellCall(tool: "Bash" | "PowerShell", args: unknown): CopilotToolJudgement {
+function shellCall(args: unknown): CopilotToolJudgement {
   const background = flag(args, "detach") || text(args, "mode") === "async";
   return judged([
     {
-      tool,
+      tool: "Bash",
       input: {
         command: text(args, "command"),
         description: text(args, "description"),

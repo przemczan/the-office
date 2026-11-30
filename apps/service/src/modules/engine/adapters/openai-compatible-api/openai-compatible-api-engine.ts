@@ -151,7 +151,7 @@ export class OpenAiCompatibleApiEngine extends AgentEngine {
       modelListing(skills).map(({ name }) => name),
     );
     if (problems.length > 0) throw new SessionSkillsDiffer(id, problems);
-    const { paths, agentShells, processTrees } = this.operatingSystem;
+    const { paths, agentShell, processTrees } = this.operatingSystem;
     const backgroundCommands = new BackgroundCommands(
       // The session's temporary folder, which its Office rules let it read as the SDK's sessions
       // read their background commands' output (spec §6).
@@ -186,7 +186,7 @@ export class OpenAiCompatibleApiEngine extends AgentEngine {
           structuredOutputTool: STRUCTURED_OUTPUT_TOOL,
         }),
         tools: SessionTools.of({
-          agentShells,
+          agentShell,
           processTrees,
           backgroundCommands,
           searchEndpoint: searchEndpoint === null ? undefined : new SearxngClient(searchEndpoint),

@@ -1,20 +1,9 @@
-/**
- * A shell an Agent runs commands in, as its own engine tool. Each needs its own rules: a rule for
- * one does not reach the other (spec §6).
- */
-export type AgentShell = "bash" | "powershell";
-
 /** A program that runs one command line. */
 export interface ShellProgram {
   /** For messages, such as `sh`. */
   readonly name: string;
   /** How to run one command line in this shell, as the file and arguments to spawn it with. */
   invocation(commandLine: string): ShellInvocation;
-}
-
-/** The program behind an Agent's shell tool, for an engine that runs the tool itself. */
-export interface AgentShellProgram extends ShellProgram {
-  readonly shell: AgentShell;
 }
 
 export interface Shell extends ShellProgram {

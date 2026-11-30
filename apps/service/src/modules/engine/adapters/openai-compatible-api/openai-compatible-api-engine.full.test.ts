@@ -41,13 +41,9 @@ import {
 
 eachTestOnAFakeServer();
 
-/** The shells the SDK adapter lists on this system, in its order. */
-/** The exit code a command ended by The Office reports: none on Linux, 1 on Windows. */
+/** The exit code a command ended by The Office reports: none, as it ends by a signal. */
 const ENDED_EXIT_CODE = currentOperatingSystem().processTrees.endedExit.code ?? undefined;
 
-const SHELL_TOOLS = currentOperatingSystem().agentShells.map(({ shell }) =>
-  shell === "bash" ? "Bash" : "PowerShell",
-);
 const EDITS: PermissionProfile = { ...READ_ONLY, edit: true };
 
 describe("OpenAiCompatibleApiEngine's loop", () => {
@@ -135,7 +131,7 @@ describe("OpenAiCompatibleApiEngine's loop", () => {
       "Glob",
       "Edit",
       "Write",
-      ...SHELL_TOOLS,
+      "Bash",
       "TaskStop",
       "WebFetch",
       "WebSearch",
@@ -651,23 +647,6 @@ describe("OpenAiCompatibleApiEngine's loop", () => {
       });
     });
 
-    it.runIf(SHELL_TOOLS.includes("PowerShell"))(
-      "runs a PowerShell command line, with its exit code",
-      async () => {
-        fake.script(
-          toolCall("PowerShell", { command: 'Write-Output "$env:OFFICE_PROBE"; exit 3' }),
-          textReply(["Done."], USAGE),
-        );
-
-        const { events } = await oneTurn(options({ profile: ANYTHING, environment }));
-
-        expect(events.find((event) => event.kind === "tool-result")).toMatchObject({
-          isError: true,
-          text: "Exit code 3\nprobed",
-        });
-      },
-    );
-
     it("refuses a command the profile doesn't allow, and runs nothing", async () => {
       fake.script(toolCall("Bash", { command: "echo hi > made.txt" }), textReply(["No."], USAGE));
 
@@ -845,8 +824,8 @@ describe("OpenAiCompatibleApiEngine's loop", () => {
 
     it("tells the model of one that ended by itself, as the next message would land", async () => {
       // The second call ends only once the first command's shell is gone: reaped, so the service
-      // has seen its exit. The notice follows the end of its leftovers, at once on Linux once the
-      // group is gone; on Windows that query starts before the second call's own, so ends first.
+      // has seen its exit. The notice follows the end of its leftovers, at once once the
+      // group is gone.
       fake.script(
         toolCall("Bash", {
           command: `${WRITE_SHELL_PID}; echo done-7; exit 3`,

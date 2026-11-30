@@ -12,7 +12,7 @@ import type { SessionSkills } from "../../ports/session-options.js";
 /** The plugin the Skills module names a session's folder (spec §5.6). */
 const SESSION_PLUGIN = "office";
 
-/** The system's own reading of a path, which on Windows turns a short name into the long one. */
+/** The system's own reading of a path, which resolves symbolic links. */
 const realPath = promisify(realpath.native);
 
 /**
@@ -91,7 +91,7 @@ async function sessionPluginProblems(
   ];
 }
 
-/** One folder may have two names on Windows, a short and a long one. */
+/** One folder may have two names, through a symbolic link. */
 async function samePath(first: string, second: string, paths: PathRules): Promise<boolean> {
   const one = await realPath(first).catch(() => first);
   const other = await realPath(second).catch(() => second);

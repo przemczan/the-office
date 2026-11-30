@@ -24,7 +24,7 @@ export interface EngineCommand {
 
 /**
  * The engine's process for one session, started so that what it starts can be ended with it: in
- * a process group of its own on Linux, found by its children on Windows (spec §6).
+ * a process group of its own (spec §6).
  */
 export class EngineProcess {
   private engine: StartedProcess | undefined;

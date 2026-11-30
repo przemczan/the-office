@@ -45,8 +45,7 @@ beforeAll(async () => {
     '{ "name": "server" }\n',
   );
   await mkdir(join(repository.folder, "elsewhere"));
-  // A junction needs no rights on Windows; elsewhere it is a plain link.
-  await symlink(join(repository.folder, "elsewhere"), join(repository.path, "out"), "junction");
+  await symlink(join(repository.folder, "elsewhere"), join(repository.path, "out"));
   gitIn(repository.path, "branch", "develop");
 }, REAL_GIT_TEST.timeout);
 

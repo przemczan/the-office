@@ -11,27 +11,17 @@ const PRINT_FILE = "process.stdout.write(fs.readFileSync(process.argv[1]))";
 
 /**
  * The session settings' `apiKeyHelper` The Office writes for an engine an API key signs in: a command
- * that prints the key file with the Node it runs on, each word quoted for the shell the binary runs
- * its helper in (sh on Linux, Git Bash on Windows). It names the file, never the key. The service's
+ * that prints the key file with the Node it runs on, each word quoted for the sh the binary runs
+ * its helper in. It names the file, never the key. The service's
  * own (`printFileCommand` in its platform layer) is out of the tool's reach, so this is its copy.
  */
-export function printFileCommand(
-  file: string,
-  platform: NodeJS.Platform = process.platform,
-  node: string = process.execPath,
-): string {
-  const quote = platform === "win32" ? doubleQuoted : shQuoted;
-  return [node, "-e", PRINT_FILE, file].map(quote).join(" ");
+export function printFileCommand(file: string, node: string = process.execPath): string {
+  return [node, "-e", PRINT_FILE, file].map(shQuoted).join(" ");
 }
 
 /** A word in POSIX sh's single quotes, where nothing but a single quote is special. */
 function shQuoted(word: string): string {
   return `'${word.replaceAll("'", `'\\''`)}'`;
-}
-
-/** A word in double quotes, which cmd.exe and Git Bash alike read as one word. */
-function doubleQuoted(word: string): string {
-  return `"${word}"`;
 }
 
 /** The key file the run names, or why the check is skipped without one. */

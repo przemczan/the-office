@@ -1,6 +1,3 @@
-/** The language of a command line an Agent runs: Bash, or PowerShell on Windows (spec §6). */
-export type ShellDialect = "bash" | "powershell";
-
 export interface Redirect {
   readonly target: string;
   /** Whether the command writes to the target rather than reads it. */
@@ -19,7 +16,7 @@ export interface SimpleCommand {
   readonly inMainShell: boolean;
 }
 
-/** A command line The Office can't read well enough to judge, such as an encoded PowerShell command. */
+/** A command line The Office can't read well enough to judge, such as an encoded `powershell` command. */
 export class UnreadableCommand extends Error {
   constructor(readonly reason: string) {
     super(`The command can't be read: ${reason}.`);
@@ -33,56 +30,48 @@ const MAXIMUM_NESTING = 8;
 /**
  * Every simple command a command line runs, in no particular order: those of its lists and
  * pipelines, those in command and process substitutions, subshells and script blocks, and the
- * scripts it hands to another shell (`bash -c`, `eval`, `cmd /c`, `pwsh -Command`,
- * `Invoke-Expression`). A good reading, not a shell: what it can't see, such as a command held in a
- * variable, an alias, or a script fed to a shell on its standard input, runs unjudged, which the
- * threat model of spec §6 accepts and the HEAD and branch check after each Stage backs.
+ * scripts it hands to another shell (`bash -c`, `eval`, `pwsh -Command`). A good reading, not a
+ * shell: what it can't see, such as a command held in a variable, an alias, or a script fed to a
+ * shell on its standard input, runs unjudged, which the threat model of spec §6 accepts and the
+ * HEAD and branch check after each Stage backs.
  * Throws `UnreadableCommand`.
  */
-export function simpleCommands(commandLine: string, dialect: ShellDialect): SimpleCommand[] {
-  return readCommands(commandLine, dialect, 0);
+export function simpleCommands(commandLine: string): SimpleCommand[] {
+  return readCommands(commandLine, 0);
 }
 
-function readCommands(text: string, dialect: ShellDialect, depth: number): SimpleCommand[] {
+function readCommands(text: string, depth: number): SimpleCommand[] {
   if (depth > MAXIMUM_NESTING) throw new UnreadableCommand("it nests scripts too deeply");
-  const reader = new CommandReader(text, dialect);
+  const reader = new CommandReader(text);
   reader.readList(undefined, depth === 0);
   return reader.commands.flatMap((command) => [
     command,
-    ...nestedScript(command, dialect).flatMap((script) =>
-      readCommands(script.text, script.dialect, depth + 1),
-    ),
+    ...nestedScript(command).flatMap((script) => readCommands(script, depth + 1)),
   ]);
 }
 
 /**
  * The program a command runs, and its arguments: its words after variable assignments, reserved
- * words and the programs that only run another (`env`, `sudo`, `xargs`, `Start-Process`, ...).
+ * words and the programs that only run another (`env`, `sudo`, `xargs`, ...).
  */
-export function programWords(command: SimpleCommand, dialect: ShellDialect): readonly string[] {
+export function programWords(command: SimpleCommand): readonly string[] {
   let words = command.words;
   for (;;) {
     const first = words[0];
     if (first === undefined) return words;
-    if (RESERVED_WORDS.has(first) || (dialect === "bash" && ASSIGNMENT.test(first))) {
+    if (RESERVED_WORDS.has(first) || ASSIGNMENT.test(first)) {
       words = words.slice(1);
       continue;
     }
-    const wrapped = dialect === "powershell" ? startedProcess(words) : unwrapped(words);
+    const wrapped = unwrapped(words);
     if (wrapped === undefined) return words;
     words = wrapped;
   }
 }
 
-/** A program's name as a word names it: without folders, in lower case, without `.exe`. */
+/** A program's name as a word names it: without folders, in lower case. */
 export function programName(word: string): string {
-  return (
-    word
-      .split(/[\\/]/)
-      .at(-1)
-      ?.toLowerCase()
-      .replace(/\.(exe|cmd|bat|com)$/, "") ?? ""
-  );
+  return word.split("/").at(-1)?.toLowerCase() ?? "";
 }
 
 /** Operators that run the command before them in a subshell: a pipe, or `&` for the background. */
@@ -188,67 +177,35 @@ function unwrapped(words: readonly string[]): readonly string[] | undefined {
   return words.slice(index);
 }
 
-/** PowerShell's `Start-Process`: the program it starts and its arguments, or undefined for any other command. */
-function startedProcess(words: readonly string[]): readonly string[] | undefined {
-  const name = programName(words[0] ?? "");
-  if (name !== "start-process" && name !== "saps" && name !== "start") return undefined;
-  let file: string | undefined;
-  const argumentWords: string[] = [];
-  for (let index = 1; index < words.length; index++) {
-    const word = words[index] ?? "";
-    const parameter = word.toLowerCase();
-    if (parameter === "-filepath" || parameter === "-file") {
-      file = words[++index];
-    } else if (parameter === "-argumentlist" || parameter === "-args") {
-      argumentWords.push(...(words[++index] ?? "").split(/[\s,]+/).filter(Boolean));
-    } else if (word.startsWith("-")) {
-      index++;
-    } else if (file === undefined) {
-      file = word;
-    } else {
-      argumentWords.push(...word.split(/[\s,]+/).filter(Boolean));
-    }
-  }
-  return file === undefined ? [] : [file, ...argumentWords];
-}
-
-interface Script {
-  readonly text: string;
-  readonly dialect: ShellDialect;
-}
-
 const POSIX_SHELLS: ReadonlySet<string> = new Set(["sh", "bash", "zsh", "dash", "ksh", "ash"]);
 
 /** The scripts a command hands to a shell to read, which run as commands of their own. */
-function nestedScript(command: SimpleCommand, dialect: ShellDialect): Script[] {
-  const words = programWords(command, dialect);
+function nestedScript(command: SimpleCommand): string[] {
+  const words = programWords(command);
   const name = programName(words[0] ?? "");
   const rest = words.slice(1);
   if (POSIX_SHELLS.has(name)) {
     const option = rest.findIndex((word) => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(word));
     const script = option === -1 ? undefined : rest[option + 1];
-    return script === undefined ? [] : [{ text: script, dialect: "bash" }];
+    return script === undefined ? [] : [script];
   }
-  if (name === "eval" && dialect === "bash") return [{ text: rest.join(" "), dialect: "bash" }];
-  if (name === "cmd") {
-    const option = rest.findIndex((word) => /^\/[ck]$/i.test(word));
-    // cmd.exe splits a line at & && || | as Bash does, which is all a reading here needs.
-    return option === -1 ? [] : [{ text: rest.slice(option + 1).join(" "), dialect: "bash" }];
-  }
-  if (name === "powershell" || name === "pwsh") return powerShellScript(rest);
-  if (dialect === "powershell" && (name === "invoke-expression" || name === "iex")) {
-    return [{ text: rest.filter((word) => !/^-command$/i.test(word)).join(" "), dialect }];
+  if (name === "eval") return [rest.join(" ")];
+  if (name === "powershell" || name === "pwsh") {
+    return powerShellScript(rest).map(withoutStringRunners);
   }
   return [];
 }
 
-/** The script of a `powershell` or `pwsh` command line, by its parameters, which it takes abbreviated. */
-function powerShellScript(parameters: readonly string[]): Script[] {
+/**
+ * The script of a `powershell` or `pwsh` command line, by its parameters, which it takes
+ * abbreviated. Read as Bash, which is a good reading of a simple command; a script it hides
+ * (`-EncodedCommand`) or takes from its standard input (`-Command -`) can't be judged.
+ */
+function powerShellScript(parameters: readonly string[]): string[] {
   for (let index = 0; index < parameters.length; index++) {
     const word = (parameters[index] ?? "").toLowerCase();
-    if (!word.startsWith("-")) {
-      return [{ text: parameters.slice(index).join(" "), dialect: "powershell" }];
-    }
+    if (word === "-") throw new UnreadableCommand("PowerShell's script comes from its input");
+    if (!word.startsWith("-")) return [parameters.slice(index).join(" ")];
     const name = word.slice(1);
     if (
       name === "ec" ||
@@ -257,12 +214,40 @@ function powerShellScript(parameters: readonly string[]): Script[] {
       throw new UnreadableCommand("PowerShell's -EncodedCommand hides the command it runs");
     }
     if (name.length > 0 && "command".startsWith(name)) {
-      return [{ text: parameters.slice(index + 1).join(" "), dialect: "powershell" }];
+      const script = parameters.slice(index + 1);
+      if (script[0] === "-") {
+        throw new UnreadableCommand("PowerShell's script comes from its input");
+      }
+      return [script.join(" ")];
     }
     if (name.length > 0 && "file".startsWith(name)) return [];
     if (POWERSHELL_PARAMETERS_WITH_VALUE.has(name)) index++;
   }
   return [];
+}
+
+/**
+ * PowerShell's commands that run a command line given as a string, by their names in lower case:
+ * the cousins of `eval`, which a Bash reading of the script doesn't follow.
+ */
+const POWERSHELL_STRING_RUNNERS: ReadonlySet<string> = new Set([
+  "invoke-expression",
+  "iex",
+  "start-process",
+  "saps",
+  "invoke-command",
+  "icm",
+]);
+
+/** The PowerShell script, unless it runs a command line it holds as a string, which can't be judged. */
+function withoutStringRunners(script: string): string {
+  const runsString = readCommandsWithin(script).some(({ words }) =>
+    words.some((word) => POWERSHELL_STRING_RUNNERS.has(programName(word))),
+  );
+  if (runsString) {
+    throw new UnreadableCommand("PowerShell runs a command it is given as a string");
+  }
+  return script;
 }
 
 const POWERSHELL_PARAMETERS_WITH_VALUE: ReadonlySet<string> = new Set([
@@ -282,17 +267,14 @@ const POWERSHELL_PARAMETERS_WITH_VALUE: ReadonlySet<string> = new Set([
   "v",
 ]);
 
-/** Reads one command line of one dialect into simple commands. */
+/** Reads one Bash command line into simple commands. */
 class CommandReader {
   readonly commands: SimpleCommand[] = [];
   private position = 0;
   /** Bash here-documents whose bodies begin after the current line. */
   private readonly pendingHereDocuments: { delimiter: string; stripsTabs: boolean }[] = [];
 
-  constructor(
-    private readonly text: string,
-    private readonly dialect: ShellDialect,
-  ) {}
+  constructor(private readonly text: string) {}
 
   /**
    * Reads commands up to `closing`, which it consumes, or to the end; `mainShell` tells whether they
@@ -333,11 +315,10 @@ class CommandReader {
         this.skipComment();
         continue;
       }
-      if (this.startsWith("(") || (this.dialect === "powershell" && this.startsWith("{"))) {
+      if (this.startsWith("(")) {
         finish();
-        const nestedClosing = this.text[this.position] === "(" ? ")" : "}";
         this.position++;
-        this.readList(nestedClosing, false);
+        this.readList(")", false);
         continue;
       }
       if (this.startsWith(")") || this.startsWith("}")) {
@@ -364,8 +345,7 @@ class CommandReader {
   }
 
   /**
-   * The length of the operator ending a command here, or 0. PowerShell's & before a command calls
-   * it, which reads the same: what follows is a command.
+   * The length of the operator ending a command here, or 0.
    */
   private separatorLength(): number {
     if (this.startsWith("&>")) return 0;
@@ -377,17 +357,10 @@ class CommandReader {
   }
 
   private atComment(): boolean {
-    return (
-      this.text[this.position] === "#" || (this.dialect === "powershell" && this.startsWith("<#"))
-    );
+    return this.text[this.position] === "#";
   }
 
   private skipComment(): void {
-    if (this.startsWith("<#")) {
-      const end = this.text.indexOf("#>", this.position + 2);
-      this.position = end === -1 ? this.text.length : end + 2;
-      return;
-    }
     const end = this.text.indexOf("\n", this.position);
     this.position = end === -1 ? this.text.length : end;
   }
@@ -405,16 +378,13 @@ class CommandReader {
     }
   }
 
-  /** A line continuation: Bash's backslash, PowerShell's backtick, before a newline. */
+  /** A line continuation: a backslash before a newline. */
   private continuesLine(): boolean {
-    const escape = this.dialect === "bash" ? "\\" : "`";
-    return this.startsWith(`${escape}\n`) || this.startsWith(`${escape}\r\n`);
+    return this.startsWith("\\\n") || this.startsWith("\\\r\n");
   }
 
   private readRedirect(): Redirect | undefined {
-    const match = (this.dialect === "bash" ? BASH_REDIRECT : POWERSHELL_REDIRECT).exec(
-      this.text.slice(this.position),
-    );
+    const match = REDIRECT.exec(this.text.slice(this.position));
     // A process substitution begins like a redirect; it is a word holding commands.
     if (match === null || this.startsWith("<(") || this.startsWith(">(")) return undefined;
     const operator = match[0];
@@ -424,7 +394,7 @@ class CommandReader {
       this.readWord();
       return { target: "", writes: false };
     }
-    if (this.dialect === "bash" && /<<-?$/.test(operator)) {
+    if (/<<-?$/.test(operator)) {
       const delimiter = this.readWord();
       this.pendingHereDocuments.push({ delimiter, stripsTabs: operator.endsWith("-") });
       return { target: "", writes: false };
@@ -455,19 +425,18 @@ class CommandReader {
       }
       const character = this.text[this.position] ?? "";
       if (this.endsWord(character)) break;
-      word += this.dialect === "bash" ? this.readBashPart() : this.readPowerShellPart();
+      word += this.readPart();
     }
     return word;
   }
 
   private endsWord(character: string): boolean {
-    if (this.dialect === "bash" && (this.startsWith("<(") || this.startsWith(">("))) return false;
-    if (/\s/.test(character) || ";|&()".includes(character)) return true;
-    return (this.dialect === "bash" ? "<>" : "{}>").includes(character);
+    if (this.startsWith("<(") || this.startsWith(">(")) return false;
+    return /\s/.test(character) || ";|&()<>".includes(character);
   }
 
-  /** One part of a Bash word, its text as the shell passes it on. */
-  private readBashPart(): string {
+  /** One part of a word, its text as the shell passes it on. */
+  private readPart(): string {
     if (this.startsWith("$((")) return this.readUntilClosing(3, "))");
     if (this.startsWith("$(") || this.startsWith("<(") || this.startsWith(">(")) {
       return this.readSubstitution(2, ")");
@@ -481,7 +450,7 @@ class CommandReader {
       case "'":
         return this.readUntil("'");
       case '"':
-        return this.readBashDoubleQuoted();
+        return this.readDoubleQuoted();
       case "`":
         return this.readBackticks();
       default:
@@ -489,7 +458,7 @@ class CommandReader {
     }
   }
 
-  private readBashDoubleQuoted(): string {
+  private readDoubleQuoted(): string {
     let text = "";
     while (this.position < this.text.length && this.text[this.position] !== '"') {
       if (this.startsWith("$(") && !this.startsWith("$((")) {
@@ -520,71 +489,8 @@ class CommandReader {
       }
     }
     this.position++;
-    this.commands.push(...readCommandsWithin(script, this.dialect));
+    this.commands.push(...readCommandsWithin(script));
     return this.text.slice(start - 1, this.position);
-  }
-
-  /** One part of a PowerShell word, its text as PowerShell passes it on. */
-  private readPowerShellPart(): string {
-    if (this.startsWith("$(") || this.startsWith("@(")) return this.readSubstitution(2, ")");
-    if (this.startsWith("@'\n") || this.startsWith("@'\r\n")) return this.readHereString("'@");
-    if (this.startsWith('@"\n') || this.startsWith('@"\r\n')) return this.readHereString('"@');
-    const character = this.text[this.position] ?? "";
-    this.position++;
-    switch (character) {
-      case "`":
-        return this.text[this.position++] ?? "";
-      case "'":
-        return this.readPowerShellSingleQuoted();
-      case '"':
-        return this.readPowerShellDoubleQuoted();
-      default:
-        return character;
-    }
-  }
-
-  private readPowerShellSingleQuoted(): string {
-    let text = "";
-    while (this.position < this.text.length) {
-      if (this.startsWith("''")) {
-        text += "'";
-        this.position += 2;
-      } else if (this.text[this.position] === "'") {
-        this.position++;
-        return text;
-      } else {
-        text += this.text[this.position++];
-      }
-    }
-    return text;
-  }
-
-  private readPowerShellDoubleQuoted(): string {
-    let text = "";
-    while (this.position < this.text.length) {
-      if (this.startsWith('""')) {
-        text += '"';
-        this.position += 2;
-      } else if (this.text[this.position] === '"') {
-        this.position++;
-        return text;
-      } else if (this.startsWith("$(")) {
-        text += this.readSubstitution(2, ")");
-      } else if (this.text[this.position] === "`") {
-        text += this.text[this.position + 1] ?? "";
-        this.position += 2;
-      } else {
-        text += this.text[this.position++];
-      }
-    }
-    return text;
-  }
-
-  private readHereString(closing: string): string {
-    const start = this.text.indexOf("\n", this.position) + 1;
-    const end = this.text.indexOf(`\n${closing}`, start);
-    this.position = end === -1 ? this.text.length : end + 1 + closing.length;
-    return this.text.slice(start, end === -1 ? this.text.length : end);
   }
 
   /** A substitution's commands, read where they stand; its text stays in the word as written. */
@@ -614,15 +520,12 @@ class CommandReader {
   }
 }
 
-/** The commands of a script inside a word, such as backticks, read in the same dialect. */
-function readCommandsWithin(script: string, dialect: ShellDialect): SimpleCommand[] {
-  const reader = new CommandReader(script, dialect);
+/** The commands of a script inside a word, such as backticks. */
+function readCommandsWithin(script: string): SimpleCommand[] {
+  const reader = new CommandReader(script);
   reader.readList(undefined, false);
   return reader.commands;
 }
 
 /** `>`, `>>`, `>|`, `&>`, `&>>`, `<`, `<<`, `<<-`, `<<<`, `<>`, each optionally after a stream number, and `>&`/`<&` duplications. */
-const BASH_REDIRECT = /^(\d*(>>|>\||>&|>|<<<|<<-|<<|<&|<>|<)|&>>|&>)/;
-
-/** `>`, `>>` and `>&`, each optionally after a stream number or `*`. */
-const POWERSHELL_REDIRECT = /^[\d*]?(>>|>&|>)/;
+const REDIRECT = /^(\d*(>>|>\||>&|>|<<<|<<-|<<|<&|<>|<)|&>>|&>)/;

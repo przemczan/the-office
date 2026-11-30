@@ -375,15 +375,11 @@ function splitIntoSessions(steps: readonly ScriptStep[], file: string): SessionS
 }
 
 /**
- * Engines and models write a Windows path with either separator; both become the placeholder.
- * The working folder goes first, as it may lie in the home folder.
+ * Each place's path becomes its placeholder. The working folder goes first, as it may lie in the
+ * home folder.
  */
 function withPlaceholders(step: ScriptStep, places: RecordedPlaces): unknown {
-  return PLACES.flatMap((place) =>
-    [...new Set([places[place], places[place].replaceAll("\\", "/")])].map(
-      (spelling) => [spelling, PLACEHOLDERS[place]] as const,
-    ),
-  ).reduce<unknown>(
+  return PLACES.map((place) => [places[place], PLACEHOLDERS[place]] as const).reduce<unknown>(
     (value, [spelling, placeholder]) => replaceInStrings(value, spelling, placeholder),
     step,
   );

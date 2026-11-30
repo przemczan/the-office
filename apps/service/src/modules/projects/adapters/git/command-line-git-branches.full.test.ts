@@ -94,7 +94,7 @@ describe("CommandLineGit.inspect", REAL_GIT_TEST, () => {
     const inspection = await git.inspect(join(repository.path, "src"));
 
     expect(inspection.kind).toBe("inside-a-repository");
-    // The temp folder may be named differently by git (a short name on Windows), so only its end.
+    // The temp folder may be named differently by git, so only its end.
     expect(inspection.kind === "inside-a-repository" && inspection.root).toMatch(/repository$/);
   });
 

@@ -1,21 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  programName,
-  programWords,
-  simpleCommands,
-  UnreadableCommand,
-  type ShellDialect,
-} from "./shell-commands.js";
+import { programName, programWords, simpleCommands, UnreadableCommand } from "./shell-commands.js";
 
 /** Each simple command's program and arguments. */
-function programs(commandLine: string, dialect: ShellDialect): string[][] {
-  return simpleCommands(commandLine, dialect).map((command) => [...programWords(command, dialect)]);
+function bash(commandLine: string): string[][] {
+  return simpleCommands(commandLine).map((command) => [...programWords(command)]);
 }
 
-const bash = (commandLine: string) => programs(commandLine, "bash");
-const powerShell = (commandLine: string) => programs(commandLine, "powershell");
-
-describe("simpleCommands in Bash", () => {
+describe("simpleCommands", () => {
   it("splits lists and pipelines, with quotes removed", () => {
     expect(
       bash(`git status && git commit -m "first try" | tee log; echo 'a b' || exit 1 & wait`),
@@ -52,12 +43,7 @@ describe("simpleCommands in Bash", () => {
   it("reads the scripts handed to another shell", () => {
     expect(bash(`bash -lc 'git commit -m "x"'`)).toContainEqual(["git", "commit", "-m", "x"]);
     expect(bash(`eval "git push"`)).toContainEqual(["git", "push"]);
-    expect(bash(`cmd /c "git commit && git push"`)).toEqual(
-      expect.arrayContaining([
-        ["git", "commit"],
-        ["git", "push"],
-      ]),
-    );
+    expect(bash(`pwsh -NoProfile -Command "git push"`)).toContainEqual(["git", "push"]);
   });
 
   it("finds the program behind assignments and wrappers", () => {
@@ -76,7 +62,7 @@ describe("simpleCommands in Bash", () => {
   });
 
   it("names where a command's streams go, without duplications", () => {
-    expect(simpleCommands("npm test > out.txt 2>&1 < in.txt &>> all.log", "bash")).toEqual([
+    expect(simpleCommands("npm test > out.txt 2>&1 < in.txt &>> all.log")).toEqual([
       {
         words: ["npm", "test"],
         redirects: [
@@ -95,58 +81,20 @@ describe("simpleCommands in Bash", () => {
       ["npm", "run", "git-hooks"],
     ]);
   });
-});
 
-describe("simpleCommands in PowerShell", () => {
-  it("splits statements and pipelines, with PowerShell's quotes and escapes", () => {
-    expect(powerShell("git status; git commit -m 'it''s' | Out-Null\ngit tag `\n  v1")).toEqual([
-      ["git", "status"],
-      ["git", "commit", "-m", "it's"],
-      ["Out-Null"],
-      ["git", "tag", "v1"],
-    ]);
-  });
-
-  it("reads the call operator, subexpressions and script blocks", () => {
-    expect(powerShell("& 'C:\\Program Files\\Git\\cmd\\git.exe' push")).toEqual([
-      ["C:\\Program Files\\Git\\cmd\\git.exe", "push"],
-    ]);
-    expect(powerShell('Write-Output "$(git commit)"')).toContainEqual(["git", "commit"]);
-    expect(powerShell("Get-ChildItem | ForEach-Object { git add $_ }")).toContainEqual([
-      "git",
-      "add",
-      "$_",
-    ]);
-    expect(powerShell("<# git push #> git status")).toEqual([["git", "status"]]);
-  });
-
-  it("reads the commands Invoke-Expression, Start-Process, powershell and cmd run", () => {
-    expect(powerShell(`Invoke-Expression "git push"`)).toContainEqual(["git", "push"]);
-    expect(powerShell(`iex 'git commit -m x'`)).toContainEqual(["git", "commit", "-m", "x"]);
-    expect(powerShell(`Start-Process git -ArgumentList 'commit -m x'`)).toEqual([
-      ["git", "commit", "-m", "x"],
-    ]);
-    expect(
-      powerShell(`powershell -NoProfile -ExecutionPolicy Bypass -Command "git push"`),
-    ).toContainEqual(["git", "push"]);
-    expect(powerShell(`cmd.exe /c "git commit"`)).toContainEqual(["git", "commit"]);
-  });
-
-  it("refuses to read an encoded command", () => {
-    expect(() =>
-      simpleCommands("pwsh -NoProfile -enc ZwBpAHQAIABwAHUAcwBoAA==", "powershell"),
-    ).toThrow(UnreadableCommand);
-  });
-
-  it("names where a command's streams go", () => {
-    expect(simpleCommands("npm test *> $null; git log > log.txt 2>&1", "powershell")).toEqual([
-      { words: ["npm", "test"], redirects: [{ target: "$null", writes: true }], inMainShell: true },
-      {
-        words: ["git", "log"],
-        redirects: [{ target: "log.txt", writes: true }],
-        inMainShell: true,
-      },
-    ]);
+  it("refuses to read a hidden PowerShell command", () => {
+    for (const commandLine of [
+      "pwsh -NoProfile -enc ZwBpAHQAIABwAHUAcwBoAA==",
+      "powershell -EncodedCommand ZwBpAHQA",
+      "powershell -Command -",
+      "pwsh -",
+      `pwsh -Command "iex 'git push'"`,
+      `pwsh -c "Invoke-Expression $line"`,
+      `powershell -NoProfile "Start-Process git -ArgumentList push"`,
+      `pwsh -c "Get-ChildItem | ForEach-Object { iex $_ }"`,
+    ]) {
+      expect(() => simpleCommands(commandLine)).toThrow(UnreadableCommand);
+    }
   });
 
   it("tells which commands run in the command line's own shell", () => {
@@ -175,8 +123,8 @@ describe("simpleCommands in PowerShell", () => {
 });
 
 describe("programName", () => {
-  it("names a program without its folders, case or .exe", () => {
-    expect(programName("C:\\Program Files\\Git\\cmd\\GIT.EXE")).toBe("git");
+  it("names a program without its folders or case", () => {
+    expect(programName("/usr/bin/GIT")).toBe("git");
     expect(programName("/usr/bin/git")).toBe("git");
     expect(programName("git")).toBe("git");
   });
@@ -184,8 +132,5 @@ describe("programName", () => {
 
 /** Each command's program, with whether it runs in the line's own shell. */
 function mainShellOf(commandLine: string): (string | boolean | undefined)[][] {
-  return simpleCommands(commandLine, "bash").map((command) => [
-    command.words[0],
-    command.inMainShell,
-  ]);
+  return simpleCommands(commandLine).map((command) => [command.words[0], command.inMainShell]);
 }

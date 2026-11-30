@@ -14,7 +14,7 @@ import { filesUnder } from "../observations.ts";
 const execFileAsync = promisify(execFile);
 
 /**
- * A shell command the model can run the same way through bash and PowerShell: Node, with a script in
+ * A shell command the model can run through bash: Node, with a script in
  * single quotes only.
  */
 export function nodeCommand(script: string): string {

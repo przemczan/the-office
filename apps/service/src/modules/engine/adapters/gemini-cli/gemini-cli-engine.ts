@@ -41,12 +41,7 @@ import { geminiCommandEnvironment, geminiEnvironment } from "./gemini-environmen
 import { HookRefusals } from "./gemini-events.js";
 import { GeminiSessionFiles, preparedGeminiSessionHome } from "./gemini-session-files.js";
 import { geminiMcpToolName, geminiSettings, type RelayServer } from "./gemini-settings.js";
-import {
-  geminiDecision,
-  geminiToolCall,
-  runShellCommandShell,
-  type GeminiToolSession,
-} from "./gemini-tool-actions.js";
+import { geminiDecision, geminiToolCall, type GeminiToolSession } from "./gemini-tool-actions.js";
 import { OfficeChannel, type HookAnswer } from "./office-channel.js";
 import { pinnedGeminiCliEntry } from "./pinned-gemini-cli.js";
 import { SessionToolServers } from "./session-tool-servers.js";
@@ -150,7 +145,6 @@ export class GeminiCliHeadlessEngine extends AgentEngine {
     const decide: ToolDecider = (tool, input) => toolDecision(rules, holds, tool, input);
     const toolSession: GeminiToolSession = {
       mcpServerNames: options.mcpServers.map(({ name }) => name),
-      shell: runShellCommandShell(os.agentShells),
     };
     const refusals = new HookRefusals();
     const mcpConnections = new McpServerConnections(options.mcpServers, this.mcpClient);

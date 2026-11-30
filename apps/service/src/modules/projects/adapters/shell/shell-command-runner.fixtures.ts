@@ -19,7 +19,6 @@ const LEAVE_A_PROCESS = `
 const { spawn } = require("node:child_process");
 const { writeFileSync } = require("node:fs");
 const exits = process.argv[3] === "and-exit";
-// Detached, so Node on Windows doesn't end it with its parent.
 const left = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], {
   stdio: "inherit",
   detached: exits,

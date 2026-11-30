@@ -43,7 +43,6 @@ async function taskCount(session: CopilotSession): Promise<number> {
 export const copilotBackgroundTasksCheck: Check = {
   id: "copilot.background-tasks",
   title: "a background shell call shows in its input and the task list, and the hook can refuse it",
-  platforms: ["linux"],
   async run({ sandbox, startCopilotSession }) {
     const repository = await sandbox.createRepository();
     const session = await startCopilotSession({ repository });

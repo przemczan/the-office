@@ -14,7 +14,7 @@ import {
 } from "../../ports/session-events.js";
 import type { JsonSchema } from "../../ports/session-options.js";
 import { mcpToolName, OFFICE_TOOL_SERVER } from "../office-rules/office-tool-names.js";
-import { unwrappedCommand, type CodexRefusal, type ShellTool } from "./codex-approvals.js";
+import { unwrappedCommand, type CodexRefusal } from "./codex-approvals.js";
 import type {
   CodexCommandExecutionItem,
   CodexFileUpdateChange,
@@ -48,16 +48,16 @@ export interface CodexToolCall {
 }
 
 /**
- * The calls an item is: a command one call of the system's shell with the command line Codex's
+ * The calls an item is: a command one Bash call with the command line Codex's
  * wrapper runs, a file change one Write (a new file) or Edit (any other change) per path, an MCP
  * tool's call `mcp__<server>__<tool>`, the `office` server's by the Office tool's own name and its
  * `Skill` as Claude Code's own. Any other item is no call.
  */
-export function itemCalls(item: CodexThreadItem, shellTool: ShellTool): CodexToolCall[] {
+export function itemCalls(item: CodexThreadItem): CodexToolCall[] {
   switch (item.type) {
     case "commandExecution": {
-      const { tool, script } = unwrappedCommand(item.command, shellTool);
-      return [{ callId: item.id, tool, officeTool: false, input: { command: script } }];
+      const script = unwrappedCommand(item.command);
+      return [{ callId: item.id, tool: "Bash", officeTool: false, input: { command: script } }];
     }
     case "fileChange":
       return item.changes.map((change, index) => ({

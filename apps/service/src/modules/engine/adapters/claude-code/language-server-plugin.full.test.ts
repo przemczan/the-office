@@ -45,8 +45,7 @@ describe("writeLanguageServerPlugin", () => {
   });
 
   it("names each server's command by its bare name, never a path", () => {
-    // The engine refuses a command holding a space, as a Windows path under `Program Files` does,
-    // and finds a bare name on the session's PATH (where.exe on Windows).
+    // The engine refuses a command holding a space and finds a bare name on the session's PATH.
     const { lspServers } = languageServerManifest(LANGUAGE_SERVERS) as {
       lspServers: Record<string, { command: string }>;
     };

@@ -46,9 +46,7 @@ export function agentAction(tool: string, input: unknown): AgentAction {
     case "NotebookEdit":
       return { kind: "edit", paths: [field(input, "notebook_path")] };
     case "Bash":
-      return { kind: "command", dialect: "bash", commandLine: field(input, "command") };
-    case "PowerShell":
-      return { kind: "command", dialect: "powershell", commandLine: field(input, "command") };
+      return { kind: "command", commandLine: field(input, "command") };
     case "Monitor":
       return monitorAction(input);
     default:
@@ -59,7 +57,7 @@ export function agentAction(tool: string, input: unknown): AgentAction {
 /** The Monitor tool watches a command it runs, or a WebSocket. */
 function monitorAction(input: unknown): AgentAction {
   const commandLine = field(input, "command");
-  if (commandLine !== "") return { kind: "command", dialect: "bash", commandLine };
+  if (commandLine !== "") return { kind: "command", commandLine };
   return typeof input === "object" && input !== null && "ws" in input
     ? { kind: "web" }
     : { kind: "engine" };

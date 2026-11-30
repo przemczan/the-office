@@ -184,15 +184,11 @@ function counted({ transcripts, subAgentTranscripts, toolResults }: SessionFiles
   };
 }
 
-/** Whether any of `files` still names `folder`, as a POSIX path or a Windows path inside JSON. */
+/** Whether any of `files` still names `folder`, as a POSIX path. */
 async function namesFolder(files: readonly string[], folder: string): Promise<boolean> {
-  const forms = [
-    folder.replaceAll("\\", "/"),
-    folder.replaceAll("/", "\\").replaceAll("\\", "\\\\"),
-  ];
   for (const file of files) {
     const text = await readFile(file, "utf8");
-    if (forms.some((form) => text.includes(form))) return true;
+    if (text.includes(folder)) return true;
   }
   return false;
 }

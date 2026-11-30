@@ -6,7 +6,7 @@
 - HTTP (`configureHttp`, `OfficeAddresses`, `securityHeaders`, `refuseAmbiguousPaths`, `SignInGuard`, `officeActionRoutes`, `ContractPipe`, `uploadBody`), the event stream and `WebSocketRoutes`.
 - The Office data directory, `OfficeTestInstance` (`test-instance/`), `KeyedLocks`, the `Schedule` (`TimerSchedule`, tests' `ManualSchedule`).
 - Images rules (`images/`, `imageContent`), files (`resolvedInside`), the office day (`office-day.ts`), the MCP client (`mcp/`, `McpClient`, `startProgram`, `ProgramStdioTransport`).
-- The workstation (`workstation/`), the knowledge base (`knowledge-base/`), OS differences (`os/`, `agentShells`), telemetry (`telemetry/`, `BundledGrafana`), System health (`system-health/`), the web app's serving.
+- The workstation (`workstation/`), the knowledge base (`knowledge-base/`), OS differences (`os/`), telemetry (`telemetry/`, `BundledGrafana`), System health (`system-health/`), the web app's serving.
 - Patterns other maps point to:
   - Paging (`paging/page.ts`, `http/page-cursors.ts`, `database/page-sql.ts`): newest first by `(at, id)`, `PAGE_SIZE` 30, read one past the page (`pageOf`), opaque base64url cursor as `?after=`, an index on `(…, at desc, id desc)`, `{ rows, next, total }`.
   - The read scope (`database/read-scope.ts`): `readOnce(readKey(…), read)` shares one read per key within a GET/HEAD request (`readOncePerRequest`) or `inReadScope`; `forgettingReads(write)` drops the scope's reads.
@@ -25,7 +25,6 @@
 - The pool wrap times only `connect` (wrapping `pool.query` counts twice). drizzle-orm is pinned exactly: `drizzle-calls.ts` patches its builders, `drizzle-calls.test.ts` fails when an upgrade moves one.
 - A `WebSocketRoutes` handler owns its client's messages; a throw closes it with 1011. A thread-scoped type reaches only subscriptions scoped to its payload's `threadId`; unscoped gets nothing, silently.
 - The sign-in guard judges by the route Nest matched, never the path; open routes are `@OpenWithoutSignIn()`.
-- Agents' shells come from `agentShells`: PowerShell, where an engine's tool set has it, by `-Command`, not `-EncodedCommand`.
 - Start a user-named program through `startProgram`, never the SDK's stdio transport; `ProgramStdioTransport` ends the tree and waits for `close` (at most 2 s). A local MCP server gets no Office variables. Test MCP servers are `mcp/fake-*.fixtures.ts`.
 - A tree is ended by the `startedProcess` noted as `spawn` returns, never a bare id, so an id an ended process had is never another's tree.
 - A test checking a process ended later than right after uses `isMarkedRunning` with a `processMark`.
@@ -186,7 +185,7 @@
 - `process-trees.fixtures.ts`: isRunning, processMark, isMarkedRunning, commandLinesHolding
 - `process-trees.ts`: RunningProcess, StartedProcess, startedProcess, ProcessTrees
 - `program.ts`: Program, startProgram, isOnPath
-- `shell.ts`: AgentShell, ShellProgram, AgentShellProgram, Shell, ShellInvocation, FailedShellCommand
+- `shell.ts`: ShellProgram, Shell, ShellInvocation, FailedShellCommand
 - Tests: codex-build.test.ts, current-operating-system.full.test.ts, current-operating-system.test.ts, linux-processes.full.test.ts, linux.full.test.ts, linux.test.ts, program.full.test.ts, program.test.ts
 
 ### paging/

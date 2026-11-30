@@ -16,7 +16,7 @@ import {
   type SourceRepository,
 } from "./source-repository.fixtures.js";
 
-/** git on Windows is slow while every test file runs at once. */
+/** git is slow while every test file runs at once. */
 const GIT_TEST_TIMEOUT_MS = 30_000;
 const LIMITS = { files: 10, bytes: 1024 };
 const fetcher = new GitSourceFetcher(officeIdentityForTests());

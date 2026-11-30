@@ -20,10 +20,7 @@ describe("whereItLives", () => {
     ).toBe("acme/web/shop");
   });
 
-  it("says the folder's name for a Project added by folder, on Windows or Linux", () => {
+  it("says the folder's name for a Project added by folder", () => {
     expect(whereItLives({ path: "/home/ada/projects/notes/", repositoryUrl: null })).toBe("notes");
-    expect(whereItLives({ path: "D:\\Projects\\the-office", repositoryUrl: null })).toBe(
-      "the-office",
-    );
   });
 });

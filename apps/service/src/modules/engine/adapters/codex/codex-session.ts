@@ -20,7 +20,7 @@ import {
 import type { Effort, JsonSchema } from "../../ports/session-options.js";
 import type { ListedSkill } from "../skills/listed-skills.js";
 import { skillCommandText } from "../skills/skill-loading.js";
-import type { CodexApprovals, CodexRefusal, ShellTool } from "./codex-approvals.js";
+import type { CodexApprovals, CodexRefusal } from "./codex-approvals.js";
 import {
   codexTokens,
   completedItemEvents,
@@ -64,8 +64,6 @@ export interface CodexSessionParts {
   readonly connect: CodexConnect;
   /** Answers the app-server's approval requests from the session's Office rules. */
   readonly approvals: CodexApprovals;
-  /** The shell the session's commands are reported as. */
-  readonly shellTool: ShellTool;
   /** What the session lists, those only the user runs among them, which skill commands run. */
   readonly skills: readonly ListedSkill[];
   /** Undefined leaves it to Codex. */
@@ -413,14 +411,14 @@ export class CodexSession implements EngineSession {
   }
 
   private callsStarted(item: CodexThreadItem): void {
-    const calls = itemCalls(item, this.parts.shellTool);
+    const calls = itemCalls(item);
     if (calls.length > 0) this.itemCalls.set(item.id, calls);
     for (const call of calls) this.reportCall(call);
   }
 
   private itemCompleted(turnId: string, item: CodexThreadItem): void {
     // An item seen only as it completed is still reported as its calls first.
-    for (const call of itemCalls(item, this.parts.shellTool)) this.reportCall(call);
+    for (const call of itemCalls(item)) this.reportCall(call);
     this.itemCalls.delete(item.id);
     for (const event of completedItemEvents(item)) {
       if (event.kind === "tool-result") {

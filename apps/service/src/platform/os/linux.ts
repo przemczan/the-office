@@ -7,7 +7,7 @@ import type { OperatingSystem, UserEnvironment } from "./operating-system.js";
 import { pathLengthProblem, type PathLimits, type PathRules } from "./path-rules.js";
 import { printFileCommand, shQuoted } from "./print-file-command.js";
 import type { ProcessTrees, StartedProcess } from "./process-trees.js";
-import type { AgentShellProgram, Shell } from "./shell.js";
+import type { Shell, ShellProgram } from "./shell.js";
 
 /** What POSIX sh exits with when it can't run a command: 126 not executable, 127 not found. */
 const COULD_NOT_RUN_EXIT_CODES: ReadonlySet<number> = new Set([126, 127]);
@@ -57,7 +57,7 @@ export function linux({
     ),
     paths: linuxPaths,
     defaultShell: bourneShell,
-    agentShells: [bash],
+    agentShell: bash,
     processTrees: processGroups,
     // Named after the user, as the engine names it, in the temporary folder Node's os.tmpdir() gives.
     engineTemporaryFolder: posix.join(variables["TMPDIR"] || "/tmp", `claude-${userId}`),
@@ -134,8 +134,7 @@ const bourneShell: Shell = {
   couldNotRun: ({ exitCode }) => Promise.resolve(COULD_NOT_RUN_EXIT_CODES.has(exitCode)),
 };
 
-const bash: AgentShellProgram = {
-  shell: "bash",
+const bash: ShellProgram = {
   name: "bash",
   invocation: (commandLine) => ({
     file: "/bin/bash",

@@ -1,4 +1,3 @@
-import type { AgentShellProgram } from "../../../../platform/os/shell.js";
 import type { ToolDecision } from "../../domain/office-rules.js";
 import { SKILL_TOOL } from "../../domain/skill-calls.js";
 import {
@@ -29,15 +28,6 @@ export type GeminiToolJudgement =
 export interface GeminiToolSession {
   /** The session's MCP servers, as the CLI knows them, the Office tool server not among them. */
   readonly mcpServerNames: readonly string[];
-  /** The shell `run_shell_command` runs in: bash, or PowerShell on Windows. */
-  readonly shell: "Bash" | "PowerShell";
-}
-
-/** The shell the CLI runs `run_shell_command` in: PowerShell where Agents have it (Windows), else bash. */
-export function runShellCommandShell(
-  agentShells: readonly Pick<AgentShellProgram, "shell">[],
-): GeminiToolSession["shell"] {
-  return agentShells.some(({ shell }) => shell === "powershell") ? "PowerShell" : "Bash";
 }
 
 /** Who named the call: the CLI's own tool name and, for an MCP tool, its server and tool. */
@@ -57,7 +47,7 @@ const BACKGROUND_REFUSAL =
  *
  * - `read_file`: Read; `write_file`: Write; `replace`: Edit;
  * - `glob`: Glob; `grep_search`: Grep; `list_directory`: a Glob of the folder;
- * - `run_shell_command`: Bash, or PowerShell on Windows, the call's `dir_path` as a change of folder
+ * - `run_shell_command`: Bash, the call's `dir_path` as a change of folder
  *   first; refused with `is_background`, since a background command outlives Stop;
  * - `mcp_office_<tool>`: the Office tool by its own name, but `Skill` and `StructuredOutput`, which
  *   are the engine's own tools under Claude Code's names;
@@ -68,16 +58,13 @@ export function geminiToolCall(
   use: GeminiToolUse,
   session: GeminiToolSession,
 ): GeminiToolJudgement {
-  const builtIn = builtInCall(use, session);
+  const builtIn = builtInCall(use);
   if (builtIn !== undefined) return builtIn;
   const mcp = mcpCallOf(use, session.mcpServerNames);
   return mcp ?? refusal(`Not available in The Office: the ${use.toolName} tool.`);
 }
 
-function builtInCall(
-  { toolName, input }: GeminiToolUse,
-  session: GeminiToolSession,
-): GeminiToolJudgement | undefined {
+function builtInCall({ toolName, input }: GeminiToolUse): GeminiToolJudgement | undefined {
   switch (toolName) {
     case "read_file":
       return judged("Read", { file_path: text(input, "file_path") });
@@ -99,27 +86,25 @@ function builtInCall(
     case "list_directory":
       return judged("Glob", pathed("*", text(input, "dir_path")));
     case "run_shell_command":
-      return shellCall(input, session.shell);
+      return shellCall(input);
     default:
       return undefined;
   }
 }
 
-function shellCall(input: unknown, shell: GeminiToolSession["shell"]): GeminiToolJudgement {
+function shellCall(input: unknown): GeminiToolJudgement {
   if (asRecord(input)?.["is_background"] === true) return refusal(BACKGROUND_REFUSAL);
   const command = text(input, "command");
   const folder = text(input, "dir_path");
-  return judged(shell, {
-    command: folder === "" ? command : `${changeOfFolder(shell, folder)}${command}`,
+  return judged("Bash", {
+    command: folder === "" ? command : `${changeOfFolder(folder)}${command}`,
     description: text(input, "description"),
   });
 }
 
 /** The CLI runs a command with `dir_path` in that folder, which the rules judge as a `cd` first. */
-function changeOfFolder(shell: GeminiToolSession["shell"], folder: string): string {
-  return shell === "Bash"
-    ? `cd '${folder.replaceAll("'", `'\\''`)}' && `
-    : `Set-Location -LiteralPath '${folder.replaceAll("'", "''")}'; `;
+function changeOfFolder(folder: string): string {
+  return `cd '${folder.replaceAll("'", `'\\''`)}' && `;
 }
 
 function mcpCallOf(

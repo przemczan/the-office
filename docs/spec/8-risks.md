@@ -1,6 +1,6 @@
 # 8 Risks
 
-Covers: subscription terms, undocumented internals, unseen refusals, no sandbox, language servers, quota, carrying a session to a Stand-in Engine, the PowerShell tool, cache.
+Covers: subscription terms, undocumented internals, unseen refusals, no sandbox, language servers, quota, carrying a session to a Stand-in Engine, cache.
 
 ## Subscription terms
 
@@ -20,10 +20,10 @@ Covers: subscription terms, undocumented internals, unseen refusals, no sandbox,
 
 ## No sandbox
 
-- The Claude Code and OpenAI-compatible API engines have none (none on native Windows, none used on Linux): an Agent's shell can read and write outside the worktree.
+- The Claude Code and OpenAI-compatible API engines have none: an Agent's shell can read and write outside the worktree.
 - Installs and outside publishing rest on Agents following rules.
 - Backstops: per-Stage commits, the HEAD check, the Office tools.
-- The Codex engine's sandbox has been checked on Linux only.
+- The Codex engine's sandbox has been checked.
 
 ## Language servers
 
@@ -39,10 +39,6 @@ Covers: subscription terms, undocumented internals, unseen refusals, no sandbox,
 - It copies Claude Code's transcript files by their layout, which a Claude Code update may change.
 - The engine check's carry-over cases guard it.
 - Only Claude Code is carried: on a stand-in of another engine type a Thread goes on fresh, without its context ([5.4.6](5.4.6-stand-in-engines-and-usage-windows.md#stand-ins-of-another-engine-type)).
-
-## The PowerShell tool
-
-- It is a preview, with its own rule quirks.
 
 ## Cache
 

@@ -1,5 +1,5 @@
 import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
-import type { AgentShellProgram } from "../../../../platform/os/shell.js";
+import type { ShellProgram } from "../../../../platform/os/shell.js";
 import type { OfficeTool, OfficeToolCall } from "../../ports/office-tool.js";
 import type { SearchEndpointClient } from "../../ports/search-endpoint-client.js";
 import type { JsonSchema, SessionMcpServer } from "../../ports/session-options.js";
@@ -27,8 +27,8 @@ const FILE_TOOLS: readonly BuiltInTool[] = [READ_TOOL, GREP_TOOL, GLOB_TOOL, EDI
 
 /** What a session's tools are made of beside the file tools. */
 export interface SessionToolParts {
-  /** The system's shells, as the SDK adapter's tool list has them per system. */
-  readonly agentShells: readonly AgentShellProgram[];
+  /** The shell Agents run commands in, which the Bash tool runs them with. */
+  readonly agentShell: ShellProgram;
   readonly processTrees: ProcessTrees;
   /** The session's commands run in the background, which the shells start and TaskStop stops. */
   readonly backgroundCommands: BackgroundCommands;
@@ -59,9 +59,7 @@ export class SessionTools {
   static of(parts: SessionToolParts): SessionTools {
     return new SessionTools([
       ...FILE_TOOLS,
-      ...parts.agentShells.map((shell) =>
-        shellTool(shell, parts.processTrees, parts.backgroundCommands),
-      ),
+      shellTool(parts.agentShell, parts.processTrees, parts.backgroundCommands),
       taskStopTool(parts.backgroundCommands),
       webFetchTool(),
       webSearchTool(parts.searchEndpoint),

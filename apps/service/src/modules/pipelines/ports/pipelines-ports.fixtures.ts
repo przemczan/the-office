@@ -1048,7 +1048,7 @@ export class TaskGitForTests extends TaskGit {
   readonly merging = new Set<string>();
   /** The Tasks whose branch moved along the base, so The Office takes the move as it is. */
   readonly movesAlongBase = new Set<string>();
-  /** Set when removing a worktree fails, as a file a process holds on Windows makes it. */
+  /** Set when removing a worktree fails, as a file a process holds does. */
   removalFailure: string | undefined = undefined;
 
   /** Moves the Task's HEAD, as an Agent with git of its own would. */

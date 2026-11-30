@@ -3931,7 +3931,6 @@ test("a Task's Changes tab lists the files its branch changed with their lines a
   addTaskWorktree(repository, task.id, taskWorktreePath(project.id, task.id));
   await page.reload();
 
-  // Forward slashes only, a Windows drive letter included.
   const worktreeUrl = `^vscode://file/[^\\\\]+/worktrees/${project.id}/${task.id}`;
   await expect(changes.getByRole("link", { name: "Open in editor" })).toHaveAttribute(
     "href",

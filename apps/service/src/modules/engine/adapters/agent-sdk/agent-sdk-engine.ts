@@ -198,7 +198,6 @@ export class AgentSdkEngine extends AgentEngine {
             apiKeyHelper,
             mcpConfigFile: mcpConfigFile?.path,
             languageServerPlugin,
-            agentShells: this.operatingSystem.agentShells.map(({ shell }) => shell),
             officeToolCall: officeToolCall(id, held.paths, (tool, input) =>
               toolDecision(held.rules, held.holds, tool, input),
             ),

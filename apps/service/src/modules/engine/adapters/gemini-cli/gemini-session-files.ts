@@ -21,7 +21,7 @@ export interface GeminiSessionFileContents {
  * owner-only when missing: it keeps the session's chat, so a resume runs in the same folder, and its
  * `.gemini/settings.json`, the CLI's user settings, holds the session's settings. Not a system
  * settings file (`GEMINI_CLI_SYSTEM_SETTINGS_PATH`): the pinned CLI reads that only when it and every
- * folder above it are root-owned (Windows: administrators- or SYSTEM-owned) and not writable by group
+ * folder above it are root-owned and not writable by group
  * or others, else skips it, so folder trust comes back on and every headless turn is refused; the
  * user settings have no such rule, as the engine check's `gemini.start` ran them.
  */

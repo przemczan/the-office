@@ -123,17 +123,10 @@ describe("carrySessionOver, a Claude Code session carried to a Stand-in Engine's
 });
 
 describe("folderRewrite", () => {
-  it("rewrites a folder named as a POSIX path and as a Windows path inside JSON", () => {
+  it("rewrites a folder named in a transcript", () => {
     const rewrite = folderRewrite("/data/engines/work", "/data/engines/home");
     expect(rewrite('{"path":"/data/engines/work/projects/p/s/tool-results/t.txt"}')).toBe(
       '{"path":"/data/engines/home/projects/p/s/tool-results/t.txt"}',
-    );
-    const windows = folderRewrite("C:\\data\\engines\\work", "C:\\data\\engines\\home");
-    expect(windows(String.raw`{"path":"C:\\data\\engines\\work\\projects\\p"}`)).toBe(
-      String.raw`{"path":"C:\\data\\engines\\home\\projects\\p"}`,
-    );
-    expect(windows('{"cwd":"C:/data/engines/work/projects"}')).toBe(
-      '{"cwd":"C:/data/engines/home/projects"}',
     );
   });
 

@@ -1,6 +1,6 @@
 import type { PathRules } from "./path-rules.js";
 import type { ProcessTrees } from "./process-trees.js";
-import type { AgentShellProgram, Shell } from "./shell.js";
+import type { Shell, ShellProgram } from "./shell.js";
 
 /**
  * Everything specific to the system The Office runs on, Linux (spec §5.1). It stays the seam
@@ -14,10 +14,8 @@ export interface OperatingSystem {
   readonly paths: PathRules;
   /** The shell a Project's commands run in. */
   readonly defaultShell: Shell;
-  /**
-   * The shells Agents run commands in (spec §5.4), with the program each runs a command line in.
-   */
-  readonly agentShells: readonly AgentShellProgram[];
+  /** The shell Agents run commands in, Bash (spec §5.4), with the program that runs a command line in it. */
+  readonly agentShell: ShellProgram;
   readonly processTrees: ProcessTrees;
   /**
    * Where the user's secrets live that no Agent reads (spec §6): SSH keys, the Claude credentials,

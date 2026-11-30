@@ -77,32 +77,12 @@ async function projectsHolding(configFolder: string, sessionId: string): Promise
 type Rewrite = (text: string) => string;
 
 /**
- * Rewrites the absolute folder `from` to `to` where a transcript names it: as a POSIX path and as a
- * Windows path inside a JSON string, its backslashes doubled. Only a whole folder name matches, so
- * an engine whose id starts with `from`'s is left alone.
+ * Rewrites the absolute folder `from` to `to` where a transcript names it. Only a whole folder name
+ * matches, so an engine whose id starts with `from`'s is left alone.
  */
 export function folderRewrite(from: string, to: string): Rewrite {
-  const forms = [
-    [posixForm(from), posixForm(to)],
-    [jsonWindowsForm(from), jsonWindowsForm(to)],
-  ] as const;
-  return (text) =>
-    forms.reduce(
-      (rewritten, [fromForm, toForm]) =>
-        rewritten.replace(
-          new RegExp(`${escapedPattern(fromForm)}(?![A-Za-z0-9._-])`, "g"),
-          () => toForm,
-        ),
-      text,
-    );
-}
-
-function posixForm(folder: string): string {
-  return folder.replaceAll("\\", "/");
-}
-
-function jsonWindowsForm(folder: string): string {
-  return folder.replaceAll("/", "\\").replaceAll("\\", "\\\\");
+  const pattern = new RegExp(`${escapedPattern(from)}(?![A-Za-z0-9._-])`, "g");
+  return (text) => text.replace(pattern, () => to);
 }
 
 function escapedPattern(text: string): string {

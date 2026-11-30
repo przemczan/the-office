@@ -10,7 +10,7 @@ import type { Json } from "./json.ts";
 import type { ProbeSession, SessionSpec } from "./probe-session.ts";
 import type { Sandbox } from "./sandbox.ts";
 
-export type Platform = "win32" | "linux";
+export type Platform = "linux";
 
 /** What a check saw, as facts that hold run to run: booleans and sorted names, never model text or token counts. */
 export type Observation = { [fact: string]: Json };
@@ -64,8 +64,6 @@ export interface Check {
   /** Stable id shared by the expectations file and engine-check.md, as `<area>.<name>`. */
   readonly id: string;
   readonly title: string;
-  /** Platforms the check runs on; both when omitted. */
-  readonly platforms?: readonly Platform[];
   readonly timeoutMs?: number;
   /** Runs for a long time on purpose, so it runs only when asked for with `--include-slow`. */
   readonly slow?: boolean;

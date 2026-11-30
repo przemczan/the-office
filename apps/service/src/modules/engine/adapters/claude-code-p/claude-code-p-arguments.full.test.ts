@@ -46,11 +46,11 @@ describe("claudeCodePArguments", () => {
     expect(flag(args, "session-id")).toBeUndefined();
   });
 
-  it("names the same tools as the SDK adapter, PowerShell beside Bash where Agents have it", () => {
-    const tools = flag(argumentsFor({ agentShells: ["bash", "powershell"] }), "tools")?.split(",");
+  it("names the same tools as the SDK adapter", () => {
+    const tools = flag(argumentsFor(), "tools")?.split(",");
 
     expect(tools).toContain("Bash");
-    expect(tools).toContain("PowerShell");
+    expect(tools).not.toContain("PowerShell");
     expect(tools).toContain("Grep");
     expect(tools).toEqual(tools?.toSorted());
   });

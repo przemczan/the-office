@@ -38,10 +38,10 @@ describe("skillFilePathProblem", () => {
     expect(skillFilePathProblem(path)).toBeUndefined();
   });
 
-  it.each(["notes:b.md", "what?.md", "notes.", "notes ", "tab\there", "aux.md", "scripts/CON.sh"])(
-    "refuses %j, which Windows can't name",
+  it.each(["tab\there", "scripts/line\nbreak.sh"])(
+    "refuses %j, which no file name holds",
     (path) => {
-      expect(skillFilePathProblem(path)).toBe(`"${path}" can't be a file name on Windows.`);
+      expect(skillFilePathProblem(path)).toBe(`"${path}" can't be a file name.`);
     },
   );
 });
@@ -59,7 +59,7 @@ describe("skillFilesProblems", () => {
     ]);
   });
 
-  it("refuses two paths that are one file on Windows", () => {
+  it("refuses two paths that are one file on a case-insensitive file system", () => {
     expect(skillFilesProblems([aSkillFile("SKILL.md", ""), aSkillFile("skill.md", "")])).toEqual([
       "Two of the skill's files have the same path, ignoring case.",
     ]);

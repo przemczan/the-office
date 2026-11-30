@@ -55,7 +55,6 @@ describe("readRepositoryUrl", () => {
     ["https://github.com/acme/../shop", /names a repository and its owner/],
     ["git@example.com:acme/..", /under the name "\.\."/],
     ["git@example.com:acme//shop", /under the name ""/],
-    ["https://example.com/acme/con", /under the name "con"/],
     ["https://example.com/acme/sh%3Ap", /under the name "sh%3Ap"/],
     ["https://[::1]/acme/shop", /on \[::1\]\.$/],
     ["--upload-pack=touch@example.com:acme/shop", /on --upload-pack=touch@example\.com\.$/],

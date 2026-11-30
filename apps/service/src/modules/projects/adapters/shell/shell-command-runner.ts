@@ -143,11 +143,8 @@ export class ShellCommandRunner extends CommandRunner {
   }
 
   private shellOf({ inAgentBash }: CommandToRun): ShellProgram {
-    const { defaultShell, agentShells } = this.operatingSystem;
-    if (inAgentBash !== true) return defaultShell;
-    const bash = agentShells.find(({ shell }) => shell === "bash");
-    if (bash === undefined) throw new Error("This platform gives Agents no Bash.");
-    return bash;
+    const { defaultShell, agentShell } = this.operatingSystem;
+    return inAgentBash === true ? agentShell : defaultShell;
   }
 }
 

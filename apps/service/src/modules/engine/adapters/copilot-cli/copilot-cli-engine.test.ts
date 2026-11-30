@@ -33,12 +33,7 @@ import type { EngineSession, UserMessage } from "../../ports/engine-session.js";
 import type { OfficeTool } from "../../ports/office-tool.js";
 import type { SessionEvent, ToolCallEvent, TurnEndedEvent } from "../../ports/session-events.js";
 import type { SessionOptions } from "../../ports/session-options.js";
-import {
-  COPILOT_CLI_CAPABILITIES,
-  CopilotSdkEngine,
-  runtimeShell,
-  shellTools,
-} from "./copilot-cli-engine.js";
+import { COPILOT_CLI_CAPABILITIES, CopilotSdkEngine, SHELL_TOOLS } from "./copilot-cli-engine.js";
 import { StandInCopilotRuntime } from "./copilot-runtime.fixtures.js";
 
 const TOKEN = "github_pat_for_the_tests_only";
@@ -161,24 +156,6 @@ describe("CopilotSdkEngine on a stand-in runtime", () => {
   }
 
   describe("the runtime it starts", () => {
-    it("offers the runtime's shell tools, PowerShell's where Agents have it, as it then has no Bash", () => {
-      const bash = { shell: "bash" } as const;
-      const powerShell = { shell: "powershell" } as const;
-
-      expect(shellTools(runtimeShell([bash]))).toEqual([
-        "bash",
-        "read_bash",
-        "stop_bash",
-        "list_bash",
-      ]);
-      expect(shellTools(runtimeShell([bash, powerShell]))).toEqual([
-        "powershell",
-        "read_powershell",
-        "stop_powershell",
-        "list_powershell",
-      ]);
-    });
-
     it("runs on the engine's folder, signed in by the engine's token alone", async () => {
       const home = join(officeData, "engines", ENGINE.id);
       await mkdir(home, { recursive: true });
@@ -248,7 +225,7 @@ describe("CopilotSdkEngine on a stand-in runtime", () => {
       const spec = runtime.specs[0];
       expect(spec?.availableTools).toEqual(
         expect.arrayContaining([
-          ...shellTools(runtimeShell(currentOperatingSystem().agentShells)),
+          ...SHELL_TOOLS,
           "view",
           "glob",
           "grep",

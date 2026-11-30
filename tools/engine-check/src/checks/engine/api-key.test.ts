@@ -13,25 +13,18 @@ import {
 
 const KEY = "sk-ant-api03-Abcdefgh1234ijklMNOP5678qrst-uvwx";
 
-test("the helper prints the key file with sh's single quotes on Linux", () => {
+test("the helper prints the key file with sh's single quotes", () => {
   assert.equal(
-    printFileCommand("/data/engines/claude-code/.anthropic-api-key", "linux", "/usr/bin/node"),
+    printFileCommand("/data/engines/claude-code/.anthropic-api-key", "/usr/bin/node"),
     `'/usr/bin/node' '-e' 'process.stdout.write(fs.readFileSync(process.argv[1]))' '/data/engines/claude-code/.anthropic-api-key'`,
   );
 });
 
 test("the helper quotes a single quote in a path for sh", () => {
   assert.ok(
-    printFileCommand("/data/it's/.anthropic-api-key", "linux", "/node").endsWith(
+    printFileCommand("/data/it's/.anthropic-api-key", "/node").endsWith(
       `'/data/it'\\''s/.anthropic-api-key'`,
     ),
-  );
-});
-
-test("the helper double-quotes each word on Windows", () => {
-  assert.equal(
-    printFileCommand("C:\\data\\.anthropic-api-key", "win32", "C:\\node\\node.exe"),
-    `"C:\\node\\node.exe" "-e" "process.stdout.write(fs.readFileSync(process.argv[1]))" "C:\\data\\.anthropic-api-key"`,
   );
 });
 

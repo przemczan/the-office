@@ -42,7 +42,7 @@ import { OFFICE_TOOL_SERVER } from "../office-rules/office-tool-names.js";
 import { sessionOfficeRules } from "../office-rules/session-office-rules.js";
 import { toolDecision } from "../office-rules/tool-decision.js";
 import { listedSkills, modelListing, type ListedSkill } from "../skills/listed-skills.js";
-import { CodexApprovals, codexShellTool } from "./codex-approvals.js";
+import { CodexApprovals } from "./codex-approvals.js";
 import { codexAppServerArguments, codexEnvironment, codexMcpServers } from "./codex-arguments.js";
 import { pinnedCodexPath } from "./codex-binary.js";
 import type { CodexListedModel, CodexRequests, CodexThreadSettings } from "./codex-protocol.js";
@@ -334,7 +334,6 @@ export class CodexAppServerEngine extends AgentEngine {
     });
     const holds = { toolHold: options.toolHold, approvalHold: options.approvalHold };
     const decide: ToolDecider = (tool, input) => toolDecision(rules, holds, tool, input);
-    const shellTool = codexShellTool(os.agentShells);
     const connections = new McpServerConnections(options.mcpServers, this.mcpClient);
     const ruledCalls = new RuledMcpCalls();
     let endpoint: SessionMcpEndpoint | undefined;
@@ -380,11 +379,9 @@ export class CodexAppServerEngine extends AgentEngine {
           decide,
           folder: options.folder,
           paths: os.paths,
-          defaultShell: shellTool,
           outsideSandbox: options.workstation === true,
           ruledCalls,
         }),
-        shellTool,
         skills,
         effort: options.effort,
         usageWindows: hasUsageWindows(options.engine),

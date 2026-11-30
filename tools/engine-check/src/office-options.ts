@@ -17,10 +17,10 @@ const BUILT_IN_PLUGINS = [
 ];
 
 /**
- * The built-in tools, named explicitly so both platforms get the same set (spec §5.4): the engine's
- * Linux default drops Grep and Glob for shell search. This is the Windows default of 2.1.310 without
- * Workflow, which `enableWorkflows` turns off (`engine.lean-options`), and with LSP, which the engine
- * drops from a session with no language server (`engine.lsp-tool`).
+ * The built-in tools, named explicitly (spec §5.4): the default of 2.1.310 with Grep and Glob, which
+ * it drops for shell search, and LSP, which it drops from a session with no language server
+ * (`engine.lsp-tool`), and without Workflow, which `enableWorkflows` turns off
+ * (`engine.lean-options`).
  */
 export const OFFICE_TOOLS = [
   "Bash",
@@ -49,7 +49,6 @@ export const OFFICE_TOOLS = [
   "ToolSearch",
   "WebSearch",
   "Write",
-  ...(process.platform === "win32" ? ["PowerShell"] : []),
 ];
 
 /** The MCP server that holds the Office tools (spec §5.4), in-process or on `localhost`. */
@@ -111,7 +110,7 @@ const INSTRUCTION_FILES = ["CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md", 
 function instructionFilesAbove(workingFolder: string): string[] {
   const files: string[] = [];
   for (let above = dirname(workingFolder); ; above = dirname(above)) {
-    const prefix = above.replaceAll("\\", "/").replace(/\/$/, "");
+    const prefix = above.replace(/\/$/, "");
     files.push(...INSTRUCTION_FILES.map((file) => `${prefix}/${file}`));
     if (dirname(above) === above) return files;
   }

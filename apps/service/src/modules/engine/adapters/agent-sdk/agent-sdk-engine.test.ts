@@ -132,7 +132,6 @@ describe.runIf(MODE === "live" || MODE === "record")("AgentSdkEngine on a live s
         apiKeyHelper: undefined,
         mcpConfigFile: mcpConfigFile.path,
         languageServerPlugin: undefined,
-        agentShells: [],
         preToolUse: () => Promise.resolve({}),
         officeToolCall: anOfficeToolCall(id),
         spawnProcess: engineProcess.spawn,

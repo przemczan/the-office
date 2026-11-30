@@ -418,8 +418,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Path decisions (secrets, protected paths, what lies outside the worktree) are made in the hook, never in path-scoped deny rules.
 - Command decisions on what a command reaches are made in the hook too: the container runtime rule refuses a command driving a container runtime ([container-runtime.md](../container-runtime.md)), and beside it the `office-reach-commands` rule refuses one naming The Office's own address or database ([No bypass](#no-bypass)).
 - Refusals are logged from the hook's own decisions, `permission_denied` messages and `result.permission_denials`; the `PermissionDenied` hook is not relied on, since it fires for none of them.
-- Every shell rule has a PowerShell twin on Windows: a Bash rule does not reach the PowerShell tool (with the engine's default tool set a Bash deny rule alone would turn PowerShell off instead).
-- On Linux the Bash rules apply alone.
+- The Bash rules apply alone.
 - The hook alone fences Read, Grep, Glob and LSP to the session's folders (the worktree on a Task, the base branches in chat, and, read-only on a Task, every other Project's base branch) and its skills folder, and lets a session read the engine's output files of its own background commands (the engine's temporary folder, then the working folder's name, the session id and `tasks`).
 - `permissions.blockReadsOutsideWorkingDirectories` is off: under it the engine also judges every shell command and refuses, past the hook's allow, any it can't show reads only inside (a variable in braces, another folder named), with no approval surface to ask (the engine check's `permissions.read-fence-off`).
 - Shell reads outside run wherever the profile allows the command, and are accepted under the threat model.

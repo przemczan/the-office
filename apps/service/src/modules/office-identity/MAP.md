@@ -70,7 +70,7 @@ GitHubUserTokenModule, GitIdentityModule, GitHubUserTokenOptions, OfficeIdentity
 - `office-identity.ts`: GitCommandIdentity, SshFiles, OfficeIdentity, GitHome, gitCommandIdentity
 - `office-known-hosts.ts`: HostKeyRefused, OfficeKnownHosts
 - `office-ssh-key.ts`: OfficeSshKey
-- `sh-words.ts`: shellQuoted, forSh
+- `sh-words.ts`: shellQuoted
 - `token-git-server.fixtures.ts`: TokenGitServer, startTokenGitServer
 - `user-credentials.fixtures.ts`: UserCredentials, USER_NAME, USER_LFS_CONCURRENT_TRANSFERS, USER_IGNORED_EXTENSION, userCredentials, repositoryWithLfsPointer, isGitLfsInstalled, FakeGitHttpServer, startFakeGitHttpServer
 - Tests: office-identity-github.full.test.ts, office-identity-github.test.ts, office-identity.full.test.ts, office-identity.test.ts, office-known-hosts.full.test.ts, office-known-hosts.test.ts, office-ssh-key.full.test.ts, office-ssh-key.test.ts

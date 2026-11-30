@@ -168,7 +168,7 @@ export async function git(folder: string, ...args: string[]): Promise<string> {
 }
 
 /** All four kinds of a Thread's or a run's tokens, summed. */
-/** A path as git and Windows both write it, to compare the two. */
+/** A path in one form, to compare two writings of it. */
 export function comparable(path: string): string {
   return path.replaceAll("\\", "/").toLowerCase();
 }

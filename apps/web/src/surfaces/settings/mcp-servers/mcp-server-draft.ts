@@ -140,7 +140,7 @@ function argumentsOf(lines: string): string[] {
   return lines.split(/\r?\n/).filter((line) => line.trim() !== "");
 }
 
-/** Only for reading: a Windows path keeps its backslashes as they are. */
+/** Only for reading: a backslash stays as it is. */
 function quotedIfSpaced(word: string): string {
   return /\s/.test(word) ? `"${word}"` : word;
 }

@@ -11,7 +11,7 @@ const SOURCE = /\.(?:[cm]?[jt]sx?|css)$/;
 // The app's source, its end-to-end tests and its configs: whatever else may import the shell.
 const inFolder = (folder: string): string[] =>
   readdirSync(join(webApp, folder), { recursive: true, encoding: "utf8" }).map(
-    (path) => `${folder}/${path.replaceAll("\\", "/")}`,
+    (path) => `${folder}/${path}`,
   );
 const files: WebFile[] = [...inFolder("src"), ...inFolder("e2e"), ...readdirSync(webApp)]
   .filter((path) => SOURCE.test(path))

@@ -15,7 +15,7 @@ import {
   OFFICE_SERVER,
 } from "./options.ts";
 import { pinnedCliEntry } from "./pinned-cli.ts";
-import { DETACHED, endLeftovers, endProcessTree } from "./process-trees.ts";
+import { endLeftovers, endProcessTree } from "./process-trees.ts";
 import { ProjectMcpConnection, type ProjectMcpServer } from "./project-mcp-connection.ts";
 import { geminiProcessEnvironment } from "./session-environment.ts";
 import { SessionFiles } from "./session-files.ts";
@@ -369,7 +369,7 @@ export class GeminiSession {
         cwd: this.spec.repository,
         env: { ...this.environment },
         stdio: "pipe",
-        detached: DETACHED,
+        detached: true,
         windowsHide: true,
       },
     );

@@ -84,7 +84,6 @@ export class TestBuildLinks {
     const file = join(folder, KEY_FILE);
     const kept = await readFile(file).catch(() => undefined);
     if (kept?.length === KEY_BYTES) {
-      // An earlier release left it to the folder's access list on Windows.
       await restrictExistingToOwner(file, "file");
       return kept;
     }

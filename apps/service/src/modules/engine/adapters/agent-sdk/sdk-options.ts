@@ -5,7 +5,6 @@ import {
   type McpSdkServerConfigWithInstance,
   type Options,
 } from "@anthropic-ai/claude-agent-sdk";
-import type { AgentShell } from "../../../../platform/os/shell.js";
 import type { OfficeTool, OfficeToolCall } from "../../ports/office-tool.js";
 import { hasOfficeTools, type SessionOptions } from "../../ports/session-options.js";
 import type { McpConfig } from "../claude-code/mcp-config-file.js";
@@ -31,8 +30,6 @@ export interface SdkSession {
   readonly mcpConfigFile: string | undefined;
   /** The plugin folder holding the session's language servers, when it has any. */
   readonly languageServerPlugin: string | undefined;
-  /** The shells Agents run commands in on this system. */
-  readonly agentShells: readonly AgentShell[];
   /** Decides every tool call by the Office rules. */
   readonly preToolUse: HookCallback;
   /** What the Office tools are told of the session calling them. */
@@ -53,7 +50,6 @@ export function sdkOptions({
   apiKeyHelper,
   mcpConfigFile,
   languageServerPlugin,
-  agentShells,
   preToolUse,
   officeToolCall,
   spawnProcess,
@@ -62,7 +58,7 @@ export function sdkOptions({
     cwd: options.folder,
     model: options.model,
     ...(options.effort !== undefined && { effort: options.effort }),
-    tools: sessionTools(agentShells),
+    tools: sessionTools(),
     settingSources: ["project"],
     plugins: [options.skills?.folder, languageServerPlugin]
       .filter((folder) => folder !== undefined)

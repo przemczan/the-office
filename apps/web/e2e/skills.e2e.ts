@@ -46,7 +46,7 @@ async function openAddASkill(page: Page): Promise<void> {
 
 /**
  * Clicks Upload and waits for the service's answer. The upload writes the skill's folder and moves
- * it into place, which on a loaded Windows machine waits for a scanner holding a file there.
+ * it into place.
  */
 async function upload(page: Page): Promise<void> {
   const uploaded = page.waitForResponse(

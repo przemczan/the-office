@@ -10,7 +10,7 @@ interface CliManifest {
 
 /**
  * The pinned `@google/gemini-cli`'s JS entry (`bundle/gemini.js`), which a session runs with the
- * Node The Office runs on, so no `.cmd` shim stands between them on Windows (spec §5.4.7).
+ * Node The Office runs on (spec §5.4.7).
  */
 export function pinnedGeminiCliEntry(): string {
   const manifestPath = createRequire(import.meta.url).resolve(`${CLI_PACKAGE}/package.json`);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ProcessTrees } from "../../../../platform/os/process-trees.js";
-import type { AgentShell, AgentShellProgram } from "../../../../platform/os/shell.js";
+import type { ShellProgram } from "../../../../platform/os/shell.js";
 import type { BackgroundCommands, BackgroundStart } from "./background-commands.js";
 import {
   builtInTool,
@@ -18,8 +18,8 @@ const MAX_TIMEOUT_MS = 600_000;
 /** How much of a command's output the model reads, as Claude Code cuts it: the end is kept. */
 const OUTPUT_LIMIT = 30_000;
 
-/** Each shell under the Claude Code engines' tool name, which the Office rules judge it by. */
-const TOOL_NAMES: Readonly<Record<AgentShell, string>> = { bash: "Bash", powershell: "PowerShell" };
+/** The shell's tool under the Claude Code engines' name, which the Office rules judge it by. */
+const TOOL_NAME = "Bash";
 
 const shellInput = z.object({
   command: z.string().min(1).describe("The command to execute"),
@@ -43,17 +43,17 @@ const shellInput = z.object({
 });
 
 /**
- * Claude Code's Bash or PowerShell: one command line run in the session's folder and environment,
+ * Claude Code's Bash: one command line run in the session's folder and environment,
  * either to its end, its whole tree ended on interrupt or once its time is up, or in the
  * background, where it runs on until it exits, TaskStop stops it or the session ends it.
  */
 export function shellTool(
-  program: AgentShellProgram,
+  program: ShellProgram,
   processTrees: ProcessTrees,
   backgroundCommands: BackgroundCommands,
 ): BuiltInTool {
   return builtInTool({
-    name: TOOL_NAMES[program.shell],
+    name: TOOL_NAME,
     description: [
       `Runs a command line in ${program.name} in your working folder and returns its output.`,
       `- It waits for the command to end, ${DEFAULT_TIMEOUT_MS / 60_000} minutes at most unless \`timeout\` asks for more (up to ${MAX_TIMEOUT_MS / 60_000}).`,

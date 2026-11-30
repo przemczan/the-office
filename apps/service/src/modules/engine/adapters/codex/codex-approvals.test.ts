@@ -7,7 +7,6 @@ import type { SessionHolds } from "../office-rules/tool-decision.js";
 import { toolDecision } from "../office-rules/tool-decision.js";
 import {
   CodexApprovals,
-  codexShellTool,
   GRANT_ROOT_REFUSAL,
   OUTSIDE_SANDBOX_REFUSAL,
   UNSEEN_COMMAND_REFUSAL,
@@ -61,7 +60,6 @@ function approvals({
     decide,
     folder: FOLDER,
     paths: SYSTEM.paths,
-    defaultShell: "Bash",
     outsideSandbox,
     ruledCalls,
   });
@@ -448,40 +446,13 @@ describe("CodexApprovals on a permissions request", () => {
 
 describe("unwrappedCommand", () => {
   it("reads the script of a POSIX shell's -c or -lc", () => {
-    expect(unwrappedCommand("/bin/bash -lc 'echo \"hi\" > out.txt'", "Bash")).toEqual({
-      tool: "Bash",
-      script: 'echo "hi" > out.txt',
-    });
-    expect(unwrappedCommand("sh -c 'ls'", "PowerShell")).toEqual({ tool: "Bash", script: "ls" });
+    expect(unwrappedCommand("/bin/bash -lc 'echo \"hi\" > out.txt'")).toBe('echo "hi" > out.txt');
+    expect(unwrappedCommand("sh -c 'ls'")).toBe("ls");
   });
 
-  it("reads the script of PowerShell's -Command", () => {
-    expect(
-      unwrappedCommand(
-        '"C:\\Program Files\\PowerShell\\7\\pwsh.exe" -NoProfile -Command "Get-ChildItem src"',
-        "Bash",
-      ),
-    ).toEqual({ tool: "PowerShell", script: "Get-ChildItem src" });
-  });
-
-  it("leaves any other line whole, in the system's shell", () => {
-    expect(unwrappedCommand("ls -la", "PowerShell")).toEqual({
-      tool: "PowerShell",
-      script: "ls -la",
-    });
-    expect(unwrappedCommand("bash -lc 'ls' > out.txt", "Bash")).toEqual({
-      tool: "Bash",
-      script: "bash -lc 'ls' > out.txt",
-    });
-    expect(unwrappedCommand("bash script.sh", "Bash")).toEqual({
-      tool: "Bash",
-      script: "bash script.sh",
-    });
-  });
-});
-
-describe("codexShellTool", () => {
-  it("judges Codex's commands as Bash", () => {
-    expect(codexShellTool(SYSTEM.agentShells)).toBe("Bash");
+  it("leaves any other line whole", () => {
+    expect(unwrappedCommand("ls -la")).toBe("ls -la");
+    expect(unwrappedCommand("bash -lc 'ls' > out.txt")).toBe("bash -lc 'ls' > out.txt");
+    expect(unwrappedCommand("bash script.sh")).toBe("bash script.sh");
   });
 });

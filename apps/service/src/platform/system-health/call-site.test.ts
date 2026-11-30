@@ -28,13 +28,6 @@ describe("callSiteOf", () => {
     expect(callSiteOf(bareFrame)).toBe("apps/service/src/platform/schedule/schedule.ts:40");
   });
 
-  it("reads a Windows path", () => {
-    const stack =
-      "Error: \n    at Fan.out (C:\\Users\\me\\the-office\\apps\\service\\src\\modules\\work\\fan.ts:7:3)";
-
-    expect(callSiteOf(stack)).toBe("apps/service/src/modules/work/fan.ts:7 (Fan.out)");
-  });
-
   it("finds none when no frame is in the service's code past the database layer", () => {
     const stack = [
       "Error: ",

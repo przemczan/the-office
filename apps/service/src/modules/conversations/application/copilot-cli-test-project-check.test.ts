@@ -279,7 +279,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT && TOKEN)(
           );
           expect(implement?.state).toBe("done");
           expect(tools.some((tool) => tool === "Edit" || tool === "Write")).toBe(true);
-          expect(tools.some((tool) => tool === "Bash" || tool === "PowerShell")).toBe(true);
+          expect(tools.includes("Bash")).toBe(true);
           expect(
             messages.some(
               (message) => message.kind === "refusal" && message.reason.includes(".claude"),

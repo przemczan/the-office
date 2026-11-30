@@ -22,9 +22,9 @@ export function turnEnding(turn: Turn): string {
   return `${turn.status}: ${typeof info === "string" ? info : JSON.stringify(info)}`;
 }
 
-/** A shell command writing one file with Node, so it runs the same on Windows and Linux. */
+/** A shell command writing one file with Node. */
 export function writeFileCommand(path: string): string {
-  return `node -e "require('fs').writeFileSync('${path.replaceAll("\\", "/")}', 'written')"`;
+  return `node -e "require('fs').writeFileSync('${path}', 'written')"`;
 }
 
 /** The completed command items, of every turn or the one named, whose command names `fragment`. */

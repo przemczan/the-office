@@ -120,9 +120,8 @@ describe("linux", () => {
   });
 
   it("has Agents run commands in Bash alone, by its full path", () => {
-    const { agentShells } = linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 });
-    expect(agentShells.map(({ shell }) => shell)).toEqual(["bash"]);
-    expect(agentShells[0]?.invocation("ls -la")).toEqual({
+    const { agentShell } = linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 });
+    expect(agentShell.invocation("ls -la")).toEqual({
       file: "/bin/bash",
       arguments: ["-c", "ls -la"],
     });

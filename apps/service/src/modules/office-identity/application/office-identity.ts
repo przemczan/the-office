@@ -13,7 +13,7 @@ import { OfficeGitHome, userGlobalConfig } from "./office-git-home.js";
 import { GITHUB_SITE, type GitHubSite } from "../../../platform/config/github-site.js";
 import { OfficeKnownHosts } from "./office-known-hosts.js";
 import { OfficeSshKey } from "./office-ssh-key.js";
-import { forSh, shellQuoted } from "./sh-words.js";
+import { shellQuoted } from "./sh-words.js";
 import { GITHUB_SIGN_IN, type MissingForSsh, type RemoteNeeds } from "../domain/remote-needs.js";
 
 /** How one git command runs on the Office identity. */
@@ -51,7 +51,7 @@ const USER_CREDENTIAL_VARIABLES: readonly string[] = [
 
 /**
  * http settings that would hand the user's credentials to a host. An empty user name lets curl
- * answer a 401 with the Windows sign-in (NTLM or Negotiate), and git's automatic empty auth turns
+ * answer a 401 with an integrated sign-in (NTLM or Negotiate), and git's automatic empty auth turns
  * it on once a 401 offers NTLM, so it is off. curl's `.netrc` is out of reach through HOME instead.
  */
 const HTTP_SETTINGS: readonly string[] = ["extraHeader=", "emptyAuth=false"];
@@ -289,7 +289,7 @@ function originOf(remote: string): string | undefined {
  */
 function sshCommand({ ssh, privateKey, knownHosts }: SshFiles): string {
   return [
-    shellQuoted(forSh(ssh)),
+    shellQuoted(ssh),
     "-F none",
     fileOption("IdentityFile", privateKey),
     "-o IdentitiesOnly=yes",
@@ -304,7 +304,7 @@ function sshCommand({ ssh, privateKey, knownHosts }: SshFiles): string {
 
 /** A file goes in as an option, not `-i`, which ssh checks unexpanded and then reads expanded. */
 function fileOption(name: string, path: string): string {
-  return `-o ${shellQuoted(`${name}=${sshConfigQuoted(percentEscaped(forSh(path)))}`)}`;
+  return `-o ${shellQuoted(`${name}=${sshConfigQuoted(percentEscaped(path))}`)}`;
 }
 
 /** ssh reads `%` in a file name as one of its tokens. */

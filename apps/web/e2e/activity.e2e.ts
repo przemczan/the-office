@@ -92,9 +92,7 @@ async function environmentCheckOf(page: Page, project: Project): Promise<Activit
 /** A Project whose install waits until `release` exists, and whose commands end at once. */
 async function quickProject(page: Page, release: string): Promise<Project> {
   const quick = { commandLine: "node --version", rerunCommandLine: "" };
-  // Forward slashes, which Node takes on Windows too, keep the path whole in the quoted script.
-  const releasePath = release.replaceAll("\\", "/");
-  const waitForRelease = `node -e "const wait = () => require('node:fs').existsSync('${releasePath}') || setTimeout(wait, 100); wait();"`;
+  const waitForRelease = `node -e "const wait = () => require('node:fs').existsSync('${release}') || setTimeout(wait, 100); wait();"`;
   const newProject: NewProject = {
     name: `Activity ${Date.now()}`,
     path: repository.path,

@@ -1,5 +1,4 @@
 import type { Settings } from "@anthropic-ai/claude-agent-sdk";
-import type { AgentShell } from "../../../../platform/os/shell.js";
 import { hasOfficeTools, type SessionOptions } from "../../ports/session-options.js";
 import { OFFICE_TOOL_SERVER } from "../office-rules/office-tool-names.js";
 import type { McpConfig } from "../claude-code/mcp-config-file.js";
@@ -27,13 +26,11 @@ export interface ClaudeCodePSession {
   /** Whether the session continues an ended one with its conversation. */
   readonly resumes: boolean;
   readonly options: SessionOptions;
-  /** The shells Agents run commands in on this system. */
-  readonly agentShells: readonly AgentShell[];
   /** The service's hook endpoint for this session. */
   readonly hookUrl: string;
   /**
    * The file holding the session's instructions, when it has any: on the command line they could
-   * pass the 32,767 characters Windows allows it.
+   * pass the length the system allows it.
    */
   readonly instructionsFile: string | undefined;
   /** The file holding the session's MCP config (`claudeCodePMcpConfig`), when it has one. */
@@ -62,7 +59,7 @@ export function claudeCodePArguments(session: ClaudeCodePSession): string[] {
     "--verbose",
     `--model=${options.model}`,
     ...(options.effort === undefined ? [] : [`--effort=${options.effort}`]),
-    `--tools=${sessionTools(session.agentShells).join(",")}`,
+    `--tools=${sessionTools().join(",")}`,
     "--setting-sources=project",
     // Ticket 22's public flag; the session folder holds skills only, so no plugin MCP server starts.
     ...(options.skills === undefined ? [] : [`--plugin-dir=${options.skills.folder}`]),

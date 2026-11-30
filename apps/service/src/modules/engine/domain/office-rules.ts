@@ -11,7 +11,6 @@ import {
   programWords,
   simpleCommands,
   UnreadableCommand,
-  type ShellDialect,
   type SimpleCommand,
 } from "./shell-commands.js";
 import { writtenPaths } from "./written-paths.js";
@@ -49,11 +48,11 @@ const RUN_ENVIRONMENT_DEFINITION_FOLDER = ".devcontainer";
  */
 export const WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL = "write_run_environment_definition";
 
-/** Where output written to it goes nowhere: Bash's and cmd.exe's null device, PowerShell's $null. */
-const NULL_DEVICES: ReadonlySet<string> = new Set(["/dev/null", "nul", "$null"]);
+/** Where output written to it goes nowhere: Bash's null device. */
+const NULL_DEVICE = "/dev/null";
 
 /** What is left of a variable or a substitution in a word once the session's variables are expanded. */
-const UNREAD_PARTS = /[$`%]/;
+const UNREAD_PARTS = /[$`]/;
 
 const ALLOWED: ToolDecision = { allowed: true };
 
@@ -96,7 +95,7 @@ export class OfficeRules {
           ? firstRefusal(action.paths, (path) => this.editRefusal(path))
           : this.notAllowed("editing files");
       case "command":
-        return this.commandDecision(action.commandLine, action.dialect);
+        return this.commandDecision(action.commandLine);
       case "mcp-tool":
         return this.mcpToolDecision(action.server, action.tool);
     }
@@ -180,15 +179,14 @@ export class OfficeRules {
    */
   private protectedWriteRefusal(
     command: SimpleCommand,
-    dialect: ShellDialect,
     directories: readonly string[],
   ): string | undefined {
     const { paths, workingFolder } = this.rules;
     const written = [
       ...command.redirects
-        .filter(({ target, writes }) => writes && !NULL_DEVICES.has(target.toLowerCase()))
+        .filter(({ target, writes }) => writes && target !== NULL_DEVICE)
         .map(({ target }) => target),
-      ...writtenPaths(programWords(command, dialect)),
+      ...writtenPaths(programWords(command)),
     ];
     for (const word of written) {
       const expanded = this.secrets.expand(word);
@@ -222,18 +220,18 @@ export class OfficeRules {
     return refused(this.advised(notAllowedReason(what)));
   }
 
-  private commandDecision(commandLine: string, dialect: ShellDialect): ToolDecision {
+  private commandDecision(commandLine: string): ToolDecision {
     let commands: SimpleCommand[];
     try {
-      commands = simpleCommands(commandLine, dialect);
+      commands = simpleCommands(commandLine);
     } catch (error) {
       if (!(error instanceof UnreadableCommand)) throw error;
       return refused(`Refused by The Office: ${error.reason}; write the command out plainly.`);
     }
-    const officeRefusal = this.officeRefusalAlong(commands, dialect);
+    const officeRefusal = this.officeRefusalAlong(commands);
     if (officeRefusal !== undefined) return refused(officeRefusal);
     const profileRefusal = this.firstCommandRefusal(commands, (command) =>
-      this.profileCommandRefusal(command, dialect, this.rules.profile.run),
+      this.profileCommandRefusal(command, this.rules.profile.run),
     );
     return profileRefusal === undefined ? ALLOWED : refused(this.advised(profileRefusal));
   }
@@ -250,15 +248,12 @@ export class OfficeRules {
   }
 
   /** The Office's refusal of the first command that has one, following the line's `cd`s. */
-  private officeRefusalAlong(
-    commands: readonly SimpleCommand[],
-    dialect: ShellDialect,
-  ): string | undefined {
+  private officeRefusalAlong(commands: readonly SimpleCommand[]): string | undefined {
     let directories: readonly string[] = [this.rules.workingFolder];
     for (const command of commands) {
-      const refusal = this.officeCommandRefusal(command, dialect, directories);
+      const refusal = this.officeCommandRefusal(command, directories);
       if (refusal !== undefined) return refusal;
-      directories = this.directoriesAfter(command, dialect, directories);
+      directories = this.directoriesAfter(command, directories);
     }
     return undefined;
   }
@@ -269,10 +264,9 @@ export class OfficeRules {
    */
   private directoriesAfter(
     command: SimpleCommand,
-    dialect: ShellDialect,
     directories: readonly string[],
   ): readonly string[] {
-    const change = directoryChange(command, dialect);
+    const change = directoryChange(command);
     if (change.kind === "none" || change.kind === "unknown") return directories;
     const target =
       change.kind === "home" ? this.rules.homeFolder : this.secrets.expand(change.path);
@@ -288,7 +282,6 @@ export class OfficeRules {
    */
   private officeCommandRefusal(
     command: SimpleCommand,
-    dialect: ShellDialect,
     directories: readonly string[],
   ): string | undefined {
     for (const word of [...command.words, ...command.redirects.map(({ target }) => target)]) {
@@ -302,9 +295,9 @@ export class OfficeRules {
     if (this.rules.workstation) return undefined;
     const outsideWrite = this.outsideWriteRefusal(command, directories);
     if (outsideWrite !== undefined) return outsideWrite;
-    const protectedWrite = this.protectedWriteRefusal(command, dialect, directories);
+    const protectedWrite = this.protectedWriteRefusal(command, directories);
     if (protectedWrite !== undefined) return protectedWrite;
-    const program = programWords(command, dialect);
+    const program = programWords(command);
     const runtime = containerRuntimeReach(program, [
       ...command.words,
       ...command.redirects.map(({ target }) => target),
@@ -349,7 +342,7 @@ export class OfficeRules {
   ): string | undefined {
     const { paths, workingFolder } = this.rules;
     for (const { target, writes } of command.redirects) {
-      if (!writes || NULL_DEVICES.has(target.toLowerCase())) continue;
+      if (!writes || target === NULL_DEVICE) continue;
       const expanded = this.secrets.expand(target);
       // A variable the session doesn't set, or a substitution: where it writes is not read.
       if (UNREAD_PARTS.test(expanded)) continue;
@@ -368,18 +361,13 @@ export class OfficeRules {
 
   private profileCommandRefusal(
     command: SimpleCommand,
-    dialect: ShellDialect,
     permission: CommandPermission,
   ): string | undefined {
     if (permission.kind === "anything") return undefined;
-    if (
-      command.redirects.some(
-        ({ target, writes }) => writes && !NULL_DEVICES.has(target.toLowerCase()),
-      )
-    ) {
+    if (command.redirects.some(({ target, writes }) => writes && target !== NULL_DEVICE)) {
       return notAllowedReason("writing a command's output to a file");
     }
-    const program = programWords(command, dialect);
+    const program = programWords(command);
     if (program.length === 0 || isGit(program)) return undefined;
     if (permission.kind === "read-only-git") {
       return notAllowedReason(
@@ -399,13 +387,10 @@ function isProtectedFile(names: readonly string[]): boolean {
   return PROTECTED_FILES.some(([folder, name]) => names.at(-1) === name && names.at(-2) === folder);
 }
 
-/**
- * The simple commands of a Project's command lines, which run in the platform's shell; Bash's
- * reading of them is close enough to cmd.exe's for matching.
- */
+/** The simple commands of a Project's command lines, which run in Bash. */
 function projectCommands(commandLines: readonly string[]): (readonly string[])[] {
   return commandLines.flatMap((commandLine) =>
-    simpleCommands(commandLine, "bash").map((command) => programWords(command, "bash")),
+    simpleCommands(commandLine).map((command) => programWords(command)),
   );
 }
 

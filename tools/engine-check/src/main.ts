@@ -84,9 +84,9 @@ async function main(): Promise<number> {
     return 0;
   }
   const platform = currentPlatform();
-  const selected = selectChecks(checks, platform, values.only, values["include-slow"]);
+  const selected = selectChecks(checks, values.only, values["include-slow"]);
   if (selected.length === 0) {
-    process.stderr.write(`No checks selected for ${platform}.\n`);
+    process.stderr.write("No checks selected.\n");
     return 1;
   }
 
@@ -146,21 +146,19 @@ function folderFromWhereNpmRan(given: string | undefined): string | undefined {
 }
 
 function currentPlatform(): Platform {
-  if (process.platform === "win32" || process.platform === "linux") {
+  if (process.platform === "linux") {
     return process.platform;
   }
-  throw new Error(`The engine check runs on Windows and Linux, not ${process.platform}`);
+  throw new Error(`The engine check runs on Linux, not ${process.platform}`);
 }
 
 function selectChecks(
   all: readonly Check[],
-  platform: Platform,
   prefixes: readonly string[],
   includeSlow: boolean,
 ): Check[] {
   return all.filter(
     (check) =>
-      (check.platforms?.includes(platform) ?? true) &&
       (includeSlow || check.slow !== true) &&
       (prefixes.length === 0 || prefixes.some((prefix) => check.id.startsWith(prefix))),
   );

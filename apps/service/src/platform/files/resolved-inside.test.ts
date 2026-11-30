@@ -24,7 +24,7 @@ afterEach(async () => {
 describe("resolvedInside", () => {
   it("answers a file of the folder, and one a link inside it leads to, by its real path", async () => {
     await symlink(join(worktree, "package-lock.json"), join(worktree, "nested", "lockfile"));
-    // The temporary folder's own real path, which on Windows may differ from its short name.
+    // The temporary folder's own real path.
     const lockfile = await realpath(join(worktree, "package-lock.json"));
 
     await expect(resolvedInside(worktree, join(worktree, "package-lock.json"))).resolves.toEqual({
@@ -39,8 +39,7 @@ describe("resolvedInside", () => {
 
   it("refuses a link leading out of the folder, through a file or a folder, or to nothing", async () => {
     await symlink(outside, join(worktree, "secret"));
-    // A junction on Windows, which needs no privilege there; a link elsewhere.
-    await symlink(folder, join(worktree, "parent"), "junction");
+    await symlink(folder, join(worktree, "parent"));
     await symlink(join(folder, "gone"), join(worktree, "dangling"));
 
     for (const path of ["secret", join("parent", "host-secret"), "dangling"]) {

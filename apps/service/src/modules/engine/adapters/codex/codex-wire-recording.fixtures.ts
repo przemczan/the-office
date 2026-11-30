@@ -3,7 +3,6 @@ import { homedir, tmpdir } from "node:os";
 import { dirname } from "node:path";
 import type { CodexWireProcess } from "./codex-engine.js";
 import type { CodexWireDirection, CodexWireTap } from "./codex-rpc.js";
-import { withRecordedSeparators } from "../shared/recorded-paths.fixtures.js";
 
 /**
  * A recording of what went between the Codex engine and its app-servers, for a stand-in to replay:
@@ -217,8 +216,7 @@ function placeheld(
 /**
  * The places named by placeholder, the most specific first, as each may lie in the next: the
  * session's temporary folder and its folder in the temporary folder, the engine's folder in the
- * data directory, which may lie in the home folder. A Windows path in either separator; the path
- * inside a place is written with `/`.
+ * data directory, which may lie in the home folder.
  */
 function inStrings(
   text: string,
@@ -236,11 +234,8 @@ function inStrings(
   ];
   let replaced = text.replace(ENDPOINT, WIRE_PLACEHOLDERS.endpoint);
   for (const [search, placeholder] of replacements) {
-    for (const spelling of new Set([search, search.replaceAll("\\", "/")])) {
-      if (spelling !== "") replaced = replaced.replaceAll(spelling, placeholder);
-    }
+    if (search !== "") replaced = replaced.replaceAll(search, placeholder);
   }
-  replaced = withRecordedSeparators(replaced, WIRE_PLACES);
   // An id inside a longer text, such as a rollout's file name; never inside its own placeholder.
   for (const [id, placeholder] of numbered) {
     replaced = replaced.replace(

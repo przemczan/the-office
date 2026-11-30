@@ -1,18 +1,11 @@
-import { execFile } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
-
-const execFileAsync = promisify(execFile);
 
 /*
  * How a turn's process is ended with every process it started, as the service's `ProcessTrees`
  * (`apps/service/src/platform/os/`) does it: on Linux the process leads a group of its own
- * (`detached`), which is signalled as a whole; on Windows `taskkill /t /f` ends a tree.
+ * (`detached`), which is signalled as a whole.
  */
-
-/** Node's spawn option for a turn's process, so its tree can be ended. */
-export const DETACHED = process.platform !== "win32";
 
 /**
  * Ends the process and every process it started. A process already gone is no error. On Linux the
@@ -21,10 +14,6 @@ export const DETACHED = process.platform !== "win32";
  * the service's `endDescendants` does (`gemini.interrupt`).
  */
 export async function endProcessTree(processId: number): Promise<void> {
-  if (process.platform === "win32") {
-    await taskkill(processId);
-    return;
-  }
   for (const descendant of await linuxDescendants(processId)) {
     if (descendant.groupId === descendant.pid) signalGroup(descendant.pid);
     else killGone(descendant.pid);
@@ -76,19 +65,14 @@ function killGone(processId: number): void {
   }
 }
 
-/** Ends what a process that ended by itself left running: its group, or on Windows its children's trees. */
+/** Ends what a process that ended by itself left running: its group. */
 export async function endLeftovers(processId: number): Promise<void> {
-  if (process.platform === "win32") {
-    for (const child of await childrenOf(processId)) await taskkill(child);
-    return;
-  }
   signalGroup(processId);
 }
 
 /** The ids of the running processes whose command line holds `text`, this one left out. */
 export async function processesNaming(text: string): Promise<number[]> {
-  const commandLines =
-    process.platform === "win32" ? await windowsCommandLines() : await linuxCommandLines();
+  const commandLines = await linuxCommandLines();
   return commandLines
     .filter(({ pid, commandLine }) => pid !== process.pid && commandLine.includes(text))
     .map(({ pid }) => pid);
@@ -100,29 +84,6 @@ function signalGroup(processId: number): void {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
   }
-}
-
-async function taskkill(processId: number): Promise<void> {
-  // It exits non-zero for a process already gone, and that is no error.
-  await execFileAsync("taskkill", ["/pid", String(processId), "/t", "/f"], {
-    windowsHide: true,
-  }).catch(() => undefined);
-}
-
-async function childrenOf(processId: number): Promise<number[]> {
-  const { stdout } = await execFileAsync(
-    "powershell.exe",
-    [
-      "-NoProfile",
-      "-Command",
-      `Get-CimInstance Win32_Process -Filter "ParentProcessId=${processId}" | ForEach-Object { $_.ProcessId }`,
-    ],
-    { windowsHide: true },
-  );
-  return stdout
-    .split(/\r?\n/)
-    .map((line) => Number.parseInt(line, 10))
-    .filter((pid) => Number.isInteger(pid));
 }
 
 interface CommandLine {
@@ -140,21 +101,4 @@ async function linuxCommandLines(): Promise<CommandLine[]> {
     }
   }
   return found;
-}
-
-async function windowsCommandLines(): Promise<CommandLine[]> {
-  const { stdout } = await execFileAsync(
-    "powershell.exe",
-    [
-      "-NoProfile",
-      "-Command",
-      'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)`t$($_.CommandLine)" }',
-    ],
-    { windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
-  );
-  return stdout.split(/\r?\n/).flatMap((line) => {
-    const tab = line.indexOf("\t");
-    const pid = Number.parseInt(line.slice(0, tab), 10);
-    return tab === -1 || !Number.isInteger(pid) ? [] : [{ pid, commandLine: line.slice(tab + 1) }];
-  });
 }

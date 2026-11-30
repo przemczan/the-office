@@ -9,8 +9,6 @@ const CODEX_PACKAGE = "@openai/codex";
 const TARGETS: Readonly<Record<string, string>> = {
   "linux-x64": "x86_64-unknown-linux-musl",
   "linux-arm64": "aarch64-unknown-linux-musl",
-  "win32-x64": "x86_64-pc-windows-msvc",
-  "win32-arm64": "aarch64-pc-windows-msvc",
 };
 
 /**
@@ -25,8 +23,7 @@ export function pinnedCodexPath(): string {
   }
   const launcherRequire = createRequire(import.meta.resolve(`${CODEX_PACKAGE}/package.json`));
   const platformPackage = launcherRequire.resolve(`${CODEX_PACKAGE}-${platform}/package.json`);
-  const executable = process.platform === "win32" ? "codex.exe" : "codex";
-  return join(dirname(platformPackage), "vendor", target, "bin", executable);
+  return join(dirname(platformPackage), "vendor", target, "bin", "codex");
 }
 
 /** The version tools/engine-check/package.json pins, which the app-server must report in its user agent. */

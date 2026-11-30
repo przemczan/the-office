@@ -41,7 +41,7 @@ export interface ChannelPlace {
 
 /**
  * The service's side of one Gemini CLI session: the hook relay and the MCP relays the CLI runs reach
- * it on a local socket (a Unix socket, a named pipe on Windows), never a TCP port, behind a token
+ * it on a Unix socket, never a TCP port, behind a token
  * made for the session (spec §5.4.7). Each connection is one request line and one answer line, the
  * answer `{ answer }` or `{ error }`; a request with another token is refused.
  */

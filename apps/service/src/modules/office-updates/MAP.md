@@ -17,7 +17,7 @@
 - Busy work must never import this module (`ScheduledExits.scheduled` casts the hold's untyped target back to `OfficeUpdateTarget`). Modules counting work import `BusyWorkModule`, never `OfficeUpdatesModule`, so this module may import Engine without a cycle.
 - The schedule is in memory: a restart cancels it. A failed hand-off leaves it scheduled silently until the next `BusyWorkChanged` or a cancel.
 - `BusyWork.begin` announces in the background; the web hears it only while something is scheduled.
-- Windows refuses every Update first: tests override `updateSystem()`, as does the e2e service.
+- The machine's CPU picks the release's tarball: tests override `updateSystem()`, as does the e2e service.
 - A Gate isn't held at the Stage boundary; a held Task stays In progress.
 - The launcher, the Office updater (`tools/office-launcher/`) and `tools/release` share file names and shapes by convention only: change them together.
 - A release's commit comes from its stamp, never git (which would read a repository above the install folder). A release's request is built from the last check, which `schedule` has just run.

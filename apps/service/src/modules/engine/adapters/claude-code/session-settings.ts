@@ -1,16 +1,14 @@
 import type { Settings } from "@anthropic-ai/claude-agent-sdk";
 import { dirname } from "node:path";
 import { isOfficeOwnVariable } from "../../../../platform/config/office-config.js";
-import type { AgentShell } from "../../../../platform/os/shell.js";
 import { withoutContainerRuntimeVariables } from "../../domain/container-runtime-commands.js";
 import { hasOfficeTools, type SessionOptions } from "../../ports/session-options.js";
 import { OFFICE_TOOL_SERVER } from "../office-rules/office-tool-names.js";
 
 /**
- * The engine's built-in tools besides the shells, named explicitly so both systems get the same
- * set (spec §5.4): the Linux default drops Grep and Glob. The Windows default of Claude Code 2.1.310
- * without Workflow, which `enableWorkflows` turns off, and with LSP, which the engine drops from a
- * session with no language server.
+ * The engine's built-in tools besides Bash, named explicitly (spec §5.4): the default of Claude Code
+ * 2.1.310 with Grep and Glob, which it drops for shell search, and LSP, which it drops from a
+ * session with no language server, and without Workflow, which `enableWorkflows` turns off.
  */
 const BUILT_IN_TOOLS = [
   "CronCreate",
@@ -40,11 +38,6 @@ const BUILT_IN_TOOLS = [
   "Write",
 ];
 
-const SHELL_TOOLS: Readonly<Record<AgentShell, string>> = {
-  bash: "Bash",
-  powershell: "PowerShell",
-};
-
 /**
  * The engine's built-in plugins, each turned off by id (spec §5.4). A release that adds one shows
  * in the engine check's `skills.start-check` as another plugin.
@@ -65,9 +58,9 @@ const BUILT_IN_PLUGINS = [
  */
 const ENGINE_VARIABLE_PREFIXES = ["CLAUDE", "ANTHROPIC", "MCP_", "OTEL_"];
 
-/** The engine's tools a session gets, the same set on both systems (spec §5.4). */
-export function sessionTools(agentShells: readonly AgentShell[]): string[] {
-  return [...BUILT_IN_TOOLS, ...agentShells.map((shell) => SHELL_TOOLS[shell])].toSorted();
+/** The engine's tools a session gets (spec §5.4). */
+export function sessionTools(): string[] {
+  return [...BUILT_IN_TOOLS, "Bash"].toSorted();
 }
 
 /** Where the engine finds instructions in a folder. */

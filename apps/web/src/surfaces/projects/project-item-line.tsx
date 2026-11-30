@@ -29,6 +29,6 @@ export function whereItLives(project: Pick<Project, "path" | "repositoryUrl">): 
     const [, ...repository] = repositoryAddressOf(project.repositoryUrl).split("/");
     if (repository.length > 0) return repository.join("/");
   }
-  const folders = project.path.split(/[\\/]/).filter((folder) => folder !== "");
+  const folders = project.path.split("/").filter((folder) => folder !== "");
   return folders.at(-1) ?? project.path;
 }

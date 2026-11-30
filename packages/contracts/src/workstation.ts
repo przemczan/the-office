@@ -26,7 +26,7 @@ export const workstationLoadSchema = z.object({
     cores: z.number().int().positive(),
     /** Null until a second read gives a time to measure over ("Measuring…"). */
     use: cpuUseSchema.nullable(),
-    /** Null where the operating system has none (Windows). */
+    /** Null when the operating system gives none. */
     loadAverage: loadAverageSchema.nullable(),
   }),
   memory: z.object({

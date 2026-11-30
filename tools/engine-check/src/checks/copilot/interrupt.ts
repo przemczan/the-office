@@ -28,7 +28,6 @@ async function writtenProcessId(path: string, signal: AbortSignal): Promise<numb
 export const copilotInterruptCheck: Check = {
   id: "copilot.interrupt",
   title: "abort stops the running turn and its shell command, and the session takes the next turn",
-  platforms: ["linux"],
   async run({ sandbox, startCopilotSession, signal }) {
     const repository = await sandbox.createRepository();
     const session = await startCopilotSession({ repository });

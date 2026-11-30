@@ -45,7 +45,6 @@ beforeAll(async () => {
   await writeFile(join(path, "data.bin"), BINARY);
   await writeFile(join(path, "icon.svg"), SVG);
   await writeFile(join(path, "page.html"), HTML);
-  // Valid on Windows too, which refuses `"` in a name; content-disposition.full.test.ts has that case.
   await writeFile(join(path, "Zażółć (Ann's notes).txt"), "notes");
   await writeFile(join(path, "big.txt"), "a".repeat(FILE_PREVIEW_BYTES + 1));
   gitIn(path, "add", ".");
