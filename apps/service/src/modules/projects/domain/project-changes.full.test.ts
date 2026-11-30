@@ -14,6 +14,9 @@ import {
   changeImage,
   changeMark,
   changeProjectEngine,
+  placeStandIn,
+  removeStandIn,
+  useOwnStandIns,
   changeProjectLimit,
   changePublishingMode,
   changeRunEnvironment,
@@ -751,35 +754,43 @@ describe("changeProjectEngine", () => {
 
     expect(change?.project.engine.people).toEqual([OPUS_ON_CLAUDE]);
   });
+});
 
-  it("replaces the Stand-in Engine list with the one sent, and keeps its engines when it is turned off", () => {
-    const own = withEngine({ standIns: { useOwnList: true, engineIds: ["codex", "claude-code"] } });
+describe("a Project's own Stand-in Engines, one change at a time", () => {
+  const own = withEngine({
+    standIns: { useOwnList: true, engineIds: ["codex", "claude-code"] },
+  });
 
-    const turnedOff = changeProjectEngine(
-      own,
-      { standIns: { useOwnList: false, engineIds: ["codex", "claude-code"] } },
-      OFFERS,
-    );
-    const reordered = changeProjectEngine(
-      own,
-      { standIns: { useOwnList: true, engineIds: ["claude-code", "codex"] } },
-      OFFERS,
-    );
+  it("turns the list on or off, keeping its engines", () => {
+    const turnedOff = useOwnStandIns(own, false);
 
     expect(turnedOff?.project.engine.standIns).toEqual({
       useOwnList: false,
       engineIds: ["codex", "claude-code"],
     });
     expect(turnedOff?.event).toBeInstanceOf(ProjectEngineChanged);
-    expect(reordered?.project.engine.standIns.engineIds).toEqual(["claude-code", "codex"]);
-    expect(changeProjectEngine(own, { default: null }, OFFERS)).toBeUndefined();
-    expect(
-      changeProjectEngine(
-        own,
-        { standIns: { useOwnList: true, engineIds: ["codex", "claude-code"] } },
-        OFFERS,
-      ),
-    ).toBeUndefined();
+    expect(useOwnStandIns(own, true)).toBeUndefined();
+  });
+
+  it("places an engine first, after another, or moves one already listed", () => {
+    const first = placeStandIn(own, "racing", null);
+    const after = placeStandIn(own, "racing", "codex");
+    const moved = placeStandIn(own, "claude-code", null);
+
+    expect(first?.project.engine.standIns.engineIds).toEqual(["racing", "codex", "claude-code"]);
+    expect(after?.project.engine.standIns.engineIds).toEqual(["codex", "racing", "claude-code"]);
+    expect(moved?.project.engine.standIns.engineIds).toEqual(["claude-code", "codex"]);
+    expect(first?.event).toBeInstanceOf(ProjectEngineChanged);
+    expect(placeStandIn(own, "codex", null)).toBeUndefined();
+  });
+
+  it("refuses placing an engine after one the list doesn't have", () => {
+    expect(() => placeStandIn(own, "racing", "missing")).toThrow(ProjectRefused);
+  });
+
+  it("removes an engine, and has nothing to change for one not listed", () => {
+    expect(removeStandIn(own, "codex")?.project.engine.standIns.engineIds).toEqual(["claude-code"]);
+    expect(removeStandIn(own, "racing")).toBeUndefined();
   });
 });
 

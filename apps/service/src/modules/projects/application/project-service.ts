@@ -3,7 +3,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import type { SignedInUser } from "../../../platform/http/signed-in-requests.js";
-import { EngineReferenceLock } from "../../engine/index.js";
+import { EngineReferenceLock, type EngineTypeOffers } from "../../engine/index.js";
 import {
   projectIdFor,
   trimmedNewProject,
@@ -33,6 +33,9 @@ import {
   changeInstallInputs,
   changeMark,
   changeProjectEngine,
+  placeStandIn as placeStandInChange,
+  removeStandIn as removeStandInChange,
+  useOwnStandIns as useOwnStandInsChange,
   changeProjectLimit,
   changePublishingLine,
   changePublishingMode,
@@ -459,16 +462,49 @@ export class ProjectService {
    * Saves the Project page's Engine block, each level sent replacing the Project's (spec §5.4.5,
    * "The API"); sessions already running keep what they started with. Refused, before saving, for
    * an engine Settings › Engines doesn't list or a model or effort a type doesn't offer, and, when
-   * the default or the Stand-in Engine list changes, for what a registered check refuses. Held under Engine's
-   * `EngineReferenceLock` from reading the engines through the save, so a removal can't come in
-   * between; the event is published after. The check weighs the Project as read just before, so
-   * another change to it made in between goes unchecked.
+   * the default changes, for what a registered check refuses.
    */
   async changeEngine(id: string, change: ProjectEngineChange): Promise<Project> {
+    return this.changeEngineLevels(id, (project, offers) =>
+      changeProjectEngine(project, change, offers),
+    );
+  }
+
+  /** Turns the Project's own Stand-in Engine list on or off, its engines kept (spec §5.4.6). */
+  async useOwnStandIns(id: string, useOwnList: boolean): Promise<Project> {
+    return this.changeEngineLevels(id, (project) => useOwnStandInsChange(project, useOwnList));
+  }
+
+  /**
+   * Places `engineId` right after `after` on the Project's own Stand-in Engines as stored, or first
+   * with null, so two people's changes both stay; refused for an engine Settings › Engines doesn't
+   * list or an `after` not on the list.
+   */
+  async placeStandIn(id: string, engineId: string, after: string | null): Promise<Project> {
+    return this.changeEngineLevels(id, (project) => placeStandInChange(project, engineId, after));
+  }
+
+  /** Takes `engineId` off the Project's own Stand-in Engines as stored; none to take is no change. */
+  async removeStandIn(id: string, engineId: string): Promise<Project> {
+    return this.changeEngineLevels(id, (project) => removeStandInChange(project, engineId));
+  }
+
+  /**
+   * Saves the Engine levels `change` makes of the Project as stored, refused, before saving, for
+   * what the engines listed don't allow and, when the default or the Stand-in Engine list changes,
+   * for what a registered check refuses. Held under Engine's `EngineReferenceLock` from reading the
+   * engines through the save, so a removal can't come in between; the event is published after.
+   * The change is applied again to the Project as `repository.update` holds it, so another change
+   * made in between stays; the checks weigh the Project as read just before.
+   */
+  private async changeEngineLevels(
+    id: string,
+    change: (project: Project, offers: EngineTypeOffers) => ProjectChange<DomainEvent> | undefined,
+  ): Promise<Project> {
     const { project, events } = await this.engineReferences.holding(async () => {
       const offers = await this.checks.engineTypeOffers();
       const stored = await this.read(id);
-      const changed = changeProjectEngine(stored, change, offers)?.project;
+      const changed = change(stored, offers)?.project;
       if (changed) {
         await this.checks.checkProjectEngine(changed.engine, stored.engine);
         if (
@@ -485,7 +521,7 @@ export class ProjectService {
         }
       }
       return this.repository.update(id, (current) =>
-        asProjectChanges(current, changeProjectEngine(current, change, offers)),
+        asProjectChanges(current, change(current, offers)),
       );
     });
     await this.publish(events);

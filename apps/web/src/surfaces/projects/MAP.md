@@ -54,7 +54,7 @@
 - `device-pairing-window.tsx`: DevicePairingWindow
 - `devices-block.tsx`: DevicesBlock
 - `devices-words.ts`: ADD_A_DEVICE, PHONE_OVER_WIRELESS, ADD_WIRELESS_TITLE, DEVICE_NOT_SAVED, PHONE_NOT_PAIRED, NEEDS_RUN_ENVIRONMENT, NEEDS_RUN_ENVIRONMENT_WHY, NO_PROJECT_DEVICES, USB_NOTE, DIDNT_ANSWER_LINE, NOT_USED_YET, PORT_HINT, devicesNoteWords, pairingEnvironmentWords, pairAgainTitle, PAIRING_STEP_WORDS, PAIRING_STEPS, changePortTitle, noPairingNeededWords, removeHeldWords, pairedToastWords, addedToastWords, renamedToastWords, portSavedToastWords, removedToastWords, addressWords, PairingProgress, pairingProgressOf
-- `engine-block.fixtures.tsx`: PROJECT, projectWith, ROLES, engineCard, closeCard, savedAs, PUT_ENGINE, refused, selectIn, pick, optionLabels, groupOf, shownDialog, click
+- `engine-block.fixtures.tsx`: PROJECT, projectWith, ROLES, engineCard, closeCard, savedAs, PUT_ENGINE, STAND_INS, USE_OWN_STAND_INS, refused, selectIn, pick, optionLabels, groupOf, shownDialog, click
 - `engine-block.tsx`: EngineBlock
 - `engine-people.tsx`: EngineGroup, Forced, EnginePeople
 - `engine-stand-ins.tsx`: EngineStandIns
@@ -91,6 +91,7 @@
 - `server-values-draft.ts`: ServerValuesDraft, serverValuesDraftOf, serverValuesChangeOf, officeWideWords, projectValueWords, leavesServerOut
 - `set-up-task-line.tsx`: SetUpTaskLine
 - `skills-block.tsx`: SkillsBlock
+- `stand-in-changes.ts`: StandInChange, saveStandInChange, standInsAfter
 - `test-instances-block.tsx`: TestInstancesBlock
 - `test-instances-words.ts`: TEST_INSTANCES_NOTE, nothingToLaunchWords, LAUNCH_FOOT, OTHER_BRANCHES
 - `test-target-words.ts`: setterName, setByWords, targetSetByWords, secretsNeedingValues, needsRunEnvironment, TestTargetDraft, NEW_TEST_TARGET_DRAFT, testTargetDraftOf, RunnableCommand, runnableCommandsOf, unknownCommandKeys, notACommandWords, targetDetailsWords, notABuildTargetWords, movedBy, withNewTargetSecret, editedTestTargetOf, keptTestTarget, testTargetsWith

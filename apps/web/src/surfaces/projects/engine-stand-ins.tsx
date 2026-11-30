@@ -15,6 +15,7 @@ import {
   type StandInEngineRow,
 } from "../../shell/stand-in-engine-rows.tsx";
 import { EngineGroup } from "./engine-people.tsx";
+import type { StandInChange } from "./stand-in-changes.ts";
 import {
   ANOTHER_ENGINE_TYPE_NOTE,
   FROM_SETTINGS_ENGINES,
@@ -42,7 +43,7 @@ function rowsOf(
  * The Engine card's Stand-in Engines (spec 5.4.6 "A Project's own list"; screens/project-page.md
  * "Engine"): off, the Office's list greyed out and read-only under a link to Settings › Engines;
  * on, the Project's own ordered list, a row of another engine type than the Project's noted. Each
- * change sends the whole `standIns`.
+ * change is reported on its own, as the one change it is.
  */
 export function EngineStandIns({
   projectName,
@@ -60,7 +61,7 @@ export function EngineStandIns({
   readonly projectType: EngineKind | null;
   readonly disabled: boolean;
   readonly error: Error | null;
-  readonly onChange: (standIns: ProjectStandIns) => void;
+  readonly onChange: (change: StandInChange) => void;
 }): ReactNode {
   const { useOwnList, engineIds } = standIns;
   return (
@@ -68,7 +69,7 @@ export function EngineStandIns({
       <Switch
         checked={useOwnList}
         disabled={disabled}
-        onChange={(on) => onChange({ useOwnList: on, engineIds })}
+        onChange={(on) => onChange({ kind: "use-own-list", useOwnList: on })}
         label={USE_OWN_LIST}
       />
       {/* Rows wait for the engines, so none shows by its id, nor the Office's list as empty. */}
@@ -82,7 +83,8 @@ export function EngineStandIns({
             )}
             empty={noStandInWords(projectName)}
             disabled={disabled}
-            onChange={(listed) => onChange({ useOwnList, engineIds: [...listed] })}
+            onPlace={(engineId, after) => onChange({ kind: "place", engineId, after })}
+            onRemove={(engineId) => onChange({ kind: "remove", engineId })}
           />
           <div className="project-engine-add-stand-in">
             <AddStandIn
@@ -90,7 +92,9 @@ export function EngineStandIns({
                 .filter(({ id }) => !engineIds.includes(id))
                 .map(({ id, name }) => ({ id, name }))}
               disabled={disabled}
-              onAdd={(id) => onChange({ useOwnList, engineIds: [...engineIds, id] })}
+              onAdd={(id) =>
+                onChange({ kind: "place", engineId: id, after: engineIds.at(-1) ?? null })
+              }
             />
           </div>
         </>

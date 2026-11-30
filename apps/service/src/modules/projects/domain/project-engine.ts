@@ -15,12 +15,14 @@ import type {
   ProjectStandIns,
 } from "./project.js";
 
-/** A save of the Project page's Engine block: a level sent replaces it, one left out stays. */
+/**
+ * A save of the Project page's Engine block: a level sent replaces it, one left out stays. The
+ * Stand-in Engines are saved one change at a time, never through it.
+ */
 export interface ProjectEngineChange {
   readonly default?: ProjectEngineDefault | null;
   readonly force?: ModelEffort | null;
   readonly people?: readonly ProjectEnginePerson[];
-  readonly standIns?: ProjectStandIns;
 }
 
 /**

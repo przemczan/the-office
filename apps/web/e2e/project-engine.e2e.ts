@@ -349,11 +349,13 @@ test("the user turns on a Project's own Stand-in Engines, adds one and goes back
     const add = standIns.getByLabel("Add a stand-in");
     await add.selectOption({ index: 1 });
     await expect(rows).toHaveCount(1);
-    const added = projectSchema.parse(
-      await (await page.request.get(`/api/projects/${project.id}`)).json(),
-    ).engine.standIns;
+    // The row shows while its change is being saved, so the saved list is waited for.
+    const storedStandIns = async () =>
+      projectSchema.parse(await (await page.request.get(`/api/projects/${project.id}`)).json())
+        .engine.standIns;
+    await expect.poll(async () => (await storedStandIns()).engineIds).toHaveLength(1);
+    const added = await storedStandIns();
     expect(added.useOwnList).toBe(true);
-    expect(added.engineIds).toHaveLength(1);
     await expect(
       standIns.getByRole("button", { name: /Remove .* from the Stand-in Engines/ }),
     ).toBeEnabled();
@@ -379,8 +381,14 @@ test("the user turns on a Project's own Stand-in Engines, adds one and goes back
         .engine.standIns,
     ).toEqual({ useOwnList: false, engineIds: added.engineIds });
   } finally {
-    await page.request.put(`/api/projects/${project.id}/engine`, {
-      data: { standIns: { useOwnList: false, engineIds: [] } },
+    const stored = projectSchema.parse(
+      await (await page.request.get(`/api/projects/${project.id}`)).json(),
+    ).engine.standIns;
+    for (const engineId of stored.engineIds) {
+      await page.request.delete(`/api/projects/${project.id}/stand-in-engines/${engineId}`);
+    }
+    await page.request.put(`/api/projects/${project.id}/use-own-stand-in-engines`, {
+      data: { useOwnList: false },
     });
   }
 });

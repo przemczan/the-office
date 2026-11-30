@@ -2,6 +2,7 @@ import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import {
   engineTypeOffersOf,
   standInListWithout,
+  standInListWithPlaced,
   type Engine,
   type EngineRemoval,
   type EngineTypeOffers,
@@ -621,8 +622,51 @@ export function changeProjectEngine(
     force = forceOfferedBy(force, projectDefault.engineType, offers);
   }
   const people = change.people === undefined ? stored.people : keptPeople(change.people);
-  const standIns = change.standIns ?? stored.standIns;
-  return engineChange(project, { default: projectDefault, force, people, standIns });
+  return engineChange(project, { ...stored, default: projectDefault, force, people });
+}
+
+/**
+ * The Project's own Stand-in Engine list turned on or off, its engines kept (spec §5.4.6, "A
+ * Project's own list"). Undefined when it already is so.
+ */
+export function useOwnStandIns(
+  project: Project,
+  useOwnList: boolean,
+): ProjectChange<ProjectEngineChanged> | undefined {
+  const { standIns } = project.engine;
+  return engineChange(project, { ...project.engine, standIns: { ...standIns, useOwnList } });
+}
+
+/**
+ * `engineId` placed right after `after` on the Project's own list as stored, or first with null;
+ * one listed already moves there. Refused when `after` isn't on the list, which another change
+ * meanwhile may have made so.
+ */
+export function placeStandIn(
+  project: Project,
+  engineId: string,
+  after: string | null,
+): ProjectChange<ProjectEngineChanged> | undefined {
+  const { standIns } = project.engine;
+  const engineIds = standInListWithPlaced(standIns.engineIds, engineId, after);
+  if (engineIds === undefined) {
+    throw new ProjectRefused([
+      "The Stand-in Engines changed meanwhile: place the engine after one of the list, or first.",
+    ]);
+  }
+  return engineChange(project, { ...project.engine, standIns: { ...standIns, engineIds } });
+}
+
+/** `engineId` taken off the Project's own list; undefined when it isn't on it. */
+export function removeStandIn(
+  project: Project,
+  engineId: string,
+): ProjectChange<ProjectEngineChanged> | undefined {
+  const { standIns } = project.engine;
+  return engineChange(project, {
+    ...project.engine,
+    standIns: { ...standIns, engineIds: standIns.engineIds.filter((each) => each !== engineId) },
+  });
 }
 
 /** The people sent, without those that set nothing; refused for a person named twice or by none. */

@@ -616,6 +616,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - Off: the Office's list, greyed out and read-only, each row with its type's icon, under "From Settings › Engines" (a link); "The Office has no Stand-in Engine." when it is empty.
   - On: the Project's ordered list, each row with its type's icon, **Move up**, **Move down** and **Remove**; **Add a stand-in** over the saved engines not listed, of every type; a row of another type than the Project's engine notes "Another engine type: a running Stage waits for the reset rather than switch to it." Empty: "No Stand-in Engine in <name>, so its work waits for its own engine's usage window to free up."
   - Toasts "<name> uses its own Stand-in Engines." / "<name> uses the Office's Stand-in Engines again."; turning it off keeps the Project's list for next time.
+  - Each change saves on its own: the switch, **Add a stand-in** (placed after the last row), **Move up**, **Move down** and **Remove** are each one request onto the list as stored, so another person's change isn't undone. When the Project is read again, their changes show while the user's own change still being saved stays shown; a refusal drops it and shows "The Stand-in Engines weren't saved" with the reasons.
 
 ## Skills
 

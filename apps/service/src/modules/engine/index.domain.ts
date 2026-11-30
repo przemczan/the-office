@@ -29,5 +29,6 @@ export {
   engineToRunOn,
   standInListProblems,
   standInListWithout,
+  standInListWithPlaced,
 } from "./domain/stand-in-engines.js";
 export { usageWindowWords } from "./domain/usage-window-words.js";

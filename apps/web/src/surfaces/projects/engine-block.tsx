@@ -5,7 +5,6 @@ import {
   type ModelEffort,
   type Project,
   type ProjectEngineChange,
-  type ProjectStandIns,
   type RoleCardOptions,
 } from "@the-office/contracts";
 import { Button, Dialog, Select, Switch } from "@the-office/ui";
@@ -26,6 +25,7 @@ import { useEngineName } from "../../shell/use-engine-name.ts";
 import { EngineGroup, EnginePeople } from "./engine-people.tsx";
 import { EngineStandIns } from "./engine-stand-ins.tsx";
 import { ProjectBlock } from "./project-block.tsx";
+import { saveStandInChange, standInsAfter, type StandInChange } from "./stand-in-changes.ts";
 import {
   FORCE_LABEL,
   FOR_EVERYONE,
@@ -47,8 +47,8 @@ import {
 /**
  * A Project's Engine card (spec §5.4.5; screens/project-page.md "Engine"): where its sessions run,
  * the model and effort forced for everyone on that engine type, each person's own here, and its
- * Stand-in Engines. Each group saves at once, sending only its own level; a person's settings save
- * from their window.
+ * Stand-in Engines. Each group saves at once, sending only its own level, and each Stand-in Engine
+ * change on its own; a person's settings save from their window.
  */
 export function EngineBlock({ project }: { readonly project: Project }): ReactNode {
   const settings = useQuery(engineSettingsQuery());
@@ -79,14 +79,20 @@ export function EngineBlock({ project }: { readonly project: Project }): ReactNo
     },
   });
   const standingIn = useMutation({
-    // `turned` is weighed as the change is made: by the answer the Project may be read again.
-    mutationFn: ({ standIns }: { readonly standIns: ProjectStandIns; readonly turned: boolean }) =>
-      changeProjectEngine(project.id, { standIns }),
-    onSuccess: (saved, { turned }) => {
+    mutationFn: (change: StandInChange) => saveStandInChange(project.id, change),
+    onSuccess: (saved, change) => {
       keep(saved);
-      if (turned) showToast(standInsToast(saved.name, saved.engine.standIns.useOwnList));
+      if (change.kind === "use-own-list") {
+        showToast(standInsToast(saved.name, saved.engine.standIns.useOwnList));
+      }
     },
   });
+  // While a change is being saved the card shows it over the Project as read, so a re-read
+  // meanwhile (another person's save, an event) doesn't flash it back; a refusal drops it.
+  const standIns =
+    standingIn.isPending && standingIn.variables
+      ? standInsAfter(project.engine.standIns, standingIn.variables)
+      : project.engine.standIns;
   const choices = typeChoicesOf(settings.data?.engines ?? []);
   const officeDefault = settings.data?.officeDefault ?? null;
   const { default: projectDefault, force } = project.engine;
@@ -171,17 +177,14 @@ export function EngineBlock({ project }: { readonly project: Project }): ReactNo
         />
         <EngineStandIns
           projectName={project.name}
-          standIns={project.engine.standIns}
+          standIns={standIns}
           settings={settings.data}
           projectType={projectType ?? officeDefault?.engineType ?? null}
           disabled={disabled}
           error={standingIn.error}
-          onChange={(standIns) => {
+          onChange={(change) => {
             clearRefusals();
-            standingIn.mutate({
-              standIns,
-              turned: standIns.useOwnList !== project.engine.standIns.useOwnList,
-            });
+            standingIn.mutate(change);
           }}
         />
       </div>

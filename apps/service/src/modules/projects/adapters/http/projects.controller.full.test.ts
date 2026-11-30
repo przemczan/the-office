@@ -629,23 +629,28 @@ describe("the Project's engine levels", () => {
     expect(webEvents()).toEqual([{ type: "project.engine-changed", projectId: project.id }]);
   });
 
-  it("saves the Project's own Stand-in Engine list, and keeps it when the list is turned off", async () => {
+  it("saves the Project's own Stand-in Engines one change at a time, keeping the list when it is turned off", async () => {
     const project = await addProject();
     published = [];
+    const stand = `/projects/${project.id}/stand-in-engines`;
 
-    const turnedOn = await send("PUT", `/projects/${project.id}/engine`, {
-      standIns: { useOwnList: true, engineIds: ["claude-code"] },
+    const turnedOn = await send("PUT", `/projects/${project.id}/use-own-stand-in-engines`, {
+      useOwnList: true,
     });
-    const turnedOff = await send("PUT", `/projects/${project.id}/engine`, {
-      standIns: { useOwnList: false, engineIds: ["claude-code"] },
+    const placed = await send("PUT", `${stand}/claude-code`, { after: null });
+    const turnedOff = await send("PUT", `/projects/${project.id}/use-own-stand-in-engines`, {
+      useOwnList: false,
     });
     const peopleSaved = await send("PUT", `/projects/${project.id}/engine`, { people: [CTO] });
 
     expect(turnedOn.status).toBe(200);
     expect(projectSchema.parse(await turnedOn.json()).engine.standIns).toEqual({
       useOwnList: true,
-      engineIds: ["claude-code"],
+      engineIds: [],
     });
+    expect(projectSchema.parse(await placed.json()).engine.standIns.engineIds).toEqual([
+      "claude-code",
+    ]);
     expect(turnedOff.status).toBe(200);
     expect(peopleSaved.status).toBe(200);
     const read = await fetch(`${url}/api/projects/${project.id}`);
@@ -653,30 +658,30 @@ describe("the Project's engine levels", () => {
       useOwnList: false,
       engineIds: ["claude-code"],
     });
-    expect(webEvents()).toEqual([
-      { type: "project.engine-changed", projectId: project.id },
-      { type: "project.engine-changed", projectId: project.id },
-      { type: "project.engine-changed", projectId: project.id },
-    ]);
+    expect(webEvents()).toEqual(
+      Array.from({ length: 4 }, () => ({
+        type: "project.engine-changed",
+        projectId: project.id,
+      })),
+    );
   });
 
-  it("refuses a Stand-in Engine not listed and one named twice, whether the list is used or not", async () => {
+  it("refuses a Stand-in Engine not listed and one placed after an engine not on the list", async () => {
     const project = await addProject();
+    const stand = `/projects/${project.id}/stand-in-engines`;
 
     const responses = await Promise.all([
+      send("PUT", `${stand}/gone`, { after: null }),
+      send("PUT", `${stand}/claude-code`, { after: "claude-code" }),
       send("PUT", `/projects/${project.id}/engine`, {
-        standIns: { useOwnList: true, engineIds: ["gone"] },
-      }),
-      send("PUT", `/projects/${project.id}/engine`, {
-        standIns: { useOwnList: false, engineIds: ["claude-code", "claude-code"] },
+        standIns: { useOwnList: true, engineIds: ["claude-code"] },
       }),
     ]);
 
-    expect(responses.map((response) => response.status)).toEqual([422, 422]);
-    expect(await Promise.all(responses.map((response) => response.json()))).toMatchObject([
-      { reasons: ["Pick each Stand-in Engine among the engines listed."] },
-      { reasons: [`"${FIRST_CLAUDE_CODE_ENGINE.name}" is listed twice as a Stand-in Engine.`] },
-    ]);
+    expect(responses.map((response) => response.status)).toEqual([422, 422, 400]);
+    expect(await responses[0]!.json()).toMatchObject({
+      reasons: ["Pick each Stand-in Engine among the engines listed."],
+    });
     const read = await fetch(`${url}/api/projects/${project.id}`);
     expect(projectSchema.parse(await read.json()).engine.standIns).toEqual(NO_STAND_INS);
   });
@@ -711,8 +716,10 @@ describe("the Project's engine levels", () => {
       .get(EngineLevelsChecks)
       .register(async ({ after }) => (after.standIns.useOwnList ? [refusal] : []));
 
-    const refused = await send("PUT", `/projects/${project.id}/engine`, {
-      standIns: { useOwnList: true, engineIds: ["claude-code"] },
+    const stand = `/projects/${project.id}/stand-in-engines`;
+    await send("PUT", `${stand}/claude-code`, { after: null });
+    const refused = await send("PUT", `/projects/${project.id}/use-own-stand-in-engines`, {
+      useOwnList: true,
     });
 
     expect(refused.status).toBe(422);

@@ -98,6 +98,7 @@ export {
   engineToRunOn,
   standInListProblems,
   standInListWithout,
+  standInListWithPlaced,
   type EngineStandInChoice,
   type StandInNeeds,
 } from "./domain/stand-in-engines.js";
