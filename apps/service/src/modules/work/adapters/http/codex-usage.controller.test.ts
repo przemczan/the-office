@@ -164,7 +164,7 @@ describe("Window caps on a Codex engine", () => {
     expect((await readTask(first.id)).state).toBe("in-progress");
     expect(answer.queued?.reasons).toEqual([
       expect.stringMatching(
-        /^The Codex engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 6% of this Task\. It resets (on \w{3} \d{1,2} \w{3} )?at \d\d:\d\d\.$/,
+        /^The Codex engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 6% of this Task\. It resets \{at:[^}]+\}\.$/,
       ),
     ]);
 

@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import { standInChoiceQueries, switchToStandIn } from "../../api/pipelines.ts";
 import { ItemCard } from "../item-card.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
-import { clockOf } from "../time.ts";
+import { clockOf, timeMarkWords } from "../time.ts";
 import { useNotices } from "../toasts.tsx";
 import { NeedsYouList } from "../work/needs-you-list.tsx";
 import {
@@ -156,7 +156,7 @@ function useSwitching(): {
           notices.show({
             key: `stand-in-switch-${result.runId}`,
             title: choiceName(choice),
-            description: result.words,
+            description: timeMarkWords(result.words),
           });
         }
       }
@@ -196,7 +196,7 @@ function ChoiceRow({
           {ranOutWords(choice)} · {standInWords(choice)}
         </div>
         <div className="stand-in-choice-outcome" role="status">
-          {result ? result.words : waitsForResetWords(choice)}
+          {result ? timeMarkWords(result.words) : waitsForResetWords(choice)}
         </div>
       </div>
       <Button

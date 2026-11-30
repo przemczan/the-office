@@ -1,3 +1,4 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import {
   capWaits,
@@ -58,9 +59,8 @@ describe("exceededWindowCaps", () => {
     expect(exceeded).toEqual([
       {
         engineId: "claude-code",
-        words:
-          "The Claude Code engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 5% of this Task. It resets at 12:00.",
-        short: "5-hour window cap (90%) · resets 12:00",
+        words: `The Claude Code engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 5% of this Task. It resets ${timeMark(IN_THREE_HOURS, "sentence")}.`,
+        short: `5-hour window cap (90%) · resets ${timeMark(IN_THREE_HOURS, "short")}`,
         resetsAt: IN_THREE_HOURS,
       },
     ]);
@@ -73,7 +73,9 @@ describe("exceededWindowCaps", () => {
     };
 
     expect(exceededWindowCaps(usage(sevenDayCap, estimateOf(5)))).toEqual([
-      expect.objectContaining({ short: "7-day window cap (95%) · resets Thu 5 Nov 14:30" }),
+      expect.objectContaining({
+        short: `7-day window cap (95%) · resets ${timeMark(new Date(2026, 10, 5, 14, 30), "short")}`,
+      }),
     ]);
   });
 });
@@ -131,9 +133,8 @@ describe("exceededDailyCaps", () => {
     expect(exceeded).toEqual([
       {
         engineId: "claude-code",
-        words:
-          "The Claude Code engine's Daily cap of 10,000 tokens would be passed: 6,000 tokens used today, 3,500 tokens left of the estimates of the Tasks in progress and 1,000 tokens of this Task. It resets at midnight.",
-        short: "Daily cap (10,000 tokens) · resets at midnight",
+        words: `The Claude Code engine's Daily cap of 10,000 tokens would be passed: 6,000 tokens used today, 3,500 tokens left of the estimates of the Tasks in progress and 1,000 tokens of this Task. It resets ${timeMark(MIDNIGHT, "sentence")}.`,
+        short: `Daily cap (10,000 tokens) · resets ${timeMark(MIDNIGHT, "short")}`,
         resetsAt: MIDNIGHT,
       },
     ]);

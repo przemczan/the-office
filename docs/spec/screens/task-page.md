@@ -119,6 +119,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
   - "Start joins the queue: <waits>" (clock icon);
   - the Usage estimate line.
 - A queued Task shows a **Queued** badge with "Place <n> · <reasons>" in the notes instead.
+  - A reset a reason names is in the reader's time zone ([shell](shell.md), "an instant a text names"), and a Daily cap names the office's next midnight in local time ("It resets at 00:00" when the browser is on the office's clock).
 - Ready's Needs you words: "Ready: start it when you want; nothing starts by itself."
 
 ## Planning actions

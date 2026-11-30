@@ -16,6 +16,7 @@
 
 ## Traps
 
+- Text with a time mark (queue reasons, the start check's waits, refusals and passes, a refused Start's reasons, a run's `outcome.error`, `standInFor.reason`, the stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it); a new place showing such a field must do the same.
 - A new action on a record is called with `callOfficeAction` from its contracts declaration.
 - Signed out is learned only from a 401 (`SignedOut`, `sendToSignIn`); the event stream starts only once `GET /account` answered (`useConnectedEventStream`), and close code 4401 stops it.
 - `RootLayout` chooses bare vs shell by the matches shown, never the location; existing routes stay the root's children (the Open page's route ids expect it).
@@ -185,7 +186,7 @@
 - `test-target-words.ts`: TEST_TARGET_KIND_LABELS, BUILT_TEST_TARGET_KINDS, ENTRY_POINT_KIND_LABELS, TEST_TARGET_FIELD_LABELS, entryPointWords, testTargetFieldsOf, testTargetFieldWords, commandsBeforeWords, memoryWords
 - `text-diff.ts`: textDiff
 - `theme-menu.tsx`: ThemeMenu
-- `time.ts`: dayOf, dayAndClockOf, clockOf, sameDay, dayLineWords, momentWords, durationWords, shortDurationWords
+- `time.ts`: dayOf, dayAndClockOf, clockOf, sameDay, dayLineWords, momentWords, durationWords, shortDurationWords, namedTimeWords, timeMarkWords
 - `toasts.tsx`: Notice, Notices, ToastProvider, useToast, useNotices
 - `token-count.tsx`: TokenCount, TokenFigure, TokenMeter, TokenInfo
 - `token-words.ts`: NO_TOKENS, sumTokens, tokenKindLines
@@ -386,7 +387,7 @@
 - `needs-you-tab.ts`: useNeedsYouTab
 - `notification-channel.ts`: NotificationPerson, ShownNotification, NotificationChannel
 - `notification-channels.ts`: useNotificationChannels, NotificationChannels
-- `notification-words.ts`: OFFICE_TITLE, NotificationTarget, targetOf, serviceDown, tabTitle, blinkingTabTitle, personOf, aboutLine, notificationLineOf, namedTimeWords
+- `notification-words.ts`: OFFICE_TITLE, NotificationTarget, targetOf, serviceDown, tabTitle, blinkingTabTitle, personOf, aboutLine, notificationLineOf
 - `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageFigureWords, usageFigureWords, usageFigureLabel
 - `off-board-failed-card.tsx`: OFF_BOARD_TASK_FAILED, RETRY, OPEN_THE_DECISION, failedLineWords, retryHintWords, agoWords, retryAnswer, OffBoardFailedCard, isOffBoardFailure
 - `office-messages-slot.tsx`: OfficeMessages

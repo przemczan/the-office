@@ -1,3 +1,4 @@
+import { timeMark } from "../../engine/index.domain.js";
 import type { EngineId } from "../../engine/index.js";
 import type { EngineUsage, UsageMeasure, UsageWindowName } from "./usage-estimate.js";
 import type { WindowCaps } from "./usage-settings.js";
@@ -177,8 +178,8 @@ export function usedUpWindows(usage: UsageAtStart): ExceededCap[] {
     .filter(({ until }) => until > usage.now)
     .map(({ engineId, windowWords, until }) => ({
       engineId,
-      words: `${usage.engineNames.get(engineId) ?? engineId}'s ${windowWords} is used up until ${shortResetWords(until, usage.now)}.`,
-      short: `${windowWords} used up · until ${shortResetWords(until, usage.now)}`,
+      words: `${usage.engineNames.get(engineId) ?? engineId}'s ${windowWords} is used up until ${shortResetWords(until)}.`,
+      short: `${windowWords} used up · until ${shortResetWords(until)}`,
       resetsAt: until,
     }));
 }
@@ -213,8 +214,8 @@ export function exceededWindowCaps(usage: UsageAtStart): ExceededCap[] {
       return [
         {
           engineId: windows.engineId,
-          words: `${where} would pass its ${percent(cap)} cap: ${use}. It resets ${resetWords(read.resetsAt, usage.now)}.`,
-          short: `${WINDOW_WORDS[name]} cap (${percent(cap)}) · resets ${shortResetWords(read.resetsAt, usage.now)}`,
+          words: `${where} would pass its ${percent(cap)} cap: ${use}. It resets ${resetWords(read.resetsAt)}.`,
+          short: `${WINDOW_WORDS[name]} cap (${percent(cap)}) · resets ${shortResetWords(read.resetsAt)}`,
           resetsAt: read.resetsAt,
         },
       ];
@@ -225,11 +226,12 @@ export function exceededWindowCaps(usage: UsageAtStart): ExceededCap[] {
 /**
  * Each ticked Daily cap the Start would pass: today's use, plus what is left of the estimates of
  * the Tasks in progress, plus this Task's estimate; with no estimate (or "no cost") of it, the
- * first two alone. Each resets at the next local midnight.
+ * first two alone. Each resets at the next midnight of the office's clock, worded in the reader's time zone.
  */
 export function exceededDailyCaps(usage: UsageAtStart): ExceededCap[] {
   return usage.daily.flatMap((daily) => {
     const own = estimateOn(usage, daily.engineId);
+    const resetsAt = nextMidnight(usage.now);
     return DAILY_MEASURES.flatMap(({ measure, of, ownOf, amount, missing }) => {
       const cap = daily.caps[of];
       if (!usage.measures.includes(measure) || cap === undefined) return [];
@@ -245,9 +247,9 @@ export function exceededDailyCaps(usage: UsageAtStart): ExceededCap[] {
       return [
         {
           engineId: daily.engineId,
-          words: `${engineWords(usage, daily.engineId)} Daily cap of ${amount(cap)} would be passed: ${use}. It resets at midnight.`,
-          short: `Daily cap (${amount(cap)}) · resets at midnight`,
-          resetsAt: nextMidnight(usage.now),
+          words: `${engineWords(usage, daily.engineId)} Daily cap of ${amount(cap)} would be passed: ${use}. It resets ${resetWords(resetsAt)}.`,
+          short: `Daily cap (${amount(cap)}) · resets ${shortResetWords(resetsAt)}`,
+          resetsAt,
         },
       ];
     });
@@ -336,46 +338,12 @@ function percent(value: number): string {
   return `${Math.round(value * 10) / 10}%`;
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
-/** On the service's clock, as "today" is (spec §2.7): "at 14:30", or "on Thu 5 Nov at 14:30". */
-export function resetWords(resetsAt: Date, now: Date): string {
-  const time = `at ${clockTime(resetsAt)}`;
-  return isSameDay(resetsAt, now) ? time : `on ${dayWords(resetsAt)} ${time}`;
+/** Written as a time mark, which the browser words in its time zone: "at 14:30", or "on Thu 5 Nov at 14:30". */
+export function resetWords(resetsAt: Date): string {
+  return timeMark(resetsAt, "sentence");
 }
 
 /** As `resetWords`, for a short reason: "14:30", or "Thu 5 Nov 14:30". */
-export function shortResetWords(resetsAt: Date, now: Date): string {
-  const time = clockTime(resetsAt);
-  return isSameDay(resetsAt, now) ? time : `${dayWords(resetsAt)} ${time}`;
-}
-
-function isSameDay(one: Date, other: Date): boolean {
-  return one.toDateString() === other.toDateString();
-}
-
-function dayWords(date: Date): string {
-  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
-}
-
-function clockTime(date: Date): string {
-  return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
-}
-
-function twoDigits(value: number): string {
-  return String(value).padStart(2, "0");
+export function shortResetWords(resetsAt: Date): string {
+  return timeMark(resetsAt, "short");
 }

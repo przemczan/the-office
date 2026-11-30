@@ -4,6 +4,7 @@ import { Button, Dialog } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { startTask, taskQueries } from "../../api/work.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { timeMarkWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import type { RecordAction } from "./record-actions.tsx";
 
@@ -27,7 +28,9 @@ export function useStartPastUsageCapsAction(
     icon: "play",
     tone: "go",
     variant: "primary",
-    hint: cannot ? pastUsageCaps.refusals.join(" ") : "Start it now, past its usage caps",
+    hint: cannot
+      ? pastUsageCaps.refusals.map((refusal) => timeMarkWords(refusal)).join(" ")
+      : "Start it now, past its usage caps",
     disabled: cannot,
     onSelect: () => setAsking(true),
     ...(asking && {
@@ -72,7 +75,7 @@ export function StartPastUsageCapsDialog({
             <p className="dialog-text">It starts now, past these usage caps:</p>
             <ul className="dialog-text start-past-usage-caps">
               {passes.map((cap) => (
-                <li key={cap}>{cap}</li>
+                <li key={cap}>{timeMarkWords(cap)}</li>
               ))}
             </ul>
           </>

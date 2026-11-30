@@ -86,6 +86,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - One compact row per queued Task, on one line: its place as a small muted figure (read as "Place N"), its title (link, cut with an ellipsis, the full title on hover), the **Off-board Task** badge on an Off-board Task, its Project chip, its short reasons joined with " · " (muted, the full reasons in their tooltip), then its Usage estimate (from Work's `GET /usage-estimates`).
 - A row has no Queued badge: the heading says Queue. It keeps the card's warning edge, with less padding and a smaller gap between rows than the cards above.
 - A row with no reasons or no Usage estimate leaves them out, with no separator; a narrow window wraps the row.
+- The reasons' reset times are in the reader's time zone ([shell](shell.md), "an instant a text names").
 - Empty (only in a narrowed view): "Nothing is queued in these Projects."
 - Note: "N more Tasks in other Projects."
 - See [2.1.5](../2.1.5-planning-and-start.md).

@@ -45,6 +45,7 @@ import {
 import { stageWorkerWords } from "./stage-rail-words.ts";
 import { SESSION_WORDS, type StageNames } from "./stage-words.ts";
 import { chapterWork } from "./timeline-words.ts";
+import { timeMarkWords } from "../../shell/time.ts";
 
 /** Everything about the run picked in the Stage history. */
 export function RunDetails({
@@ -250,7 +251,7 @@ function RunHead({
         {engine && ` · ${runEngineWords(engine)}`}
       </span>
       {engine?.standInFor && (
-        <Tooltip content={engine.standInFor.reason} focusable>
+        <Tooltip content={timeMarkWords(engine.standInFor.reason)} focusable>
           <Badge tone="info">{standInForWords(engine.standInFor.engineName)}</Badge>
         </Tooltip>
       )}

@@ -155,7 +155,8 @@ describe("StandInSwitches, Switch now on a Stage waiting for a Stand-in Engine (
     expect(result).toEqual({
       runId,
       outcome: "no-room",
-      words: "No Stand-in Engine has room now; it waits for the reset at 2026-11-13 14:00 UTC.",
+      words:
+        "No Stand-in Engine has room now; it waits for the reset {at:2026-11-13T14:00:00.000Z}.",
     });
     expect(await pipelines.tasks.read(taskId)).toMatchObject({
       state: "paused",
@@ -203,7 +204,7 @@ describe("StandInSwitches, Switch now on a Stage waiting for a Stand-in Engine (
       runId,
       outcome: "failed",
       words:
-        "Its session couldn't move to Home: The session couldn't be carried over. It stays on Claude Code, and it waits for the reset at 2026-11-13 14:00 UTC.",
+        "Its session couldn't move to Home: The session couldn't be carried over. It stays on Claude Code, and it waits for the reset {at:2026-11-13T14:00:00.000Z}.",
     });
     expect(await pipelines.tasks.read(taskId)).toMatchObject({ state: "paused" });
     expect(pipelines.tasks.standInsTakenOver).toEqual([]);

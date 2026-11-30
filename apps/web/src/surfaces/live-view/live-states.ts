@@ -22,6 +22,7 @@ import type {
   WorkTarget,
 } from "./live-view-types.ts";
 import { ASLEEP_AFTER_MINUTES, type PastimeTurn, pastimeTurnOf } from "./pastimes.ts";
+import { timeMarkWords } from "../../shell/time.ts";
 
 /** How long "New" shows on a hire's nameplate. */
 export const NEW_FOR_MINUTES = 60;
@@ -706,7 +707,7 @@ export function workLinksOf(
     add(
       capitalised(agentLineWords(agent, titles, names)),
       homeTarget(agent.home, agent.threadId, null),
-      agent.engine?.standInFor?.reason,
+      agent.engine?.standInFor ? timeMarkWords(agent.engine.standInFor.reason) : undefined,
     );
   }
   if (links.length > 0) return links;

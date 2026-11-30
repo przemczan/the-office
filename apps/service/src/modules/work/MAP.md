@@ -23,6 +23,7 @@
 
 ## Traps
 
+- Queue reasons carry time marks (`cap-waits.ts`), never the service's clock.
 - Never run git inside a database hold: `InitiativeBranching` makes branches first, judges in the hold and removes what it made on failure (`KeyedLocks`); Projects uses `createRef`, never `setRef`. `holdsUnpublished` too runs before the hold.
 - Hold order: the Initiative's row, then dependencies, then Task rows in id order (`updateWithTasks`, `changeDependencies`, `changeTask`); deadlocks run again through the platform's `retriedTransaction`.
 - Start, every release and every queue change hold Starts (`holdStarts`); the fire alarm is read in that hold on its own transaction (`heldFireAlarm`, `FOR SHARE`), never a second pooled connection.

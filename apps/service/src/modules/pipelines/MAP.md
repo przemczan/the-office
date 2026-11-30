@@ -18,6 +18,7 @@
 
 ## Traps
 
+- A run's paused error, a switch's `standInFor.reason` and the stand-in switch result carry the reset as a time mark for the screen; `read_stage_history`, the Brief's earlier results and Office tool answers word marks in UTC. `engineSwitchWords` takes how to word the reset.
 - `UsageHistoryModule` must never depend on a port bound to Work (Work imports it). `latestTasksUsage` reads only usage columns: whole runs blocked the event loop.
 - `EventBus.publish` waits for handlers, so the interpreter walks in the background (`walkInBackground`).
 - An edit of a Task's Stages and each run's start take one per-Task lock (`TaskStagesService.holding`); the walk reads Stages afresh each move.

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { EngineSessions, type EngineModel } from "../../engine/index.js";
+import { EngineSessions, timeMark, type EngineModel } from "../../engine/index.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { TaskLocks } from "../../work/index.js";
 import type { HoldingUser } from "../domain/stage-run.js";
@@ -108,7 +108,7 @@ export class StandInSwitches {
     { task, choice }: { readonly task: StartedTask; readonly choice: HeldForStandInChoice },
     user: HoldingUser,
   ): Promise<Omit<StandInSwitchResult, "runId">> {
-    const waitsWords = `it waits for the reset at ${resetWords(choice.resetsAt)}`;
+    const waitsWords = `it waits for the reset ${timeMark(choice.resetsAt, "sentence")}`;
     const standIn = await this.choices.standInNow(choice, task.projectId);
     if (!standIn) {
       return { outcome: "no-room", words: `No Stand-in Engine has room now; ${waitsWords}.` };
@@ -210,11 +210,6 @@ const DROPPED: Omit<StandInSwitchResult, "runId"> = {
 /** Whether the Task goes on: In progress or Waiting on you, its Pipeline walking again. */
 function goesOn({ state }: StartedTask): boolean {
   return state === "in-progress" || state === "waiting-on-you";
-}
-
-/** "2026-11-13 14:00 UTC", as a Stage Thread's line words a reset. */
-function resetWords(resetsAt: string): string {
-  return `${resetsAt.slice(0, 10)} ${resetsAt.slice(11, 16)} UTC`;
 }
 
 function messageOf(error: unknown): string {

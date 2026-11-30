@@ -1,3 +1,4 @@
+import { utcWords, withTimeMarksWordedInUtc } from "../../engine/index.domain.js";
 import { routesFollowed, type FollowedRoute } from "./pipeline-walk.js";
 import { PUBLISH_RESULT_NAMES, publishResultOf } from "./publish-result.js";
 import { isPublishStage, STAGE_KIND_NAMES, type Stage } from "./stage.js";
@@ -180,7 +181,7 @@ function runParts(
     "",
     timesLine(run),
     ...whyItRanLines(stages, run),
-    outcomeWords(run.outcome),
+    withTimeMarksWordedInUtc(outcomeWords(run.outcome)),
     ...publishResultLines(stages, run),
     ...choiceLines(stages, run),
     ...routeLines(stages, route),
@@ -190,7 +191,7 @@ function runParts(
     ...decisionLines(run.decisions),
     ...engineLines(run),
     ...run.engineSwitches.map(
-      (engineSwitch) => `Engine switch: ${engineSwitchWords(engineSwitch)}`,
+      (engineSwitch) => `Engine switch: ${engineSwitchWords(engineSwitch, utcWords)}`,
     ),
     tokensLine(run),
     ...threadLines,
@@ -424,18 +425,15 @@ export function standInChoiceWords({
 
 /**
  * "Claude Code's 5-hour window was used up until 2026-11-13 14:00 UTC, so the Stage went on on Claude
- * Code 2.", the reset worded as a Stage Thread's line words it, ending "…, as the user Ann Lee
- * chose." for a switch the user chose.
+ * Code 2.", the reset worded by `resetWords` (UTC for Agents, a time mark for the screen), ending
+ * "…, as the user Ann Lee chose." for a switch the user chose.
  */
-export function engineSwitchWords({
-  fromEngineName,
-  toEngineName,
-  windowWords,
-  resetsAt,
-  chosenBy,
-}: EngineSwitch): string {
+export function engineSwitchWords(
+  { fromEngineName, toEngineName, windowWords, resetsAt, chosenBy }: EngineSwitch,
+  resetWords: (resetsAt: string) => string,
+): string {
   const chosen = chosenBy ? `, as ${holdingUserWords(chosenBy)} chose` : "";
-  return `${fromEngineName}'s ${windowWords} was used up until ${resetsAt.slice(0, 10)} ${resetsAt.slice(11, 16)} UTC, so the Stage went on on ${toEngineName}${chosen}.`;
+  return `${fromEngineName}'s ${windowWords} was used up until ${resetWords(resetsAt)}, so the Stage went on on ${toEngineName}${chosen}.`;
 }
 
 function tokenCount(tokens: number): string {
@@ -545,7 +543,7 @@ function engineLines({ engineName, engineId, model, standInFor }: StageRun): str
   const engine = engineName ?? engineId ?? "unknown";
   const ran = `Engine: ${engine}, model ${model ?? "unknown"}`;
   if (standInFor === undefined) return [`${ran}.`];
-  const reason = standInFor.reason.trim();
+  const reason = withTimeMarksWordedInUtc(standInFor.reason.trim());
   const because = reason === "" ? "." : `: ${/[.!?…]$/.test(reason) ? reason : `${reason}.`}`;
   return [`${ran}, as a Stand-in Engine for ${standInFor.engineName}${because}`];
 }

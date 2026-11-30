@@ -68,7 +68,12 @@ import {
   type QueuedTask as QueuedTaskResponse,
 } from "@the-office/contracts";
 import type { z } from "zod";
-import { officeActionDraft, officeActionTool, OfficeToolRegistry } from "../../../engine/index.js";
+import {
+  officeActionDraft,
+  officeActionTool,
+  OfficeToolRegistry,
+  withTimeMarksWordedInUtc,
+} from "../../../engine/index.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaService } from "../../application/idea-service.js";
 import { FireAlarmService } from "../../application/fire-alarm-service.js";
@@ -326,7 +331,7 @@ export class WorkOfficeActions implements OnModuleInit {
       response: async (start: OffBoardTaskStart) => toOffBoardTaskStartResponse(start),
       words: async (start: OffBoardTaskStart) =>
         start.outcome === "refused"
-          ? `Onboarding was refused, with nothing made: ${start.reasons.join(" ")}`
+          ? `Onboarding was refused, with nothing made: ${withTimeMarksWordedInUtc(start.reasons.join(" "))}`
           : `The Onboard Task "${start.offBoardTask.title}" is ${start.outcome === "in-flight" ? "already open" : start.outcome}.`,
     });
   }
@@ -434,7 +439,7 @@ export class WorkOfficeActions implements OnModuleInit {
       }),
       words: async ({ task, queued }: StartedOrQueued) =>
         queued
-          ? `"${task.title}" is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          ? `"${task.title}" is in the queue, in place ${queued.place}: ${withTimeMarksWordedInUtc(queued.reasons.join(" "))}`
           : `"${task.title}" is started, ${stateWords(task)}.`,
     });
   }
@@ -452,7 +457,7 @@ export class WorkOfficeActions implements OnModuleInit {
       }),
       words: async ({ task, queued }: StartedOrQueued) =>
         queued
-          ? `"${task.title}" is parked; its resume is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          ? `"${task.title}" is parked; its resume is in the queue, in place ${queued.place}: ${withTimeMarksWordedInUtc(queued.reasons.join(" "))}`
           : `"${task.title}" is parked.`,
     });
   }
@@ -471,7 +476,7 @@ export class WorkOfficeActions implements OnModuleInit {
       }),
       words: async ({ task, queued }: StartedOrQueued) =>
         queued
-          ? `"${task.title}" is unparked; its resume is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          ? `"${task.title}" is unparked; its resume is in the queue, in place ${queued.place}: ${withTimeMarksWordedInUtc(queued.reasons.join(" "))}`
           : `"${task.title}" is unparked, ${stateWords(task)}.`,
     });
   }
@@ -1007,10 +1012,11 @@ export class WorkOfficeActions implements OnModuleInit {
           started.length ? `Started: ${titled(started)}.` : "Nothing started.",
           ...queued.map(
             ({ task, place, reasons }) =>
-              `"${task.title}" is in the queue, in place ${place}: ${reasons.join(" ")}`,
+              `"${task.title}" is in the queue, in place ${place}: ${withTimeMarksWordedInUtc(reasons.join(" "))}`,
           ),
           ...refused.map(
-            ({ task, reasons }) => `"${task.title}" was refused: ${reasons.join(" ")}`,
+            ({ task, reasons }) =>
+              `"${task.title}" was refused: ${withTimeMarksWordedInUtc(reasons.join(" "))}`,
           ),
         ].join(" ");
       },

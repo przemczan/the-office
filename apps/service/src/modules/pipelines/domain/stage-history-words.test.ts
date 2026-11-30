@@ -1,9 +1,10 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { agentStage, gate, publishStage } from "./stage.fixtures.js";
 import { GATE_REACHED } from "./gate.js";
 import type { GateAction, StageOutcome } from "./stage-run.js";
 import { aStageRun } from "./stage-run.fixtures.js";
-import { stageRunWords } from "./stage-history-words.js";
+import { engineSwitchWords, stageRunWords } from "./stage-history-words.js";
 
 const implement = agentStage();
 const review = gate({ key: "review", name: "Review" });
@@ -74,6 +75,54 @@ describe("a Stand-in Engine in the Stage history (spec 5.4)", () => {
 
     expect(stageRunWords(stages, run, [], undefined)).toContain(
       "Engine switch: Claude Code's 5-hour window was used up until 2026-11-13 14:00 UTC, so the Stage went on on Claude Code 2.",
+    );
+  });
+
+  it("words a time mark in a run's error in UTC for the Agent that reads it", () => {
+    const run = aStageRun({
+      outcome: {
+        status: "failed",
+        error:
+          "Paused: Claude Code's 5-hour window is used up until {time:2026-11-13T14:00:00.000Z}.",
+      },
+    });
+
+    expect(stageRunWords(stages, run, [], undefined)).toContain(
+      "Paused: Claude Code's 5-hour window is used up until 2026-11-13 14:00 UTC.",
+    );
+  });
+
+  it("words the time mark of a Stand-in Engine's reason in UTC for the Agent that reads it", () => {
+    const run = aStageRun({
+      outcome: { status: "done", summary: "Added the dialog." },
+      engineId: "claude-code-2",
+      engineName: "Claude Code 2",
+      model: "claude-sonnet-5-5",
+      standInFor: {
+        engineId: "claude-code",
+        engineName: "Claude Code",
+        reason: `Claude Code's 5-hour window was used up until ${timeMark(REFUSED.resetsAt, "short")}.`,
+      },
+    });
+
+    expect(stageRunWords(stages, run, [], undefined)).toContain(
+      "Engine: Claude Code 2, model claude-sonnet-5-5, as a Stand-in Engine for Claude Code: Claude Code's 5-hour window was used up until 2026-11-13 14:00 UTC.",
+    );
+  });
+
+  it("words an engine switch's reset as the caller asks, a time mark for the screen", () => {
+    const engineSwitch = {
+      fromEngineId: "claude-code",
+      fromEngineName: "Claude Code",
+      toEngineId: "claude-code-2",
+      toEngineName: "Claude Code 2",
+      windowWords: "5-hour window",
+      resetsAt: "2026-11-13T14:00:00.000Z",
+      at: "2026-11-13T12:00:00.000Z",
+    };
+
+    expect(engineSwitchWords(engineSwitch, (resetsAt) => timeMark(resetsAt, "short"))).toBe(
+      "Claude Code's 5-hour window was used up until {time:2026-11-13T14:00:00.000Z}, so the Stage went on on Claude Code 2.",
     );
   });
 

@@ -161,6 +161,8 @@ Covers: the rail and its two states, the top bar (title and crumb, Project filte
 - A Notification's kind sets its look: window nearly used (amber, `gauge`), window used up (red), window reset (green, `rotate-ccw`), service down and engine down (red, `triangle-alert`), alarm lifted (green, `siren`), update done (green, `check`), update failed (red).
 - The meta line is the speaker's avatar, name and the time ("Pam · 13:05"), or the time alone while nobody speaks (The Office).
 - A message naming an instant words it in the browser's time zone: "17:10" the same day, "Tue 17 Nov 17:10" otherwise.
+  - An instant a text names, as a queue reason's reset, a paused Stage's result, a stand-in's reason or the Stand-in choice's result, is a time mark the service writes into the text (`{time:<instant>}` short, `{at:<instant>}` for "at 14:30" and "on Thu 5 Nov at 14:30"), which the browser words the same way, wherever the text shows.
+  - A text with no mark, as one stored before time marks, shows as stored; Agents and the phone get marks worded in UTC and in the service's time zone.
 - Actions: **Open Settings › Updates** (a link, for a scheduled update or restart and an `office-update` Notification); the button **Reload the page** (for The Office was updated); the button **Turn on desktop notifications** (the browser asks once).
 - A slot's list opens under the slot from its left edge, kept inside the window, and the slot shows no tooltip on hover.
 

@@ -318,7 +318,7 @@ function noStandInWait(
 }
 
 /**
- * "<engine> is set for this Task (it uses no Stand-in Engine) and waits for the reset at 14:30.",
+ * "<engine> is set for this Task (it uses no Stand-in Engine) and waits for the reset at 14:30 (a time mark).",
  * short "<engine> is set for this Task · resets 14:30" ("… for its Initiative …" when its
  * Initiative's override gives it), at the last reset of what holds the forced engine.
  */
@@ -330,8 +330,8 @@ function forcedEngineWait(
   const [resetsAt = now] = lastReset(caps);
   const setFor = `${engineNames.get(engineId) ?? engineId} is set for ${forcedBy === "task" ? "this Task" : "its Initiative"}`;
   return {
-    reason: `${setFor} (it uses no Stand-in Engine) and waits for the reset ${resetWords(resetsAt, now)}.`,
-    short: `${setFor} · resets ${shortResetWords(resetsAt, now)}`,
+    reason: `${setFor} (it uses no Stand-in Engine) and waits for the reset ${resetWords(resetsAt)}.`,
+    short: `${setFor} · resets ${shortResetWords(resetsAt)}`,
   };
 }
 

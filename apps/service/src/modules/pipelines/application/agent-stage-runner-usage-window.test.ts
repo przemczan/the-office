@@ -45,7 +45,7 @@ async function statusesOf(taskId: string): Promise<[string, string | undefined][
 }
 
 const REFUSED_WORDS =
-  "Paused: Claude Code's 5-hour window is used up until 2026-11-13 14:00 UTC. The engine refused the Agent's turn, which is no failure";
+  "Paused: Claude Code's 5-hour window is used up until {time:2026-11-13T14:00:00.000Z}. The engine refused the Agent's turn, which is no failure";
 
 describe("AgentStageRunner, a turn refused for a used-up usage window (spec 2.3)", () => {
   it("holds the run on a refused first turn, pauses the Task until the reset, and spends no correction, retry or Decision", async () => {
@@ -218,7 +218,7 @@ describe("AgentStageRunner on a Codex engine, a turn refused for a used-up usage
     expect(held?.outcome).toMatchObject({
       status: "failed",
       error: expect.stringContaining(
-        "Paused: Codex's 5-hour window is used up until 2026-11-13 14:00 UTC.",
+        "Paused: Codex's 5-hour window is used up until {time:2026-11-13T14:00:00.000Z}.",
       ) as string,
       interrupted: "usage-window",
       refused: { message: "work", engineName: "Codex", windowWords: "5-hour window" },

@@ -1,4 +1,5 @@
 import type { QueuedTask } from "@the-office/contracts";
+import { timeMarkWords } from "../time.ts";
 
 // The service words each blocker's reason this way: `blockedProblems` in
 // apps/service/src/modules/work/domain/task-dependencies.ts.
@@ -18,7 +19,10 @@ export function queueReasonsOf({
   reasons,
   shortReasons,
 }: Pick<QueuedTask, "reasons" | "shortReasons">): readonly QueueReason[] {
-  return reasons.map((reason, at) => ({ reason, short: shortReasons[at] ?? reason }));
+  return reasons.map((reason, at) => ({
+    reason: timeMarkWords(reason),
+    short: timeMarkWords(shortReasons[at] ?? reason),
+  }));
 }
 
 /**

@@ -1,3 +1,4 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { startWaitsForUsage, type UsageAtStart } from "./cap-waits.js";
 import { resumeInitiative } from "./initiative-pause.js";
@@ -279,22 +280,22 @@ describe("startWaitsForUsage, while an engine's usage window is used up", () => 
     expect(waits).toEqual({
       waits: [
         {
-          reason: "Claude Code's 5-hour window is used up until 14:00.",
-          short: "5-hour window used up · until 14:00",
+          reason: `Claude Code's 5-hour window is used up until ${timeMark(RESET, "short")}.`,
+          short: `5-hour window used up · until ${timeMark(RESET, "short")}`,
         },
       ],
       resetsAt: RESET,
     });
   });
 
-  it("names the day of a reset on another day", () => {
+  it("carries the exact instant of the reset in its mark", () => {
     const { waits } = startWaitsForUsage(
       usage({
         usedUp: [{ engineId: "claude-code", windowWords: "7-day window", until: LATER_RESET }],
       }),
     );
 
-    expect(waits[0]?.short).toBe("7-day window used up · until Fri 20 Nov 09:00");
+    expect(waits[0]?.short).toBe(`7-day window used up · until ${timeMark(LATER_RESET, "short")}`);
   });
 
   it("holds nothing once the reset has passed, nor for an engine not used up", () => {

@@ -400,9 +400,11 @@ describe("The queue while an engine's usage window is used up", () => {
 
     expect(answer.task.state).toBe("ready");
     expect(answer.queued?.reasons).toEqual([
-      expect.stringMatching(/^.+'s 5-hour window is used up until 14:00\.$/),
+      expect.stringMatching(/^.+'s 5-hour window is used up until \{time:[^}]+\}\.$/),
     ]);
-    expect(answer.queued?.shortReasons).toEqual(["5-hour window used up · until 14:00"]);
+    expect(answer.queued?.shortReasons).toEqual([
+      "5-hour window used up · until {time:2026-11-13T14:00:00.000Z}",
+    ]);
 
     await clock().advanceTo(new Date(RESET.getTime() - 60_000));
     expect((await readTask(task.id)).state).toBe("ready");
@@ -489,7 +491,9 @@ describe("A Codex engine's used-up usage window", { timeout: MANY_REQUESTS_TEST_
 
     const answer = startAnswerSchema.parse(await (await requestStart(task.id)).json());
 
-    expect(answer.queued?.reasons).toEqual(["Codex's 5-hour window is used up until 14:00."]);
+    expect(answer.queued?.reasons).toEqual([
+      "Codex's 5-hour window is used up until {time:2026-11-13T14:00:00.000Z}.",
+    ]);
     await clock().advanceTo(RESET);
     expect((await readTask(task.id)).state).toBe("in-progress");
   });
@@ -502,7 +506,7 @@ describe("TaskService.wentOnOnStandIn: a running Stage went on on a Stand-in Eng
     standInId: "home",
     standInName: "Home",
     reason:
-      "Claude Code's 5-hour window was used up until 2026-11-13 14:00 UTC, so the Stage went on on Home.",
+      "Claude Code's 5-hour window was used up until {time:2026-11-13T14:00:00.000Z}, so the Stage went on on Home.",
     short: "5-hour window used up",
   };
 

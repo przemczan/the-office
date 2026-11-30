@@ -1,4 +1,5 @@
 import type { OffBoardTask, OffBoardTaskKind, OffBoardTaskStart } from "@the-office/contracts";
+import { timeMarkWords } from "../../shell/time.ts";
 
 /** What the person does while an Off-board Task of each kind runs, after their name. */
 const DOING: Readonly<Record<OffBoardTaskKind, (projectName: string) => string>> = {
@@ -30,7 +31,10 @@ export function offBoardStartWords(
 function offBoardTaskWords(task: OffBoardTask, projectName: string): string {
   const { status } = task;
   if (status.state === "queued") {
-    const reasons = status.shortReasons.length > 0 ? `: ${status.shortReasons.join(", ")}` : "";
+    const reasons =
+      status.shortReasons.length > 0
+        ? `: ${status.shortReasons.map((reason) => timeMarkWords(reason)).join(", ")}`
+        : "";
     return `${task.title} is queued, place ${status.place}${reasons}.`;
   }
   if (task.person) return `${task.person.name} ${DOING[task.kind](projectName)}.`;

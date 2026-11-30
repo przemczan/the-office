@@ -14,7 +14,7 @@ import {
   TEST_INSTANCE_STATE_TONES,
   TEST_INSTANCE_STATE_WORDS,
 } from "../test-instances/test-instance-words.ts";
-import { durationWords } from "../time.ts";
+import { durationWords, timeMarkWords } from "../time.ts";
 import type { Tone } from "../tone-words.ts";
 import { TASK_STATE_NAMES, TASK_STATE_TONES } from "../work/work-words.ts";
 
@@ -171,7 +171,11 @@ export function detailWords(item: ActivityItem): string | undefined {
 function offBoardDetailWords(
   item: Extract<ActivityItem, { kind: "onboarding" | "run-environment-set-up" }>,
 ): string | undefined {
-  if (item.queued) return [`Place ${item.queued.place}`, ...item.queued.shortReasons].join(" · ");
+  if (item.queued)
+    return [
+      `Place ${item.queued.place}`,
+      ...item.queued.shortReasons.map((reason) => timeMarkWords(reason)),
+    ].join(" · ");
   const tokens = item.tokens > 0 ? `${tokensShort(item.tokens)} tokens` : undefined;
   const parts = [item.stageName, tokens].filter((part) => part !== undefined && part !== null);
   return parts.length > 0 ? parts.join(" · ") : undefined;

@@ -1,3 +1,4 @@
+import { timeMark } from "../../engine/index.domain.js";
 import type { HoldingUser, RefusedTurn, StageInterruption, StageOutcome } from "./stage-run.js";
 
 interface InterruptionRule {
@@ -104,14 +105,9 @@ export function interruptedOutcome(
   };
 }
 
-/** "Paused: Claude Code's 5-hour window is used up until 2026-11-13 14:00 UTC. …", the run's error. */
+/** "Paused: Claude Code's 5-hour window is used up until {time mark}. …", the run's error, worded by the reader. */
 function usedUpWords({ engineName, windowWords, resetsAt }: RefusedTurn): string {
-  return `Paused: ${engineName}'s ${windowWords} is used up until ${resetTime(resetsAt)}. The engine refused the Agent's turn, which is no failure: the Stage's uncommitted edits stay in the worktree, and it goes on in its own Thread once the window resets.`;
-}
-
-/** The reset as `YYYY-MM-DD HH:MM UTC`: the run's words are read on any machine. */
-function resetTime(iso: string): string {
-  return `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+  return `Paused: ${engineName}'s ${windowWords} is used up until ${timeMark(resetsAt, "short")}. The engine refused the Agent's turn, which is no failure: the Stage's uncommitted edits stay in the worktree, and it goes on in its own Thread once the window resets.`;
 }
 
 /**

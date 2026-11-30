@@ -39,6 +39,7 @@ export * from "./stats.js";
 export * from "./telemetry.js";
 export * from "./test-instances.js";
 export * from "./test-targets.js";
+export * from "./time-marks.js";
 export * from "./actions.js";
 export * from "./action-runs.js";
 export * from "./users.js";

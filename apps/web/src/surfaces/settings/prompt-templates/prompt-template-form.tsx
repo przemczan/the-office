@@ -12,7 +12,7 @@ import {
   resetPromptTemplate,
   savePromptTemplate,
 } from "../../../api/prompt-templates.ts";
-import { namedTimeWords } from "../../../shell/notifications/notification-words.ts";
+import { namedTimeWords } from "../../../shell/time.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
 import { SettingsProblem } from "../settings-card-parts.tsx";

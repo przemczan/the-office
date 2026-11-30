@@ -1,3 +1,4 @@
+import { timeMark } from "../../engine/index.domain.js";
 import { outranks } from "./stage-interruption.js";
 import { engineSwitchWords } from "./stage-history-words.js";
 import { StageRunEngineSwitched, StageRunEnded, StageRunStarted } from "./stage-run-events.js";
@@ -253,7 +254,10 @@ export function engineSwitched(
   };
   return {
     engineSwitch,
-    standInFor: { ...cascade, reason: engineSwitchWords(engineSwitch) },
+    standInFor: {
+      ...cascade,
+      reason: engineSwitchWords(engineSwitch, (reset) => timeMark(reset, "short")),
+    },
     event: new StageRunEngineSwitched(run.taskId, run.id, run.stageKey, from.engineId, to.engineId),
   };
 }

@@ -84,7 +84,7 @@ describe("StageRunInterruption", () => {
       interrupted: "usage-window",
       refused,
       error: expect.stringContaining(
-        "Paused: Claude Code's 5-hour window is used up until 2026-11-13 14:00 UTC.",
+        "Paused: Claude Code's 5-hour window is used up until {time:2026-11-13T14:00:00.000Z}.",
       ) as string,
     });
     // The Thread's used-up line just before it names the reset in the reader's own time.

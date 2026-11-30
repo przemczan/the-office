@@ -1,3 +1,4 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import type { Task } from "./task.js";
 import { TaskResumed, TaskStarted } from "./task-events.js";
@@ -165,7 +166,7 @@ describe("startTask", () => {
     );
 
     expect(waits.map(({ short }) => short)).toEqual([
-      "5-hour window cap (80%) · resets 12:00",
+      `5-hour window cap (80%) · resets ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "short")}`,
       "No stand-in with room",
     ]);
   });
@@ -176,11 +177,11 @@ describe("startTask", () => {
     const { waits } = startReasons(ready, { ...conditions, ...forced }, held([]));
 
     expect(waits.map(({ short }) => short)).toEqual([
-      "5-hour window cap (80%) · resets 12:00",
-      "Work is set for this Task · resets 12:00",
+      `5-hour window cap (80%) · resets ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "short")}`,
+      `Work is set for this Task · resets ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "short")}`,
     ]);
     expect(waits.at(-1)?.reason).toBe(
-      "Work is set for this Task (it uses no Stand-in Engine) and waits for the reset at 12:00.",
+      `Work is set for this Task (it uses no Stand-in Engine) and waits for the reset ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "sentence")}.`,
     );
   });
 
@@ -189,7 +190,9 @@ describe("startTask", () => {
 
     const { waits } = startReasons(ready, { ...conditions, ...forced }, held([]));
 
-    expect(waits.at(-1)?.short).toBe("Work is set for its Initiative · resets 12:00");
+    expect(waits.at(-1)?.short).toBe(
+      `Work is set for its Initiative · resets ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "short")}`,
+    );
   });
 
   it("starts on the forced engine with room, clearing the Stand-in Engines of an earlier run", () => {

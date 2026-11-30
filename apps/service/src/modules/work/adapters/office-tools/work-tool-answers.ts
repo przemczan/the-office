@@ -1,4 +1,4 @@
-import type { OfficeToolRegistry } from "../../../engine/index.js";
+import { withTimeMarksWordedInUtc, type OfficeToolRegistry } from "../../../engine/index.js";
 import { AttachmentNotFound } from "../../domain/attachment-not-found.js";
 import { AttachmentRefused } from "../../domain/attachment-refused.js";
 import type { UserRef } from "../../domain/author.js";
@@ -20,8 +20,8 @@ export type OfficeToolResult = Awaited<
 export class WorkToolRefused extends Error {}
 
 /**
- * Work's refusals answer the Agent in words it can act on; anything else fails the call. Words
- * alone are a successful answer.
+ * Work's refusals answer the Agent in words it can act on, the times of a queue reason they hold
+ * in UTC; anything else fails the call. Words alone are a successful answer.
  */
 export async function answered(
   read: () => Promise<string | OfficeToolResult>,
@@ -30,7 +30,7 @@ export async function answered(
     const answer = await read();
     return typeof answer === "string" ? { text: answer, isError: false } : answer;
   } catch (error) {
-    if (isWorkRefusal(error)) return { text: error.message, isError: true };
+    if (isWorkRefusal(error)) return { text: refusalWords(error), isError: true };
     throw error;
   }
 }
@@ -41,9 +41,14 @@ export async function refusalOf(check: () => Promise<void>): Promise<string | un
     await check();
     return undefined;
   } catch (error) {
-    if (isWorkRefusal(error)) return error.message;
+    if (isWorkRefusal(error)) return refusalWords(error);
     throw error;
   }
+}
+
+/** A refusal of Start names the waits beside it, whose resets are time marks. */
+function refusalWords(refusal: Error): string {
+  return withTimeMarksWordedInUtc(refusal.message);
 }
 
 /**
