@@ -1,6 +1,7 @@
 import { hasUsageWindows, type Engine, type EngineId } from "../../engine/index.domain.js";
 import {
   DEFAULT_USAGE_MEASURES,
+  USAGE_MEASURES,
   type UsageMeasure,
   type UsageWindowName,
 } from "./usage-estimate.js";
@@ -52,28 +53,46 @@ export const DEFAULT_USAGE_SETTINGS: UsageSettings = {
   caps: [],
 };
 
-/** Whether `caps` name every engine, each once, and no other. */
-export function namesEveryEngine(
-  caps: readonly Pick<EngineCaps, "engineId">[],
-  engines: readonly Engine[],
-): boolean {
-  const named = new Set(caps.map(({ engineId }) => engineId));
-  return (
-    named.size === caps.length &&
-    named.size === engines.length &&
-    engines.every(({ id }) => named.has(id))
-  );
+/** The ticked measures with `measure` ticked or unticked, in the measures' order. */
+export function measuresWith(
+  stored: readonly UsageMeasure[],
+  measure: UsageMeasure,
+  ticked: boolean,
+): readonly UsageMeasure[] {
+  return USAGE_MEASURES.filter((each) => (each === measure ? ticked : stored.includes(each)));
 }
 
-/** Whether `caps` give Window caps to exactly the engines whose account has usage windows. */
-export function windowCapsWhereWindows(
-  caps: readonly Pick<EngineCaps, "engineId" | "windows">[],
-  engines: readonly Engine[],
-): boolean {
-  return caps.every(({ engineId, windows }) => {
-    const engine = engines.find(({ id }) => id === engineId);
-    return engine === undefined || hasUsageWindows(engine) === (windows !== undefined);
-  });
+/** The caps to change on one engine: one left out stays, null turns a cap off. */
+export interface EngineCapsChanges {
+  readonly windows?:
+    | {
+        readonly fiveHour?: number | null | undefined;
+        readonly sevenDay?: number | null | undefined;
+      }
+    | undefined;
+  readonly dailyTokens?: number | null | undefined;
+  readonly dailyDollars?: number | null | undefined;
+}
+
+/** A cap as changed: left out stays as it was, null turns it off. */
+function changed<Cap>(change: Cap | null | undefined, kept: Cap | undefined): Cap | undefined {
+  return change === undefined ? kept : (change ?? undefined);
+}
+
+/** `caps` with the changes made: only the caps named change, and the rest stay as they are. */
+export function engineCapsWithChanges(caps: EngineCaps, changes: EngineCapsChanges): EngineCaps {
+  return {
+    engineId: caps.engineId,
+    windows:
+      changes.windows === undefined
+        ? caps.windows
+        : {
+            fiveHour: changed(changes.windows.fiveHour, caps.windows?.fiveHour),
+            sevenDay: changed(changes.windows.sevenDay, caps.windows?.sevenDay),
+          },
+    dailyTokens: changed(changes.dailyTokens, caps.dailyTokens),
+    dailyDollars: changed(changes.dailyDollars, caps.dailyDollars),
+  };
 }
 
 /**

@@ -74,6 +74,7 @@ import {
   type IdeaEdit,
   type IdeaShaping,
   type DropReason,
+  type EngineCapsChange,
   type EngineId,
   type TaskKind,
   type MarkReadyRequest,
@@ -113,6 +114,7 @@ import {
   type TaskPersonEngineSettings,
   type TaskPlacement,
   type TaskUsageEstimateList,
+  type UsageMeasure,
   type UsageSettings,
   type WebEvent,
   type WorkFilter,
@@ -271,8 +273,22 @@ export const usageSettingsQuery = () =>
     queryFn: ({ signal }) => getFromApi("/settings/usage", usageSettingsSchema, signal),
   });
 
-export function changeUsageSettings(settings: UsageSettings): Promise<UsageSettings> {
-  return sendToApi("PUT", "/settings/usage", settings, usageSettingsSchema);
+/** Ticks or unticks one measure; answers the settings as saved. */
+export function changeUsageMeasure(measure: UsageMeasure, ticked: boolean): Promise<UsageSettings> {
+  return sendToApi("PUT", `/settings/usage/measures/${measure}`, { ticked }, usageSettingsSchema);
+}
+
+/** Changes the caps named of one engine, the others as they are; answers the settings as saved. */
+export function changeEngineCaps(
+  engineId: EngineId,
+  change: EngineCapsChange,
+): Promise<UsageSettings> {
+  return sendToApi(
+    "PUT",
+    `/settings/usage/caps/${encodeURIComponent(engineId)}`,
+    change,
+    usageSettingsSchema,
+  );
 }
 
 /**

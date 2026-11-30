@@ -1,13 +1,6 @@
 import type { UsageSettings } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import {
-  capFieldProblem,
-  draftChanged,
-  draftOf,
-  usageSettingsOf,
-  withCapText,
-  withMeasure,
-} from "./usage-settings-draft.ts";
+import { capFieldProblem, draftOf, withMeasure } from "./usage-settings-draft.ts";
 
 const SAVED: UsageSettings = {
   measures: ["fiveHourWindow", "tokens"],
@@ -33,11 +26,9 @@ describe("the Usage card's draft", () => {
       dailyTokens: "",
       dailyDollars: "12.5",
     });
-    expect(draftChanged(draft, SAVED)).toBe(false);
-    expect(usageSettingsOf(draft)).toEqual({ ...SAVED, measures: ["tokens", "fiveHourWindow"] });
   });
 
-  it("ticks and unticks measures, none ticked being settings too", () => {
+  it("ticks and unticks measures in the checkboxes' order", () => {
     const ticked = withMeasure(draftOf(SAVED), "cost", true);
     expect(ticked.measures).toEqual(["tokens", "fiveHourWindow", "cost"]);
 
@@ -45,24 +36,7 @@ describe("the Usage card's draft", () => {
       (draft, measure) => withMeasure(draft, measure, false),
       ticked,
     );
-    expect(usageSettingsOf(none)?.measures).toEqual([]);
-  });
-
-  it("turns a cap off when its field is emptied and reads tokens with thousands separators", () => {
-    let draft = withCapText(draftOf(SAVED), "claude-code", "fiveHour", "");
-    draft = withCapText(draft, "openai-compatible-api", "dailyTokens", "300,000");
-
-    expect(usageSettingsOf(draft)?.caps).toEqual([
-      { ...SAVED.caps[0], windows: { fiveHour: null, sevenDay: null } },
-      { engineId: "openai-compatible-api", dailyTokens: 300_000, dailyDollars: null },
-    ]);
-    expect(draftChanged(draft, SAVED)).toBe(true);
-    expect(
-      draftChanged(
-        withCapText(draftOf(SAVED), "openai-compatible-api", "dailyTokens", "2,000,000"),
-        SAVED,
-      ),
-    ).toBe(false);
+    expect(none.measures).toEqual([]);
   });
 
   it.each([
@@ -75,6 +49,5 @@ describe("the Usage card's draft", () => {
     ["dailyDollars", "ten"],
   ] as const)("holds Save on a %s cap of %s", (kind, text) => {
     expect(capFieldProblem(kind, text)).toBeDefined();
-    expect(usageSettingsOf(withCapText(draftOf(SAVED), "claude-code", kind, text))).toBeUndefined();
   });
 });

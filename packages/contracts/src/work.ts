@@ -1850,9 +1850,10 @@ export const engineCapsSchema = z.object({
 export type EngineCaps = z.infer<typeof engineCapsSchema>;
 
 /**
- * GET and PUT /settings/usage, Settings › Office limits: the ticked measures (none turns estimates
- * off) and the caps of every engine, each once: the service refuses caps that leave an engine out,
- * name one it doesn't list, or give Window caps to an engine without windows or none to one with.
+ * GET /settings/usage, Settings › Office limits: the ticked measures (none turns estimates off) and
+ * the caps of every engine, each once; Window caps exactly on an engine with usage windows. Changed
+ * a measure and an engine's caps at a time (SET_USAGE_MEASURE_ACTION, CHANGE_ENGINE_CAPS_ACTION),
+ * each answering these.
  */
 export const usageSettingsSchema = z.object({
   measures: z
@@ -2734,23 +2735,59 @@ export const SET_ARCHIVE_PERIOD_ACTION = officeAction({
   subject: () => ({ kind: "office-setting", id: "archive-period" }),
 });
 
-/** Office action: Usage in Settings › Office limits, the measures and every engine's caps. */
-export const SET_USAGE_SETTINGS_ACTION = officeAction({
-  name: "set_usage_settings",
-  title: "Change Usage",
+/**
+ * The caps to change on one engine (CHANGE_ENGINE_CAPS_ACTION): only those named change, one left
+ * out stays as saved, and null turns a cap off.
+ */
+export const engineCapsChangeSchema = z.strictObject({
+  windows: z
+    .strictObject({
+      fiveHour: windowCapSchema.nullable().optional(),
+      sevenDay: windowCapSchema.nullable().optional(),
+    })
+    .optional(),
+  dailyTokens: z.int().positive().nullable().optional(),
+  dailyDollars: z.number().positive().nullable().optional(),
+});
+export type EngineCapsChange = z.infer<typeof engineCapsChangeSchema>;
+
+/** Office action: one usage measure of Settings › Office limits' Usage, ticked or unticked. */
+export const SET_USAGE_MEASURE_ACTION = officeAction({
+  name: "set_usage_measure",
+  title: "Tick or untick a usage measure",
   description:
-    "Sets the ticked usage measures (none turns estimates off) and the caps of every engine, each engine once: Window caps only on an engine with usage windows, and the Daily caps on tokens and dollars, null for none. It is sent whole, so read the engines first, and answers the settings saved.",
-  input: usageSettingsSchema,
+    "Ticks or unticks one usage measure of Usage (tokens, fiveHourWindow, sevenDayWindow or cost); the other measures stay as saved, and none ticked turns estimates off. Answers the settings saved.",
+  input: z.strictObject({
+    measure: usageMeasureSchema.describe("The measure to tick or untick."),
+    ticked: z.boolean().describe("Whether the measure is ticked."),
+  }),
   answer: usageSettingsSchema,
-  route: { method: "PUT", path: "/settings/usage" },
+  route: { method: "PUT", path: "/settings/usage/measures/:measure" },
   area: "officeSettings",
   group: "officeSettings",
-  subject: () => ({ kind: "office-setting", id: "usage" }),
+  subject: ({ measure }) => ({ kind: "office-setting", id: `usage-measure:${measure}` }),
+});
+
+/** Office action: the caps of one engine in Settings › Office limits' Usage. */
+export const CHANGE_ENGINE_CAPS_ACTION = officeAction({
+  name: "change_engine_caps",
+  title: "Change an engine's caps",
+  description:
+    "Changes the caps of one engine, only those named: Window caps (windows.fiveHour, windows.sevenDay, in % of the window) only on an engine whose account has usage windows, and the Daily caps on tokens and dollars; null turns a cap off, and one left out stays as saved. The engine must be listed. Answers the settings saved.",
+  input: engineCapsChangeSchema.extend({
+    engineId: engineIdSchema.describe("The id of the engine, as listed."),
+  }),
+  answer: usageSettingsSchema,
+  route: { method: "PUT", path: "/settings/usage/caps/:engineId" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: ({ engineId }) => ({ kind: "office-setting", id: `engine-caps:${engineId}` }),
 });
 
 /** Work's Office actions on Office settings, each declared above. */
 export const WORK_SETTINGS_OFFICE_ACTIONS = [
   SET_OFFICE_WIDE_LIMIT_ACTION,
   SET_ARCHIVE_PERIOD_ACTION,
-  SET_USAGE_SETTINGS_ACTION,
+  SET_USAGE_MEASURE_ACTION,
+  CHANGE_ENGINE_CAPS_ACTION,
 ] as const;

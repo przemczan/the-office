@@ -5,7 +5,8 @@ import { toUsageSettingsResponse } from "./work-responses.js";
 
 /**
  * Settings › Office limits' Usage: the ticked measures and every engine's caps, read here; its
- * change is an Office action (`SET_USAGE_SETTINGS_ACTION`, routed by
+ * changes are Office actions, a measure and an engine's caps at a time
+ * (`SET_USAGE_MEASURE_ACTION`, `CHANGE_ENGINE_CAPS_ACTION`, routed by
  * `WorkSettingsOfficeActionsController`).
  */
 @Controller("settings/usage")

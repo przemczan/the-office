@@ -1,5 +1,12 @@
 import path from "node:path";
-import { expect, test, type Locator, type Page, type WebSocketRoute } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Response,
+  type WebSocketRoute,
+} from "@playwright/test";
 import {
   pipelineSchema,
   projectPipelineSchema,
@@ -340,12 +347,9 @@ test("Office limits' Usage keeps the ticked measures and the caps across reloads
   await fiveHourCap.fill("100");
   await dailyTokens.fill("900,000,000");
   // "Saved" is already shown from the read, so the reload waits for the save itself.
-  const saved = page.waitForResponse(
-    (response) =>
-      response.url().endsWith("/api/settings/usage") && response.request().method() === "PUT",
-  );
+  const saved = savedUsage(page, "measures/cost", "caps/claude-code");
   await save.click();
-  expect((await saved).ok()).toBe(true);
+  expect((await saved).every((response) => response.ok())).toBe(true);
   await expect(usage.getByText("Saved", { exact: true })).toBeVisible();
 
   await page.reload();
@@ -361,18 +365,62 @@ test("Office limits' Usage keeps the ticked measures and the caps across reloads
   await measure("Cost").click();
   await fiveHourCap.fill("90");
   await dailyTokens.fill("");
-  const restored = page.waitForResponse(
-    (response) =>
-      response.url().endsWith("/api/settings/usage") && response.request().method() === "PUT",
-  );
+  const restored = savedUsage(page, "measures/cost", "caps/claude-code");
   await save.click();
-  expect((await restored).ok()).toBe(true);
+  expect((await restored).every((response) => response.ok())).toBe(true);
   await expect(usage.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   await expect(measure("Cost")).toHaveAttribute("aria-checked", "false");
   await expect(fiveHourCap).toHaveValue("90");
   await expect(dailyTokens).toHaveValue("");
 });
+
+test("Office limits' Usage Save keeps another person's change to a cap it doesn't send", async ({
+  page,
+}) => {
+  await page.goto("/settings/office-limits");
+  const claudeCode = page.getByRole("region", { name: "Claude Code", exact: true });
+  const sevenDayCap = claudeCode.getByLabel("7-day window");
+  const dailyTokens = claudeCode.getByLabel("Tokens a day");
+  await expect(sevenDayCap).toHaveValue("90");
+
+  await dailyTokens.fill("800,000,000");
+  // Another person changes the 7-day cap: the card shows it and keeps the typed tokens.
+  const theirs = await page.request.put("/api/settings/usage/caps/claude-code", {
+    data: { windows: { sevenDay: 80 } },
+  });
+  expect(theirs.ok()).toBe(true);
+  try {
+    await expect(sevenDayCap).toHaveValue("80");
+    await expect(dailyTokens).toHaveValue("800,000,000");
+
+    const saved = savedUsage(page, "caps/claude-code");
+    await page.getByRole("button", { name: "Save" }).click();
+    expect((await saved).every((response) => response.ok())).toBe(true);
+
+    await page.reload();
+    await expect(sevenDayCap).toHaveValue("80");
+    await expect(dailyTokens).toHaveValue("800000000");
+  } finally {
+    const restored = await page.request.put("/api/settings/usage/caps/claude-code", {
+      data: { windows: { sevenDay: 90 }, dailyTokens: null },
+    });
+    expect(restored.ok()).toBe(true);
+  }
+});
+
+/** The responses to the Usage requests a Save sends, each at its own address under /api/settings/usage/. */
+function savedUsage(page: Page, ...addresses: readonly string[]): Promise<Response[]> {
+  return Promise.all(
+    addresses.map((address) =>
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/settings/usage/${address}`) &&
+          response.request().method() === "PUT",
+      ),
+    ),
+  );
+}
 
 // The e2e files share one database, and work.e2e.ts walks Full and Quick fix: this test makes
 // Pipelines of its own, with Publish Stages and Gates only, as nobody may fill the Developer yet.

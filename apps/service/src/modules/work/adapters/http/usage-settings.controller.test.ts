@@ -62,87 +62,142 @@ afterEach(async () => {
   await work.app.close();
 });
 
-const CHANGED: UsageSettings = {
-  measures: ["cost", "tokens"],
-  caps: [
-    {
-      engineId: "lab",
-      dailyTokens: 2_000_000,
-      dailyDollars: null,
-    },
-    {
-      engineId: "work-account",
-      windows: { fiveHour: null, sevenDay: 60 },
-      dailyTokens: null,
-      dailyDollars: null,
-    },
-    {
-      engineId: "claude-code",
-      windows: { fiveHour: 75, sevenDay: null },
-      dailyTokens: null,
-      dailyDollars: 12.5,
-    },
-  ],
-};
-
 async function readUsageSettings(): Promise<UsageSettings> {
   const response = await sendJson(work, "GET", "/settings/usage");
   return usageSettingsSchema.parse(await response.json());
 }
 
-describe("/api/settings/usage", () => {
-  it("keeps the ticked measures and every engine's caps, in the engines' order, and announces them", async () => {
-    const changed = await sendJson(work, "PUT", "/settings/usage", CHANGED);
+const capsOf = (settings: UsageSettings, engineId: string) =>
+  settings.caps.find((caps) => caps.engineId === engineId);
 
-    expect(changed.status).toBe(200);
-    const kept = { measures: CHANGED.measures, caps: CHANGED.caps.toReversed() };
-    expect(usageSettingsSchema.parse(await changed.json())).toEqual(kept);
-    expect(await readUsageSettings()).toEqual(kept);
-    expect(work.published).toEqual([expect.any(UsageSettingsChanged)]);
-    expect(webEventsOf(work)).toEqual([{ type: "usage-settings.changed" }]);
+describe("PUT /api/settings/usage/measures/:measure", () => {
+  it("ticks and unticks one measure, keeps the others, and announces the settings", async () => {
+    const ticked = await sendJson(work, "PUT", "/settings/usage/measures/cost", { ticked: true });
+
+    expect(ticked.status).toBe(200);
+    expect(usageSettingsSchema.parse(await ticked.json()).measures).toEqual([
+      "tokens",
+      "fiveHourWindow",
+      "cost",
+    ]);
+
+    await sendJson(work, "PUT", "/settings/usage/measures/tokens", { ticked: false });
+
+    expect((await readUsageSettings()).measures).toEqual(["fiveHourWindow", "cost"]);
+    expect(work.published).toEqual([
+      expect.any(UsageSettingsChanged),
+      expect.any(UsageSettingsChanged),
+    ]);
+    expect(webEventsOf(work)).toEqual([
+      { type: "usage-settings.changed" },
+      { type: "usage-settings.changed" },
+    ]);
+  });
+
+  it("keeps both of two changes made at once", async () => {
+    await Promise.all([
+      sendJson(work, "PUT", "/settings/usage/measures/cost", { ticked: true }),
+      sendJson(work, "PUT", "/settings/usage/measures/sevenDayWindow", { ticked: true }),
+      sendJson(work, "PUT", "/settings/usage/measures/tokens", { ticked: false }),
+    ]);
+
+    expect((await readUsageSettings()).measures).toEqual([
+      "fiveHourWindow",
+      "sevenDayWindow",
+      "cost",
+    ]);
   });
 
   it.each([
-    ["a measure ticked twice", { ...CHANGED, measures: ["tokens", "tokens"] }],
-    ["an engine left out", { ...CHANGED, caps: CHANGED.caps.slice(1) }],
-    ["an engine named twice", { ...CHANGED, caps: [...CHANGED.caps, CHANGED.caps[1]] }],
-    [
-      "an engine it doesn't list",
-      { ...CHANGED, caps: [...CHANGED.caps, { ...CHANGED.caps[0], engineId: "strata" }] },
-    ],
-    [
-      "Window caps on an API engine",
-      {
-        ...CHANGED,
-        caps: CHANGED.caps.map((caps) => ({ ...caps, windows: { fiveHour: 50, sevenDay: 50 } })),
-      },
-    ],
-    [
-      "no Window caps on a Claude Code engine",
-      {
-        ...CHANGED,
-        caps: CHANGED.caps.map(({ windows, ...caps }) =>
-          caps.engineId === "work-account" ? caps : { ...caps, windows },
-        ),
-      },
-    ],
-    [
-      "a Window cap over 100%",
-      {
-        ...CHANGED,
-        caps: [
-          CHANGED.caps[0],
-          CHANGED.caps[1],
-          { ...CHANGED.caps[2], windows: { fiveHour: 101, sevenDay: null } },
-        ],
-      },
-    ],
-    [
-      "a Daily cap of 0 tokens",
-      { ...CHANGED, caps: [{ ...CHANGED.caps[0], dailyTokens: 0 }, ...CHANGED.caps.slice(1)] },
-    ],
-  ])("refuses %s", async (_case, settings) => {
-    const refused = await sendJson(work, "PUT", "/settings/usage", settings);
+    ["a measure it doesn't know", "/settings/usage/measures/money", { ticked: true }],
+    ["a body without ticked", "/settings/usage/measures/cost", {}],
+    ["an extra field", "/settings/usage/measures/cost", { ticked: true, caps: [] }],
+  ])("refuses %s", async (_case, path, body) => {
+    const refused = await sendJson(work, "PUT", path, body);
+
+    expect(refused.status).toBe(400);
+    expect(work.published).toEqual([]);
+  });
+});
+
+describe("PUT /api/settings/usage/caps/:engineId", () => {
+  it("changes only the caps named, keeps the rest, and announces the settings", async () => {
+    const changed = await sendJson(work, "PUT", "/settings/usage/caps/claude-code", {
+      windows: { sevenDay: 60 },
+      dailyDollars: 12.5,
+    });
+
+    expect(changed.status).toBe(200);
+    expect(capsOf(usageSettingsSchema.parse(await changed.json()), "claude-code")).toEqual({
+      engineId: "claude-code",
+      windows: { fiveHour: 90, sevenDay: 60 },
+      dailyTokens: null,
+      dailyDollars: 12.5,
+    });
+
+    await sendJson(work, "PUT", "/settings/usage/caps/claude-code", {
+      windows: { fiveHour: null },
+      dailyDollars: null,
+      dailyTokens: 5_000_000,
+    });
+
+    expect(capsOf(await readUsageSettings(), "claude-code")).toEqual({
+      engineId: "claude-code",
+      windows: { fiveHour: null, sevenDay: 60 },
+      dailyTokens: 5_000_000,
+      dailyDollars: null,
+    });
+    expect(work.published).toEqual([
+      expect.any(UsageSettingsChanged),
+      expect.any(UsageSettingsChanged),
+    ]);
+    expect(webEventsOf(work)).toEqual([
+      { type: "usage-settings.changed" },
+      { type: "usage-settings.changed" },
+    ]);
+  });
+
+  it("keeps both of two changes to different engines made at once", async () => {
+    await Promise.all([
+      sendJson(work, "PUT", "/settings/usage/caps/lab", { dailyTokens: 2_000_000 }),
+      sendJson(work, "PUT", "/settings/usage/caps/work-account", { windows: { fiveHour: 75 } }),
+      sendJson(work, "PUT", "/settings/usage/caps/claude-code", { dailyDollars: 3 }),
+    ]);
+
+    const settings = await readUsageSettings();
+    expect(capsOf(settings, "lab")?.dailyTokens).toBe(2_000_000);
+    expect(capsOf(settings, "work-account")?.windows).toEqual({ fiveHour: 75, sevenDay: 90 });
+    expect(capsOf(settings, "claude-code")?.dailyDollars).toBe(3);
+  });
+
+  it("refuses an engine it doesn't list, saying the engines changed", async () => {
+    const refused = await sendJson(work, "PUT", "/settings/usage/caps/strata", { dailyTokens: 1 });
+
+    expect(refused.status).toBe(400);
+    expect(JSON.stringify(await refused.json())).toContain("the engines changed meanwhile");
+    expect(work.published).toEqual([]);
+  });
+
+  it("refuses Window caps on an engine without usage windows", async () => {
+    const refused = await sendJson(work, "PUT", "/settings/usage/caps/lab", {
+      windows: { fiveHour: 50 },
+    });
+
+    expect(refused.status).toBe(400);
+    expect(await readUsageSettings()).toEqual(
+      expect.objectContaining({ measures: ["tokens", "fiveHourWindow"] }),
+    );
+    expect(capsOf(await readUsageSettings(), "lab")?.windows).toBeUndefined();
+    expect(work.published).toEqual([]);
+  });
+
+  it.each([
+    ["a Window cap over 100%", { windows: { fiveHour: 101 } }],
+    ["a Daily cap of 0 tokens", { dailyTokens: 0 }],
+    ["a field it doesn't know", { dailyEuros: 3 }],
+    ["a window it doesn't know", { windows: { oneHour: 3 } }],
+  ])("refuses %s", async (_case, body) => {
+    const refused = await sendJson(work, "PUT", "/settings/usage/caps/claude-code", body);
 
     expect(refused.status).toBe(400);
     expect(work.published).toEqual([]);

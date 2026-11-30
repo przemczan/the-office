@@ -48,7 +48,12 @@ import {
   type StageUsages,
   type WindowRatios,
 } from "../domain/usage-estimate.js";
-import { DEFAULT_USAGE_SETTINGS, type UsageSettings } from "../domain/usage-settings.js";
+import type { UsageMeasure } from "../domain/usage-estimate.js";
+import {
+  DEFAULT_USAGE_SETTINGS,
+  type EngineCaps,
+  type UsageSettings,
+} from "../domain/usage-settings.js";
 import { AccountWindowRatios } from "./account-window-ratios.js";
 import { AccountWindows } from "./account-windows.js";
 import { DayOutcomes, type DayTokens, type FailedTask } from "./day-outcomes.js";
@@ -599,8 +604,15 @@ export class WorkSettingsForTests extends WorkSettings {
     return this.usage;
   }
 
-  async changeUsageSettings(settings: UsageSettings): Promise<void> {
-    this.usage = settings;
+  async changeUsageMeasures(measures: readonly UsageMeasure[]): Promise<void> {
+    this.usage = { ...this.usage, measures };
+  }
+
+  async changeEngineCaps(caps: EngineCaps): Promise<void> {
+    this.usage = {
+      ...this.usage,
+      caps: [...this.usage.caps.filter(({ engineId }) => engineId !== caps.engineId), caps],
+    };
   }
 
   async forgetEngineCaps(engineId: EngineId): Promise<void> {

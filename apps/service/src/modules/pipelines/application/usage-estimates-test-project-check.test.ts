@@ -219,7 +219,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
 
           const settings = usageSettingsSchema.parse(await api("GET", "/settings/usage"));
           await note(`Usage settings: ${JSON.stringify(settings)}`);
-          await api("PUT", "/settings/usage", withFiveHourCap(settings, cap));
+          await changeFiveHourCaps(api, settings, () => cap);
           const second = await readyTask(api, project, SECOND, implementOnly, PLANNER_TOKENS);
           taskIds.push(second);
           const checked = startCheckSchema.parse(await api("GET", `/tasks/${second}/start`));
@@ -231,7 +231,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
           expect(started.task.state).toBe("ready");
           expect(started.queued?.reasons.join(" ")).toContain("5-hour window");
 
-          await api("PUT", "/settings/usage", settings);
+          await changeFiveHourCaps(api, settings, (saved) => saved);
           const released = await vi.waitFor(
             async () => {
               const task = taskSchema.parse(await api("GET", `/tasks/${second}`));
@@ -343,12 +343,19 @@ function ratiosOf(pairs: readonly KeptPair[]): Record<"fiveHour" | "sevenDay", n
   return { fiveHour: ratioOf("fiveHour"), sevenDay: ratioOf("sevenDay") };
 }
 
-/** The settings with the Claude Code engines' 5-hour Window cap at `cap`. */
-function withFiveHourCap(settings: UsageSettings, cap: number): UsageSettings {
-  return {
-    ...settings,
-    caps: settings.caps.map((caps) =>
-      caps.windows ? { ...caps, windows: { ...caps.windows, fiveHour: cap } } : caps,
-    ),
-  };
+/**
+ * Sets the 5-hour Window cap of each engine with usage windows to `cap` of its cap in `settings`,
+ * one engine's caps at a time.
+ */
+async function changeFiveHourCaps(
+  api: Api,
+  settings: UsageSettings,
+  cap: (saved: number | null) => number | null,
+): Promise<void> {
+  for (const { engineId, windows } of settings.caps) {
+    if (windows === undefined) continue;
+    await api("PUT", `/settings/usage/caps/${engineId}`, {
+      windows: { fiveHour: cap(windows.fiveHour) },
+    });
+  }
 }

@@ -17,10 +17,16 @@ function capsOf(engineId: string): EngineCaps {
 const REMOVED = capsOf("work-account");
 const KEPT = capsOf("claude-code");
 
+async function keep(settings: WorkSettingsForTests): Promise<void> {
+  await settings.changeUsageMeasures(["tokens"]);
+  await settings.changeEngineCaps(REMOVED);
+  await settings.changeEngineCaps(KEPT);
+}
+
 async function setUp() {
   const events = new EventBus();
   const settings = new WorkSettingsForTests();
-  await settings.changeUsageSettings({ measures: ["tokens"], caps: [REMOVED, KEPT] });
+  await keep(settings);
   new RemovedEngineCaps(events, settings).onModuleInit();
   return { events, settings };
 }
@@ -41,7 +47,7 @@ describe("RemovedEngineCaps", () => {
     const { events, settings } = await setUp();
     await events.publish(new EngineRemoved(REMOVED.engineId, "claude-code"));
     // An Office limits save that read the engines before the removal.
-    await settings.changeUsageSettings({ measures: ["tokens"], caps: [REMOVED, KEPT] });
+    await keep(settings);
 
     await events.publish(new EngineAdded(REMOVED.engineId, "claude-code"));
 
