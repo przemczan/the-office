@@ -20,7 +20,13 @@ describe("a Set up test targets Task made before", () => {
     const active = anInitiative({ id: "sync", state: "active" });
 
     expect(() =>
-      addToInitiative(active, setUpTask, [setUpTask], { worktreeExists: true }, ANN_LEE),
+      addToInitiative(
+        active,
+        setUpTask,
+        [setUpTask],
+        { worktreeExists: true, baseBranch: "main" },
+        ANN_LEE,
+      ),
     ).toThrow(
       new TaskRefused([
         '"Set up test targets" is a Project\'s Set up test targets Task, which belongs to no Initiative.',

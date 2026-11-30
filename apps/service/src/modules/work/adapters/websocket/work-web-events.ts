@@ -80,6 +80,7 @@ import {
   TaskPullRequestReopened,
   TaskTitleChanged,
   TaskKindChanged,
+  TaskTargetBranchChanged,
   TaskBugDetailsChanged,
   TaskEngineOverrideSet,
   TaskInitiativeEngineOverrideChanged,
@@ -346,6 +347,13 @@ export class WorkWebEvents implements OnModuleInit {
       type: "task.kind-changed",
       taskId: event.taskId,
     }));
+    this.forwarding.forward(
+      TaskTargetBranchChanged,
+      (event): WebEventOf<"task.target-branch-changed"> => ({
+        type: "task.target-branch-changed",
+        taskId: event.taskId,
+      }),
+    );
     this.forwarding.forward(
       TaskBugDetailsChanged,
       (event): WebEventOf<"task.bug-details-changed"> => ({

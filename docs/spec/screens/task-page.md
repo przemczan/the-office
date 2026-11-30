@@ -149,7 +149,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Restart from… opens a window "Restart <title> from…" with a **Restart from** picker of every Stage of the Pipeline, later ones too, optional **Feedback**, and the button **Restart**; it says the held run ends and the Stage's uncommitted edits Pause kept are discarded; toast "Restarted from <Stage>."
 - Start over opens "Start <title> over?" (Small): it says the held run ends, the Task goes back, not queued, and its earlier Stage runs stay as history; the button **Start over**.
 - Radios **Start over to**: **To Ready**, the default, with "Its Plan, Definition of Done and Pipeline stay confirmed, to start again from its first Stage."; **To Backlog**, with "Its Plan, Definition of Done and Pipeline stay but go back to Not confirmed, to plan again, and its Stages edited for this Task are dropped."
-- For a Task that had started, the checkbox **Reset the branch to <base>**, checked, <base> being the Initiative's branch for an Initiative Task, else the Project's base branch.
+- For a Task that had started, the checkbox **Reset the branch to <Target branch>**, checked, <Target branch> being the Task's Target branch.
 - Toast "Started over: the Task is Ready.", or "Started over: the Task is in Backlog, to plan again."
 - A Task whose Publish pushed its branch or opened a pull request can be started over, its reset unchecked and disabled: "Not reset: Its work has left the workstation, so its branch isn't reset: the next Publish pushes onto the same branch and pull request."
 - After a Start over, the Pipeline's picker and **Edit for this Task** treat a Stage as started only for a run since it: the first Stage's person can be changed again.
@@ -317,7 +317,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - **Edit** until Start: editor labelled "Description" with the hint "What you want, in your own words, in Markdown; type @ to mention a Task, Initiative, Decision or Idea. The title alone is enough to plan from."
 - Empty: "None: the title is all there is."
 - A refusal shows as "The Description wasn't saved".
-- Sections below the text: Bug, GitHub issue, Dependencies, Caused bugs, Duplicates, Found while working on, Conflict resolution, Initiative, Origin.
+- Sections below the text: Bug, GitHub issue, Dependencies, Caused bugs, Duplicates, Found while working on, Conflict resolution, Initiative, Publishes into, Origin.
 - Rules: [2.1.3](../2.1.3-tasks.md#description).
 
 ### Bug
@@ -367,6 +367,14 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Add to an Initiative: window of the same name, a searchable "Initiative" select ("Find an Initiative", "No Initiative matches") of Shaping (Task in Backlog only) or active ones; a hint says what joining does to its state; button **Add to the Initiative**; toast "<title> is in <Initiative> now."
 - Take out: "Take <title> out of <Initiative>?" with a danger button **Take out**; it says what happens to its state ("It goes to Backlog.", "It stays in <state>.", planned-in-Initiative cases) and "What it waits for stays."; toast "<title> is out of <Initiative>, in <state>."
 - Rules: [2.1.3](../2.1.3-tasks.md#joining-and-leaving-an-initiative).
+
+### Publishes into
+
+- Section "Publishes into", beside Initiative: a picker of the Task's Target branch, the Project's base branch (default) and any other local or remote branch, fetched first, one entry per name, a local-only one marked "Only on this workstation"; `GET /tasks/:id/target-branches` lists them.
+- Editable until Start (Backlog, Planning, Ready); after it, read-only.
+- For a Task made in an Initiative with a branch in its Project it is read-only: "The Initiative decides it."
+- A refused change toasts "The Target branch wasn't changed" with the reason (uncommitted changes in the worktree).
+- Rules: [2.1.3](../2.1.3-tasks.md#target-branch).
 
 ### Origin
 

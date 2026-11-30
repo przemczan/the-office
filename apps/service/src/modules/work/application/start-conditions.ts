@@ -221,8 +221,9 @@ export class StartConditionsReader {
     projectName: string,
     reads: StartReads,
   ): Promise<InitiativeBranchProblem | undefined> {
-    if (task.initiativeId === undefined) return undefined;
-    const initiative = await reads.initiativeOf(task.initiativeId);
+    if (task.initiativeId === undefined && task.targetBranch === undefined) return undefined;
+    const initiative =
+      task.initiativeId === undefined ? undefined : await reads.initiativeOf(task.initiativeId);
     let base;
     try {
       base = taskBranchBase(task, initiative, task.projectId, projectName);
@@ -230,10 +231,10 @@ export class StartConditionsReader {
       if (!(error instanceof TaskRefused)) throw error;
       return { kind: "not-made", reason: error.message };
     }
-    if (base.kind === "base-branch" || base.kind === "pull-request") return undefined;
+    if (base.kind !== "existing-branch") return undefined;
     return (await this.initiativeBranches.exists(task.projectId, base.branch))
       ? undefined
-      : { kind: "gone", branch: base.branch };
+      : { kind: "gone", branch: base.branch, origin: base.origin };
   }
 
   private async usageOf(

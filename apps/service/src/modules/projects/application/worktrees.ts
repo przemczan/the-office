@@ -316,20 +316,29 @@ export class Worktrees {
     variables: GitVariables,
   ): Promise<readonly FreshBase[]> {
     const taskBase = await this.taskBases.of(project, taskId);
-    const initiative =
-      taskBase.kind === "initiative-branch"
-        ? await this.taskBases.freshInitiativeBranch(project, taskBase.branch, variables)
+    const existing =
+      taskBase.kind === "existing-branch"
+        ? await this.taskBases.freshExistingBranch(
+            project,
+            taskBase.branch,
+            variables,
+            taskBase.origin,
+          )
         : undefined;
+    const existingBranch = existing && {
+      commit: existing.commit,
+      name: mergedBase(existing.branch, existing.remote),
+    };
+    // A Target branch the user picked stands in for the base branch, which it needn't take in.
+    if (existingBranch && taskBase.kind === "existing-branch" && taskBase.origin === "chosen") {
+      return [existingBranch];
+    }
     const base = await this.freshBase(project, variables);
     const baseBranch: FreshBase = {
       commit: base.commit,
       name: mergedBase(project.baseBranch, base.fetchedFrom),
     };
-    if (!initiative) return [baseBranch];
-    return [
-      { commit: initiative.commit, name: mergedBase(initiative.branch, initiative.remote) },
-      baseBranch,
-    ];
+    return existingBranch ? [existingBranch, baseBranch] : [baseBranch];
   }
 
   /**
@@ -495,9 +504,10 @@ export class Worktrees {
       ? `refs/remotes/${upstream.remote}/${upstream.branch}`
       : `refs/heads/${project.baseBranch}`;
     const taskBase = await this.taskBases.of(project, taskId);
-    if (taskBase.kind !== "initiative-branch") return [baseBranch];
-    const initiative = await this.taskBases.knownInitiativeBranch(project, taskBase.branch);
-    return initiative === undefined ? [baseBranch] : [initiative, baseBranch];
+    if (taskBase.kind !== "existing-branch") return [baseBranch];
+    const existing = await this.taskBases.knownInitiativeBranch(project, taskBase.branch);
+    if (existing === undefined) return [baseBranch];
+    return taskBase.origin === "chosen" ? [existing] : [existing, baseBranch];
   }
 
   /**
@@ -764,9 +774,15 @@ export class Worktrees {
     variables: GitVariables,
   ): Promise<string> {
     const taskBase = await this.taskBases.of(project, taskId);
-    if (taskBase.kind === "initiative-branch") {
-      return (await this.taskBases.freshInitiativeBranch(project, taskBase.branch, variables))
-        .commit;
+    if (taskBase.kind === "existing-branch") {
+      return (
+        await this.taskBases.freshExistingBranch(
+          project,
+          taskBase.branch,
+          variables,
+          taskBase.origin,
+        )
+      ).commit;
     }
     return (await this.freshBase(project, variables)).commit;
   }

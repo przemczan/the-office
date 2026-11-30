@@ -46,6 +46,7 @@ const RUNNING_TASK: Task = {
   initiativeId: null,
   madeFor: null,
   resolvesTaskId: null,
+  targetBranch: null,
   projectMoves: [],
   createdBy: { kind: "user", user: null },
   createdAt: "2026-10-28T10:00:00.000Z",

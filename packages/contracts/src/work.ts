@@ -531,6 +531,8 @@ export const taskSchema = newTaskSchema.extend({
    * other Task.
    */
   resolvesTaskId: z.uuid().nullable(),
+  /** The Target branch the user picked, by its plain name; null for the base branch or the Initiative's. */
+  targetBranch: z.string().nullable(),
   /** Each Move to another Project, oldest first. */
   projectMoves: z.array(projectMoveSchema),
   /** Who created it: an Author, or The Office for a Task it made (or imported by itself). */
@@ -642,6 +644,34 @@ export const projectOnboardingListSchema = z.array(projectOnboardingSchema);
 /** PUT /tasks/:id/priority */
 export const priorityChangeSchema = z.object({ priority: prioritySchema });
 export type PriorityChange = z.infer<typeof priorityChangeSchema>;
+
+/**
+ * GET /tasks/:id/target-branches: the branches the Task can pick as its Target branch, its
+ * Project's remote fetched first, one entry per name.
+ */
+export const targetBranchChoicesSchema = z.object({
+  baseBranch: z.string(),
+  /** The Initiative decides the Task's Target branch, so none can be picked. */
+  lockedByInitiative: z.boolean(),
+  branches: z.array(
+    z.object({
+      name: z.string(),
+      /** The remote doesn't have it. */
+      localOnly: z.boolean(),
+      /** The Task's own Initiative's branch: picking it puts the Task back on the Initiative's rules. */
+      isInitiativeBranch: z.boolean(),
+    }),
+  ),
+  /** Why the remote couldn't be fetched, so the list may be out of date; null when it could. */
+  fetchProblem: z.string().nullable(),
+});
+export type TargetBranchChoices = z.infer<typeof targetBranchChoicesSchema>;
+
+/** PUT /tasks/:id/target-branch */
+export const targetBranchChangeSchema = z.object({
+  branch: z.string().min(1).describe("The branch to start from and publish into."),
+});
+export type TargetBranchChange = z.infer<typeof targetBranchChangeSchema>;
 
 /**
  * POST /tasks/:id/make-a-plan: whether the Task is planned in auto mode, which also becomes the
@@ -977,6 +1007,20 @@ export const CHANGE_TASK_PRIORITY_ACTION = officeAction({
   }),
   answer: taskSchema,
   route: { method: "PUT", path: "/tasks/:taskId/priority" },
+  area: "work",
+  group: "taskRecords",
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Office action: the Task's Target branch, picked as the user's Change on "Publishes into" does. */
+export const CHOOSE_TARGET_BRANCH_ACTION = officeAction({
+  name: "choose_target_branch",
+  title: "Choose a Task's Target branch",
+  description:
+    "Picks the branch a Task starts from and publishes into (its Target branch, shown as Publishes into), until the Task starts: any local or remote branch of its Project except The Office's own (office/…) and another Initiative's, the Project's base branch by default. A Task with a worktree has its branch rebuilt on the freshly fetched branch, which is refused while the worktree has uncommitted changes. Refused for a Task of an Initiative with a branch there, which the Initiative decides, unless the Task joined with its own; picking the Initiative's branch puts it back on the Initiative's.",
+  input: targetBranchChangeSchema.extend({ taskId: taskIdInput }),
+  answer: taskSchema,
+  route: { method: "PUT", path: "/tasks/:taskId/target-branch" },
   area: "work",
   group: "taskRecords",
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
@@ -1971,6 +2015,7 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("task.priority-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.title-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.kind-changed"), taskId: z.uuid() }),
+  webEventSchema.extend({ type: z.literal("task.target-branch-changed"), taskId: z.uuid() }),
   /** Its Caused by or Found in version changed (Found while working on is set only at creation). */
   webEventSchema.extend({ type: z.literal("task.bug-details-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.description-changed"), taskId: z.uuid() }),
@@ -2610,6 +2655,7 @@ export const WORK_OFFICE_ACTIONS = [
   CHANGE_TASK_DESCRIPTION_ACTION,
   CHANGE_TASK_KIND_ACTION,
   CHANGE_TASK_PRIORITY_ACTION,
+  CHOOSE_TARGET_BRANCH_ACTION,
   CHANGE_TASK_PLAN_ACTION,
   CHANGE_TASK_DEFINITION_OF_DONE_ACTION,
   WRITE_COMMIT_MESSAGE_ACTION,

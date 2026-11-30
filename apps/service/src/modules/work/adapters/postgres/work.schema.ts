@@ -289,6 +289,8 @@ export const tasks = pgTable(
     madeFor: text("made_for").$type<TaskMadeFor>(),
     /** The Task whose pull request's conflicts a Conflict resolution Task resolves; null otherwise. */
     resolvesTaskId: uuid("resolves_task_id"),
+    /** The Target branch the user picked, by its plain name; null for the base branch or the Initiative's. */
+    targetBranch: text("target_branch"),
     /** The Tasks it waits for, in the order added; a Task is dropped, never deleted, so ids hold. */
     blockedBy: uuid("blocked_by")
       .array()

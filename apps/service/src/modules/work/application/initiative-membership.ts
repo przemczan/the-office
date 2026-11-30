@@ -8,6 +8,7 @@ import {
   addToInitiative,
   takeOutOfInitiative,
   type InitiativeMembershipChange,
+  type MembershipGrounds,
 } from "../domain/initiative-membership.js";
 import { InitiativeNotFound } from "../domain/initiative-not-found.js";
 import type { Task } from "../domain/task.js";
@@ -19,6 +20,7 @@ import {
 } from "../domain/task-events.js";
 import { TaskRefused } from "../domain/task-refused.js";
 import { inheritedEngineMoves, inInitiative } from "../domain/work-engine.js";
+import { KnownProjects } from "../ports/known-projects.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
 import { ProjectWorktrees } from "../ports/project-worktrees.js";
 import { TaskRepository } from "../ports/task-repository.js";
@@ -38,6 +40,7 @@ export class InitiativeMembership {
     private readonly tasks: TaskRepository,
     private readonly branching: InitiativeBranching,
     private readonly worktrees: ProjectWorktrees,
+    private readonly projects: KnownProjects,
     private readonly events: EventBus,
     private readonly engineChecks: TaskEngineChecks,
     private readonly engineReferences: EngineReferenceLock,
@@ -52,32 +55,20 @@ export class InitiativeMembership {
       this.initiative(initiativeId),
       this.task(taskId),
     ]);
-    const grounds = { worktreeExists: await this.worktreeExists(task) };
+    const grounds = await this.groundsOf(task);
     // Every Task: the Publishing Task's new dependency is checked for a cycle across the board.
     addToInitiative(initiative, task, await this.tasks.list(), grounds, by);
     await this.refuseEngineMove(initiative, task, "joins");
     await this.branching.forNewProject(initiativeId, task.projectId);
     return this.change(initiativeId, taskId, "joins", async (held, heldTask, everyTask) =>
-      addToInitiative(
-        held,
-        heldTask,
-        everyTask,
-        { worktreeExists: await this.worktreeExists(heldTask) },
-        by,
-      ),
+      addToInitiative(held, heldTask, everyTask, await this.groundsOf(heldTask), by),
     );
   }
 
   /** The Task leaves the Initiative, judged holding both, with the worktree read in the hold. */
   async takeOut(initiativeId: string, taskId: string, by: Author): Promise<Task> {
     return this.change(initiativeId, taskId, "leaves", async (held, heldTask, everyTask) =>
-      takeOutOfInitiative(
-        held,
-        heldTask,
-        everyTask,
-        { worktreeExists: await this.worktreeExists(heldTask) },
-        by,
-      ),
+      takeOutOfInitiative(held, heldTask, everyTask, await this.groundsOf(heldTask), by),
     );
   }
 
@@ -152,7 +143,11 @@ export class InitiativeMembership {
     return task;
   }
 
-  private worktreeExists(task: Task): Promise<boolean> {
-    return this.worktrees.exists(task.projectId, task.id);
+  private async groundsOf(task: Task): Promise<MembershipGrounds> {
+    const [worktreeExists, project] = await Promise.all([
+      this.worktrees.exists(task.projectId, task.id),
+      this.projects.find(task.projectId),
+    ]);
+    return { worktreeExists, baseBranch: project?.baseBranch };
   }
 }

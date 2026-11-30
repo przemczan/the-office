@@ -63,6 +63,8 @@ export interface TaskRecord {
    * base branch.
    */
   readonly initiativeBranch?: string | undefined;
+  /** The Target branch the user picked, which it starts from and publishes into, when it has one. */
+  readonly targetBranch?: string | undefined;
   /**
    * Whether it is its Initiative's Publishing Task (spec 2.1): its worktree holds the Initiative's
    * branch itself, and its Publish puts that branch into the base branch.

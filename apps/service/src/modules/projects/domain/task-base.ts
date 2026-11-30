@@ -3,7 +3,9 @@ import type { RemoteBranch } from "./publication.js";
 /**
  * What a Task's branch starts from and publishes into (spec §5.5, "A worktree per Task"): the
  * Project's base branch, or, for a Task of an Initiative with a Pipeline, its Initiative's branch
- * in the Project, which takes in the base branch in its turn; or, for a Publishing Task, the
+ * in the Project, which takes in the base branch in its turn, or the Target branch the user
+ * picked (an existing branch of the Project, never the base branch: that resolves to
+ * `base-branch`); or, for a Publishing Task, the
  * Initiative's branch itself, which its worktree holds and its Publish takes into the base branch
  * by the Project's publishing mode (spec §2.3, "A Publishing Task's Publish"); or, for a
  * Conflict resolution Task, the branch of the pull request of the Task `taskId`, which its
@@ -12,9 +14,17 @@ import type { RemoteBranch } from "./publication.js";
  */
 export type TaskBase =
   | { readonly kind: "base-branch" }
-  | { readonly kind: "initiative-branch"; readonly branch: string }
+  | {
+      readonly kind: "existing-branch";
+      /** Whose choice it is: the Initiative's branch, or the Target branch the user picked. */
+      readonly origin: "initiative" | "chosen";
+      readonly branch: string;
+    }
   | { readonly kind: "publishing-task"; readonly branch: string }
   | { readonly kind: "pull-request"; readonly taskId: string };
+
+/** A Task base that is an existing branch of the Project: its Initiative's, or its Target branch. */
+export type ExistingBranchBase = Extract<TaskBase, { readonly kind: "existing-branch" }>;
 
 /** An Initiative's branch as it stands once fetched: the newer of its local and remote commits. */
 export interface FreshInitiativeBranch {
@@ -38,7 +48,7 @@ export interface FreshBase {
  * Whose branch a Task's worktree holds when it isn't a branch of the Task's own: an Initiative's
  * branch, held by its Publishing Task, or a pull request's, held by a Conflict resolution Task.
  */
-export type ExistingBranchKind = "initiative" | "pull-request";
+export type ExistingBranchKind = "initiative" | "chosen" | "pull-request";
 
 /** A branch the Task can't start from, hold or publish, with why, in the UI's words. */
 export class ExistingBranchUnusable extends Error {
@@ -91,6 +101,32 @@ export function initiativeBranchCheckedOut(
 ): InitiativeBranchUnusable {
   return new InitiativeBranchUnusable(
     `The Initiative's branch ${branch} of ${projectName} is checked out in ${worktreePath}, so the Publishing Task's worktree can't hold it. Check out another branch there, then try again.`,
+  );
+}
+
+/** The Target branch the user picked is gone from the Project and its remote. */
+export function chosenBranchGone(branch: string, projectName: string): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(`The Target branch ${branch} is gone from ${projectName}.`);
+}
+
+export function chosenBranchDiverged(
+  branch: string,
+  remote: string,
+  projectName: string,
+): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The Target branch ${branch} in ${projectName} has diverged from ${branch} on ${remote}: each has commits the other doesn't. Bring them together by hand, then try again.`,
+  );
+}
+
+/** A merge Publish can't move the Target branch while a worktree has it checked out. */
+export function chosenBranchCheckedOut(
+  branch: string,
+  worktreePath: string,
+  projectName: string,
+): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The Target branch ${branch} of ${projectName} is checked out in ${worktreePath}, so the Task can't be published into it. Check out another branch there, then try again.`,
   );
 }
 
@@ -151,6 +187,11 @@ export const existingBranchUnusable = {
     gone: initiativeBranchGone,
     diverged: initiativeBranchDiverged,
     checkedOut: initiativeBranchCheckedOut,
+  },
+  chosen: {
+    gone: chosenBranchGone,
+    diverged: chosenBranchDiverged,
+    checkedOut: chosenBranchCheckedOut,
   },
   "pull-request": {
     gone: pullRequestBranchGone,

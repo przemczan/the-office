@@ -93,6 +93,10 @@ _Avoid_: Initiative workflow, release Pipeline
 `initiative/<short name>`, made from the base branch in each Project where an Initiative has a Pipeline. Its Tasks start from it and publish into it, it keeps up with the base, and it is kept until deleted by hand or by Delete branches once merged.
 _Avoid_: Feature branch, integration branch, epic branch
 
+**Target branch** (a Task's):
+The branch a Task's own branch (`office/<id>`, the Task's branch) starts from and that Publish lands into, by merge or by a pull request. The Project's base branch by default; the user or an Agent can choose another until the Task starts, and a Task made in an Initiative with a branch is locked to the Initiative's branch. Shown as "Publishes into".
+_Avoid_: Base of the Task, working branch
+
 **Short name** (an Initiative's):
 The name of its Initiative's branch, one for the whole Initiative, made from its title once any of its Projects has a Pipeline, editable while shaping and fixed at Confirm.
 _Avoid_: Slug, key

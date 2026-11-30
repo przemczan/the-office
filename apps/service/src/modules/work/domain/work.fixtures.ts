@@ -97,6 +97,7 @@ export function aTask(fields: Partial<Task> = {}): Task {
     usageWindowPausedAt: undefined,
     madeFor: undefined,
     resolvesTaskId: undefined,
+    targetBranch: undefined,
     blockedBy: [],
     originIdeaId: undefined,
     initiativeId: undefined,

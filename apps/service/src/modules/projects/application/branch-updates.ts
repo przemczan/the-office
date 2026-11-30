@@ -7,6 +7,14 @@ import { Git, GitCommandFailed } from "../ports/git.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { Worktrees } from "./worktrees.js";
 
+/** The worktree has changes not committed, which a reset of its branch would discard. */
+export class UncommittedChangesInWorktree extends Error {
+  constructor(readonly worktreePath: string) {
+    super(`The Task's worktree ${worktreePath} has changes not committed.`);
+    this.name = "UncommittedChangesInWorktree";
+  }
+}
+
 /**
  * How a Task's branch stands to its bases once fetched, its Initiative's branch and the base
  * branch (spec §2.3, "The Task's branch keeps up with the base"; "A branch moved outside The
@@ -73,15 +81,17 @@ export class BranchUpdates {
   }
 
   /**
-   * Resets the Task's branch to its first fresh base, its Initiative's branch or else the base
-   * branch, for a Start over (spec §2.4.5): its head now is kept under the local ref `keptRef`
-   * first. In the Task's worktree, when it has one, uncommitted changes go and ignored files stay;
-   * without one, only the branch moves. Answers the base branch's name and the branch's commit now.
+   * Resets the Task's branch to its first fresh base, its Target branch, its Initiative's branch or
+   * else the base branch, for a Start over (spec §2.4.5) or a changed Target branch: its head now is
+   * kept under the local ref `keptRef` first. In the Task's worktree, when it has one, uncommitted
+   * changes go (refused with UncommittedChangesInWorktree when `refuseUncommittedChanges`) and
+   * ignored files stay; without one, only the branch moves. Answers the base branch's name and the branch's commit now.
    */
   async resetToBase(
     project: Project,
     taskId: string,
     keptRef: string,
+    { refuseUncommittedChanges = false }: { readonly refuseUncommittedChanges?: boolean } = {},
   ): Promise<{ readonly resetTo: string; readonly commit: string }> {
     const variables = this.commands.variablesFor(project.environment);
     const branchRef = `refs/heads/${await this.worktrees.branchOf(project, taskId)}`;
@@ -89,6 +99,13 @@ export class BranchUpdates {
       ? this.worktrees.pathOf(project, taskId)
       : undefined;
     return this.git.exclusively(project.path, async () => {
+      if (
+        worktree &&
+        refuseUncommittedChanges &&
+        (await this.git.hasUncommittedChanges(worktree, variables))
+      ) {
+        throw new UncommittedChangesInWorktree(worktree);
+      }
       const [base] = await this.worktrees.freshBases(project, taskId, variables);
       if (!base) throw new Error(`The Task ${taskId} has no base to reset its branch to.`);
       const head = await this.git.findCommit(project.path, branchRef);

@@ -278,6 +278,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### T
 
 - **Tag**: [2.1.3 Tags](2.1.3-tasks.md#tags)
+- **Target branch**: [2.1.3 Target branch](2.1.3-tasks.md#target-branch); [2.3.4 Publishing into the Target branch](2.3.4-publish.md#publishing-into-the-target-branch)
 - **Test target, Hosted, Build to install, Install on a device, Deployed elsewhere, entry points only**: [2.12 Test target](2.12-test-instances.md#test-target); [2.12 Kinds](2.12-test-instances.md#kinds); [2.12 Entry points only](2.12-test-instances.md#entry-points-only); screen: [Project page › Test targets](screens/project-page.md#test-targets)
 - **Test targets by Proposal, Set up test targets, test targets chat**: [2.12 Writing test targets](2.12-test-instances.md#writing-test-targets); [2.12 Set up test targets](2.12-test-instances.md#set-up-test-targets); [2.3.5 Built-ins](2.3.5-library.md#built-ins); screen: [Project page › Test targets](screens/project-page.md#test-targets)
 - **Test instance, launching on a branch, linked to an Initiative, Building, Installing, Running, Stopped, Built, Installed, Failed**: [2.12 Test instance](2.12-test-instances.md#test-instance); [2.12 Linking to an Initiative](2.12-test-instances.md#linking-to-an-initiative); [2.12 Test instance states](2.12-test-instances.md#test-instance-states); [2.1.4 Test instances of an Initiative](2.1.4-initiatives.md#test-instances-of-an-initiative); [2.7 Test instance Outcomes](2.7-notifications.md#test-instance-outcomes); screens: [Initiative page › Test instances](screens/initiative-page.md#test-instances), [Project page › Test instances](screens/project-page.md#test-instances)
@@ -543,6 +544,7 @@ Where each default lives, by page:
   - [The Changes tab after Publish shows what Publish shipped](2.3.4-publish.md#the-changes-tab-after-publish-shows-what-publish-shipped)
   - [The proof-of-concept publish target](2.3.4-publish.md#the-proof-of-concept-publish-target)
   - [The merge order stays first to Publish](2.3.4-publish.md#the-merge-order-stays-first-to-publish)
+  - [Publishing into the Target branch](2.3.4-publish.md#publishing-into-the-target-branch)
   - [Publishing into an Initiative's branch](2.3.4-publish.md#publishing-into-an-initiatives-branch)
   - [A Publishing Task's Publish](2.3.4-publish.md#a-publishing-tasks-publish)
   - [The Office records the pull requests it opens, and refreshes them every minute](2.3.4-publish.md#the-office-records-the-pull-requests-it-opens-and-refreshes-them-every-minute)

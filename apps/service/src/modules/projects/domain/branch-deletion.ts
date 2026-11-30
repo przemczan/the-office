@@ -14,6 +14,8 @@ export type BranchOwner =
       readonly taskId: string;
       /** The Initiative's branch the Task publishes into; undefined for one publishing to the base. */
       readonly initiativeBranch?: string;
+      /** The Target branch the user picked, which wins over the Initiative's branch. */
+      readonly targetBranch?: string;
     }
   | {
       readonly kind: "initiative";

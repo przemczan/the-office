@@ -1,3 +1,4 @@
+import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { Author } from "./author.js";
 import { pipelineIn, type Initiative } from "./initiative.js";
 import { unfinishedPublishingTask } from "./publishing-task.js";
@@ -16,12 +17,10 @@ import { TaskRefused } from "./task-refused.js";
 import { NOT_STARTED_STATES, TASK_STATE_NAMES } from "./task-states.js";
 
 /**
- * A Task joining or leaving an Initiative (spec 2.1, "Initiatives"), with the change it makes to
+ * A Task joining or leaving an Initiative (spec 2.1, "Initiatives") or changing its Target branch there, with the change it makes to
  * the Initiative's Publishing Task in the Task's Project, if any.
  */
-export interface InitiativeMembershipChange<
-  Event extends TaskAddedToInitiative | TaskTakenOutOfInitiative,
-> {
+export interface InitiativeMembershipChange<Event extends DomainEvent> {
   readonly task: TaskChange<Event>;
   readonly publishing: TaskChange<TaskDependencyAdded | TaskDependencyRemoved> | undefined;
 }
@@ -30,6 +29,11 @@ export interface InitiativeMembershipChange<
 export interface MembershipGrounds {
   /** Whether the Task's worktree is there, made from what its branch started from then. */
   readonly worktreeExists: boolean;
+  /**
+   * The Project's base branch, which a joining Task keeps as its Target branch; undefined when the
+   * Project is unknown.
+   */
+  readonly baseBranch: string | undefined;
 }
 
 const MADE_FOR_WORDS: Readonly<Record<TaskMadeFor, string>> = {
@@ -56,21 +60,26 @@ export function addToInitiative(
   by: Author,
 ): InitiativeMembershipChange<TaskAddedToInitiative> | undefined {
   if (task.initiativeId === initiative.id) return undefined;
-  const problems = joiningProblems(initiative, task, grounds);
+  const problems = joiningProblems(initiative, task);
   if (problems.length > 0) throw new TaskRefused(problems);
   const state: TaskState = initiative.state === "shaping" ? "shaping" : task.state;
+  const targetBranch = targetBranchAfterJoining(initiative, task, grounds);
   const joined = withStateChange(
     {
-      task: { ...task, initiativeId: initiative.id, state },
+      task: { ...task, initiativeId: initiative.id, state, targetBranch },
       event: new TaskAddedToInitiative(task.id, initiative.id, stateChangedOf(task, state)),
     },
     task,
     by,
   );
-  const publishing = unfinishedPublishingTask(
-    tasks.filter(({ initiativeId }) => initiativeId === initiative.id),
-    task.projectId,
-  );
+  // Its work goes into what the Publishing Task publishes only while it is on the Initiative's branch.
+  const publishing =
+    targetBranch === undefined
+      ? unfinishedPublishingTask(
+          tasks.filter(({ initiativeId }) => initiativeId === initiative.id),
+          task.projectId,
+        )
+      : undefined;
   const withJoined = tasks.map((each) => (each.id === task.id ? joined.task : each));
   return {
     task: joined,
@@ -124,7 +133,7 @@ export function takeOutOfInitiative(
   return { task: left, publishing: publishing && removeDependency(publishing, task.id) };
 }
 
-function joiningProblems(initiative: Initiative, task: Task, grounds: MembershipGrounds): string[] {
+function joiningProblems(initiative: Initiative, task: Task): string[] {
   const problems = [...madeByTheOfficeProblems(task), ...notStartedProblems(task, "joins")];
   if (task.initiativeId !== undefined) {
     problems.push(
@@ -138,12 +147,21 @@ function joiningProblems(initiative: Initiative, task: Task, grounds: Membership
       `Only a Task in Backlog joins an Initiative being shaped; "${task.title}" is in ${TASK_STATE_NAMES[task.state]}.`,
     );
   }
-  if (grounds.worktreeExists && pipelineIn(initiative, task.projectId) !== undefined) {
-    problems.push(
-      `"${task.title}" has a worktree made from the base branch, and the Initiative's Tasks in ${task.projectId} work from its branch there.`,
-    );
-  }
   return problems;
+}
+
+/**
+ * The Target branch a joining Task keeps (spec 2.1.3, "Joining and leaving"): its own, or the base
+ * branch when the Initiative has a branch in its Project, which the user can switch it to later.
+ * Undefined, by the rules, where the Initiative has no branch: the base branch.
+ */
+function targetBranchAfterJoining(
+  initiative: Initiative,
+  task: Task,
+  grounds: MembershipGrounds,
+): string | undefined {
+  if (task.targetBranch !== undefined) return task.targetBranch;
+  return pipelineIn(initiative, task.projectId) !== undefined ? grounds.baseBranch : undefined;
 }
 
 function leavingProblems(initiative: Initiative, task: Task, grounds: MembershipGrounds): string[] {
@@ -151,7 +169,11 @@ function leavingProblems(initiative: Initiative, task: Task, grounds: Membership
     return [`"${task.title}" isn't in the Initiative "${initiative.name}".`];
   }
   const problems = [...madeByTheOfficeProblems(task), ...notStartedProblems(task, "leaves")];
-  if (grounds.worktreeExists && pipelineIn(initiative, task.projectId) !== undefined) {
+  if (
+    grounds.worktreeExists &&
+    task.targetBranch === undefined &&
+    pipelineIn(initiative, task.projectId) !== undefined
+  ) {
     problems.push(
       `"${task.title}" has a worktree made from the Initiative's branch, so it stays in the Initiative.`,
     );

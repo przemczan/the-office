@@ -89,6 +89,7 @@ import { IdeaService } from "./application/idea-service.js";
 import { InitiativePlanning } from "./application/initiative-planning.js";
 import { InitiativePause } from "./application/initiative-pause.js";
 import { InitiativeMembership } from "./application/initiative-membership.js";
+import { TargetBranches } from "./application/target-branches.js";
 import { InitiativeStart } from "./application/initiative-start.js";
 import { InitiativeBranching } from "./application/initiative-branching.js";
 import { InitiativeService } from "./application/initiative-service.js";
@@ -367,6 +368,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         InitiativeStart,
         InitiativePause,
         InitiativeMembership,
+        TargetBranches,
         StartConditionsReader,
         DailyCaps,
         StartsSinceReading,

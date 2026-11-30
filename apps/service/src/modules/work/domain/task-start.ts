@@ -14,7 +14,7 @@ import { TaskResumed, TaskStarted } from "./task-events.js";
 import { FIRE_ALARM_ON } from "./fire-alarm.js";
 import { INITIATIVE_PAUSED } from "./initiative-pause.js";
 import { TaskRefused } from "./task-refused.js";
-import { initiativeBranchGoneRefusal } from "./task-branch-base.js";
+import { initiativeBranchGoneRefusal, targetBranchGoneRefusal } from "./task-branch-base.js";
 import { brokenPipelineWords } from "./pipeline-commands.js";
 import { DESK_STATES, TASK_STATE_NAMES } from "./task-states.js";
 import { reasonsOf, type Wait } from "./wait.js";
@@ -57,11 +57,11 @@ export interface StartingProject {
 }
 
 /**
- * Why the Task can't start from its Initiative's branch: the branch is gone from its Project, or
+ * Why the Task can't start from its Initiative's branch or its Target branch: the branch is gone from its Project, or
  * was never made there.
  */
 export type InitiativeBranchProblem =
-  | { readonly kind: "gone"; readonly branch: string }
+  | { readonly kind: "gone"; readonly branch: string; readonly origin: "initiative" | "chosen" }
   | { readonly kind: "not-made"; readonly reason: string };
 
 /** What Start weighs besides the Tasks already started, gathered from the other modules. */
@@ -279,7 +279,12 @@ function initiativeBranchRefusals(task: Task, conditions: StartConditions): stri
   const problem = conditions.initiativeBranch;
   if (!problem) return [];
   if (problem.kind === "not-made") return [problem.reason];
-  return [initiativeBranchGoneRefusal(problem.branch, conditions.project?.name ?? task.projectId)];
+  const projectName = conditions.project?.name ?? task.projectId;
+  return [
+    problem.origin === "chosen"
+      ? targetBranchGoneRefusal(problem.branch, projectName)
+      : initiativeBranchGoneRefusal(problem.branch, projectName),
+  ];
 }
 
 /** The Office-wide and Project limit waits that hold the Task now, as Start now past them passes. */

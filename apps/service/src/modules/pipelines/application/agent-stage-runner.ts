@@ -649,7 +649,8 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         whoAskedSection: task.whoAskedSection,
         connectedDeviceLines: task.connectedDeviceLines,
         projectName: task.project.name,
-        baseBranch: task.project.baseBranch,
+        // A Target branch takes the base branch's place in the words of where the Task starts and lands.
+        baseBranch: task.targetBranch ?? task.project.baseBranch,
         initiativeBranch: task.initiativeBranch,
         publishingTask: task.publishingTask,
         publishingMode: task.project.publishingMode,
@@ -1212,7 +1213,6 @@ function messageOf(error: unknown): string {
  * branch when it has one, or the base branch.
  */
 function landsOn(task: TaskRecord): string {
-  return task.publishingTask === true || task.initiativeBranch === undefined
-    ? task.project.baseBranch
-    : task.initiativeBranch;
+  if (task.publishingTask === true) return task.project.baseBranch;
+  return task.targetBranch ?? task.initiativeBranch ?? task.project.baseBranch;
 }

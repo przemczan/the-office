@@ -273,7 +273,7 @@ describe("startReasons", () => {
   it("refuses a Task whose Initiative's branch is gone, naming it and the Project", () => {
     const gone = {
       ...conditions,
-      initiativeBranch: { kind: "gone", branch: "initiative/x" },
+      initiativeBranch: { kind: "gone", branch: "initiative/x", origin: "initiative" },
     } as const;
 
     expect(startReasons(ready, gone, held([]))).toEqual(

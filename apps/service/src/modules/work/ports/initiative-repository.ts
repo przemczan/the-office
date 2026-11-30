@@ -12,11 +12,7 @@ import type { InitiativeMembershipChange } from "../domain/initiative-membership
 import type { Task } from "../domain/task.js";
 import type { TaskChange } from "../domain/task-changes.js";
 import type { DependencyChanges } from "../domain/task-dependencies.js";
-import type {
-  TaskAddedToInitiative,
-  TaskStateChanged,
-  TaskTakenOutOfInitiative,
-} from "../domain/task-events.js";
+import type { TaskStateChanged } from "../domain/task-events.js";
 import type { TaskUpdate } from "./task-repository.js";
 
 /** The Initiative after an update, with the change's event, or undefined when nothing changed. */
@@ -157,7 +153,7 @@ export abstract class InitiativeRepository {
    * when `change` answers undefined. Throws InitiativeNotFound as `update` does, and TaskNotFound
    * when there is no such Task.
    */
-  abstract changeMembership<Event extends TaskAddedToInitiative | TaskTakenOutOfInitiative>(
+  abstract changeMembership<Event extends DomainEvent>(
     id: string,
     taskId: string,
     change: (

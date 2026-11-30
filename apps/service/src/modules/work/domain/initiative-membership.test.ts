@@ -10,7 +10,7 @@ import {
 import { TaskRefused } from "./task-refused.js";
 import { ANN_LEE, anInitiative, aTask } from "./work.fixtures.js";
 
-const NO_WORKTREE = { worktreeExists: false };
+const NO_WORKTREE = { worktreeExists: false, baseBranch: "main" };
 const shaping = anInitiative({ id: "sync", name: "Offline sync", state: "shaping" });
 const active = anInitiative({ id: "sync", name: "Offline sync", state: "active" });
 const onPipeline = { ...active, pipelines: [{ projectId: "firmware", pipelineId: "full" }] };
@@ -83,17 +83,20 @@ describe("addToInitiative", () => {
     );
   });
 
-  it("refuses a Task whose worktree came from the base branch when the Initiative has a Pipeline there", () => {
-    expect(() =>
-      addToInitiative(onPipeline, schema, [schema], { worktreeExists: true }, ANN_LEE),
-    ).toThrow(
-      new TaskRefused([
-        '"Queue schema" has a worktree made from the base branch, and the Initiative\'s Tasks in firmware work from its branch there.',
-      ]),
-    );
-    expect(
-      addToInitiative(active, schema, [schema], { worktreeExists: true }, ANN_LEE),
-    ).toBeDefined();
+  it("keeps the base branch as the Target branch of a Task joining an Initiative with a branch, whatever its worktree", () => {
+    const publishing = aTask({
+      id: "publish",
+      projectId: "firmware",
+      madeFor: "publishing",
+      initiativeId: "sync",
+      state: "ready",
+    });
+    for (const grounds of [NO_WORKTREE, { worktreeExists: true, baseBranch: "main" }]) {
+      const joined = addToInitiative(onPipeline, schema, [schema, publishing], grounds, ANN_LEE);
+
+      expect(joined?.task.task.targetBranch).toBe("main");
+      expect(joined?.publishing).toBeUndefined();
+    }
   });
 });
 
@@ -193,7 +196,13 @@ describe("takeOutOfInitiative", () => {
 
   it("refuses a Task whose worktree was made from the Initiative's branch", () => {
     expect(() =>
-      takeOutOfInitiative(onPipeline, inIt, [inIt], { worktreeExists: true }, ANN_LEE),
+      takeOutOfInitiative(
+        onPipeline,
+        inIt,
+        [inIt],
+        { worktreeExists: true, baseBranch: "main" },
+        ANN_LEE,
+      ),
     ).toThrow(
       new TaskRefused([
         '"Queue schema" has a worktree made from the Initiative\'s branch, so it stays in the Initiative.',

@@ -309,6 +309,7 @@ export class BranchCleanup implements OnModuleInit, OnModuleDestroy {
         kind: "task",
         taskId: task.id,
         ...(initiativeBranch === undefined ? {} : { initiativeBranch }),
+        ...(task.targetBranch === undefined ? {} : { targetBranch: task.targetBranch }),
       },
       refusal: taskBranchDeletionRefusal(task),
       done: task.state === "done",

@@ -49,6 +49,7 @@ import {
   CHANGE_TASK_KIND_ACTION,
   CHANGE_TASK_PLAN_ACTION,
   CHANGE_TASK_PRIORITY_ACTION,
+  CHOOSE_TARGET_BRANCH_ACTION,
   CHANGE_TASK_TITLE_ACTION,
   DROP_IDEA_ACTION,
   DROP_INITIATIVE_ACTION,
@@ -86,6 +87,7 @@ import { SavedDropReasonService } from "../../application/saved-drop-reason-serv
 import { SavedViewService } from "../../application/saved-view-service.js";
 import { ParkService } from "../../application/park-service.js";
 import { StartService } from "../../application/start-service.js";
+import { TargetBranches } from "../../application/target-branches.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskWaysBack } from "../../application/task-ways-back.js";
 import type { Attachment } from "../../domain/attachment.js";
@@ -171,6 +173,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly ideas: IdeaService,
     private readonly initiatives: InitiativeService,
     private readonly membership: InitiativeMembership,
+    private readonly targetBranches: TargetBranches,
     private readonly sessionPeople: SessionPeople,
     private readonly responses: TaskResponses,
     private readonly starting: StartService,
@@ -199,6 +202,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.changeTaskDescription(),
         this.changeTaskKind(),
         this.changeTaskPriority(),
+        this.chooseTargetBranch(),
         this.changeTaskPlan(),
         this.changeTaskDefinitionOfDone(),
         this.writeCommitMessage(),
@@ -756,6 +760,17 @@ export class WorkOfficeActions implements OnModuleInit {
       handle: ({ taskId, priority }, by) => this.tasks.changePriority(taskId, priority, by),
       response: (task: Task) => this.responses.task(task),
       words: async (task) => `"${task.title}" has ${task.priority} priority now.`,
+    });
+  }
+
+  /** As the user's Change on "Publishes into" (the Target branch), until the Task starts. */
+  private chooseTargetBranch(): AnyWorkActionHandler {
+    return handler({
+      action: CHOOSE_TARGET_BRANCH_ACTION,
+      handle: ({ taskId, branch }) => this.targetBranches.choose(taskId, branch),
+      response: (task: Task) => this.responses.task(task),
+      words: async (task) =>
+        `"${task.title}" publishes into ${task.targetBranch ?? "the branch its Project or Initiative decides"} now.`,
     });
   }
 

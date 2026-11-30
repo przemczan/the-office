@@ -61,9 +61,11 @@ export class TaskStartOverWork implements StartOverWork, OnModuleInit {
   }
 
   async resetTo(taskId: string): Promise<string> {
-    const { project, initiativeBranch, publishingTask } = await this.records.read(taskId);
+    const { project, initiativeBranch, targetBranch, publishingTask } =
+      await this.records.read(taskId);
     // A Publishing Task's own branch is its Initiative's, whose base is the base branch.
-    return publishingTask ? project.baseBranch : (initiativeBranch ?? project.baseBranch);
+    if (publishingTask) return project.baseBranch;
+    return targetBranch ?? initiativeBranch ?? project.baseBranch;
   }
 
   async hadStarted(taskId: string): Promise<boolean> {

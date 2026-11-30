@@ -4,7 +4,7 @@ import { TaskRefused } from "./task-refused.js";
 import { anInitiative } from "./work.fixtures.js";
 
 const madeAt = new Date("2026-11-12T08:00:00.000Z");
-const ORDINARY = { madeFor: undefined, resolvesTaskId: undefined };
+const ORDINARY = { madeFor: undefined, resolvesTaskId: undefined, targetBranch: undefined };
 
 describe("taskBranchBase", () => {
   it("is the base branch for a Task of no Initiative", () => {
@@ -27,7 +27,8 @@ describe("taskBranchBase", () => {
     });
 
     expect(taskBranchBase(ORDINARY, initiative, "admin-panel", "Admin panel")).toEqual({
-      kind: "initiative-branch",
+      kind: "existing-branch",
+      origin: "initiative",
       branch: "initiative/usage-exports",
     });
   });
@@ -46,7 +47,8 @@ describe("taskBranchBase", () => {
       kind: "base-branch",
     });
     expect(taskBranchBase(ORDINARY, initiative, "admin-panel", "Admin panel")).toEqual({
-      kind: "initiative-branch",
+      kind: "existing-branch",
+      origin: "initiative",
       branch: "initiative/usage-exports",
     });
   });
@@ -60,7 +62,7 @@ describe("taskBranchBase", () => {
 
     expect(
       taskBranchBase(
-        { madeFor: "publishing", resolvesTaskId: undefined },
+        { madeFor: "publishing", resolvesTaskId: undefined, targetBranch: undefined },
         initiative,
         "admin-panel",
         "Admin panel",
@@ -72,6 +74,7 @@ describe("taskBranchBase", () => {
     const resolving = {
       madeFor: "resolve-conflicts" as const,
       resolvesTaskId: "0b7c4a50-8f3e-4d43-9a3a-6f1c2d6e2a11",
+      targetBranch: undefined,
     };
     const initiative = anInitiative({
       pipelines: [{ projectId: "admin-panel", pipelineId: "full" }],
@@ -101,5 +104,28 @@ describe("taskBranchBase", () => {
         'The Initiative "Usage exports" has no branch in Admin panel, so its Task there has nothing to start from or publish into.',
       ]),
     );
+  });
+
+  it("is the Target branch the Task chose, before any Initiative rule", () => {
+    const initiative = anInitiative({
+      pipelines: [{ projectId: "admin-panel", pipelineId: "full" }],
+      shortName: "usage-exports",
+      branches: [{ projectId: "admin-panel", madeAt }],
+    });
+    const chosen = { ...ORDINARY, targetBranch: "release/2" };
+
+    expect(taskBranchBase(chosen, initiative, "admin-panel", "Admin panel")).toEqual({
+      kind: "existing-branch",
+      origin: "chosen",
+      branch: "release/2",
+    });
+    expect(
+      taskBranchBase(
+        { ...chosen, madeFor: "publishing" },
+        initiative,
+        "admin-panel",
+        "Admin panel",
+      ),
+    ).toEqual({ kind: "publishing-task", branch: "initiative/usage-exports" });
   });
 });

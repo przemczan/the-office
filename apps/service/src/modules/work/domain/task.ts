@@ -179,6 +179,12 @@ export interface Task {
    */
   readonly resolvesTaskId: string | undefined;
   /**
+   * The Target branch the user picked: an existing branch of the Task's Project, by its plain name,
+   * that its branch starts from and Publish lands into (spec 5.5, "A worktree per Task"). Undefined
+   * for "by the rules": the base branch, or the Initiative's branch for a Task of an Initiative.
+   */
+  readonly targetBranch: string | undefined;
+  /**
    * The Tasks that must be Done before it can start, in any Project, in the order they were added
    * (task-dependencies.ts); a Dropped one stays listed but no longer blocks.
    */

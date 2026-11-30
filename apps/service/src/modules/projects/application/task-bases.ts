@@ -37,7 +37,13 @@ export class TaskBases {
    */
   async of(project: Project, taskId: string): Promise<TaskBase> {
     if (!this.lookup) throw new Error("No lookup of a Task's base is registered.");
-    return this.lookup(project.id, taskId);
+    const taskBase = await this.lookup(project.id, taskId);
+    // A Target branch equal to the base branch is the default path (spec §5.5, "A worktree per Task").
+    return taskBase.kind === "existing-branch" &&
+      taskBase.origin === "chosen" &&
+      taskBase.branch === project.baseBranch
+      ? { kind: "base-branch" }
+      : taskBase;
   }
 
   /**
@@ -55,7 +61,7 @@ export class TaskBases {
         if (taskBase.taskId === taskId) throw new Error(`Task ${taskId} can't resolve itself.`);
         return this.branchOfTask(project, taskBase.taskId);
       case "base-branch":
-      case "initiative-branch":
+      case "existing-branch":
         return `${TASK_BRANCH_PREFIX}${taskId}`;
     }
   }

@@ -375,6 +375,30 @@ export class ProjectWorktreesForTests extends ProjectWorktrees {
     if (at >= 0) this.opened.splice(at, 1);
   }
 
+  /** Each rebuild is kept as `projectId/taskId:keptRef`, unless a test sets `rebuildRefusal`. */
+  readonly rebuilt: string[] = [];
+  rebuildRefusal: string | undefined;
+  /** What `branchChoices` answers. */
+  choices: Awaited<ReturnType<ProjectWorktrees["branchChoices"]>> = {
+    baseBranch: "main",
+    branches: [{ name: "main", localOnly: false }],
+    fetchProblem: undefined,
+  };
+
+  async rebuildOnTargetBranch(
+    projectId: string,
+    taskId: string,
+    keptRef: string,
+  ): Promise<{ readonly kind: "rebuilt" } | { readonly kind: "refused"; readonly reason: string }> {
+    if (this.rebuildRefusal !== undefined) return { kind: "refused", reason: this.rebuildRefusal };
+    this.rebuilt.push(`${projectId}/${taskId}:${keptRef}`);
+    return { kind: "rebuilt" };
+  }
+
+  async branchChoices(): Promise<Awaited<ReturnType<ProjectWorktrees["branchChoices"]>>> {
+    return this.choices;
+  }
+
   /** A worktree is there once it was opened. */
   async exists(projectId: string, taskId: string): Promise<boolean> {
     return this.opened.includes(`${projectId}/${taskId}`);

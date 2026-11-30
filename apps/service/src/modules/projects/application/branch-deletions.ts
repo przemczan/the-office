@@ -11,7 +11,7 @@ import {
   type BranchWork,
 } from "../domain/branch-deletion.js";
 import type { Project } from "../domain/project.js";
-import { InitiativeBranchUnusable } from "../domain/task-base.js";
+import { ExistingBranchUnusable, type ExistingBranchKind } from "../domain/task-base.js";
 import { Git, type GitVariables, type Upstream } from "../ports/git.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { ProjectRemotes } from "./project-remotes.js";
@@ -240,15 +240,7 @@ export class BranchDeletions {
         ? [{ kind: "remote" as const, name: `${upstream.remote}/${branch}`, commit: pushed }]
         : []),
     ];
-    const against =
-      owner.kind === "task" && owner.initiativeBranch !== undefined
-        ? await this.freshInitiativeBranchOr(
-            project,
-            owner.initiativeBranch,
-            variables,
-            base.commit,
-          )
-        : { name: project.baseBranch, commit: base.commit };
+    const against = await this.againstOf(project, owner, variables, base.commit);
     const { worktreePath, refusal: checkoutRefusal } = await this.checkoutOf(
       project,
       branch,
@@ -286,19 +278,41 @@ export class BranchDeletions {
     return commit === undefined ? undefined : { ref, commit };
   }
 
-  /** The Initiative's branch freshly fetched; the base when it is gone or has diverged. */
-  private async freshInitiativeBranchOr(
+  /**
+   * What a Task's branch is judged merged into: its Target branch, else its Initiative's branch,
+   * freshly fetched, else the base branch, which also stands in when that branch is gone or has
+   * diverged.
+   */
+  private async againstOf(
     project: Project,
-    branch: string,
+    owner: BranchOwner,
     variables: GitVariables,
     baseCommit: string,
   ): Promise<Against> {
+    const base = { name: project.baseBranch, commit: baseCommit };
+    if (owner.kind !== "task") return base;
+    if (owner.targetBranch !== undefined && owner.targetBranch !== project.baseBranch) {
+      return this.freshBranchOr(project, owner.targetBranch, "chosen", variables, base);
+    }
+    if (owner.targetBranch === undefined && owner.initiativeBranch !== undefined) {
+      return this.freshBranchOr(project, owner.initiativeBranch, "initiative", variables, base);
+    }
+    return base;
+  }
+
+  private async freshBranchOr(
+    project: Project,
+    branch: string,
+    kind: ExistingBranchKind,
+    variables: GitVariables,
+    fallback: Against,
+  ): Promise<Against> {
     try {
-      const { commit } = await this.taskBases.freshInitiativeBranch(project, branch, variables);
+      const { commit } = await this.taskBases.freshExistingBranch(project, branch, variables, kind);
       return { name: branch, commit };
     } catch (error) {
-      if (error instanceof InitiativeBranchUnusable) {
-        return { name: project.baseBranch, commit: baseCommit };
+      if (error instanceof ExistingBranchUnusable) {
+        return fallback;
       }
       throw error;
     }

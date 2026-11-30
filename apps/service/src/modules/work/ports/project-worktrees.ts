@@ -38,6 +38,28 @@ export abstract class ProjectWorktrees {
   /** Which branch the Task's worktree holds, and where that branch is checked out, if anywhere. */
   abstract checkoutOfBranch(projectId: string, taskId: string): Promise<TaskBranchCheckout>;
 
+  /**
+   * Rebuilds the Task's branch from its freshly fetched Target branch after the user changed it,
+   * its old head kept under the local ref `keptRef`; refused, with why, while its worktree has
+   * changes not committed, or when the Target branch is gone or has diverged from its remote's.
+   */
+  abstract rebuildOnTargetBranch(
+    projectId: string,
+    taskId: string,
+    keptRef: string,
+  ): Promise<{ readonly kind: "rebuilt" } | { readonly kind: "refused"; readonly reason: string }>;
+
+  /**
+   * The Project's branches a Task could take as its Target branch, its remote fetched first: each
+   * name once; `localOnly` marks one the remote doesn't have, `fetchProblem` says why the remote
+   * couldn't be fetched.
+   */
+  abstract branchChoices(projectId: string): Promise<{
+    readonly baseBranch: string;
+    readonly branches: readonly { readonly name: string; readonly localOnly: boolean }[];
+    readonly fetchProblem: string | undefined;
+  }>;
+
   /** A few lines of what the Task's commits changed; undefined while they change nothing. */
   abstract changesSoFar(projectId: string, taskId: string): Promise<string | undefined>;
 }
