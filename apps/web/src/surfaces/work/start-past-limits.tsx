@@ -9,15 +9,15 @@ import { useToast } from "../../shell/toasts.tsx";
 import type { RecordAction } from "./record-actions.tsx";
 
 /*
- * Start now past the limits (spec §2.1, "Start now past the limits"): a Ready Task the Office-wide
- * limit or its Project limit holds starts at once at the user's word, once they confirm the limits
- * it passes and any Overlap it starts anyway past, and never joins the queue. Disabled, with why,
- * while anything else holds it.
+ * Start past the limit (spec §2.1, "Start past the limit"): a Ready Task the Office-wide limit or
+ * its Project limit holds starts at once at the user's word, once they confirm the limits it passes
+ * and any Overlap it starts anyway past, and never joins the queue. Disabled, with why, while
+ * anything else holds it.
  */
 
 /**
- * The Task page's Start now; undefined unless the Office-wide or the Project limit holds it.
- * `overlaps` are those not yet answered, which Start now starts anyway past.
+ * The Task page's Start past the limit; undefined unless the Office-wide or the Project limit holds
+ * it. `overlaps` are those not yet answered, which Start past the limit passes too.
  */
 export function useStartPastLimitsAction(
   task: Pick<Task, "id" | "title">,
@@ -29,7 +29,7 @@ export function useStartPastLimitsAction(
   const cannot = pastLimits.refusals.length > 0;
   return {
     key: "start-past-limits",
-    label: "Start now",
+    label: "Start past the limit",
     icon: "play",
     tone: "go",
     variant: "secondary",
@@ -69,11 +69,11 @@ function StartPastLimitsDialog({
   return (
     <Dialog
       size="small"
-      title={`Start ${task.title} now?`}
+      title={`Start ${task.title} past the limit?`}
       onClose={onClose}
       actions={
         <Button variant="primary" loading={starting.isPending} onClick={start}>
-          Start now
+          Start past the limit
         </Button>
       }
     >

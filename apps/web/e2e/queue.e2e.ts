@@ -603,14 +603,14 @@ test("Start says when it only queues the Task, and what holds it", async ({ page
   await expect(page.getByRole("button", { name: "Take out of the queue" })).toBeVisible();
 });
 
-test("a queued Task only its caps hold offers Start anyway on its page and its card, asking first with the caps and engines", async ({
+test("a queued Task only its caps hold offers Start past usage caps on its page and its card, asking first with the caps and engines", async ({
   page,
 }) => {
   const project = await addedProject(page, "Queue past caps", "QP");
   const task = await readyTask(page, project, "Hosted test instances");
   await queued(task, CAP_WAIT, CAP_WAIT_SHORT);
   // The check as the service gives it while only the caps hold the Task; Work's own tests cover
-  // how the engines are chosen and that Start anyway starts it.
+  // how the engines are chosen and that Start past usage caps starts it.
   const check: StartCheck = {
     refusals: [],
     waits: [CAP_WAIT],
@@ -627,12 +627,12 @@ test("a queued Task only its caps hold offers Start anyway on its page and its c
   await page.route(`**/api/tasks/${task.id}/start`, (route) => route.fulfill({ json: check }));
 
   await page.goto(`/tasks/${task.id}`);
-  const startAnyway = page.getByRole("button", { name: "Start anyway" });
-  await expect(startAnyway).toBeVisible();
+  const startPastUsageCaps = page.getByRole("button", { name: "Start past usage caps" });
+  await expect(startPastUsageCaps).toBeVisible();
   await expect(page.getByRole("button", { name: "Take out of the queue" })).toBeVisible();
   await page.screenshot({ path: path.join(SCREENSHOTS, "light-1280-task-start-anyway.png") });
-  await startAnyway.click();
-  const asked = page.getByRole("dialog", { name: "Start Hosted test instances anyway?" });
+  await startPastUsageCaps.click();
+  const asked = page.getByRole("dialog", { name: "Start Hosted test instances past usage caps?" });
   await expect(asked).toContainText("Personal: 5-hour window cap (90%) · resets 12:00");
   await expect(asked).toContainText("Its Stages run on Personal, standing in for Claude Code.");
   await page.screenshot({
@@ -648,7 +648,7 @@ test("a queued Task only its caps hold offers Start anyway on its page and its c
     .getByRole("button", { name: "Queued", exact: true })
     .click();
   const popover = page.getByRole("dialog", { name: "Queued", exact: true });
-  await expect(popover.getByRole("button", { name: "Start anyway" })).toBeEnabled();
+  await expect(popover.getByRole("button", { name: "Start past usage caps" })).toBeEnabled();
   await page.screenshot({ path: path.join(SCREENSHOTS, "light-1280-board-start-anyway.png") });
 });
 
@@ -762,7 +762,7 @@ test("Start warns of an Overlap with a Task in progress, naming it, and queues b
   await expect(overlap).toHaveText(
     "Overlap: “Rework the sign-in” is in progress and expects to change some of the same files.",
   );
-  await expect(page.getByRole("button", { name: "Start anyway" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start despite overlap" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Queue behind it" }).click();
 
@@ -800,7 +800,9 @@ test("Start says one sentence for each Task in progress it overlaps", async ({ p
   );
   await expect(page.getByRole("note", { name: "Overlap" })).toContainText("sign-in");
   await expect(page.getByRole("note", { name: "Overlap" })).toContainText("sign-out");
-  await expect(page.getByRole("button", { name: "Start anyway" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Start despite overlap" })).toBeInViewport({
+    ratio: 1,
+  });
   await expect(page.getByRole("button", { name: "Queue behind them" })).toBeInViewport({
     ratio: 1,
   });
@@ -858,14 +860,18 @@ test("the notes above a Ready Task each take a line of their own, in order, unde
 
   const actions = page.locator(".control-bar-actions");
   await expect(actions).not.toContainText("Overlap");
-  const startAnyway = await actions.getByRole("button", { name: "Start anyway" }).boundingBox();
+  const startDespiteOverlap = await actions
+    .getByRole("button", { name: "Start despite overlap" })
+    .boundingBox();
   const queueBehind = await actions
     .getByRole("button", { name: "Queue behind them" })
     .boundingBox();
-  expect(startAnyway!.y).toBe(queueBehind!.y);
+  expect(startDespiteOverlap!.y).toBe(queueBehind!.y);
 
   const boxes = await boxesOf(lines);
-  expect(boxes[0]!.top).toBeGreaterThanOrEqual(startAnyway!.y + startAnyway!.height);
+  expect(boxes[0]!.top).toBeGreaterThanOrEqual(
+    startDespiteOverlap!.y + startDespiteOverlap!.height,
+  );
   for (const [index, box] of boxes.slice(1).entries()) {
     expect(box.top).toBeGreaterThanOrEqual(boxes[index]!.bottom);
   }
@@ -930,7 +936,7 @@ test("a blocked Task offers only the queue, shows its blocker as the reason, and
   await page.goto(`/tasks/${task.id}`);
   await expect(page.getByText(reason)).toBeVisible();
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Start anyway" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Start despite overlap" })).toBeHidden();
   await page.getByRole("button", { name: "Queue behind it" }).click();
 
   await expect(page.getByText(`${task.title} is queued, place`)).toBeVisible();
@@ -1007,7 +1013,7 @@ test("a blocked Task that also overlaps says Queue behind them, and waits for bo
   await expect(
     page.getByText('Blocked by "Name the import formats", which must be Done first.'),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Start anyway" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Start despite overlap" })).toBeHidden();
   await page.getByRole("button", { name: "Queue behind them" }).click();
 
   await expect(page.getByText(`${task.title} is queued, place`)).toBeVisible();

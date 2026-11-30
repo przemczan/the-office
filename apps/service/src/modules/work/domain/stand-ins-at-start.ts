@@ -97,7 +97,7 @@ export interface UsageOnStandIns {
 
 /**
  * Whether a Start waits for the usage caps ("wait") or starts anyway past them ("start-anyway",
- * spec §2.1, "Start anyway past the usage caps"), when only a used-up window still holds an engine.
+ * spec §2.1, "Start past usage caps"), when only a used-up window still holds an engine.
  */
 export type UsageCapsChoice = "wait" | "start-anyway";
 

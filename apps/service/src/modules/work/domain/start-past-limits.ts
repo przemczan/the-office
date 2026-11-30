@@ -10,10 +10,9 @@ import {
 import { reasonsOf } from "./wait.js";
 
 /*
- * Start now past the limits (spec §2.1, "Start now past the limits"): a Ready Task the Office-wide
- * limit or its Project limit holds may start at the user's word, without waiting for a desk and
- * without joining the queue. Whatever else holds it still refuses, the Tasks it is queued behind
- * too.
+ * Start past the limit (spec §2.1, "Start past the limit"): a Ready Task the Office-wide limit or
+ * its Project limit holds may start at the user's word, without waiting for a desk and without
+ * joining the queue. Whatever else holds it still refuses, the Tasks it is queued behind too.
  */
 
 /** What starting the Task now past the limits does, for the user to confirm. */
@@ -25,7 +24,7 @@ export interface StartPastLimits {
 }
 
 /**
- * Start now past the limits, or undefined when no limit holds the Task. `queued` is its place in
+ * Start past the limit, or undefined when no limit holds the Task. `queued` is its place in
  * the queue, if any.
  */
 export function startPastLimits(

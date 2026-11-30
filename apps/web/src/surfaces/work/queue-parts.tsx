@@ -32,8 +32,9 @@ export function QueuedMark({ queued }: { readonly queued: QueuedTask }): ReactNo
 
 /**
  * A board card's Queued mark: the clock, its short reasons on hover, and on a press its place, the
- * full reasons and the Tasks it is queued behind as links, then Start anyway while only its usage
- * holds it, which asks first in a dialog of its own, as the popover closes on a press outside it.
+ * full reasons and the Tasks it is queued behind as links, then Start past usage caps while only its
+ * usage holds it, which asks first in a dialog of its own, as the popover closes on a press outside
+ * it.
  * The waits beside its blockers only, as the card's lock holds those.
  */
 export function QueuedCardMark({
@@ -120,8 +121,8 @@ export function QueuedCardMark({
 }
 
 /**
- * The popover's Start anyway, read as it opens: none unless only the Task's usage holds it, and
- * disabled, with why, while every engine its Stages could run on is used up.
+ * The popover's Start past usage caps, read as it opens: none unless only the Task's usage holds
+ * it, and disabled, with why, while every engine its Stages could run on is used up.
  */
 function StartPastUsageCapsButton({
   taskId,
@@ -142,7 +143,7 @@ function StartPastUsageCapsButton({
         disabled={cannot !== ""}
         onClick={() => onSelect(pastUsageCaps)}
       >
-        Start anyway
+        Start past usage caps
       </Button>
       {cannot !== "" && <p>{cannot}</p>}
     </div>

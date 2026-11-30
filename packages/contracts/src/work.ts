@@ -1398,9 +1398,9 @@ export const startCheckSchema = z.object({
   overlaps: z.array(overlapSchema),
   /** What the Task is expected to use; null with no measure ticked. */
   usageEstimate: usageEstimateSchema.nullable(),
-  /** Start anyway past the usage caps; null unless only its usage holds the Task. */
+  /** Start past usage caps; null unless only its usage holds the Task. */
   pastUsageCaps: pastUsageCapsSchema.nullable(),
-  /** Start now past the limits; null unless the Office-wide or the Project limit holds the Task. */
+  /** Start past the limit; null unless the Office-wide or the Project limit holds the Task. */
   pastLimits: pastLimitsSchema.nullable(),
 });
 export type StartCheck = z.infer<typeof startCheckSchema>;

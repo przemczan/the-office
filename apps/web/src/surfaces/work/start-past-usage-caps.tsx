@@ -9,12 +9,14 @@ import { useToast } from "../../shell/toasts.tsx";
 import type { RecordAction } from "./record-actions.tsx";
 
 /*
- * Start anyway past the usage caps (spec §2.1, "Start anyway past the usage caps"): a queued Task
- * only its usage holds starts now at the user's word, once they confirm the caps it passes and the
- * engines it runs on. Disabled, with why, while every engine its Stages could run on is used up.
+ * Start past usage caps (spec §2.1, "Start past usage caps"): a queued Task only its usage holds
+ * starts now at the user's word, once they confirm the caps it passes and the engines it runs on.
+ * Disabled, with why, while every engine its Stages could run on is used up.
  */
 
-/** The Task page's Start anyway on a queued Task; undefined unless only its usage holds it. */
+/**
+ * The Task page's Start past usage caps on a queued Task; undefined unless only its usage holds it.
+ */
 export function useStartPastUsageCapsAction(
   task: Pick<Task, "id" | "title">,
   pastUsageCaps: PastUsageCaps | null | undefined,
@@ -24,7 +26,7 @@ export function useStartPastUsageCapsAction(
   const cannot = pastUsageCaps.refusals.length > 0;
   return {
     key: "start-past-usage-caps",
-    label: "Start anyway",
+    label: "Start past usage caps",
     icon: "play",
     tone: "go",
     variant: "primary",
@@ -60,11 +62,11 @@ export function StartPastUsageCapsDialog({
   return (
     <Dialog
       size="small"
-      title={`Start ${task.title} anyway?`}
+      title={`Start ${task.title} past usage caps?`}
       onClose={onClose}
       actions={
         <Button variant="primary" loading={starting.isPending} onClick={start}>
-          Start anyway
+          Start past usage caps
         </Button>
       }
     >
