@@ -89,7 +89,7 @@ export async function userCredentials(scopedTo: string): Promise<UserCredentials
 export async function repositoryWithLfsPointer(remote: string): Promise<string> {
   const folder = await mkdtemp(join(tmpdir(), "office-lfs-repository-"));
   const git = (...gitArguments: string[]): Promise<unknown> =>
-    run("git", ["-C", folder, ...gitArguments], { windowsHide: true });
+    run("git", ["-C", folder, ...gitArguments]);
   await git("init", "-q");
   await git("remote", "add", "origin", remote);
   const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${"a".repeat(64)}\nsize 3\n`;
@@ -101,7 +101,7 @@ export async function repositoryWithLfsPointer(remote: string): Promise<string> 
 
 /** Whether git-lfs is installed, which the Linux check's image leaves out. */
 export async function isGitLfsInstalled(): Promise<boolean> {
-  return run("git", ["lfs", "version"], { windowsHide: true }).then(
+  return run("git", ["lfs", "version"]).then(
     () => true,
     () => false,
   );

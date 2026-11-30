@@ -61,7 +61,7 @@ export class SdkMcpClient extends McpClient {
 
   /**
    * The service's environment without The Office's own variables, as a Project's commands get it,
-   * with the server's variables over it; one named in another case on Windows replaces it.
+   * with the server's variables over it.
    */
   private environmentOf(variables: Readonly<Record<string, string>>): Record<string, string> {
     const environment: Record<string, string> = {};
@@ -69,9 +69,6 @@ export class SdkMcpClient extends McpClient {
       if (value !== undefined && !isOfficeOwnVariable(name)) environment[name] = value;
     }
     for (const [name, value] of Object.entries(variables)) {
-      for (const present of Object.keys(environment)) {
-        if (this.operatingSystem.sameVariableName(present, name)) delete environment[present];
-      }
       environment[name] = value;
     }
     return environment;

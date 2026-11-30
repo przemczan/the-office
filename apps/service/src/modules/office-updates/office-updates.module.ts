@@ -1,9 +1,6 @@
 import { join } from "node:path";
 import { Module, type DynamicModule } from "@nestjs/common";
-import {
-  currentOperatingSystem,
-  processorArchitecture,
-} from "../../platform/os/current-operating-system.js";
+import { processorArchitecture } from "../../platform/os/current-operating-system.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { EngineModule } from "../engine/index.js";
 import { ContainerRestart } from "./adapters/docker/container-restart.js";
@@ -96,7 +93,6 @@ export class OfficeUpdatesModule {
         {
           provide: UpdateSystem,
           useValue: {
-            refusal: currentOperatingSystem().officeUpdateRefusal,
             architecture: processorArchitecture(),
           },
         },

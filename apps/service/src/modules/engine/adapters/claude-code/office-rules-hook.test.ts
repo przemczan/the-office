@@ -8,7 +8,7 @@ import { officeRulesHook } from "./office-rules-hook.js";
 import { OFFICE_TOOL_PREFIX } from "../office-rules/office-tool-names.js";
 import { ToolRefusals } from "./tool-refusals.js";
 
-const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office" });
+const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office", userId: 1000, groupId: 1000 });
 
 function rules(paths = SYSTEM.paths, mcpTools: PermissionProfile["mcpTools"] = {}): OfficeRules {
   return new OfficeRules({

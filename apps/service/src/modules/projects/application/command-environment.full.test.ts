@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { linux } from "../../../platform/os/linux.js";
-import { windows } from "../../../platform/os/windows.js";
 import { UNCHANGED_ENVIRONMENT } from "../domain/project-environment.js";
 import { commandEnvironment } from "./command-environment.js";
 
-const onLinux = linux({ variables: {}, homeDirectory: "/home/office" });
-const onWindows = windows({ variables: {}, homeDirectory: "C:\\Users\\office" });
+const onLinux = linux({
+  variables: {},
+  homeDirectory: "/home/office",
+  userId: 1000,
+  groupId: 1000,
+});
 
 describe("commandEnvironment", () => {
   it("leaves out The Office's own variables and production switches", () => {
@@ -75,30 +78,6 @@ describe("commandEnvironment", () => {
     );
 
     expect(variables).toEqual({ path: "/lowercase", PATH: "/opt/bin" });
-  });
-
-  it("changes the inherited variable whatever its case on Windows, with a semicolon in Path", () => {
-    const inherited = {
-      Path: "C:\\Windows\\System32",
-      JAVA_HOME: "C:\\java-17",
-      GRADLE_OPTS: "-Xmx1g",
-      Node_Env: "production",
-    };
-
-    const variables = commandEnvironment(
-      inherited,
-      {
-        set: [{ name: "java_home", value: "C:\\java-21", secret: false }],
-        unset: ["gradle_opts"],
-        prependPath: ["C:\\java-21\\bin"],
-      },
-      onWindows,
-    );
-
-    expect(variables).toEqual({
-      Path: "C:\\java-21\\bin;C:\\Windows\\System32",
-      JAVA_HOME: "C:\\java-21",
-    });
   });
 
   it("starts PATH when nothing was inherited", () => {

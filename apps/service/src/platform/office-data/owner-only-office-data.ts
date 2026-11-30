@@ -12,8 +12,8 @@ const OWNER_ONLY_FOLDERS = ["engines", "sessions"] as const;
 
 /**
  * Makes the data directory's secrets owner-only as the service starts, those an earlier release
- * left to the data directory's access list on Windows too. The folders are made when missing, so
- * on Windows what goes in them later starts owner-only. Again on every start, which finds them so.
+ * left wider. The folders are made when missing, so what goes in them later starts owner-only.
+ * Again on every start, which finds them so.
  */
 @Injectable()
 export class OwnerOnlyOfficeData {

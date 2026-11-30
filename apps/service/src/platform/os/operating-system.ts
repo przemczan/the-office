@@ -3,26 +3,19 @@ import type { ProcessTrees } from "./process-trees.js";
 import type { AgentShellProgram, Shell } from "./shell.js";
 
 /**
- * Everything that differs between the operating systems The Office runs on (spec §5.1), with one
- * implementation each for Windows and Linux. Code outside src/platform/os/ asks this, never
- * which system it is.
+ * Everything specific to the system The Office runs on, Linux (spec §5.1). It stays the seam
+ * tests replace; code outside src/platform/os/ asks this, never which system it is.
  */
 export interface OperatingSystem {
   /** For messages and telemetry only; a plain string, so nothing outside os/ can branch on it. */
   readonly name: string;
   /** Where the Office data directory lives when OFFICE_DATA_DIR is not set (AGENTS.md, Project layout and defaults). */
   readonly defaultOfficeDataDirectory: string;
-  /**
-   * Why The Office can't update itself here, in the UI's words; absent where its launcher updates
-   * it (docs/running-the-office.md).
-   */
-  readonly officeUpdateRefusal?: string;
   readonly paths: PathRules;
   /** The shell a Project's commands run in. */
   readonly defaultShell: Shell;
   /**
-   * The shells Agents run commands in: PowerShell beside Bash on Windows only (spec §5.4), with
-   * the program each runs a command line in: Git Bash on Windows, as Claude Code finds it.
+   * The shells Agents run commands in (spec §5.4), with the program each runs a command line in.
    */
   readonly agentShells: readonly AgentShellProgram[];
   readonly processTrees: ProcessTrees;
@@ -47,34 +40,29 @@ export interface OperatingSystem {
    * Defaults); undefined on a processor Codex has no build for.
    */
   readonly codexBinary: string | undefined;
-  /** The OpenSSH programs The Office's git runs: on Windows, the ones Git for Windows bundles. */
+  /** The OpenSSH programs The Office's git runs. */
   readonly sshPrograms: SshPrograms;
-  /** Whether the system reports a load average: Node's `loadavg()` gives zeros on Windows. */
-  readonly hasLoadAverage: boolean;
-  /** Whether two environment variable names name one variable: Windows ignores their case. */
-  sameVariableName(one: string, other: string): boolean;
   /**
    * The variables of The Office's own environment that a program started with an environment of
-   * its own still needs here: where programs are, the user's name, home and temporary folder and,
-   * on Windows, the system's own folders. Never a credential.
+   * its own still needs here: where programs are, the user's name, home and temporary folder.
+   * Never a credential.
    */
   readonly systemVariableNames: readonly string[];
   /**
    * A command line that prints the file's text, for the shell Claude Code runs its helper commands
-   * in (sh on Linux, Git Bash on Windows): a Claude Code engine's `apiKeyHelper`, which names its
+   * in (sh): a Claude Code engine's `apiKeyHelper`, which names its
    * key file and never holds the key.
    */
   printFileCommand(file: string): string;
   /**
    * Where a local socket named `name` listens, which processes of this machine reach by its path
-   * and no other machine does: a Unix socket in the temporary folder on Linux, a named pipe on
-   * Windows. `name` is short and unique to its use, as a Unix socket's path is limited in length.
+   * and no other machine does: a Unix socket in the temporary folder. `name` is short and unique
+   * to its use, as a Unix socket's path is limited in length.
    */
   localSocketPath(name: string): string;
   /**
    * A command line that runs `script` with the Node The Office runs on, each word quoted, for the
-   * shell the Gemini CLI runs a command hook in: bash on Linux, PowerShell on Windows, where a
-   * quoted path is a string unless called with `&`.
+   * shell the Gemini CLI runs a command hook in (bash).
    */
   nodeScriptHookCommand(script: string, args: readonly string[]): string;
   /**
@@ -88,10 +76,9 @@ export interface OperatingSystem {
    */
   restrictToOwner(path: string, kind: "file" | "folder"): Promise<void>;
   /**
-   * The user and group the files The Office makes belong to, by number: Linux's process ids;
-   * absent on Windows, where files carry no numeric owner.
+   * The user and group the files The Office makes belong to, by number: the process's ids.
    */
-  readonly fileOwner?: FileOwner;
+  readonly fileOwner: FileOwner;
 }
 
 /** A file's owner by number, as `chown` takes it. */
@@ -109,13 +96,11 @@ export interface SshPrograms {
 
 /**
  * The user The Office runs as, read from the process by the caller, so each implementation is a
- * function of it alone and both can be tested on either system.
+ * function of it alone and can be tested with any user.
  */
 export interface UserEnvironment {
   readonly variables: Readonly<Record<string, string | undefined>>;
   readonly homeDirectory: string;
-  /** The numeric user id on Linux; Windows has none. */
-  readonly userId?: number | undefined;
-  /** The numeric group id on Linux; Windows has none. */
-  readonly groupId?: number | undefined;
+  readonly userId: number;
+  readonly groupId: number;
 }

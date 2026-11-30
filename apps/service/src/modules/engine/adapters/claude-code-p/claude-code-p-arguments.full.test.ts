@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { windows } from "../../../../platform/os/windows.js";
 import type { OfficeTool } from "../../ports/office-tool.js";
 import type { SessionOptions } from "../../ports/session-options.js";
-import {
-  claudeCodePEnvironment,
-  claudeCodePMcpConfig,
-  TOKEN_VARIABLE,
-} from "./claude-code-p-arguments.js";
+import { claudeCodePMcpConfig, TOKEN_VARIABLE } from "./claude-code-p-arguments.js";
 import {
   OPTIONS,
   SKILLS,
@@ -153,21 +148,5 @@ describe("claudeCodePMcpConfig", () => {
         search: { type: "http", url: "https://mcp.example.com/mcp", headers: {} },
       },
     });
-  });
-});
-
-describe("claudeCodePEnvironment", () => {
-  const configFolder = "/office/engines/claude-code";
-
-  it("drops the caller's token under any case on Windows, where variables ignore it", () => {
-    const environment = { Path: "C:\\Windows", office_session_token: "the caller's" };
-
-    expect(
-      claudeCodePEnvironment(
-        { environment },
-        { configFolder, token: "token" },
-        windows({ variables: {}, homeDirectory: "C:\\Users\\office" }),
-      ),
-    ).toEqual({ Path: "C:\\Windows", CLAUDE_CONFIG_DIR: configFolder, [TOKEN_VARIABLE]: "token" });
   });
 });

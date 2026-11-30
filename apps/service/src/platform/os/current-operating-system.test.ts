@@ -5,21 +5,26 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { currentOperatingSystem } from "./current-operating-system.js";
 
-// Runs on whichever system the tests run on: Windows on the workstation, Linux in a run environment.
 describe("currentOperatingSystem", () => {
   const { defaultShell } = currentOperatingSystem();
 
   const run = (commandLine: string) => {
-    const {
-      file,
-      arguments: shellArguments,
-      windowsVerbatimArguments,
-    } = defaultShell.invocation(commandLine);
-    return spawnSync(file, shellArguments, { windowsVerbatimArguments, encoding: "utf8" });
+    const { file, arguments: shellArguments } = defaultShell.invocation(commandLine);
+    return spawnSync(file, shellArguments, { encoding: "utf8" });
   };
 
+  it("refuses any system but Linux, naming it", () => {
+    const platform = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+    try {
+      expect(() => currentOperatingSystem()).toThrow("The Office runs on Linux, not on win32.");
+    } finally {
+      if (platform) Object.defineProperty(process, "platform", platform);
+    }
+  });
+
   it("runs a command line in the default shell with its quotes as written", () => {
-    // Node's own path is quoted and may hold spaces ("C:\Program Files\nodejs\node.exe").
+    // Node's own path is quoted and may hold spaces.
     const result = run(`"${process.execPath}" -e "console.log(process.argv[1])" "two words"`);
 
     expect(result.error).toBeUndefined();
@@ -41,15 +46,10 @@ describe("currentOperatingSystem", () => {
     /** Runs the command line in the folder and asks the shell whether it could run it. */
     const couldNotRun = (commandLine: string): Promise<boolean> => {
       const environment = { ...process.env } as Record<string, string>;
-      const {
-        file,
-        arguments: shellArguments,
-        windowsVerbatimArguments,
-      } = defaultShell.invocation(commandLine);
+      const { file, arguments: shellArguments } = defaultShell.invocation(commandLine);
       const { status } = spawnSync(file, shellArguments, {
         cwd: folder,
         env: environment,
-        windowsVerbatimArguments,
         stdio: "ignore",
       });
       expect(status).not.toBe(0);
@@ -61,13 +61,10 @@ describe("currentOperatingSystem", () => {
       });
     };
 
-    it.runIf(process.platform === "linux")(
-      "knows a file that isn't executable could not run",
-      async () => {
-        await writeFile(join(folder, "not-executable.sh"), "echo ran\n", { mode: 0o644 });
+    it("knows a file that isn't executable could not run", async () => {
+      await writeFile(join(folder, "not-executable.sh"), "echo ran\n", { mode: 0o644 });
 
-        await expect(couldNotRun("./not-executable.sh")).resolves.toBe(true);
-      },
-    );
+      await expect(couldNotRun("./not-executable.sh")).resolves.toBe(true);
+    });
   });
 });

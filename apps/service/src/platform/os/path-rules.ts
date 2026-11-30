@@ -5,25 +5,17 @@ export interface PathRules {
   readonly pathListSeparator: string;
   /**
    * Why a path is too long for the programs The Office runs on it (git, shells, a Project's tools),
-   * or undefined when it fits. A directory may be shorter than a file on Windows.
+   * or undefined when it fits.
    */
   lengthProblem(path: string, entry: PathEntry): string | undefined;
   /**
-   * `path` made absolute, read relative to `base` when it is relative, and normalized. On Windows
-   * a Git Bash path (`/c/Users`) is read as the drive path it names.
+   * `path` made absolute, read relative to `base` when it is relative, and normalized.
    */
   resolve(base: string, path: string): string;
-  /** Whether the absolute `path` is `folder` or inside it; Windows ignores case. */
+  /** Whether the absolute `path` is `folder` or inside it. */
   isWithin(path: string, folder: string): boolean;
-  /** The names a path is made of, in the form this system compares them: Windows ignores case. */
+  /** The names a path is made of. */
   names(path: string): string[];
-  /**
-   * Where the Linux containers of a run environment see the absolute host `path` once it is
-   * bind-mounted (spec §5.5, "A host folder's path in a run environment"): at the same path on
-   * Linux; on Windows under the drive's letter, lowercased, with `/` between names
-   * (`C:\Users\office` at `/c/Users/office`).
-   */
-  containerPath(path: string): string;
 }
 
 export type PathEntry = "file" | "directory";

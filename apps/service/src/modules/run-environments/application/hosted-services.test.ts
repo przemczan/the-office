@@ -22,7 +22,6 @@ import {
   writeFiles,
   type RunEnvironmentsTestbed,
 } from "./run-environments.fixtures.js";
-import { serviceOwnerOf } from "./service-owner.js";
 
 const DEFINITION = {
   ".devcontainer/devcontainer.json": `{ "dockerComposeFile": "compose.yaml", "service": "app", "overrideCommand": true }`,
@@ -498,27 +497,6 @@ describe("HostedServices.start", () => {
       ],
     });
     expect(runtime.executions).toHaveLength(1);
-  });
-
-  it("gives nothing on Windows, where the checkout's files carry no owner", async () => {
-    await rm(testbed.folder, { recursive: true, force: true });
-    testbed = await runEnvironmentsTestbed(
-      runtime,
-      { ...DEFAULT_RUN_ENVIRONMENT_OPTIONS, runEnvironmentsAtOnce: 1 },
-      serviceOwnerOf(undefined),
-      { timeoutMs: 100, intervalMs: 5, answers: (port) => runtime.answers(port) },
-    );
-    projectName = hostedProjectNameOf(testbed.folders.instance, INSTANCE_ID);
-    runtime.keepExecsRunning((execution) => execution.arguments !== undefined);
-    runtime.userIds = "1000:1000";
-    const start = await launch({ commandsBefore: [{ name: "Install", commandLine: "npm ci" }] });
-    await writeFiles(start.checkout, { ".devcontainer/devcontainer.json": NODE_USER_DEFINITION });
-
-    await testbed.hostedServices.start(start, () => undefined);
-    await testbed.hostedServices.stop(INSTANCE_ID);
-
-    expect(runtime.steps.some((step) => step.startsWith("ids "))).toBe(false);
-    expect(runtime.executions.map(({ user }) => user)).toEqual(["node", "node"]);
   });
 
   it("takes no Run environments at once slot: a Task's run environment starts beside it", async () => {

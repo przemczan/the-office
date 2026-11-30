@@ -125,12 +125,9 @@ export class OfficeIdentity {
       // confirms its key.
       else await this.knownHosts.addUnconfirmed(reached.host, reached.port);
     }
-    const sameVariableName = (one: string, other: string): boolean =>
-      this.operatingSystem.sameVariableName(one, other);
     const userConfig = userGlobalConfig(
       inherited,
       this.operatingSystem.gitHomeDirectory(inherited),
-      sameVariableName,
     );
     const globalConfig = await this.gitHome.globalConfigIncluding(userConfig.files);
     // Last, as nothing after it can fail: a grant no command releases would stay good.
@@ -151,7 +148,6 @@ export class OfficeIdentity {
         xdgConfigHome: userConfig.xdgConfigHome,
         kerberosCredentialCache: this.gitHome.noKerberosTickets,
       },
-      sameVariableName,
     });
   }
 
@@ -198,7 +194,6 @@ interface GitCommandIdentityInput {
   readonly gitHubGrant: GitCredentialGrant | undefined;
   readonly ssh: SshFiles;
   readonly home: GitHome;
-  readonly sameVariableName: (one: string, other: string) => boolean;
 }
 
 /** The home a git command runs with, and what of the user's it keeps reading. */
@@ -222,7 +217,6 @@ export function gitCommandIdentity({
   gitHubGrant,
   ssh,
   home,
-  sameVariableName,
 }: GitCommandIdentityInput): GitCommandIdentity {
   const identityVariables: Record<string, string> = {
     // curl and git-lfs read `.netrc` from HOME; `~` in the user's config then means this folder.
@@ -246,9 +240,7 @@ export function gitCommandIdentity({
   ];
   const kept = Object.entries(inherited).filter(
     (entry): entry is [string, string] =>
-      entry[1] !== undefined &&
-      !isOfficeOwnVariable(entry[0]) &&
-      !replaced.some((name) => sameVariableName(name, entry[0])),
+      entry[1] !== undefined && !isOfficeOwnVariable(entry[0]) && !replaced.includes(entry[0]),
   );
   return {
     configArguments: [

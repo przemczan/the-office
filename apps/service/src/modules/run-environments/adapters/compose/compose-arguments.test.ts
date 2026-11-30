@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { linux } from "../../../../platform/os/linux.js";
-import { windows } from "../../../../platform/os/windows.js";
 import { NO_MASK } from "../scripted/scripted-container-runtime.js";
 import {
   attachArguments,
@@ -143,7 +142,12 @@ describe("runtimeEnvironmentOf", () => {
   };
 
   it("gives the CLI what Linux needs and its own settings, none of the service's other variables", () => {
-    const operatingSystem = linux({ variables: {}, homeDirectory: "/home/office", userId: 1000 });
+    const operatingSystem = linux({
+      variables: {},
+      homeDirectory: "/home/office",
+      userId: 1000,
+      groupId: 1000,
+    });
 
     expect(
       runtimeEnvironmentOf(
@@ -159,31 +163,6 @@ describe("runtimeEnvironmentOf", () => {
       PATH: "/usr/bin:/bin",
       HOME: "/home/office",
       XDG_RUNTIME_DIR: "/run/user/1000",
-      DOCKER_HOST: "unix:///run/user/1000/docker.sock",
-      DOCKER_CONFIG: "/home/office/.docker",
-      HTTPS_PROXY: "http://proxy:3128",
-    });
-  });
-
-  it("finds Windows' variables whatever their case, as Windows names them", () => {
-    const operatingSystem = windows({ variables: {}, homeDirectory: "C:\\Users\\office" });
-
-    expect(
-      runtimeEnvironmentOf(
-        {
-          ...SERVICE_ENVIRONMENT,
-          Path: "C:\\Windows\\System32",
-          SYSTEMROOT: "C:\\Windows",
-          https_proxy: "http://proxy:3128",
-          USERPROFILE: "C:\\Users\\office",
-        },
-        operatingSystem,
-      ),
-    ).toEqual({
-      Path: "C:\\Windows\\System32",
-      SYSTEMROOT: "C:\\Windows",
-      https_proxy: "http://proxy:3128",
-      USERPROFILE: "C:\\Users\\office",
       DOCKER_HOST: "unix:///run/user/1000/docker.sock",
       DOCKER_CONFIG: "/home/office/.docker",
       HTTPS_PROXY: "http://proxy:3128",

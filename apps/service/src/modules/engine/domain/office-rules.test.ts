@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linux } from "../../../platform/os/linux.js";
 import type { OperatingSystem } from "../../../platform/os/operating-system.js";
-import { windows } from "../../../platform/os/windows.js";
 import type { AgentAction } from "./agent-action.js";
 import type { OfficeReach } from "./office-reach-commands.js";
 import { OfficeRules } from "./office-rules.js";
@@ -28,23 +27,9 @@ interface Platform {
   readonly bashHome: string;
 }
 
-const WINDOWS: Platform = {
-  name: "Windows",
-  system: windows({ variables: {}, homeDirectory: raw`C:\Users\office` }),
-  home: raw`C:\Users\office`,
-  worktree: raw`C:\Users\office\AppData\Local\the-office\worktrees\shop\task-1`,
-  otherWorktree: raw`C:\Users\office\AppData\Local\the-office\worktrees\shop\task-2`,
-  skillsFolder: raw`C:\Users\office\AppData\Local\the-office\sessions\s-1\skills`,
-  dataDirectory: raw`C:\Users\office\AppData\Local\the-office`,
-  officeEnvFile: raw`D:\Apps\the-office\.env`,
-  systemFile: raw`C:\Windows\win.ini`,
-  dialects: ["bash", "powershell"],
-  bashHome: "/c/Users/office",
-};
-
 const LINUX: Platform = {
   name: "Linux",
-  system: linux({ variables: {}, homeDirectory: "/home/office" }),
+  system: linux({ variables: {}, homeDirectory: "/home/office", userId: 1000, groupId: 1000 }),
   home: "/home/office",
   worktree: "/home/office/.local/share/the-office/worktrees/shop/task-1",
   otherWorktree: "/home/office/.local/share/the-office/worktrees/shop/task-2",
@@ -112,10 +97,7 @@ function rulesOn(
     officeFiles: [platform.dataDirectory],
     cloneFolders: [paths.join(platform.dataDirectory, "repositories")],
     homeFolder: platform.home,
-    environment:
-      platform === WINDOWS
-        ? { USERPROFILE: platform.home, APPDATA: raw`C:\Users\office\AppData\Roaming` }
-        : { HOME: platform.home },
+    environment: { HOME: platform.home },
     paths,
     refusalAdvice,
     ...(officeReach && { officeReach }),
@@ -129,7 +111,7 @@ const command = (dialect: ShellDialect, commandLine: string): AgentAction => ({
   commandLine,
 });
 
-describe.each([WINDOWS, LINUX])("OfficeRules on $name paths", (platform) => {
+describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
   const rules = rulesOn(platform);
   const decide = (action: AgentAction) => rules.decide(action);
   const join = (...names: string[]) => platform.system.paths.join(...names);
@@ -277,8 +259,7 @@ describe.each([WINDOWS, LINUX])("OfficeRules on $name paths", (platform) => {
 
   describe.each(platform.dialects)("paths after a cd, in %s", (dialect) => {
     /** The data directory as a path from the home folder, which a `cd ~` makes relative. */
-    const dataFromHome =
-      platform === WINDOWS ? "AppData/Local/the-office" : ".local/share/the-office";
+    const dataFromHome = ".local/share/the-office";
 
     it.each([
       "cd apps/web/src && cat ../../../README.md",
@@ -307,20 +288,6 @@ describe.each([WINDOWS, LINUX])("OfficeRules on $name paths", (platform) => {
       });
     });
   });
-
-  it.runIf(platform === WINDOWS)(
-    "refuses secrets named by PowerShell's and cmd.exe's variables",
-    () => {
-      for (const commandLine of [
-        raw`Get-Content $env:USERPROFILE\.ssh\id_ed25519`,
-        'Get-Content "${env:APPDATA}\\GitHub CLI\\hosts.yml"',
-        raw`cmd /c type %USERPROFILE%\.aws\credentials`,
-        raw`Get-Content $HOME\.claude\.credentials.json`,
-      ]) {
-        expect(decide(command("powershell", commandLine))).toMatchObject({ allowed: false });
-      }
-    },
-  );
 
   describe("reading files", () => {
     it.each([
@@ -356,12 +323,6 @@ describe.each([WINDOWS, LINUX])("OfficeRules on $name paths", (platform) => {
       expect(decide({ kind: "read", paths: [clone] })).toEqual({
         allowed: false,
         reason: `Refused by The Office: ${clone} is outside this session's folders; read only inside ${platform.worktree}.`,
-      });
-    });
-
-    it.runIf(platform === WINDOWS)("reads a Git Bash path as the Windows path it names", () => {
-      expect(decide({ kind: "read", paths: ["/c/Users/office/.ssh/id_ed25519"] })).toMatchObject({
-        allowed: false,
       });
     });
   });
@@ -415,13 +376,6 @@ describe.each([WINDOWS, LINUX])("OfficeRules on $name paths", (platform) => {
         allowed: false,
         reason:
           "Refused by The Office: .devcontainer/ is written only with write_run_environment_definition, which checks the run environment definition first; only Roles with the Run environment capability have it, in an Agent Stage or a Consultation on a Task.",
-      });
-    });
-
-    it.runIf(platform === WINDOWS)("refuses a protected path in any case on Windows", () => {
-      expect(decide({ kind: "edit", paths: [raw`.GIT\config`] })).toMatchObject({ allowed: false });
-      expect(decide({ kind: "edit", paths: [raw`.Gemini\Settings.json`] })).toMatchObject({
-        allowed: false,
       });
     });
 
@@ -661,7 +615,7 @@ describe("OfficeRules on MCP tools", () => {
 
 const ALLOW_CHANGES = "Ask the user to Allow changes in this Thread to change anything.";
 
-describe.each([WINDOWS, LINUX])("OfficeRules of the Caretaker on $name paths", (platform) => {
+describe.each([LINUX])("OfficeRules of the Caretaker on $name paths", (platform) => {
   const join = (...names: string[]) => platform.system.paths.join(...names);
   const readOnly = rulesOn(platform, { profile: READ_ONLY, refusalAdvice: ALLOW_CHANGES });
   const workstation = rulesOn(platform, { workstation: true });

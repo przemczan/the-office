@@ -92,8 +92,6 @@ export class ShellCommandRunner extends CommandRunner {
         env: command.environment,
         stdio: ["ignore", "pipe", "pipe"],
         detached: processTrees.detached,
-        windowsHide: true,
-        windowsVerbatimArguments: invocation.windowsVerbatimArguments,
       });
       const commandProcess = startedProcess(child);
       child.stdout.on("data", output);

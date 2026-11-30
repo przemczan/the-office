@@ -29,7 +29,7 @@ import { TaskCommandRunner, type CommandPlace } from "./task-command-runner.js";
 import type { CommandWait } from "./task-run-environments.js";
 import { TaskBases } from "./task-bases.js";
 
-/** Short, as worktree paths count against Windows' MAX_PATH; a UUID fits. */
+/** Short, as every worktree path holds it; a UUID fits. */
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,39}$/;
 const PUBLISHED_FROM_PREFIX = "refs/office/published-from/";
 const PUBLISHED_FROM_BASE_PREFIX = "refs/office/published-from-base/";

@@ -345,15 +345,10 @@ export class RunEnvironments implements OnModuleInit {
           ...(environment.definition.user === undefined
             ? {}
             : { user: environment.definition.user }),
-          script: commandScript(
-            command.commandLine,
-            this.runtime.containerPath(task.worktree),
-            environmentNow,
-            {
-              trustRepositories: owner !== undefined,
-              autocrlf: task.autocrlf,
-            },
-          ),
+          script: commandScript(command.commandLine, task.worktree, environmentNow, {
+            trustRepositories: owner !== undefined,
+            autocrlf: task.autocrlf,
+          }),
           variables: commandVariables(environmentNow),
           mask: command.mask,
           timeoutMs: command.timeoutMs,
@@ -387,7 +382,7 @@ export class RunEnvironments implements OnModuleInit {
     stageRunsFile,
   }: RunEnvironmentCommand): CommandEnvironment {
     if (stageRunsFile === undefined) return environment;
-    const value = this.runtime.containerPath(stageRunsFile.file);
+    const value = stageRunsFile.file;
     return { ...environment, set: [...environment.set, { name: stageRunsFile.variable, value }] };
   }
 
@@ -421,7 +416,7 @@ export class RunEnvironments implements OnModuleInit {
         {
           service: environment.definition.service,
           user: ROOT_USER,
-          script: handBackScript(this.runtime.containerPath(task.worktree), owner),
+          script: handBackScript(task.worktree, owner),
           variables: {},
           mask: command.mask,
           timeoutMs: HAND_BACK_TIMEOUT_MS,
@@ -614,9 +609,8 @@ export class RunEnvironments implements OnModuleInit {
     await mkdir(task.stageRunsFolder, { recursive: true });
     // Mounted whether or not the helper is built or copied yet: a copy later is seen inside.
     await mkdir(this.folders.deviceHelper, { recursive: true });
-    const containerPath = (path: string): string => this.runtime.containerPath(path);
     const worktreeGitFile = join(folder, WORKTREE_GIT_FILE);
-    const gitFileText = worktreeGitFileText(task, containerPath);
+    const gitFileText = worktreeGitFileText(task);
     // Written in place, never renamed over: a running container's file mount keeps its inode.
     if (gitFileText !== undefined) await writeFile(worktreeGitFile, gitFileText);
     const { limits } = await this.settings.read();
@@ -631,7 +625,7 @@ export class RunEnvironments implements OnModuleInit {
           this.folders.instance,
           limits,
           this.hostCores.count,
-          { deviceHelperFolder: this.folders.deviceHelper, worktreeGitFile, containerPath },
+          { deviceHelperFolder: this.folders.deviceHelper, worktreeGitFile },
         ),
       ),
     );

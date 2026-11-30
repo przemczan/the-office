@@ -2,7 +2,7 @@ import type { ChildProcess } from "node:child_process";
 
 /**
  * A process Node started, as Node knows it (a `ChildProcess` is one): until Node has seen it end,
- * it holds the process open, so Windows gives its id to no other process.
+ * it holds the process open.
  */
 export interface RunningProcess {
   readonly pid?: number | undefined;
@@ -49,11 +49,11 @@ export function startedProcess(child: ChildProcess): StartedProcess {
  */
 export interface ProcessTrees {
   /**
-   * Node's spawn option of the same name, for a process whose tree may have to be ended: on Linux
-   * it puts the process in a group of its own, which `end` signals as a whole.
+   * Node's spawn option of the same name, for a process whose tree may have to be ended: it puts
+   * the process in a group of its own, which `end` signals as a whole.
    */
   readonly detached: boolean;
-  /** How a process `end` ended shows in its `exit` event: SIGKILL on Linux, exit code 1 on Windows. */
+  /** How a process `end` ended shows in its `exit` event. */
   readonly endedExit: { readonly code: number | null; readonly signal: NodeJS.Signals | null };
   /**
    * Ends the process and every process it started, returning once they have ended (an ended
@@ -62,18 +62,16 @@ export interface ProcessTrees {
    */
   end(process: StartedProcess): Promise<void>;
   /**
-   * Ends what a process started with `detached` left running after it ended by itself: on Linux
-   * its process group, on Windows its children with every process they started. A process that
-   * left nothing is no error. Returns once they have ended, as `end` does.
+   * Ends what a process started with `detached` left running after it ended by itself: its process
+   * group. A process that left nothing is no error. Returns once they have ended, as `end` does.
    */
   endLeftovers(process: StartedProcess): Promise<void>;
   /**
    * Ends every process a running process started, and those they started, leaving the process
    * itself running: for a program The Office doesn't spawn itself, such as the Copilot CLI runtime
-   * the SDK starts, whose commands run in groups and sessions of their own and outlive it. On
-   * Linux each one found by its parent, with the group it leads; on Windows its children with every
-   * process they started, and nothing once Node has seen it end. Returns once they have ended, as
-   * `end` does.
+   * the SDK starts, whose commands run in groups and sessions of their own and outlive it. Each
+   * one is found by its parent, with the group it leads. Returns once they have ended, as `end`
+   * does.
    */
   endDescendants(process: RunningProcess): Promise<void>;
 }

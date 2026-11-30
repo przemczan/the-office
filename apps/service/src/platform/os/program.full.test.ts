@@ -50,30 +50,16 @@ async function inFolderHolding<Result>(
 }
 
 describe("isOnPath", () => {
-  const exactCase = { paths, sameVariableName: (one: string, other: string) => one === other };
-  const anyCase = {
-    paths,
-    sameVariableName: (one: string, other: string) => one.toUpperCase() === other.toUpperCase(),
-  };
-
   it("finds a command in any folder of PATH, and no other", async () => {
     await inFolderHolding("server", async (folder) => {
       const environment = { PATH: ["/no/such/folder", folder].join(paths.pathListSeparator) };
 
-      expect(await isOnPath("server", environment, exactCase)).toBe(true);
-      expect(await isOnPath("other-server", environment, exactCase)).toBe(false);
+      expect(await isOnPath("server", environment, { paths })).toBe(true);
+      expect(await isOnPath("other-server", environment, { paths })).toBe(false);
     });
   });
 
   it("finds nothing with no PATH", async () => {
-    expect(await isOnPath("node", {}, exactCase)).toBe(false);
-  });
-
-  it("finds a command under a PATHEXT ending, however the variables are cased", async () => {
-    await inFolderHolding("server.cmd", async (folder) => {
-      const environment = { Path: folder, PathExt: ".EXE;.cmd" };
-
-      expect(await isOnPath("server", environment, anyCase)).toBe(true);
-    });
+    expect(await isOnPath("node", {}, { paths })).toBe(false);
   });
 });

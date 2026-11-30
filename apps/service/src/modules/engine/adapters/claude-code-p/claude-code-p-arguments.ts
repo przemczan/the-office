@@ -1,5 +1,4 @@
 import type { Settings } from "@anthropic-ai/claude-agent-sdk";
-import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
 import type { AgentShell } from "../../../../platform/os/shell.js";
 import { hasOfficeTools, type SessionOptions } from "../../ports/session-options.js";
 import { OFFICE_TOOL_SERVER } from "../office-rules/office-tool-names.js";
@@ -146,10 +145,9 @@ export function claudeCodePMcpConfig(options: SessionOptions): McpConfig | undef
 export function claudeCodePEnvironment(
   { environment }: Pick<SessionOptions, "environment">,
   { configFolder, token }: { readonly configFolder: string; readonly token: string },
-  { sameVariableName }: Pick<OperatingSystem, "sameVariableName">,
 ): Record<string, string> {
   const given = Object.entries(sessionEnvironment(environment, configFolder)).filter(
-    ([name]) => !sameVariableName(name, TOKEN_VARIABLE),
+    ([name]) => name !== TOKEN_VARIABLE,
   );
   return { ...Object.fromEntries(given), [TOKEN_VARIABLE]: token };
 }

@@ -40,10 +40,10 @@
 - Test handling goes by command kind, not key; a condition command runs once and leaves the work as it was.
 - `CommandRun.output` is filtered, `wholeOutput` the last 64 KB; the 16 MB tail feeds both, don't shrink it.
 - An install record holds where it ran (host or image key); a run environment failure is `could-not-run`, never a host run.
-- An Agent's command runs as given (Pipelines judged it); on the host it runs in the Agents' Bash (`inAgentBash`), never cmd.exe.
+- An Agent's command runs as given (Pipelines judged it); on the host it runs in the Agents' Bash (`inAgentBash`), never the Project's shell.
 - Limits held twice and kept equal by tests: `PROJECT_LIMIT_MAX`, `IMAGE_SIZE_LIMIT`/`IMAGE_UPLOAD_BYTES`, `TEST_TARGET_MEMORY_MEGABYTES`; contracts' `PROJECT_FEATURES` equals the registry.
 - An image's bytes never change (new id per upload); keep the content route's headers (they stop an SVG's script).
-- Starting git is slow, on Windows above all: never run it per Project on every Project list. `ProjectIssueHosts` keeps each remote URL until `Git.trackingMarkOf` changes, a removed folder's too; the CI run and pull request watches read it there every round.
+- Starting git is slow: never run it per Project on every Project list. `ProjectIssueHosts` keeps each remote URL until `Git.trackingMarkOf` changes, a removed folder's too; the CI run and pull request watches read it there every round.
 - `GitProcess.output` decodes UTF-8: read pictures with `bytes`; ask `sizeOf` first (64 MB cap). `ls-tree` by a literal pathspec.
 - Clones are made in a hidden folder and moved when complete; an empty repository gets one "Initial commit" before save, pushed for a clone.
 - Feature switches off refuse with `FeatureSwitchedOff` (a `ProjectRefused`); a retired feature needs no migration.

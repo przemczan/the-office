@@ -4,7 +4,7 @@ import { currentOperatingSystem } from "../os/current-operating-system.js";
 
 /**
  * Owner-only files and folders (spec §6, "Owner-only files"): readable and writable by the user
- * The Office runs as alone, by file modes on Linux and by an access list on Windows.
+ * The Office runs as alone, by file modes.
  */
 
 /** The folder, made when missing, the owner's alone; what it holds afterwards starts that way. */

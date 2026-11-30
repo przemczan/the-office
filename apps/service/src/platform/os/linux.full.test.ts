@@ -12,6 +12,8 @@ describe("linux", () => {
       const { defaultOfficeDataDirectory } = linux({
         variables: { XDG_DATA_HOME: "/data/office" },
         homeDirectory,
+        userId: 1000,
+        groupId: 1000,
       });
 
       expect(defaultOfficeDataDirectory).toBe("/data/office/the-office");
@@ -25,22 +27,16 @@ describe("linux", () => {
       const { defaultOfficeDataDirectory } = linux({
         variables: { XDG_DATA_HOME: value },
         homeDirectory,
+        userId: 1000,
+        groupId: 1000,
       });
 
       expect(defaultOfficeDataDirectory).toBe("/home/office/.local/share/the-office");
     });
   });
 
-  it("lets The Office update itself", () => {
-    expect(linux({ variables: {}, homeDirectory }).officeUpdateRefusal).toBeUndefined();
-  });
-
-  it("reports a load average", () => {
-    expect(linux({ variables: {}, homeDirectory }).hasLoadAverage).toBe(true);
-  });
-
   describe("paths", () => {
-    const { paths } = linux({ variables: {}, homeDirectory });
+    const { paths } = linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 });
 
     it("joins with forward slashes", () => {
       expect(paths.join("/office", "worktrees/project", "task")).toBe(
@@ -69,19 +65,18 @@ describe("linux", () => {
 
   describe("defaultShell", () => {
     it("is /bin/sh, given the command line as one argument", () => {
-      const { defaultShell } = linux({ variables: {}, homeDirectory });
+      const { defaultShell } = linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 });
 
       expect(defaultShell.name).toBe("sh");
       expect(defaultShell.invocation('npm run "test:unit"')).toEqual({
         file: "/bin/sh",
         arguments: ["-c", 'npm run "test:unit"'],
-        windowsVerbatimArguments: false,
       });
     });
   });
 
   describe("paths.resolve, isWithin and names", () => {
-    const { paths } = linux({ variables: {}, homeDirectory });
+    const { paths } = linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 });
 
     it("reads a relative path from the base", () => {
       expect(paths.resolve("/work", "src/../plan.md")).toBe("/work/plan.md");
@@ -94,11 +89,11 @@ describe("linux", () => {
   });
 
   it("has the engine keep its temporary files in claude-<user id> in $TMPDIR, or /tmp", () => {
-    expect(linux({ variables: {}, homeDirectory, userId: 0 }).engineTemporaryFolder).toBe(
-      "/tmp/claude-0",
-    );
     expect(
-      linux({ variables: { TMPDIR: "/var/tmp" }, homeDirectory, userId: 1000 })
+      linux({ variables: {}, homeDirectory, userId: 0, groupId: 0 }).engineTemporaryFolder,
+    ).toBe("/tmp/claude-0");
+    expect(
+      linux({ variables: { TMPDIR: "/var/tmp" }, homeDirectory, userId: 1000, groupId: 1000 })
         .engineTemporaryFolder,
     ).toBe("/var/tmp/claude-1000");
   });
@@ -108,11 +103,15 @@ describe("linux", () => {
       userId: 1000,
       groupId: 1001,
     });
-    expect(linux({ variables: {}, homeDirectory }).fileOwner).toBeUndefined();
   });
 
   it("finds the bundled Claude Code in its glibc or musl build", () => {
-    const binaries = linux({ variables: {}, homeDirectory }).claudeCodeBinaries;
+    const binaries = linux({
+      variables: {},
+      homeDirectory,
+      userId: 1000,
+      groupId: 1000,
+    }).claudeCodeBinaries;
 
     expect(binaries.toSorted()).toEqual([
       `linux-${process.arch}-musl/claude`,
@@ -121,17 +120,16 @@ describe("linux", () => {
   });
 
   it("has Agents run commands in Bash alone, by its full path", () => {
-    const { agentShells } = linux({ variables: {}, homeDirectory });
+    const { agentShells } = linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 });
     expect(agentShells.map(({ shell }) => shell)).toEqual(["bash"]);
     expect(agentShells[0]?.invocation("ls -la")).toEqual({
       file: "/bin/bash",
       arguments: ["-c", "ls -la"],
-      windowsVerbatimArguments: false,
     });
   });
 
   describe("defaultShell.couldNotRun", () => {
-    const { defaultShell } = linux({ variables: {}, homeDirectory });
+    const { defaultShell } = linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 });
     const failed = { commandLine: "gradle build", folder: "/work", environment: {} };
 
     it.each([126, 127])("knows sh could not run a command that exits with %i", async (code) => {
@@ -143,15 +141,13 @@ describe("linux", () => {
     });
   });
 
-  it("keeps variable names apart by case", () => {
-    const { sameVariableName } = linux({ variables: {}, homeDirectory });
-
-    expect(sameVariableName("PATH", "PATH")).toBe(true);
-    expect(sameVariableName("Path", "PATH")).toBe(false);
-  });
-
   it("finds git's home in the command's HOME, else the user's home directory", () => {
-    const { gitHomeDirectory } = linux({ variables: {}, homeDirectory });
+    const { gitHomeDirectory } = linux({
+      variables: {},
+      homeDirectory,
+      userId: 1000,
+      groupId: 1000,
+    });
 
     expect(gitHomeDirectory({ HOME: "/home/other" })).toBe("/home/other");
     expect(gitHomeDirectory({ HOME: "" })).toBe(homeDirectory);

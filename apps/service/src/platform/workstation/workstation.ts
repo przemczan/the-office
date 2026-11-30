@@ -7,7 +7,6 @@ import {
   uptime,
   type CpuInfo,
 } from "node:os";
-import { currentOperatingSystem } from "../os/current-operating-system.js";
 
 /**
  * The computer The Office runs on, as Node reads it: the one place the workstation's figures come
@@ -29,8 +28,6 @@ export abstract class Workstation {
 }
 
 export class NodeWorkstation extends Workstation {
-  private readonly hasLoadAverage = currentOperatingSystem().hasLoadAverage;
-
   cpus(): readonly CpuInfo[] {
     return cpus();
   }
@@ -48,7 +45,6 @@ export class NodeWorkstation extends Workstation {
   }
 
   loadAverage(): readonly [number, number, number] | undefined {
-    if (!this.hasLoadAverage) return undefined;
     const [oneMinute = 0, fiveMinutes = 0, fifteenMinutes = 0] = loadavg();
     return [oneMinute, fiveMinutes, fifteenMinutes];
   }

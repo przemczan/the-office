@@ -19,8 +19,8 @@ const OUTPUT_GRACE_MS = 2000;
 
 /**
  * MCP's stdio transport over a program The Office starts itself. The SDK's own transport signals
- * only the process it started, which on Windows is cmd.exe running `npx.cmd`, so the server
- * would outlive it; this one ends the process tree on close.
+ * only the process it started, which for `npx` is npm rather than the server it runs, so the
+ * server would outlive it; this one ends the process tree on close.
  */
 export class ProgramStdioTransport implements Transport {
   onclose?: () => void;

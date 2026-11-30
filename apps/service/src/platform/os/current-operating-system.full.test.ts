@@ -7,17 +7,12 @@ import { currentOperatingSystem } from "./current-operating-system.js";
 import { startedProcess } from "./process-trees.js";
 import { isRunning } from "./process-trees.fixtures.js";
 
-// Runs on whichever system the tests run on: Windows on the workstation, Linux in a run environment.
 describe("currentOperatingSystem", () => {
   const { defaultShell } = currentOperatingSystem();
 
   const run = (commandLine: string) => {
-    const {
-      file,
-      arguments: shellArguments,
-      windowsVerbatimArguments,
-    } = defaultShell.invocation(commandLine);
-    return spawnSync(file, shellArguments, { windowsVerbatimArguments, encoding: "utf8" });
+    const { file, arguments: shellArguments } = defaultShell.invocation(commandLine);
+    return spawnSync(file, shellArguments, { encoding: "utf8" });
   };
 
   it("reports the command line's exit code", () => {
@@ -29,18 +24,16 @@ describe("currentOperatingSystem", () => {
     const folder = await mkdtemp(join(tmpdir(), "office-leftovers-"));
     try {
       const pidFile = join(folder, "left.pid");
-      // Starts a process that outlives it, writes its id, and exits. Node on Windows ends the
-      // processes it started with it unless they are detached; on Linux that would leave the group.
-      const leftDetached = process.platform === "win32";
+      // Starts a process that outlives it, writes its id, and exits.
       const parent = spawn(
         process.execPath,
         [
           "-e",
-          `const left = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore", detached: ${leftDetached} });
+          `const left = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" });
            require("node:fs").writeFileSync(${JSON.stringify(pidFile)}, String(left.pid));
            left.unref();`,
         ],
-        { detached: processTrees.detached, stdio: "ignore", windowsHide: true },
+        { detached: processTrees.detached, stdio: "ignore" },
       );
       const parentProcess = startedProcess(parent);
       await new Promise((resolve) => parent.once("exit", resolve));
@@ -69,15 +62,10 @@ describe("currentOperatingSystem", () => {
     /** Runs the command line in the folder and asks the shell whether it could run it. */
     const couldNotRun = (commandLine: string): Promise<boolean> => {
       const environment = { ...process.env } as Record<string, string>;
-      const {
-        file,
-        arguments: shellArguments,
-        windowsVerbatimArguments,
-      } = defaultShell.invocation(commandLine);
+      const { file, arguments: shellArguments } = defaultShell.invocation(commandLine);
       const { status } = spawnSync(file, shellArguments, {
         cwd: folder,
         env: environment,
-        windowsVerbatimArguments,
         stdio: "ignore",
       });
       expect(status).not.toBe(0);
@@ -98,19 +86,11 @@ describe("currentOperatingSystem", () => {
     });
 
     it("knows a built-in command that failed ran", async () => {
-      const builtIn =
-        process.platform === "win32" ? "dir office-no-such-folder" : "cd office-no-such-folder";
-
-      await expect(couldNotRun(builtIn)).resolves.toBe(false);
+      await expect(couldNotRun("cd office-no-such-folder")).resolves.toBe(false);
     });
 
     it("knows a program named by a path that leads nowhere could not run", async () => {
-      const nowhere =
-        process.platform === "win32"
-          ? '"C:\\office-nowhere\\tool.exe" --version'
-          : "/office-nowhere/tool --version";
-
-      await expect(couldNotRun(nowhere)).resolves.toBe(true);
+      await expect(couldNotRun("/office-nowhere/tool --version")).resolves.toBe(true);
     });
   });
 });

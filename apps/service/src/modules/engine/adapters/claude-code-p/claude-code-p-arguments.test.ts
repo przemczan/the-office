@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { linux } from "../../../../platform/os/linux.js";
 import { sessionSettings } from "../claude-code/session-settings.js";
 import { claudeCodePEnvironment, TOKEN_VARIABLE } from "./claude-code-p-arguments.js";
 import {
@@ -79,7 +78,6 @@ describe("claudeCodePArguments", () => {
 
 describe("claudeCodePEnvironment", () => {
   const configFolder = "/office/engines/claude-code";
-  const linuxUser = { variables: {}, homeDirectory: "/home/office" };
 
   it("runs the binary on its engine's config folder with the session's token, not the caller's", () => {
     const environment = {
@@ -88,8 +86,10 @@ describe("claudeCodePEnvironment", () => {
       [TOKEN_VARIABLE]: "the caller's",
     };
 
-    expect(
-      claudeCodePEnvironment({ environment }, { configFolder, token: "token" }, linux(linuxUser)),
-    ).toEqual({ PATH: "/usr/bin", CLAUDE_CONFIG_DIR: configFolder, [TOKEN_VARIABLE]: "token" });
+    expect(claudeCodePEnvironment({ environment }, { configFolder, token: "token" })).toEqual({
+      PATH: "/usr/bin",
+      CLAUDE_CONFIG_DIR: configFolder,
+      [TOKEN_VARIABLE]: "token",
+    });
   });
 });

@@ -176,9 +176,7 @@ describe.skipIf(missing !== undefined)(
       });
 
       expect(end).toMatchObject({ exitCode: 0 });
-      expect(await readFile(output, "utf8")).toBe(
-        `${runtime.containerPath(task.worktree)}\nnew\nok\n`,
-      );
+      expect(await readFile(output, "utf8")).toBe(`${task.worktree}\nnew\nok\n`);
       expect(await readFile(startOutput, "utf8")).toContain("The Task's worktree was replaced");
     });
 

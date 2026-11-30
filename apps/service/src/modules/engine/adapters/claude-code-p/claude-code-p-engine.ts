@@ -263,11 +263,7 @@ export class ClaudeCodePEngine extends AgentEngine {
           apiKeyHelper: await apiKeyHelperOf(configFolder, this.operatingSystem),
         }),
         cwd: options.folder,
-        env: claudeCodePEnvironment(
-          options,
-          { configFolder, token: endpoints.token },
-          this.operatingSystem,
-        ),
+        env: claudeCodePEnvironment(options, { configFolder, token: endpoints.token }),
       });
       session = new ClaudeCodePSession(id, {
         stream: new StreamJson(

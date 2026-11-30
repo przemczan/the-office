@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { moveWhenFree } from "../../../../platform/os/move-when-free.js";
 import type { Engine } from "../../domain/engines.js";
 import { SessionNotCarried } from "../../ports/agent-engine.js";
 import { ownEngineConfigFolder } from "../engine-folders/engine-config-folder.js";
@@ -129,7 +128,7 @@ async function copyFile(from: string, to: string, rewrite: Rewrite): Promise<voi
   const written = `${to}.${randomUUID()}.carrying`;
   try {
     await writeFile(written, content, { flag: "wx", mode: 0o600 });
-    await moveWhenFree(written, to);
+    await rename(written, to);
   } catch (error) {
     await rm(written, { force: true });
     throw error;

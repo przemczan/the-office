@@ -80,8 +80,7 @@ async function folderInside(path: string, folder: string): Promise<string> {
 
 function isWithin(path: string, folder: string): boolean {
   const inside = relative(folder, path);
-  // On Windows a path on another drive comes back absolute.
-  return inside !== ".." && !inside.startsWith(`..${sep}`) && !isAbsolute(inside);
+  return inside !== ".." && !inside.startsWith(`..${sep}`);
 }
 
 async function manifestFile(filePath: string, name: string): Promise<ManifestFile> {

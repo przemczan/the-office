@@ -57,7 +57,6 @@ export async function gitCommand(
     // config, such as a credential helper or insteadOf, and the test would depend on where it runs.
     cwd: tmpdir(),
     timeout: 30_000,
-    windowsHide: true,
   }).then(
     ({ stderr }) => ({ exitCode: 0, stderr }),
     (error: { code?: number; stderr?: string }) => ({

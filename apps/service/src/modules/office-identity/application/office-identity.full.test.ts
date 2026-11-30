@@ -228,7 +228,6 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
 
         const { stdout } = await run("git", [...configArguments, "-C", repository, "lfs", "env"], {
           env: variables,
-          windowsHide: true,
         });
 
         expect(stdout).toContain(`ConcurrentTransfers=${USER_LFS_CONCURRENT_TRANSFERS}`);
@@ -244,9 +243,8 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
       const git = (...gitArguments: string[]): Promise<{ stdout: string }> =>
         run("git", [...configArguments, "-C", repository, ...gitArguments], {
           env: variables,
-          windowsHide: true,
         });
-      await run("git", ["init", "-q", repository], { windowsHide: true });
+      await run("git", ["init", "-q", repository]);
 
       expect((await git("config", "user.name")).stdout.trim()).toBe(USER_NAME);
       expect((await git("config", "lfs.concurrentTransfers")).stdout.trim()).toBe(

@@ -68,15 +68,11 @@ export function composeFilesElsewhere(folder: string, files: readonly string[]):
   return `The Office's compose files ${files.join(", ")} aren't inside its compose folder ${folder}, the only one the Office updater can reach. Move them into it.`;
 }
 
-/**
- * Why Update is refused, or undefined when it can go ahead: never where the system refuses it, and
- * otherwise by how The Office was installed.
- */
+/** Why Update is refused, or undefined when it can go ahead: by how The Office was installed. */
 export function updateRefusal(
   state: UpdateState,
-  { launched, systemRefusal }: { readonly launched: boolean; readonly systemRefusal?: string },
+  { launched }: { readonly launched: boolean },
 ): string | undefined {
-  if (systemRefusal) return systemRefusal;
   switch (state.install) {
     case "checkout":
       if (!launched) return NO_LAUNCHER;

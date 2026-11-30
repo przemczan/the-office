@@ -8,7 +8,7 @@ import type { GitProcess } from "./git-process.js";
 
 /** One commit of a large repository still takes a while to come over the network. */
 const FETCH_TIMEOUT_MS = 300_000;
-/** Windows can hold a pack file open for a moment after git exits. */
+/** A folder a process left running still writes in may not be empty at the first try. */
 const REMOVE_RETRIES = 5;
 
 /**

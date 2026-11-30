@@ -56,7 +56,6 @@ async function resolvedSshConfig(identity: GitCommandIdentity): Promise<Map<stri
   const invocation = bash.invocation(`${identity.variables["GIT_SSH_COMMAND"]} -G github.com`);
   const { stdout } = await run(invocation.file, invocation.arguments, {
     env: identity.variables,
-    windowsHide: true,
   });
   return new Map(
     stdout
@@ -241,7 +240,7 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     });
   });
 
-  describe("the Windows sign-in", () => {
+  describe("the machine's sign-in", () => {
     let server: FakeGitHttpServer;
 
     beforeEach(async () => {
@@ -251,20 +250,6 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     afterEach(async () => {
       await server.close();
     });
-
-    // Only Windows answers with the logged-on user (SSPI); curl on Linux would need a Kerberos ticket.
-    it.runIf(operatingSystem.name === "Windows")(
-      "is sent by git with an empty user name, the identity's former setting",
-      async () => {
-        await gitCommand(
-          ["-c", "credential.helper=", "-c", "http.emptyAuth=true"],
-          ["ls-remote", `${server.origin}/repo.git`],
-          { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-        );
-
-        expect(server.authorizations.some(isSignIn)).toBe(true);
-      },
-    );
 
     it("is never sent by git on the identity, to a host offering Negotiate or NTLM", async () => {
       const remote = `${server.origin}/repo.git`;
@@ -294,7 +279,6 @@ async function gitCommand(
     // config, such as a credential helper or insteadOf, and the test would depend on where it runs.
     cwd: tmpdir(),
     timeout: 20_000,
-    windowsHide: true,
   }).then(
     ({ stderr }) => ({ exitCode: 0, stderr }),
     (error: { code?: number; stderr?: string }) => ({

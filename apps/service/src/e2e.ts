@@ -186,7 +186,6 @@ await launch(
       COPILOT_CLI_CAPABILITIES,
       GEMINI_CLI_CAPABILITIES,
     } = await import("./modules/engine/index.js");
-    const { UpdateSystem } = await import("./modules/office-updates/index.js");
     const { ScriptedStatsSource, StatsSource } = await import("./modules/telemetry/index.js");
     const { Schedule } = await import("./platform/schedule/schedule.js");
     const { TimerSchedule } = await import("./platform/schedule/timer-schedule.js");
@@ -272,9 +271,6 @@ await launch(
       .useFactory({ factory: () => new TimerSchedule(E2E_DAY_MS) })
       .overrideProvider(HostKeyScanner)
       .useValue(scanner)
-      // Settings › Updates is tested on both systems, though Windows doesn't offer updating.
-      .overrideProvider(UpdateSystem)
-      .useValue({ refusal: undefined })
       // No end-to-end test starts or stops a real Grafana container.
       .overrideProvider(BundledGrafana)
       .useValue(new ScriptedBundledGrafana())

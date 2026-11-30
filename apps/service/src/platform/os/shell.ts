@@ -6,9 +6,9 @@ export type AgentShell = "bash" | "powershell";
 
 /** A program that runs one command line. */
 export interface ShellProgram {
-  /** For messages, such as `cmd.exe` or `sh`. */
+  /** For messages, such as `sh`. */
   readonly name: string;
-  /** How to run one command line in this shell, as the file, arguments and option to spawn it with. */
+  /** How to run one command line in this shell, as the file and arguments to spawn it with. */
   invocation(commandLine: string): ShellInvocation;
 }
 
@@ -28,8 +28,6 @@ export interface Shell extends ShellProgram {
 export interface ShellInvocation {
   readonly file: string;
   readonly arguments: readonly string[];
-  /** Node's spawn option of the same name: cmd.exe parses its own command line, which Node's quoting would break. */
-  readonly windowsVerbatimArguments: boolean;
 }
 
 /** A command line the shell ran, which exited with a code other than 0. */

@@ -111,8 +111,7 @@ function executableName(architecture: DeviceHelperArchitecture): string {
 
 /**
  * Copies the file to `folder/name` with the mode, unless the same file is there already, which
- * only gets the mode. The mode isn't compared: Windows keeps no execute bit, so a file there never
- * reads back as 0o755.
+ * only gets the mode.
  */
 async function placeFile(
   source: string,

@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { linux } from "../../../platform/os/linux.js";
-import { windows } from "../../../platform/os/windows.js";
 import type { RunEnvironmentDefinition } from "./run-environment-definition.js";
 import {
   commandScript,
@@ -43,15 +41,11 @@ const TASK: TaskInWorktree = {
 
 const DEVICE_HELPER_FOLDER = "/data/device-helper";
 
-/** Where a Linux host's run environment sees a host path. */
-const SAME_PATH = linux({ variables: {}, homeDirectory: "/home/office" }).paths.containerPath;
-
 const WORKTREE_GIT_FILE = "/data/run-environments/tasks/6d4250e7/worktree.git";
 
 const MOUNTS: TaskMounts = {
   deviceHelperFolder: DEVICE_HELPER_FOLDER,
   worktreeGitFile: WORKTREE_GIT_FILE,
-  containerPath: SAME_PATH,
 };
 
 const DEVICE_HELPER_MOUNT = {
@@ -66,19 +60,6 @@ const STAGE_RUNS_MOUNT = {
   source: TASK.stageRunsFolder,
   target: TASK.stageRunsFolder,
   read_only: true,
-};
-
-const WINDOWS_HOME = String.raw`C:\Users\Office`;
-const WINDOWS_WORKTREE = String.raw`C:\Users\Office\AppData\Local\the-office\worktrees\6d4250e7`;
-const WINDOWS_STAGE_RUNS = String.raw`C:\Users\Office\AppData\Local\the-office\stage-runs\6d4250e7`;
-const WINDOWS_DEVICE_HELPER = String.raw`C:\Users\Office\AppData\Local\the-office\device-helper`;
-
-const WINDOWS_WORKTREE_GIT_FILE = String.raw`C:\Users\Office\AppData\Local\the-office\run-environments\tasks\6d4250e7\worktree.git`;
-
-const WINDOWS_MOUNTS: TaskMounts = {
-  deviceHelperFolder: WINDOWS_DEVICE_HELPER,
-  worktreeGitFile: WINDOWS_WORKTREE_GIT_FILE,
-  containerPath: windows({ variables: {}, homeDirectory: WINDOWS_HOME }).paths.containerPath,
 };
 
 const AUTOMATIC: CpuLimit = { choice: "automatic", fixedCpus: 2 };
@@ -166,72 +147,18 @@ describe("composeOverrideOf", () => {
       target: "/data/worktrees/shop/6d4250e7/.git",
       read_only: true,
     });
-    expect(worktreeGitFileText(linked, SAME_PATH)).toBe(
+    expect(worktreeGitFileText(linked)).toBe(
       "gitdir: /data/repositories/shop/.git/worktrees/6d4250e7\n",
     );
   });
 
   it("mounts no .git file over a main checkout's git folder", () => {
-    expect(worktreeGitFileText(TASK, SAME_PATH)).toBeUndefined();
+    expect(worktreeGitFileText(TASK)).toBeUndefined();
     expect(JSON.stringify(override)).not.toContain(WORKTREE_GIT_FILE);
   });
 
   it("mounts the Task's Stage runs' folder read-only at its own path, never its file", () => {
     expect(override).toHaveProperty("services.app.volumes.2", STAGE_RUNS_MOUNT);
-  });
-
-  it("mounts a Windows host's folders drive-style, the device helper's at its own path", () => {
-    const task = {
-      ...TASK,
-      worktree: WINDOWS_WORKTREE,
-      repositoryGitFolder: "C:/Users/Office/Repositories/Shop/.git",
-      worktreeGitFolder: "C:/Users/Office/Repositories/Shop/.git/worktrees/6d4250e7",
-      stageRunsFolder: WINDOWS_STAGE_RUNS,
-    };
-
-    const overridden = composeOverrideOf(
-      DEFINITION,
-      task,
-      "the-office/shop:key",
-      "abc",
-      LIMITS,
-      HOST_CORES,
-      WINDOWS_MOUNTS,
-    );
-
-    expect(overridden).toHaveProperty(
-      "services.app.working_dir",
-      "/c/Users/Office/AppData/Local/the-office/worktrees/6d4250e7",
-    );
-    expect(overridden).toHaveProperty("services.app.volumes", [
-      {
-        type: "bind",
-        source: WINDOWS_WORKTREE,
-        target: "/c/Users/Office/AppData/Local/the-office/worktrees/6d4250e7",
-      },
-      {
-        type: "bind",
-        source: "C:/Users/Office/Repositories/Shop/.git",
-        target: "/c/Users/Office/Repositories/Shop/.git",
-        read_only: true,
-      },
-      {
-        type: "bind",
-        source: WINDOWS_WORKTREE_GIT_FILE,
-        target: "/c/Users/Office/AppData/Local/the-office/worktrees/6d4250e7/.git",
-        read_only: true,
-      },
-      {
-        type: "bind",
-        source: WINDOWS_STAGE_RUNS,
-        target: "/c/Users/Office/AppData/Local/the-office/stage-runs/6d4250e7",
-        read_only: true,
-      },
-      { ...DEVICE_HELPER_MOUNT, source: WINDOWS_DEVICE_HELPER },
-    ]);
-    expect(worktreeGitFileText(task, WINDOWS_MOUNTS.containerPath)).toBe(
-      "gitdir: /c/Users/Office/Repositories/Shop/.git/worktrees/6d4250e7\n",
-    );
   });
 
   it("writes a `$` in the folders as compose reads one", () => {

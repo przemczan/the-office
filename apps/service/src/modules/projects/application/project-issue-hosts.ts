@@ -70,7 +70,7 @@ export class ProjectIssueHosts {
 
   /**
    * Read again only when the repository's tracking mark changed: every Project list asks for each
-   * Project's, and starting git for each is slow, on Windows above all.
+   * Project's, and starting git for each is slow.
    */
   private async remoteUrlOf(project: Project): Promise<string | undefined> {
     const key = `${project.path}\0${project.baseBranch}`;

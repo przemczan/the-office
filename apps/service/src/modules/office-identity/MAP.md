@@ -17,7 +17,7 @@
 - Every caller of `forGitCommand` calls `release()` once git exits.
 - The token is read only when git asks the helper; a failed read fails the command (`quit=1`), never anonymously. The secret is never an argument (`/proc/<pid>/cmdline`); the token is in no argument, variable or file; `GIT_TRACE_REDACT=1`.
 - Clear only credential helpers (`-c credential.helper=`), never global or system config (LFS filters); `HOME` is the identity folder; `GIT_CONFIG_GLOBAL` includes the user's by absolute path.
-- `http.emptyAuth=false` (an empty user lets curl answer with the Windows sign-in); git-lfs still answers Negotiate (spec §5.5 known gap); http settings are set again for the remote's own URL.
+- `http.emptyAuth=false` (an empty user lets curl answer a 401 with NTLM or Negotiate); http settings are set again for the remote's own URL.
 - `GIT_SSH_COMMAND` runs in git's sh and names files by `-o IdentityFile=`, never `-i`.
 - `GIT_ALLOW_PROTOCOL` is `https:ssh`, plus `file` only for a local remote.
 - `GitIdentityModule` holds no controller; only this module writes the `identity` folder.

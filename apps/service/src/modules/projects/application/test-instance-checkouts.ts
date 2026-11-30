@@ -99,9 +99,8 @@ export class TestInstanceCheckouts {
   }
 
   /**
-   * Runs a build in a test instance's checkout on the workstation: in the Bash Agents have, so its
-   * POSIX quoting holds on Windows too, with the service's variables less The Office's and the
-   * target's over them; never the Project's environment, whose Secret variables it must not see.
+   * Runs a build in a test instance's checkout on the workstation: in the Bash Agents have, with
+   * the service's variables less The Office's and the target's over them; never the Project's environment, whose Secret variables it must not see.
    */
   async runBuild(build: WorkstationBuild): Promise<WorkstationBuildEnd> {
     this.checkouts.ensureInside(build.checkout);

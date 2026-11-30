@@ -25,16 +25,16 @@
 - The pool wrap times only `connect` (wrapping `pool.query` counts twice). drizzle-orm is pinned exactly: `drizzle-calls.ts` patches its builders, `drizzle-calls.test.ts` fails when an upgrade moves one.
 - A `WebSocketRoutes` handler owns its client's messages; a throw closes it with 1011. A thread-scoped type reaches only subscriptions scoped to its payload's `threadId`; unscoped gets nothing, silently.
 - The sign-in guard judges by the route Nest matched, never the path; open routes are `@OpenWithoutSignIn()`.
-- Agents' shells come from `agentShells`: on Windows Git Bash as Claude Code finds it, never a `bash.exe` on PATH (WSL's); PowerShell by `-Command`, not `-EncodedCommand`.
-- Start a user-named program through `startProgram` (cross-spawn), never the SDK's stdio transport; `ProgramStdioTransport` ends the tree and waits for `close` (at most 2 s). A local MCP server gets no Office variables. Test MCP servers are `mcp/fake-*.fixtures.ts`.
-- A tree is ended by the `startedProcess` noted as `spawn` returns, never a bare id: Windows finds a tree by parent ids and creation times and ends only processes it holds open, so an id an ended process had is never another's tree; `conhost.exe` is never ended.
-- A test checking a process ended later than right after uses `isMarkedRunning` with a `processMark` (Windows reuses ids within a second).
+- Agents' shells come from `agentShells`: PowerShell, where an engine's tool set has it, by `-Command`, not `-EncodedCommand`.
+- Start a user-named program through `startProgram`, never the SDK's stdio transport; `ProgramStdioTransport` ends the tree and waits for `close` (at most 2 s). A local MCP server gets no Office variables. Test MCP servers are `mcp/fake-*.fixtures.ts`.
+- A tree is ended by the `startedProcess` noted as `spawn` returns, never a bare id, so an id an ended process had is never another's tree.
+- A test checking a process ended later than right after uses `isMarkedRunning` with a `processMark`.
 - `TimerSchedule` waits for a running job in `beforeApplicationShutdown`, before the database closes. `OFFICE_UPDATE_FOLDER` is set by the launcher alone.
 - The bundled Grafana starts or stops only from `office.ts` and the telemetry routes; tests bind `ScriptedBundledGrafana`. It touches only `the-office-grafana`; without its compose file `state()` is `absent` with no Docker call.
 - Own endpoint's Grafana address and token apply at once, outside `TelemetryInEffect`.
 - Metric attributes are names with few values, never ids (spec §5.2). A test reading a log record's trace after an await needs `AsyncLocalStorageContextManager`.
 - `resolvedInside` is how a folder's file is read: a link an Agent planted never reads as the folder's own.
-- A secret file or folder goes through `files/owner-only-files.ts`, never a bare `mode: 0o600`: on Windows modes do nothing, and the access list is set before the secret is written (spec §6, Owner-only files). `OwnerOnlyOfficeData` restricts the engines' and sessions' folders at each start; tests check with `isOwnerOnly`.
+- A secret file or folder goes through `files/owner-only-files.ts`, never a bare `mode: 0o600`, and the restriction is set before the secret is written (spec §6, Owner-only files). `OwnerOnlyOfficeData` restricts the engines' and sessions' folders at each start; tests check with `isOwnerOnly`.
 - `officeDayOf`/`officeDayBounds` are the one definition of the office day.
 - A `ToWebEvent` may give undefined, keeping an event inside the service. The web app's files are served by middleware (System health counts them Unmatched).
 - `KnowledgeBaseModule` is global, held by `AppModule` and every test app.
@@ -179,19 +179,15 @@
 - `current-operating-system.ts`: currentOperatingSystem, processorArchitecture
 - `linux-processes.ts`: LinuxProcess, hasEnded, processFromStat, runningInGroup, runningDescendants, hasProcessEnded
 - `linux.ts`: linux
-- `move-when-free.ts`: RenamePath, moveWhenFree
 - `operating-system.ts`: OperatingSystem, FileOwner, SshPrograms, UserEnvironment
 - `owner-only.fixtures.ts`: isOwnerOnly
 - `path-rules.ts`: PathRules, PathEntry, PathLimits, pathLengthProblem
-- `print-file-command.ts`: printFileCommand, shQuoted, doubleQuoted
+- `print-file-command.ts`: printFileCommand, shQuoted
 - `process-trees.fixtures.ts`: isRunning, processMark, isMarkedRunning, commandLinesHolding
 - `process-trees.ts`: RunningProcess, StartedProcess, startedProcess, ProcessTrees
 - `program.ts`: Program, startProgram, isOnPath
 - `shell.ts`: AgentShell, ShellProgram, AgentShellProgram, Shell, ShellInvocation, FailedShellCommand
-- `windows-owner-only.ts`: restrictToWindowsOwner, isOwnerOnlyAccessList, windowsUser
-- `windows-process-trees.ts`: ListedProcess, TreeRoot, processesToEnd, windowsProcessTrees
-- `windows.ts`: windows, programOf, programCandidates
-- Tests: codex-build.test.ts, current-operating-system.full.test.ts, current-operating-system.test.ts, linux-processes.full.test.ts, linux.full.test.ts, linux.test.ts, move-when-free.full.test.ts, move-when-free.test.ts, program.full.test.ts, program.test.ts, windows-owner-only.test.ts, windows-process-trees.full.test.ts, windows-process-trees.test.ts, windows.full.test.ts, windows.test.ts
+- Tests: codex-build.test.ts, current-operating-system.full.test.ts, current-operating-system.test.ts, linux-processes.full.test.ts, linux.full.test.ts, linux.test.ts, program.full.test.ts, program.test.ts
 
 ### paging/
 

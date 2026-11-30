@@ -305,7 +305,7 @@ export class OfficeUpdates implements OnModuleInit, OnApplicationBootstrap {
 
   /** Why Update is refused now; a check's findings count once there is one. */
   private async refusal(): Promise<string | undefined> {
-    const context = { launched: this.folder.launched, systemRefusal: this.system.refusal };
+    const context = { launched: this.folder.launched };
     return updateRefusal(this.found?.state ?? (await this.stateBeforeCheck()), context);
   }
 

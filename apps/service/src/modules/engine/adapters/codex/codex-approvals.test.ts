@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { linux } from "../../../../platform/os/linux.js";
-import { windows } from "../../../../platform/os/windows.js";
 import { OfficeRules } from "../../domain/office-rules.js";
 import type { PermissionProfile } from "../../domain/permission-profile.js";
 import type { ToolDecider } from "../office-rules/office-tool-call.js";
@@ -17,7 +16,7 @@ import {
 import type { CodexServerRequest, CodexThreadItem } from "./codex-protocol.js";
 import { RuledMcpCalls } from "./ruled-mcp-calls.js";
 
-const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office" });
+const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office", userId: 1000, groupId: 1000 });
 const FOLDER = "/work/task-1";
 
 const PROFILE: PermissionProfile = {
@@ -482,10 +481,7 @@ describe("unwrappedCommand", () => {
 });
 
 describe("codexShellTool", () => {
-  it("judges Codex's commands as PowerShell where Agents have it, else as Bash", () => {
+  it("judges Codex's commands as Bash", () => {
     expect(codexShellTool(SYSTEM.agentShells)).toBe("Bash");
-    expect(
-      codexShellTool(windows({ variables: {}, homeDirectory: "C:\\Users\\office" }).agentShells),
-    ).toBe("PowerShell");
   });
 });

@@ -29,9 +29,9 @@ if (flags.has("--fail-after-its-end")) {
       "-e",
       `const ended = ${ended}; const tell = () => ended() ? process.stderr.write("The fake server failed after its end.\\n") : setTimeout(tell, 10); tell();`,
     ],
-    // Detached, as on Windows Node ends every child that isn't when it ends itself (libuv's job
-    // object), so this one would never write.
-    { detached: true, windowsHide: true, stdio: ["ignore", "ignore", "inherit"] },
+    // Detached, in a group of its own, as a process that escaped the server's tree: ending the
+    // tree leaves it to write.
+    { detached: true, stdio: ["ignore", "ignore", "inherit"] },
   ).unref();
   process.exit(1);
 }

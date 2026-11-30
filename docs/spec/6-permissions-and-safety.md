@@ -5,7 +5,6 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Threat model
 
 - The rules guard against an Agent's mistakes and keep the user in charge of what leaves the workstation; they do not contain a hostile Agent.
-- Native Windows has no command sandbox.
 - The Claude Code, Copilot CLI and OpenAI-compatible API engines run under the same rules on Linux so they behave alike.
 - The Codex engine keeps its commands to the worktree in its own sandbox ([5.4](5.4-the-engine.md#defaults)).
 
@@ -336,7 +335,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## Secrets
 
-- The hook refuses reads, by file tools or in command text, of: `~/.ssh`; `~/.config/gh`; `~/.aws`; browser profiles (where each lives on Windows and on Linux is the platform layer's); the Office identity's folder, `<office-data>/identity/`, which holds its ssh key; the database credentials (The Office's `.env`); and the Claude credentials.
+- The hook refuses reads, by file tools or in command text, of: `~/.ssh`; `~/.config/gh`; `~/.aws`; browser profiles (where each lives is the platform layer's); the Office identity's folder, `<office-data>/identity/`, which holds its ssh key; the database credentials (The Office's `.env`); and the Claude credentials.
 - The Claude credentials are `~/.claude/.credentials.json` and each Claude Code engine's account folder in the Office data, `<office-data>/engines/`.
 - A token pasted for an engine is written there as the folder's credentials file, sits in no environment, and is refused to Agents as the folder is.
 - The engines' folder stays secret but for each engine's session transcripts, `<office-data>/engines/<id>/projects/`, which the Caretaker's Threads read, raw and nothing hidden, with Allow changes on or off.
@@ -349,9 +348,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Owner-only files
 
 - An owner-only file or folder is readable and writable by the user The Office runs as alone; it keeps the secrets from the computer's other users, not from that user's own programs, which the hook's refusals are for ([Secrets](#secrets)).
-- On Linux it is a file's mode: `0600` for a file, `0700` for a folder.
-- On Windows it is an access list of one entry, full control for that user, nothing inherited; a folder's entry is inherited by what goes in it.
-- Neither SYSTEM nor Administrators keep an entry, as root keeps no special mode on Linux; a backup reads by its backup right, and an administrator can still take a file over.
+- It is a file's mode: `0600` for a file, `0700` for a folder.
 - A file is restricted while still empty, before its secret is written; one written beside and renamed into place keeps the restriction.
 - Owner-only are the Office identity's folder and its key, each engine's folder (`<office-data>/engines/<id>/`, its account, sign-in, API key and transcripts), the Gemini CLI's session homes and their settings, the sessions' folders (`<office-data>/sessions/`: MCP configs, channel files, conversations), the link key of Build to install and the telemetry setting.
 - The rest of the Office data directory keeps the access list it inherits: worktrees and what run environments mount are read by Docker Desktop, which runs as the user and reads an owner-only folder as well.

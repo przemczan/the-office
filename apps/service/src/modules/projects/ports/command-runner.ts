@@ -19,7 +19,7 @@ export interface CommandToRun {
   readonly mask?: OutputMask;
   /**
    * Runs it in the Bash Agents have, not the Project's shell: a line an Agent wrote, judged by its
-   * Office rules as that Bash would run it, so cmd.exe can't read it another way.
+   * Office rules as that Bash would run it, so the Project's shell can't read it another way.
    */
   readonly inAgentBash?: boolean;
 }

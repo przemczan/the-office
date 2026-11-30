@@ -1,10 +1,9 @@
 import { mkdir } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import { Injectable } from "@nestjs/common";
 import { IdentityFolder } from "./identity-folder.js";
 
 type Variables = Readonly<Record<string, string | undefined>>;
-type SameVariableName = (one: string, other: string) => boolean;
 
 /** Where the user's global git config is, read from the environment a command would have had. */
 export interface UserGlobalConfig {
@@ -18,13 +17,8 @@ export interface UserGlobalConfig {
  * Git's own lookup: `GIT_CONFIG_GLOBAL` when set, else the XDG `git/config` and then
  * `~/.gitconfig`, whose settings win.
  */
-export function userGlobalConfig(
-  variables: Variables,
-  home: string,
-  sameVariableName: SameVariableName,
-): UserGlobalConfig {
-  const variable = (name: string): string | undefined =>
-    Object.entries(variables).find(([key]) => sameVariableName(key, name))?.[1] || undefined;
+export function userGlobalConfig(variables: Variables, home: string): UserGlobalConfig {
+  const variable = (name: string): string | undefined => variables[name] || undefined;
   const xdgConfigHome = variable("XDG_CONFIG_HOME") ?? join(home, ".config");
   const configGlobal = variable("GIT_CONFIG_GLOBAL");
   return {
@@ -54,7 +48,7 @@ export class OfficeGitHome {
 
   /**
    * A Kerberos credential cache that never exists, so neither curl nor git-lfs finds the user's
-   * tickets; Windows' own sign-in (SSPI) doesn't read it.
+   * tickets.
    */
   get noKerberosTickets(): string {
     return `FILE:${this.folder.file("no-kerberos-tickets")}`;
@@ -89,8 +83,7 @@ function includingConfig(files: readonly string[]): string {
   return [
     "# The user's global git config, included by The Office for its own git commands.",
     "[include]",
-    // Forward slashes on Windows too, which git reads there, so no path relies on escaping.
-    ...files.map((file) => `\tpath = ${configValue(file.split(sep).join("/"))}`),
+    ...files.map((file) => `\tpath = ${configValue(file)}`),
     "",
   ].join("\n");
 }

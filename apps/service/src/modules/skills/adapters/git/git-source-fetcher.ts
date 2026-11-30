@@ -254,7 +254,6 @@ class SourceGit {
           env: identity.variables,
           timeout: timeoutMs,
           maxBuffer: outputLimit,
-          windowsHide: true,
         },
         (error, stdout, stderr) => {
           if (!error) return resolve(stdout);
