@@ -271,7 +271,8 @@ export abstract class Git {
   /**
    * A mark of the files `upstreamOf` and `fetchUrlOf` read for `branch`, read without running git:
    * while it stays the same, so do their answers, but for git config outside the repository.
-   * Undefined when it can't be told, such as for a folder whose `.git` isn't a folder.
+   * One mark of its own for a folder that isn't there, until it is made again. Undefined when it
+   * can't be told, such as for a folder whose `.git` isn't a folder.
    */
   abstract trackingMarkOf(repositoryPath: string, branch: string): Promise<string | undefined>;
 

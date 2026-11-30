@@ -78,11 +78,17 @@ export class ProjectIssueHosts {
     const known = this.remoteUrls.get(key);
     if (mark !== undefined && known?.mark === mark) return known.remoteUrl;
     this.remoteUrls.delete(key);
+    const remoteUrl = await this.readRemoteUrlOf(project);
+    // Kept even when git failed: a removed folder has a mark too, and a Project list would start
+    // git for each such Project on every request.
+    if (mark !== undefined) this.remoteUrls.set(key, { mark, remoteUrl });
+    return remoteUrl;
+  }
+
+  private async readRemoteUrlOf(project: Project): Promise<string | undefined> {
     try {
       const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
-      const remoteUrl = upstream && (await this.git.fetchUrlOf(project.path, upstream.remote));
-      if (mark !== undefined) this.remoteUrls.set(key, { mark, remoteUrl });
-      return remoteUrl;
+      return upstream && (await this.git.fetchUrlOf(project.path, upstream.remote));
     } catch {
       // A Project whose folder is gone or broken has no issues to read; its page says why.
       return undefined;

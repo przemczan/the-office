@@ -37,7 +37,7 @@ function timingKept(
 
 // Account › Notifications, moved from Settings. Notifications settings are each user's, so each
 // test changes them as a user of its own and the shared user's stay as every file expects.
-asOwnUser.describe("Account › Notifications", { tag: "@full" }, () => {
+asOwnUser.describe("Account › Notifications", () => {
   asOwnUser(
     "shows what goes where, a kind set or inherited, and Reset gives it back",
     async ({ page }) => {

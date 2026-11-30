@@ -44,6 +44,8 @@ const DIFF_SUMMARY_WIDTH = 120;
 const DIFF_OPTIONS = ["--no-color", "--no-ext-diff", "--find-renames"] as const;
 /** More than anyone reads in the Changes tab; a lockfile's change alone can be megabytes. */
 const DIFF_LIMIT_CHARACTERS = 1_000_000;
+/** The tracking mark of a repository whose folder isn't there, unlike any of a folder's. */
+const MISSING_FOLDER_MARK = "no folder";
 
 /** The Office's git on a Project, each command on the Office identity (`GitProcess`). */
 @Injectable()
@@ -297,24 +299,29 @@ export class CommandLineGit extends Git {
   }
 
   /**
-   * The change times and sizes of the repository's config, of its `.git` folder (where packed-refs
-   * is renamed in) and of the folder holding the branch's loose ref, which a ref's creation or
-   * removal changes. Git writes each by renaming a lock file in, so each write changes its folder.
+   * The change times and sizes of the repository's config, of its packed-refs (or that it has none)
+   * and of the folder holding the branch's loose ref, which a ref's creation or removal changes.
+   * Git writes each by renaming a lock file in, so each write changes its time. Not the `.git`
+   * folder's own time, which almost every git command changes (FETCH_HEAD, ORIG_HEAD, the index's
+   * lock), so the mark would rarely last while Tasks work in the repository.
    */
   async trackingMarkOf(repositoryPath: string, branch: string): Promise<string | undefined> {
     const gitFolder = join(repositoryPath, ".git");
     try {
-      const marked = await Promise.all(
-        [
-          gitFolder,
-          join(gitFolder, "config"),
-          dirname(join(gitFolder, "refs", "heads", branch)),
-        ].map((path) => stat(path)),
-      );
-      if (!marked[0]?.isDirectory()) return undefined;
-      return marked.map(({ mtimeMs, size }) => `${mtimeMs}:${size}`).join(" ");
+      const [folder, ...marked] = await Promise.all([
+        stat(gitFolder),
+        stat(join(gitFolder, "config")),
+        stat(dirname(join(gitFolder, "refs", "heads", branch))),
+        stat(join(gitFolder, "packed-refs")).catch(() => undefined),
+      ]);
+      if (!folder.isDirectory()) return undefined;
+      return marked.map((file) => (file ? `${file.mtimeMs}:${file.size}` : "none")).join(" ");
     } catch {
-      return undefined;
+      // A removed folder stays so until it is made again, which changes its mark: git, started in
+      // it, has nothing to read meanwhile.
+      return (await stat(repositoryPath).then(() => false, isMissing))
+        ? MISSING_FOLDER_MARK
+        : undefined;
     }
   }
 

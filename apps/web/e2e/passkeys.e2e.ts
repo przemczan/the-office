@@ -45,74 +45,74 @@ async function addPasskeyAtAnOldAddress(name: string): Promise<{ readonly name: 
   return { name };
 }
 
-test("a user adds a passkey with a name, renames it, signs in with it alone and removes it", async ({
-  page,
-}) => {
-  await addVirtualAuthenticator(page);
-  await page.goto("/account/passkeys");
-  await signInWithPassword(page);
-  await expect(page).toHaveURL(/\/account\/passkeys$/);
-  const name = `Virtual key ${randomUUID().slice(0, 8)}`;
-
-  await page.getByRole("button", { name: "Add a passkey" }).click();
-  const adding = page.getByRole("dialog");
-  await adding.getByRole("textbox", { name: "Current password" }).fill(E2E_USER.password);
-  await adding.getByRole("button", { name: "Continue" }).click();
-  await adding.getByRole("textbox", { name: "Name" }).fill(name);
-  await adding.getByRole("button", { name: "Add the passkey" }).click();
-
-  const added = page.getByRole("row").filter({ hasText: name });
-  await expect(added).toContainText("Works at localhost");
-  await expect(added).toContainText("Never");
-  // One added at an earlier public address, which only the database can make here.
-  const old = await addPasskeyAtAnOldAddress(`Old key ${randomUUID().slice(0, 8)}`);
-  await page.reload();
-  const oldRow = page.getByRole("row").filter({ hasText: old.name });
-  await expect(oldRow).toContainText("Old address");
-  await expect(oldRow).toContainText("Added at old.example.com, no longer The Office's address");
-  await screenshotScenario(page, "account-passkeys");
-  await oldRow.getByRole("button", { name: `Remove ${old.name}` }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Remove the passkey" }).click();
-  await expect(oldRow).toHaveCount(0);
-
-  const renamed = `${name}, renamed`;
-  await added.getByRole("button", { name: `Rename ${name}` }).click();
-  const renaming = page.getByRole("dialog");
-  await renaming.getByRole("textbox", { name: "Name" }).fill(renamed);
-  await renaming.getByRole("button", { name: "Save" }).click();
-  const row = page.getByRole("row").filter({ hasText: renamed });
-  await expect(row).toHaveCount(1);
-
-  const menu = await openUserMenu(page, E2E_USER.name);
-  await menu.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/sign-in$/);
-  await screenshotScenario(page, "sign-in-with-a-passkey");
-
-  // No email: the passkey names its user.
-  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
-  await expect(page).not.toHaveURL(/\/sign-in/);
-  await page.goto("/account/passkeys");
-  await expect(row).not.toContainText("Never");
-
-  await row.getByRole("button", { name: `Remove ${renamed}` }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Remove the passkey" }).click();
-  await expect(row).toHaveCount(0);
-});
-
 test(
-  "at 127.0.0.1 the sign-in page hides passkeys and says to use localhost",
-  { tag: "@full" },
-  async ({ page }, testInfo) => {
-    const { port } = new URL(String(testInfo.project.use.baseURL));
+  "a user adds a passkey with a name, renames it, signs in with it alone and removes it",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await addVirtualAuthenticator(page);
+    await page.goto("/account/passkeys");
+    await signInWithPassword(page);
+    await expect(page).toHaveURL(/\/account\/passkeys$/);
+    const name = `Virtual key ${randomUUID().slice(0, 8)}`;
 
-    await page.goto(`http://127.0.0.1:${port}/sign-in`);
+    await page.getByRole("button", { name: "Add a passkey" }).click();
+    const adding = page.getByRole("dialog");
+    await adding.getByRole("textbox", { name: "Current password" }).fill(E2E_USER.password);
+    await adding.getByRole("button", { name: "Continue" }).click();
+    await adding.getByRole("textbox", { name: "Name" }).fill(name);
+    await adding.getByRole("button", { name: "Add the passkey" }).click();
 
-    await expect(page.getByRole("form", { name: "Sign in with a password" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sign in with a passkey" })).toHaveCount(0);
-    await expect(page.getByText("Passkeys don't work at an IP address.")).toBeVisible();
-    await expect(page.getByRole("link", { name: `Open localhost:${port}` })).toHaveAttribute(
-      "href",
-      `http://localhost:${port}/sign-in`,
-    );
+    const added = page.getByRole("row").filter({ hasText: name });
+    await expect(added).toContainText("Works at localhost");
+    await expect(added).toContainText("Never");
+    // One added at an earlier public address, which only the database can make here.
+    const old = await addPasskeyAtAnOldAddress(`Old key ${randomUUID().slice(0, 8)}`);
+    await page.reload();
+    const oldRow = page.getByRole("row").filter({ hasText: old.name });
+    await expect(oldRow).toContainText("Old address");
+    await expect(oldRow).toContainText("Added at old.example.com, no longer The Office's address");
+    await screenshotScenario(page, "account-passkeys");
+    await oldRow.getByRole("button", { name: `Remove ${old.name}` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Remove the passkey" }).click();
+    await expect(oldRow).toHaveCount(0);
+
+    const renamed = `${name}, renamed`;
+    await added.getByRole("button", { name: `Rename ${name}` }).click();
+    const renaming = page.getByRole("dialog");
+    await renaming.getByRole("textbox", { name: "Name" }).fill(renamed);
+    await renaming.getByRole("button", { name: "Save" }).click();
+    const row = page.getByRole("row").filter({ hasText: renamed });
+    await expect(row).toHaveCount(1);
+
+    const menu = await openUserMenu(page, E2E_USER.name);
+    await menu.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await screenshotScenario(page, "sign-in-with-a-passkey");
+
+    // No email: the passkey names its user.
+    await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+    await expect(page).not.toHaveURL(/\/sign-in/);
+    await page.goto("/account/passkeys");
+    await expect(row).not.toContainText("Never");
+
+    await row.getByRole("button", { name: `Remove ${renamed}` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Remove the passkey" }).click();
+    await expect(row).toHaveCount(0);
   },
 );
+
+test("at 127.0.0.1 the sign-in page hides passkeys and says to use localhost", async ({
+  page,
+}, testInfo) => {
+  const { port } = new URL(String(testInfo.project.use.baseURL));
+
+  await page.goto(`http://127.0.0.1:${port}/sign-in`);
+
+  await expect(page.getByRole("form", { name: "Sign in with a password" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in with a passkey" })).toHaveCount(0);
+  await expect(page.getByText("Passkeys don't work at an IP address.")).toBeVisible();
+  await expect(page.getByRole("link", { name: `Open localhost:${port}` })).toHaveAttribute(
+    "href",
+    `http://localhost:${port}/sign-in`,
+  );
+});

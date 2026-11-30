@@ -141,7 +141,7 @@ async function openInitiativeEngineFold(page: Page): Promise<Locator> {
   return fold;
 }
 
-test.describe("a Task's and an Initiative's engine override", { tag: "@full" }, () => {
+test.describe("a Task's and an Initiative's engine override", () => {
   test("the user overrides a Task's engine in its Engine fold, with no model and no stand-ins", async ({
     page,
   }) => {

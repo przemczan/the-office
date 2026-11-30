@@ -19,10 +19,9 @@ import {
   PullRequestsChecked,
 } from "../domain/pull-request-events.js";
 import { CodeHost, CodeHostRefused, type PullRequestOnHost } from "../ports/code-host.js";
-import { Git } from "../ports/git.js";
 import { ProjectRepository } from "../ports/project-repository.js";
 import { PullRequestRepository } from "../ports/pull-request-repository.js";
-import { CodeHosts } from "./code-hosts.js";
+import { ProjectIssueHosts } from "./project-issue-hosts.js";
 
 export const PULL_REQUEST_WATCH = "pull requests";
 /** How long the watch waits after each round. */
@@ -79,8 +78,7 @@ export class PullRequestWatch implements OnApplicationBootstrap {
 
   constructor(
     private readonly projects: ProjectRepository,
-    private readonly git: Git,
-    private readonly codeHosts: CodeHosts,
+    private readonly issueHosts: ProjectIssueHosts,
     private readonly pullRequests: PullRequestRepository,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
@@ -159,9 +157,10 @@ export class PullRequestWatch implements OnApplicationBootstrap {
 
   /** Refreshes one Project's pull requests; true when anything the list shows changed. */
   private async checkProject(project: Project, at: Date): Promise<boolean> {
-    const remoteUrl = await this.remoteUrlOf(project);
-    const host = remoteUrl === undefined ? undefined : this.codeHosts.of(remoteUrl);
-    if (remoteUrl === undefined || host === undefined) return this.hold(project.id, undefined);
+    // None for a Project whose folder is gone or broken; its page says why.
+    const onHost = await this.issueHosts.of(project);
+    if (onHost === undefined) return this.hold(project.id, undefined);
+    const { remoteUrl, host } = onHost;
     const kept = (await this.pullRequests.listOpen(project.id)).filter(
       (pullRequest) => pullRequest.remoteUrl === remoteUrl,
     );
@@ -342,17 +341,6 @@ export class PullRequestWatch implements OnApplicationBootstrap {
     const ids = new Set(projects.map((project) => project.id));
     for (const held of [this.problems, this.lastReadAt]) {
       for (const projectId of held.keys()) if (!ids.has(projectId)) held.delete(projectId);
-    }
-  }
-
-  /** The base branch's remote URL as git resolves it; undefined without one or when git fails. */
-  private async remoteUrlOf(project: Project): Promise<string | undefined> {
-    try {
-      const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
-      return upstream && (await this.git.fetchUrlOf(project.path, upstream.remote));
-    } catch {
-      // A Project whose folder is gone or broken has no pull requests to read; its page says why.
-      return undefined;
     }
   }
 }

@@ -738,9 +738,7 @@ export class StageThreads {
     const opened = await this.opening(start, threadId, session, async (opening) => {
       canInterrupt = (await this.engine.capabilitiesOf(applying.engineId)).interrupt;
       opening.check();
-      await this.refreshBases(threadId);
-      opening.check();
-      start.at("preparing skills");
+      this.refreshBasesMeanwhile(threadId);
       const skills = await this.sessionSkills.prepare({
         sessionId: session.id,
         roleKey: role.roleKey,
@@ -833,15 +831,24 @@ export class StageThreads {
       this.schedule,
       this.logger,
     );
-    // A Stage's session waits for no other; the Task's worktree needs no refresh, the bases do.
-    start.at("refreshing the Thread's folders");
+    // A Stage's session waits for no other and for no refresh: its worktree is the Task's own, and
+    // the bases refresh meanwhile.
+    start.at("preparing skills");
     return start;
   }
 
-  /** Checks the base branches the Stage's session reads out afresh; one that can't be is left out. */
-  private async refreshBases(threadId: string): Promise<void> {
-    const projects = await this.bases.refresh();
-    this.logger.log(`Thread ${threadId} reads ${projects.length} Projects' base branches.`);
+  /**
+   * Checks the base branches the Stage's session reads out afresh, without holding its start: the
+   * sweep is git work for every Project, while the session reads its own Project in its worktree
+   * and the others only as read-only context, each as its checkout stands (spec §2.4.1).
+   */
+  private refreshBasesMeanwhile(threadId: string): void {
+    this.bases.refresh().then(
+      (projects) =>
+        this.logger.log(`Thread ${threadId} reads ${projects.length} Projects' base branches.`),
+      (error: unknown) =>
+        this.logger.warn(`Thread ${threadId}'s base branches weren't refreshed: ${String(error)}`),
+    );
   }
 
   /**
@@ -893,9 +900,7 @@ export class StageThreads {
     // Loaded again, as a Stand-in switch resumes a session long after the Stage opened it.
     const prompts = await this.promptTemplates.textsOf(SESSION_INSTRUCTION_TEMPLATES);
     opening.check();
-    await this.refreshBases(threadId);
-    opening.check();
-    start.at("preparing skills");
+    this.refreshBasesMeanwhile(threadId);
     const skills = await this.sessionSkills.rebuild(session.id);
     opening.check();
     start.at("preparing MCP servers");

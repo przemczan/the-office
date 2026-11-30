@@ -142,9 +142,13 @@ let cascade: EngineCascadeStandIn;
 
 let forgotten: string[];
 
-/** The Projects checked out at their base branch, and how often their checkouts were refreshed. */
+/**
+ * The Projects checked out at their base branch, how often their checkouts were refreshed, and
+ * when a refresh ends: at once, unless a test holds it.
+ */
 let baseProjects: BriefProject[];
 let refreshedBases: number;
+let basesRefreshed: () => Promise<readonly BriefProject[]>;
 
 /** What the MCP servers module stands in for, and the servers it gives new and resumed sessions. */
 let mcpServers: SessionMcpServersStandIn;
@@ -199,12 +203,13 @@ async function startOn(
     };
   baseProjects = [];
   refreshedBases = 0;
+  basesRefreshed = () => Promise.resolve(baseProjects);
   const bases = {
     ...noProjectBases(join(officeData, "bases")),
     list: () => Promise.resolve(baseProjects),
     refresh: () => {
       refreshedBases += 1;
-      return Promise.resolve(baseProjects);
+      return basesRefreshed();
     },
   };
   ({ app } = await startTestApplication({
@@ -618,13 +623,15 @@ describe("StageThreads", () => {
     ]);
   });
 
-  it("reads the other Projects' base branches, refreshed as the session opens, and names them in the Brief", async () => {
+  it("reads the other Projects' base branches, refreshed meanwhile as the session opens, and names them in the Brief", async () => {
     await startWith(started(...aTurn({ status: "done" })));
     const request = aStage({ roleKey: aPerson("Ada") });
     baseProjects = [
       { projectId: request.projectId, name: "Admin panel", baseBranch: "main", folder: "/b/own" },
       { projectId: "site", name: "Site", baseBranch: "trunk", folder: "/b/site" },
     ];
+    // A sweep of every Project that never ends holds no Stage's start.
+    basesRefreshed = () => new Promise(() => undefined);
 
     await aStageRun(request);
 

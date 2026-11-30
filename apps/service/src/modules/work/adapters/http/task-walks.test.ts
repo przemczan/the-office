@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import {
+  notificationListSchema,
   startAnswerSchema,
   pipelineSchema,
   PROJECT_LIMIT_MAX,
@@ -22,6 +23,8 @@ import { startTestApplication } from "../../../../../test/test-application.js";
 import { testDatabaseUrl } from "../../../../../test/test-database.js";
 import { AppModule } from "../../../../app.module.js";
 import { GITHUB_SITE } from "../../../../platform/config/github-site.js";
+import type { SignedIn } from "../../../../platform/http/signed-in-requests.js";
+import { signedInAs } from "../../../../platform/http/signed-in-requests.fixtures.js";
 import {
   EngineModule,
   ScriptedEngine,
@@ -37,6 +40,7 @@ import {
 } from "../../../office-updates/index.fixtures.js";
 import { MemoryService, RoleCards, sessionRole, type SessionRole } from "../../../people/index.js";
 import { ownProjectsStartedTasks } from "../../../pipelines/index.fixtures.js";
+import { Users } from "../../../users/index.js";
 import { WorkSettingsForTests } from "../../ports/work-ports.fixtures.js";
 import { WorkSettings } from "../../ports/work-settings.js";
 import { ownProjectsQueue } from "../postgres/postgres-queue-repository.fixtures.js";
@@ -190,7 +194,8 @@ interface Office {
   /** The Project's repository, whose `main` tracks the one in a bare `origin` beside it. */
   readonly repository: string;
   readonly originPath: string;
-  send(method: string, path: string, body?: unknown): Promise<Response>;
+  /** As `SIGNED_IN_FOR_TESTS`, or as the user `as` names. */
+  send(method: string, path: string, body?: unknown, as?: SignedIn): Promise<Response>;
   /** A library Pipeline of the test's own: its Developer's Agent Stage, then `after`. */
   /** Build, given `buildFlow`'s routes and place when the Stages `after` it carry theirs. */
   aPipeline(after?: readonly object[], buildFlow?: object): Promise<Pipeline>;
@@ -247,10 +252,10 @@ async function startOffice({ taskLimit } = { taskLimit: 1 }): Promise<Office> {
   });
   const ownIds: string[] = [];
   const heldTurns: HeldTurn[] = [];
-  const send = (method: string, path: string, body?: unknown): Promise<Response> =>
+  const send = (method: string, path: string, body?: unknown, as?: SignedIn): Promise<Response> =>
     fetch(`${url}/api${path}`, {
       method,
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(as ? signedInAs(as) : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const readTaskOf = async (taskId: string): Promise<Task> =>
@@ -481,6 +486,77 @@ describe("The queue, through the scripted engine", () => {
         await office.send("POST", `/tasks/${second.id}/drop`);
       } finally {
         await office.close();
+      }
+    },
+    REAL_GIT_TEST_MS,
+  );
+});
+
+describe("A Gate's Send back, through the scripted engine", () => {
+  it(
+    "walks the work back to Build and, at the Gate again, raises the Gate's Notification anew for the user",
+    async () => {
+      const office = await startOffice();
+      // The Office's one user, of the test's own, with the default routing: in the app, on the
+      // desktop and on the phone.
+      const user: SignedIn = {
+        userId: randomUUID(),
+        name: "Ann Lee",
+        signedInDeviceId: randomUUID(),
+      };
+      const users = vi
+        .spyOn(office.app.get(Users), "list")
+        .mockResolvedValue([{ id: user.userId }] as unknown as Awaited<ReturnType<Users["list"]>>);
+      const gateNotificationsOf = async (taskId: string) =>
+        notificationListSchema
+          .parse(await (await office.send("GET", "/notifications", undefined, user)).json())
+          .filter(({ pointsTo }) => pointsTo.kind === "gate" && pointsTo.taskId === taskId);
+      const ready = {
+        kind: "needs-you.gate",
+        roleKey: office.developerKey,
+        line: "My work is ready for your look at Review.",
+        pointsTo: { kind: "gate", taskId: expect.any(String), stageKey: "review" },
+        channels: expect.arrayContaining(["in-app", "desktop"]),
+        held: [],
+      };
+      try {
+        const pipeline = await office.aPipeline();
+        const task = await office.readyTask(pipeline.id);
+        office.engine.queue(DEVELOPER_SESSION, DEVELOPER_SESSION);
+
+        await office.send("POST", `/tasks/${task.id}/start`);
+        await office.untilState(task.id, "waiting-on-you");
+        const [first, ...more] = await gateNotificationsOf(task.id);
+        expect(first).toMatchObject(ready);
+        expect(more).toEqual([]);
+
+        const sentBack = await office.send("POST", `/tasks/${task.id}/gate/send-back`, {
+          stageKey: "build",
+          feedback: "Name the button Save.",
+        });
+
+        expect(sentBack.ok).toBe(true);
+        // Build ran again, and the Task waits at the Gate a second time.
+        await vi.waitFor(
+          async () =>
+            expect(runsByStage(await office.stagesOf(task.id))).toEqual({
+              Build: ["done", "done"],
+              Review: ["done", "waiting"],
+            }),
+          { timeout: 20_000, interval: 100 },
+        );
+        // The first cleared as the user acted; the second Gate raised one of its own.
+        await vi.waitFor(
+          async () => {
+            const open = await gateNotificationsOf(task.id);
+            expect(open).toEqual([expect.objectContaining(ready)]);
+            expect(open[0]?.id).not.toBe(first?.id);
+          },
+          { timeout: 20_000, interval: 100 },
+        );
+      } finally {
+        await office.close();
+        users.mockRestore();
       }
     },
     REAL_GIT_TEST_MS,

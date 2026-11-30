@@ -29,7 +29,7 @@
 - `LiveSessions` owns every session life; `end` waits for `settle`, so never call it from inside an opening's own chain (use `endSession`). An opening checks `SessionOpening.check` after each await.
 - `StageThreads` reads a session with one reader for its whole life; `endSession` waits for it. Stage sessions run with `subAgentsInForeground`.
 - A session on an Initiative works in `ProjectBases.folder` even once it reads the Initiative's branch (a readable folder): Claude Code keys transcripts by folder. Its Brief is read before `ready()`, so `listOnInitiative` must not fetch.
-- An Agent Stage's session starts and resumes in `StageThreads`, never through `SessionPlaces`: what a Task's session reads (the bases as a readable folder, refreshed as it opens) is set in both.
+- An Agent Stage's session starts and resumes in `StageThreads`, never through `SessionPlaces`: what a Task's session reads (the bases as a readable folder) is set in both. A Stage session never awaits `ProjectBases.refresh` (an O(Projects) git sweep): it refreshes meanwhile.
 - Never hand a session a folder that isn't there: a Task with no worktree reads checkouts as a chat does (`checkoutsPlace`).
 - Process output is masked by whole lines (`WholeLines`, `HELD_LINE_MS`); a Task session's text goes through the Project's mask in `sessionLogLines` before it is stored or sent; sessions without a Project use `NO_MASK`.
 - A running session can't change its Office tools: `ThreadRunner.answer` resumes one whose tools changed; changed duties start fresh (`duties-changed`), as does an Allow changes switch (`changes-switched`).

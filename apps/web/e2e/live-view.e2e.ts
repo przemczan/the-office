@@ -15,70 +15,72 @@ test.describe("the Live view", () => {
     timezoneId: "Etc/UTC",
   });
 
-  test("opens from the rail with everyone on the floor, their states in words and their work a click away", async ({
-    page,
-  }) => {
-    // Twelve screenshots twice over reach the default 60 s when the other files' workers load the
-    // machine.
-    test.setTimeout(120_000);
-    await page.goto("/now");
-    await page
-      .getByRole("navigation", { name: "Surfaces" })
-      .getByRole("link", { name: "Live view", exact: true })
-      .click();
+  test(
+    "opens from the rail with everyone on the floor, their states in words and their work a click away",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      // Twelve screenshots twice over reach the default 60 s when the other files' workers load the
+      // machine.
+      test.setTimeout(120_000);
+      await page.goto("/now");
+      await page
+        .getByRole("navigation", { name: "Surfaces" })
+        .getByRole("link", { name: "Live view", exact: true })
+        .click();
 
-    await expect(page).toHaveURL(/\/live-view$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Live view");
-    // The floor is drawn (the zoom shows once the stage has started) and its label sums up everyone.
-    const floor = page.getByRole("img", { name: /\d+ (person|people): / });
-    await expect(floor).toBeVisible();
-    await expect(page.getByRole("group", { name: "Zoom" })).toBeVisible();
-    await expect(page.getByText("The floor can't be drawn in this browser.")).toHaveCount(0);
+      await expect(page).toHaveURL(/\/live-view$/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Live view");
+      // The floor is drawn (the zoom shows once the stage has started) and its label sums up everyone.
+      const floor = page.getByRole("img", { name: /\d+ (person|people): / });
+      await expect(floor).toBeVisible();
+      await expect(page.getByRole("group", { name: "Zoom" })).toBeVisible();
+      await expect(page.getByText("The floor can't be drawn in this browser.")).toHaveCount(0);
 
-    // The moving floor redraws every frame, which the runner's software rendering pays for on the
-    // page's main thread, slowing every later step past the timeout when other files load the
-    // machine; the still office draws only on change, and everything below is the same in both.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(floor).toBeVisible();
+      // The moving floor redraws every frame, which the runner's software rendering pays for on the
+      // page's main thread, slowing every later step past the timeout when other files load the
+      // machine; the still office draws only on change, and everything below is the same in both.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(floor).toBeVisible();
 
-    // Hovering the Caretaker's nameplate says what they're doing and what a click does.
-    const nameplate = page.getByRole("button", { name: CARETAKER, exact: true });
-    await nameplate.hover();
-    const tooltip = page.getByRole("tooltip");
-    await expect(tooltip).toContainText(CARETAKER);
-    await expect(tooltip).toContainText(STATE_WORDS);
-    await expect(tooltip).toContainText(/Click to/);
-    await screenshotScenario(page, "live-view");
+      // Hovering the Caretaker's nameplate says what they're doing and what a click does.
+      const nameplate = page.getByRole("button", { name: CARETAKER, exact: true });
+      await nameplate.hover();
+      const tooltip = page.getByRole("tooltip");
+      await expect(tooltip).toContainText(CARETAKER);
+      await expect(tooltip).toContainText(STATE_WORDS);
+      await expect(tooltip).toContainText(/Click to/);
+      await screenshotScenario(page, "live-view");
 
-    // A click opens their work, or a popover of it when there is more than one piece.
-    const choosing = (await tooltip.textContent())?.includes("Click to choose which work");
-    await nameplate.click();
-    if (choosing) {
-      const popover = page.getByRole("dialog", { name: CARETAKER });
-      await expect(popover).toContainText(STATE_WORDS);
-      await expect(popover.getByRole("link").first()).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(popover).toHaveCount(0);
-    } else {
-      // Their one piece of work is a page, or their chat, which opens beside the floor.
-      const chat = page.getByRole("complementary", { name: `Chat with ${CARETAKER}` });
-      await expect(async () => {
-        expect(!page.url().endsWith("/live-view") || (await chat.isVisible())).toBe(true);
-      }).toPass();
-      if (await chat.isVisible()) await page.keyboard.press("Escape");
-      else await page.goBack();
-      await expect(chat).toHaveCount(0);
-    }
+      // A click opens their work, or a popover of it when there is more than one piece.
+      const choosing = (await tooltip.textContent())?.includes("Click to choose which work");
+      await nameplate.click();
+      if (choosing) {
+        const popover = page.getByRole("dialog", { name: CARETAKER });
+        await expect(popover).toContainText(STATE_WORDS);
+        await expect(popover.getByRole("link").first()).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(popover).toHaveCount(0);
+      } else {
+        // Their one piece of work is a page, or their chat, which opens beside the floor.
+        const chat = page.getByRole("complementary", { name: `Chat with ${CARETAKER}` });
+        await expect(async () => {
+          expect(!page.url().endsWith("/live-view") || (await chat.isVisible())).toBe(true);
+        }).toPass();
+        if (await chat.isVisible()) await page.keyboard.press("Escape");
+        else await page.goBack();
+        await expect(chat).toHaveCount(0);
+      }
 
-    // The List holds every person with their state in words.
-    await page.getByRole("button", { name: "List" }).click();
-    const list = page.getByRole("complementary", { name: "People" });
-    const showOnFloor = page.getByRole("button", { name: `Show ${CARETAKER} on the floor` });
-    const row = list.getByRole("listitem").filter({ has: showOnFloor });
-    await expect(row).toContainText(STATE_WORDS);
-    await row.getByRole("button", { name: `Show ${CARETAKER} on the floor` }).click();
-    await screenshotScenario(page, "live-view-list");
-  });
+      // The List holds every person with their state in words.
+      await page.getByRole("button", { name: "List" }).click();
+      const list = page.getByRole("complementary", { name: "People" });
+      const showOnFloor = page.getByRole("button", { name: `Show ${CARETAKER} on the floor` });
+      const row = list.getByRole("listitem").filter({ has: showOnFloor });
+      await expect(row).toContainText(STATE_WORDS);
+      await row.getByRole("button", { name: `Show ${CARETAKER} on the floor` }).click();
+      await screenshotScenario(page, "live-view-list");
+    },
+  );
 });
 
 const WARSAW = "Europe/Warsaw";
@@ -122,7 +124,7 @@ function minutesOf(clock: string): number {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
-test.describe("the Live view at night", { tag: "@full" }, () => {
+test.describe("the Live view at night", () => {
   // The browser is in Warsaw, so its hours are worked out there; under reduced motion nobody walks.
   test.use({
     colorScheme: "light",

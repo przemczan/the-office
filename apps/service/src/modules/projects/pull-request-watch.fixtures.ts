@@ -21,6 +21,7 @@ import { GitHubCodeHost } from "./adapters/github/github-code-host.js";
 import { PostgresProjectRepository } from "./adapters/postgres/postgres-project-repository.js";
 import { PostgresPullRequestRepository } from "./adapters/postgres/postgres-pull-request-repository.js";
 import { CodeHosts } from "./application/code-hosts.js";
+import { ProjectIssueHosts } from "./application/project-issue-hosts.js";
 import { PULL_REQUEST_WATCH, PullRequestWatch } from "./application/pull-request-watch.js";
 import type { Project } from "./domain/project.js";
 import { aProject } from "./domain/project.fixtures.js";
@@ -131,8 +132,10 @@ export class PullRequestWatchTestbed {
     const projects = new OwnProjects([project]);
     const watch = new PullRequestWatch(
       projects,
-      new CommandLineGit(new RepositoryLocks(), officeIdentityForTests()),
-      new CodeHosts([codeHost]),
+      new ProjectIssueHosts(
+        new CommandLineGit(new RepositoryLocks(), officeIdentityForTests()),
+        new CodeHosts([codeHost]),
+      ),
       records,
       events,
       schedule,

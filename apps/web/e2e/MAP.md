@@ -4,18 +4,40 @@
 
 - The Playwright tests (`*.e2e.ts`) and what they share: `serve-office.ts` (the built service on the scripted engine), `office-database.ts` (seeding what the UI can't make), `office-data.ts`, `temporary-repository.ts`, `git-host.ts` (`https://git.example.test/` via `insteadOf`).
 - Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`.
-- Projects: `setup` (`sign-in.setup.ts`, runs first), `chromium`, then `queue` (`queue.e2e.ts`) and `updates` (`updates.e2e.ts`) alone; the default run (`playwright.config.ts`) and the full run (`playwright.full.config.ts`, `@full`); review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Kestrel Studio" into `docs/screenshots/`).
+- Domains (`domains.ts`: every `*.e2e.ts` file in exactly one, which `playwright.config.ts` refuses to run without) and the launcher `run-e2e.ts`.
+- Projects: `setup` (`sign-in.setup.ts`, first), `hires` (`@hires` tests of a domain run without `people.e2e.ts`), `chromium`, then `queue` and `updates` alone; one config, `playwright.config.ts`, `officeRun(domain, level)`.
+- Also: review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Kestrel Studio" into `docs/screenshots/`).
 
 ## Talks to
 
 - The built service and web (`npm run build` first) through `apps/service/src/e2e.ts`, which binds the scripted engine, `ScriptedContainerRuntime`, Devices' `ScriptedAdb`, the stand-in accounts and the test-only routes (`POST /api/e2e/marks/:mark`, `/api/e2e/stats-source`, sign-in approvals).
 
+## Domains
+
+- people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`.
+- work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `days.e2e.ts`.
+- projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`.
+- settings: `settings.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
+- shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`.
+- accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
+- queue and updates: `queue.e2e.ts` and `updates.e2e.ts`, each alone and last.
+
+## Running
+
+- `npm run test:e2e`: every domain's smoke tests (`@smoke`); `npm run test:e2e:full`: every test. Both retry a failing test once.
+- `npm run test:e2e -- --domain <name>`: one domain's smoke tests; add `--full` for all its tests (`npm run test:e2e:full -- --domain <name>` is the same). Other arguments go to Playwright, such as `--list`.
+- A domain run without `people.e2e.ts` first runs its `@hires` tests, which hire the Planner and a Developer; `accounts` hires none. The `setup`, `queue` and `updates` projects run with any selection, each over the selected domain's files only.
+- `@smoke` is the only tag that picks tests; a smoke test in `people.e2e.ts` that opens a session is part of a prefix of the sessions, so none is left out between two (see below).
+
 ## Traps
+
 
 - One run at a time per host or run environment: ports 4390/4391, the database and `/tmp` folders are shared and cleared by `serve-office.ts`, which takes 4391 first. In a Task's run environment run e2e through `run_project_command`, never the Agent's own shell on the host. The screenshots run clears the same.
 - Workers come from `idle-cpus.ts`; on one worker files run in name order on one Office, so a test names its own things in full and never assumes it is alone. Titles differ across files (`getByRole` matches substrings); counts and empty states hold only narrowed to the test's own Project.
 - The scripted engine hands out `sessions.jsonl` in the order sessions open, so every session-opening test lives in `people.e2e.ts`, serial, in order, no retry, 180 s each; Off-board Task tests park their script and drop the Task in `finally` (`dropParkedOffBoardTask`).
-- In `people.e2e.ts` the default run is a prefix of the sessions: a session-opening test is tagged `@full` only when every one after it is too. Tagging a test that opens none is safe only if no later default test needs what it made.
+- Anything the hired people start on opens a session too: shaping an Idea opens the CTO's, so other files make their Initiatives with `seedInitiative` (`seeded-initiative.ts`).
+- In `people.e2e.ts` the smoke run is a prefix of the sessions: a session-opening test is left out of `@smoke` only when every one after it is too. A left-out test that opens none is safe only if no later smoke test needs what it made (the Role card edit renames the Developer to Adam, which the Gate test reads).
+- A failed session names the script it replayed (`replaying the script "…"`): another test's script means the sessions before it ran differently.
 - `people.e2e.ts` is the only file that hires; no test gives a duty to a non-default Role. A Task's conversation needs the Planner hired: run with `--workers=1 -g` naming both tests.
 - Sign in with GitHub tests live in `office-identity.e2e.ts`'s serial describe. All files share one user: at most one wrong password in a row, then a right one; never sign out the saved device. Use `asOwnUser` for per-user settings (Notifications, authenticator, appearance).
 - A script names places by placeholder, never a record id: Tasks get fixed ids through `giveTasksFixedIds`.
@@ -47,6 +69,7 @@
 - `chat-stop-and-delete.e2e.ts`
 - `days.e2e.ts`
 - `desktop-notifications.ts`: DesktopRecord, recordDesktopNotifications, desktopShown, focusTab
+- `domains.ts`: E2E_DOMAINS, E2eDomain, E2E_DOMAIN_NAMES, E2eLevel, QUEUE_FILE, UPDATES_FILE, HIRING_FILE, isDomain, domainFiles, filesWithoutDomain
 - `e2e-user.ts`: E2E_USER, E2E_STORAGE_STATE, NOT_SIGNED_IN, signInWithPassword
 - `fake-github.ts`: FAKE_GITHUB_URL, FAKE_GITHUB_API_URL, fakeGitHubVariables, InstalledRepository, startFakeGitHub, installApp, PullRequestControl, controlPullRequest, FakeWorkflowRun, addRun, setRun, FakeWorkflow, FakeDispatch, addWorkflow, addRef, dispatches, grantPermissions, issueUserToken, FakeIssue, addIssue
 - `fake-mcp-server.ts`: FAKE_MCP_SERVER, FAKE_MCP_TOOLS, CONNECTING, addFakeMcpServer, addFakeMcpServerTurnedOn
@@ -65,6 +88,8 @@
 - `project-pipelines.ts`: addedBasePipeline, addedProjectPipeline, flaggedBrokenBeforeUpdate
 - `projects.e2e.ts`
 - `queue.e2e.ts`
+- `run-e2e.ts`
+- `seeded-initiative.ts`: seedInitiative
 - `serve-office.ts`
 - `settings.e2e.ts`
 - `shell.e2e.ts`

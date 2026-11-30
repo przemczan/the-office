@@ -1,3 +1,5 @@
+import { rename } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
@@ -46,6 +48,24 @@ describe("ProjectIssueHosts.codeHostNameOf", REAL_GIT_TEST, () => {
 
     gitIn(repository.path, "remote", "set-url", "origin", GITHUB_URL);
     expect(await issueHosts.codeHostNameOf(project)).toBe("GitHub");
+    expect(await issueHosts.codeHostNameOf(project)).toBe("GitHub");
+    expect(upstreamOf).toHaveBeenCalledTimes(2);
+  });
+
+  it("runs git once for a Project whose folder is gone, and again once it is back", async () => {
+    gitIn(repository.path, "fetch", "--quiet", "origin");
+    gitIn(repository.path, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
+    gitIn(repository.path, "remote", "set-url", "origin", GITHUB_URL);
+    const project = aProject({ path: repository.path, baseBranch: "main" });
+    const away = join(repository.folder, "away");
+    const upstreamOf = vi.spyOn(git, "upstreamOf");
+
+    await rename(repository.path, away);
+    expect(await issueHosts.codeHostNameOf(project)).toBeNull();
+    expect(await issueHosts.codeHostNameOf(project)).toBeNull();
+    expect(upstreamOf).toHaveBeenCalledTimes(1);
+
+    await rename(away, repository.path);
     expect(await issueHosts.codeHostNameOf(project)).toBe("GitHub");
     expect(upstreamOf).toHaveBeenCalledTimes(2);
   });
