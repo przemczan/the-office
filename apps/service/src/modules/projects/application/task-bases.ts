@@ -8,7 +8,7 @@ import {
   type FreshInitiativeBranch,
   type TaskBase,
 } from "../domain/task-base.js";
-import { Git, type GitVariables } from "../ports/git.js";
+import { Git, GitCommandFailed, type GitVariables } from "../ports/git.js";
 
 /** The prefix of a Task's own branch, `office/<task>`. */
 const TASK_BRANCH_PREFIX = "office/";
@@ -85,8 +85,9 @@ export class TaskBases {
 
   /**
    * The Initiative's branch `branch` with its copy on the base branch's remote fetched, when the
-   * base branch tracks one and the remote has it. Refused (InitiativeBranchUnusable) when the
-   * local branch is gone, or the two have diverged; never merged here.
+   * base branch tracks one and the remote has it; a branch only on the remote is made locally.
+   * Refused (InitiativeBranchUnusable) when it is on neither, or the two have diverged; never
+   * merged here.
    */
   freshInitiativeBranch(
     project: Project,
@@ -132,8 +133,10 @@ export class TaskBases {
 
   /**
    * A branch that isn't a Task's own (an Initiative's, or a pull request's), with its copy on the
-   * base branch's remote fetched as `freshInitiativeBranch` does, refused in the words of `kind`
-   * (ExistingBranchUnusable) when the local branch is gone or the two have diverged.
+   * base branch's remote fetched as `freshInitiativeBranch` does. A branch only on the remote is
+   * made locally at its fetched copy; it is gone only when neither the Project nor the remote has
+   * it. Refused in the words of `kind` (ExistingBranchUnusable) when it is gone or the two have
+   * diverged.
    */
   async freshExistingBranch(
     project: Project,
@@ -143,20 +146,41 @@ export class TaskBases {
   ): Promise<FreshInitiativeBranch> {
     const unusable = existingBranchUnusable[kind];
     const local = await this.git.findCommit(project.path, `refs/heads/${branch}`);
-    if (local === undefined) throw unusable.gone(branch, project.name);
     const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
-    if (!upstream) return { branch, commit: local, local, remote: undefined };
+    if (!upstream) {
+      if (local === undefined) throw unusable.gone(branch, project.name);
+      return { branch, commit: local, local, remote: undefined };
+    }
     const remote = { remote: upstream.remote, branch };
     if (!(await this.git.remoteHasBranch(project.path, remote, variables))) {
+      if (local === undefined) throw unusable.gone(branch, project.name);
       return { branch, commit: local, local, remote };
     }
     const fetched = await this.git.fetch(project.path, remote, variables);
-    if (await this.git.contains(project.path, fetched, local)) {
-      return { branch, commit: fetched, local, remote };
+    const known = local ?? (await this.madeLocally(project, branch, fetched));
+    if (await this.git.contains(project.path, fetched, known)) {
+      return { branch, commit: fetched, local: known, remote };
     }
-    if (await this.git.contains(project.path, local, fetched)) {
-      return { branch, commit: local, local, remote };
+    if (await this.git.contains(project.path, known, fetched)) {
+      return { branch, commit: known, local: known, remote };
     }
     throw unusable.diverged(branch, upstream.remote, project.name);
+  }
+
+  /**
+   * Makes the local `branch` at `commit` and answers its commit: `commit`, or the one another
+   * caller made it at meanwhile (two Tasks starting on the same branch only on the remote).
+   */
+  private async madeLocally(project: Project, branch: string, commit: string): Promise<string> {
+    const ref = `refs/heads/${branch}`;
+    try {
+      await this.git.createRef(project.path, ref, commit);
+      return commit;
+    } catch (error) {
+      if (!(error instanceof GitCommandFailed)) throw error;
+      const madeMeanwhile = await this.git.findCommit(project.path, ref);
+      if (madeMeanwhile === undefined) throw error;
+      return madeMeanwhile;
+    }
   }
 }

@@ -29,7 +29,10 @@ export abstract class ProjectInitiativeBranches {
    */
   abstract removeEmpty(projectId: string, branch: string): Promise<InitiativeBranchRemoval>;
 
-  /** Whether the Project's repository has `branch`. */
+  /**
+   * Whether the Project's repository has `branch`, locally or as its last-fetched copy on the base
+   * branch's remote.
+   */
   abstract exists(projectId: string, branch: string): Promise<boolean>;
 
   /**

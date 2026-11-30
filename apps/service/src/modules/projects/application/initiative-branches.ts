@@ -103,10 +103,13 @@ export class InitiativeBranches {
     }
   }
 
-  /** Whether the Project's repository has the local branch `branch`. */
+  /**
+   * Whether the Project's repository has `branch`: locally, or as the base branch's remote's copy
+   * fetched before (no fetch here, so Start's check stays cheap).
+   */
   async exists(projectId: string, branch: string): Promise<boolean> {
     const project = await this.projects.read(projectId);
-    return this.git.hasBranch(project.path, branch);
+    return (await this.taskBases.knownInitiativeBranch(project, branch)) !== undefined;
   }
 
   /**

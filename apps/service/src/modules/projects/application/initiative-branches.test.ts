@@ -126,6 +126,15 @@ describe("InitiativeBranches.make", REAL_GIT_TEST, () => {
     expect(await branches.exists(project.id, "initiative/remote")).toBe(false);
   });
 
+  it("finds a branch only on the remote once fetched, and none that is on neither", async () => {
+    const { repository, branches, project } = await branchesOnARepository(true);
+    await commitOnOrigin(repository, "initiative/remote-only", "theirs.txt");
+    gitIn(repository.path, "fetch", "--quiet", "origin");
+
+    expect(await branches.exists(project.id, "initiative/remote-only")).toBe(true);
+    expect(await branches.exists(project.id, "initiative/nowhere")).toBe(false);
+  });
+
   it("stays local when the base branch tracks no remote branch", async () => {
     const { repository, branches, project } = await branchesOnARepository(false);
     const local = gitIn(repository.path, "rev-parse", "main");

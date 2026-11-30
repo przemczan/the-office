@@ -127,6 +127,43 @@ describe("Publishing into a Target branch", PUBLISHING_TEST, () => {
     expect(testbed.originCommitOf("main")).toBe(originMain);
   });
 
+  it("lands the Task on a Target branch that was only on the remote at Start, and pushes it", async () => {
+    const branch = aTargetBranch();
+    const remoteTip = testbed.originCommitOf(branch);
+    gitIn(testbed.repository.path, "branch", "--quiet", "-D", branch);
+    expect(testbed.localCommitOf(branch)).toBeUndefined();
+
+    const task = await aTaskOn(branch);
+
+    expect(testbed.localCommitOf(branch)).toBe(remoteTip);
+    expect(gitIn(testbed.repository.path, "rev-parse", `${task.commit}^`)).toBe(remoteTip);
+    const publication = await publish(project, task.taskId);
+    const landed = testbed.localCommitOf(branch) ?? "";
+    expect(publication).toMatchObject({ kind: "merged", into: { remote: "origin", branch } });
+    expect(landed).not.toBe(remoteTip);
+    expect(testbed.originCommitOf(branch)).toBe(landed);
+  });
+
+  it("makes a Target branch only on the remote once when two Tasks need it at the same time", async () => {
+    const branch = aTargetBranch();
+    const remoteTip = testbed.originCommitOf(branch);
+    gitIn(testbed.repository.path, "branch", "--quiet", "-D", branch);
+    const fresh = () => testbed.taskBases.freshExistingBranch(project, branch, {}, "chosen");
+
+    const both = await Promise.all([fresh(), fresh()]);
+
+    for (const made of both) expect(made).toMatchObject({ commit: remoteTip, local: remoteTip });
+    expect(testbed.localCommitOf(branch)).toBe(remoteTip);
+  });
+
+  it("is refused, saying it is gone from the Project and its remote, for a Target branch on neither", async () => {
+    testbed.taskBases.chosenBranches.set("picks-nothing", "release/nowhere");
+
+    await expect(testbed.worktrees.open(project, "picks-nothing")).rejects.toThrow(
+      `The Target branch release/nowhere is gone from ${project.name} and from its remote.`,
+    );
+  });
+
   it("refuses to move a Target branch checked out in the Project's checkout", async () => {
     const branch = aTargetBranch();
     const task = await aTaskOn(branch);
@@ -251,6 +288,22 @@ describe("Rebuilding a Task's branch on its new Target branch", PUBLISHING_TEST,
     });
 
     expect(gitIn(testbed.repository.path, "rev-parse", keptRef)).toBe(task.commit);
+    expect(testbed.localCommitOf(task.branch)).toBe(targetTip);
+  });
+
+  it("rebuilds onto a new Target branch only on the remote, making it locally", async () => {
+    const target = aTargetBranch();
+    const targetTip = await commitOnOrigin(testbed.repository, target, "remote-only.txt");
+    gitIn(testbed.repository.path, "branch", "--quiet", "-D", target);
+    const task = await testbed.aTaskWithACommit(project);
+    testbed.taskBases.chosenBranches.set(task.taskId, target);
+    const keptRef = `refs/office/started-over/${task.taskId}/1`;
+
+    await expect(
+      updates.resetToBase(project, task.taskId, keptRef, { refuseUncommittedChanges: true }),
+    ).resolves.toEqual({ resetTo: target, commit: targetTip });
+
+    expect(testbed.localCommitOf(target)).toBe(targetTip);
     expect(testbed.localCommitOf(task.branch)).toBe(targetTip);
   });
 
