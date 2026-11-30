@@ -1,10 +1,6 @@
 import { readdir } from "node:fs/promises";
 import type { CodexEngineSetup } from "./codex-engine.js";
-import {
-  readWireRecording,
-  WIRE_PLACEHOLDERS,
-  WIRE_PLACES,
-} from "./codex-wire-recording.fixtures.js";
+import { readWireRecording, WIRE_PLACEHOLDERS } from "./codex-wire-recording.fixtures.js";
 
 /**
  * A stand-in `codex app-server` replaying a wire recording (`CodexWireRecorder`), a Node script run
@@ -40,16 +36,7 @@ const PLACEHOLDER = new RegExp(
 );
 const ANYTHING = new Set([PLACES.timestamp, PLACES.installationId]);
 
-// A path inside a place is recorded with "/"; on Windows the engine may write either separator,
-// and the app-server here writes its own.
-const PLACE_PATH = new RegExp(
-  "(" + ${JSON.stringify(WIRE_PLACES)}.map(escaped).join("|") + ")((?:/[^\\\\/\"'\\s]+)+)",
-  "g",
-);
-const ANY_SEPARATOR = "\u0000";
-const inPlacePaths = (text, separator) =>
-  path.sep === "/" ? text : text.replace(PLACE_PATH, (_, place, rest) => place + rest.replaceAll("/", separator));
-const literal = (text) => escaped(text).replaceAll(ANY_SEPARATOR, "[\\\\/]");
+const literal = escaped;
 
 const counter = path.join(stateFolder, "processes");
 const number = (fs.existsSync(counter) ? Number(fs.readFileSync(counter, "utf8")) : 0) + 1;
@@ -83,7 +70,7 @@ const bindings = new Map([
 
 /** The recorded text as a pattern: each placeholder bound as bound, an unbound one captured. */
 function pattern(recorded) {
-  const marked = inPlacePaths(recorded, ANY_SEPARATOR);
+  const marked = recorded;
   const names = new Map();
   let source = "^";
   let last = 0;
@@ -164,12 +151,12 @@ function valueOf(placeholder) {
 function substituted(value, key) {
   if (typeof value === "string") {
     if (value === PLACES.timestamp) return key !== undefined && key.endsWith("Ms") ? Date.now() : Math.floor(Date.now() / 1000);
-    return inPlacePaths(value, path.sep).replace(PLACEHOLDER, valueOf);
+    return value.replace(PLACEHOLDER, valueOf);
   }
   if (Array.isArray(value)) return value.map((item) => substituted(item));
   if (value === null || typeof value !== "object") return value;
   return Object.fromEntries(
-    Object.entries(value).map(([name, item]) => [inPlacePaths(name, path.sep).replace(PLACEHOLDER, valueOf), substituted(item, name)]),
+    Object.entries(value).map(([name, item]) => [name.replace(PLACEHOLDER, valueOf), substituted(item, name)]),
   );
 }
 

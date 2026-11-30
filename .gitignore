@@ -6,3 +6,5 @@ tools/engine-check/out/
 .env
 apps/web/e2e-results/
 .vitest/
+# Core dumps of a crashed process
+core.[0-9]*

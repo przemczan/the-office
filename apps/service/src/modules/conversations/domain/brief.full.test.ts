@@ -288,17 +288,17 @@ describe("a Brief for a Thread on a Task", () => {
   });
 });
 
-describe("the other Projects in a Task Thread's Brief", () => {
-  const brief = (otherProjects: readonly BriefProject[]) =>
-    taskThreadBrief(PROMPTS, {
-      record: "## The Task",
-      continuing: false,
-      answered: [],
-      open: undefined,
-      memory: NO_MEMORY,
-      otherProjects,
-    }).text;
+const brief = (otherProjects: readonly BriefProject[]) =>
+  taskThreadBrief(PROMPTS, {
+    record: "## The Task",
+    continuing: false,
+    answered: [],
+    open: undefined,
+    memory: NO_MEMORY,
+    otherProjects,
+  }).text;
 
+describe("the other Projects in a Task Thread's Brief", () => {
   it("lists each with its folder and base branch, read-only, to read with the read tools", () => {
     const text = brief([
       { projectId: "site", name: "Site", baseBranch: "trunk", folder: "/office/bases/site" },

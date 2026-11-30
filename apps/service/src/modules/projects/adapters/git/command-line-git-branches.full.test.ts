@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { officeIdentityForTests } from "../../../office-identity/index.fixtures.js";
@@ -94,7 +94,7 @@ describe("CommandLineGit.inspect", REAL_GIT_TEST, () => {
     const inspection = await git.inspect(join(repository.path, "src"));
 
     expect(inspection.kind).toBe("inside-a-repository");
-    // The temp folder may be named differently by git (a short name on Windows), so only its end.
+    // The temp folder may be named differently by git, so only its end.
     expect(inspection.kind === "inside-a-repository" && inspection.root).toMatch(/repository$/);
   });
 
@@ -316,12 +316,46 @@ describe("CommandLineGit.trackingMarkOf", REAL_GIT_TEST, () => {
     expect(await mark()).not.toBe(moved);
   });
 
+  it("stays the same while git writes the repository's other files, and changes with packed refs", async () => {
+    gitIn(repository.path, "branch", "--quiet", "marked", "main");
+    const mark = async (): Promise<string | undefined> =>
+      git.trackingMarkOf(repository.path, "marked");
+    const first = await mark();
+
+    // Each renamed into .git, as a Task's merge or a status in the repository writes them.
+    gitIn(repository.path, "update-ref", "ORIG_HEAD", "HEAD");
+    await writeFile(join(repository.path, "touched.txt"), "touched\n");
+    gitIn(repository.path, "add", "touched.txt");
+    expect(await mark()).toBe(first);
+    // Packed, the loose ref is gone: deleting the branch then rewrites packed-refs alone.
+    gitIn(repository.path, "pack-refs", "--all");
+    const packed = await mark();
+    expect(packed).not.toBe(first);
+    gitIn(repository.path, "branch", "--quiet", "--delete", "--force", "marked");
+    expect(await mark()).not.toBe(packed);
+  });
+
   it("can't tell one for a folder whose .git isn't a folder", async () => {
     const worktree = await worktrees.aWorktree();
 
     await expect(git.trackingMarkOf(worktree.path, worktree.branch)).resolves.toBeUndefined();
-    await expect(
-      git.trackingMarkOf(join(repository.folder, "nowhere"), "main"),
-    ).resolves.toBeUndefined();
+    const notARepository = join(repository.folder, "plain");
+    await mkdir(notARepository);
+    await expect(git.trackingMarkOf(notARepository, "main")).resolves.toBeUndefined();
+  });
+
+  it("gives a folder that isn't there one mark, until it is made again", async () => {
+    const mark = async (): Promise<string | undefined> =>
+      git.trackingMarkOf(repository.path, "main");
+    const present = await mark();
+    const away = join(repository.folder, "away");
+
+    await rename(repository.path, away);
+    const gone = await mark();
+    expect(gone).toBeDefined();
+    expect(await mark()).toBe(gone);
+    expect(gone).not.toBe(present);
+    await rename(away, repository.path);
+    expect(await mark()).toBe(present);
   });
 });

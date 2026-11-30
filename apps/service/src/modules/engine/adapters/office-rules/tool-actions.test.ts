@@ -72,22 +72,19 @@ describe("agentAction", () => {
     expect(agentAction("Glob", { pattern: "{*.md" })).toEqual({ kind: "read", paths: [".", "./"] });
   });
 
-  it("reads each shell's commands in its own dialect, and the Monitor tool's in Bash's", () => {
+  it("reads the Bash tool's commands, and the Monitor tool's", () => {
     expect(agentAction("Bash", { command: "npm test" })).toEqual({
       kind: "command",
-      dialect: "bash",
       commandLine: "npm test",
     });
     expect(agentAction("PowerShell", { command: "npm test" })).toEqual({
-      kind: "command",
-      dialect: "powershell",
-      commandLine: "npm test",
+      kind: "unavailable",
+      tool: "PowerShell",
     });
     expect(
       agentAction("Monitor", { description: "", timeout_ms: 1, command: "tail -f log" }),
     ).toEqual({
       kind: "command",
-      dialect: "bash",
       commandLine: "tail -f log",
     });
     expect(

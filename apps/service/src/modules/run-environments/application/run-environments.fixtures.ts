@@ -94,7 +94,7 @@ export async function runEnvironmentsTestbed(
   options?: RunEnvironmentOptions,
   /**
    * The non-root Office's user and group the checks' files go back to; none is a root Office, and
-   * a `ServiceOwner` any other, such as Windows.
+   * a `ServiceOwner` any other.
    */
   serviceOwner?: FileOwnerIds | ServiceOwner,
   /** How a Hosted Test instance's app is tried; a TCP connect for up to 120 s unless given. */

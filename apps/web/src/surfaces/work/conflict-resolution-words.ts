@@ -1,5 +1,6 @@
 import type { PullRequest, QueuedTask, TaskSummary } from "@the-office/contracts";
 import { pullRequestName } from "../../shell/code-host-words.ts";
+import { timeMarkWords } from "../../shell/time.ts";
 
 /** Whether The Office made the Task to resolve the conflicts of another Task's pull request. */
 export function isConflictResolutionTask(task: Pick<TaskSummary, "madeFor">): boolean {
@@ -43,5 +44,5 @@ export const START_REFUSED_HINT = "It stays Ready; start it from its page once n
 
 /** Start's own words for a queued Task: "… is queued, place 2: …". */
 export function queuedWords(task: Pick<TaskSummary, "title">, queued: QueuedTask): string {
-  return `${task.title} is queued, place ${queued.place}: ${queued.reasons.join(" ")}`;
+  return `${task.title} is queued, place ${queued.place}: ${queued.reasons.map((reason) => timeMarkWords(reason)).join(" ")}`;
 }

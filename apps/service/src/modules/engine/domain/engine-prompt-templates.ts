@@ -31,7 +31,7 @@ export const API_SYSTEM_PROMPT = promptTemplate({
     folder: { kind: "text", description: "The folder the session works in." },
     operatingSystem: {
       kind: "text",
-      description: "The system the session runs on, such as Linux or Windows.",
+      description: "The system the session runs on, such as Linux.",
     },
     answersInSchema: {
       kind: "flag",

@@ -216,7 +216,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT && BASE_URL && MODEL)(
           );
           expect(implement?.state).toBe("done");
           expect(tools).toEqual(expect.arrayContaining(["Read", "Edit"]));
-          expect(tools.some((tool) => tool === "Bash" || tool === "PowerShell")).toBe(true);
+          expect(tools.includes("Bash")).toBe(true);
           expect(
             messages.some((message) => message.kind === "refusal" && message.tool === "Write"),
           ).toBe(true);

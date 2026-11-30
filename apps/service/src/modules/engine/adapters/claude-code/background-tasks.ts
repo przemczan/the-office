@@ -22,7 +22,7 @@ export const OUTPUT_READ_EVERY_MS = 500;
 const logger = new Logger("BackgroundTasks");
 
 /** The tools whose call may run a command in the background. */
-const COMMAND_TOOLS: ReadonlySet<string> = new Set(["Bash", "PowerShell"]);
+const COMMAND_TOOLS: ReadonlySet<string> = new Set(["Bash"]);
 /** The tools the Agent stops a task with: `KillShell` is `TaskStop`'s older name. */
 const STOP_TOOLS: ReadonlySet<string> = new Set(["TaskStop", "KillShell"]);
 /** The task types of a Process; `Monitor`'s joins once the engine check names it. */

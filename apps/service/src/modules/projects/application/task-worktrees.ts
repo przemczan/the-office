@@ -25,7 +25,9 @@ import { ProjectCommandRunner } from "./project-command-runner.js";
 import { ProjectService } from "./project-service.js";
 import { Publishing } from "./publishing.js";
 import type { BranchUpdate, ConflictHandling } from "../domain/branch-update.js";
-import { BranchUpdates } from "./branch-updates.js";
+import { BranchUpdates, UncommittedChangesInWorktree } from "./branch-updates.js";
+import { ExistingBranchUnusable } from "../domain/task-base.js";
+import { RepositoryFiles } from "./repository-files.js";
 import { Resolving } from "./resolving.js";
 import { SCREENSHOTS_FOLDER } from "./screenshots-folder.js";
 import {
@@ -60,6 +62,13 @@ export interface SessionWorktree {
   readonly screenshotsFolder: string;
 }
 
+/** The branches a Task could take as its Target branch (`TaskWorktrees.branchChoices`). */
+export interface BranchChoices {
+  readonly baseBranch: string;
+  readonly branches: readonly { readonly name: string; readonly localOnly: boolean }[];
+  readonly fetchProblem: string | undefined;
+}
+
 /**
  * The Tasks' worktrees for the modules that run sessions on a Task, and the git changes The Office
  * makes in them (spec §5.5). Each method throws ProjectNotFound when there is no such Project.
@@ -75,7 +84,35 @@ export class TaskWorktrees {
     private readonly publishing: Publishing,
     private readonly resolving: Resolving,
     private readonly branchUpdates: BranchUpdates,
+    private readonly repositoryFiles: RepositoryFiles,
   ) {}
+
+  /**
+   * The Project's branches a Task could take as its Target branch, its base branch's remote fetched
+   * first: each name once, local and remote copies together. `localOnly` marks one the remote
+   * doesn't have; `fetchProblem` says why the remote couldn't be fetched, so these are the last
+   * known ones.
+   */
+  async branchChoices(projectId: string): Promise<BranchChoices> {
+    const { baseBranch, branches, fetchProblem } = await this.repositoryFiles.branches(projectId, {
+      fetch: true,
+    });
+    const remoteNames = new Set(
+      branches
+        .filter(({ kind }) => kind === "remote")
+        .map(({ name }) => name.slice(name.indexOf("/") + 1))
+        .filter((name) => name !== "HEAD"),
+    );
+    const localNames = [baseBranch, ...branches.filter(({ kind }) => kind === "local")].map(
+      ({ name }) => name,
+    );
+    const names = [...new Set([...localNames, ...remoteNames])];
+    return {
+      baseBranch: baseBranch.name,
+      branches: names.map((name) => ({ name, localOnly: !remoteNames.has(name) })),
+      fetchProblem,
+    };
+  }
 
   /**
    * The Task's worktree, made the first time on a branch of its own at the freshly fetched base
@@ -136,6 +173,35 @@ export class TaskWorktrees {
     keptRef: string,
   ): Promise<{ readonly resetTo: string; readonly commit: string }> {
     return this.branchUpdates.resetToBase(await this.projects.read(projectId), taskId, keptRef);
+  }
+
+  /**
+   * Rebuilds the Task's branch from its freshly fetched Target branch after the user changed it,
+   * its old head kept under `keptRef`; refused, with why, while its worktree has changes not
+   * committed, or when the new Target branch is gone or has diverged from its remote's.
+   */
+  async rebuildOnTargetBranch(
+    projectId: string,
+    taskId: string,
+    keptRef: string,
+  ): Promise<{ readonly kind: "rebuilt" } | { readonly kind: "refused"; readonly reason: string }> {
+    const project = await this.projects.read(projectId);
+    try {
+      await this.branchUpdates.resetToBase(project, taskId, keptRef, {
+        refuseUncommittedChanges: true,
+      });
+      return { kind: "rebuilt" };
+    } catch (error) {
+      if (error instanceof ExistingBranchUnusable)
+        return { kind: "refused", reason: error.message };
+      if (error instanceof UncommittedChangesInWorktree) {
+        return {
+          kind: "refused",
+          reason: `The Task's worktree has changes not committed, which rebuilding its branch would lose. Commit or discard them first.`,
+        };
+      }
+      throw error;
+    }
   }
 
   /** Whether the Task's worktree holds a merge of the base left for an Agent to resolve. */

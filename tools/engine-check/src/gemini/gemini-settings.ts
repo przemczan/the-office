@@ -97,24 +97,12 @@ export function geminiSettings(parts: GeminiSettingsParts): Record<string, unkno
 
 /**
  * The hook's command line as the service's operating system layer builds it
- * (`nodeScriptHookCommand`): the CLI runs a hook through `bash -c` on Linux, each word single-quoted,
- * and through PowerShell on Windows, where a quoted path is a string unless called with `&`.
+ * (`nodeScriptHookCommand`): the CLI runs a hook through `bash -c`, each word single-quoted.
  */
-export function nodeScriptHookCommand(
-  script: string,
-  args: readonly string[],
-  platform: NodeJS.Platform = process.platform,
-): string {
-  const words = [process.execPath, script, ...args];
-  return platform === "win32"
-    ? `& ${words.map(powerShellQuoted).join(" ")}`
-    : words.map(shQuoted).join(" ");
+export function nodeScriptHookCommand(script: string, args: readonly string[]): string {
+  return [process.execPath, script, ...args].map(shQuoted).join(" ");
 }
 
 function shQuoted(word: string): string {
   return `'${word.replaceAll("'", `'\\''`)}'`;
-}
-
-function powerShellQuoted(word: string): string {
-  return `'${word.replaceAll("'", "''")}'`;
 }

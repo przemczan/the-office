@@ -29,13 +29,12 @@ import {
 } from "./fake-gemini-cli.fixtures.js";
 import { GEMINI_CLI_CAPABILITIES } from "./gemini-cli-capabilities.js";
 import { GeminiCliHeadlessEngine } from "./gemini-cli-engine.js";
-import { runShellCommandShell } from "./gemini-tool-actions.js";
 
 const KEY = "AIza-not-a-real-key";
 
 /**
  * The system's own variables, as a session's environment holds them: a program may not start
- * without them, the PowerShell a hook runs in on Windows among them.
+ * without them.
  */
 const SYSTEM_VARIABLES = Object.fromEntries(
   currentOperatingSystem().systemVariableNames.flatMap((name) => {
@@ -306,7 +305,7 @@ describe("GeminiCliHeadlessEngine on a fake CLI", () => {
     const refused = log.events.find((event) => event.kind === "tool-refused");
     expect(refused).toMatchObject({
       kind: "tool-refused",
-      tool: runShellCommandShell(currentOperatingSystem().agentShells),
+      tool: "Bash",
       refusedBy: "office-rules",
     });
     const [run] = await fakeGeminiRuns(report);

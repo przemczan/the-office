@@ -1,3 +1,4 @@
+import { withTimeMarksWorded } from "../../engine/index.domain.js";
 import type { StandInChoiceWaiting } from "./now.js";
 import {
   levelsOf,
@@ -319,29 +320,40 @@ export interface UsedUpWindowWords {
 export const TIME = "{time}";
 
 /**
- * Its lines with the time they name worded in the service's time zone, for a channel that has no
- * browser to word it (the phone); unchanged when it names none.
+ * Its lines with the time they name (`at`) and any time marks worded in the service's time zone,
+ * for a channel that has no browser to word them (the phone); unchanged when they hold none.
  */
 export function withTimeWorded<Worded extends Pick<Notification, "line" | "shortLine" | "at">>(
   notification: Worded,
   now: Date,
 ): Worded {
   const { at } = notification;
-  if (at === undefined) return notification;
-  const time = clockWords(at, now);
-  return {
-    ...notification,
-    line: notification.line.replaceAll(TIME, time),
-    shortLine: notification.shortLine?.replaceAll(TIME, time),
+  const word = (text: string): string => {
+    const named = at === undefined ? text : text.replaceAll(TIME, clockWords(at, now));
+    return withTimeMarksWorded(named, (instant, form) => {
+      const { time, day } = namedTime(new Date(instant), now);
+      if (form === "short") return day === undefined ? time : `${day} ${time}`;
+      return day === undefined ? `at ${time}` : `on ${day} at ${time}`;
+    });
   };
+  const line = word(notification.line);
+  const shortLine = notification.shortLine === undefined ? undefined : word(notification.shortLine);
+  if (line === notification.line && shortLine === notification.shortLine) return notification;
+  return { ...notification, line, shortLine };
 }
 
 /** "14:00" on the service's day, "Mon 17 Nov 14:00" on another. */
 function clockWords(at: Date, now: Date): string {
+  const { time, day } = namedTime(at, now);
+  return day === undefined ? time : `${day} ${time}`;
+}
+
+/** The time of day in the service's time zone, and the day too when it isn't `now`'s. */
+function namedTime(at: Date, now: Date): { readonly time: string; readonly day?: string } {
   const time = at.toTimeString().slice(0, 5);
-  if (at.toDateString() === now.toDateString()) return time;
+  if (at.toDateString() === now.toDateString()) return { time };
   const day = at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  return `${day.replace(",", "")} ${time}`;
+  return { time, day: day.replace(",", "") };
 }
 
 function taskOutcome(

@@ -10,7 +10,6 @@ import {
 } from "./update-refusal.js";
 
 const launched = { launched: true };
-const WINDOWS = "Updating The Office runs on Linux only.";
 
 const newest: PublishedRelease = {
   version: "1.4.0",
@@ -74,10 +73,6 @@ describe("Why a release install's Update is refused", () => {
     expect(updateRefusal({ ...release, architecture: "arm64" }, launched)).toMatch(
       /^Version 1\.4\.0 has no tarball for Linux on arm64 \(the-office-1\.4\.0-linux-arm64\.tar\.gz and its \.sha256\)/,
     );
-  });
-
-  it("refuses first where the system has no updates", () => {
-    expect(updateRefusal(release, { launched: true, systemRefusal: WINDOWS })).toBe(WINDOWS);
   });
 });
 

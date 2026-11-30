@@ -12,7 +12,7 @@ export type GitRemote =
 const REMOTE_HELPER = /^([a-zA-Z0-9+.-]+)::/;
 const SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\//;
 const SSH_SCHEMES: ReadonlySet<string> = new Set(["ssh", "git+ssh", "ssh+git"]);
-/** `C:\…` or `C:/…`, a Windows path, never a host named C. */
+/** `C:\…` or `C:/…`, a drive path, never a host named C. */
 const DRIVE_PATH = /^[a-zA-Z]:[\\/]/;
 /** git's scp-like syntax, `[user@]host:path` or `[user@][host:port]:path`. */
 const SCP_LIKE = /^(?:[^@/]+@)?(?:\[([^\]/]+)\]|([^:/[\]]+)):/;

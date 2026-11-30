@@ -88,6 +88,7 @@ export interface RoleCardOptions {
   /** The Authority section's areas, each row with the values it takes, in the card's order. */
   readonly authority: readonly {
     readonly label: string | null;
+    readonly description: string;
     readonly rows: readonly (AuthorityRow & { readonly values: readonly AuthorityValueKind[] })[];
   }[];
   /** Where each Authority row of a Role hired from scratch starts. */
@@ -285,8 +286,9 @@ export class RoleService {
         key,
         enforcement: HARD_SWITCH_ENFORCEMENT[key],
       })),
-      authority: AUTHORITY_AREAS.map(({ label, rows }) => ({
+      authority: AUTHORITY_AREAS.map(({ label, description, rows }) => ({
         label,
+        description,
         rows: rows.map((row) => ({ ...row, values: valuesTakenBy(row.group) })),
       })),
       fromScratchAuthority: FROM_SCRATCH_AUTHORITY,

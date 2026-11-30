@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { moveWhenFree } from "../../../../platform/os/move-when-free.js";
 import { skillFilePathProblem, type SkillFile } from "../../domain/skill-files.js";
 
 /** What a write left when it was interrupted: never a whole folder, so always safe to remove. */
@@ -24,9 +23,9 @@ export async function writeWhole(
     if (replace) await rm(folder, { recursive: true, force: true });
     try {
       await rename(writing, folder);
-    } catch {
-      // Another call wrote the same folder first; otherwise the folder may only be busy.
-      if (replace || !(await exists(folder))) await moveWhenFree(writing, folder);
+    } catch (error) {
+      // Another call wrote the same folder first, which is no failure unless replacing it.
+      if (replace || !(await exists(folder))) throw error;
     }
   } finally {
     await rm(writing, { recursive: true, force: true });

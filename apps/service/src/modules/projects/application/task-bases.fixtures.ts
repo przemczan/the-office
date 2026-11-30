@@ -9,6 +9,8 @@ import { TaskBases } from "./task-bases.js";
 export class TaskBasesForTests extends TaskBases {
   /** The Initiative's branch of each Task that has one, by its id. */
   readonly initiativeBranches = new Map<string, string>();
+  /** The Target branch each Task has picked, by its id. */
+  readonly chosenBranches = new Map<string, string>();
   /** The Initiative's branch each Publishing Task holds, by its id. */
   readonly publishingTasks = new Map<string, string>();
 
@@ -22,8 +24,13 @@ export class TaskBasesForTests extends TaskBases {
       if (resolved !== undefined) return { kind: "pull-request", taskId: resolved };
       const publishing = this.publishingTasks.get(taskId);
       if (publishing !== undefined) return { kind: "publishing-task", branch: publishing };
+      const chosen = this.chosenBranches.get(taskId);
+      if (chosen !== undefined)
+        return { kind: "existing-branch", origin: "chosen", branch: chosen };
       const branch = this.initiativeBranches.get(taskId);
-      return branch === undefined ? { kind: "base-branch" } : { kind: "initiative-branch", branch };
+      return branch === undefined
+        ? { kind: "base-branch" }
+        : { kind: "existing-branch", origin: "initiative", branch };
     });
   }
 }

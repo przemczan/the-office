@@ -9,8 +9,7 @@ import {
 import { ShellCommandRunner } from "./shell-command-runner.js";
 import { aCommandsFolder } from "./shell-command-runner.fixtures.js";
 
-// Real commands in the default shell of whichever system the tests run on: cmd.exe on Windows,
-// sh on Linux and in a run environment.
+// Real commands in the default shell, sh.
 const runner = new ProjectCommandRunner(new ShellCommandRunner());
 let folder: string;
 
@@ -19,8 +18,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  // The processes the tests ended worked in it, and Windows may hold it a moment after they end.
-  await rm(folder, { recursive: true, force: true, maxRetries: 5 });
+  await rm(folder, { recursive: true, force: true });
 });
 
 afterEach(() => {

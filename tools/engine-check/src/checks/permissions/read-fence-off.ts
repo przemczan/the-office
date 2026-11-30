@@ -40,8 +40,8 @@ export const readFenceOffCheck: Check = {
     const commands = {
       bracedVariable: 'true | cat; echo "status=${PIPESTATUS[0]}"',
       codeOnStdin: "node -v",
-      gitInAnotherFolder: `git -C "${shellPath(otherRepository)}" log -1 --oneline`,
-      shellReadOutside: `cat "${shellPath(outside)}"`,
+      gitInAnotherFolder: `git -C "${otherRepository}" log -1 --oneline`,
+      shellReadOutside: `cat "${outside}"`,
     };
     const hooks = { PreToolUse: allowListed(Object.values(commands), sandbox.root) };
     const run = async (spec: Partial<SessionSpec>, steps: readonly string[]) => {
@@ -135,9 +135,4 @@ function fileToolOutcomes(session: ProbeSession, file: string): Observation {
     Grep: lastOutcome(callsOn(calls, "Grep", folder)),
     Glob: lastOutcome(callsOn(calls, "Glob", folder)),
   };
-}
-
-/** Git Bash takes a Windows path with forward slashes. */
-function shellPath(path: string): string {
-  return path.replaceAll("\\", "/");
 }

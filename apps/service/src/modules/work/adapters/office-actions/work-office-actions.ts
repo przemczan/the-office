@@ -49,6 +49,7 @@ import {
   CHANGE_TASK_KIND_ACTION,
   CHANGE_TASK_PLAN_ACTION,
   CHANGE_TASK_PRIORITY_ACTION,
+  CHOOSE_TARGET_BRANCH_ACTION,
   CHANGE_TASK_TITLE_ACTION,
   DROP_IDEA_ACTION,
   DROP_INITIATIVE_ACTION,
@@ -67,7 +68,12 @@ import {
   type QueuedTask as QueuedTaskResponse,
 } from "@the-office/contracts";
 import type { z } from "zod";
-import { officeActionDraft, officeActionTool, OfficeToolRegistry } from "../../../engine/index.js";
+import {
+  officeActionDraft,
+  officeActionTool,
+  OfficeToolRegistry,
+  withTimeMarksWordedInUtc,
+} from "../../../engine/index.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaService } from "../../application/idea-service.js";
 import { FireAlarmService } from "../../application/fire-alarm-service.js";
@@ -86,6 +92,7 @@ import { SavedDropReasonService } from "../../application/saved-drop-reason-serv
 import { SavedViewService } from "../../application/saved-view-service.js";
 import { ParkService } from "../../application/park-service.js";
 import { StartService } from "../../application/start-service.js";
+import { TargetBranches } from "../../application/target-branches.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskWaysBack } from "../../application/task-ways-back.js";
 import type { Attachment } from "../../domain/attachment.js";
@@ -171,6 +178,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly ideas: IdeaService,
     private readonly initiatives: InitiativeService,
     private readonly membership: InitiativeMembership,
+    private readonly targetBranches: TargetBranches,
     private readonly sessionPeople: SessionPeople,
     private readonly responses: TaskResponses,
     private readonly starting: StartService,
@@ -199,6 +207,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.changeTaskDescription(),
         this.changeTaskKind(),
         this.changeTaskPriority(),
+        this.chooseTargetBranch(),
         this.changeTaskPlan(),
         this.changeTaskDefinitionOfDone(),
         this.writeCommitMessage(),
@@ -322,7 +331,7 @@ export class WorkOfficeActions implements OnModuleInit {
       response: async (start: OffBoardTaskStart) => toOffBoardTaskStartResponse(start),
       words: async (start: OffBoardTaskStart) =>
         start.outcome === "refused"
-          ? `Onboarding was refused, with nothing made: ${start.reasons.join(" ")}`
+          ? `Onboarding was refused, with nothing made: ${withTimeMarksWordedInUtc(start.reasons.join(" "))}`
           : `The Onboard Task "${start.offBoardTask.title}" is ${start.outcome === "in-flight" ? "already open" : start.outcome}.`,
     });
   }
@@ -430,7 +439,7 @@ export class WorkOfficeActions implements OnModuleInit {
       }),
       words: async ({ task, queued }: StartedOrQueued) =>
         queued
-          ? `"${task.title}" is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          ? `"${task.title}" is in the queue, in place ${queued.place}: ${withTimeMarksWordedInUtc(queued.reasons.join(" "))}`
           : `"${task.title}" is started, ${stateWords(task)}.`,
     });
   }
@@ -448,7 +457,7 @@ export class WorkOfficeActions implements OnModuleInit {
       }),
       words: async ({ task, queued }: StartedOrQueued) =>
         queued
-          ? `"${task.title}" is parked; its resume is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          ? `"${task.title}" is parked; its resume is in the queue, in place ${queued.place}: ${withTimeMarksWordedInUtc(queued.reasons.join(" "))}`
           : `"${task.title}" is parked.`,
     });
   }
@@ -467,7 +476,7 @@ export class WorkOfficeActions implements OnModuleInit {
       }),
       words: async ({ task, queued }: StartedOrQueued) =>
         queued
-          ? `"${task.title}" is unparked; its resume is in the queue, in place ${queued.place}: ${queued.reasons.join(" ")}`
+          ? `"${task.title}" is unparked; its resume is in the queue, in place ${queued.place}: ${withTimeMarksWordedInUtc(queued.reasons.join(" "))}`
           : `"${task.title}" is unparked, ${stateWords(task)}.`,
     });
   }
@@ -759,6 +768,17 @@ export class WorkOfficeActions implements OnModuleInit {
     });
   }
 
+  /** As the user's Change on "Publishes into" (the Target branch), until the Task starts. */
+  private chooseTargetBranch(): AnyWorkActionHandler {
+    return handler({
+      action: CHOOSE_TARGET_BRANCH_ACTION,
+      handle: ({ taskId, branch }) => this.targetBranches.choose(taskId, branch),
+      response: (task: Task) => this.responses.task(task),
+      words: async (task) =>
+        `"${task.title}" publishes into ${task.targetBranch ?? "the branch its Project or Initiative decides"} now.`,
+    });
+  }
+
   /** As the user's Save on the Plan (PUT /tasks/:id/plan): Not confirmed once changed. */
   private changeTaskPlan(): AnyWorkActionHandler {
     return handler({
@@ -992,10 +1012,11 @@ export class WorkOfficeActions implements OnModuleInit {
           started.length ? `Started: ${titled(started)}.` : "Nothing started.",
           ...queued.map(
             ({ task, place, reasons }) =>
-              `"${task.title}" is in the queue, in place ${place}: ${reasons.join(" ")}`,
+              `"${task.title}" is in the queue, in place ${place}: ${withTimeMarksWordedInUtc(reasons.join(" "))}`,
           ),
           ...refused.map(
-            ({ task, reasons }) => `"${task.title}" was refused: ${reasons.join(" ")}`,
+            ({ task, reasons }) =>
+              `"${task.title}" was refused: ${withTimeMarksWordedInUtc(reasons.join(" "))}`,
           ),
         ].join(" ");
       },

@@ -12,7 +12,10 @@ import {
   CHANGE_USE_PROJECT_SKILLS_ACTION,
   FETCH_BASE_BRANCH_ACTION,
   IMPORT_ISSUES_ACTION,
+  PLACE_PROJECT_STAND_IN_ENGINE_ACTION,
   REMOVE_PROJECT_IMAGE_ACTION,
+  REMOVE_PROJECT_STAND_IN_ENGINE_ACTION,
+  USE_PROJECT_STAND_IN_ENGINES_ACTION,
   SET_PROJECT_IMAGE_FROM_REPOSITORY_ACTION,
   SET_UP_RUN_ENVIRONMENT_ACTION,
   issueLinkSchema,
@@ -39,6 +42,7 @@ import {
   type EnvironmentCheck,
   type EnvironmentCheckStart,
   type Mark,
+  type EngineId,
   type Project,
   type ProjectEnvironmentEdit,
   type ProjectFeaturesChange,
@@ -477,6 +481,29 @@ export function importIssues(id: string, numbers: readonly number[]): Promise<Is
  */
 export function changeProjectEngine(id: string, change: ProjectEngineChange): Promise<Project> {
   return callOfficeAction(CHANGE_PROJECT_ENGINE_ACTION, { projectId: id, ...change });
+}
+
+/** Turns the Project's own Stand-in Engine list on or off; the list itself stays. */
+export function useProjectStandInEngines(id: string, useOwnList: boolean): Promise<Project> {
+  return callOfficeAction(USE_PROJECT_STAND_IN_ENGINES_ACTION, { projectId: id, useOwnList });
+}
+
+/** Places an engine right after another on the Project's own list, or first with null. */
+export function placeProjectStandInEngine(
+  id: string,
+  engineId: EngineId,
+  after: EngineId | null,
+): Promise<Project> {
+  return callOfficeAction(PLACE_PROJECT_STAND_IN_ENGINE_ACTION, {
+    projectId: id,
+    engineId,
+    after,
+  });
+}
+
+/** Takes an engine off the Project's own list. */
+export function removeProjectStandInEngine(id: string, engineId: EngineId): Promise<Project> {
+  return callOfficeAction(REMOVE_PROJECT_STAND_IN_ENGINE_ACTION, { projectId: id, engineId });
 }
 
 /** Sessions started from now on get the repository's own skills, or don't. */

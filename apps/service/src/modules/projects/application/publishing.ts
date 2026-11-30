@@ -21,6 +21,7 @@ import { mergedBase, mergeMessage } from "../domain/resolve.js";
 import { refuseInTestInstance, TestInstanceRefused } from "../domain/test-instance-refused.js";
 import {
   ExistingBranchUnusable,
+  type ExistingBranchBase,
   type FreshBase,
   type FreshInitiativeBranch,
 } from "../domain/task-base.js";
@@ -98,13 +99,24 @@ export class Publishing {
     if (taskBase.kind === "publishing-task") {
       return this.publishPublishingTask(project, taskId, taskBase.branch, message, target);
     }
-    if (taskBase.kind === "initiative-branch" && target === "publishing-mode") {
-      return this.mergeIntoInitiativeBranch(project, taskId, taskBase.branch, message);
+    // An Initiative's Task always lands by a merge; a Task with a Target branch by the Project's mode.
+    if (
+      taskBase.kind === "existing-branch" &&
+      target === "publishing-mode" &&
+      (taskBase.origin === "initiative" || project.publishingMode === "merge")
+    ) {
+      return this.mergeIntoExistingBranch(project, taskId, taskBase, message);
     }
     const branch = await this.worktrees.branchOf(project, taskId);
-    const base = await this.git.upstreamOf(project.path, project.baseBranch);
-    if (!base) return { kind: "failed", error: noRemoteError(project.baseBranch) };
+    const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
+    if (!upstream) return { kind: "failed", error: noRemoteError(project.baseBranch) };
     const variables = this.commands.variablesFor(project.environment);
+    const base: RemoteBranch =
+      taskBase.kind === "existing-branch" && taskBase.origin === "chosen"
+        ? { remote: upstream.remote, branch: taskBase.branch }
+        : upstream;
+    const notOnRemote = base !== upstream && (await this.notOnRemote(project, base, variables));
+    if (notOnRemote) return { kind: "failed", error: notOnRemote };
     const resolvesPullRequest = taskBase.kind === "pull-request";
     const publication = await this.git
       .exclusively(project.path, async () => {
@@ -149,25 +161,31 @@ export class Publishing {
    * Publishing Task's worktree moves there by a fast-forward, which needs it clean
    * (`movedWorktreeOf`); one checked out anywhere else, the user's own checkout among them, fails.
    */
-  private async mergeIntoInitiativeBranch(
+  private async mergeIntoExistingBranch(
     project: Project,
     taskId: string,
-    initiativeBranch: string,
+    existing: ExistingBranchBase,
     message: CommitMessage,
   ): Promise<Publication> {
+    const { branch: initiativeBranch, origin } = existing;
+    const chosen = origin === "chosen";
     const branch = await this.worktrees.branchOf(project, taskId);
     const ref = branchRef(branch);
     const variables = this.commands.variablesFor(project.environment);
     return this.git
       .exclusively(project.path, async (): Promise<Publication> => {
-        const base = await this.worktrees.freshBase(project, variables).catch((error: unknown) => {
-          throw failure(
-            error,
-            (said) => `Fetching ${project.baseBranch} of ${project.name} failed. git said: ${said}`,
-          );
-        });
+        // A Target branch stands in for the base branch, which Publish doesn't touch.
+        const base = chosen
+          ? undefined
+          : await this.worktrees.freshBase(project, variables).catch((error: unknown) => {
+              throw failure(
+                error,
+                (said) =>
+                  `Fetching ${project.baseBranch} of ${project.name} failed. git said: ${said}`,
+              );
+            });
         const initiative = await this.taskBases
-          .freshInitiativeBranch(project, initiativeBranch, variables)
+          .freshExistingBranch(project, initiativeBranch, variables, origin)
           .catch((error: unknown) => {
             throw failure(
               error,
@@ -178,14 +196,18 @@ export class Publishing {
         if (await this.git.addsNothing(project.path, initiative.commit, ref)) {
           return { kind: "nothing-to-publish", branch, base: into };
         }
-        const holder = await this.holderOf(project, initiative.branch, variables);
+        const holder = chosen
+          ? await this.chosenBranchHolder(project, initiative.branch)
+          : await this.holderOf(project, initiative.branch, variables);
         if (holder.kind === "failed") return holder;
         const context = { project, taskId, branch, variables };
-        const baseBranch: FreshBase = {
+        const baseBranch: FreshBase | undefined = base && {
           commit: base.commit,
           name: mergedBase(project.baseBranch, base.fetchedFrom),
         };
-        const bases: readonly FreshBase[] = [{ commit: initiative.commit, name: into }, baseBranch];
+        const bases: readonly FreshBase[] = baseBranch
+          ? [{ commit: initiative.commit, name: into }, baseBranch]
+          : [{ commit: initiative.commit, name: into }];
         const basesTakenIn: string[] = [];
         for (const each of bases) {
           const takenIn = await this.takeInByMerge(context, each);
@@ -198,7 +220,9 @@ export class Publishing {
         }
         const baseTakenIn: BaseTakenIn = basesTakenIn.length > 0 ? "by-merge" : "not-needed";
         const head = await this.git.commitOf(project.path, ref);
-        const parents = await this.landingParents(project, context, initiative, baseBranch);
+        const parents = baseBranch
+          ? await this.landingParents(project, context, initiative, baseBranch)
+          : [initiative.commit];
         const commit = await this.git.writeCommit(
           project.path,
           head,
@@ -213,11 +237,13 @@ export class Publishing {
           this.worktrees.publishedFromRefOf(taskId),
           initiative.commit,
         );
-        await this.git.setRef(
-          project.path,
-          this.worktrees.publishedFromBaseRefOf(taskId),
-          base.commit,
-        );
+        if (base) {
+          await this.git.setRef(
+            project.path,
+            this.worktrees.publishedFromBaseRefOf(taskId),
+            base.commit,
+          );
+        }
         return {
           kind: "merged",
           branch,
@@ -412,6 +438,41 @@ export class Publishing {
       };
     }
     return { kind: "publishing-task", taskId, path: checkedOutIn };
+  }
+
+  /**
+   * Why Publish can't go into the Target branch `target` on the remote: the remote doesn't have it,
+   * and Publish never pushes the user's branch itself, or asking the remote failed. Undefined when
+   * the remote has it.
+   */
+  private async notOnRemote(
+    project: Project,
+    target: RemoteBranch,
+    variables: GitVariables,
+  ): Promise<string | undefined> {
+    try {
+      const onRemote = await this.git.remoteHasBranch(project.path, target, variables);
+      return onRemote ? undefined : targetBranchNotOnRemoteError(target);
+    } catch (error) {
+      if (!(error instanceof GitCommandFailed)) throw error;
+      return `Looking for ${target.branch} on ${target.remote} failed. git said: ${error.detail}`;
+    }
+  }
+
+  /**
+   * A Target branch is the user's own, so it is moved only while no worktree has it checked out,
+   * the Project's own checkout among them: a ref moved under a working copy would corrupt it.
+   */
+  private async chosenBranchHolder(
+    project: Project,
+    targetBranch: string,
+  ): Promise<BranchHolder | { readonly kind: "failed"; readonly error: string }> {
+    const checkedOutIn = await this.git.worktreeOf(project.path, targetBranch);
+    if (checkedOutIn === undefined) return { kind: "none" };
+    return {
+      kind: "failed",
+      error: `The Target branch ${targetBranch} is checked out in ${checkedOutIn}, so Publish can't move it. Check out another branch there, then run Publish again.`,
+    };
   }
 
   /**
@@ -720,6 +781,10 @@ function conflicting(
     base,
     conflictedFiles,
   };
+}
+
+function targetBranchNotOnRemoteError(target: RemoteBranch): string {
+  return `The Target branch ${target.branch} isn't on ${target.remote}, so a pull request can't be opened into it. Push it there first, then run Publish again.`;
 }
 
 function branchRef(branch: string): string {

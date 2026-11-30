@@ -1,3 +1,4 @@
+import { withTimeMarksWordedInUtc } from "../../engine/index.domain.js";
 import {
   flagField,
   promptTemplate,
@@ -602,7 +603,8 @@ function resultWords(
     askedUser: !gateContinued && outcome.status === "needs-decision",
     question: outcome.status === "needs-decision" ? outcome.question : "",
     failed: !gateContinued && outcome.status === "failed",
-    error: outcome.status === "failed" ? outcome.error : "",
+    // A paused run's error names its reset as a time mark, which an Agent reads in UTC.
+    error: outcome.status === "failed" ? withTimeMarksWordedInUtc(outcome.error) : "",
     ...choiceMadeValues(choice),
     hasRouteNotes: routeNotes !== undefined,
     routeNotes: withinItem(routeNotes ?? ""),

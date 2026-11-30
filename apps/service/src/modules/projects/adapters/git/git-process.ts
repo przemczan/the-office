@@ -93,7 +93,6 @@ export class GitProcess {
           timeout: timeoutMs,
           ...(signal && { signal }),
           maxBuffer: GIT_OUTPUT_LIMIT_BYTES,
-          windowsHide: true,
         },
         (error, stdout, stderr) => {
           if (!error) resolvePromise({ exitCode: 0, stdout, stderr });

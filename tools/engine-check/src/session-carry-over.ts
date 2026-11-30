@@ -47,12 +47,9 @@ export async function carrySessionBetweenFolders(
 
 type Rewrite = (text: string) => string;
 
-/** `from` rewritten to `to` as a POSIX path and as a Windows path inside JSON, whole names only. */
+/** `from` rewritten to `to` as a POSIX path, whole names only. */
 export function folderRewrite(from: string, to: string): Rewrite {
-  const forms = [
-    [from.replaceAll("\\", "/"), to.replaceAll("\\", "/")],
-    [jsonWindowsForm(from), jsonWindowsForm(to)],
-  ] as const;
+  const forms = [[from, to]] as const;
   return (text) =>
     forms.reduce(
       (rewritten, [fromForm, toForm]) =>
@@ -62,10 +59,6 @@ export function folderRewrite(from: string, to: string): Rewrite {
         ),
       text,
     );
-}
-
-function jsonWindowsForm(folder: string): string {
-  return folder.replaceAll("/", "\\").replaceAll("\\", "\\\\");
 }
 
 async function copyFolder(source: string, target: string, rewrite: Rewrite): Promise<void> {

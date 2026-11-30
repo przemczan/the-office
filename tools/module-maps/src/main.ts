@@ -43,7 +43,6 @@ if (checkOnly && stale.length > 0) {
 function sourceFiles(mapped: MappedFolder): SourceFile[] {
   const folder = join(repositoryRoot, mapped.folder);
   return readdirSync(folder, { recursive: true, encoding: "utf8" })
-    .map((path) => path.replaceAll("\\", "/"))
     .filter((path) => /\.tsx?$/.test(path) && !path.split("/").includes("node_modules"))
     .filter((path) => !mapped.excluded.some((excluded) => path.startsWith(`${excluded}/`)))
     .map((path) => ({ path, text: readFileSync(join(folder, path), "utf8") }));

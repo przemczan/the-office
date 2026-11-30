@@ -133,7 +133,7 @@ SessionSkills, PreparedSkills, SessionProject, SessionSkillRequest, SessionPeopl
 - `skill-changes.ts`: SkillChange, addSkill, saveVersion, noteSourceVersion, applyUpdate, turnOn, turnOff, changeEveryone, removeSkill
 - `skill-draft.ts`: SkillDraft, WrittenSkill, writtenDraft, writtenSkillProblems, uploadedDraft, checkSameSkill, skillMdOf, nameFromFileName
 - `skill-events.ts`: SkillAdded, SkillVersionSaved, SkillUpdateFound, SkillUpdateGone, SkillUpdated, SkillTurnedOn, SkillTurnedOff, SkillEveryoneChanged, SkillRemoved, RoleSkillsChanged, SkillUsed
-- `skill-files.ts`: SkillFile, SKILL_MD, isWindowsDeviceName, skillFilesHash, sortedByPath, skillFilePathProblem, skillFilesProblems
+- `skill-files.ts`: SkillFile, SKILL_MD, skillFilesHash, sortedByPath, skillFilePathProblem, skillFilesProblems
 - `skill-md.ts`: SkillMd, readSkillMd, writtenSkillMd, frontmatterText, frontmatterFlag, isUserOnly
 - `skill-not-found.ts`: SkillNotFound
 - `skill-refused.ts`: SkillRefused

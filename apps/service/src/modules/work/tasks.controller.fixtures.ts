@@ -306,12 +306,9 @@ export function tasksHttp(current: () => TasksHttpTest) {
     measures: readonly UsageMeasure[] = ["tokens"],
   ): Promise<void> {
     await sendJson(work(), "PUT", "/settings/office-wide-limit", { officeWideLimit: 12 });
-    await work()
-      .app.get(WorkSettings)
-      .changeUsageSettings({
-        measures,
-        caps: [{ ...defaultEngineCaps(FIRST_CLAUDE_CODE_ENGINE), ...caps }],
-      });
+    const settings = work().app.get(WorkSettings);
+    await settings.changeUsageMeasures(measures);
+    await settings.changeEngineCaps({ ...defaultEngineCaps(FIRST_CLAUDE_CODE_ENGINE), ...caps });
   }
 
   /** What the Claude Code engines used today, on a model with no price. */

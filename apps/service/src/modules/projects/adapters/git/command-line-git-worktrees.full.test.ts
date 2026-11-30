@@ -86,8 +86,7 @@ describe("CommandLineGit.removeWorktree", REAL_GIT_TEST, () => {
     await mkdir(outside, { recursive: true });
     await writeFile(join(outside, "kept.txt"), "kept\n");
     await mkdir(join(worktree.path, "node_modules"));
-    // A junction on Windows, which needs no privilege; a symbolic link on Linux.
-    await symlink(outside, join(worktree.path, "node_modules", "linked"), "junction");
+    await symlink(outside, join(worktree.path, "node_modules", "linked"));
 
     await git.removeWorktree(repository.path, worktree.path, serviceVariables);
 
@@ -330,7 +329,7 @@ describe("CommandLineGit.worktreeGitOf", REAL_GIT_TEST, () => {
     const worktree = await worktrees.aWorktree();
     const link = `${worktree.path}-link`;
     await symlink(worktree.path, link, "dir");
-    // `gitdir: <shared git folder>/worktrees/<name>`, with "/" on Windows too.
+    // `gitdir: <shared git folder>/worktrees/<name>`.
     const ownGitFolder = resolve(
       (await readFile(join(worktree.path, ".git"), "utf8")).replace(/^gitdir: /, "").trim(),
     );
@@ -348,7 +347,6 @@ describe("CommandLineGit.worktreeGitOf", REAL_GIT_TEST, () => {
   });
 
   it("never follows a .git file rewritten to lead elsewhere", async () => {
-    // Removed before each write: Windows refuses to open git's hidden .git file for writing.
     const worktree = await worktrees.aWorktree();
     const other = await worktrees.aWorktree();
     const ownGitFolder = (await git.worktreeGitOf(worktree.path)).worktreeGitFolder;
@@ -367,7 +365,6 @@ describe("CommandLineGit.worktreeGitOf", REAL_GIT_TEST, () => {
   it("names no worktree git folder for a main checkout, and the line endings git reads there", async () => {
     const found = await git.worktreeGitOf(repository.path);
 
-    // resolve: git writes "/" between folders on Windows too.
     expect(resolve(found.repositoryGitFolder)).toBe(join(await realpath(repository.path), ".git"));
     expect(found.worktreeGitFolder).toBeUndefined();
     // The temporary repository sets it, so the host's own setting doesn't decide.

@@ -40,11 +40,6 @@ const USER_ENVIRONMENT = {
   UNSET: undefined,
 };
 
-/** A path as the identity hands it to ssh, and as its global config file includes one. */
-function forSsh(path: string): string {
-  return path.split("\\").join("/");
-}
-
 describe("OfficeIdentity", { timeout: 30_000 }, () => {
   let officeData: string;
   let meta: FakeGitHubMeta;
@@ -101,8 +96,8 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     expect(await readFile(globalConfig, "utf8")).toContain(
       [
         "[include]",
-        `\tpath = "${forSsh(join("/home/user", ".config", "git", "config"))}"`,
-        `\tpath = "${forSsh(join("/home/user", ".gitconfig"))}"`,
+        `\tpath = "${join("/home/user", ".config", "git", "config")}"`,
+        `\tpath = "${join("/home/user", ".gitconfig")}"`,
       ].join("\n"),
     );
   });
@@ -228,7 +223,6 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
 
         const { stdout } = await run("git", [...configArguments, "-C", repository, "lfs", "env"], {
           env: variables,
-          windowsHide: true,
         });
 
         expect(stdout).toContain(`ConcurrentTransfers=${USER_LFS_CONCURRENT_TRANSFERS}`);
@@ -244,9 +238,8 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
       const git = (...gitArguments: string[]): Promise<{ stdout: string }> =>
         run("git", [...configArguments, "-C", repository, ...gitArguments], {
           env: variables,
-          windowsHide: true,
         });
-      await run("git", ["init", "-q", repository], { windowsHide: true });
+      await run("git", ["init", "-q", repository]);
 
       expect((await git("config", "user.name")).stdout.trim()).toBe(USER_NAME);
       expect((await git("config", "lfs.concurrentTransfers")).stdout.trim()).toBe(

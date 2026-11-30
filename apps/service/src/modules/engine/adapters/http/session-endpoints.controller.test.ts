@@ -7,7 +7,7 @@ import { officeRulesHook, type HookRewrites } from "../claude-code/office-rules-
 import { ToolRefusals } from "../claude-code/tool-refusals.js";
 import { serveSessionEndpoints, type ServedEndpoints } from "./session-endpoints.fixtures.js";
 
-const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office" });
+const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office", userId: 1000, groupId: 1000 });
 
 const RULES = new OfficeRules({
   workingFolder: "/work/task-1",

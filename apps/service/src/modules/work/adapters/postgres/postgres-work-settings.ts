@@ -4,7 +4,7 @@ import type { EngineId } from "../../../engine/index.js";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { DEFAULT_ARCHIVE_PERIOD } from "../../domain/task-archive.js";
 import { DEFAULT_OFFICE_WIDE_LIMIT } from "../../domain/task-start.js";
-import { DEFAULT_USAGE_MEASURES } from "../../domain/usage-estimate.js";
+import { DEFAULT_USAGE_MEASURES, type UsageMeasure } from "../../domain/usage-estimate.js";
 import type { EngineCaps, UsageSettings } from "../../domain/usage-settings.js";
 import { WorkSettings } from "../../ports/work-settings.js";
 import { engineCaps, workSettings } from "./work-settings.schema.js";
@@ -62,16 +62,20 @@ export class PostgresWorkSettings extends WorkSettings {
     };
   }
 
-  async changeUsageSettings({ measures, caps }: UsageSettings): Promise<void> {
+  async changeUsageMeasures(measures: readonly UsageMeasure[]): Promise<void> {
     const usageMeasures = [...measures];
-    await this.database.transaction(async (transaction) => {
-      await transaction
-        .insert(workSettings)
-        .values({ usageMeasures })
-        .onConflictDoUpdate({ target: workSettings.id, set: { usageMeasures } });
-      await transaction.delete(engineCaps);
-      if (caps.length > 0) await transaction.insert(engineCaps).values(caps.map(engineCapsRowOf));
-    });
+    await this.database
+      .insert(workSettings)
+      .values({ usageMeasures })
+      .onConflictDoUpdate({ target: workSettings.id, set: { usageMeasures } });
+  }
+
+  async changeEngineCaps(caps: EngineCaps): Promise<void> {
+    const row = engineCapsRowOf(caps);
+    await this.database
+      .insert(engineCaps)
+      .values(row)
+      .onConflictDoUpdate({ target: engineCaps.engineId, set: row });
   }
 
   async forgetEngineCaps(engineId: EngineId): Promise<void> {

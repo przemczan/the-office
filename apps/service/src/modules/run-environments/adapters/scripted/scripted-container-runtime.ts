@@ -141,13 +141,6 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
   /** The steps that fail next, by name ("up", "build", "exec", "down", "remove"), each once. */
   readonly failing = new Set<FailingStep>();
   private clock = 0;
-  /** Where its containers see a host path: the same path, unless a test mounts as Windows does. */
-  mountsAt: (hostPath: string) => string = (hostPath) => hostPath;
-
-  containerPath(hostPath: string): string {
-    return this.mountsAt(hostPath);
-  }
-
   imageExists(image: string): Promise<boolean> {
     return Promise.resolve(this.images.has(image));
   }

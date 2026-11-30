@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { moveWhenFree } from "../../../../platform/os/move-when-free.js";
 import type { Engine } from "../../domain/engines.js";
 import { SessionNotCarried } from "../../ports/agent-engine.js";
 import { ownEngineConfigFolder } from "../engine-folders/engine-config-folder.js";
@@ -78,32 +77,12 @@ async function projectsHolding(configFolder: string, sessionId: string): Promise
 type Rewrite = (text: string) => string;
 
 /**
- * Rewrites the absolute folder `from` to `to` where a transcript names it: as a POSIX path and as a
- * Windows path inside a JSON string, its backslashes doubled. Only a whole folder name matches, so
- * an engine whose id starts with `from`'s is left alone.
+ * Rewrites the absolute folder `from` to `to` where a transcript names it. Only a whole folder name
+ * matches, so an engine whose id starts with `from`'s is left alone.
  */
 export function folderRewrite(from: string, to: string): Rewrite {
-  const forms = [
-    [posixForm(from), posixForm(to)],
-    [jsonWindowsForm(from), jsonWindowsForm(to)],
-  ] as const;
-  return (text) =>
-    forms.reduce(
-      (rewritten, [fromForm, toForm]) =>
-        rewritten.replace(
-          new RegExp(`${escapedPattern(fromForm)}(?![A-Za-z0-9._-])`, "g"),
-          () => toForm,
-        ),
-      text,
-    );
-}
-
-function posixForm(folder: string): string {
-  return folder.replaceAll("\\", "/");
-}
-
-function jsonWindowsForm(folder: string): string {
-  return folder.replaceAll("/", "\\").replaceAll("\\", "\\\\");
+  const pattern = new RegExp(`${escapedPattern(from)}(?![A-Za-z0-9._-])`, "g");
+  return (text) => text.replace(pattern, () => to);
 }
 
 function escapedPattern(text: string): string {
@@ -129,7 +108,7 @@ async function copyFile(from: string, to: string, rewrite: Rewrite): Promise<voi
   const written = `${to}.${randomUUID()}.carrying`;
   try {
     await writeFile(written, content, { flag: "wx", mode: 0o600 });
-    await moveWhenFree(written, to);
+    await rename(written, to);
   } catch (error) {
     await rm(written, { force: true });
     throw error;

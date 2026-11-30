@@ -41,6 +41,7 @@ import {
   type CallerStep,
   type EventStep,
   type ReadStep,
+  type ScriptStep,
   type SessionScript,
 } from "./session-script.js";
 
@@ -413,6 +414,8 @@ export class ScriptedSession implements EngineSession {
   /** The Brief the session started with, whose ids a script's `<brief:Kind>` names. */
   private brief: string | undefined;
   private readonly played: Promise<void>;
+  /** Which recorded script it replays, in the words of an error: scripts are handed out in the order sessions open. */
+  private readonly replaying: string;
 
   constructor(
     readonly id: string,
@@ -425,6 +428,7 @@ export class ScriptedSession implements EngineSession {
   ) {
     this.rules = scriptedSessionRules(options);
     const steps = script.map((step) => inPlaces(step, { folder: options.folder, home: homedir() }));
+    this.replaying = replayedScript(id, steps);
     this.recordedWindows = steps.flatMap((step) =>
       step.step === "read-usage-windows" ? [step.windows] : [],
     );
@@ -469,7 +473,7 @@ export class ScriptedSession implements EngineSession {
       this.recordedContextUsage.length > 1
         ? this.recordedContextUsage.shift()
         : this.recordedContextUsage[0];
-    if (!usage) throw new ScriptMismatch(`Session ${this.id}'s script read no context usage.`);
+    if (!usage) throw new ScriptMismatch(`${this.replaying}: its script read no context usage.`);
     return usage;
   }
 
@@ -516,7 +520,7 @@ export class ScriptedSession implements EngineSession {
       } else {
         refuse(
           new ScriptMismatch(
-            `Session ${this.id} has ended; its caller asked to ${describe(request)}.`,
+            `${this.replaying} has ended; its caller asked to ${describe(request)}.`,
           ),
         );
       }
@@ -551,7 +555,7 @@ export class ScriptedSession implements EngineSession {
     const { request, answer, refuse } = next.value as PendingRequest;
     const mismatch = mismatchOf(expected, request);
     if (mismatch !== undefined) {
-      const error = new ScriptMismatch(`Session ${this.id}: ${mismatch}`);
+      const error = new ScriptMismatch(`${this.replaying}: ${mismatch}`);
       refuse(error);
       throw error;
     }
@@ -641,7 +645,7 @@ export class ScriptedSession implements EngineSession {
     try {
       return withBriefIds(input, this.brief);
     } catch (error) {
-      throw new ScriptMismatch(`Session ${this.id}: ${(error as Error).message}`);
+      throw new ScriptMismatch(`${this.replaying}: ${(error as Error).message}`);
     }
   }
 
@@ -660,7 +664,7 @@ export class ScriptedSession implements EngineSession {
     const tool = this.options.officeTools.find((officeTool) => officeTool.name === name);
     if (tool === undefined) {
       throw new ScriptMismatch(
-        `Session ${this.id}: the script calls the Office tool ${name}, which the session was not given.`,
+        `${this.replaying}: the script calls the Office tool ${name}, which the session was not given.`,
       );
     }
     const call = officeToolCall(this.id, currentOperatingSystem().paths, (judged, judgedInput) =>
@@ -679,11 +683,18 @@ export class ScriptedSession implements EngineSession {
       if (next.done === true) return;
       next.value.refuse(
         new ScriptMismatch(
-          `Session ${this.id}: the script has no more steps; its caller asked to ${describe(next.value.request)}.`,
+          `${this.replaying}: the script has no more steps; its caller asked to ${describe(next.value.request)}.`,
         ),
       );
     }
   }
+}
+
+/** `Session <id> (replaying the script "<its Brief>")`: the script a session took, as its errors name it. */
+function replayedScript(id: string, steps: readonly ScriptStep[]): string {
+  const opening = steps.find((step) => step.step === "start");
+  const named = opening?.step === "start" ? ` (replaying the script "${opening.brief.text}")` : "";
+  return `Session ${id}${named}`;
 }
 
 function mismatchOf(expected: AwaitedStep, actual: AwaitedRequest): string | undefined {

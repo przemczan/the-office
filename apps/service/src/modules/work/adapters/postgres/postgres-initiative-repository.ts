@@ -36,11 +36,7 @@ import { InitiativeNotFound } from "../../domain/initiative-not-found.js";
 import type { Task } from "../../domain/task.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChanges } from "../../domain/task-dependencies.js";
-import type {
-  TaskAddedToInitiative,
-  TaskStateChanged,
-  TaskTakenOutOfInitiative,
-} from "../../domain/task-events.js";
+import type { TaskStateChanged } from "../../domain/task-events.js";
 import {
   InitiativeRepository,
   type InitiativeTasksUpdate,
@@ -322,7 +318,7 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
     );
   }
 
-  async changeMembership<Event extends TaskAddedToInitiative | TaskTakenOutOfInitiative>(
+  async changeMembership<Event extends DomainEvent>(
     id: string,
     taskId: string,
     change: (

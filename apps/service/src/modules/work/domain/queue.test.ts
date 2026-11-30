@@ -1,3 +1,4 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import type { Task } from "./task.js";
 import { TaskQueued } from "./queue-events.js";
@@ -261,7 +262,13 @@ describe("releaseQueue", () => {
       },
     ]);
     expect(release.waiting.map(({ taskId, shortReasons }) => [taskId, shortReasons])).toEqual([
-      ["two", ["5-hour window cap (80%) · resets 12:00", "No stand-in with room"]],
+      [
+        "two",
+        [
+          `5-hour window cap (80%) · resets ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "short")}`,
+          "No stand-in with room",
+        ],
+      ],
     ]);
     expect(release.capResets).toEqual([
       new Date("2026-10-29T12:00:00.000Z"),

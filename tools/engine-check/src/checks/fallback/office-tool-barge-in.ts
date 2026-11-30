@@ -13,7 +13,7 @@ const PROMPT = `Call the ${REVIEW} tool once, then reply with just OK.`;
 /**
  * Barge-in while an Office tool answers (spec §2.4, §5.4 Defaults): the message is sent from the
  * tool's handler, before its answer, as the contract's barge-in sends it while a held Office tool
- * waits. Over a `localhost` MCP endpoint on Windows the answer overtook the message; through the
+ * waits. Over a `localhost` MCP endpoint the answer overtook the message; through the
  * binary's stream both go down its input in the order they were sent.
  */
 export const fallbackOfficeToolBargeInCheck: Check = {

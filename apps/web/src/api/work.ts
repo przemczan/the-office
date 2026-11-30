@@ -15,6 +15,7 @@ import {
   CHANGE_TASK_PLAN_ACTION,
   CHANGE_TASK_PRIORITY_ACTION,
   CHANGE_TASK_TITLE_ACTION,
+  CHOOSE_TARGET_BRANCH_ACTION,
   DROP_IDEA_ACTION,
   DROP_INITIATIVE_ACTION,
   ADD_DROP_REASON_ACTION,
@@ -59,6 +60,7 @@ import {
   taskEngineCascadeSchema,
   taskSchema,
   taskUsageEstimateListSchema,
+  targetBranchChoicesSchema,
   taskWaysBackSchema,
   usageSettingsSchema,
   type ArchiveStateFilter,
@@ -72,6 +74,7 @@ import {
   type IdeaEdit,
   type IdeaShaping,
   type DropReason,
+  type EngineCapsChange,
   type EngineId,
   type TaskKind,
   type MarkReadyRequest,
@@ -105,11 +108,13 @@ import {
   type TaskReopen,
   type TaskRestart,
   type TaskStartOver,
+  type TargetBranchChoices,
   type TaskWaysBack,
   type TaskSummary,
   type TaskPersonEngineSettings,
   type TaskPlacement,
   type TaskUsageEstimateList,
+  type UsageMeasure,
   type UsageSettings,
   type WebEvent,
   type WorkFilter,
@@ -268,8 +273,22 @@ export const usageSettingsQuery = () =>
     queryFn: ({ signal }) => getFromApi("/settings/usage", usageSettingsSchema, signal),
   });
 
-export function changeUsageSettings(settings: UsageSettings): Promise<UsageSettings> {
-  return sendToApi("PUT", "/settings/usage", settings, usageSettingsSchema);
+/** Ticks or unticks one measure; answers the settings as saved. */
+export function changeUsageMeasure(measure: UsageMeasure, ticked: boolean): Promise<UsageSettings> {
+  return sendToApi("PUT", `/settings/usage/measures/${measure}`, { ticked }, usageSettingsSchema);
+}
+
+/** Changes the caps named of one engine, the others as they are; answers the settings as saved. */
+export function changeEngineCaps(
+  engineId: EngineId,
+  change: EngineCapsChange,
+): Promise<UsageSettings> {
+  return sendToApi(
+    "PUT",
+    `/settings/usage/caps/${encodeURIComponent(engineId)}`,
+    change,
+    usageSettingsSchema,
+  );
 }
 
 /**
@@ -445,6 +464,16 @@ export const taskQueries = {
       queryKey: [...TASKS, id, "ways-back"],
       queryFn: ({ signal }): Promise<TaskWaysBack> =>
         getFromApi(`${taskPath(id)}/ways-back`, taskWaysBackSchema, signal),
+    }),
+  /**
+   * The branches the Task can pick as its Target branch, its Project's remote fetched first; under
+   * the Task's key, so its changes refresh it.
+   */
+  targetBranches: (id: string) =>
+    queryOptions({
+      queryKey: [...TASKS, id, "target-branches"],
+      queryFn: ({ signal }): Promise<TargetBranchChoices> =>
+        getFromApi(`${taskPath(id)}/target-branches`, targetBranchChoicesSchema, signal),
     }),
   /** The "Before Ready" checklist; under the Task's key, and a Decision's events refresh it too. */
   readiness: (id: string) =>
@@ -667,6 +696,11 @@ export function createTask(newTask: NewTask): Promise<Task> {
 
 export function changePriority(id: string, priority: Priority): Promise<Task> {
   return callOfficeAction(CHANGE_TASK_PRIORITY_ACTION, { taskId: id, priority });
+}
+
+/** The Task's Target branch ("Publishes into"), until the Task starts. */
+export function chooseTargetBranch(id: string, branch: string): Promise<Task> {
+  return callOfficeAction(CHOOSE_TARGET_BRANCH_ACTION, { taskId: id, branch });
 }
 
 /** The Task's Kind, until it is Done or Dropped. */
@@ -1046,6 +1080,7 @@ export const workEventInvalidations: Readonly<
   "task.priority-changed": () => [TASKS],
   "task.title-changed": () => [TASKS],
   "task.kind-changed": () => [TASKS],
+  "task.target-branch-changed": () => [TASKS],
   "task.bug-details-changed": () => [TASKS],
   "task.description-changed": () => [TASKS],
   "task.commit-message-changed": () => [TASKS],

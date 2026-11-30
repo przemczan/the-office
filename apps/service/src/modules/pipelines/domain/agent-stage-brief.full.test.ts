@@ -212,6 +212,20 @@ describe("earlierResults", () => {
       ),
     ).toEqual(["- Implement (Agent Stage): done. Added it."]);
   });
+
+  it("words a paused run's reset, a time mark, in UTC", () => {
+    const paused = aStageRun({
+      outcome: {
+        status: "failed",
+        error:
+          "Paused: Claude Code's 5-hour window is used up until {time:2026-11-13T14:00:00.000Z}.",
+      },
+    });
+
+    expect(stageResultWords(prompts, earlierResults([implement, look], [paused])[0]!)).toContain(
+      "is used up until 2026-11-13 14:00 UTC.",
+    );
+  });
 });
 
 describe("agentStageWork", () => {

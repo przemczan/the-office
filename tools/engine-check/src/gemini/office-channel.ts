@@ -54,7 +54,7 @@ type ChannelRequest = { readonly token?: unknown } & (
 /**
  * The service's side of one session, speaking the adapter's channel protocol (its
  * `office-channel.ts` is the source of truth): the relays the CLI runs reach it on a local socket (a
- * Unix socket in the sandbox, a named pipe on Windows), never a TCP port, behind a token made for
+ * Unix socket in the sandbox), never a TCP port, behind a token made for
  * the session. Each connection is one request line and one answer line, `{ answer }` or `{ error }`.
  */
 export class OfficeChannel {
@@ -90,9 +90,7 @@ export class OfficeChannel {
 
   /** A fresh address in the folder, which nothing listens on until a channel starts there. */
   static addressIn(folder: string): string {
-    return process.platform === "win32"
-      ? `\\\\.\\pipe\\office-engine-check-${randomUUID()}`
-      : join(folder, `office-${randomUUID().slice(0, 8)}.sock`);
+    return join(folder, `office-${randomUUID().slice(0, 8)}.sock`);
   }
 
   /** Requests refused for a missing or wrong token. */

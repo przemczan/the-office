@@ -3,6 +3,13 @@ export { EngineRefused } from "./domain/engine-refused.js";
 export type { EngineCapability } from "./ports/agent-engine.js";
 export { OfficeToolRegistry, type DraftedOfficeCall } from "./application/office-tool-registry.js";
 export { canonicalJson, fingerprintOf } from "./domain/canonical-json.js";
+export {
+  timeMark,
+  utcWords,
+  withTimeMarksWorded,
+  withTimeMarksWordedInUtc,
+  type TimeMarkForm,
+} from "./domain/time-marks.js";
 export { officeActionTool } from "./adapters/office-tools/office-action-tool.js";
 export {
   SECRET_VALUES_GROUP,
@@ -98,6 +105,7 @@ export {
   engineToRunOn,
   standInListProblems,
   standInListWithout,
+  standInListWithPlaced,
   type EngineStandInChoice,
   type StandInNeeds,
 } from "./domain/stand-in-engines.js";

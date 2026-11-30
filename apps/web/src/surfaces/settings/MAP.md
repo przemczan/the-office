@@ -116,8 +116,9 @@
 - `test-instance-settings-draft.ts`: TestInstanceSettingsField, SettingsProblem, PortDrafts, portDraftsOf, settingsWithPorts, problemsOfRefusal, portCountWords, idleWords
 - `test-instances-card.tsx`: TestInstancesCard
 - `usage-card.tsx`: UsageCard
-- `usage-settings-draft.ts`: CapKind, CapsText, UsageSettingsDraft, draftOf, withMeasure, capTextOf, withCapText, capFieldProblem, usageSettingsOf, draftChanged
-- Tests: actions-card.test.tsx, test-instance-settings-draft.test.ts, usage-settings-draft.full.test.ts
+- `usage-settings-draft.ts`: CapKind, CapsText, UsageSettingsDraft, draftOf, withMeasure, capTextOf, withCapText, capOf, capFieldProblem
+- `usage-settings-save.ts`: UsageSettingsStep, saveStepsOf, rebasedDraft, UsageSettingsSaveOutcome, savedSteps
+- Tests: actions-card.test.tsx, test-instance-settings-draft.test.ts, usage-settings-draft.full.test.ts, usage-settings-save.test.ts
 
 ### pipelines/
 

@@ -523,6 +523,22 @@ describe("ScriptedEngine", () => {
     await expect(reading).rejects.toBeInstanceOf(ScriptMismatch);
   });
 
+  it("names the script a failed session replays, since scripts go to sessions in the order they open", async () => {
+    const engine = new ScriptedEngine([READS_A_FILE]);
+    const id = randomUUID();
+    const session = await engine.start({
+      id,
+      options: options(),
+      brief: { id: randomUUID(), text: "Read the plan." },
+    });
+    const reading = readAll(session.events);
+
+    await expect(session.interrupt()).rejects.toThrow(
+      `Session ${id} (replaying the script "Read the plan."): the script has its caller end next`,
+    );
+    await expect(reading).rejects.toBeInstanceOf(ScriptMismatch);
+  });
+
   it("answers an engine's usage windows as the test sets them or fails them, counting each read", async () => {
     const engine = new ScriptedEngine([]);
     const signal = new AbortController().signal;

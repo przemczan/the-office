@@ -5,7 +5,6 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Threat model
 
 - The rules guard against an Agent's mistakes and keep the user in charge of what leaves the workstation; they do not contain a hostile Agent.
-- Native Windows has no command sandbox.
 - The Claude Code, Copilot CLI and OpenAI-compatible API engines run under the same rules on Linux so they behave alike.
 - The Codex engine keeps its commands to the worktree in its own sandbox ([5.4](5.4-the-engine.md#defaults)).
 
@@ -60,6 +59,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - **Ask me:** the call waits on the user's approval.
   - **Proposal:** the call drafts a Proposal, which the user applies.
   - **Never:** the tool isn't offered ([Tool areas](#tool-areas)).
+- **Each row explains itself:** every area and row of the catalog declares a short description with its name, which the Role card, its form and the Authority tab show beside it; the words stay in code, as the names do.
 - **One setting per tool area:** an area shows one value; a group or a single tool inside it shows only where its value differs from its area's, or where a cap or a domain rule applies to it ([the groups](#tool-areas)).
 - The card's Authority lists one row per area, with its groups and the single tools that differ, then the followed groups ([Hard switches](#hard-switches)) and the row Approve held calls and apply Proposals ([the trust anchor](#the-trust-anchor)); then, in the MCP servers group right after it, each MCP tool's setting ([MCP tools](#mcp-tools)); how the card shows them is in [People › Role card tab](screens/people.md#role-card-tab).
 - **Own work:** for one person, the Tasks, Ideas and Initiatives they created, every Task they worked a Stage of, the Stage running now included, and every Initiative they have a shaping Thread on; a planning Thread doesn't count.
@@ -335,7 +335,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## Secrets
 
-- The hook refuses reads, by file tools or in command text, of: `~/.ssh`; `~/.config/gh`; `~/.aws`; browser profiles (where each lives on Windows and on Linux is the platform layer's); the Office identity's folder, `<office-data>/identity/`, which holds its ssh key; the database credentials (The Office's `.env`); and the Claude credentials.
+- The hook refuses reads, by file tools or in command text, of: `~/.ssh`; `~/.config/gh`; `~/.aws`; browser profiles (where each lives is the platform layer's); the Office identity's folder, `<office-data>/identity/`, which holds its ssh key; the database credentials (The Office's `.env`); and the Claude credentials.
 - The Claude credentials are `~/.claude/.credentials.json` and each Claude Code engine's account folder in the Office data, `<office-data>/engines/`.
 - A token pasted for an engine is written there as the folder's credentials file, sits in no environment, and is refused to Agents as the folder is.
 - The engines' folder stays secret but for each engine's session transcripts, `<office-data>/engines/<id>/projects/`, which the Caretaker's Threads read, raw and nothing hidden, with Allow changes on or off.
@@ -348,9 +348,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Owner-only files
 
 - An owner-only file or folder is readable and writable by the user The Office runs as alone; it keeps the secrets from the computer's other users, not from that user's own programs, which the hook's refusals are for ([Secrets](#secrets)).
-- On Linux it is a file's mode: `0600` for a file, `0700` for a folder.
-- On Windows it is an access list of one entry, full control for that user, nothing inherited; a folder's entry is inherited by what goes in it.
-- Neither SYSTEM nor Administrators keep an entry, as root keeps no special mode on Linux; a backup reads by its backup right, and an administrator can still take a file over.
+- It is a file's mode: `0600` for a file, `0700` for a folder.
 - A file is restricted while still empty, before its secret is written; one written beside and renamed into place keeps the restriction.
 - Owner-only are the Office identity's folder and its key, each engine's folder (`<office-data>/engines/<id>/`, its account, sign-in, API key and transcripts), the Gemini CLI's session homes and their settings, the sessions' folders (`<office-data>/sessions/`: MCP configs, channel files, conversations), the link key of Build to install and the telemetry setting.
 - The rest of the Office data directory keeps the access list it inherits: worktrees and what run environments mount are read by Docker Desktop, which runs as the user and reads an owner-only folder as well.
@@ -420,8 +418,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Path decisions (secrets, protected paths, what lies outside the worktree) are made in the hook, never in path-scoped deny rules.
 - Command decisions on what a command reaches are made in the hook too: the container runtime rule refuses a command driving a container runtime ([container-runtime.md](../container-runtime.md)), and beside it the `office-reach-commands` rule refuses one naming The Office's own address or database ([No bypass](#no-bypass)).
 - Refusals are logged from the hook's own decisions, `permission_denied` messages and `result.permission_denials`; the `PermissionDenied` hook is not relied on, since it fires for none of them.
-- Every shell rule has a PowerShell twin on Windows: a Bash rule does not reach the PowerShell tool (with the engine's default tool set a Bash deny rule alone would turn PowerShell off instead).
-- On Linux the Bash rules apply alone.
+- The Bash rules apply alone.
 - The hook alone fences Read, Grep, Glob and LSP to the session's folders (the worktree on a Task, the base branches in chat, and, read-only on a Task, every other Project's base branch) and its skills folder, and lets a session read the engine's output files of its own background commands (the engine's temporary folder, then the working folder's name, the session id and `tasks`).
 - `permissions.blockReadsOutsideWorkingDirectories` is off: under it the engine also judges every shell command and refuses, past the hook's allow, any it can't show reads only inside (a variable in braces, another folder named), with no approval surface to ask (the engine check's `permissions.read-fence-off`).
 - Shell reads outside run wherever the profile allows the command, and are accepted under the threat model.

@@ -168,6 +168,21 @@ describe("the Authority tab", () => {
     expect(page.querySelector("tbody tr th")?.textContent).toBe("Work");
   });
 
+  it("explains each area and row with an info mark, and the five values with one more", async () => {
+    const page = await shownTab();
+
+    const explained = AUTHORITY_AREAS.flatMap((area) => [
+      ...(area.label === null ? [] : [area.description]),
+      ...area.rows.map(({ description }) => description),
+    ]);
+    const marks = [...page.querySelectorAll('[role="img"]')].map((mark) =>
+      mark.getAttribute("aria-label"),
+    );
+
+    expect(marks).toEqual(expect.arrayContaining(explained));
+    expect(marks.some((words) => words?.startsWith("Allowed: the call runs."))).toBe(true);
+  });
+
   it("hides the rows on which everyone has the same value", async () => {
     const page = await shownTab();
     const labels = () =>

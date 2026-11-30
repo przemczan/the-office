@@ -58,8 +58,8 @@ export function everyRunHooked(
   );
 }
 
-/** The runtime's shell tools: `bash` on Linux and macOS, `powershell` on Windows. */
-const SHELL_TOOLS: ReadonlySet<string> = new Set(["bash", "powershell"]);
+/** The runtime's shell tools: `bash`. */
+const SHELL_TOOLS: ReadonlySet<string> = new Set(["bash"]);
 
 export function isShellTool(toolName: string): boolean {
   return SHELL_TOOLS.has(toolName);

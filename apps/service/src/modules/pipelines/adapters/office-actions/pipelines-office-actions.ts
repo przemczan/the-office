@@ -19,6 +19,7 @@ import {
   officeActionTool,
   OfficeToolRegistry,
   type OfficeActionSubjectSnapshot,
+  withTimeMarksWordedInUtc,
 } from "../../../engine/index.js";
 import { PipelineLibraryEditor } from "../../application/pipeline-library-editor.js";
 import { GateService } from "../../application/gate-service.js";
@@ -121,7 +122,7 @@ export class PipelinesOfficeActions implements OnModuleInit {
         answered(async () => {
           const person = await this.personInSession(sessionId, allowedBy);
           const { results } = await this.switchToStandIn(input, userBehind(person));
-          return results.map(({ words }) => words).join("\n");
+          return withTimeMarksWordedInUtc(results.map(({ words }) => words).join("\n"));
         }),
       ),
     );

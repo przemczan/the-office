@@ -7,7 +7,9 @@ import "./stand-in-engine-rows.css";
 /**
  * A Stand-in Engine list's rows (spec 5.4.6), shared by Settings › Engines' Office-wide list and a
  * Project's own on its Engine block: each engine in its order with its type's icon, Move up, Move
- * down and Remove, and an optional note under it; read-only, greyed and without the tools.
+ * down and Remove, and an optional note under it; read-only, greyed and without the tools. A surface
+ * that keeps a whole draft takes the list changed (`onChange`); one that saves each change on its
+ * own takes the engine placed after another (`onPlace`) and the engine removed (`onRemove`).
  */
 
 /** One listed engine, by its name, with its type when it is still saved. */
@@ -44,17 +46,31 @@ export function StandInEngineRows({
   readOnly = false,
   disabled = false,
   onChange,
+  onPlace,
+  onRemove,
 }: {
   readonly rows: readonly StandInEngineRow[];
   /** What shows while nothing is listed. */
   readonly empty: string;
   readonly readOnly?: boolean;
   readonly disabled?: boolean;
+  /** The whole list as it reads after a move or a removal. */
   readonly onChange?: (standIns: readonly EngineId[]) => void;
+  /** A move as one change: the engine right after `after`, or first with null. */
+  readonly onPlace?: (engineId: EngineId, after: EngineId | null) => void;
+  readonly onRemove?: (engineId: EngineId) => void;
 }): ReactNode {
   if (rows.length === 0) return <p className="stand-in-engine-empty">{empty}</p>;
   const ids = rows.map(({ id }) => id);
-  const change = (standIns: readonly EngineId[]): void => onChange?.(standIns);
+  const move = (index: number, by: -1 | 1): void => {
+    onChange?.(withStandInMoved(ids, index, by));
+    // Moving up places the engine after the row two above it, down after the row below it.
+    onPlace?.(ids[index] as EngineId, (by === -1 ? ids[index - 2] : ids[index + 1]) ?? null);
+  };
+  const remove = (id: EngineId): void => {
+    onChange?.(ids.filter((listedId) => listedId !== id));
+    onRemove?.(id);
+  };
   return (
     <ol
       className="stand-in-engine-rows"
@@ -86,7 +102,7 @@ export function StandInEngineRows({
                 label={`Move ${name} up`}
                 title={index === 0 ? `${name} is first already` : `Move ${name} up`}
                 disabled={disabled || index === 0}
-                onClick={() => change(withStandInMoved(ids, index, -1))}
+                onClick={() => move(index, -1)}
               />
               <IconButton
                 size="sm"
@@ -94,14 +110,14 @@ export function StandInEngineRows({
                 label={`Move ${name} down`}
                 title={index === rows.length - 1 ? `${name} is last already` : `Move ${name} down`}
                 disabled={disabled || index === rows.length - 1}
-                onClick={() => change(withStandInMoved(ids, index, 1))}
+                onClick={() => move(index, 1)}
               />
               <IconButton
                 size="sm"
                 icon={<Icon name="x" size={14} />}
                 label={`Remove ${name} from the Stand-in Engines`}
                 disabled={disabled}
-                onClick={() => change(ids.filter((listedId) => listedId !== id))}
+                onClick={() => remove(id)}
               />
             </span>
           )}

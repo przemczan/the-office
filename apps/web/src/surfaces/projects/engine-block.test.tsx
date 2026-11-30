@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { projectQueries } from "../../api/projects.ts";
 import { buttonNamed, shownText, until } from "../../shell/page.fixtures.tsx";
 import {
+  PROJECT,
   PUT_ENGINE,
+  STAND_INS,
+  USE_OWN_STAND_INS,
   click,
   closeCard,
   engineCard,
@@ -257,13 +262,15 @@ describe("the Engine card's Stand-in Engines", () => {
   it("turns the Project's own list on, keeping its list, with the toast", async () => {
     const { page, sent } = await engineCard(
       projectWith({ standIns: { useOwnList: false, engineIds: ["codex-1"] } }),
-      { [PUT_ENGINE]: savedAs(projectWith(OWN(["codex-1"]))) },
+      { [`PUT ${USE_OWN_STAND_INS}`]: savedAs(projectWith(OWN(["codex-1"]))) },
     );
 
     click(ownListSwitch(page));
 
     await until(() => expect(shownText(page)).toContain("Shop uses its own Stand-in Engines."));
-    expect(sent.find(({ request }) => request === PUT_ENGINE)?.body).toEqual(OWN(["codex-1"]));
+    expect(sent.map(({ request, body }) => [request, body])).toEqual([
+      [`PUT ${USE_OWN_STAND_INS}`, { useOwnList: true }],
+    ]);
     // The toast can show before the card renders the saved Project.
     await until(() => expect(rowsOf(page)?.hasAttribute("data-read-only")).toBe(false));
     expect(shownText(standIns(page))).toContain(
@@ -273,7 +280,7 @@ describe("the Engine card's Stand-in Engines", () => {
 
   it("says when the Project's own list is empty, and adds an engine of any type", async () => {
     const { page, sent } = await engineCard(projectWith(OWN([])), {
-      [PUT_ENGINE]: savedAs(projectWith(OWN(["personal"]))),
+      [`PUT ${STAND_INS}/personal`]: savedAs(projectWith(OWN(["personal"]))),
     });
 
     expect(shownText(standIns(page))).toContain(
@@ -284,7 +291,9 @@ describe("the Engine card's Stand-in Engines", () => {
     await pick(add, "personal");
 
     await until(() => expect(rowsOf(page)).not.toBeNull());
-    expect(sent.find(({ request }) => request === PUT_ENGINE)?.body).toEqual(OWN(["personal"]));
+    expect(sent.map(({ request, body }) => [request, body])).toEqual([
+      [`PUT ${STAND_INS}/personal`, { after: null }],
+    ]);
     expect(shownText(page)).not.toContain("uses its own Stand-in Engines.");
   });
 
@@ -298,22 +307,83 @@ describe("the Engine card's Stand-in Engines", () => {
     expect(codex?.textContent).not.toContain("Another engine type");
   });
 
-  it("moves and removes a stand-in, sending the whole list", async () => {
-    const { page, sent } = await engineCard(projectWith(OWN(["personal", "codex-1"])), {
-      [PUT_ENGINE]: savedAs(projectWith(OWN(["codex-1", "personal"]))),
+  it("adds an engine after the last one listed, sending only that", async () => {
+    const { page, sent } = await engineCard(projectWith(OWN(["personal"])), {
+      [`PUT ${STAND_INS}/codex-1`]: savedAs(projectWith(OWN(["personal", "codex-1"]))),
     });
 
-    click(buttonNamed(standIns(page), "Move Codex account up"));
+    await pick(selectIn(standIns(page), "Add a stand-in"), "codex-1");
 
-    await until(() => expect(sent.some(({ request }) => request === PUT_ENGINE)).toBe(true));
-    expect(sent.find(({ request }) => request === PUT_ENGINE)?.body).toEqual(
-      OWN(["codex-1", "personal"]),
+    await until(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({ request: `PUT ${STAND_INS}/codex-1`, body: { after: "personal" } });
+  });
+
+  it("places a moved stand-in after the row before its new spot, sending only that", async () => {
+    const { page, sent } = await engineCard(projectWith(OWN(["personal", "codex-1", "work"])), {
+      [`PUT ${STAND_INS}/work`]: savedAs(projectWith(OWN(["personal", "work", "codex-1"]))),
+      [`PUT ${STAND_INS}/personal`]: savedAs(projectWith(OWN(["work", "personal", "codex-1"]))),
+    });
+
+    click(buttonNamed(standIns(page), "Move Work account up"));
+    await until(() => expect(sent).toHaveLength(1));
+    await until(() =>
+      expect(buttonNamed(standIns(page), "Move Work account up")?.hasAttribute("disabled")).toBe(
+        false,
+      ),
     );
+    click(buttonNamed(standIns(page), "Move Personal down"));
+
+    await until(() => expect(sent).toHaveLength(2));
+    expect(sent).toEqual([
+      { request: `PUT ${STAND_INS}/work`, body: { after: "personal" } },
+      { request: `PUT ${STAND_INS}/personal`, body: { after: "work" } },
+    ]);
+  });
+
+  it("removes a stand-in, sending only that", async () => {
+    const { page, sent } = await engineCard(projectWith(OWN(["personal", "codex-1"])), {
+      [`DELETE ${STAND_INS}/personal`]: savedAs(projectWith(OWN(["codex-1"]))),
+    });
+
+    click(buttonNamed(standIns(page), "Remove Personal from the Stand-in Engines"));
+
+    await until(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({ request: `DELETE ${STAND_INS}/personal`, body: undefined });
+  });
+
+  it("keeps a change being saved shown when the Project is read again, with another person's change", async () => {
+    const { page, queryClient } = await engineCard(projectWith(OWN(["personal", "codex-1"])));
+    let answer: ((response: Response) => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    );
+
+    click(buttonNamed(standIns(page), "Remove Personal from the Stand-in Engines"));
+    await until(() => expect(shownText(rowsOf(page) as HTMLElement)).not.toContain("Personal"));
+    await act(async () => {
+      queryClient.setQueryData(
+        projectQueries.one(PROJECT.id).queryKey,
+        projectWith(OWN(["personal", "codex-1", "work"])),
+      );
+    });
+
+    await until(() => expect(shownText(rowsOf(page) as HTMLElement)).toContain("Work account"));
+    expect(shownText(rowsOf(page) as HTMLElement)).not.toContain("Personal");
+    await act(async () => {
+      answer?.(Response.json(projectWith(OWN(["codex-1", "work"]))));
+    });
+    await until(() => expect(shownText(rowsOf(page) as HTMLElement)).not.toContain("Personal"));
   });
 
   it("goes back to the Office's list with its toast, keeping the Project's", async () => {
     const { page } = await engineCard(projectWith(OWN(["personal"])), {
-      [PUT_ENGINE]: savedAs(
+      [`PUT ${USE_OWN_STAND_INS}`]: savedAs(
         projectWith({ standIns: { useOwnList: false, engineIds: ["personal"] } }),
       ),
     });
@@ -327,7 +397,9 @@ describe("the Engine card's Stand-in Engines", () => {
 
   it("shows a refusal under its group", async () => {
     const { page } = await engineCard(projectWith(OWN(["personal"])), {
-      [PUT_ENGINE]: refused("Pick each Stand-in Engine among the engines listed."),
+      [`DELETE ${STAND_INS}/personal`]: refused(
+        "Pick each Stand-in Engine among the engines listed.",
+      ),
     });
 
     click(buttonNamed(standIns(page), "Remove Personal from the Stand-in Engines"));

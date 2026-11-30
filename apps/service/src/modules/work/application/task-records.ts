@@ -58,6 +58,8 @@ export interface TaskRecord extends Pick<
    * for a Task of the base branch.
    */
   readonly initiativeBranch: string | undefined;
+  /** The Target branch the user picked, which it starts from and publishes into; else undefined. */
+  readonly targetBranch: string | undefined;
   /** Whether it is its Initiative's Publishing Task, which publishes that branch into the base. */
   readonly publishingTask: boolean;
 }
@@ -123,9 +125,12 @@ export class TaskRecords {
       },
       worktree,
       initiativeBranch:
-        base.kind === "initiative-branch" || base.kind === "publishing-task"
+        (base.kind === "existing-branch" && base.origin === "initiative") ||
+        base.kind === "publishing-task"
           ? base.branch
           : undefined,
+      targetBranch:
+        base.kind === "existing-branch" && base.origin === "chosen" ? base.branch : undefined,
       publishingTask: base.kind === "publishing-task",
     };
   }

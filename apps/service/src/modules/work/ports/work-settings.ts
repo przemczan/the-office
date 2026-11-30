@@ -1,5 +1,6 @@
 import type { EngineId } from "../../engine/index.js";
-import type { UsageSettings } from "../domain/usage-settings.js";
+import type { UsageMeasure } from "../domain/usage-estimate.js";
+import type { EngineCaps, UsageSettings } from "../domain/usage-settings.js";
 
 /** The Office settings Work's rules read; Settings edits them. */
 export abstract class WorkSettings {
@@ -21,8 +22,11 @@ export abstract class WorkSettings {
   /** The ticked measures and every engine id's caps. */
   abstract usageSettings(): Promise<UsageSettings>;
 
-  /** Keeps the measures and the caps of every engine id in `settings`. */
-  abstract changeUsageSettings(settings: UsageSettings): Promise<void>;
+  /** Keeps `measures` as the ticked ones. */
+  abstract changeUsageMeasures(measures: readonly UsageMeasure[]): Promise<void>;
+
+  /** Keeps `caps` as the engine's caps, the other engines' as they are. */
+  abstract changeEngineCaps(caps: EngineCaps): Promise<void>;
 
   /** Forgets the caps saved for `engineId`, so an engine taking the id answers the defaults. */
   abstract forgetEngineCaps(engineId: EngineId): Promise<void>;

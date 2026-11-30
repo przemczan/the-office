@@ -53,7 +53,7 @@ describe("DeviceHelperFiles", () => {
     ]);
     const executable = join(folders.deviceHelper, "office-device-helper-x86_64");
     expect(await readFile(executable, "utf8")).toBe("binary x86_64 1.4.0");
-    // 0o755 where the system keeps file modes; Windows keeps no execute bit to set.
+    // 0o755, the mode the helper is given.
     const madeExecutable = join(folder, "made-executable");
     await writeFile(madeExecutable, "");
     await chmod(madeExecutable, 0o755);

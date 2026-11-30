@@ -16,7 +16,7 @@ export function sessionTemporaryFolder(paths: PathRules, sessionId: string): str
   return paths.join(tmpdir(), "office-sessions", sessionId);
 }
 
-/** Removes the session's temporary folder; one Windows still holds a little longer is no harm. */
+/** Removes the session's temporary folder. */
 export async function removeSessionTemporaryFolder(
   paths: PathRules,
   sessionId: string,

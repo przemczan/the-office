@@ -1,12 +1,12 @@
 # Running The Office
 
-Running The Office from a checkout of the repository (for development, on Windows and macOS, and for contributors), and what holds for every install: how it is reached through a reverse proxy, how a user gets back in, telemetry, and how it restarts and updates itself ([spec §5.1 Defaults](spec/5.1-shape.md#defaults), "Restarting The Office" and "Updating The Office").
+Running The Office from a checkout of the repository (for development and for contributors), and what holds for every install: how it is reached through a reverse proxy, how a user gets back in, telemetry, and how it restarts and updates itself ([spec §5.1 Defaults](spec/5.1-shape.md#defaults), "Restarting The Office" and "Updating The Office").
 
 **To install The Office on a Linux machine, use a release instead:** the direct install on Debian/Ubuntu or the Compose install, both in [installing.md](installing.md), which also covers their configuration, backups, updates and uninstalling.
 
 ## Running from a checkout
 
-On Windows, macOS or Linux, with Node at `.nvmrc`'s version, git, and Docker with Compose (for the dev stack's Postgres and the run environments, [container-runtime.md](container-runtime.md)), and Go at the version `tools/device-helper/go.mod` names for the helper Connected devices run (`npm run build` skips the helper with a warning without it):
+On Linux, with Node at `.nvmrc`'s version, git, and Docker with Compose (for the dev stack's Postgres and the run environments, [container-runtime.md](container-runtime.md)), and Go at the version `tools/device-helper/go.mod` names for the helper Connected devices run (`npm run build` skips the helper with a warning without it):
 
 ```sh
 git clone https://github.com/przemczan/the-office.git
@@ -183,7 +183,7 @@ The note at the top of Settings › Updates says how The Office was installed, w
 
 | Install | Set by | Updates by |
 | --- | --- | --- |
-| A checkout (`npm start` from git, on Linux, Windows or a dev machine) | nothing: the default | the launcher's git update |
+| A checkout (`npm start` from git, on Linux) | nothing: the default | the launcher's git update |
 | A release (the direct install: a tarball under `releases/`, run by its launcher) | the launcher, `release` for its child | the launcher installing a newer tarball |
 | A container (the Compose install) | the image, `ENV OFFICE_INSTALL=container` | the Office updater |
 
@@ -193,7 +193,7 @@ A copy of a release that its launcher didn't start from a `releases/` folder is 
 
 Settings › Updates' Restart card, "Restart The Office", restarts The Office once nothing is busy, for a setting that applies only at its next start (the Telemetry card offers it beside "Applies the next time The Office starts."). It reads none of the host's config files again: after changing `office.env` or a Compose install's `.env`, restart on the host ([installing.md](installing.md#configuration)). A checkout's `.env` is read again, as the launcher passes it to each start of the service.
 
-1. Restart is offered only where something starts The Office again: its launcher (`npm start`, a direct install), on Windows too, or Docker for a container whose restart policy is `always`, `unless-stopped` or `on-failure` (the Compose install's is `unless-stopped`). Elsewhere it is off and says why: `npm run dev`, `node dist/main.js` by hand, a release copy its launcher didn't start from a `releases/` folder, a container with the policy `no`, or a container that can't reach Docker's socket to read its policy.
+1. Restart is offered only where something starts The Office again: its launcher (`npm start`, a direct install), or Docker for a container whose restart policy is `always`, `unless-stopped` or `on-failure` (the Compose install's is `unless-stopped`). Elsewhere it is off and says why: `npm run dev`, `node dist/main.js` by hand, a release copy its launcher didn't start from a `releases/` folder, a container with the policy `no`, or a container that can't reach Docker's socket to read its policy.
 2. Once scheduled, it holds work and waits as a scheduled update does ([below](#what-every-install-shares), step 3): new Starts join the queue with "A restart is scheduled.", Settings › Updates shows "Restart scheduled" with what it waits for and the status strip shows it; **Cancel** releases what it held until the restart is under way. Only one update or restart is scheduled at a time.
 3. When nothing is busy, the service exits with code 75. Under the launcher it first writes `{ "kind": "restart" }` as `update/request.json`; the launcher logs "Restarting The Office, as it asked." and starts the service again, writing no `result.json` or `log.txt`. A launcher from an older release, which runs until its unit's next start, logs the request as a failed update and starts the service again all the same. In a container the service reads its restart policy again first: when it no longer starts the container again (say, after `docker update --restart no`), the restart stays scheduled and the log says why; else Docker starts the container again (exit code 75 isn't 0, so `on-failure` does too).
 
@@ -202,7 +202,7 @@ Settings › Updates' Restart card, "Restart The Office", restarts The Office on
 ### What every install shares
 
 1. A daily check, the first at the service's start, and **Check for updates** in Settings › Updates look for something newer. Nothing is installed. A check that can't read what it looks for shows its problem, and installs nothing.
-2. **Update** is refused, with the reason that says what to do (below, per install). On Windows, updating isn't offered.
+2. **Update** is refused, with the reason that says what to do (below, per install).
 3. Once the user schedules the update, new Starts join the queue with "An update is scheduled." and each Task waits before its next Stage (a Gate isn't held). The update waits for an Agent mid-turn (in a Stage, a chat or a Consultation), a Thread of any kind whose background Sub-agents still run after its turn (a planning Thread's research, say), a Script Stage, a Publish, a clone and an environment check; a Task waiting on the user, a paused Task and an idle Thread with no Sub-agent running don't hold it back. Any other restart stops background Sub-agents; a planning Thread that loses them, or is cut mid-turn, has its planner woken again as the service starts. Settings › Updates lists what it waits for, and the status strip shows "Update scheduled". **Cancel** releases what it held. The schedule is kept in memory, so a restart cancels it.
 4. When nothing is busy, the service writes `<office-data>/update/request.json` and hands the update over: to the launcher by exiting with code 75, or to the Office updater in a container.
 5. Whatever carries it out writes `update/log.txt`, each step's output, and `update/result.json`: `outcome`, `from` and `to` (a commit or a version), the `failedStep`, and `rollbackFailed` when going back failed too.

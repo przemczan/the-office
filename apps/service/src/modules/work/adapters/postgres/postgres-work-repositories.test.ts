@@ -344,7 +344,8 @@ describe("PostgresWorkSettings", () => {
         const settings = new PostgresWorkSettings(transaction as unknown as Database);
         seen.push(await settings.usageSettings());
         await settings.changeOfficeWideLimit(7);
-        await settings.changeUsageSettings(changed);
+        await settings.changeUsageMeasures(changed.measures);
+        for (const caps of changed.caps) await settings.changeEngineCaps(caps);
         seen.push(await settings.usageSettings(), await settings.officeWideLimit());
         await settings.forgetEngineCaps("lab");
         seen.push(await settings.usageSettings(), await settings.autoMode());

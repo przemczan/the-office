@@ -1,4 +1,4 @@
-import { NOTIFICATION_TIME } from "@the-office/contracts";
+import { NOTIFICATION_TIME, timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { receivedOn } from "./delivery.js";
 import { channelsOf, DEFAULT_ROUTING } from "./notification-kinds.js";
@@ -389,6 +389,25 @@ describe("the time a Notification names", () => {
     );
     const done = raised(taskDone("t1", undefined));
     expect(withTimeWorded(done, new Date())).toBe(done);
+  });
+
+  it("words the time marks of a line in the service's time zone too", () => {
+    const reset = new Date(2026, 10, 17, 17, 10);
+    const marked = {
+      line: `Queued: it resets ${timeMark(reset, "sentence")}.`,
+      shortLine: `resets ${timeMark(reset, "short")}`,
+      at: undefined,
+    };
+    expect(withTimeWorded(marked, new Date(2026, 10, 17, 9, 0))).toEqual({
+      line: "Queued: it resets at 17:10.",
+      shortLine: "resets 17:10",
+      at: undefined,
+    });
+    expect(withTimeWorded(marked, new Date(2026, 10, 16, 9, 0))).toEqual({
+      line: "Queued: it resets on Tue 17 Nov at 17:10.",
+      shortLine: "resets Tue 17 Nov 17:10",
+      at: undefined,
+    });
   });
 });
 

@@ -7,7 +7,7 @@ import type { OperatingSystem, UserEnvironment } from "./operating-system.js";
 import { pathLengthProblem, type PathLimits, type PathRules } from "./path-rules.js";
 import { printFileCommand, shQuoted } from "./print-file-command.js";
 import type { ProcessTrees, StartedProcess } from "./process-trees.js";
-import type { AgentShellProgram, Shell } from "./shell.js";
+import type { Shell, ShellProgram } from "./shell.js";
 
 /** What POSIX sh exits with when it can't run a command: 126 not executable, 127 not found. */
 const COULD_NOT_RUN_EXIT_CODES: ReadonlySet<number> = new Set([126, 127]);
@@ -50,21 +50,17 @@ export function linux({
   const config = configHome(variables["XDG_CONFIG_HOME"], homeDirectory);
   return {
     name: "Linux",
-    ...(userId === undefined || groupId === undefined ? {} : { fileOwner: { userId, groupId } }),
+    fileOwner: { userId, groupId },
     defaultOfficeDataDirectory: posix.join(
       dataHome(variables["XDG_DATA_HOME"], homeDirectory),
       "the-office",
     ),
     paths: linuxPaths,
     defaultShell: bourneShell,
-    agentShells: [bash],
+    agentShell: bash,
     processTrees: processGroups,
     // Named after the user, as the engine names it, in the temporary folder Node's os.tmpdir() gives.
-    get engineTemporaryFolder() {
-      if (userId === undefined)
-        throw new Error("The engine's temporary folder on Linux needs the user's id.");
-      return posix.join(variables["TMPDIR"] || "/tmp", `claude-${userId}`);
-    },
+    engineTemporaryFolder: posix.join(variables["TMPDIR"] || "/tmp", `claude-${userId}`),
     // The glibc build first, unless the system has no glibc, as the SDK picks.
     get claudeCodeBinaries() {
       const builds = [`linux-${process.arch}`, `linux-${process.arch}-musl`];
@@ -88,8 +84,6 @@ export function linux({
       posix.join(homeDirectory, "snap", "firefox"),
     ],
     sshPrograms: { ssh: "ssh", keygen: "ssh-keygen", keyscan: "ssh-keyscan" },
-    hasLoadAverage: true,
-    sameVariableName: (one, other) => one === other,
     systemVariableNames: LINUX_SYSTEM_VARIABLES,
     printFileCommand: (file) => printFileCommand(shQuoted, file),
     localSocketPath: (name) => posix.join(variables["TMPDIR"] || "/tmp", `${name}.sock`),
@@ -129,7 +123,6 @@ const linuxPaths: PathRules = {
     return relative.split(posix.sep)[0] !== ".." && !posix.isAbsolute(relative);
   },
   names: (path) => path.split("/").filter(Boolean),
-  containerPath: (path) => path,
 };
 
 const bourneShell: Shell = {
@@ -137,18 +130,15 @@ const bourneShell: Shell = {
   invocation: (commandLine) => ({
     file: "/bin/sh",
     arguments: ["-c", commandLine],
-    windowsVerbatimArguments: false,
   }),
   couldNotRun: ({ exitCode }) => Promise.resolve(COULD_NOT_RUN_EXIT_CODES.has(exitCode)),
 };
 
-const bash: AgentShellProgram = {
-  shell: "bash",
+const bash: ShellProgram = {
   name: "bash",
   invocation: (commandLine) => ({
     file: "/bin/bash",
     arguments: ["-c", commandLine],
-    windowsVerbatimArguments: false,
   }),
 };
 

@@ -36,7 +36,7 @@ export interface BranchDeletionRequest {
 
 /**
  * Whose branch is judged, with what Work knows of it (spec 5.5, "Deleting merged branches"):
- * a Task's, merged into the base branch or into its Initiative's branch; or an Initiative's, with
+ * a Task's, merged into the base branch, its Target branch or its Initiative's branch; or an Initiative's, with
  * the Publishing Task whose Publish took it to the base and the Tasks landed on it.
  */
 export type BranchOwner =
@@ -45,6 +45,8 @@ export type BranchOwner =
       readonly taskId: string;
       /** The Initiative's branch the Task publishes into; undefined for one publishing to the base. */
       readonly initiativeBranch?: string;
+      /** The Target branch the user picked, which wins over the Initiative's branch. */
+      readonly targetBranch?: string;
     }
   | {
       readonly kind: "initiative";

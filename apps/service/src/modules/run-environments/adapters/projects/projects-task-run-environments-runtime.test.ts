@@ -2,7 +2,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { lstat, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import {
   OutputMask,
   STAGE_RUNS_FILE_VARIABLE,
@@ -63,16 +62,6 @@ function aCommand(
 }
 
 const missing = await realRuntimeMissing();
-
-/**
- * A non-root Office hands files back by numeric owner, which only a system whose files carry one
- * has (spec §5.5 Defaults, "Run environments with a non-root Office"): not Windows.
- */
-const noFileOwners =
-  currentOperatingSystem().fileOwner === undefined
-    ? "files here carry no numeric owner"
-    : undefined;
-const nonRootSkip = missing ?? noFileOwners;
 
 describe.skipIf(missing !== undefined)(
   `Projects' commands on the real container runtime${missing ? ` (skipped: ${missing})` : ""}`,
@@ -237,8 +226,8 @@ describe.skipIf(missing !== undefined)(
   },
 );
 
-describe.skipIf(nonRootSkip !== undefined)(
-  `Checks of a non-root Office on the real container runtime${nonRootSkip ? ` (skipped: ${nonRootSkip})` : ""}`,
+describe.skipIf(missing !== undefined)(
+  `Checks of a non-root Office on the real container runtime${missing ? ` (skipped: ${missing})` : ""}`,
   REAL_RUNTIME_TEST,
   () => {
     const runtime = new ComposeCommandLine();

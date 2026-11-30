@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { engineIdSchema, officeDefaultSchema } from "./engines.js";
+import { engineIdSchema, officeDefaultSchema, standInPlaceSchema } from "./engines.js";
 import { webEventSchema } from "./events.js";
 import { imageSchema } from "./images.js";
 import { projectMcpServerValuesSchema, projectServerValuesChangeSchema } from "./mcp-servers.js";
@@ -650,9 +650,15 @@ export type ProjectSkillUseChange = z.infer<typeof projectSkillUseChangeSchema>;
 
 /**
  * PUT /projects/:id/engine: a field sent replaces that level, a field left out keeps what the Project
- * has, so each group of the Engine block saves on its own.
+ * has, so each group of the Engine block saves on its own. Strict, so a request naming the Stand-in
+ * Engines is refused rather than half kept: they are saved one change at a time
+ * (`PUT /projects/:id/stand-in-engines/…`).
  */
-export const projectEngineChangeSchema = projectEngineSchema.partial();
+export const projectEngineChangeSchema = z.strictObject({
+  default: projectEngineSchema.shape.default.optional(),
+  force: projectEngineSchema.shape.force.optional(),
+  people: projectEngineSchema.shape.people.optional(),
+});
 export type ProjectEngineChange = z.infer<typeof projectEngineChangeSchema>;
 
 /** How a Project command ended. */
@@ -1123,10 +1129,56 @@ export const CHANGE_PROJECT_ENGINE_ACTION = officeAction({
   name: "change_project_engine",
   title: "Change a Project's Engine",
   description:
-    "Changes the Project's Engine levels: the Project default, the force, each person's own setting and its own Stand-in Engine list. A level sent replaces the Project's; one left out stays.",
+    "Changes the Project's Engine levels: the Project default, the force and each person's own setting. A level sent replaces the Project's; one left out stays. The Project's own Stand-in Engines aren't part of it: they change one at a time (use_project_stand_in_engines, place_project_stand_in_engine, remove_project_stand_in_engine).",
   input: projectEngineChangeSchema.extend({ projectId: projectIdInput }),
   answer: projectSchema,
   route: { method: "PUT", path: "/projects/:projectId/engine" },
+  area: "projectsAndSettings",
+  group: "projectSettings",
+  subject: ({ projectId }) => ({ kind: "project", id: projectId }),
+});
+
+/** PUT /projects/:id/use-own-stand-in-engines: the Project's own list turned on or off. */
+export const useOwnStandInsChangeSchema = z.object({ useOwnList: z.boolean() });
+export type UseOwnStandInsChange = z.infer<typeof useOwnStandInsChangeSchema>;
+
+/** Office action: the Project's own Stand-in Engine list turned on or off. */
+export const USE_PROJECT_STAND_IN_ENGINES_ACTION = officeAction({
+  name: "use_project_stand_in_engines",
+  title: "Use or stop using a Project's own Stand-in Engines",
+  description:
+    "Turns the Project's own Stand-in Engine list on, replacing the Office's list in the Project, or off; the list itself stays. Answers the Project saved.",
+  input: useOwnStandInsChangeSchema.extend({ projectId: projectIdInput }),
+  answer: projectSchema,
+  route: { method: "PUT", path: "/projects/:projectId/use-own-stand-in-engines" },
+  area: "projectsAndSettings",
+  group: "projectSettings",
+  subject: ({ projectId }) => ({ kind: "project", id: projectId }),
+});
+
+/** Office action: a Stand-in Engine added to the Project's own list, or moved in it. */
+export const PLACE_PROJECT_STAND_IN_ENGINE_ACTION = officeAction({
+  name: "place_project_stand_in_engine",
+  title: "Add or move a Project's Stand-in Engine",
+  description:
+    "Lists a saved engine among the Project's own Stand-in Engines right after another engine of that list, or first with after null; one listed already moves there. The rest of the list stays in its order, as stored, so two people's changes both stay. An engine Settings › Engines doesn't list, or an after not on the Project's list, is refused. Answers the Project saved.",
+  input: standInPlaceSchema.extend({ projectId: projectIdInput, engineId: engineIdSchema }),
+  answer: projectSchema,
+  route: { method: "PUT", path: "/projects/:projectId/stand-in-engines/:engineId" },
+  area: "projectsAndSettings",
+  group: "projectSettings",
+  subject: ({ projectId }) => ({ kind: "project", id: projectId }),
+});
+
+/** Office action: a Stand-in Engine taken off the Project's own list. */
+export const REMOVE_PROJECT_STAND_IN_ENGINE_ACTION = officeAction({
+  name: "remove_project_stand_in_engine",
+  title: "Remove a Project's Stand-in Engine",
+  description:
+    "Takes an engine off the Project's own Stand-in Engines; the engine stays listed in Settings › Engines. Answers the Project saved.",
+  input: z.object({ projectId: projectIdInput, engineId: engineIdSchema }),
+  answer: projectSchema,
+  route: { method: "DELETE", path: "/projects/:projectId/stand-in-engines/:engineId" },
   area: "projectsAndSettings",
   group: "projectSettings",
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
@@ -1299,6 +1351,9 @@ export const PROJECT_SETTINGS_OFFICE_ACTIONS = [
   SET_PROJECT_IMAGE_FROM_REPOSITORY_ACTION,
   REMOVE_PROJECT_IMAGE_ACTION,
   CHANGE_PROJECT_ENGINE_ACTION,
+  USE_PROJECT_STAND_IN_ENGINES_ACTION,
+  PLACE_PROJECT_STAND_IN_ENGINE_ACTION,
+  REMOVE_PROJECT_STAND_IN_ENGINE_ACTION,
   CHANGE_DEFAULT_PIPELINE_ACTION,
   CHANGE_KIND_DEFAULT_PIPELINE_ACTION,
   CHANGE_SERVER_VALUES_ACTION,

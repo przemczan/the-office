@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -46,13 +47,28 @@ interface ShownToast {
 export function ToastProvider({ children }: { readonly children: ReactNode }): ReactNode {
   const [toasts, setToasts] = useState<readonly ShownToast[]>([]);
   const nextId = useRef(0);
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      for (const timer of pending.values()) clearTimeout(timer);
+      pending.clear();
+    };
+  }, []);
   const dismiss = useCallback((key: string) => {
+    clearTimeout(timers.current.get(key));
+    timers.current.delete(key);
     setToasts((shown) => shown.filter((toast) => toast.key !== key));
   }, []);
   const add = useCallback(
     (toast: ShownToast, stayMs: number) => {
       setToasts((shown) => [...shown.filter(({ key }) => key !== toast.key), toast]);
-      setTimeout(() => dismiss(toast.key), stayMs);
+      // A toast shown again under its key stays its full time from now.
+      clearTimeout(timers.current.get(toast.key));
+      timers.current.set(
+        toast.key,
+        setTimeout(() => dismiss(toast.key), stayMs),
+      );
     },
     [dismiss],
   );

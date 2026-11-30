@@ -109,6 +109,7 @@ export function moveTask(
     projectId: toProjectId,
     pipelineId: undefined,
     proposedPipeline: undefined,
+    targetBranch: undefined,
     planConfirmed: false,
     definitionOfDoneConfirmed: false,
     state,

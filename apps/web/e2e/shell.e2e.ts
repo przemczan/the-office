@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
+import { expect, test, type Locator, type Page, type WebSocketRoute } from "@playwright/test";
 import {
   projectSchema,
   roleCardSchema,
@@ -55,7 +55,7 @@ for (const palette of PALETTES) {
       // The default run opens the surfaces once, in light at full width.
       test(
         "the rail opens each surface with its title",
-        { tag: palette === "light" && width === 1600 ? [] : "@full" },
+        { tag: palette === "light" && width === 1600 ? "@smoke" : [] },
         async ({ page }) => {
           await page.goto("/");
 
@@ -80,40 +80,36 @@ for (const palette of PALETTES) {
         },
       );
 
-      test(
-        "the page follows the rail's width, icon-only and expanded",
-        { tag: "@full" },
-        async ({ page }) => {
-          await page.goto("/now");
-          const rail = page.getByRole("navigation", { name: "Surfaces" });
-          const main = page.locator(".shell-main");
-          const pageStartsAfterRail = async (): Promise<void> => {
-            // Settled once the width transition ends.
-            await expect
-              .poll(async () => {
-                const railBox = await rail.boundingBox();
-                const mainBox = await main.boundingBox();
-                return railBox && mainBox && mainBox.x - (railBox.x + railBox.width);
-              })
-              .toBe(0);
-          };
+      test("the page follows the rail's width, icon-only and expanded", async ({ page }) => {
+        await page.goto("/now");
+        const rail = page.getByRole("navigation", { name: "Surfaces" });
+        const main = page.locator(".shell-main");
+        const pageStartsAfterRail = async (): Promise<void> => {
+          // Settled once the width transition ends.
+          await expect
+            .poll(async () => {
+              const railBox = await rail.boundingBox();
+              const mainBox = await main.boundingBox();
+              return railBox && mainBox && mainBox.x - (railBox.x + railBox.width);
+            })
+            .toBe(0);
+        };
 
-          await pageStartsAfterRail();
-          expect((await rail.boundingBox())?.width).toBe(56);
+        await pageStartsAfterRail();
+        expect((await rail.boundingBox())?.width).toBe(56);
 
-          await rail.getByRole("button", { name: "Expand sidebar" }).click();
-          await expect.poll(async () => (await rail.boundingBox())?.width).toBe(208);
-          await pageStartsAfterRail();
-          // No part of the page is pushed past the window's edge.
-          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-          await page.mouse.move(width / 2, 600);
-          await page.screenshot({
-            path: path.join(SCREENSHOTS, `${palette}-${width}-now-rail-expanded.png`),
-          });
-        },
-      );
+        await rail.getByRole("button", { name: "Expand sidebar" }).click();
+        await expect.poll(async () => (await rail.boundingBox())?.width).toBe(208);
+        await pageStartsAfterRail();
+        // No part of the page is pushed past the window's edge.
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        await page.mouse.move(width / 2, 600);
+        await page.screenshot({
+          path: path.join(SCREENSHOTS, `${palette}-${width}-now-rail-expanded.png`),
+        });
+      });
 
-      test(`Now's panels fold to ${panels}`, { tag: "@full" }, async ({ page }) => {
+      test(`Now's panels fold to ${panels}`, async ({ page }) => {
         await page.goto("/now");
 
         const columns = await page
@@ -122,17 +118,13 @@ for (const palette of PALETTES) {
         expect(columns).toBe(panels);
       });
 
-      test(
-        "the click-through at the same width, for comparison",
-        { tag: "@full" },
-        async ({ page }) => {
-          test.skip(!existsSync(CLICK_THROUGH), "The click-through is not on this machine.");
-          await page.goto(`${pathToFileURL(CLICK_THROUGH).href}#/now`);
-          await page.screenshot({
-            path: path.join(SCREENSHOTS, `${palette}-${width}-now.click-through.png`),
-          });
-        },
-      );
+      test("the click-through at the same width, for comparison", async ({ page }) => {
+        test.skip(!existsSync(CLICK_THROUGH), "The click-through is not on this machine.");
+        await page.goto(`${pathToFileURL(CLICK_THROUGH).href}#/now`);
+        await page.screenshot({
+          path: path.join(SCREENSHOTS, `${palette}-${width}-now.click-through.png`),
+        });
+      });
     });
   }
 }
@@ -159,7 +151,7 @@ const CHOSEN_PALETTES = [
 ] as const;
 
 for (const { palette, base } of CHOSEN_PALETTES) {
-  asOwnUser.describe(`${palette}, 1600 wide`, { tag: "@full" }, () => {
+  asOwnUser.describe(`${palette}, 1600 wide`, () => {
     // The system says the other base, so the page shows the chosen palette, not the system's.
     asOwnUser.use({
       colorScheme: base === "dark" ? "light" : "dark",
@@ -201,7 +193,7 @@ const CHOSEN_DENSITIES = [
 
 for (const { density, palette, widths } of CHOSEN_DENSITIES) {
   for (const width of widths) {
-    asOwnUser.describe(`${density} in ${palette}, ${width} wide`, { tag: "@full" }, () => {
+    asOwnUser.describe(`${density} in ${palette}, ${width} wide`, () => {
       asOwnUser.use({ viewport: { width, height: 900 } });
 
       asOwnUser(
@@ -234,8 +226,21 @@ for (const { density, palette, widths } of CHOSEN_DENSITIES) {
   }
 }
 
+/**
+ * Presses an Appearance choice and waits for its save: the page shows it at once, and a reload
+ * before the save lands reads the one before.
+ */
+async function pressedAndSaved(page: Page, choice: Locator): Promise<void> {
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/account/appearance") && response.request().method() === "PUT",
+  );
+  await choice.click();
+  expect((await saved).ok()).toBe(true);
+}
+
 // Chosen by a user of the test's own, as the palette and the density are each user's.
-asOwnUser.describe("the palette", { tag: "@full" }, () => {
+asOwnUser.describe("the palette", () => {
   asOwnUser.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 
   asOwnUser(
@@ -280,7 +285,7 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
       expect(menuBox?.y).toBeGreaterThanOrEqual(0);
       expect((menuBox?.y ?? 0) + (menuBox?.height ?? 0)).toBeLessThanOrEqual(900);
       await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-theme-menu.png") });
-      await menu.getByRole("button", { name: "Dark", exact: true }).click();
+      await pressedAndSaved(page, menu.getByRole("button", { name: "Dark", exact: true }));
 
       await expect(html).toHaveAttribute("data-palette", "dark");
       await expect(html).toHaveAttribute("data-theme", "dark");
@@ -293,7 +298,7 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
       await expect(html).toHaveAttribute("data-theme", "dark");
 
       await page.getByRole("button", { name: "Theme" }).click();
-      await page.getByRole("menu").getByRole("button", { name: "Sage" }).click();
+      await pressedAndSaved(page, page.getByRole("menu").getByRole("button", { name: "Sage" }));
       await expect(html).toHaveAttribute("data-palette", "sage");
       await expect(html).toHaveAttribute("data-theme", "light");
       await page.reload();
@@ -308,7 +313,10 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
         ["Contrast dark", "contrast-dark", "dark"],
       ] as const) {
         await page.getByRole("button", { name: "Theme" }).click();
-        await page.getByRole("menu").getByRole("button", { name, exact: true }).click();
+        await pressedAndSaved(
+          page,
+          page.getByRole("menu").getByRole("button", { name, exact: true }),
+        );
         await expect(html).toHaveAttribute("data-palette", palette);
         await expect(html).toHaveAttribute("data-theme", base);
         await page.reload();
@@ -337,7 +345,7 @@ asOwnUser.describe("the palette", { tag: "@full" }, () => {
   });
 });
 
-asOwnUser.describe("the density", { tag: "@full" }, () => {
+asOwnUser.describe("the density", () => {
   asOwnUser.use({ colorScheme: "light" });
 
   asOwnUser(
@@ -352,7 +360,7 @@ asOwnUser.describe("the density", { tag: "@full" }, () => {
       await page.getByRole("button", { name: "Theme" }).click();
       const menu = page.getByRole("menu");
       await expect(menu.locator(".menu-choice:has(svg)")).toHaveText(["Light", "Comfortable"]);
-      await menu.getByRole("button", { name: "Compact" }).click();
+      await pressedAndSaved(page, menu.getByRole("button", { name: "Compact" }));
 
       await expect(html).toHaveAttribute("data-density", "compact");
       await expect(html).toHaveAttribute("data-palette", "light");
@@ -381,7 +389,7 @@ asOwnUser.describe("the density", { tag: "@full" }, () => {
   );
 });
 
-test.describe("the rail's toggle", { tag: "@full" }, () => {
+test.describe("the rail's toggle", () => {
   test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 
   test("expands the rail to show its labels, kept over a reload, and collapses it again", async ({
@@ -478,7 +486,7 @@ function withNow(message: string, fixed: Partial<Now>): string {
   return JSON.stringify({ ...sent, event: { ...sent.event, now } });
 }
 
-test.describe("the usage figure", { tag: "@full" }, () => {
+test.describe("the usage figure", () => {
   test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 
   // A read still in a route when a test ends would fail it: its response is gone by then.
@@ -650,79 +658,83 @@ test.describe("the status strip on a phone", () => {
     raisedAt: new Date().toISOString(),
   };
 
-  test("keeps the five figures whole and in view, and a long Office Notification moves none of them", async ({
-    page,
-  }) => {
-    let open: Notification[] = [];
-    await page.route(/\/api\/notifications$/, (route) => route.fulfill({ json: open }));
-    // Fixed too, as other tests' work comes and goes in Activity.
-    await page.route(/\/api\/activity$/, (route) =>
-      route.fulfill({ json: { activities: [], otherWork: [], count: 12 } }),
-    );
-    await stubEngines(
-      page,
-      [claudeCode("home", "Home account")],
-      [
+  test(
+    "keeps the five figures whole and in view, and a long Office Notification moves none of them",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      let open: Notification[] = [];
+      await page.route(/\/api\/notifications$/, (route) => route.fulfill({ json: open }));
+      // Fixed too, as other tests' work comes and goes in Activity.
+      await page.route(/\/api\/activity$/, (route) =>
+        route.fulfill({ json: { activities: [], otherWork: [], count: 12 } }),
+      );
+      await stubEngines(
+        page,
+        [claudeCode("home", "Home account")],
+        [
+          {
+            engineId: "home",
+            fiveHour: { percentUsed: 91, resetsAt: RESETS_AT },
+            sevenDay: { percentUsed: 41, resetsAt: RESETS_AT },
+          },
+        ],
+        // Fixed, as other tests' work and Office limits would resize the figures between reads.
         {
-          engineId: "home",
-          fiveHour: { percentUsed: 91, resetsAt: RESETS_AT },
-          sevenDay: { percentUsed: 41, resetsAt: RESETS_AT },
+          needsYou: [],
+          desks: { inUse: 0, limit: 3 },
+          tokensToday: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
         },
-      ],
-      // Fixed, as other tests' work and Office limits would resize the figures between reads.
-      {
-        needsYou: [],
-        desks: { inUse: 0, limit: 3 },
-        tokensToday: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
-      },
-    );
-    await page.goto("/now");
-    const strip = page.getByRole("status", { name: "Status strip" });
-    // Each figure by its short label, as a strip under 600px wide shows them.
-    const figures = new Map([
-      ["Needs you", strip.getByRole("button", { name: /^\d+ needs? you/ })],
-      ["5h window", strip.getByRole("button", { name: /^5-hour window: / })],
-      ["Desks", strip.getByTitle(/ desks in use$/)],
-      ["Activity", strip.getByRole("button", { name: /^Activity: / })],
-      ["Tokens", strip.locator(".shell-strip-figure").filter({ hasText: "Tokens" })],
-    ]);
-    const boxes = async () =>
-      Promise.all([...figures.values()].map(async (figure) => figure.boundingBox()));
+      );
+      await page.goto("/now");
+      const strip = page.getByRole("status", { name: "Status strip" });
+      // Each figure by its short label, as a strip under 600px wide shows them.
+      const figures = new Map([
+        ["Needs you", strip.getByRole("button", { name: /^\d+ needs? you/ })],
+        ["5h window", strip.getByRole("button", { name: /^5-hour window: / })],
+        ["Desks", strip.getByTitle(/ desks in use$/)],
+        ["Activity", strip.getByRole("button", { name: /^Activity: / })],
+        ["Tokens", strip.locator(".shell-strip-figure").filter({ hasText: "Tokens" })],
+      ]);
+      const boxes = async () =>
+        Promise.all([...figures.values()].map(async (figure) => figure.boundingBox()));
 
-    // Two rows, 94px in all: the five figures alone on the first, with short labels.
-    await expect.poll(async () => (await strip.boundingBox())?.height).toBe(94);
-    for (const [label, figure] of figures) {
-      await expect(figure).toBeInViewport({ ratio: 1 });
-      await expect(figure.getByText(label, { exact: true })).toBeVisible();
-    }
-    await expect(strip.getByRole("button", { name: /^5-hour window: / }).locator("b")).toHaveText(
-      "91%",
-    );
-    const stripBox = await strip.boundingBox();
-    const before = await boxes();
-    for (const box of before) {
-      expect(box && stripBox && box.x + box.width <= stripBox.x + stripBox.width).toBe(true);
-    }
-    await strip.screenshot({ path: path.join(SCREENSHOTS, "light-390-strip.png") });
+      // Two rows, 94px in all: the five figures alone on the first, with short labels.
+      await expect.poll(async () => (await strip.boundingBox())?.height).toBe(94);
+      for (const [label, figure] of figures) {
+        await expect(figure).toBeInViewport({ ratio: 1 });
+        await expect(figure.getByText(label, { exact: true })).toBeVisible();
+      }
+      await expect(strip.getByRole("button", { name: /^5-hour window: / }).locator("b")).toHaveText(
+        "91%",
+      );
+      const stripBox = await strip.boundingBox();
+      const before = await boxes();
+      for (const box of before) {
+        expect(box && stripBox && box.x + box.width <= stripBox.x + stripBox.width).toBe(true);
+      }
+      await strip.screenshot({ path: path.join(SCREENSHOTS, "light-390-strip.png") });
 
-    open = [LONG_NOTIFICATION];
-    await page.reload();
-    const slot = strip.getByRole("button", { name: /^Office Notifications: Home account is down/ });
-    await expect(slot).toBeVisible();
-    // Polled, as the figures settle while the page loads again.
-    await expect.poll(boxes).toEqual(before);
-    // Cut on the slot, whole in its list.
-    await slot.click();
-    await expect(page.getByRole("dialog", { name: /^Office Notifications/ })).toContainText(
-      LONG_NOTIFICATION.line,
-    );
-    await strip.screenshot({
-      path: path.join(SCREENSHOTS, "light-390-strip-long-notification.png"),
-    });
-  });
+      open = [LONG_NOTIFICATION];
+      await page.reload();
+      const slot = strip.getByRole("button", {
+        name: /^Office Notifications: Home account is down/,
+      });
+      await expect(slot).toBeVisible();
+      // Polled, as the figures settle while the page loads again.
+      await expect.poll(boxes).toEqual(before);
+      // Cut on the slot, whole in its list.
+      await slot.click();
+      await expect(page.getByRole("dialog", { name: /^Office Notifications/ })).toContainText(
+        LONG_NOTIFICATION.line,
+      );
+      await strip.screenshot({
+        path: path.join(SCREENSHOTS, "light-390-strip-long-notification.png"),
+      });
+    },
+  );
 });
 
-test.describe("the Workstation figure", { tag: "@full" }, () => {
+test.describe("the Workstation figure", () => {
   test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 
   test("shows the CPU use and cores, measured from the next read, and opens the panel", async ({
@@ -788,7 +800,7 @@ test.describe("the Workstation figure", { tag: "@full" }, () => {
   });
 });
 
-test.describe("losing the service", { tag: "@full" }, () => {
+test.describe("losing the service", () => {
   test.use({ colorScheme: "light" });
 
   test('the web raises "service down" itself, in the strip and as a toast, and clears it once back', async ({
@@ -801,11 +813,6 @@ test.describe("losing the service", { tag: "@full" }, () => {
       if (!reachable) return void stream.close();
       stream.connectToServer();
       streams.push(stream);
-    });
-    // Without an Office Manager, whom other tests may have hired, it speaks in the UI's own voice.
-    await page.route(/\/api\/roles$/, async (route) => {
-      const roles = (await (await route.fetch()).json()) as { readonly key: string }[];
-      await route.fulfill({ json: roles.filter(({ key }) => key !== "office-manager") });
     });
     // The Notifications open as the page loads are counted, not shown: "service down" raised
     // before they are read would be one of them, so the stream is lost only once they are.
@@ -821,9 +828,9 @@ test.describe("losing the service", { tag: "@full" }, () => {
     reachable = false;
     for (const stream of streams) await stream.close();
 
-    const notice = page
-      .locator(".toasts")
-      .getByRole("button", { name: "The Office lost its service and is reconnecting." });
+    // Whoever holds Default person to talk to speaks, which the hires and other files change, or
+    // the UI's voice before the duties are read (notification-words.full.test.ts).
+    const notice = page.locator(".toasts").getByRole("button", { name: /reconnecting\.$/ });
     await expect(strip).toContainText("Reconnecting to The Office…");
     await expect(notice).toBeVisible();
     // An Office kind doesn't count in the tab, which counts Needs you alone.
@@ -832,31 +839,31 @@ test.describe("losing the service", { tag: "@full" }, () => {
     reachable = true;
     await expect(strip).not.toContainText("Reconnecting");
     await expect(notice).toHaveCount(0);
-    // Reconnecting reads the Roles again: a read still in flight as the test ends would fail the next.
-    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 });
 
-test("the pages break none of their Content Security Policy, zod's eval check included", async ({
-  page,
-}) => {
-  const violations: string[] = [];
-  page.on("console", (message) => {
-    if (message.text().includes("Content Security Policy")) violations.push(message.text());
-  });
-  await page.addInitScript(() =>
-    document.addEventListener("securitypolicyviolation", (event) =>
-      console.error(`Content Security Policy: ${event.violatedDirective} ${event.blockedURI}`),
-    ),
-  );
+test(
+  "the pages break none of their Content Security Policy, zod's eval check included",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const violations: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("Content Security Policy")) violations.push(message.text());
+    });
+    await page.addInitScript(() =>
+      document.addEventListener("securitypolicyviolation", (event) =>
+        console.error(`Content Security Policy: ${event.violatedDirective} ${event.blockedURI}`),
+      ),
+    );
 
-  await page.goto("/work");
+    await page.goto("/work");
 
-  await expect(page.getByRole("status", { name: "Status strip" })).toContainText("Tokens today");
-  expect(violations).toEqual([]);
-});
+    await expect(page.getByRole("status", { name: "Status strip" })).toContainText("Tokens today");
+    expect(violations).toEqual([]);
+  },
+);
 
-test.describe("an Office update while a tab is open", { tag: "@full" }, () => {
+test.describe("an Office update while a tab is open", () => {
   test.use({ colorScheme: "light" });
 
   test("the tab says so once it reconnects to the new build, and a reload runs the new one", async ({
@@ -864,12 +871,18 @@ test.describe("an Office update while a tab is open", { tag: "@full" }, () => {
   }) => {
     // The event stream stands for the service: after the "update" it names another build.
     let updated = false;
+    let tellBuildSent: (() => void) | undefined;
+    const buildSent = new Promise<void>((resolve) => (tellBuildSent = resolve));
     const streams: WebSocketRoute[] = [];
     await page.routeWebSocket(/\/api\/events$/, (stream) => {
       const server = stream.connectToServer();
       server.onMessage((message) => {
         const reply = typeof message === "string" ? (JSON.parse(message) as unknown) : undefined;
-        if (!updated || !isUnscopedSubscriptions(reply)) return void stream.send(message);
+        if (!isUnscopedSubscriptions(reply)) return void stream.send(message);
+        if (!updated) {
+          stream.send(message);
+          return void tellBuildSent?.();
+        }
         stream.send(JSON.stringify({ ...reply, webAppBuild: `${reply.webAppBuild}-next` }));
       });
       streams.push(stream);
@@ -878,6 +891,9 @@ test.describe("an Office update while a tab is open", { tag: "@full" }, () => {
     const strip = page.getByRole("status", { name: "Status strip" });
     await expect(strip).toContainText("Tokens today");
     await expect(strip).not.toContainText("The Office was updated");
+    // The tab learns the build it runs from the stream's first reply, which the strip's figures
+    // (read over HTTP) don't wait for: closed before it, the tab would take the next build as its own.
+    await buildSent;
 
     updated = true;
     for (const stream of streams.splice(0)) await stream.close();
@@ -922,7 +938,7 @@ function notification(fields: Partial<Notification> & Pick<Notification, "line">
   };
 }
 
-test.describe("Notifications as the service sends them", { tag: "@full" }, () => {
+test.describe("Notifications as the service sends them", () => {
   test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 
   test("collapsed Outcomes take the first one's place in the toast and on the desktop; quiet hours hold the desktop until their summary", async ({
@@ -955,6 +971,17 @@ test.describe("Notifications as the service sends them", { tag: "@full" }, () =>
       for (const stream of streams) stream.send(JSON.stringify({ type: "event", event }));
     };
     await recordDesktopNotifications(page);
+    // The service's own Notifications reach the tab too, such as other files' Gates meanwhile.
+    const raisedHere = new Set([
+      "Done.",
+      "2 Tasks done",
+      "Paused.",
+      "3 Tasks done, 1 Task paused",
+      "Settings waits for your look.",
+      "During quiet hours: 1 needs you.",
+    ]);
+    const shownHere = async () =>
+      (await desktopShown(page)).filter(({ body }) => raisedHere.has(body));
     await page.goto("/projects");
     await expect(page.getByRole("status", { name: "Status strip" })).toContainText("Tokens today");
     await expect.poll(() => caughtUp).toBeDefined();
@@ -981,17 +1008,15 @@ test.describe("Notifications as the service sends them", { tag: "@full" }, () =>
     await focusTab(page, false);
     const another = notification({ line: "Paused.", kind: "outcomes.task-paused" });
     raise(another);
-    await expect.poll(async () => (await desktopShown(page)).length).toBe(1);
+    await expect.poll(async () => (await shownHere()).length).toBe(1);
     raise({ ...collapsed, id: randomUUID(), line: "3 Tasks done, 1 Task paused" }, [
       collapsed.id,
       another.id,
     ]);
-    await expect
-      .poll(async () => desktopShown(page))
-      .toEqual([
-        { title: "The Office", body: "Paused.", closed: true },
-        { title: "The Office", body: "3 Tasks done, 1 Task paused", closed: false },
-      ]);
+    await expect.poll(shownHere).toEqual([
+      { title: "The Office", body: "Paused.", closed: true },
+      { title: "The Office", body: "3 Tasks done, 1 Task paused", closed: false },
+    ]);
 
     // Quiet hours hold the desktop: the toast shows instead, and the summary goes to the desktop.
     const held = notification({
@@ -1014,12 +1039,12 @@ test.describe("Notifications as the service sends them", { tag: "@full" }, () =>
       }),
     );
     await expect
-      .poll(async () => (await desktopShown(page)).map(({ body }) => body))
+      .poll(async () => (await shownHere()).map(({ body }) => body))
       .toEqual(["Paused.", "3 Tasks done, 1 Task paused", "During quiet hours: 1 needs you."]);
   });
 });
 
-test.describe("Waiting for you", { tag: "@full" }, () => {
+test.describe("Waiting for you", () => {
   test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 
   test("a chat Proposal waits under Needs you, counted apart in the strip, and opens its Thread at its card", async ({
@@ -1133,7 +1158,7 @@ async function seedDropProposal(
   return { ideaId, title };
 }
 
-test.describe("A Proposal of an Office action", { tag: "@full" }, () => {
+test.describe("A Proposal of an Office action", () => {
   test("is applied with one click, as the user, from its card", async ({ page }) => {
     const { ideaId, title } = await seedDropProposal(page, dropFingerprint);
     const card = page.getByRole("region", { name: "Proposal: Drop an Idea" });

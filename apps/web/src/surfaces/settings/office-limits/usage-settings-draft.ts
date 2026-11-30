@@ -1,4 +1,4 @@
-import type { EngineCaps, EngineId, UsageMeasure, UsageSettings } from "@the-office/contracts";
+import type { EngineId, UsageMeasure, UsageSettings } from "@the-office/contracts";
 import { MEASURES } from "../../../shell/work/usage-estimate-words.ts";
 
 export type CapKind = "fiveHour" | "sevenDay" | "dailyTokens" | "dailyDollars";
@@ -73,6 +73,9 @@ export function withCapText(
   };
 }
 
+/** A cap's field read as a number, or null when empty (off). */
+export const capOf = (text: string): number | null => (text.trim() === "" ? null : numberIn(text));
+
 /** Tokens may be typed with thousands separators, as the wait reasons write them. */
 const numberIn = (text: string): number => Number(text.trim().replaceAll(",", ""));
 
@@ -95,35 +98,4 @@ export function capFieldProblem(kind: CapKind, text: string): string | undefined
         ? undefined
         : "Give dollars above 0, such as 20 or 7.5, or leave it empty for no cap.";
   }
-}
-
-const capOf = (text: string): number | null => (text.trim() === "" ? null : numberIn(text));
-
-function engineCapsOf(caps: CapsText): EngineCaps {
-  return {
-    engineId: caps.engineId,
-    ...(caps.windows && {
-      windows: { fiveHour: capOf(caps.windows.fiveHour), sevenDay: capOf(caps.windows.sevenDay) },
-    }),
-    dailyTokens: capOf(caps.dailyTokens),
-    dailyDollars: capOf(caps.dailyDollars),
-  };
-}
-
-const CAP_KINDS: readonly CapKind[] = ["fiveHour", "sevenDay", "dailyTokens", "dailyDollars"];
-
-/** The settings the draft gives, or undefined while a field has a problem. */
-export function usageSettingsOf(draft: UsageSettingsDraft): UsageSettings | undefined {
-  const problem = draft.caps.some((caps) =>
-    CAP_KINDS.some((kind) => capFieldProblem(kind, capTextOf(caps, kind)) !== undefined),
-  );
-  return problem
-    ? undefined
-    : { measures: [...draft.measures], caps: draft.caps.map(engineCapsOf) };
-}
-
-/** Compared by what the fields give, so "200,000" against a saved 200000 is no change. */
-export function draftChanged(draft: UsageSettingsDraft, saved: UsageSettings): boolean {
-  const settings = usageSettingsOf(draft);
-  return !settings || JSON.stringify(draftOf(settings)) !== JSON.stringify(draftOf(saved));
 }

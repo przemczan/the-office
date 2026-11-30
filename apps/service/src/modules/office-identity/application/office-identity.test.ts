@@ -25,7 +25,7 @@ import {
 
 const run = promisify(execFile);
 const operatingSystem = currentOperatingSystem();
-const [bash] = operatingSystem.agentShells;
+const bash = operatingSystem.agentShell;
 const gitLfsInstalled = await isGitLfsInstalled();
 
 const USER_ENVIRONMENT = {
@@ -40,23 +40,16 @@ const USER_ENVIRONMENT = {
   UNSET: undefined,
 };
 
-/** Whether an Authorization header is the Windows sign-in, or a Kerberos ticket on Linux. */
+/** Whether an Authorization header is an integrated sign-in (NTLM or Negotiate). */
 function isSignIn(authorization: string): boolean {
   return /^(Negotiate|NTLM) /.test(authorization);
 }
 
-/** A path as the identity hands it to ssh, and as its global config file includes one. */
-function forSsh(path: string): string {
-  return path.split("\\").join("/");
-}
-
 /** The configuration ssh resolves for the identity's command and a host, from `ssh -G`. */
 async function resolvedSshConfig(identity: GitCommandIdentity): Promise<Map<string, string>> {
-  if (bash === undefined) throw new Error("No Bash to run ssh in.");
   const invocation = bash.invocation(`${identity.variables["GIT_SSH_COMMAND"]} -G github.com`);
   const { stdout } = await run(invocation.file, invocation.arguments, {
     env: identity.variables,
-    windowsHide: true,
   });
   return new Map(
     stdout
@@ -141,8 +134,8 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     );
 
     // ssh shows the key's file as given, its `%` escaped, and the known hosts' expanded.
-    expect(config.get("identityfile")).toBe(forSsh(sshKey.privateKeyPath).replace("%", "%%"));
-    expect(config.get("userknownhostsfile")).toBe(forSsh(knownHosts.path));
+    expect(config.get("identityfile")).toBe(sshKey.privateKeyPath.replace("%", "%%"));
+    expect(config.get("userknownhostsfile")).toBe(knownHosts.path);
     expect(Object.fromEntries(config)).toMatchObject({
       identitiesonly: "yes",
       identityagent: "none",
@@ -241,7 +234,7 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     });
   });
 
-  describe("the Windows sign-in", () => {
+  describe("the machine's sign-in", () => {
     let server: FakeGitHttpServer;
 
     beforeEach(async () => {
@@ -251,20 +244,6 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     afterEach(async () => {
       await server.close();
     });
-
-    // Only Windows answers with the logged-on user (SSPI); curl on Linux would need a Kerberos ticket.
-    it.runIf(operatingSystem.name === "Windows")(
-      "is sent by git with an empty user name, the identity's former setting",
-      async () => {
-        await gitCommand(
-          ["-c", "credential.helper=", "-c", "http.emptyAuth=true"],
-          ["ls-remote", `${server.origin}/repo.git`],
-          { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-        );
-
-        expect(server.authorizations.some(isSignIn)).toBe(true);
-      },
-    );
 
     it("is never sent by git on the identity, to a host offering Negotiate or NTLM", async () => {
       const remote = `${server.origin}/repo.git`;
@@ -294,7 +273,6 @@ async function gitCommand(
     // config, such as a credential helper or insteadOf, and the test would depend on where it runs.
     cwd: tmpdir(),
     timeout: 20_000,
-    windowsHide: true,
   }).then(
     ({ stderr }) => ({ exitCode: 0, stderr }),
     (error: { code?: number; stderr?: string }) => ({

@@ -31,10 +31,10 @@
 - `.devcontainer/` writes are refused naming `WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL` (declared in `office-rules.ts`).
 - Codex: the MCP endpoint lists tools without annotations (a read-only annotation would run unjudged); its token goes only in the `Authorization` header config; `RuledMcpCalls` lets through only calls the rules allowed.
 - Gemini CLI: the relay exits 2 on every failure (exit 1 lets the call run); never run the relay with `spawnSync`; settings go in `<home>/.gemini/settings.json`, never `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; a turn fails while the folder holds `.gemini/settings.json`; the context size comes from a private chat record a CLI bump may change.
-- Copilot CLI: `mode: "empty"` needs `tools.availableTools`; a token account may list no models (only Auto runs); `tool.execution_start` comes before `onPreToolUse`; `end` must `endDescendants`; on Windows the runtime's shell tools are `powershell` and `*_powershell`, with no `bash` (`shellTools`). Recordings name shell tools by part (`<shell>`) and write paths in a place with `/`.
+- Copilot CLI: `mode: "empty"` needs `tools.availableTools`; a token account may list no models (only Auto runs); `tool.execution_start` comes before `onPreToolUse`; `end` must `endDescendants`. Recordings write paths in a place with `/`.
 - The used-up state is in memory only, on purpose; timed checks use `Schedule.every`, never a chained `once`; `UsageWindowState` times resets on the platform `Schedule`.
 - The chat completions client doesn't use `fetch` (its ~300 s waits are too short). Each test has its own fake server.
-- Keep the `-p` fallback's Office tool answers on the binary's input (a separate channel overtook `next` on Windows).
+- Keep the `-p` fallback's Office tool answers on the binary's input (a separate channel overtook `next`).
 - Background events may come between turns: read a session's events while it lives; the Engine keeps none.
 - The engine check keeps its own copy of the carry-over (`tools/engine-check/src/session-carry-over.ts`): change both. Re-run the [engine check](../../../../../docs/engine-check.md) on every SDK bump.
 - `engineThroughStandIns` is the one mapping for Work and Conversations; change its fallback there alone.
@@ -53,7 +53,7 @@
 
 ## Public entry (`index.ts`)
 
-EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegistry, DraftedOfficeCall, canonicalJson, fingerprintOf, officeActionTool, SECRET_VALUES_GROUP, withSecretValues, SecretValuesOfCall, officeActionDraft, OfficeActionSubjectSnapshot, OfficeToolRuled, OfficeToolRuling, CommandJudgement, OfficeTool, OfficeToolCall, OfficeToolApplication, OfficeToolAuthority, OfficeToolChangedField, OfficeToolDraft, OfficeToolRedactedInput, OfficeToolPicture, OfficeToolResult, OfficeToolSubject, OfficeToolUser, ToolArea, CORE_AREA, UsageWindowState, UsageWindowReading, UsedUpUsageWindow, UsageWindowSamples, UsageWindowsNow, EngineUsageWindowsNow, EngineWindowsNow, UsageWindowRatios, EngineAdded, EngineDown, EngineRemoved, SkillCalled, UsageWindowReset, UsageWindowsChanged, UsageWindowsRead, UsageWindowUsedUp, EngineModels, StandInEngineSettings, EngineModelLists, usageWindowWords, showsFree, UsageWindowName, EngineSettingsChecks, EngineCascadeSettings, EngineSettingsSave, EngineReferenceMoves, EngineReferences, EngineReferenceLock, movedEngineId, movedEngineOverride, movedStandInList, EngineRemoval, MovedEngineReference, effortsTakenBy, ENGINE_TYPE_NAMES, FIRST_CLAUDE_CODE_ENGINE, hasUsageWindows, offeredModels, Effort, Engine, EngineId, EngineKind, EngineModel, OfficeDefault, engineTypeOffersOf, modelEffortProblems, EngineTypeOffers, ModelAndEffortSetting, engineThroughStandIns, engineToRunOn, standInListProblems, standInListWithout, EngineStandInChoice, StandInNeeds, DayUsage, ModelDayUsage, ModelPrices, READ_ONLY_GIT_COMMANDS, READ_ONLY_SHELL_RULE, WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL, RUN_PROJECT_COMMAND_TOOL, EngineModule, EngineAccountsModule, ScriptedEngine, CarriedSession, ScriptedEngineProcess, readRecording, SessionScript, ScriptedEngineModule, ClaudeCodeAccounts, StandInClaudeCodeAccounts, CodexAccounts, StandInCodexAccounts, CopilotCliAccounts, StandInCopilotCliAccounts, OPENAI_COMPATIBLE_API_CAPABILITIES, CODEX_CAPABILITIES, COPILOT_CLI_CAPABILITIES, GEMINI_CLI_CAPABILITIES, NewSession, NoEngineListed, SessionNotCarried, EngineSession, ApprovalCall, ApprovalHold, HomeAreas, OfficeToolLoading
+EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegistry, DraftedOfficeCall, canonicalJson, fingerprintOf, timeMark, utcWords, withTimeMarksWorded, withTimeMarksWordedInUtc, TimeMarkForm, officeActionTool, SECRET_VALUES_GROUP, withSecretValues, SecretValuesOfCall, officeActionDraft, OfficeActionSubjectSnapshot, OfficeToolRuled, OfficeToolRuling, CommandJudgement, OfficeTool, OfficeToolCall, OfficeToolApplication, OfficeToolAuthority, OfficeToolChangedField, OfficeToolDraft, OfficeToolRedactedInput, OfficeToolPicture, OfficeToolResult, OfficeToolSubject, OfficeToolUser, ToolArea, CORE_AREA, UsageWindowState, UsageWindowReading, UsedUpUsageWindow, UsageWindowSamples, UsageWindowsNow, EngineUsageWindowsNow, EngineWindowsNow, UsageWindowRatios, EngineAdded, EngineDown, EngineRemoved, SkillCalled, UsageWindowReset, UsageWindowsChanged, UsageWindowsRead, UsageWindowUsedUp, EngineModels, StandInEngineSettings, EngineModelLists, usageWindowWords, showsFree, UsageWindowName, EngineSettingsChecks, EngineCascadeSettings, EngineSettingsSave, EngineReferenceMoves, EngineReferences, EngineReferenceLock, movedEngineId, movedEngineOverride, movedStandInList, EngineRemoval, MovedEngineReference, effortsTakenBy, ENGINE_TYPE_NAMES, FIRST_CLAUDE_CODE_ENGINE, hasUsageWindows, offeredModels, Effort, Engine, EngineId, EngineKind, EngineModel, OfficeDefault, engineTypeOffersOf, modelEffortProblems, EngineTypeOffers, ModelAndEffortSetting, engineThroughStandIns, engineToRunOn, standInListProblems, standInListWithout, standInListWithPlaced, EngineStandInChoice, StandInNeeds, DayUsage, ModelDayUsage, ModelPrices, READ_ONLY_GIT_COMMANDS, READ_ONLY_SHELL_RULE, WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL, RUN_PROJECT_COMMAND_TOOL, EngineModule, EngineAccountsModule, ScriptedEngine, CarriedSession, ScriptedEngineProcess, readRecording, SessionScript, ScriptedEngineModule, ClaudeCodeAccounts, StandInClaudeCodeAccounts, CodexAccounts, StandInCodexAccounts, CopilotCliAccounts, StandInCopilotCliAccounts, OPENAI_COMPATIBLE_API_CAPABILITIES, CODEX_CAPABILITIES, COPILOT_CLI_CAPABILITIES, GEMINI_CLI_CAPABILITIES, NewSession, NoEngineListed, SessionNotCarried, EngineSession, ApprovalCall, ApprovalHold, HomeAreas, OfficeToolLoading
 
 ## Domain events
 
@@ -85,7 +85,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `engine-accounts.module.ts`: EngineAccountsModule
 - `engine-settings.module.ts`: EngineSettingsModule
 - `engine.module.ts`: EngineModule
-- `index.domain.ts`: canonicalJson, fingerprintOf, RUN_PROJECT_COMMAND_TOOL, EngineRemoval, engineTypeOffersOf, modelEffortProblems, EngineTypeOffers, effortsTakenBy, ENGINE_TYPE_NAMES, hasUsageWindows, offeredModels, Engine, EngineId, EngineKind, EngineModel, READ_ONLY_SHELL_RULE, WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL, engineToRunOn, standInListProblems, standInListWithout, usageWindowWords
+- `index.domain.ts`: canonicalJson, fingerprintOf, timeMark, utcWords, withTimeMarksWorded, withTimeMarksWordedInUtc, TimeMarkForm, RUN_PROJECT_COMMAND_TOOL, EngineRemoval, engineTypeOffersOf, modelEffortProblems, EngineTypeOffers, effortsTakenBy, ENGINE_TYPE_NAMES, hasUsageWindows, offeredModels, Engine, EngineId, EngineKind, EngineModel, READ_ONLY_SHELL_RULE, WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL, engineToRunOn, standInListProblems, standInListWithout, standInListWithPlaced, usageWindowWords
 - `index.fixtures.ts`: apiEngineOnFakeServer, ApiEngineOnFakeServer, textReply, FakeChatCompletionsServer, EngineSettingsForTests, EngineSettingsRepository, CodexApiKey, EngineSettingsService, anOfficeToolCall, aPlainPng, RUN_EVERY_CALL
 - `scripted-engine.module.ts`: ScriptedEngineModule
 
@@ -146,7 +146,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 
 ### adapters/codex/
 
-- `codex-approvals.ts`: ShellTool, CodexRefusal, CodexApprovalAnswer, CodexApprovalParts, OUTSIDE_SANDBOX_REFUSAL, UNSEEN_COMMAND_REFUSAL, GRANT_ROOT_REFUSAL, CodexApprovals, codexShellTool, unwrappedCommand
+- `codex-approvals.ts`: CodexRefusal, CodexApprovalAnswer, CodexApprovalParts, OUTSIDE_SANDBOX_REFUSAL, UNSEEN_COMMAND_REFUSAL, GRANT_ROOT_REFUSAL, CodexApprovals, unwrappedCommand
 - `codex-arguments.ts`: CodexConfigValue, DISABLED_CODEX_FEATURES, CODEX_OVERRIDES, codexAppServerArguments, tomlValue, codexEnvironment, CodexMcpServerConfig, codexMcpServers
 - `codex-binary.ts`: pinnedCodexPath
 - `codex-cli-accounts.fixtures.ts`: FAKE_CODEX, FakeCodexRun, folder, officeData, accounts, fakeCodexRuns, approve, setUpEachTest
@@ -168,7 +168,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 
 ### adapters/copilot-cli/
 
-- `copilot-cli-engine.ts`: COPILOT_CLI_CAPABILITIES, OPEN_COPILOT_SESSION, OPEN_COPILOT_MODEL_RUNTIME, CopilotSdkEngine, availableTools, runtimeShell, shellTools, copilotMcpServers
+- `copilot-cli-engine.ts`: COPILOT_CLI_CAPABILITIES, OPEN_COPILOT_SESSION, OPEN_COPILOT_MODEL_RUNTIME, CopilotSdkEngine, availableTools, SHELL_TOOLS, copilotMcpServers
 - `copilot-cli-session.ts`: CopilotSessionSkills, CopilotCliSessionParts, CopilotCliSession, sessionSkillName
 - `copilot-environment.ts`: copilotEnvironment
 - `copilot-events.fixtures.ts`: copilotEvent, userMessage, answer, usage, toolStart, toolDone, toolDenied, idle, READ_A_FILE_TURN
@@ -203,7 +203,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `gemini-office-relay.ts`
 - `gemini-session-files.ts`: GeminiSessionFileContents, preparedGeminiSessionHome, GeminiSessionFiles
 - `gemini-settings.ts`: GEMINI_CORE_TOOLS, HOOK_TIMEOUT_MS, geminiMcpToolName, RelayServer, GeminiSettingsParts, geminiSettings
-- `gemini-tool-actions.ts`: GeminiCall, GeminiToolJudgement, GeminiToolSession, runShellCommandShell, GeminiToolUse, geminiToolCall, displayedCall, geminiDecision
+- `gemini-tool-actions.ts`: GeminiCall, GeminiToolJudgement, GeminiToolSession, GeminiToolUse, geminiToolCall, displayedCall, geminiDecision
 - `office-channel.ts`: BeforeToolInput, HookAnswer, ChannelHandlers, ChannelPlace, OfficeChannel
 - `pinned-gemini-cli.ts`: pinnedGeminiCliEntry
 - `session-tool-servers.ts`: SessionToolServerParts, SessionToolServers
@@ -335,7 +335,6 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `engine-read.ts`: READ_EXIT_GRACE_MS, serviceVariables, EngineReadLimits, engineRead
 - `office-tools.ts`: OFFICE_TOOL_PICTURE_LIMIT, officeToolAnswer, textAnswer
 - `png.fixtures.ts`: aPlainPng, aNoisyPng
-- `recorded-paths.fixtures.ts`: withRecordedSeparators, withSystemSeparators
 - `unseen-image-line.ts`: unseenImageLine
 - `usage-window-start.ts`: WINDOW_START_PROMPT, windowStartWhat, requireUsageWindows
 - Tests: office-tools.test.ts
@@ -419,16 +418,17 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `permission-profile.ts`: CommandPermission, PermissionProfile, McpToolSetting, ApprovalSetting
 - `secret-paths.ts`: SecretPaths
 - `session-rules.ts`: PathSemantics, ReadableInSecret, SessionRules
-- `shell-commands.ts`: ShellDialect, Redirect, SimpleCommand, UnreadableCommand, simpleCommands, programWords, programName
+- `shell-commands.ts`: Redirect, SimpleCommand, UnreadableCommand, simpleCommands, programWords, programName
 - `skill-calls.ts`: SKILL_TOOL, skillNameOf, calledSkill
 - `skill-listing.ts`: listingProblems
 - `stand-in-engines.ts`: EngineStandInChoice, StandInNeeds, engineThroughStandIns, engineToRunOn, standInListProblems, standInListWithPlaced, standInListWithout
+- `time-marks.ts`: TimeMarkForm, timeMark, withTimeMarksWorded, withTimeMarksWordedInUtc, utcWords
 - `usage-window-samples.ts`: POOLED_SAMPLES, PairedReading, UsageWindowSample, UsageWindowRatios, NO_USAGE_WINDOW_RATIOS, sampleBetween, pooledRatios
 - `usage-window-words.ts`: usageWindowWords
 - `usage-windows.ts`: UsageWindow, ReadingSource, UsageWindows, showsFree, sameUsageWindows, USAGE_WINDOW_NAMES, KnownUsageWindowName, UsageWindowName
 - `window-starts.ts`: WINDOW_START_WEEKLY_LIMIT_PERCENT, WINDOW_START_AFTER_RESET_DELAY, MAX_WINDOW_START_TIMES, WindowStartSettings, NO_WINDOW_START, WindowStartTrigger, WindowStartSkipReason, WindowStartRecord, NextWindowStart, WindowStartJudgement, windowStartSkipReason, nextWindowStart, windowStartTimeProblems, sortedWindowStartTimes
 - `written-paths.ts`: writtenPaths
-- Tests: anthropic-api-key.test.ts, canonical-json.test.ts, copilot-cli-token.test.ts, directory-change.test.ts, engine-account.full.test.ts, engine-removal.full.test.ts, engine-settings.full.test.ts, engine-settings.test.ts, engines.full.test.ts, gemini-api-key.test.ts, office-reach-commands.test.ts, office-rules.test.ts, pasted-token.test.ts, shell-commands.test.ts, skill-calls.full.test.ts, stand-in-engines.test.ts, usage-window-samples.full.test.ts, usage-windows.test.ts, window-starts.test.ts
+- Tests: anthropic-api-key.test.ts, canonical-json.test.ts, copilot-cli-token.test.ts, directory-change.test.ts, engine-account.full.test.ts, engine-removal.full.test.ts, engine-settings.full.test.ts, engine-settings.test.ts, engines.full.test.ts, gemini-api-key.test.ts, office-reach-commands.test.ts, office-rules.test.ts, pasted-token.test.ts, shell-commands.test.ts, skill-calls.full.test.ts, stand-in-engines.test.ts, time-marks.test.ts, usage-window-samples.full.test.ts, usage-windows.test.ts, window-starts.test.ts
 
 ### ports/
 

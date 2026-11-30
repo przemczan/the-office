@@ -44,12 +44,23 @@ export class RolesController {
       })),
       knownRoles: options.knownRoles.map(({ key, title }) => ({ key, title })),
       hardSwitches: options.hardSwitches.map(({ key, enforcement }) => ({ key, enforcement })),
-      authority: options.authority.map(({ label, rows }) => ({
+      authority: options.authority.map(({ label, description, rows }) => ({
         label,
+        description,
         rows: rows.map(
-          ({ group, label: rowLabel, cap, ownAndOthers, followed, enforcedOn, values }) => ({
+          ({
             group,
             label: rowLabel,
+            description: rowDescription,
+            cap,
+            ownAndOthers,
+            followed,
+            enforcedOn,
+            values,
+          }) => ({
+            group,
+            label: rowLabel,
+            description: rowDescription,
             cap,
             ownAndOthers,
             followed,

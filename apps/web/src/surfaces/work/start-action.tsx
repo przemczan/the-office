@@ -15,6 +15,7 @@ import type {
 import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { startTask, taskQueries, useEveryTask } from "../../api/work.ts";
+import { timeMarkWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { UsageEstimateLine } from "../../shell/work/usage-estimate-line.tsx";
 import { QueuedMark, useQueueActions, useQueued } from "./queue-parts.tsx";
@@ -208,7 +209,9 @@ function HeldNote({ check }: { readonly check: StartCheck }): ReactNode {
     return (
       <span className="task-head-note">
         <Icon name="lock" size={14} />
-        <span>{[...check.refusals, ...check.waits].join(" ")}</span>
+        <span>
+          {[...check.refusals, ...check.waits].map((reason) => timeMarkWords(reason)).join(" ")}
+        </span>
       </span>
     );
   }
@@ -216,7 +219,7 @@ function HeldNote({ check }: { readonly check: StartCheck }): ReactNode {
   return (
     <span className="task-head-note">
       <Icon name="clock" size={14} />
-      <span>Start joins the queue: {check.waits.join(" ")}</span>
+      <span>Start joins the queue: {check.waits.map((wait) => timeMarkWords(wait)).join(" ")}</span>
     </span>
   );
 }
@@ -235,10 +238,10 @@ function useStarting(): UseMutationResult<StartAnswer, Error, StartRequest> {
     onSuccess: ({ task, queued }) =>
       showToast(
         queued
-          ? `${task.title} is queued, place ${queued.place}: ${queued.reasons.join(" ")}`
+          ? `${task.title} is queued, place ${queued.place}: ${queued.reasons.map((reason) => timeMarkWords(reason)).join(" ")}`
           : `${task.title} started.`,
       ),
-    onError: (error) => showToast(error.message),
+    onError: (error) => showToast(timeMarkWords(error.message)),
     onSettled: async (_answer, _error, { task }) => {
       await queryClient.invalidateQueries(taskQueries.list());
       await queryClient.invalidateQueries(taskQueries.queue());

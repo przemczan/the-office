@@ -14,6 +14,9 @@ import {
   CHANGE_PROJECT_SKILL_USE_ACTION,
   CHANGE_SERVER_VALUES_ACTION,
   CHANGE_USE_PROJECT_SKILLS_ACTION,
+  PLACE_PROJECT_STAND_IN_ENGINE_ACTION,
+  REMOVE_PROJECT_STAND_IN_ENGINE_ACTION,
+  USE_PROJECT_STAND_IN_ENGINES_ACTION,
   CLOSE_PULL_REQUEST_ACTION,
   FETCH_BASE_BRANCH_ACTION,
   IMPORT_ISSUES_ACTION,
@@ -142,6 +145,9 @@ export class ProjectOfficeActions implements OnModuleInit {
         this.setProjectImageFromRepository(),
         this.removeProjectImage(),
         this.changeProjectEngine(),
+        this.useProjectStandInEngines(),
+        this.placeProjectStandInEngine(),
+        this.removeProjectStandInEngine(),
         this.changeDefaultPipeline(),
         this.changeKindDefaultPipeline(),
         this.changeServerValues(),
@@ -347,6 +353,38 @@ export class ProjectOfficeActions implements OnModuleInit {
       handle: ({ projectId, ...change }) => this.projectService.changeEngine(projectId, change),
       response: (project: Project) => this.respond(project),
       words: (project) => `The Engine levels of "${project.name}" are changed as given.`,
+    });
+  }
+
+  private useProjectStandInEngines(): AnyProjectActionHandler {
+    return handler({
+      action: USE_PROJECT_STAND_IN_ENGINES_ACTION,
+      handle: ({ projectId, useOwnList }) =>
+        this.projectService.useOwnStandIns(projectId, useOwnList),
+      response: (project: Project) => this.respond(project),
+      words: (project, { useOwnList }) =>
+        useOwnList
+          ? `"${project.name}" uses its own Stand-in Engines now.`
+          : `"${project.name}" uses the Office's Stand-in Engines now.`,
+    });
+  }
+
+  private placeProjectStandInEngine(): AnyProjectActionHandler {
+    return handler({
+      action: PLACE_PROJECT_STAND_IN_ENGINE_ACTION,
+      handle: ({ projectId, engineId, after }) =>
+        this.projectService.placeStandIn(projectId, engineId, after),
+      response: (project: Project) => this.respond(project),
+      words: (project) => `The Stand-in Engines of "${project.name}" are changed as given.`,
+    });
+  }
+
+  private removeProjectStandInEngine(): AnyProjectActionHandler {
+    return handler({
+      action: REMOVE_PROJECT_STAND_IN_ENGINE_ACTION,
+      handle: ({ projectId, engineId }) => this.projectService.removeStandIn(projectId, engineId),
+      response: (project: Project) => this.respond(project),
+      words: (project) => `The Stand-in Engines of "${project.name}" are changed as given.`,
     });
   }
 

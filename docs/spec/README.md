@@ -249,7 +249,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Route drawing (Right angles, Curves, Straight lines)**: screen: [Pipeline flow editor › Route drawing](screens/pipeline-flow-editor.md#route-drawing)
 - **Run environment (On or Off), Set up run environment, a Task's run environment from its own branch, run environments after a restart**: [2.3.1 Script Stages in the run environment](2.3.1-stages.md#script-stages-in-the-run-environment); [5.5 Run environments after a restart](5.5-git-and-isolation.md#run-environments-after-a-restart); [2.1.3 Setting up the run environment](2.1.3-tasks.md#setting-up-the-run-environment); [5.5 Writing the run environment definition](5.5-git-and-isolation.md#writing-the-run-environment-definition); screen: [Project page › Run environment](screens/project-page.md#run-environment)
 - **Run environment definition (what it may set), a run environment's image and its key, the compose CLI's environment**: [5.5 What a run environment definition may set](5.5-git-and-isolation.md#what-a-run-environment-definition-may-set); [5.5 A run environment's image](5.5-git-and-isolation.md#a-run-environments-image); [5.5 The compose CLI's environment](5.5-git-and-isolation.md#the-compose-clis-environment)
-- **Run environment mounts, container path (drive-style on Windows), git data in a run environment**: [5.5 A host folder's path in a run environment](5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment); [5.5 The repository's git data in a run environment](5.5-git-and-isolation.md#the-repositorys-git-data-in-a-run-environment)
+- **Run environment mounts, container path, git data in a run environment**: [5.5 A host folder's path in a run environment](5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment); [5.5 The repository's git data in a run environment](5.5-git-and-isolation.md#the-repositorys-git-data-in-a-run-environment)
 
 ### S
 
@@ -278,6 +278,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### T
 
 - **Tag**: [2.1.3 Tags](2.1.3-tasks.md#tags)
+- **Target branch**: [2.1.3 Target branch](2.1.3-tasks.md#target-branch); [2.3.4 Publishing into the Target branch](2.3.4-publish.md#publishing-into-the-target-branch)
 - **Test target, Hosted, Build to install, Install on a device, Deployed elsewhere, entry points only**: [2.12 Test target](2.12-test-instances.md#test-target); [2.12 Kinds](2.12-test-instances.md#kinds); [2.12 Entry points only](2.12-test-instances.md#entry-points-only); screen: [Project page › Test targets](screens/project-page.md#test-targets)
 - **Test targets by Proposal, Set up test targets, test targets chat**: [2.12 Writing test targets](2.12-test-instances.md#writing-test-targets); [2.12 Set up test targets](2.12-test-instances.md#set-up-test-targets); [2.3.5 Built-ins](2.3.5-library.md#built-ins); screen: [Project page › Test targets](screens/project-page.md#test-targets)
 - **Test instance, launching on a branch, linked to an Initiative, Building, Installing, Running, Stopped, Built, Installed, Failed**: [2.12 Test instance](2.12-test-instances.md#test-instance); [2.12 Linking to an Initiative](2.12-test-instances.md#linking-to-an-initiative); [2.12 Test instance states](2.12-test-instances.md#test-instance-states); [2.1.4 Test instances of an Initiative](2.1.4-initiatives.md#test-instances-of-an-initiative); [2.7 Test instance Outcomes](2.7-notifications.md#test-instance-outcomes); screens: [Initiative page › Test instances](screens/initiative-page.md#test-instances), [Project page › Test instances](screens/project-page.md#test-instances)
@@ -333,9 +334,9 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Notification kinds and channels**: [2.7 Kinds](2.7-notifications.md#kinds); [2.7 Channels](2.7-notifications.md#channels); [2.7 Office kinds](2.7-notifications.md#office-kinds)
 - **Notification settings, each user's own (routing, at the desk, quiet hours, batching)**: [2.7 Each user's own settings](2.7-notifications.md#each-users-own-settings); [2.7 A user's settings start from the defaults](2.7-notifications.md#a-users-settings-start-from-the-defaults); screen: [Account › Notifications](screens/account.md#notifications)
 - **Office data directory**: [5.2 Data](5.2-stack.md#data); [5.1 The service](5.1-shape.md#the-service)
-- **Operating systems (Windows and Linux)**: [5.1 Operating systems](5.1-shape.md#operating-systems); [5.1 Windows and Linux](5.1-shape.md#windows-and-linux)
+- **Operating systems (Linux only)**: [5.1 Operating systems](5.1-shape.md#operating-systems); [5.1 Linux only](5.1-shape.md#linux-only)
 - **Only hashes are stored**: [6 Only hashes are stored](6-permissions-and-safety.md#only-hashes-are-stored)
-- **Owner-only files (file modes on Linux, an access list on Windows)**: [6 Owner-only files](6-permissions-and-safety.md#owner-only-files)
+- **Owner-only files (file modes)**: [6 Owner-only files](6-permissions-and-safety.md#owner-only-files)
 - **Permissions: the two layers and the threat model**: [6 Threat model](6-permissions-and-safety.md#threat-model); [6 Two layers](6-permissions-and-safety.md#two-layers)
 - **Publish**: [2.3.4 Publish](2.3.4-publish.md#publish); [2.3.4 Merge mode when the base moved](2.3.4-publish.md#merge-mode-when-the-base-moved); [2.3.4 Conflicts in the flow](2.3.4-publish.md#conflicts-in-the-flow)
 - **Releases and installs**: [5.1.1 Released versions](5.1.1-releases-and-installs.md#released-versions)
@@ -435,7 +436,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 
 ### 5. Architecture and stack
 
-- [5.1 Shape](5.1-shape.md): one Node service, its addresses and the public address, the test instance proxy, Windows and Linux.
+- [5.1 Shape](5.1-shape.md): one Node service, its addresses and the public address, the test instance proxy, Linux only.
   - [5.1.1 Releases and installs](5.1.1-releases-and-installs.md): released versions, the direct and Compose installs.
   - [5.1.2 Updates and restarts](5.1.2-updates-and-restarts.md): updating and restarting The Office.
 - [5.2 Stack](5.2-stack.md): TypeScript on Node 22, backend, web, data, infrastructure, telemetry.
@@ -543,6 +544,7 @@ Where each default lives, by page:
   - [The Changes tab after Publish shows what Publish shipped](2.3.4-publish.md#the-changes-tab-after-publish-shows-what-publish-shipped)
   - [The proof-of-concept publish target](2.3.4-publish.md#the-proof-of-concept-publish-target)
   - [The merge order stays first to Publish](2.3.4-publish.md#the-merge-order-stays-first-to-publish)
+  - [Publishing into the Target branch](2.3.4-publish.md#publishing-into-the-target-branch)
   - [Publishing into an Initiative's branch](2.3.4-publish.md#publishing-into-an-initiatives-branch)
   - [A Publishing Task's Publish](2.3.4-publish.md#a-publishing-tasks-publish)
   - [The Office records the pull requests it opens, and refreshes them every minute](2.3.4-publish.md#the-office-records-the-pull-requests-it-opens-and-refreshes-them-every-minute)
@@ -687,7 +689,7 @@ Where each default lives, by page:
   - [Reading width](4.1-ui-rules.md#reading-width)
   - [Picture thumbnails](4.1-ui-rules.md#picture-thumbnails)
 - 5.1 Shape
-  - [Windows and Linux](5.1-shape.md#windows-and-linux)
+  - [Linux only](5.1-shape.md#linux-only)
   - [Only The Office's own pages reach the service](5.1-shape.md#only-the-offices-own-pages-reach-the-service)
   - [The public address](5.1-shape.md#the-public-address)
   - Proxy ports: [2.12](2.12-test-instances.md#proxy-ports)

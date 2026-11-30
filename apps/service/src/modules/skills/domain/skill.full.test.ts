@@ -30,15 +30,6 @@ describe("skillNameProblems", () => {
       "A skill's name may be at most 64 characters.",
     ]);
   });
-
-  it.each(["con", "nul", "aux", "prn", "com1", "lpt9"])(
-    "refuses %s, which can't name a folder on Windows",
-    (name) => {
-      expect(skillNameProblems(name)).toEqual([
-        `"${name}" is a name Windows keeps for a device; choose another.`,
-      ]);
-    },
-  );
 });
 
 describe("skillDescriptionProblems", () => {

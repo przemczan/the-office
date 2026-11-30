@@ -64,14 +64,12 @@ function spawnedWith(session: Partial<SdkSession>): SpawnOptions {
 }
 
 describe("sdkOptions", () => {
-  it("names the built-in tools, with the system's shells, the same list on every system otherwise", () => {
-    const linux = optionsFor({ agentShells: ["bash"] });
-    const windows = optionsFor({ agentShells: ["bash", "powershell"] });
+  it("names the built-in tools, with Bash for the shell", () => {
+    const { tools } = optionsFor();
 
-    expect(linux.tools).toContain("Bash");
-    expect(linux.tools).not.toContain("PowerShell");
-    expect(windows.tools).toEqual([...(linux.tools as string[]), "PowerShell"].toSorted());
-    expect(linux.tools).toEqual(expect.arrayContaining(["Read", "Grep", "Glob", "Edit", "Write"]));
+    expect(tools).toContain("Bash");
+    expect(tools).not.toContain("PowerShell");
+    expect(tools).toEqual(expect.arrayContaining(["Read", "Grep", "Glob", "Edit", "Write"]));
   });
 
   it("adds the standing instructions to the system prompt, when there are any", () => {

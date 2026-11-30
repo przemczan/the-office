@@ -181,8 +181,7 @@ export class BackgroundCommands {
 
   /**
    * Ends every command and removes their output, when the session ends; each one's end is
-   * reported before it returns. Windows may hold a file an ended process wrote a little longer;
-   * output left in the temporary folder then is no harm.
+   * reported before it returns.
    */
   async close(): Promise<void> {
     await this.endAll("session-end");

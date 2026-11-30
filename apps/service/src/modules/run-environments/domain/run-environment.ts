@@ -299,7 +299,6 @@ export function hostedOverrideOf(
   instance: string,
   limits: RunEnvironmentLimits,
   hostCores: number,
-  containerPath: ContainerPathOf,
 ): Reading<Record<string, unknown>> {
   const problems: string[] = [];
   if (!definition.services.includes(run.appService)) {
@@ -325,8 +324,8 @@ export function hostedOverrideOf(
         labels,
         ...serviceLimitsOf(limits, hostCores, service === definition.service),
         ...(service === definition.service
-          ? devcontainerServiceOverride(definition, containerPath(run.checkout), image, [
-              folderMount(run.checkout, containerPath, false),
+          ? devcontainerServiceOverride(definition, run.checkout, image, [
+              folderMount(run.checkout, false),
             ])
           : {}),
         ...(service === run.appService
@@ -410,7 +409,6 @@ export function buildOverrideOf(
   instance: string,
   limits: RunEnvironmentLimits,
   hostCores: number,
-  containerPath: ContainerPathOf,
 ): Reading<Record<string, unknown>> {
   const problems = variableNameProblems(run.variableNames);
   if (problems.length > 0) return { problems };
@@ -427,8 +425,8 @@ export function buildOverrideOf(
         ...serviceLimitsOf(limits, hostCores, service === definition.service),
         ...(service === definition.service
           ? {
-              ...devcontainerServiceOverride(definition, containerPath(run.checkout), image, [
-                folderMount(run.checkout, containerPath, false),
+              ...devcontainerServiceOverride(definition, run.checkout, image, [
+                folderMount(run.checkout, false),
                 { type: "volume", source: BUILD_CACHE_VOLUME_KEY, target: BUILD_CACHE_FOLDER },
               ]),
               environment: {
@@ -549,7 +547,6 @@ export function actionRunOverrideOf(
   instance: string,
   limits: RunEnvironmentLimits,
   hostCores: number,
-  containerPath: ContainerPathOf,
 ): Record<string, unknown> {
   const labels = { ...actionRunLabels(instance, run.runId), [LABEL.project]: run.projectId };
   const services = Object.fromEntries(
@@ -559,8 +556,8 @@ export function actionRunOverrideOf(
         labels,
         ...serviceLimitsOf(limits, hostCores, service === definition.service),
         ...(service === definition.service
-          ? devcontainerServiceOverride(definition, containerPath(run.checkout), image, [
-              folderMount(run.checkout, containerPath, false),
+          ? devcontainerServiceOverride(definition, run.checkout, image, [
+              folderMount(run.checkout, false),
               ...(run.deviceHelperFolder === undefined
                 ? []
                 : [deviceHelperMount(run.deviceHelperFolder)]),
@@ -788,41 +785,37 @@ export interface TaskMounts {
    * read-only over the worktree's own inside.
    */
   readonly worktreeGitFile: string;
-  readonly containerPath: ContainerPathOf;
 }
 
 /**
  * The text of the `.git` file a linked worktree's checks read inside (spec §5.5, "The
- * repository's git data in a run environment"): its own git folder by its container path, as the
- * worktree's own file names a host path, which on Windows is no path inside. None for a main
+ * repository's git data in a run environment"): its own git folder, which the worktree's own file
+ * names too. A read-only file keeps a git command inside from rewriting that link. None for a main
  * checkout, whose `.git` is the git folder itself.
  */
-export function worktreeGitFileText(
-  task: TaskInWorktree,
-  containerPath: ContainerPathOf,
-): string | undefined {
+export function worktreeGitFileText(task: TaskInWorktree): string | undefined {
   if (task.worktreeGitFolder === undefined) return undefined;
-  return `gitdir: ${containerPath(task.worktreeGitFolder)}\n`;
+  return `gitdir: ${task.worktreeGitFolder}\n`;
 }
 
 function checksServiceOverride(
   definition: RunEnvironmentDefinition,
   task: TaskInWorktree,
   image: string,
-  { deviceHelperFolder, worktreeGitFile, containerPath }: TaskMounts,
+  { deviceHelperFolder, worktreeGitFile }: TaskMounts,
 ): Record<string, unknown> {
-  const worktree = containerPath(task.worktree);
+  const { worktree } = task;
   return devcontainerServiceOverride(definition, worktree, image, [
-    folderMount(task.worktree, containerPath, false),
+    folderMount(task.worktree, false),
     ...(isInside(task.repositoryGitFolder, task.worktree)
       ? []
       : // Read-only: checks read the history, but every git change is The Office's (spec §5.5).
-        [folderMount(task.repositoryGitFolder, containerPath, true)]),
+        [folderMount(task.repositoryGitFolder, true)]),
     ...(task.worktreeGitFolder === undefined
       ? []
       : [bindMount(worktreeGitFile, posix.join(worktree, ".git"), true)]),
     // Read-only: The Office writes the file, condition commands only read it.
-    folderMount(task.stageRunsFolder, containerPath, true),
+    folderMount(task.stageRunsFolder, true),
     deviceHelperMount(deviceHelperFolder),
   ]);
 }
@@ -867,20 +860,9 @@ function devcontainerServiceOverride(
   };
 }
 
-/**
- * Where a run environment's containers see a host path bind-mounted: the same path on Linux,
- * drive-style on Windows (`ContainerRuntime.containerPath`; spec §5.5, "A host folder's path in a
- * run environment").
- */
-export type ContainerPathOf = (hostPath: string) => string;
-
-/** A host folder at its container path, so every path in it reads the same way inside. */
-function folderMount(
-  folder: string,
-  containerPath: ContainerPathOf,
-  readOnly: boolean,
-): Record<string, unknown> {
-  return bindMount(folder, containerPath(folder), readOnly);
+/** A host folder at the same path inside, so every path in it reads the same way (spec §5.5). */
+function folderMount(folder: string, readOnly: boolean): Record<string, unknown> {
+  return bindMount(folder, folder, readOnly);
 }
 
 /** A host folder at `target` inside. */

@@ -251,6 +251,7 @@ describe("GET /api/role-card-options", () => {
     expect(options.authority.flatMap(({ rows }) => rows)).toContainEqual({
       group: "changeRoles",
       label: "Change Roles",
+      description: expect.stringContaining("Hiring"),
       cap: "trust-anchor",
       ownAndOthers: false,
       followed: false,

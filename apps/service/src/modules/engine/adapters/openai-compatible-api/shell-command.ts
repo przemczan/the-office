@@ -29,8 +29,6 @@ export function shellSpawn(
       cwd: command.folder,
       env: command.environment,
       detached: processTrees.detached,
-      windowsHide: true,
-      windowsVerbatimArguments: invocation.windowsVerbatimArguments,
     },
   };
 }

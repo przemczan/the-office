@@ -48,7 +48,6 @@ export function optionsFor(session: Partial<SdkSession> = {}) {
     apiKeyHelper: undefined,
     mcpConfigFile: undefined,
     languageServerPlugin: undefined,
-    agentShells: ["bash"],
     preToolUse: PRE_TOOL_USE,
     officeToolCall: anOfficeToolCall("session-1"),
     spawnProcess: () => {

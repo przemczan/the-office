@@ -32,7 +32,7 @@ import { RepositoryLocks } from "./repository-locks.js";
 
 /** Fetches, pushes and checkouts of a large repository take longer than reading it. */
 const LONG_TIMEOUT_MS = 300_000;
-/** A file a process has only just let go of may still be held on Windows for a moment. */
+/** A folder a process left running still writes in may not be empty at the first try. */
 const REMOVE_RETRIES = 5;
 /** Enough files for a Brief to show the shape of a change; git counts the rest on one line. */
 const DIFF_SUMMARY_FILES = 40;
@@ -44,6 +44,8 @@ const DIFF_SUMMARY_WIDTH = 120;
 const DIFF_OPTIONS = ["--no-color", "--no-ext-diff", "--find-renames"] as const;
 /** More than anyone reads in the Changes tab; a lockfile's change alone can be megabytes. */
 const DIFF_LIMIT_CHARACTERS = 1_000_000;
+/** The tracking mark of a repository whose folder isn't there, unlike any of a folder's. */
+const MISSING_FOLDER_MARK = "no folder";
 
 /** The Office's git on a Project, each command on the Office identity (`GitProcess`). */
 @Injectable()
@@ -63,7 +65,7 @@ export class CommandLineGit extends Git {
     if (!entry) return { kind: "missing" };
     if (!entry.isDirectory()) return { kind: "not-a-folder" };
     // --show-prefix is the folder's path inside the working tree, empty at its top level. Comparing
-    // the paths instead would fail on Windows, where one folder has a short and a long name.
+    // the paths instead would fail for a folder reached through a link.
     const result = await this.process.run({
       folder: path,
       gitArguments: ["rev-parse", "--show-prefix", "--show-toplevel"],
@@ -297,24 +299,29 @@ export class CommandLineGit extends Git {
   }
 
   /**
-   * The change times and sizes of the repository's config, of its `.git` folder (where packed-refs
-   * is renamed in) and of the folder holding the branch's loose ref, which a ref's creation or
-   * removal changes. Git writes each by renaming a lock file in, so each write changes its folder.
+   * The change times and sizes of the repository's config, of its packed-refs (or that it has none)
+   * and of the folder holding the branch's loose ref, which a ref's creation or removal changes.
+   * Git writes each by renaming a lock file in, so each write changes its time. Not the `.git`
+   * folder's own time, which almost every git command changes (FETCH_HEAD, ORIG_HEAD, the index's
+   * lock), so the mark would rarely last while Tasks work in the repository.
    */
   async trackingMarkOf(repositoryPath: string, branch: string): Promise<string | undefined> {
     const gitFolder = join(repositoryPath, ".git");
     try {
-      const marked = await Promise.all(
-        [
-          gitFolder,
-          join(gitFolder, "config"),
-          dirname(join(gitFolder, "refs", "heads", branch)),
-        ].map((path) => stat(path)),
-      );
-      if (!marked[0]?.isDirectory()) return undefined;
-      return marked.map(({ mtimeMs, size }) => `${mtimeMs}:${size}`).join(" ");
+      const [folder, ...marked] = await Promise.all([
+        stat(gitFolder),
+        stat(join(gitFolder, "config")),
+        stat(dirname(join(gitFolder, "refs", "heads", branch))),
+        stat(join(gitFolder, "packed-refs")).catch(() => undefined),
+      ]);
+      if (!folder.isDirectory()) return undefined;
+      return marked.map((file) => (file ? `${file.mtimeMs}:${file.size}` : "none")).join(" ");
     } catch {
-      return undefined;
+      // A removed folder stays so until it is made again, which changes its mark: git, started in
+      // it, has nothing to read meanwhile.
+      return (await stat(repositoryPath).then(() => false, isMissing))
+        ? MISSING_FOLDER_MARK
+        : undefined;
     }
   }
 
@@ -631,8 +638,8 @@ export class CommandLineGit extends Git {
       folder: repositoryPath,
       gitArguments: ["worktree", "list", "--porcelain", "-z"],
     });
-    // Each worktree is a `worktree <path>` field, then its others, such as `branch <ref>`. git
-    // writes the path with "/" on Windows too; normalize gives it in the system's own form.
+    // Each worktree is a `worktree <path>` field, then its others, such as `branch <ref>`,
+    // normalized as every path compared with it is.
     let worktree: string | undefined;
     for (const field of nulSeparated(listed)) {
       if (field.startsWith("worktree ")) worktree = normalize(field.slice("worktree ".length));
@@ -866,8 +873,8 @@ export class CommandLineGit extends Git {
     if (await isInMainWorktree(this.process, worktreePath)) {
       throw new Error(`${worktreePath} is in a repository's own folder, not in a worktree.`);
     }
-    // Node deletes the folder, since git for Windows can't delete paths past MAX_PATH, which
-    // installed dependencies reach; git then forgets every worktree whose folder is gone.
+    // Node deletes the folder whatever it holds, which `git worktree remove` refuses for untracked
+    // or changed files; git then forgets every worktree whose folder is gone.
     await rm(worktreePath, { recursive: true, force: true, maxRetries: REMOVE_RETRIES });
     await this.locked(repositoryPath, () =>
       this.process.output({
@@ -902,7 +909,6 @@ export class CommandLineGit extends Git {
       folder: worktreePath,
       gitArguments: ["rev-parse", "--path-format=absolute", "--git-common-dir"],
     });
-    // In the system's own form: git writes "/" on Windows too.
     return normalize(output.trim());
   }
 
@@ -1320,8 +1326,7 @@ async function isInMainWorktree(git: GitProcess, folder: string): Promise<boolea
 
 /**
  * The git directory every worktree of the folder's repository shares, named alike from each of
- * them: git names it relative to the main checkout and absolute from a worktree, and on Windows
- * a folder may also have a short name and a long one.
+ * them: git names it relative to the main checkout and absolute from a worktree.
  */
 async function commonDirectory(git: GitProcess, folder: string): Promise<string> {
   const output = await git.output({

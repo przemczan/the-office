@@ -1110,7 +1110,7 @@ describe("Window caps", () => {
     expect((await readTask(first.id)).state).toBe("in-progress");
     expect(answer.queued?.reasons).toEqual([
       expect.stringMatching(
-        /^The Claude Code engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 6% of this Task\. It resets (on \w{3} \d{1,2} \w{3} )?at \d\d:\d\d\.$/,
+        /^The Claude Code engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 6% of this Task\. It resets \{at:[^}]+\}\.$/,
       ),
     ]);
 
@@ -1123,7 +1123,7 @@ describe("Window caps", () => {
     /** A second Claude Code account, listed as the Stand-in Engine, serving the same models. */
     const PERSONAL: Engine = { ...FIRST_CLAUDE_CODE_ENGINE, id: "personal", name: "Personal" };
     const CASCADE_CAP =
-      /^The Claude Code engine's 5-hour window would pass its 90% cap: 95% used, .*6% of this Task\. It resets (on \w{3} \d{1,2} \w{3} )?at \d\d:\d\d\.$/;
+      /^The Claude Code engine's 5-hour window would pass its 90% cap: 95% used, .*6% of this Task\. It resets \{at:[^}]+\}\.$/;
 
     beforeEach(async () => {
       // Engine settings of the test's own, so no other file's Start reads the Stand-in Engine.
@@ -1269,7 +1269,7 @@ describe("Daily caps", () => {
     expect((await readTask(first.id)).state).toBe("in-progress");
     expect(answer.queued?.reasons).toEqual([
       expect.stringMatching(
-        /^The Claude Code engine's Daily cap of 200,000 tokens would be passed: 100,000 tokens used today, [\d,]+ tokens left of the estimates of the Tasks in progress and 60,000 tokens of this Task\. It resets at midnight\.$/,
+        /^The Claude Code engine's Daily cap of 200,000 tokens would be passed: 100,000 tokens used today, [\d,]+ tokens left of the estimates of the Tasks in progress and 60,000 tokens of this Task\. It resets \{at:[^}]+\}\.$/,
       ),
     ]);
   });

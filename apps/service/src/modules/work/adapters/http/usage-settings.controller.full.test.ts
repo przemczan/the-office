@@ -64,28 +64,9 @@ afterEach(async () => {
   await work.app.close();
 });
 
-const CHANGED: UsageSettings = {
-  measures: ["cost", "tokens"],
-  caps: [
-    {
-      engineId: "lab",
-      dailyTokens: 2_000_000,
-      dailyDollars: null,
-    },
-    {
-      engineId: "work-account",
-      windows: { fiveHour: null, sevenDay: 60 },
-      dailyTokens: null,
-      dailyDollars: null,
-    },
-    {
-      engineId: "claude-code",
-      windows: { fiveHour: 75, sevenDay: null },
-      dailyTokens: null,
-      dailyDollars: 12.5,
-    },
-  ],
-};
+async function tick(measure: string, ticked: boolean): Promise<void> {
+  await sendJson(work, "PUT", `/settings/usage/measures/${measure}`, { ticked });
+}
 
 async function readUsageSettings(): Promise<UsageSettings> {
   const response = await sendJson(work, "GET", "/settings/usage");
@@ -115,7 +96,8 @@ describe("/api/settings/usage", () => {
   });
 
   it("gives the estimates in the ticked measures alone, and none with no measure ticked", async () => {
-    await sendJson(work, "PUT", "/settings/usage", CHANGED);
+    await tick("cost", true);
+    await tick("fiveHourWindow", false);
     const ticked = taskUsageEstimateListSchema.parse(
       await (await sendJson(work, "GET", "/usage-estimates")).json(),
     );
@@ -125,7 +107,8 @@ describe("/api/settings/usage", () => {
       }
     }
 
-    await sendJson(work, "PUT", "/settings/usage", { ...CHANGED, measures: [] });
+    await tick("cost", false);
+    await tick("tokens", false);
     const none = await sendJson(work, "GET", "/usage-estimates");
 
     expect(await none.json()).toEqual([]);

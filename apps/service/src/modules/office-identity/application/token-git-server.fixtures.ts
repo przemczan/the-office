@@ -69,7 +69,6 @@ function serveByHttpBackend(
       REMOTE_USER: user,
       REMOTE_ADDR: "127.0.0.1",
     },
-    windowsHide: true,
   });
   request.pipe(backend.stdin);
   const output: Buffer[] = [];

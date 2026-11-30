@@ -4,6 +4,13 @@
  * and no adapter (apps/service/docs/module-template.md). Everything here is in `index.ts` too.
  */
 export { canonicalJson, fingerprintOf } from "./domain/canonical-json.js";
+export {
+  timeMark,
+  utcWords,
+  withTimeMarksWorded,
+  withTimeMarksWordedInUtc,
+  type TimeMarkForm,
+} from "./domain/time-marks.js";
 export { RUN_PROJECT_COMMAND_TOOL } from "./domain/container-runtime-commands.js";
 export type { EngineRemoval } from "./domain/engine-removal.js";
 export {
@@ -29,5 +36,6 @@ export {
   engineToRunOn,
   standInListProblems,
   standInListWithout,
+  standInListWithPlaced,
 } from "./domain/stand-in-engines.js";
 export { usageWindowWords } from "./domain/usage-window-words.js";

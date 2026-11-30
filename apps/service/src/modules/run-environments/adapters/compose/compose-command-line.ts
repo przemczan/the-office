@@ -85,10 +85,6 @@ export class ComposeCommandLine extends ContainerRuntime {
    */
   private readonly neutralFolder = join(tmpdir(), "the-office-compose");
 
-  containerPath(hostPath: string): string {
-    return this.operatingSystem.paths.containerPath(hostPath);
-  }
-
   async imageExists(image: string): Promise<boolean> {
     const { exitCode } = await this.invoke({
       arguments: ["image", "inspect", "--format", "{{.Id}}", image],
@@ -628,14 +624,12 @@ const RUNTIME_VARIABLES: readonly string[] = [
  */
 export function runtimeEnvironmentOf(
   variables: Readonly<Record<string, string | undefined>>,
-  operatingSystem: Pick<OperatingSystem, "systemVariableNames" | "sameVariableName">,
+  operatingSystem: Pick<OperatingSystem, "systemVariableNames">,
 ): Record<string, string> {
   const wanted = [...operatingSystem.systemVariableNames, ...RUNTIME_VARIABLES];
   return Object.fromEntries(
     Object.entries(variables).filter(
-      (entry): entry is [string, string] =>
-        entry[1] !== undefined &&
-        wanted.some((name) => operatingSystem.sameVariableName(name, entry[0])),
+      (entry): entry is [string, string] => entry[1] !== undefined && wanted.includes(entry[0]),
     ),
   );
 }

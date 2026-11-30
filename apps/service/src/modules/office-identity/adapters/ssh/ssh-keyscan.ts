@@ -19,7 +19,7 @@ export class SshKeyscan extends HostKeyScanner {
       execFile(
         this.program,
         ["-T", String(TIMEOUT_SECONDS), "-p", String(port), "--", host],
-        { timeout: (TIMEOUT_SECONDS + 5) * 1000, windowsHide: true },
+        { timeout: (TIMEOUT_SECONDS + 5) * 1000 },
         (error, stdout) => {
           // It exits with 1 when the host answered with no key, which the empty list says.
           if (error && typeof error.code !== "number") {

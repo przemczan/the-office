@@ -78,6 +78,16 @@ export class TaskKindChanged extends DomainEvent {
   }
 }
 
+/** The Task's Target branch was picked, or put back to the rules' own with undefined. */
+export class TaskTargetBranchChanged extends DomainEvent {
+  constructor(
+    readonly taskId: string,
+    readonly targetBranch: string | undefined,
+  ) {
+    super();
+  }
+}
+
 /** The Task's engine override was set, or cleared with null (spec 5.4.5). */
 export class TaskEngineOverrideSet extends DomainEvent {
   constructor(

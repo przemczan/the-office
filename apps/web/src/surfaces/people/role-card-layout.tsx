@@ -39,9 +39,12 @@ export const ROLE_CARD_GROUPS = {
  */
 export function RoleCardGroup({
   group,
+  tip,
   children,
 }: {
   readonly group: keyof typeof ROLE_CARD_GROUPS;
+  /** A mark after the group's description that explains more, such as Authority's values. */
+  readonly tip?: ReactNode;
   readonly children: ReactNode;
 }): ReactNode {
   const headingId = useId();
@@ -52,7 +55,10 @@ export function RoleCardGroup({
         <h3 id={headingId} className="role-card-group-title">
           {title}
         </h3>
-        <p className="role-card-group-description">{description}</p>
+        <p className="role-card-group-description">
+          {description}
+          {tip}
+        </p>
       </div>
       <div className="role-card-group-fields">{children}</div>
     </section>

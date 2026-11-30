@@ -25,55 +25,59 @@ test.afterAll(async () => {
   await repository.remove();
 });
 
-test("a running environment check is followed from the strip's Activity figure to the Activity panel and leaves when it ends", async ({
-  page,
-}) => {
-  // The check's install waits for this file, so the check runs until the test lets it end.
-  const release = path.join(repository.folder, "release-the-check");
-  const project = await quickProject(page, release);
-  const started = await page.request.post(`/api/projects/${project.id}/environment-check`);
-  expect(started.ok()).toBe(true);
+test(
+  "a running environment check is followed from the strip's Activity figure to the Activity panel and leaves when it ends",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    // The check's install waits for this file, so the check runs until the test lets it end.
+    const release = path.join(repository.folder, "release-the-check");
+    const project = await quickProject(page, release);
+    const started = await page.request.post(`/api/projects/${project.id}/environment-check`);
+    expect(started.ok()).toBe(true);
 
-  await page.goto("/now");
-  // Only this Project's items, so what other tests leave running stays out.
-  await page.getByRole("button", { name: /^Project filter:/ }).click();
-  await page.getByRole("button", { name: `Show only ${project.name}` }).click();
-  await page.keyboard.press("Escape");
-  await page
-    .getByRole("status", { name: "Status strip" })
-    .getByRole("button", { name: /^Activity: \d+ sessions?, \d+ other running$/ })
-    .click();
-  // A panel over the page, which stays where it was.
-  await expect(page).toHaveURL(/\/now\?activity=true$/);
-  const panel = page
-    .getByRole("dialog")
-    .filter({ has: page.getByRole("heading", { name: "Activity", exact: true }) });
-  await expect(panel).toBeVisible();
+    await page.goto("/now");
+    // Only this Project's items, so what other tests leave running stays out.
+    await page.getByRole("button", { name: /^Project filter:/ }).click();
+    await page.getByRole("button", { name: `Show only ${project.name}` }).click();
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("status", { name: "Status strip" })
+      .getByRole("button", { name: /^Activity: \d+ sessions?, \d+ other running$/ })
+      .click();
+    // A panel over the page, which stays where it was.
+    await expect(page).toHaveURL(/\/now\?activity=true$/);
+    const panel = page
+      .getByRole("dialog")
+      .filter({ has: page.getByRole("heading", { name: "Activity", exact: true }) });
+    await expect(panel).toBeVisible();
 
-  const group = panel.getByRole("region", { name: "Off-board Tasks and environment checks" });
-  const card = group.getByRole("article", { name: /: Environment check$/ });
-  await expect(card).toHaveCount(1);
-  await expect(card.getByRole("link", { name: "Environment check" })).toHaveAttribute(
-    "href",
-    `/projects/${project.id}/environment`,
-  );
-  await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "activity-panel.png") });
+    const group = panel.getByRole("region", { name: "Off-board Tasks and environment checks" });
+    const card = group.getByRole("article", { name: /: Environment check$/ });
+    await expect(card).toHaveCount(1);
+    await expect(card.getByRole("link", { name: "Environment check" })).toHaveAttribute(
+      "href",
+      `/projects/${project.id}/environment`,
+    );
+    await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "activity-panel.png") });
 
-  // Once the check ends, it is no longer listed.
-  await writeFile(release, "");
-  await expect
-    .poll(async () => (await environmentCheckOf(page, project)) === undefined, { timeout: 30_000 })
-    .toBe(true);
-  await expect(card).toHaveCount(0);
+    // Once the check ends, it is no longer listed.
+    await writeFile(release, "");
+    await expect
+      .poll(async () => (await environmentCheckOf(page, project)) === undefined, {
+        timeout: 30_000,
+      })
+      .toBe(true);
+    await expect(card).toHaveCount(0);
 
-  // Esc closes the panel, and the old address opens it again.
-  await page.keyboard.press("Escape");
-  await expect(panel).toHaveCount(0);
-  await expect(page).toHaveURL(/\/now$/);
-  await page.goto("/activity");
-  await expect(page).toHaveURL(/\/now\?activity=true$/);
-  await expect(group).toHaveCount(0);
-});
+    // Esc closes the panel, and the old address opens it again.
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await expect(page).toHaveURL(/\/now$/);
+    await page.goto("/activity");
+    await expect(page).toHaveURL(/\/now\?activity=true$/);
+    await expect(group).toHaveCount(0);
+  },
+);
 
 async function environmentCheckOf(page: Page, project: Project): Promise<ActivityItem | undefined> {
   const response = await page.request.get("/api/activity");
@@ -88,9 +92,7 @@ async function environmentCheckOf(page: Page, project: Project): Promise<Activit
 /** A Project whose install waits until `release` exists, and whose commands end at once. */
 async function quickProject(page: Page, release: string): Promise<Project> {
   const quick = { commandLine: "node --version", rerunCommandLine: "" };
-  // Forward slashes, which Node takes on Windows too, keep the path whole in the quoted script.
-  const releasePath = release.replaceAll("\\", "/");
-  const waitForRelease = `node -e "const wait = () => require('node:fs').existsSync('${releasePath}') || setTimeout(wait, 100); wait();"`;
+  const waitForRelease = `node -e "const wait = () => require('node:fs').existsSync('${release}') || setTimeout(wait, 100); wait();"`;
   const newProject: NewProject = {
     name: `Activity ${Date.now()}`,
     path: repository.path,

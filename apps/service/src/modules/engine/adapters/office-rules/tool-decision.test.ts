@@ -4,7 +4,7 @@ import { OfficeRules } from "../../domain/office-rules.js";
 import type { ApprovalHold } from "../../ports/session-options.js";
 import { toolDecision } from "./tool-decision.js";
 
-const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office" });
+const SYSTEM = linux({ variables: {}, homeDirectory: "/home/office", userId: 1000, groupId: 1000 });
 
 const RULES = new OfficeRules({
   workingFolder: "/work/task-1",

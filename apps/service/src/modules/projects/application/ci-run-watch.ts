@@ -5,9 +5,8 @@ import { isGoing, taskIdOf } from "../domain/ci-run.js";
 import { CiRunsChecked } from "../domain/ci-run-events.js";
 import type { Project } from "../domain/project.js";
 import { CodeHost, CodeHostRefused, type CiRunOnHost } from "../ports/code-host.js";
-import { Git } from "../ports/git.js";
 import { ProjectRepository } from "../ports/project-repository.js";
-import { CodeHosts } from "./code-hosts.js";
+import { ProjectIssueHosts } from "./project-issue-hosts.js";
 
 export const CI_RUN_WATCH = "ci runs";
 /** How long the watch waits after each round: a Project with a run going is listed this often. */
@@ -92,8 +91,7 @@ export class CiRunWatch implements OnApplicationBootstrap {
 
   constructor(
     private readonly projects: ProjectRepository,
-    private readonly git: Git,
-    private readonly codeHosts: CodeHosts,
+    private readonly issueHosts: ProjectIssueHosts,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
   ) {}
@@ -170,11 +168,12 @@ export class CiRunWatch implements OnApplicationBootstrap {
     return this.running;
   }
 
-  /** The Project's base branch remote and its code host; undefined when no host holds it. */
-  async onHost(project: Project): Promise<ProjectOnHost | undefined> {
-    const remoteUrl = await this.remoteUrlOf(project);
-    const host = remoteUrl === undefined ? undefined : this.codeHosts.of(remoteUrl);
-    return remoteUrl === undefined || host === undefined ? undefined : { remoteUrl, host };
+  /**
+   * The Project's base branch remote and its code host; undefined when no host holds it, or git
+   * fails, as for a Project whose folder is gone, whose page says why.
+   */
+  onHost(project: Project): Promise<ProjectOnHost | undefined> {
+    return this.issueHosts.of(project);
   }
 
   private async round(): Promise<void> {
@@ -278,17 +277,6 @@ export class CiRunWatch implements OnApplicationBootstrap {
     }
     for (const projectId of this.expecting.keys()) {
       if (!ids.has(projectId)) this.expecting.delete(projectId);
-    }
-  }
-
-  /** The base branch's remote URL as git resolves it; undefined without one or when git fails. */
-  private async remoteUrlOf(project: Project): Promise<string | undefined> {
-    try {
-      const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
-      return upstream && (await this.git.fetchUrlOf(project.path, upstream.remote));
-    } catch {
-      // A Project whose folder is gone or broken has no CI runs to list; its page says why.
-      return undefined;
     }
   }
 }

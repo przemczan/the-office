@@ -1,9 +1,8 @@
 import { execFile } from "node:child_process";
-import { access, readFile, rm, writeFile } from "node:fs/promises";
+import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { Injectable } from "@nestjs/common";
 import { currentOperatingSystem } from "../../../platform/os/current-operating-system.js";
-import { moveWhenFree } from "../../../platform/os/move-when-free.js";
 import { IdentityFolder } from "./identity-folder.js";
 
 const KEYGEN_TIMEOUT_MS = 30_000;
@@ -105,8 +104,8 @@ export class OfficeSshKey {
     // The public half goes first: stopped in between, a private half left alone gets its public
     // half again from ensure(), never the other key's.
     await rm(this.publicKeyPath, { force: true });
-    await moveWhenFree(newPrivateKeyPath, this.privateKeyPath);
-    await moveWhenFree(newPublicKeyPath, this.publicKeyPath);
+    await rename(newPrivateKeyPath, this.privateKeyPath);
+    await rename(newPublicKeyPath, this.publicKeyPath);
     this.ready = Promise.resolve();
     return (await readFile(this.publicKeyPath, "utf8")).trim();
   }
@@ -130,7 +129,7 @@ export class OfficeSshKey {
       const child = execFile(
         this.keygen,
         keygenArguments,
-        { timeout: KEYGEN_TIMEOUT_MS, windowsHide: true },
+        { timeout: KEYGEN_TIMEOUT_MS },
         (error, stdout, stderr) => {
           if (!error) return resolve(stdout);
           const reason = stderr.trim() || error.message;

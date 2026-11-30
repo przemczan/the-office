@@ -50,6 +50,8 @@ const run = promisify(execFile);
 
 /** Real git for the worktrees, an Agent's turn and a Gate: well past vitest's default. */
 const REAL_GIT_TEST_MS = 60_000;
+/** How long a walk's step may take, with its real git: every wait for one, not vitest's 1 s. */
+const UNTIL_WALKED = { timeout: 20_000, interval: 100 };
 const DEVELOPER_NAME = "Ola";
 
 /** A Stage's session of one turn, done with the one Definition of Done statement met. */
@@ -296,10 +298,10 @@ async function startOffice({ taskLimit } = { taskLimit: 1 }): Promise<Office> {
       return task;
     },
     async untilState(taskId, state) {
-      await vi.waitFor(async () => expect((await readTaskOf(taskId)).state).toBe(state), {
-        timeout: 20_000,
-        interval: 100,
-      });
+      await vi.waitFor(
+        async () => expect((await readTaskOf(taskId)).state).toBe(state),
+        UNTIL_WALKED,
+      );
     },
     async stagesOf(taskId) {
       const stages = taskStagesSchema.parse(
@@ -448,7 +450,7 @@ describe("An Office update, through the scripted engine", () => {
         turn.release();
         // At its Gate, Waiting on you: nothing of it is busy.
         await office.untilState(first.id, "waiting-on-you");
-        await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce());
+        await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce(), UNTIL_WALKED);
         const request = JSON.parse(
           await readFile(join(office.updateFolder, "request.json"), "utf8"),
         );
@@ -483,8 +485,9 @@ describe("An Office update, through the scripted engine", () => {
         expect((await office.send("POST", "/office-update/schedule")).status).toBe(204);
         await office.send("POST", `/tasks/${second.id}/start`);
         turn.release();
-        await vi.waitFor(async () =>
-          expect((await office.stagesOf(first.id))[0]?.runs[0]?.endedAt).toBeTruthy(),
+        await vi.waitFor(
+          async () => expect((await office.stagesOf(first.id))[0]?.runs[0]?.endedAt).toBeTruthy(),
+          UNTIL_WALKED,
         );
         // Long enough for a walk that went on to start its next Stage's run.
         await new Promise((resolve) => setTimeout(resolve, 500));

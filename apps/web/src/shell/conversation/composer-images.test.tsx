@@ -115,3 +115,27 @@ describe("images in a Thread's message box", () => {
     expect(composer.thumbnails()).toEqual(["next.png"]);
   });
 });
+
+describe("words in a Thread's message box", () => {
+  it("empties the box once the message is sent", async () => {
+    vi.mocked(sendMessage).mockResolvedValue(aThread() as Thread);
+    shown = showComposer();
+    shown.type("What is left?");
+    await shown.send();
+    expect(sendMessage).toHaveBeenCalledWith(THREAD_ID, { text: "What is left?" });
+    expect(shown.field().value).toBe("");
+  });
+
+  it("keeps the words written while the message is sent for the next message", async () => {
+    const answers: ((thread: Thread) => void)[] = [];
+    vi.mocked(sendMessage).mockReturnValue(new Promise((resolve) => answers.push(resolve)));
+    const composer = showComposer();
+    shown = composer;
+    composer.type("What is left?");
+    await composer.send();
+    composer.type("And after that?");
+    await act(async () => answers[0]?.(aThread()));
+    expect(sendMessage).toHaveBeenCalledWith(THREAD_ID, { text: "What is left?" });
+    expect(composer.field().value).toBe("And after that?");
+  });
+});

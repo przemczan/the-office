@@ -125,13 +125,6 @@ export interface LabelledImage {
  * throws `ContainerRuntimeFailed`.
  */
 export abstract class ContainerRuntime {
-  /**
-   * Where the runtime's containers see the absolute host folder `hostPath` bind-mounted, and so
-   * every path inside it: the same path on Linux, drive-style on Windows
-   * (spec §5.5, "A host folder's path in a run environment").
-   */
-  abstract containerPath(hostPath: string): string;
-
   abstract imageExists(image: string): Promise<boolean>;
 
   /** Builds the image; `mask`, when given, hides values in its output on the way to the file. */

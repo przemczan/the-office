@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { moveWhenFree } from "../../../../platform/os/move-when-free.js";
 import type { CloneProgress } from "../../domain/repository-clone.js";
 import {
   CLONE_REMOTE,
@@ -14,7 +13,7 @@ import type { GitProcess } from "./git-process.js";
 
 /** Reading a remote's branches is one round trip, however large the repository. */
 const LS_REMOTE_TIMEOUT_MS = 120_000;
-/** A folder git has only just let go of may still be held on Windows for a moment. */
+/** A folder a process left running still writes in may not be empty at the first try. */
 const REMOVE_RETRIES = 5;
 /** `Receiving objects:  45% (450/1000)`, and the same with `remote: ` in front. */
 const PROGRESS_LINE = /^(?:remote: )?([A-Za-z][A-Za-z ]*?):\s+(\d{1,3})%/;
@@ -67,7 +66,7 @@ export async function cloneRepository(git: GitProcess, request: CloneRequest): P
       signal: request.signal,
       onStandardError: progressReader(request.onProgress),
     });
-    await moveWhenFree(cloning, request.folder);
+    await rename(cloning, request.folder);
   } catch (error) {
     throw error instanceof GitCommandFailed ? withoutProgress(error) : error;
   } finally {

@@ -20,7 +20,7 @@ An **Office release** is a version of The Office cut from `main`: the tag `v<ver
 
   or a given version's at `https://github.com/przemczan/the-office/releases/download/v<version>/docker-compose.yml` and `…/v<version>/the-office.env`.
 
-**Linux only.** The tarballs are for glibc Linux on x64 and arm64 (Debian, Ubuntu and the like; not Alpine), and the image for amd64 and arm64. Windows and macOS keep running The Office from a checkout ([running-the-office.md](running-the-office.md)).
+**Linux only.** The tarballs are for glibc Linux on x64 and arm64 (Debian, Ubuntu and the like; not Alpine), and the image for amd64 and arm64.
 
 ## Running Release
 

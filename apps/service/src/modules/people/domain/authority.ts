@@ -106,6 +106,8 @@ export type AuthorityCap = "trust-anchor" | "users-alone";
 export interface AuthorityRow {
   readonly group: AuthorityGroup;
   readonly label: string;
+  /** What the row holds, in plain words, shown beside its name (spec §6 › Tool areas). */
+  readonly description: string;
   readonly cap: AuthorityCap | null;
   /** Work, Initiatives and Ideas records: it may take an own and an others' value. */
   readonly ownAndOthers: boolean;
@@ -123,6 +125,8 @@ export interface AuthorityRow {
 export interface AuthorityArea {
   /** Null for the followed groups and the row in no area, shown last. */
   readonly label: string | null;
+  /** What the area covers, in plain words. */
+  readonly description: string;
   readonly rows: readonly AuthorityRow[];
 }
 
@@ -130,16 +134,27 @@ function row(
   group: AuthorityGroup,
   label: string,
   {
+    description,
     cap = null,
     ownAndOthers = false,
     onlyValues = null,
   }: {
+    description: string;
     cap?: AuthorityCap | null;
     ownAndOthers?: boolean;
     onlyValues?: readonly AuthorityValueKind[] | null;
-  } = {},
+  },
 ): AuthorityRow {
-  return { group, label, cap, ownAndOthers, followed: false, enforcedOn: null, onlyValues };
+  return {
+    group,
+    label,
+    description,
+    cap,
+    ownAndOthers,
+    followed: false,
+    enforcedOn: null,
+    onlyValues,
+  };
 }
 
 /** A single tool that runs at once or is not offered. */
@@ -149,80 +164,188 @@ const ALLOWED_OR_NEVER: readonly AuthorityValueKind[] = ["allowed", "never"];
 export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   {
     label: "Work",
+    description: "Tasks: their records, moving them along and Gates.",
     rows: [
-      row("taskRecords", "Task records", { ownAndOthers: true }),
-      row("movingWork", "Moving work"),
-      row("gatesAndRuns", "Gates and runs"),
-      row("continueAtGateOnOwnWork", "Continue at a Gate on own work", { cap: "trust-anchor" }),
+      row("taskRecords", "Task records", {
+        description:
+          "Creating and changing Tasks (title, Description, kind, priority, Plan, Definition of Done, commit message and links), and dropping, archiving and restoring them.",
+        ownAndOthers: true,
+      }),
+      row("movingWork", "Moving work", {
+        description:
+          "Starting, pausing, stopping, parking and queueing Tasks, placing them on the board, confirming their Plan and Definition of Done, choosing their Pipeline and engine, and saved views.",
+      }),
+      row("gatesAndRuns", "Gates and runs", {
+        description:
+          "Continuing at a Gate on others' work, sending back and dropping at a Gate, restarting from a Stage, starting over and reopening a Dropped Task.",
+      }),
+      row("continueAtGateOnOwnWork", "Continue at a Gate on own work", {
+        description: "Continuing at a Gate on a Task the person created or worked a Stage of.",
+        cap: "trust-anchor",
+      }),
     ],
   },
   {
     label: "Initiatives",
+    description: "Initiatives: their records and running them.",
     rows: [
-      row("initiativeRecords", "Initiative records", { ownAndOthers: true }),
-      row("runningAnInitiative", "Running an Initiative"),
+      row("initiativeRecords", "Initiative records", {
+        description:
+          "Creating and changing Initiatives (their Tasks and what each waits for, Pipeline, engine, outcome and Short name), and dropping, archiving and restoring them.",
+        ownAndOthers: true,
+      }),
+      row("runningAnInitiative", "Running an Initiative", {
+        description:
+          "Confirming an Initiative, starting its Ready Tasks, sending it back to Shaping, pausing and resuming it.",
+      }),
     ],
   },
   {
     label: "Ideas",
-    rows: [row("ideas", "Ideas", { ownAndOthers: true }), row("captureIdea", "capture_idea")],
+    description: "Capturing and handling Ideas.",
+    rows: [
+      row("ideas", "Ideas", {
+        description:
+          "Editing Ideas, shaping one into a Task or an Initiative, planning one as a Task, and dropping and restoring them.",
+        ownAndOthers: true,
+      }),
+      row("captureIdea", "capture_idea", { description: "Capturing an Idea from a Thread." }),
+    ],
   },
   {
     label: "Projects and settings",
+    description: "A Project's settings, publishing, upkeep and Secret values.",
     rows: [
-      row("changeProjectSettings", "Change Project settings"),
-      row("publishingSettings", "Publishing settings", { cap: "users-alone" }),
-      row("projectSettings", "Project settings"),
-      row("projectUpkeep", "Project upkeep"),
-      row("secretValues", "Secret values", { cap: "trust-anchor" }),
+      row("changeProjectSettings", "Change Project settings", {
+        description:
+          "Changing a Project's settings through change_project_settings: commands, environment, test targets, Actions and the run environment.",
+      }),
+      row("publishingSettings", "Publishing settings", {
+        description:
+          "How a Project publishes: the Publishing mode, Before and After publishing, Delete branches once merged, GitHub issues write-back and Actions that leave the workstation.",
+        cap: "users-alone",
+      }),
+      row("projectSettings", "Project settings", {
+        description:
+          "A Project's other settings: Project limit, mark, features, skills, Icon and Logo, Engine, Default Pipeline, Project Pipelines, Server values that aren't secret, onboarding and setting up its run environment.",
+      }),
+      row("projectUpkeep", "Project upkeep", {
+        description:
+          "Looking after a Project: fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow.",
+      }),
+      row("secretValues", "Secret values", {
+        description:
+          "Setting the values of a Project's Secret variables and of an MCP server's secret Server values.",
+        cap: "trust-anchor",
+      }),
     ],
   },
   {
     label: "People and Roles",
+    description: "Hiring and changing Roles, and each person's Memory and Avatar.",
     rows: [
-      row("changeRoles", "Change Roles", { cap: "trust-anchor" }),
-      row("memoryAndAvatar", "Memory and Avatar"),
+      row("changeRoles", "Change Roles", {
+        description:
+          "Hiring, changing a Role card (its Authority, profile, capabilities and MCP tool settings included), letting a Role go and hiring one back.",
+        cap: "trust-anchor",
+      }),
+      row("memoryAndAvatar", "Memory and Avatar", {
+        description: "Deleting a person's Memory notes, and setting or removing their Avatar.",
+      }),
     ],
   },
   {
     label: "Library",
+    description:
+      "The library in Settings: skills, MCP servers, Pipelines, Stage templates and Prompt templates.",
     rows: [
-      row("skills", "Skills"),
-      row("mcpServers", "MCP servers"),
-      row("pipelinesAndStageTemplates", "Pipelines and Stage templates"),
-      row("promptTemplates", "Prompt templates"),
+      row("skills", "Skills", {
+        description:
+          "Writing, installing, editing, updating and deleting skills in the library, turning them on or off and giving them to Roles.",
+      }),
+      row("mcpServers", "MCP servers", {
+        description:
+          "Adding, changing, turning on or off and removing MCP servers in the library, and giving them to Roles.",
+      }),
+      row("pipelinesAndStageTemplates", "Pipelines and Stage templates", {
+        description:
+          "Adding, copying, changing and deleting Pipelines and Stage templates in the library, and applying a Stage template to its linked Stages.",
+      }),
+      row("promptTemplates", "Prompt templates", {
+        description: "Saving and resetting Prompt templates.",
+      }),
     ],
   },
   {
     label: "Office settings",
+    description:
+      "The Office's own settings, and the tools that post link cards and show its status.",
     rows: [
-      row("officeSettings", "Office settings"),
-      row("postLinkCard", "post_link_card", { onlyValues: ALLOWED_OR_NEVER }),
-      row("showOfficeStatus", "show_office_status", { onlyValues: ALLOWED_OR_NEVER }),
+      row("officeSettings", "Office settings", {
+        description:
+          "The Office's own settings that aren't credentials: limits, Office instructions, duty holders, Archive period, Drop reasons, engines, usage and telemetry.",
+      }),
+      row("postLinkCard", "post_link_card", {
+        description: "Posting a link card in a Thread.",
+        onlyValues: ALLOWED_OR_NEVER,
+      }),
+      row("showOfficeStatus", "show_office_status", {
+        description: "Showing The Office's status in a Thread.",
+        onlyValues: ALLOWED_OR_NEVER,
+      }),
     ],
   },
   {
     label: "Test instances and devices",
-    rows: [row("testInstances", "Test instances"), row("projectDevices", "Project devices")],
+    description: "Test instances and Project devices.",
+    rows: [
+      row("testInstances", "Test instances", {
+        description:
+          "Launching, opening and stopping test instances of a Task's, an Initiative's or a branch's work, and a built file's link.",
+      }),
+      row("projectDevices", "Project devices", {
+        description: "Lending a Project device to a Task.",
+      }),
+    ],
   },
   {
     label: "Operations",
+    description: "The fire alarm, checks, and updates and restarts of The Office.",
     rows: [
-      row("fireAlarm", "Fire alarm"),
-      row("checks", "Checks"),
-      row("updatesAndRestarts", "Updates and restarts"),
+      row("fireAlarm", "Fire alarm", {
+        description:
+          "Sounding the fire alarm, which stops all running work. Only the user eases it.",
+      }),
+      row("checks", "Checks", {
+        description:
+          "Checking for updates, GitHub's permissions and Grafana, and starting the bundled Grafana again.",
+      }),
+      row("updatesAndRestarts", "Updates and restarts", {
+        description: "Scheduling or cancelling an Office update or restart.",
+      }),
     ],
   },
   {
     label: null,
+    description: "The groups the Agent follows, and the row in no area.",
     rows: [
       {
-        ...row("runInstalls", "Run installs"),
+        ...row("runInstalls", "Run installs", {
+          description:
+            "Installs that change the machine outside the worktree. The Agent follows it; The Office enforces it on run_environment_check.",
+        }),
         followed: true,
         enforcedOn: "run_environment_check",
       },
-      { ...row("publishOutsideThePipeline", "Publish outside the Pipeline"), followed: true },
+      {
+        ...row("publishOutsideThePipeline", "Publish outside the Pipeline", {
+          description:
+            "Pushing, opening a pull request, releasing or deploying outside a Publish Stage. The Agent follows it.",
+        }),
+        followed: true,
+      },
       row("approveHeldCallsAndApplyProposals", "Approve held calls and apply Proposals", {
+        description: "Answering an approval for the user, and applying or declining a Proposal.",
         cap: "trust-anchor",
       }),
     ],

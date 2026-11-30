@@ -199,7 +199,7 @@ const USER_GITHUB_TOKENS = /^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_E
  * inherits: its config (DATABASE_URL among it, a secret by spec §6), the compose stack's and
  * telemetry's settings, what npm set when it started the service, production switches and the
  * user's GitHub tokens, so neither Project commands nor Agents' sessions get them. Case
- * is ignored, as Windows ignores it and npm writes its variables in lowercase.
+ * is ignored, as npm writes its variables in lowercase.
  */
 export function isOfficeOwnVariable(name: string): boolean {
   const upperCase = name.toUpperCase();

@@ -1,5 +1,3 @@
-import type { ShellDialect } from "./shell-commands.js";
-
 /**
  * What a tool call does, as the Office rules judge it, whatever the engine names the tool. Paths
  * are as the call gives them: absolute, or relative to the working folder.
@@ -7,7 +5,7 @@ import type { ShellDialect } from "./shell-commands.js";
 export type AgentAction =
   | { readonly kind: "read"; readonly paths: readonly string[] }
   | { readonly kind: "edit"; readonly paths: readonly string[] }
-  | { readonly kind: "command"; readonly dialect: ShellDialect; readonly commandLine: string }
+  | { readonly kind: "command"; readonly commandLine: string }
   | { readonly kind: "web" }
   | { readonly kind: "office-tool" }
   /** A tool of one of the session's MCP servers, by the server's and the tool's own names. */

@@ -11,7 +11,6 @@ import { EventsModule } from "../../../../platform/events/events.module.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
 import { Schedule } from "../../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.js";
-import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
 import { OFFICE_UPDATE_CHECK } from "../../application/office-updates.js";
 import { OfficeUpdateChecked, OfficeUpdated } from "../../domain/office-update-events.js";
@@ -110,21 +109,6 @@ describe("Settings › Updates", () => {
     await start();
     expect(await refusalOf(send("POST", "/schedule"))).toEqual(["The Office is up to date."]);
     expect(await refusalOf(send("DELETE", "/schedule"))).toEqual(["No update is scheduled."]);
-  });
-
-  it("refuses Update where the system doesn't offer it, before any other reason", async () => {
-    const refusal = "Updating The Office runs elsewhere.";
-    await start(false, [updateSystem(refusal)]);
-    await checkout.pushNewer("Newer");
-
-    expect((await officeUpdate()).refusal).toBe(refusal);
-    expect(await refusalOf(send("POST", "/schedule"))).toEqual([refusal]);
-  });
-
-  it("takes the system's refusal from the system it runs on", async () => {
-    await start(true, []);
-
-    expect((await officeUpdate()).refusal).toBe(currentOperatingSystem().officeUpdateRefusal);
   });
 
   it("keeps the update scheduled, and lets it be cancelled, when its request can't be written", async () => {

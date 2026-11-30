@@ -4,6 +4,7 @@ import type { Initiative, ReadyTasksStarted, TaskSummary } from "@the-office/con
 import { Alert } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { startReadyTasks, taskQueries } from "../../api/work.ts";
+import { timeMarkWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import type { RecordAction } from "./record-actions.tsx";
 
@@ -45,7 +46,7 @@ export function useStartReadyTasksAction(
       onStarted(started);
       showToast(readyTasksStartedWords(started));
     },
-    onError: (error) => showToast(error.message),
+    onError: (error) => showToast(timeMarkWords(error.message)),
     // The Task list's key leads the queue's and every start check's, so this refreshes them all.
     onSettled: () => queryClient.invalidateQueries(taskQueries.list()),
   });
@@ -112,7 +113,9 @@ function StartedGroup({
               {taskTitle}
             </Link>
             {place !== undefined && <span className="task-quiet"> · place {place}</span>}
-            {reasons.length > 0 && <span>: {reasons.join(" ")}</span>}
+            {reasons.length > 0 && (
+              <span>: {reasons.map((reason) => timeMarkWords(reason)).join(" ")}</span>
+            )}
           </li>
         ))}
       </ul>

@@ -26,7 +26,7 @@ function refused(name: string, args: unknown): string {
 }
 
 describe("the shell", () => {
-  it("is Bash with the command, and bash as the dialect the rules read", () => {
+  it("is Bash with the command", () => {
     const { calls, display } = judged("bash", { command: "ls -la", description: "list" });
     expect(calls).toEqual([
       { tool: "Bash", input: { command: "ls -la", description: "list", run_in_background: false } },
@@ -34,16 +34,7 @@ describe("the shell", () => {
     expect(display).toMatchObject({ tool: "Bash", officeTool: false });
     expect(agentAction(calls[0]!.tool, calls[0]!.input)).toEqual({
       kind: "command",
-      dialect: "bash",
       commandLine: "ls -la",
-    });
-  });
-
-  it("is PowerShell for powershell", () => {
-    const { calls } = judged("powershell", { command: "Get-ChildItem" });
-    expect(agentAction(calls[0]!.tool, calls[0]!.input)).toMatchObject({
-      kind: "command",
-      dialect: "powershell",
     });
   });
 
@@ -57,14 +48,7 @@ describe("the shell", () => {
     expect(calls[0]?.input).toMatchObject({ run_in_background: background });
   });
 
-  it.each([
-    "read_bash",
-    "list_bash",
-    "stop_bash",
-    "read_powershell",
-    "list_powershell",
-    "stop_powershell",
-  ])("manages a command with %s", (name) => {
+  it.each(["read_bash", "list_bash", "stop_bash"])("manages a command with %s", (name) => {
     const { calls, display } = judged(name, { shellId: "1" });
     expect(agentAction(calls[0]!.tool, calls[0]!.input)).toEqual({ kind: "engine" });
     expect(display.tool).toBe("TaskStop");

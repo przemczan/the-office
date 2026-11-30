@@ -149,7 +149,7 @@ function removeUnreleasedLinks(): void {
   for (const name of readdirSync(scope)) {
     const link = join(scope, name);
     if (!lstatSync(link).isSymbolicLink()) continue;
-    const target = relative(releaseRoot, resolve(scope, readlinkSync(link))).replaceAll("\\", "/");
+    const target = relative(releaseRoot, resolve(scope, readlinkSync(link)));
     if (!(RELEASE_WORKSPACES as readonly string[]).includes(target)) rmSync(link);
   }
 }
@@ -199,7 +199,7 @@ function packagesIn(nodeModules: string): InstalledPackage[] {
       const manifest = JSON.parse(readFileSync(join(folder, "package.json"), "utf8")) as {
         version: string;
       };
-      const path = relative(releaseRoot, folder).replaceAll("\\", "/");
+      const path = relative(releaseRoot, folder);
       return [{ path, version: manifest.version }, ...packagesIn(join(folder, "node_modules"))];
     });
 }

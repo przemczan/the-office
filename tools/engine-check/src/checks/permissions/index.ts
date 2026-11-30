@@ -3,7 +3,6 @@ import { devcontainerCheck } from "./devcontainer.ts";
 import { hookAfterResumeCheck } from "./hook-after-resume.ts";
 import { hookRefusalCheck } from "./hook-refusal.ts";
 import { hookSeesEveryCallCheck } from "./hook-sees-every-call.ts";
-import { powerShellTwinCheck } from "./powershell-twin.ts";
 import { protectedPathsCheck } from "./protected-paths.ts";
 import { readFenceOffCheck } from "./read-fence-off.ts";
 
@@ -11,7 +10,6 @@ import { readFenceOffCheck } from "./read-fence-off.ts";
 export const permissionsChecks: readonly Check[] = [
   hookSeesEveryCallCheck,
   hookRefusalCheck,
-  powerShellTwinCheck,
   readFenceOffCheck,
   protectedPathsCheck,
   devcontainerCheck,

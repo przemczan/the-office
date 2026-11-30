@@ -2,12 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  startAnswerSchema,
-  usageSettingsSchema,
-  type Task,
-  type UsageSettings,
-} from "@the-office/contracts";
+import { startAnswerSchema, usageSettingsSchema, type Task } from "@the-office/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { EngineModels, FIRST_CLAUDE_CODE_ENGINE, type Engine } from "../../../engine/index.js";
 import { CodexApiKey, EngineSettingsForTests } from "../../../engine/index.fixtures.js";
@@ -81,28 +76,8 @@ afterEach(async () => {
   await work.app.close();
 });
 
-/** Caps that fit: Window caps on the engines with windows, Daily caps alone on the one on a key. */
-const FITTING: UsageSettings = {
-  measures: ["tokens", "fiveHourWindow"],
-  caps: [
-    {
-      engineId: "claude-code",
-      windows: { fiveHour: 90, sevenDay: 90 },
-      dailyTokens: null,
-      dailyDollars: null,
-    },
-    {
-      engineId: "codex",
-      windows: { fiveHour: 75, sevenDay: null },
-      dailyTokens: null,
-      dailyDollars: null,
-    },
-    { engineId: "codex-api", dailyTokens: 2_000_000, dailyDollars: null },
-  ],
-};
-
 const WINDOW_CAPS_WORDS =
-  "caps: Window caps are on each engine whose account has usage windows, and on no other.";
+  "windows: Codex API has no usage windows: Window caps are only on an engine whose account has them.";
 
 describe("/api/settings/usage on Codex engines", () => {
   it("answers Window caps at 90% on a Codex engine signed in with ChatGPT, and Daily caps alone on one on an API key, until saved", async () => {
@@ -126,27 +101,36 @@ describe("/api/settings/usage on Codex engines", () => {
   });
 
   it("keeps Window caps on a Codex engine signed in with ChatGPT", async () => {
-    const changed = await sendJson(work, "PUT", "/settings/usage", FITTING);
+    const changed = await sendJson(work, "PUT", "/settings/usage/caps/codex", {
+      windows: { fiveHour: 75, sevenDay: null },
+    });
 
     expect(changed.status).toBe(200);
-    expect(usageSettingsSchema.parse(await changed.json())).toEqual(FITTING);
+    expect(usageSettingsSchema.parse(await changed.json()).caps).toContainEqual({
+      engineId: "codex",
+      windows: { fiveHour: 75, sevenDay: null },
+      dailyTokens: null,
+      dailyDollars: null,
+    });
   });
 
-  it.each([
-    [
-      "Window caps on a Codex engine on an API key",
-      FITTING.caps.map((caps) =>
-        caps.engineId === "codex-api" ? { ...caps, windows: { fiveHour: 50, sevenDay: 50 } } : caps,
-      ),
-    ],
-    [
-      "no Window caps on a Codex engine signed in with ChatGPT",
-      FITTING.caps.map(({ windows, ...caps }) =>
-        caps.engineId === "codex" ? caps : { ...caps, windows },
-      ),
-    ],
-  ])("refuses %s", async (_case, caps) => {
-    const refused = await sendJson(work, "PUT", "/settings/usage", { ...FITTING, caps });
+  it("keeps Daily caps on a Codex engine on an API key", async () => {
+    const changed = await sendJson(work, "PUT", "/settings/usage/caps/codex-api", {
+      dailyTokens: 2_000_000,
+    });
+
+    expect(changed.status).toBe(200);
+    expect(usageSettingsSchema.parse(await changed.json()).caps).toContainEqual({
+      engineId: "codex-api",
+      dailyTokens: 2_000_000,
+      dailyDollars: null,
+    });
+  });
+
+  it("refuses Window caps on a Codex engine on an API key", async () => {
+    const refused = await sendJson(work, "PUT", "/settings/usage/caps/codex-api", {
+      windows: { fiveHour: 50, sevenDay: 50 },
+    });
 
     expect(refused.status).toBe(400);
     expect(await refused.json()).toMatchObject({ message: WINDOW_CAPS_WORDS });
@@ -180,7 +164,7 @@ describe("Window caps on a Codex engine", () => {
     expect((await readTask(first.id)).state).toBe("in-progress");
     expect(answer.queued?.reasons).toEqual([
       expect.stringMatching(
-        /^The Codex engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 6% of this Task\. It resets (on \w{3} \d{1,2} \w{3} )?at \d\d:\d\d\.$/,
+        /^The Codex engine's 5-hour window would pass its 90% cap: 80% used, 6% expected of the Tasks started since it was read and 6% of this Task\. It resets \{at:[^}]+\}\.$/,
       ),
     ]);
 

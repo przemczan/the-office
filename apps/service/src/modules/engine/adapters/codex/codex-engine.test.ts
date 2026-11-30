@@ -732,9 +732,7 @@ describe("CodexAppServerEngine on a stand-in app-server", () => {
 const MODE = process.env["OFFICE_ENGINE_TESTS"];
 const LIVE_MODEL = "gpt-6-luna";
 /** Signed in with `codex login --device-auth` for the engine check; nothing is made or removed in it. */
-const CODEX_FOLDER =
-  process.env["OFFICE_CODEX_ENGINE_FOLDER"] ??
-  (currentOperatingSystem().name === "Windows" ? undefined : "/root/.codex-engine-check");
+const CODEX_FOLDER = process.env["OFFICE_CODEX_ENGINE_FOLDER"] ?? "/root/.codex-engine-check";
 const WIRE_RECORDINGS = fileURLToPath(new URL("./recordings/", import.meta.url));
 const PORT_RECORDINGS = fileURLToPath(new URL("../scripted/recordings/codex/", import.meta.url));
 const LIVE_ENGINE: Engine = {

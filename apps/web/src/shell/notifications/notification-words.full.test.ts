@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   aboutLine,
   blinkingTabTitle,
-  namedTimeWords,
   notificationLineOf,
   personOf,
   serviceDown,
   tabTitle,
   targetOf,
 } from "./notification-words.ts";
+import { namedTimeWords } from "../time.ts";
 
 const TASK_ID = "6820f3e0-132c-414a-9d26-ed497c7ea9bf";
 

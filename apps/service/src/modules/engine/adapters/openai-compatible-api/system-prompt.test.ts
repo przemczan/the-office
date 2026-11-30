@@ -43,9 +43,9 @@ const CASES: readonly {
     content: BASE_LINES("/work/app", "Linux", SCHEMA),
   },
   {
-    name: "another system and folder",
-    parts: { folder: "C:\\Work\\app", operatingSystem: "Windows" },
-    content: BASE_LINES("C:\\Work\\app", "Windows", PLAIN),
+    name: "another folder",
+    parts: { folder: "/srv/work/app" },
+    content: BASE_LINES("/srv/work/app", "Linux", PLAIN),
   },
   {
     name: "one instruction file",

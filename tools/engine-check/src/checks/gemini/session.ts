@@ -181,7 +181,7 @@ const NEXT_WORD = "COMET-12";
 
 /**
  * A message sent with priority `next` while an Office tool answers (the case that broke over a
- * `localhost` MCP endpoint on Windows): it doesn't land in the running turn, as a headless turn
+ * `localhost` MCP endpoint): it doesn't land in the running turn, as a headless turn
  * takes no input, but waits and makes the next turn.
  */
 export const geminiPriorityNextCheck: Check = {

@@ -48,7 +48,12 @@ import {
   type StageUsages,
   type WindowRatios,
 } from "../domain/usage-estimate.js";
-import { DEFAULT_USAGE_SETTINGS, type UsageSettings } from "../domain/usage-settings.js";
+import type { UsageMeasure } from "../domain/usage-estimate.js";
+import {
+  DEFAULT_USAGE_SETTINGS,
+  type EngineCaps,
+  type UsageSettings,
+} from "../domain/usage-settings.js";
 import { AccountWindowRatios } from "./account-window-ratios.js";
 import { AccountWindows } from "./account-windows.js";
 import { DayOutcomes, type DayTokens, type FailedTask } from "./day-outcomes.js";
@@ -375,6 +380,30 @@ export class ProjectWorktreesForTests extends ProjectWorktrees {
     if (at >= 0) this.opened.splice(at, 1);
   }
 
+  /** Each rebuild is kept as `projectId/taskId:keptRef`, unless a test sets `rebuildRefusal`. */
+  readonly rebuilt: string[] = [];
+  rebuildRefusal: string | undefined;
+  /** What `branchChoices` answers. */
+  choices: Awaited<ReturnType<ProjectWorktrees["branchChoices"]>> = {
+    baseBranch: "main",
+    branches: [{ name: "main", localOnly: false }],
+    fetchProblem: undefined,
+  };
+
+  async rebuildOnTargetBranch(
+    projectId: string,
+    taskId: string,
+    keptRef: string,
+  ): Promise<{ readonly kind: "rebuilt" } | { readonly kind: "refused"; readonly reason: string }> {
+    if (this.rebuildRefusal !== undefined) return { kind: "refused", reason: this.rebuildRefusal };
+    this.rebuilt.push(`${projectId}/${taskId}:${keptRef}`);
+    return { kind: "rebuilt" };
+  }
+
+  async branchChoices(): Promise<Awaited<ReturnType<ProjectWorktrees["branchChoices"]>>> {
+    return this.choices;
+  }
+
   /** A worktree is there once it was opened. */
   async exists(projectId: string, taskId: string): Promise<boolean> {
     return this.opened.includes(`${projectId}/${taskId}`);
@@ -575,8 +604,15 @@ export class WorkSettingsForTests extends WorkSettings {
     return this.usage;
   }
 
-  async changeUsageSettings(settings: UsageSettings): Promise<void> {
-    this.usage = settings;
+  async changeUsageMeasures(measures: readonly UsageMeasure[]): Promise<void> {
+    this.usage = { ...this.usage, measures };
+  }
+
+  async changeEngineCaps(caps: EngineCaps): Promise<void> {
+    this.usage = {
+      ...this.usage,
+      caps: [...this.usage.caps.filter(({ engineId }) => engineId !== caps.engineId), caps],
+    };
   }
 
   async forgetEngineCaps(engineId: EngineId): Promise<void> {

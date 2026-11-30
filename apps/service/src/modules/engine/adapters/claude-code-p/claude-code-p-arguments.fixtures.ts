@@ -35,7 +35,6 @@ export function argumentsFor(session: Partial<ClaudeCodePSession> = {}): string[
     id: "session-1",
     resumes: false,
     options: OPTIONS,
-    agentShells: ["bash"],
     hookUrl: HOOK_URL,
     instructionsFile: undefined,
     mcpConfigFile: undefined,

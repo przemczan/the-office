@@ -19,7 +19,6 @@
     "vitest.config.ts",
     "vitest.setup.ts",
     "playwright.config.ts",
-    "playwright.full.config.ts",
     "playwright.screenshots.config.ts"
   ]
 }

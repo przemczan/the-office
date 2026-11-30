@@ -147,7 +147,11 @@ export async function engineCard(
   project: Project,
   answers: Answers = {},
   { settingsRead = true }: { readonly settingsRead?: boolean } = {},
-): Promise<{ readonly page: HTMLElement; readonly sent: Sent[] }> {
+): Promise<{
+  readonly page: HTMLElement;
+  readonly sent: Sent[];
+  readonly queryClient: QueryClient;
+}> {
   const sent = stubService(answers);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
@@ -177,7 +181,7 @@ export async function engineCard(
     );
     await router.load();
   });
-  return { page, sent };
+  return { page, sent, queryClient };
 }
 
 export function closeCard(): void {
@@ -193,6 +197,8 @@ export function savedAs(project: Project): Answers[string] {
 }
 
 export const PUT_ENGINE = `PUT /api/projects/${PROJECT.id}/engine`;
+export const STAND_INS = `/api/projects/${PROJECT.id}/stand-in-engines`;
+export const USE_OWN_STAND_INS = `/api/projects/${PROJECT.id}/use-own-stand-in-engines`;
 
 export function refused(reason: string): Answers[string] {
   return () => ({ status: 422, body: { message: "Not saved.", reasons: [reason] } });

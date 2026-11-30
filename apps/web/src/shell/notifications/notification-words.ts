@@ -8,6 +8,7 @@ import {
   type Role,
   type Task,
 } from "@the-office/contracts";
+import { namedTimeWords } from "../time.ts";
 import type { NotificationPerson } from "./notification-channel.ts";
 import { needsYouWords } from "./now-words.ts";
 
@@ -188,32 +189,4 @@ export function notificationLineOf(
 ): string {
   if (at === undefined) return text;
   return text.replaceAll(NOTIFICATION_TIME, namedTimeWords(at, now, timeZone));
-}
-
-/**
- * "17:10" on the reader's day, "Tue 17 Nov 17:10" on another, in the browser's time zone unless
- * `timeZone` names another.
- */
-export function namedTimeWords(isoTime: string, now: Date = new Date(), timeZone?: string): string {
-  const at = new Date(isoTime);
-  const clock = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  }).format(at);
-  const dayOf = new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone,
-  });
-  if (dayOf.format(at) === dayOf.format(now)) return clock;
-  const day = new Intl.DateTimeFormat("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone,
-  }).format(at);
-  return `${day.replace(",", "")} ${clock}`;
 }

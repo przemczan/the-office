@@ -4,6 +4,7 @@ import { Button, Dialog } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { startTask, taskQueries } from "../../api/work.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { timeMarkWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import type { RecordAction } from "./record-actions.tsx";
 
@@ -32,7 +33,9 @@ export function useStartPastLimitsAction(
     icon: "play",
     tone: "go",
     variant: "secondary",
-    hint: cannot ? pastLimits.refusals.join(" ") : "Start it now, past the limits and the queue",
+    hint: cannot
+      ? pastLimits.refusals.map((refusal) => timeMarkWords(refusal)).join(" ")
+      : "Start it now, past the limits and the queue",
     disabled: cannot,
     onSelect: () => setAsking(true),
     ...(asking && {

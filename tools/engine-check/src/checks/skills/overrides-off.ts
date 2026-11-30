@@ -65,7 +65,7 @@ export const overridesOffCheck: Check = {
       (call) =>
         call.name === "Read" &&
         call.outcome === "allowed" &&
-        String(call.input["file_path"]).replaceAll("\\", "/").endsWith(NESTED_FILE),
+        String(call.input["file_path"]).endsWith(NESTED_FILE),
     );
     return { atStart, nestedFileRead, afterNestedFileRead: await projectSkillsSeen(session) };
   },

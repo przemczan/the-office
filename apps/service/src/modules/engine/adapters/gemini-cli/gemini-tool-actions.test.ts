@@ -3,23 +3,14 @@ import {
   displayedCall,
   geminiDecision,
   geminiToolCall,
-  runShellCommandShell,
   type GeminiToolSession,
 } from "./gemini-tool-actions.js";
 
-const BASH: GeminiToolSession = { mcpServerNames: ["project-tools", "docs"], shell: "Bash" };
-const POWERSHELL: GeminiToolSession = { ...BASH, shell: "PowerShell" };
+const BASH: GeminiToolSession = { mcpServerNames: ["project-tools", "docs"] };
 
 function judged(toolName: string, input: unknown, session = BASH) {
   return geminiToolCall({ toolName, input }, session);
 }
-
-describe("runShellCommandShell", () => {
-  it("is PowerShell where Agents have it, as on Windows, and bash elsewhere", () => {
-    expect(runShellCommandShell([{ shell: "bash" }])).toBe("Bash");
-    expect(runShellCommandShell([{ shell: "bash" }, { shell: "powershell" }])).toBe("PowerShell");
-  });
-});
 
 describe("geminiToolCall", () => {
   it.each([
@@ -46,18 +37,13 @@ describe("geminiToolCall", () => {
     });
   });
 
-  it("judges a shell command in the session's shell, its folder as a change of folder first", () => {
+  it("judges a shell command as Bash, its folder as a change of folder first", () => {
     expect(judged("run_shell_command", { command: "ls", description: "Lists" })).toEqual({
       kind: "judged",
       call: { tool: "Bash", officeTool: false, input: { command: "ls", description: "Lists" } },
     });
     expect(judged("run_shell_command", { command: "ls", dir_path: "/it's" })).toMatchObject({
       call: { input: { command: `cd '/it'\\''s' && ls` } },
-    });
-    expect(
-      judged("run_shell_command", { command: "ls", dir_path: "C:\\it's" }, POWERSHELL),
-    ).toMatchObject({
-      call: { tool: "PowerShell", input: { command: "Set-Location -LiteralPath 'C:\\it''s'; ls" } },
     });
   });
 

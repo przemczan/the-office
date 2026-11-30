@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useState, type ReactNode } from "react";
 import { moveToTopOfQueue, moveUpInQueue, takeOutOfQueue, taskQueries } from "../../api/work.ts";
 import { counted } from "../../shell/pipelines/pipeline-words.ts";
+import { timeMarkWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { distinctShortReasons, reasonsBesideBlockers } from "../../shell/work/queue-reasons.ts";
 import { RecordActionButton, type RecordAction } from "./record-actions.tsx";
@@ -23,7 +24,7 @@ export function QueuedMark({ queued }: { readonly queued: QueuedTask }): ReactNo
         Queued
       </Badge>
       <span>
-        Place {queued.place} · {queued.reasons.join(" ")}
+        Place {queued.place} · {queued.reasons.map((reason) => timeMarkWords(reason)).join(" ")}
       </span>
     </span>
   );
@@ -131,7 +132,7 @@ function StartPastUsageCapsButton({
 }): ReactNode {
   const pastUsageCaps = useQuery(taskQueries.startCheck(taskId)).data?.pastUsageCaps;
   if (!pastUsageCaps) return null;
-  const cannot = pastUsageCaps.refusals.join(" ");
+  const cannot = pastUsageCaps.refusals.map((refusal) => timeMarkWords(refusal)).join(" ");
   return (
     <div className="queued-start-anyway">
       <Button

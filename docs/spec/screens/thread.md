@@ -91,6 +91,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - While the person answers, a message lands at the next safe point (barge-in); a Stage Thread takes the user's messages only while the Stage's person is answering ([2.4.4](../2.4.4-messages.md#barge-in)). A refusal shows "The message wasn't sent".
 - While the person answers, a **Stop** button (square icon, "Stop <name>", "Stopping <name>…" while it ends the turn) shows between Mention and Send, and Send stays for a message that redirects them, in every Thread but a Stage Thread and a Consultation; one click stops, with no confirmation ([2.4.5](../2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)). A refusal shows "<name> wasn't stopped".
 - A draft is kept while the Thread is out of sight where the place says so (the chat drawer), and goes once sent.
+- The box stays editable while a message is sent; words written or images pasted meanwhile stay for the next message.
 - A Task's first message to a person is written before its Thread exists and offers no commands.
 
 ### Mentions

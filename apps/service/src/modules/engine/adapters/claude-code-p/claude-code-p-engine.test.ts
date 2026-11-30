@@ -125,7 +125,6 @@ describe.runIf(MODE === "live")("ClaudeCodePEngine on a live session", () => {
         id,
         resumes: false,
         options,
-        agentShells: [],
         hookUrl: "http://127.0.0.1:9/hook",
         instructionsFile: undefined,
         mcpConfigFile: mcpConfigFile.path,

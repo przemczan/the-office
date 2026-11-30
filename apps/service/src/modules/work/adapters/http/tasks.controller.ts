@@ -14,6 +14,7 @@ import {
   foundInVersionChangeSchema,
   newTaskSchema,
   taskListQuerySchema,
+  type TargetBranchChoices as TargetBranchChoicesResponse,
   tagsChangeSchema,
   taskMoveCheckQuerySchema,
   type CausedByChange,
@@ -35,6 +36,7 @@ import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
 import { PlanningService } from "../../application/planning-service.js";
 import { SearchService } from "../../application/search-service.js";
 import { StartService } from "../../application/start-service.js";
+import { TargetBranches } from "../../application/target-branches.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskWaysBack } from "../../application/task-ways-back.js";
 import { reasonsOf } from "../../domain/wait.js";
@@ -54,6 +56,7 @@ export class TasksController {
     private readonly search: SearchService,
     private readonly responses: TaskResponses,
     private readonly waysBack: TaskWaysBack,
+    private readonly targetBranches: TargetBranches,
   ) {}
 
   @Post()
@@ -172,6 +175,24 @@ export class TasksController {
     const { restart, startOver, reopen, reopenToReady, resetBranch, started, resetTo } =
       await this.waysBack.waysBack(id);
     return { restart, startOver, reopen, reopenToReady, resetBranch, started, resetTo };
+  }
+
+  /**
+   * The branches the Task can pick as its Target branch, its Project's remote fetched first
+   * (the Office action choose_target_branch picks one).
+   */
+  @Get(":id/target-branches")
+  async targetBranchChoices(
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<TargetBranchChoicesResponse> {
+    const { baseBranch, lockedByInitiative, branches, fetchProblem } =
+      await this.targetBranches.choices(id);
+    return {
+      baseBranch,
+      lockedByInitiative,
+      branches: [...branches],
+      fetchProblem: fetchProblem ?? null,
+    };
   }
 
   /** Move's check: every reason the Task can't move to another Project now. */

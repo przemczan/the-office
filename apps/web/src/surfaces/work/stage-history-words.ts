@@ -27,6 +27,7 @@ import {
   withoutMarkdownMarks,
   type StageNames,
 } from "./stage-words.ts";
+import { timeMarkWords } from "../../shell/time.ts";
 
 /** The words of a Stage's history: what the Stage is, and each of its runs. */
 
@@ -175,7 +176,7 @@ export function runResultText({ stage, state }: TaskStage, run: StageRun): strin
       if (outcome.interrupted === "usage-window" && outcome.refusedTurn) {
         return usageWindowHeldWords(outcome.refusedTurn);
       }
-      return outcome.error;
+      return timeMarkWords(outcome.error);
   }
 }
 

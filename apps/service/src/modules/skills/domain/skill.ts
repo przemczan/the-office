@@ -1,5 +1,4 @@
 import type { InstalledSource, PinnedVersion } from "./installed-source.js";
-import { isWindowsDeviceName } from "./skill-files.js";
 
 /** How a skill came into the library. */
 export const SKILL_SOURCES = ["written", "uploaded-file", "uploaded-folder", "installed"] as const;
@@ -71,10 +70,6 @@ export function skillNameProblems(name: string): string[] {
   }
   if (name.length > NAME_LENGTH) {
     problems.push(`A skill's name may be at most ${NAME_LENGTH} characters.`);
-  }
-  // The name is a folder in the library and in each session's plugin.
-  if (isWindowsDeviceName(name)) {
-    problems.push(`"${name}" is a name Windows keeps for a device; choose another.`);
   }
   return problems;
 }

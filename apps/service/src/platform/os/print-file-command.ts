@@ -13,11 +13,3 @@ export function printFileCommand(quote: (word: string) => string, file: string):
 export function shQuoted(word: string): string {
   return `'${word.replaceAll("'", `'\\''`)}'`;
 }
-
-/**
- * A word in double quotes, which cmd.exe and Git Bash alike read as one word: a Windows path holds
- * no double quote, and the backslashes before its letters stay as they are in Git Bash.
- */
-export function doubleQuoted(word: string): string {
-  return `"${word}"`;
-}

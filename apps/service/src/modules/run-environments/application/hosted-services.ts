@@ -370,7 +370,7 @@ export class HostedServices {
       start.entryPoint.kind === "devcontainer-service"
         ? start.entryPoint.service
         : definition.service;
-    const command = commandOf(start, this.runtime.containerPath(start.checkout));
+    const command = commandOf(start, start.checkout);
     refuseWhenStopped(stopping, start.logFile);
 
     const image = await this.imageOf(start, definition);
@@ -392,7 +392,6 @@ export class HostedServices {
       this.folders.instance,
       limits,
       this.hostCores.count,
-      (path) => this.runtime.containerPath(path),
     );
     if (override.value === undefined) {
       throw new RunEnvironmentRefused(override.problems, start.logFile);
@@ -481,10 +480,7 @@ export class HostedServices {
 
   private async built(start: TestBuildStart, stopping: AbortSignal): Promise<TestBuildEnd> {
     const definition = await this.definitionIn(start.checkout, start.logFile);
-    const command = entryPointCommandOf(
-      start.entryPoint,
-      this.runtime.containerPath(start.checkout),
-    );
+    const command = entryPointCommandOf(start.entryPoint, start.checkout);
     if ("problem" in command) throw new RunEnvironmentRefused([command.problem], start.logFile);
     refuseWhenStopped(stopping, start.logFile);
 
@@ -504,7 +500,6 @@ export class HostedServices {
       this.folders.instance,
       limits,
       this.hostCores.count,
-      (path) => this.runtime.containerPath(path),
     );
     if (override.value === undefined) {
       throw new RunEnvironmentRefused(override.problems, start.logFile);
@@ -661,11 +656,7 @@ export class HostedServices {
         {
           service: definition.service,
           ...(definition.user === undefined ? {} : { user: definition.user }),
-          script: commandBeforeScript(
-            this.runtime.containerPath(start.checkout),
-            commandLine,
-            environment,
-          ),
+          script: commandBeforeScript(start.checkout, commandLine, environment),
           variables: commandVariables(environment),
           mask: start.mask,
           timeoutMs: timeoutMs(),

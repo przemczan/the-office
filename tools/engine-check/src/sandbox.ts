@@ -40,7 +40,7 @@ export class Sandbox {
   }
 
   static async create(): Promise<Sandbox> {
-    // realpath resolves Windows short names, so paths match what the engine reports.
+    // realpath resolves symlinks, so paths match what the engine reports.
     const root = await realpath(await mkdtemp(join(tmpdir(), "office-engine-check-")));
     return new Sandbox(root);
   }
@@ -81,7 +81,7 @@ export class Sandbox {
   }
 
   async dispose(): Promise<void> {
-    // Retries cover files an ending engine process still holds open on Windows.
+    // Retries cover files an ending engine process still holds open.
     await rm(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   }
 }

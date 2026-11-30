@@ -23,12 +23,10 @@ export type RepositoryUrlReading =
  * with `-` is no user, so an option never passes for a URL.
  */
 const SCP_LIKE = /^(?:[^@/-][^@/]*@)?(?:\[([^\]/]+)\]|([^:/[\]]+)):(.*)$/;
-/** A host name or IPv4 address, which also names a folder on every system. */
+/** A host name or IPv4 address, which also names a folder. */
 const HOST = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/;
-/** A segment of the path that also names a folder on every system. */
+/** A segment of the path that also names a folder. */
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
-/** Names Windows keeps for devices, with or without an extension. */
-const WINDOWS_DEVICE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$/i;
 
 const CLONED_SCHEMES: ReadonlySet<string> = new Set(["https", "ssh", "git+ssh", "ssh+git"]);
 
@@ -58,7 +56,7 @@ export function readRepositoryUrl(given: string): RepositoryUrlReading {
 
 /** Where the repository's clone goes inside the repositories folder: its host, then its path. */
 export function cloneFolderOf(repositoryUrl: RepositoryUrl): readonly string[] {
-  // Lower case, so two spellings of one GitHub repository share a folder on every system.
+  // Lower case, so two spellings of one GitHub repository share a folder.
   return [repositoryUrl.host, ...repositoryUrl.path.map((segment) => segment.toLowerCase())];
 }
 
@@ -98,9 +96,7 @@ function pathSegments(path: string): readonly string[] | string {
   const last = segments.length - 1;
   segments[last] = (segments[last] ?? "").replace(/\.git$/, "");
   if (segments.length < 2) return `${NOT_A_URL} It names a repository and its owner.`;
-  const unusable = segments.find(
-    (segment) => !SEGMENT.test(segment) || segment.endsWith(".") || WINDOWS_DEVICE.test(segment),
-  );
+  const unusable = segments.find((segment) => !SEGMENT.test(segment) || segment.endsWith("."));
   return unusable === undefined
     ? segments
     : `The Office can't keep a clone under the name "${unusable}": a repository's path holds letters, digits, ".", "_" and "-".`;

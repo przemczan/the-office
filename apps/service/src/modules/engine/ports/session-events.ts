@@ -121,7 +121,7 @@ export interface SubAgentEndedEvent {
 /** A command started running in the background. */
 export interface ProcessStartedEvent {
   readonly kind: "process-started";
-  /** The id of the `Bash` or `PowerShell` call that started it. */
+  /** The id of the `Bash` call that started it. */
   readonly callId: string;
   /** The engine's own id for it, which TaskStop names. */
   readonly engineTaskId: string;

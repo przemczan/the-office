@@ -33,13 +33,7 @@ describe("Why Update is refused", () => {
     );
   });
 
-  it("refuses without the launcher, and first where the system has none", () => {
+  it("refuses without the launcher", () => {
     expect(updateRefusal(clean, { launched: false })).toBe(NO_LAUNCHER);
-    expect(
-      updateRefusal(clean, {
-        launched: false,
-        systemRefusal: "Updating The Office runs on Linux only.",
-      }),
-    ).toBe("Updating The Office runs on Linux only.");
   });
 });

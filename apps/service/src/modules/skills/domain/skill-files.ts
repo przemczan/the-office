@@ -10,14 +10,8 @@ export interface SkillFile {
 /** The file every skill has at the top of its folder: its frontmatter and instructions. */
 export const SKILL_MD = "SKILL.md";
 
-/** Characters Windows refuses in a file name, besides `/` and `\`, which separate folders. */
-const UNPORTABLE = /[<>:"|?*\p{Cc}]/u;
-const DEVICE_NAMES = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
-
-/** Whether Windows keeps the name for a device, whatever its extension: `nul` and `NUL.txt` alike. */
-export function isWindowsDeviceName(name: string): boolean {
-  return DEVICE_NAMES.test(name.split(".")[0] ?? "");
-}
+/** Control characters, which no file name holds. */
+const CONTROL_CHARACTERS = /\p{Cc}/u;
 
 /**
  * Identifies a version by its files alone, the same on every system: each path, sorted by its
@@ -40,7 +34,7 @@ export function sortedByPath(files: readonly SkillFile[]): SkillFile[] {
 
 /**
  * Why a file can't be kept at `path` in a skill's folder; undefined when it can. A path stays
- * inside the folder and names a file on Windows and Linux alike.
+ * inside the folder and names a file.
  */
 export function skillFilePathProblem(path: string): string | undefined {
   const outside = `A skill's files stay inside its folder; "${path}" is not inside.`;
@@ -49,10 +43,8 @@ export function skillFilePathProblem(path: string): string | undefined {
   }
   const names = path.split("/");
   if (names.some((name) => name === "" || name === "." || name === "..")) return outside;
-  if (
-    names.some((name) => UNPORTABLE.test(name) || /[. ]$/.test(name) || isWindowsDeviceName(name))
-  ) {
-    return `"${path}" can't be a file name on Windows.`;
+  if (names.some((name) => CONTROL_CHARACTERS.test(name))) {
+    return `"${path}" can't be a file name.`;
   }
   return undefined;
 }
@@ -60,7 +52,7 @@ export function skillFilePathProblem(path: string): string | undefined {
 /** Why `files` can't be one version of a skill, with every reason. */
 export function skillFilesProblems(files: readonly SkillFile[]): string[] {
   const problems = files.flatMap((file) => skillFilePathProblem(file.path) ?? []);
-  // Windows and macOS keep `Notes.md` and `notes.md` as one file.
+  // Case-insensitive file systems keep `Notes.md` and `notes.md` as one file.
   const paths = files.map((file) => file.path.toLowerCase());
   if (new Set(paths).size !== paths.length) {
     problems.push("Two of the skill's files have the same path, ignoring case.");

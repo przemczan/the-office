@@ -2,7 +2,7 @@ import { OFFICE_WIDE_LIMIT_MAX } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { EventBus } from "../../../../platform/events/event-bus.js";
 import { ProposalAppliers } from "../../../conversations/index.js";
-import { EngineModels } from "../../../engine/index.js";
+import { EngineModels, EngineReferenceLock } from "../../../engine/index.js";
 import { EngineSettingsForTests } from "../../../engine/index.fixtures.js";
 import { OfficeLimits } from "../../application/office-limits.js";
 import { OfficeWideLimitChanged } from "../../domain/office-limit-events.js";
@@ -22,7 +22,12 @@ function registered() {
   });
   new OfficeLimitProposals(
     appliers,
-    new OfficeLimits(settings, events, new EngineModels(new EngineSettingsForTests())),
+    new OfficeLimits(
+      settings,
+      events,
+      new EngineModels(new EngineSettingsForTests()),
+      new EngineReferenceLock(),
+    ),
   ).onModuleInit();
   return { appliers, settings, changed };
 }

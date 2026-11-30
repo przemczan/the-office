@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { carrySessionBetweenFolders, folderRewrite } from "./session-carry-over.ts";
+import { carrySessionBetweenFolders } from "./session-carry-over.ts";
 
 test("carries a session's transcript, its folder and its todos, naming the new folder", async () => {
   const root = await mkdtemp(join(tmpdir(), "engine-check-carry-"));
@@ -33,13 +33,4 @@ test("carries a session's transcript, its folder and its todos, naming the new f
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
-
-test("rewrites a Windows folder inside JSON, and only whole folder names", () => {
-  const rewrite = folderRewrite("C:\\o\\engines\\a", "C:\\o\\engines\\b");
-  assert.equal(
-    rewrite(String.raw`"C:\\o\\engines\\a\\projects"`),
-    String.raw`"C:\\o\\engines\\b\\projects"`,
-  );
-  assert.equal(rewrite(String.raw`"C:\\o\\engines\\ab"`), String.raw`"C:\\o\\engines\\ab"`);
 });

@@ -7,7 +7,6 @@ type Mode = "immediate" | "enqueue";
 
 const WORD = "NOTED";
 const BARGE_IN = `Also include the word ${WORD} in your final reply.`;
-// `sleep` is a PowerShell alias of Start-Sleep too, so the prompt holds on both platforms.
 const PROMPT =
   "Run the shell command `sleep 4`, wait for it to finish, then run `sleep 4` again as a second, separate shell call. " +
   "Make the calls one after the other, never together. Then reply DONE.";

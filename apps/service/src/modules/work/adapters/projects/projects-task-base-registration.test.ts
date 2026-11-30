@@ -67,7 +67,11 @@ describe("ProjectsTaskBaseRegistration", () => {
   it("gives the Initiative's branch of a Task of an Initiative with a Pipeline", async () => {
     const { task, branch } = await aTaskOfAnInitiative("full");
 
-    await expect(lookUp(task)).resolves.toEqual({ kind: "initiative-branch", branch });
+    await expect(lookUp(task)).resolves.toEqual({
+      kind: "existing-branch",
+      origin: "initiative",
+      branch,
+    });
     await expect(work.app.get(TaskRecords).read(task.id)).resolves.toMatchObject({
       initiativeBranch: branch,
     });
@@ -101,7 +105,11 @@ describe("ProjectsTaskBaseRegistration", () => {
     expect((await post(initiative, "confirm")).status).toBe(200);
     const branch = `initiative/${shortName}`;
 
-    await expect(lookUp(onPipeline)).resolves.toEqual({ kind: "initiative-branch", branch });
+    await expect(lookUp(onPipeline)).resolves.toEqual({
+      kind: "existing-branch",
+      origin: "initiative",
+      branch,
+    });
     await expect(lookUp(onNone)).resolves.toEqual({ kind: "base-branch" });
     expect((await work.app.get(TaskRecords).read(onNone.id)).initiativeBranch).toBeUndefined();
     const { existing } = work.app.get(ProjectInitiativeBranchesForTests);
@@ -120,6 +128,10 @@ describe("StartConditionsReader of an Initiative's Task", () => {
     expect((await reader.of(stored)).initiativeBranch).toBeUndefined();
     work.app.get(ProjectInitiativeBranchesForTests).existing.delete(`${task.projectId}/${branch}`);
 
-    expect((await reader.of(stored)).initiativeBranch).toEqual({ kind: "gone", branch });
+    expect((await reader.of(stored)).initiativeBranch).toEqual({
+      kind: "gone",
+      branch,
+      origin: "initiative",
+    });
   });
 });

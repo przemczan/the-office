@@ -102,8 +102,7 @@ async function inTempRepository<Result>(
     await git.run(repository, ["init", "--quiet", "--bare"]);
     return await read(repository);
   } finally {
-    // Windows can hold a pack file open for a moment after git exits.
-    await rm(repository, { recursive: true, force: true, maxRetries: 5 });
+    await rm(repository, { recursive: true, force: true });
   }
 }
 
@@ -254,7 +253,6 @@ class SourceGit {
           env: identity.variables,
           timeout: timeoutMs,
           maxBuffer: outputLimit,
-          windowsHide: true,
         },
         (error, stdout, stderr) => {
           if (!error) return resolve(stdout);

@@ -26,13 +26,9 @@ test("runs the Office hook on every tool with the adapter's timeout unless a che
   assert.equal(shortened.hooks.BeforeTool[0]?.hooks[0]?.["timeout"], 3000);
 });
 
-test("quotes the hook's words as the service does: sh on Linux, PowerShell with & on Windows", () => {
+test("quotes the hook's words as the service does, each single-quoted for sh", () => {
   assert.equal(
-    nodeScriptHookCommand("/srv/relay.js", ["hook", "/data/it's.json"], "linux"),
+    nodeScriptHookCommand("/srv/relay.js", ["hook", "/data/it's.json"]),
     `'${process.execPath}' '/srv/relay.js' 'hook' '/data/it'\\''s.json'`,
-  );
-  assert.equal(
-    nodeScriptHookCommand("C:\\relay.js", ["hook", "C:\\it's.json"], "win32"),
-    `& '${process.execPath}' 'C:\\relay.js' 'hook' 'C:\\it''s.json'`,
   );
 });

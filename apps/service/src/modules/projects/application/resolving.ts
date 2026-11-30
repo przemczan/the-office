@@ -109,13 +109,15 @@ export class Resolving {
     const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
     const base = mergedBase(project.baseBranch, upstream);
     const taskBase = await this.taskBases.of(project, taskId);
-    if (taskBase.kind !== "initiative-branch") return base;
-    const merging = await this.git.findCommit(worktreePath, "MERGE_HEAD");
-    if (merging === undefined) return base;
+    if (taskBase.kind !== "existing-branch") return base;
     const initiative = mergedBase(
       taskBase.branch,
       upstream && { remote: upstream.remote, branch: taskBase.branch },
     );
+    // A Target branch takes the base branch's place: the Task's branch takes in nothing else.
+    if (taskBase.origin === "chosen") return initiative;
+    const merging = await this.git.findCommit(worktreePath, "MERGE_HEAD");
+    if (merging === undefined) return base;
     const tips = [
       `refs/heads/${taskBase.branch}`,
       ...(upstream ? [`refs/remotes/${upstream.remote}/${taskBase.branch}`] : []),

@@ -3,7 +3,7 @@ import type { EngineId, UsageSettings } from "@the-office/contracts";
 import { Button, Card, Checkbox, Input } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { nowQueries } from "../../../api/notifications.ts";
-import { changeUsageSettings, usageSettingsQuery } from "../../../api/work.ts";
+import { changeEngineCaps, changeUsageMeasure, usageSettingsQuery } from "../../../api/work.ts";
 import {
   percentWords,
   resetWords,
@@ -17,15 +17,20 @@ import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
 import {
   capFieldProblem,
   capTextOf,
-  draftChanged,
   draftOf,
-  usageSettingsOf,
   withCapText,
   withMeasure,
   type CapKind,
   type CapsText,
   type UsageSettingsDraft,
 } from "./usage-settings-draft.ts";
+import {
+  rebasedDraft,
+  savedSteps,
+  saveStepsOf,
+  type UsageSettingsSaveOutcome,
+  type UsageSettingsStep,
+} from "./usage-settings-save.ts";
 
 const CAP_FIELDS: Readonly<Record<CapKind, { label: string; suffix: string }>> = {
   fiveHour: { label: "5-hour window", suffix: "%" },
@@ -39,36 +44,41 @@ export function UsageCard(): ReactNode {
   const settings = useQuery(usageSettingsQuery());
   return (
     <>
-      {settings.data && (
-        // Drafted afresh once the engines change, or which of them have usage windows (an account
-        // change can give or take them), as it holds caps for each of them and Window caps where
-        // there are windows, which the service refuses elsewhere.
-        <UsageSettingsForm
-          key={settings.data.caps
-            .map(({ engineId, windows }) => (windows ? `${engineId}:windows` : engineId))
-            .join(" ")}
-          saved={settings.data}
-        />
-      )}
+      {settings.data && <UsageSettingsForm saved={settings.data} />}
       <SettingsProblem title="The usage settings can't be read" error={settings.error} />
     </>
   );
 }
 
 function UsageSettingsForm({ saved }: { readonly saved: UsageSettings }): ReactNode {
-  const [draft, setDraft] = useState<UsageSettingsDraft>(() => draftOf(saved));
-  const dirty = draftChanged(draft, saved);
-  const toSave = usageSettingsOf(draft);
+  // The settings the draft was made from, so a read of another person's save keeps the user's own
+  // changes and takes theirs everywhere else: caps of an engine added or removed, or an account
+  // that gained or lost usage windows, among them.
+  const [form, setForm] = useState(() => ({ base: saved, draft: draftOf(saved) }));
+  if (form.base !== saved) {
+    setForm({ base: saved, draft: rebasedDraft(form.draft, form.base, saved) });
+  }
+  const { draft } = form;
+  const setDraft = (next: UsageSettingsDraft): void => setForm({ base: saved, draft: next });
+  const toSave = saveStepsOf(draft, saved);
+  const dirty = toSave === undefined || toSave.length > 0;
   const queryClient = useQueryClient();
   const showToast = useToast();
   const saving = useMutation({
-    mutationFn: changeUsageSettings,
-    onSuccess: (result) => {
+    mutationFn: (steps: readonly UsageSettingsStep[]) => savedSteps(steps, sendStep),
+    onSuccess: ({ saved: result, error }: UsageSettingsSaveOutcome) => {
+      if (result === undefined) return;
       queryClient.setQueryData(usageSettingsQuery().queryKey, result);
-      setDraft(draftOf(result));
-      showToast("Usage saved. The queue is weighed against the caps again.");
+      if (error === undefined) {
+        setForm({ base: result, draft: draftOf(result) });
+        showToast("Usage saved. The queue is weighed against the caps again.");
+        return;
+      }
+      // What was sent before the refusal is saved; the rest stays drafted.
+      setForm({ base: result, draft: rebasedDraft(draft, saved, result) });
     },
   });
+  const saveError = saving.data?.error;
   return (
     <Card title={<SettingsCardTitle icon="battery-medium">Usage</SettingsCardTitle>}>
       <fieldset className="usage-measures">
@@ -101,9 +111,7 @@ function UsageSettingsForm({ saved }: { readonly saved: UsageSettings }): ReactN
           change={(kind, text) => setDraft(withCapText(draft, caps.engineId, kind, text))}
         />
       ))}
-      {saving.error && (
-        <RefusalAlert title="The usage settings weren't saved" error={saving.error} />
-      )}
+      {saveError && <RefusalAlert title="The usage settings weren't saved" error={saveError} />}
       <div className="settings-actions usage-actions">
         <span className="settings-actions-state">{dirty ? "Unsaved changes" : "Saved"}</span>
         <Button variant="secondary" disabled={!dirty} onClick={() => setDraft(draftOf(saved))}>
@@ -120,6 +128,12 @@ function UsageSettingsForm({ saved }: { readonly saved: UsageSettings }): ReactN
       </div>
     </Card>
   );
+}
+
+function sendStep(step: UsageSettingsStep): Promise<UsageSettings> {
+  return step.kind === "measure"
+    ? changeUsageMeasure(step.measure, step.ticked)
+    : changeEngineCaps(step.engineId, step.change);
 }
 
 function EngineCapsFields({

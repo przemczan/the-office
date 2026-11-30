@@ -136,7 +136,7 @@ async function resume(taskId: string): Promise<void> {
 }
 
 const TO_HOME_WORDS =
-  "Claude Code's 5-hour window was used up until 2026-11-13 14:00 UTC, so the Stage went on on Home.";
+  "Claude Code's 5-hour window was used up until {time:2026-11-13T14:00:00.000Z}, so the Stage went on on Home.";
 
 describe("AgentStageRunner, a turn refused for a used-up usage window with a Stand-in Engine (spec 5.4)", () => {
   it("goes on on the Stand-in Engine in the same run after a refused first turn, sent the work again", async () => {

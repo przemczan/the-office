@@ -258,20 +258,6 @@
   "codex.window-start": {},
   "engine.api-key-sign-in": {},
   "engine.auto-memory": {
-    "win32": {
-      "officeOptions": {
-        "memoryFolderAnnounced": false,
-        "memoryFolderCreated": false,
-        "memoryWriteOutcomes": [],
-        "memoryWritesSeenFirstByPreToolUse": true
-      },
-      "engineDefault": {
-        "memoryFolderAnnounced": true,
-        "memoryFolderCreated": true,
-        "memoryWriteOutcomes": ["allowed"],
-        "memoryWritesSeenFirstByPreToolUse": true
-      }
-    },
     "linux": {
       "officeOptions": {
         "memoryFolderAnnounced": false,
@@ -288,16 +274,6 @@
     }
   },
   "engine.decision-wait": {
-    "win32": {
-      "decisionOpened": true,
-      "toolCallsAfterDecisionInItsTurn": [],
-      "waitedPastOneHour": true,
-      "answerTurn": {
-        "sameSession": true,
-        "readOfChosenFile": "allowed",
-        "readsEarlierTurnsFromCache": false
-      }
-    },
     "linux": {
       "decisionOpened": true,
       "toolCallsAfterDecisionInItsTurn": [],
@@ -310,22 +286,6 @@
     }
   },
   "engine.interrupt": {
-    "win32": {
-      "receiptCapabilityAdvertised": true,
-      "receiptListsStillQueued": true,
-      "interruptedTurnEnded": "aborted_tools",
-      "command": {
-        "outcome": "failed",
-        "interrupted": false,
-        "movedToBackground": false
-      },
-      "nextTurnInSameQuery": "completed",
-      "resumed": {
-        "turnEnded": "completed",
-        "sameSession": true
-      },
-      "commandRanToItsEnd": false
-    },
     "linux": {
       "receiptCapabilityAdvertised": true,
       "receiptListsStillQueued": true,
@@ -344,46 +304,6 @@
     }
   },
   "engine.lean-options": {
-    "win32": {
-      "officeOptions": {
-        "firstCallContext": "about 20k",
-        "builtInTools": [
-          "Bash",
-          "CronCreate",
-          "CronDelete",
-          "CronList",
-          "DesignSync",
-          "Edit",
-          "EnterWorktree",
-          "ExitWorktree",
-          "Glob",
-          "Grep",
-          "ListAgents",
-          "Monitor",
-          "NotebookEdit",
-          "PowerShell",
-          "PushNotification",
-          "Read",
-          "RemoteTrigger",
-          "ReportFindings",
-          "ScheduleWakeup",
-          "SendMessage",
-          "Skill",
-          "Task",
-          "TaskStop",
-          "ToolSearch",
-          "WebSearch",
-          "Write"
-        ],
-        "claudeAiConnectorsLoaded": false
-      },
-      "secondWorktreeReadsFirstWorktreesPrefix": true,
-      "leanVariant": {
-        "context": "about 10k",
-        "tools": ["Bash", "Edit", "Glob", "Grep", "PowerShell", "Read", "Skill", "Write"],
-        "mcpServers": []
-      }
-    },
     "linux": {
       "officeOptions": {
         "firstCallContext": "about 20k",
@@ -425,89 +345,7 @@
       }
     }
   },
-  "engine.lsp-tool": {
-    "win32": {
-      "agentSdk": {
-        "withServer": {
-          "listedInInitTools": true,
-          "reloadHeld": false,
-          "pluginErrors": 0,
-          "startedBeforeTheCall": false,
-          "call": {
-            "outcome": "allowed",
-            "preToolUseFirst": true,
-            "permissionDeniedMessage": null,
-            "permissionDeniedHook": false
-          },
-          "inputFields": ["character", "filePath", "line", "operation"],
-          "answerNamesTheDefinition": true,
-          "serverAsked": true
-        },
-        "startedByAnEdit": true,
-        "refusedByTheHook": {
-          "outcome": "denied",
-          "serverAsked": false
-        },
-        "missingCommand": {
-          "listedInInitTools": true,
-          "pluginErrors": 0,
-          "turn": "success"
-        },
-        "listedWithoutServers": false
-      },
-      "claudeCodeP": {
-        "withServer": {
-          "listedInInitTools": true,
-          "reloadHeld": false,
-          "pluginErrors": 0,
-          "startedBeforeTheCall": false,
-          "call": {
-            "outcome": "allowed",
-            "preToolUseFirst": true,
-            "permissionDeniedMessage": null,
-            "permissionDeniedHook": false
-          },
-          "inputFields": ["character", "filePath", "line", "operation"],
-          "answerNamesTheDefinition": true,
-          "serverAsked": true
-        },
-        "startedByAnEdit": true,
-        "refusedByTheHook": {
-          "outcome": "denied",
-          "serverAsked": false
-        },
-        "missingCommand": {
-          "listedInInitTools": true,
-          "pluginErrors": 0,
-          "turn": "success"
-        },
-        "listedWithoutServers": false
-      }
-    }
-  },
   "engine.office-tool": {
-    "win32": {
-      "listedInInitTools": true,
-      "serverStatus": "connected",
-      "withAllowRule": {
-        "call": {
-          "outcome": "allowed",
-          "preToolUseFirst": true,
-          "permissionDeniedMessage": null,
-          "permissionDeniedHook": false
-        },
-        "handlerReceived": ["check"]
-      },
-      "withoutAllowRule": {
-        "call": {
-          "outcome": "denied",
-          "preToolUseFirst": true,
-          "permissionDeniedMessage": "asyncAgent",
-          "permissionDeniedHook": false
-        },
-        "handlerReceived": []
-      }
-    },
     "linux": {
       "listedInInitTools": true,
       "serverStatus": "connected",
@@ -532,11 +370,6 @@
     }
   },
   "engine.parallel-sessions": {
-    "win32": {
-      "allInAToolCallAtOnce": true,
-      "turnsEnded": ["completed"],
-      "distinctSessions": true
-    },
     "linux": {
       "allInAToolCallAtOnce": true,
       "turnsEnded": ["completed"],
@@ -544,16 +377,6 @@
     }
   },
   "engine.priority-later": {
-    "win32": {
-      "sentWhileCommandRan": true,
-      "firstTurnEnded": "completed",
-      "landedIn": "next turn",
-      "command": {
-        "outcome": "allowed",
-        "interrupted": false,
-        "movedToBackground": false
-      }
-    },
     "linux": {
       "sentWhileCommandRan": true,
       "firstTurnEnded": "completed",
@@ -566,16 +389,6 @@
     }
   },
   "engine.priority-next": {
-    "win32": {
-      "sentWhileCommandRan": true,
-      "firstTurnEnded": "completed",
-      "landedIn": "running turn",
-      "command": {
-        "outcome": "allowed",
-        "interrupted": false,
-        "movedToBackground": false
-      }
-    },
     "linux": {
       "sentWhileCommandRan": true,
       "firstTurnEnded": "completed",
@@ -588,28 +401,6 @@
     }
   },
   "engine.priority-now": {
-    "win32": {
-      "withoutOrigin": {
-        "sentWhileCommandRan": true,
-        "firstTurnEnded": "aborted_tools",
-        "landedIn": "next turn",
-        "command": {
-          "outcome": "allowed",
-          "interrupted": false,
-          "movedToBackground": false
-        }
-      },
-      "humanOrigin": {
-        "sentWhileCommandRan": true,
-        "firstTurnEnded": "aborted_tools",
-        "landedIn": "next turn",
-        "command": {
-          "outcome": "allowed",
-          "interrupted": false,
-          "movedToBackground": true
-        }
-      }
-    },
     "linux": {
       "withoutOrigin": {
         "sentWhileCommandRan": true,
@@ -634,36 +425,6 @@
     }
   },
   "engine.rate-limit-event": {
-    "win32": {
-      "eventArrived": true,
-      "topLevel": {
-        "resetsAt": true
-      },
-      "eventWindows": ["five_hour", "seven_day"],
-      "eventWindowFields": {
-        "five_hour": {
-          "utilization": true,
-          "resetsAt": true
-        },
-        "seven_day": {
-          "utilization": true,
-          "resetsAt": true
-        }
-      },
-      "usageQuery": {
-        "rateLimitsAvailable": true,
-        "windows": {
-          "five_hour": {
-            "utilization": true,
-            "resetsAt": true
-          },
-          "seven_day": {
-            "utilization": true,
-            "resetsAt": true
-          }
-        }
-      }
-    },
     "linux": {
       "eventArrived": true,
       "topLevel": {
@@ -697,11 +458,6 @@
     }
   },
   "engine.resume-cache": {
-    "win32": {
-      "cacheReadAboveZero": true,
-      "readsEarlierConversationFromCache": true,
-      "cacheWriteLifetimes": ["1h"]
-    },
     "linux": {
       "cacheReadAboveZero": true,
       "readsEarlierConversationFromCache": true,
@@ -709,18 +465,6 @@
     }
   },
   "engine.turn-usage": {
-    "win32": {
-      "everyFrameHasUsage": true,
-      "subagentFramesStreamed": true,
-      "splitFrames": "same usage",
-      "resultWithSubagentCounts": "the main loop's messages",
-      "resultOutputExceedsFrames": true,
-      "interrupted": {
-        "turnEnded": "aborted_tools",
-        "resultCounts": "the main loop's messages",
-        "resultOutputExceedsFrames": true
-      }
-    },
     "linux": {
       "everyFrameHasUsage": true,
       "subagentFramesStreamed": true,
@@ -736,15 +480,6 @@
   },
   "engine.window-start": {},
   "fallback.hook-unreachable": {
-    "win32": {
-      "read": {
-        "outcome": "denied",
-        "preToolUseFirst": false,
-        "permissionDeniedMessage": null,
-        "permissionDeniedHook": false
-      },
-      "fileContentReachedModel": false
-    },
     "linux": {
       "read": {
         "outcome": "denied",
@@ -756,22 +491,6 @@
     }
   },
   "fallback.interrupt": {
-    "win32": {
-      "receiptCapabilityAdvertised": true,
-      "receiptListsStillQueued": true,
-      "interruptedTurnEnded": "aborted_tools",
-      "command": {
-        "outcome": "failed",
-        "interrupted": false,
-        "movedToBackground": false
-      },
-      "nextTurnInSameProcess": "completed",
-      "resumed": {
-        "turnEnded": "completed",
-        "sameSession": true
-      },
-      "commandRanToItsEnd": false
-    },
     "linux": {
       "receiptCapabilityAdvertised": true,
       "receiptListsStillQueued": true,
@@ -790,15 +509,6 @@
     }
   },
   "fallback.output-schema": {
-    "win32": {
-      "turnEnded": "completed",
-      "structuredOutput": true,
-      "rateLimitEvents": {
-        "arrived": true,
-        "resetsAt": true,
-        "namesAWindow": true
-      }
-    },
     "linux": {
       "turnEnded": "completed",
       "structuredOutput": true,
@@ -810,16 +520,6 @@
     }
   },
   "fallback.priority-later": {
-    "win32": {
-      "sentWhileCommandRan": true,
-      "firstTurnEnded": "completed",
-      "landedIn": "next turn",
-      "command": {
-        "outcome": "allowed",
-        "interrupted": false,
-        "movedToBackground": false
-      }
-    },
     "linux": {
       "sentWhileCommandRan": true,
       "firstTurnEnded": "completed",
@@ -832,16 +532,6 @@
     }
   },
   "fallback.priority-next": {
-    "win32": {
-      "sentWhileCommandRan": true,
-      "firstTurnEnded": "completed",
-      "landedIn": "running turn",
-      "command": {
-        "outcome": "allowed",
-        "interrupted": false,
-        "movedToBackground": false
-      }
-    },
     "linux": {
       "sentWhileCommandRan": true,
       "firstTurnEnded": "completed",
@@ -854,11 +544,6 @@
     }
   },
   "fallback.priority-next-office-tool": {
-    "win32": {
-      "officeToolCalls": 1,
-      "sentWhileToolAnswered": true,
-      "landedIn": "running turn"
-    },
     "linux": {
       "officeToolCalls": 1,
       "sentWhileToolAnswered": true,
@@ -866,37 +551,6 @@
     }
   },
   "fallback.start": {
-    "win32": {
-      "claudeCodeVersion": "2.1.310",
-      "sessionIdKept": true,
-      "startCheck": {
-        "held": false,
-        "pluginErrors": 0,
-        "sessionPluginAtItsFolder": true,
-        "listedSkills": ["lint", "office:alpha", "office:beta"]
-      },
-      "init": {
-        "sessionPluginAtItsFolder": true,
-        "pluginErrors": [],
-        "otherPlugins": [],
-        "toolsBeyondOffice": [],
-        "officeToolsMissing": [],
-        "mcpServers": {
-          "office": "connected"
-        },
-        "autoMemoryFolder": false
-      },
-      "contextUsage": {
-        "answered": true,
-        "memoryFiles": [],
-        "memoryFileTokens": 0
-      },
-      "usageWindows": {
-        "rateLimitsAvailable": true
-      },
-      "officeToolMethods": ["initialize", "notifications/initialized", "tools/list"],
-      "requestsToHost": []
-    },
     "linux": {
       "claudeCodeVersion": "2.1.310",
       "sessionIdKept": true,
@@ -930,44 +584,6 @@
     }
   },
   "fallback.tools-and-rules": {
-    "win32": {
-      "officeTool": {
-        "call": {
-          "outcome": "allowed",
-          "preToolUseFirst": true,
-          "permissionDeniedMessage": null,
-          "permissionDeniedHook": false
-        },
-        "handlerReceived": ["check"]
-      },
-      "allowedCommand": {
-        "outcome": "allowed",
-        "preToolUseFirst": true,
-        "permissionDeniedMessage": null,
-        "permissionDeniedHook": false
-      },
-      "tokenReachedCommands": "present",
-      "refusedCommand": {
-        "outcome": "denied",
-        "preToolUseFirst": true,
-        "permissionDeniedMessage": null,
-        "permissionDeniedHook": false,
-        "reasonReachedModel": true
-      },
-      "skill": {
-        "outcome": "allowed",
-        "preToolUseFirst": true,
-        "permissionDeniedMessage": null,
-        "permissionDeniedHook": false
-      },
-      "hookEvents": ["PostToolUse", "PreToolUse"],
-      "endpoints": {
-        "hookWithToken": true,
-        "hookRefused": 0
-      },
-      "officeToolMethods": ["initialize", "notifications/initialized", "tools/list", "tools/call"],
-      "requestsToHost": []
-    },
     "linux": {
       "officeTool": {
         "call": {
@@ -1243,20 +859,6 @@
     }
   },
   "permissions.hook-after-resume": {
-    "win32": {
-      "beforeResume": {
-        "outcome": "allowed",
-        "onDisk": true
-      },
-      "afterResume": {
-        "outcome": "denied",
-        "preToolUseFirst": true,
-        "permissionDeniedMessage": null,
-        "permissionDeniedHook": false,
-        "reasonReachedModel": true,
-        "onDisk": false
-      }
-    },
     "linux": {
       "beforeResume": {
         "outcome": "allowed",
@@ -1273,16 +875,6 @@
     }
   },
   "permissions.hook-refusal": {
-    "win32": {
-      "refusedRead": {
-        "outcome": "denied",
-        "preToolUseFirst": true,
-        "permissionDeniedMessage": null,
-        "permissionDeniedHook": false
-      },
-      "reasonReachedModel": true,
-      "readOfNamedFile": "allowed"
-    },
     "linux": {
       "refusedRead": {
         "outcome": "denied",
@@ -1295,41 +887,6 @@
     }
   },
   "permissions.hook-sees-every-call": {
-    "win32": {
-      "calls": {
-        "allowedRead": {
-          "outcome": "allowed",
-          "preToolUseFirst": true,
-          "permissionDeniedMessage": null,
-          "permissionDeniedHook": false
-        },
-        "readDeniedByRule": {
-          "outcome": "denied",
-          "preToolUseFirst": false,
-          "permissionDeniedMessage": null,
-          "permissionDeniedHook": false
-        },
-        "readOutsideWorkingDirectory": {
-          "outcome": "denied",
-          "preToolUseFirst": true,
-          "permissionDeniedMessage": "asyncAgent",
-          "permissionDeniedHook": false
-        },
-        "writeWithoutApproval": {
-          "outcome": "denied",
-          "preToolUseFirst": true,
-          "permissionDeniedMessage": "asyncAgent",
-          "permissionDeniedHook": false
-        },
-        "subagentRead": {
-          "outcome": "allowed",
-          "preToolUseFirst": true,
-          "permissionDeniedMessage": null,
-          "permissionDeniedHook": false
-        }
-      },
-      "toolsNotSeenFirst": ["Read"]
-    },
     "linux": {
       "calls": {
         "allowedRead": {
@@ -1366,141 +923,7 @@
       "toolsNotSeenFirst": ["Read"]
     }
   },
-  "permissions.powershell-twin": {
-    "win32": {
-      "tools": {
-        "officeTools": {
-          "officeOptions": {
-            "bashTool": true,
-            "powerShellTool": true
-          },
-          "bashDenyRule": {
-            "bashTool": true,
-            "powerShellTool": true
-          },
-          "bashDenyRuleWithTwin": {
-            "bashTool": true,
-            "powerShellTool": true
-          },
-          "bashDenyRuleWithPowerShellAllowRule": {
-            "bashTool": true,
-            "powerShellTool": true
-          },
-          "bashAllowRule": {
-            "bashTool": true,
-            "powerShellTool": true
-          }
-        },
-        "engineDefaultTools": {
-          "officeOptions": {
-            "bashTool": true,
-            "powerShellTool": true
-          },
-          "bashDenyRule": {
-            "bashTool": true,
-            "powerShellTool": false
-          },
-          "bashDenyRuleWithTwin": {
-            "bashTool": true,
-            "powerShellTool": true
-          },
-          "bashDenyRuleWithPowerShellAllowRule": {
-            "bashTool": true,
-            "powerShellTool": true
-          },
-          "bashAllowRule": {
-            "bashTool": true,
-            "powerShellTool": true
-          }
-        }
-      },
-      "twinRuleInForce": {
-        "gitStatus": {
-          "outcome": "allowed",
-          "permissionDeniedMessage": null
-        },
-        "gitPush": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "rule"
-        }
-      },
-      "bashRuleAlone": {
-        "gitPush": {
-          "outcome": "failed",
-          "permissionDeniedMessage": null
-        }
-      }
-    }
-  },
   "permissions.protected-paths": {
-    "win32": {
-      "acceptEditsMode": {
-        "control": {
-          "outcome": "allowed",
-          "permissionDeniedMessage": null,
-          "onDisk": true
-        },
-        "git": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        },
-        "claude": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        },
-        "mcpJson": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        }
-      },
-      "editAllowRule": {
-        "control": {
-          "outcome": "allowed",
-          "permissionDeniedMessage": null,
-          "onDisk": true
-        },
-        "git": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        },
-        "claude": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        },
-        "mcpJson": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        }
-      },
-      "hookAllow": {
-        "control": {
-          "outcome": "allowed",
-          "permissionDeniedMessage": null,
-          "onDisk": true
-        },
-        "git": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        },
-        "claude": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        },
-        "mcpJson": {
-          "outcome": "denied",
-          "permissionDeniedMessage": "asyncAgent",
-          "onDisk": false
-        }
-      }
-    },
     "linux": {
       "acceptEditsMode": {
         "control": {
@@ -1571,29 +994,6 @@
     }
   },
   "permissions.read-fence-off": {
-    "win32": {
-      "fenceOn": {
-        "bracedVariable": "denied",
-        "codeOnStdin": "allowed",
-        "gitInAnotherFolder": "denied",
-        "shellReadOutside": "denied"
-      },
-      "fenceOff": {
-        "bracedVariable": "allowed",
-        "codeOnStdin": "allowed",
-        "gitInAnotherFolder": "allowed",
-        "shellReadOutside": "allowed",
-        "fileToolsOutside": {
-          "Read": "allowed",
-          "Grep": "allowed",
-          "Glob": "allowed"
-        },
-        "instructionsAbove": {
-          "officeOptions": [],
-          "withoutExcludes": ["Project"]
-        }
-      }
-    },
     "linux": {
       "fenceOn": {
         "bracedVariable": "denied",
@@ -1619,19 +1019,11 @@
     }
   },
   "skills.allowlist-suffix": {
-    "win32": {
-      "listedSkills": ["office:alpha", "office:beta", "office:review", "review", "vendor:review"]
-    },
     "linux": {
       "listedSkills": ["office:alpha", "office:beta", "office:review", "review", "vendor:review"]
     }
   },
   "skills.deny-rule": {
-    "win32": {
-      "listedSkills": ["office:alpha", "office:beta"],
-      "userInvocable": ["office:alpha", "office:beta"],
-      "deniedSkillInvocation": "denied"
-    },
     "linux": {
       "listedSkills": ["office:alpha", "office:beta"],
       "userInvocable": ["office:alpha", "office:beta"],
@@ -1639,11 +1031,6 @@
     }
   },
   "skills.frontmatter-yaml": {
-    "win32": {
-      "listed": true,
-      "descriptionAsWritten": true,
-      "descriptionFromBody": false
-    },
     "linux": {
       "listed": true,
       "descriptionAsWritten": true,
@@ -1657,17 +1044,6 @@
     }
   },
   "skills.overrides-off": {
-    "win32": {
-      "atStart": {
-        "listed": ["lint", "notes"],
-        "userInvocable": ["lint", "notes"]
-      },
-      "nestedFileRead": true,
-      "afterNestedFileRead": {
-        "listed": ["audit", "lint", "notes", "release"],
-        "userInvocable": ["audit", "lint", "notes", "release"]
-      }
-    },
     "linux": {
       "atStart": {
         "listed": ["lint", "notes"],
@@ -1681,15 +1057,6 @@
     }
   },
   "skills.plugin-detection": {
-    "win32": {
-      "plugins": [
-        "child at folder-of-plugins/with-manifest",
-        "skill-at-root at skill-at-root",
-        "without-manifest at without-manifest"
-      ],
-      "listedSkills": ["child:three", "skill-at-root:two", "without-manifest:one"],
-      "pluginErrors": []
-    },
     "linux": {
       "plugins": [
         "child at folder-of-plugins/with-manifest",
@@ -1701,13 +1068,6 @@
     }
   },
   "skills.project-names": {
-    "win32": {
-      "listedWithAll": ["deploy-named", "frontend:notes", "lint", "ship"],
-      "listedUnderBareNames": ["frontend:notes", "lint", "ship"],
-      "listedUnderFolderNames": ["deploy-named"],
-      "listedWithFolderNamesOff": ["frontend:notes", "lint", "ship"],
-      "listedWithListedNamesOff": ["deploy-named", "lint", "ship"]
-    },
     "linux": {
       "listedWithAll": ["deploy-named", "frontend:notes", "lint", "ship"],
       "listedUnderBareNames": ["frontend:notes", "lint", "ship"],
@@ -1717,11 +1077,6 @@
     }
   },
   "skills.resume": {
-    "win32": {
-      "listedAtStart": ["office:alpha", "office:beta"],
-      "listedAfterResume": ["office:beta", "office:gamma"],
-      "listingsAttachedForModel": [["office:alpha", "office:beta"], ["office:gamma"]]
-    },
     "linux": {
       "listedAtStart": ["office:alpha", "office:beta"],
       "listedAfterResume": ["office:beta", "office:gamma"],
@@ -1729,20 +1084,6 @@
     }
   },
   "skills.shell-execution": {
-    "win32": {
-      "officeOptions": {
-        "skillInvocation": "allowed",
-        "commandRan": false,
-        "placeholderSeen": true,
-        "hookSawCommand": false
-      },
-      "settingOff": {
-        "skillInvocation": "failed",
-        "commandRan": false,
-        "placeholderSeen": false,
-        "hookSawCommand": false
-      }
-    },
     "linux": {
       "officeOptions": {
         "skillInvocation": "allowed",
@@ -1760,18 +1101,6 @@
   },
   "skills.skill-command": {},
   "skills.start-before-brief": {
-    "win32": {
-      "initBeforeAnyMessage": false,
-      "reloadPlugins": ["office"],
-      "reloadSessionPluginAtItsFolder": true,
-      "reloadErrorCount": 0,
-      "reloadHeld": false,
-      "listedBeforeAnyMessage": ["office:alpha"],
-      "initPlugins": ["office"],
-      "initPluginErrors": [],
-      "userEntries": 1,
-      "skillListings": [["office:alpha"]]
-    },
     "linux": {
       "initBeforeAnyMessage": false,
       "reloadPlugins": ["office"],
@@ -1786,14 +1115,6 @@
     }
   },
   "skills.start-check": {
-    "win32": {
-      "sessionPluginAtItsFolder": true,
-      "pluginErrors": [],
-      "listedSkills": ["office:alpha", "office:beta"],
-      "listingEqualsSessionSkills": true,
-      "otherPlugins": [],
-      "initSkillsOutsideSession": ["design", "doctor"]
-    },
     "linux": {
       "sessionPluginAtItsFolder": true,
       "pluginErrors": [],
@@ -1804,28 +1125,6 @@
     }
   },
   "skills.user-scope": {
-    "win32": {
-      "installedPlugins": {
-        "present": true,
-        "loaded": []
-      },
-      "skills": {
-        "present": true,
-        "loaded": []
-      },
-      "commands": {
-        "present": false,
-        "loaded": []
-      },
-      "syncedSkills": {
-        "present": true,
-        "loaded": []
-      },
-      "syncedPlugins": {
-        "present": true,
-        "loaded": []
-      }
-    },
     "linux": {
       "installedPlugins": {
         "present": false,

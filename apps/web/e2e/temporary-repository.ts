@@ -26,7 +26,7 @@ export async function createTemporaryRepository(): Promise<TemporaryRepository> 
   return {
     folder,
     path: repository,
-    // Retries cover a git the service started in it that is still ending on Windows.
+    // Retries cover a git the service started in it that is still ending.
     remove: () => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }),
   };
 }

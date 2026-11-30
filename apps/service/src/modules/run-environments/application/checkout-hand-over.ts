@@ -60,7 +60,7 @@ export class CheckoutHandOver {
 
   /**
    * Gives every file of the checkout to the user the commands run as, as root, with the hand-back's
-   * own script, so they can write it; a root checks' user, and Windows, need nothing. On a non-root
+   * own script, so they can write it; a root checks' user needs nothing. On a non-root
    * Office it first records how to give the checkout back. Refuses when that fails.
    */
   async toChecksUser(
@@ -69,7 +69,6 @@ export class CheckoutHandOver {
     definition: RunEnvironmentDefinition,
     stopping: AbortSignal,
   ): Promise<void> {
-    if (!this.serviceOwner.filesHaveOwners) return;
     if (this.serviceOwner.owner !== undefined) {
       const handBack: CheckoutHandBack = {
         project: { ...project, variables: {} },
@@ -96,7 +95,7 @@ export class CheckoutHandOver {
           {
             service: definition.service,
             user: ROOT_USER,
-            script: handBackScript(this.runtime.containerPath(checkout.checkout), checksUser),
+            script: handBackScript(checkout.checkout, checksUser),
             variables: {},
             mask: checkout.mask,
             timeoutMs: HAND_BACK_TIMEOUT_MS,
@@ -137,7 +136,7 @@ export class CheckoutHandOver {
         {
           service: handBack.service,
           user: ROOT_USER,
-          script: handBackScript(this.runtime.containerPath(handBack.checkout), owner),
+          script: handBackScript(handBack.checkout, owner),
           variables: {},
           mask: UNMASKED,
           timeoutMs: HAND_BACK_TIMEOUT_MS,

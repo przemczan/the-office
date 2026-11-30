@@ -556,6 +556,7 @@ function aTask(id: string, fields: Partial<TaskSummary>): TaskSummary {
     initiativeId: null,
     madeFor: null,
     resolvesTaskId: null,
+    targetBranch: null,
     projectMoves: [],
     createdBy: { kind: "user", user: null },
     createdAt: "2026-11-01T10:00:00.000Z",

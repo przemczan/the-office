@@ -1,3 +1,4 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { onWorkWithPersonal } from "./stand-ins-at-start.fixtures.js";
 import { NO_STAND_INS } from "./stand-ins-at-start.js";
@@ -33,7 +34,9 @@ const workUsedUpUntilSaturday = { engineId: "work", windowWords: "7-day window",
 describe("startPastUsageCaps", () => {
   it("offers to start on the cascade's engine past the caps, naming each it passes", () => {
     expect(startPastUsageCaps(ready, bothCapped, nothingHeld)).toEqual({
-      passes: ["Work: 5-hour window cap (80%) · resets 12:00"],
+      passes: [
+        `Work: 5-hour window cap (80%) · resets ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "short")}`,
+      ],
       engines: [{ name: "Work", standingInFor: undefined }],
       refusals: [],
     });
@@ -46,7 +49,9 @@ describe("startPastUsageCaps", () => {
     };
 
     expect(startPastUsageCaps(ready, workUsedUp, nothingHeld)).toEqual({
-      passes: ["Personal: 5-hour window cap (80%) · resets 12:00"],
+      passes: [
+        `Personal: 5-hour window cap (80%) · resets ${timeMark(new Date("2026-10-29T12:00:00.000Z"), "short")}`,
+      ],
       engines: [{ name: "Personal", standingInFor: "Work" }],
       refusals: [],
     });
@@ -67,8 +72,8 @@ describe("startPastUsageCaps", () => {
     };
 
     expect(startPastUsageCaps(ready, allUsedUp, nothingHeld)?.refusals).toEqual([
-      "Work's 7-day window is used up until Sat 31 Oct 08:00.",
-      "No Stand-in Engine has room either: Personal: 5-hour window used up · until Sat 31 Oct 08:00.",
+      `Work's 7-day window is used up until ${timeMark(SATURDAY, "short")}.`,
+      `No Stand-in Engine has room either: Personal: 5-hour window used up · until ${timeMark(SATURDAY, "short")}.`,
     ]);
   });
 

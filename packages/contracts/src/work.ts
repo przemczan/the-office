@@ -531,6 +531,8 @@ export const taskSchema = newTaskSchema.extend({
    * other Task.
    */
   resolvesTaskId: z.uuid().nullable(),
+  /** The Target branch the user picked, by its plain name; null for the base branch or the Initiative's. */
+  targetBranch: z.string().nullable(),
   /** Each Move to another Project, oldest first. */
   projectMoves: z.array(projectMoveSchema),
   /** Who created it: an Author, or The Office for a Task it made (or imported by itself). */
@@ -642,6 +644,34 @@ export const projectOnboardingListSchema = z.array(projectOnboardingSchema);
 /** PUT /tasks/:id/priority */
 export const priorityChangeSchema = z.object({ priority: prioritySchema });
 export type PriorityChange = z.infer<typeof priorityChangeSchema>;
+
+/**
+ * GET /tasks/:id/target-branches: the branches the Task can pick as its Target branch, its
+ * Project's remote fetched first, one entry per name.
+ */
+export const targetBranchChoicesSchema = z.object({
+  baseBranch: z.string(),
+  /** The Initiative decides the Task's Target branch, so none can be picked. */
+  lockedByInitiative: z.boolean(),
+  branches: z.array(
+    z.object({
+      name: z.string(),
+      /** The remote doesn't have it. */
+      localOnly: z.boolean(),
+      /** The Task's own Initiative's branch: picking it puts the Task back on the Initiative's rules. */
+      isInitiativeBranch: z.boolean(),
+    }),
+  ),
+  /** Why the remote couldn't be fetched, so the list may be out of date; null when it could. */
+  fetchProblem: z.string().nullable(),
+});
+export type TargetBranchChoices = z.infer<typeof targetBranchChoicesSchema>;
+
+/** PUT /tasks/:id/target-branch */
+export const targetBranchChangeSchema = z.object({
+  branch: z.string().min(1).describe("The branch to start from and publish into."),
+});
+export type TargetBranchChange = z.infer<typeof targetBranchChangeSchema>;
 
 /**
  * POST /tasks/:id/make-a-plan: whether the Task is planned in auto mode, which also becomes the
@@ -977,6 +1007,20 @@ export const CHANGE_TASK_PRIORITY_ACTION = officeAction({
   }),
   answer: taskSchema,
   route: { method: "PUT", path: "/tasks/:taskId/priority" },
+  area: "work",
+  group: "taskRecords",
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Office action: the Task's Target branch, picked as the user's Change on "Publishes into" does. */
+export const CHOOSE_TARGET_BRANCH_ACTION = officeAction({
+  name: "choose_target_branch",
+  title: "Choose a Task's Target branch",
+  description:
+    "Picks the branch a Task starts from and publishes into (its Target branch, shown as Publishes into), until the Task starts: any local or remote branch of its Project except The Office's own (office/…) and another Initiative's, the Project's base branch by default. A Task with a worktree has its branch rebuilt on the freshly fetched branch, which is refused while the worktree has uncommitted changes. Refused for a Task of an Initiative with a branch there, which the Initiative decides, unless the Task joined with its own; picking the Initiative's branch puts it back on the Initiative's.",
+  input: targetBranchChangeSchema.extend({ taskId: taskIdInput }),
+  answer: taskSchema,
+  route: { method: "PUT", path: "/tasks/:taskId/target-branch" },
   area: "work",
   group: "taskRecords",
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
@@ -1806,9 +1850,10 @@ export const engineCapsSchema = z.object({
 export type EngineCaps = z.infer<typeof engineCapsSchema>;
 
 /**
- * GET and PUT /settings/usage, Settings › Office limits: the ticked measures (none turns estimates
- * off) and the caps of every engine, each once: the service refuses caps that leave an engine out,
- * name one it doesn't list, or give Window caps to an engine without windows or none to one with.
+ * GET /settings/usage, Settings › Office limits: the ticked measures (none turns estimates off) and
+ * the caps of every engine, each once; Window caps exactly on an engine with usage windows. Changed
+ * a measure and an engine's caps at a time (SET_USAGE_MEASURE_ACTION, CHANGE_ENGINE_CAPS_ACTION),
+ * each answering these.
  */
 export const usageSettingsSchema = z.object({
   measures: z
@@ -1971,6 +2016,7 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("task.priority-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.title-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.kind-changed"), taskId: z.uuid() }),
+  webEventSchema.extend({ type: z.literal("task.target-branch-changed"), taskId: z.uuid() }),
   /** Its Caused by or Found in version changed (Found while working on is set only at creation). */
   webEventSchema.extend({ type: z.literal("task.bug-details-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.description-changed"), taskId: z.uuid() }),
@@ -2610,6 +2656,7 @@ export const WORK_OFFICE_ACTIONS = [
   CHANGE_TASK_DESCRIPTION_ACTION,
   CHANGE_TASK_KIND_ACTION,
   CHANGE_TASK_PRIORITY_ACTION,
+  CHOOSE_TARGET_BRANCH_ACTION,
   CHANGE_TASK_PLAN_ACTION,
   CHANGE_TASK_DEFINITION_OF_DONE_ACTION,
   WRITE_COMMIT_MESSAGE_ACTION,
@@ -2688,23 +2735,59 @@ export const SET_ARCHIVE_PERIOD_ACTION = officeAction({
   subject: () => ({ kind: "office-setting", id: "archive-period" }),
 });
 
-/** Office action: Usage in Settings › Office limits, the measures and every engine's caps. */
-export const SET_USAGE_SETTINGS_ACTION = officeAction({
-  name: "set_usage_settings",
-  title: "Change Usage",
+/**
+ * The caps to change on one engine (CHANGE_ENGINE_CAPS_ACTION): only those named change, one left
+ * out stays as saved, and null turns a cap off.
+ */
+export const engineCapsChangeSchema = z.strictObject({
+  windows: z
+    .strictObject({
+      fiveHour: windowCapSchema.nullable().optional(),
+      sevenDay: windowCapSchema.nullable().optional(),
+    })
+    .optional(),
+  dailyTokens: z.int().positive().nullable().optional(),
+  dailyDollars: z.number().positive().nullable().optional(),
+});
+export type EngineCapsChange = z.infer<typeof engineCapsChangeSchema>;
+
+/** Office action: one usage measure of Settings › Office limits' Usage, ticked or unticked. */
+export const SET_USAGE_MEASURE_ACTION = officeAction({
+  name: "set_usage_measure",
+  title: "Tick or untick a usage measure",
   description:
-    "Sets the ticked usage measures (none turns estimates off) and the caps of every engine, each engine once: Window caps only on an engine with usage windows, and the Daily caps on tokens and dollars, null for none. It is sent whole, so read the engines first, and answers the settings saved.",
-  input: usageSettingsSchema,
+    "Ticks or unticks one usage measure of Usage (tokens, fiveHourWindow, sevenDayWindow or cost); the other measures stay as saved, and none ticked turns estimates off. Answers the settings saved.",
+  input: z.strictObject({
+    measure: usageMeasureSchema.describe("The measure to tick or untick."),
+    ticked: z.boolean().describe("Whether the measure is ticked."),
+  }),
   answer: usageSettingsSchema,
-  route: { method: "PUT", path: "/settings/usage" },
+  route: { method: "PUT", path: "/settings/usage/measures/:measure" },
   area: "officeSettings",
   group: "officeSettings",
-  subject: () => ({ kind: "office-setting", id: "usage" }),
+  subject: ({ measure }) => ({ kind: "office-setting", id: `usage-measure:${measure}` }),
+});
+
+/** Office action: the caps of one engine in Settings › Office limits' Usage. */
+export const CHANGE_ENGINE_CAPS_ACTION = officeAction({
+  name: "change_engine_caps",
+  title: "Change an engine's caps",
+  description:
+    "Changes the caps of one engine, only those named: Window caps (windows.fiveHour, windows.sevenDay, in % of the window) only on an engine whose account has usage windows, and the Daily caps on tokens and dollars; null turns a cap off, and one left out stays as saved. The engine must be listed. Answers the settings saved.",
+  input: engineCapsChangeSchema.extend({
+    engineId: engineIdSchema.describe("The id of the engine, as listed."),
+  }),
+  answer: usageSettingsSchema,
+  route: { method: "PUT", path: "/settings/usage/caps/:engineId" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: ({ engineId }) => ({ kind: "office-setting", id: `engine-caps:${engineId}` }),
 });
 
 /** Work's Office actions on Office settings, each declared above. */
 export const WORK_SETTINGS_OFFICE_ACTIONS = [
   SET_OFFICE_WIDE_LIMIT_ACTION,
   SET_ARCHIVE_PERIOD_ACTION,
-  SET_USAGE_SETTINGS_ACTION,
+  SET_USAGE_MEASURE_ACTION,
+  CHANGE_ENGINE_CAPS_ACTION,
 ] as const;

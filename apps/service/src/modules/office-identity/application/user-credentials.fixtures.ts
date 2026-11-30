@@ -11,7 +11,7 @@ const run = promisify(execFile);
 /** Where the user's credentials are, each of which leaves a mark once something uses it. */
 export interface UserCredentials {
   /**
-   * The user's environment: a home holding `.netrc` (`_netrc` on Windows) and a global git config
+   * The user's environment: a home holding `.netrc` and a global git config
    * with a credential helper, one scoped to `scopedTo`, and an ssh command reading their own ssh
    * config, whose proxy command marks the use. The config also includes a file with an `lfs`
    * setting, and the XDG `git/config` and `git/ignore` hold the user's name and an ignored
@@ -38,9 +38,7 @@ export async function userCredentials(scopedTo: string): Promise<UserCredentials
   const home = await mkdtemp(join(tmpdir(), "office-user-home-"));
   const marks = join(home, "reached");
   await mkdir(marks);
-  // git runs helpers and ssh commands in sh, which takes Windows paths with forward slashes only.
-  const mark = (name: string): string =>
-    `echo reached > '${join(marks, name).split("\\").join("/")}'`;
+  const mark = (name: string): string => `echo reached > '${join(marks, name)}'`;
   const sshConfig = join(home, "ssh_config");
   await writeFile(sshConfig, `Host *\n  ProxyCommand ${mark("ssh-config")}\n`);
   const included = join(home, "included.gitconfig");
@@ -65,13 +63,11 @@ export async function userCredentials(scopedTo: string): Promise<UserCredentials
   await writeFile(join(xdgGit, "ignore"), `*${USER_IGNORED_EXTENSION}\n`);
   const netrc = `machine 127.0.0.1\nlogin ${NETRC_LOGIN}\npassword ${NETRC_PASSWORD}\n`;
   await writeFile(join(home, ".netrc"), netrc);
-  await writeFile(join(home, "_netrc"), netrc);
   return {
     environment: {
       ...withoutVariables(process.env, ["HOME", "XDG_CONFIG_HOME", "GIT_CONFIG_GLOBAL"]),
-      // git finds `~/.gitconfig` and `~/.config/git/` from HOME on Windows too.
       HOME: home,
-      // The workstation's system helper, Git Credential Manager on Windows, would answer first.
+      // The workstation's system helper would answer first.
       GIT_CONFIG_NOSYSTEM: "1",
       GIT_TERMINAL_PROMPT: "0",
       GCM_INTERACTIVE: "never",
@@ -89,7 +85,7 @@ export async function userCredentials(scopedTo: string): Promise<UserCredentials
 export async function repositoryWithLfsPointer(remote: string): Promise<string> {
   const folder = await mkdtemp(join(tmpdir(), "office-lfs-repository-"));
   const git = (...gitArguments: string[]): Promise<unknown> =>
-    run("git", ["-C", folder, ...gitArguments], { windowsHide: true });
+    run("git", ["-C", folder, ...gitArguments]);
   await git("init", "-q");
   await git("remote", "add", "origin", remote);
   const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${"a".repeat(64)}\nsize 3\n`;
@@ -101,13 +97,13 @@ export async function repositoryWithLfsPointer(remote: string): Promise<string> 
 
 /** Whether git-lfs is installed, which the Linux check's image leaves out. */
 export async function isGitLfsInstalled(): Promise<boolean> {
-  return run("git", ["lfs", "version"], { windowsHide: true }).then(
+  return run("git", ["lfs", "version"]).then(
     () => true,
     () => false,
   );
 }
 
-/** `variables` without `names`, in any case: Windows' names ignore it. */
+/** `variables` without `names`, in any case. */
 function withoutVariables(
   variables: NodeJS.ProcessEnv,
   names: readonly string[],

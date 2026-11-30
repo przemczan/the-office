@@ -86,11 +86,6 @@ function stageRunsFileOf(task: TaskInRunEnvironment): string {
   return join(task.stageRunsFolder, "stage-runs.json");
 }
 
-/** Where a runtime that mounts as Windows does sees a host path: under another root. */
-function inside(hostPath: string): string {
-  return posix.join("/inside", hostPath.replaceAll("\\", "/").replace(":", ""));
-}
-
 describe("Projects' run environments", () => {
   it("runs the command in the Task's run environment with only the Project's variables, its output read back", async () => {
     const task = await aTask("task-1");
@@ -154,8 +149,7 @@ describe("Projects' run environments", () => {
     });
   });
 
-  it("mounts each folder at the runtime's container path, and runs and names everything there", async () => {
-    runtime.mountsAt = inside;
+  it("mounts each folder at its own path, and runs and names everything there", async () => {
     const task = await aTask("task-1");
     let execution: { script: string; variables: Readonly<Record<string, string>> } | undefined;
     runtime.onExec = (given) => {
@@ -167,32 +161,31 @@ describe("Projects' run environments", () => {
 
     const [started] = [...runtime.projects.values()];
     const override = parseYaml(await readFile(started?.project.files.at(-1) ?? "", "utf8"));
-    expect(override).toHaveProperty("services.app.working_dir", inside(task.worktree));
+    expect(override).toHaveProperty("services.app.working_dir", task.worktree);
     expect(override.services.app.volumes.slice(0, 3)).toEqual([
-      { type: "bind", source: task.worktree, target: inside(task.worktree) },
+      { type: "bind", source: task.worktree, target: task.worktree },
       {
         type: "bind",
         source: task.repositoryGitFolder,
-        target: inside(task.repositoryGitFolder),
+        target: task.repositoryGitFolder,
         read_only: true,
       },
       {
         type: "bind",
         source: task.stageRunsFolder,
-        target: inside(task.stageRunsFolder),
+        target: task.stageRunsFolder,
         read_only: true,
       },
     ]);
-    expect(execution?.script).toContain(`cd '${inside(task.worktree)}' || exit 125`);
+    expect(execution?.script).toContain(`cd '${task.worktree}' || exit 125`);
     expect(execution?.script).toContain(`export ${STAGE_RUNS_FILE_VARIABLE}="$OFFICE_VARIABLE_1"`);
     expect(execution?.variables).toEqual({
       OFFICE_VARIABLE_0: "1",
-      OFFICE_VARIABLE_1: inside(stageRunsFileOf(task)),
+      OFFICE_VARIABLE_1: stageRunsFileOf(task),
     });
   });
 
-  it("writes a linked worktree's .git file for inside, leading to its git folder by its container path", async () => {
-    runtime.mountsAt = inside;
+  it("writes a linked worktree's .git file for inside, leading to its git folder", async () => {
     const worktreeGitFolder = join(testbed.folder, "repository", ".git", "worktrees", "task-1");
     const task = { ...(await aTask("task-1")), worktreeGitFolder };
 
@@ -203,10 +196,10 @@ describe("Projects' run environments", () => {
     const gitFile = override.services.app.volumes[2];
     expect(gitFile).toMatchObject({
       type: "bind",
-      target: posix.join(inside(task.worktree), ".git"),
+      target: posix.join(task.worktree, ".git"),
       read_only: true,
     });
-    expect(await readFile(gitFile.source, "utf8")).toBe(`gitdir: ${inside(worktreeGitFolder)}\n`);
+    expect(await readFile(gitFile.source, "utf8")).toBe(`gitdir: ${worktreeGitFolder}\n`);
   });
 
   it("runs a condition command in a run environment started with the Stage runs' folder", async () => {

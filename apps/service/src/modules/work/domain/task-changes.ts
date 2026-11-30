@@ -165,6 +165,7 @@ export function createTask(
     ...NO_USAGE_WINDOW_RESUME,
     madeFor: undefined,
     resolvesTaskId: undefined,
+    targetBranch: undefined,
     blockedBy: [],
     originIdeaId: setting.originIdeaId,
     initiativeId: setting.initiativeId,

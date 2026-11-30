@@ -66,16 +66,8 @@ function breakdown(input: number, cached: number, output: number): CodexTokenUsa
 
 describe("Codex's items as the port's events", () => {
   it("reports a command as a call of the system's shell with the command line its wrapper runs", () => {
-    expect(itemCalls(command(), "Bash")).toEqual([
+    expect(itemCalls(command())).toEqual([
       { callId: "call-1", tool: "Bash", officeTool: false, input: { command: "ls -la src" } },
-    ]);
-    expect(itemCalls(command({ command: "Get-ChildItem" }), "PowerShell")).toEqual([
-      {
-        callId: "call-1",
-        tool: "PowerShell",
-        officeTool: false,
-        input: { command: "Get-ChildItem" },
-      },
     ]);
   });
 
@@ -104,7 +96,7 @@ describe("Codex's items as the port's events", () => {
   });
 
   it("reports a file change as a Write of each new file and an Edit of each other, one call per path", () => {
-    const calls = itemCalls(FILE_CHANGE, "Bash");
+    const calls = itemCalls(FILE_CHANGE);
 
     expect(calls.map(({ callId, tool, input }) => ({ callId, tool, input }))).toEqual([
       { callId: "patch-1", tool: "Write", input: { file_path: "/work/new.txt", diff: "hi\n" } },
@@ -128,15 +120,13 @@ describe("Codex's items as the port's events", () => {
   });
 
   it("reports an Office tool by its own name, Skill as Claude Code's, and another server's tool by its MCP name", () => {
-    expect(itemCalls(mcpCall(), "Bash")).toEqual([
+    expect(itemCalls(mcpCall())).toEqual([
       { callId: "call-9", tool: "note", officeTool: true, input: { word: "tangerine" } },
     ]);
-    expect(
-      itemCalls(mcpCall({ tool: "Skill", arguments: { skill: "office:review" } }), "Bash"),
-    ).toEqual([
+    expect(itemCalls(mcpCall({ tool: "Skill", arguments: { skill: "office:review" } }))).toEqual([
       { callId: "call-9", tool: "Skill", officeTool: false, input: { skill: "office:review" } },
     ]);
-    expect(itemCalls(mcpCall({ server: "fake", tool: "echo", arguments: null }), "Bash")).toEqual([
+    expect(itemCalls(mcpCall({ server: "fake", tool: "echo", arguments: null }))).toEqual([
       { callId: "call-9", tool: "mcp__fake__echo", officeTool: false, input: {} },
     ]);
   });
@@ -174,7 +164,7 @@ describe("Codex's items as the port's events", () => {
     ]);
     expect(completedItemEvents({ type: "agentMessage", id: "m", text: "  " })).toEqual([]);
     expect(completedItemEvents({ type: "other", itemType: "reasoning", id: "r" })).toEqual([]);
-    expect(itemCalls({ type: "other", itemType: "reasoning", id: "r" }, "Bash")).toEqual([]);
+    expect(itemCalls({ type: "other", itemType: "reasoning", id: "r" })).toEqual([]);
   });
 
   it("reports a refusal by the Office rules with the error result the Agent reads", () => {

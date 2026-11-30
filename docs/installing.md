@@ -5,7 +5,7 @@ How to install The Office from an Office release, set it up, keep it up to date,
 - **Direct install** (recommended): one command on Debian or Ubuntu installs The Office as a systemd service, with what it needs.
 - **Compose install**: a folder with a `docker-compose.yml` and its `.env`, on any Linux machine with Docker.
 
-Releases are for Linux only. On **Windows and macOS**, and to work on The Office itself, run it from a checkout of the repository instead: [running-the-office.md](running-the-office.md#running-from-a-checkout).
+Releases are for Linux only. To work on The Office itself, run it from a checkout of the repository instead: [running-the-office.md](running-the-office.md#running-from-a-checkout).
 
 Commands below use the defaults: port `4310`, the data folder `/var/lib/the-office` and version numbers such as `1.4.0`. Put in your own where they differ.
 
@@ -438,7 +438,7 @@ What `down` leaves:
 
 ### A checkout
 
-Stop and disable its service if it has one (`sudo systemctl disable --now the-office`, then remove its unit), run `docker compose down` in the checkout (`down -v` to delete its database) and `docker compose -p the-office-grafana down` for the bundled Grafana (`down -v` to delete its data), then remove the checkout and the data folder named by `OFFICE_DATA_DIR` in its `.env` (by default `~/.local/share/the-office`, or `%LOCALAPPDATA%\the-office` on Windows).
+Stop and disable its service if it has one (`sudo systemctl disable --now the-office`, then remove its unit), run `docker compose down` in the checkout (`down -v` to delete its database) and `docker compose -p the-office-grafana down` for the bundled Grafana (`down -v` to delete its data), then remove the checkout and the data folder named by `OFFICE_DATA_DIR` in its `.env` (by default `~/.local/share/the-office`).
 
 ## Moving from a checkout
 

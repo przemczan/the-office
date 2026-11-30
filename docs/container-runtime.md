@@ -74,7 +74,7 @@ A new version to hold changes the table above in the same commit, the installer'
 
 ## What a run environment mounts
 
-The Office's compose override gives the checks' service two folders of the host, each at its container path, the same path on Linux and drive-style on Windows (`/c/Users/…`, [spec §5.5](spec/5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment)):
+The Office's compose override gives the checks' service two folders of the host, each at its container path, the same path as on the host ([spec §5.5](spec/5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment)):
 
 - the Task's worktree, read-write, also the working folder;
 - the repository's shared git folder (`<repository>/.git`, which the worktree's `.git` file leads to), **read-only**, so git in a check reads the history (`status`, `log`, `diff`, `rev-parse`) but can't commit, move a branch or write objects. Its path comes from git on the host (`rev-parse --path-format=absolute --git-common-dir`), never from the worktree's `.git` file. A main checkout's git folder is inside the worktree and isn't mounted twice.
@@ -85,7 +85,7 @@ An installed Office runs as a user of its own (`the-office` from the Debian/Ubun
 
 - **Files handed back.** After every check, passed, failed, timed out or stopped, The Office runs `find <worktree> \( ! -user U -o ! -group G \) -exec chown -h U:G {} +` as `0:0` in the checks' service, U:G being its own ids, so restoring the worktree, moving test output out, Agents' edits and removing the worktree work on what a root check wrote. Only files with the wrong owner change, so git rehashes no tracked file. A hand-back that fails ends the check as could-not-run and stops the run environment; the next check hands back what was left.
 - **git trusts the worktree.** git refuses a repository owned by another user ("dubious ownership"). The check's script adds `safe.directory=*` through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n`, after any the Project sets, which git honours from 2.35.2, the versions that check ownership. The git folder stays read-only.
-- **A root Office** (and Windows) runs no hand-back and adds nothing to the script.
+- **A root Office** runs no hand-back and adds nothing to the script.
 
 Not handled:
 
@@ -107,6 +107,3 @@ Reaching the runtime is reaching the workstation as root: a container can mount 
 
 **Accepted limit:** the hook sees the command, not what it runs. A command that calls the runtime indirectly, such as an npm script that runs `docker compose`, isn't seen; the-office has no such npm script; the release scripts in `tools/release/` call `docker` and run only in the Release workflow on GitHub ([releasing.md](releasing.md)), never in a Stage. Agents run as the same OS user as the service, and spec §6 leaves a hostile Agent out of the threat model.
 
-## Windows
-
-No container runtime is installed or checked on Windows. In PowerShell the refusal covers the programs (`docker.exe` too) and the sockets, not setting a variable (`$env:DOCKER_HOST = …`).

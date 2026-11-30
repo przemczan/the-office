@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { IdentityFolder } from "./identity-folder.js";
-import { forSh, shellQuoted } from "./sh-words.js";
+import { shellQuoted } from "./sh-words.js";
 
 /** What The Office answers git's `credential fill` with: the token, or why there is none. */
 export type GitCredentialAnswer =
@@ -106,7 +106,7 @@ export class GitCredentialHelper implements OnModuleDestroy {
     const url = new URL(origin);
     const secret = randomBytes(32).toString("hex");
     this.grants.set(secret, { protocol: url.protocol.replace(/:$/, ""), host: url.host, answer });
-    const helper = [process.execPath, script].map((path) => shellQuoted(forSh(path)));
+    const helper = [process.execPath, script].map((path) => shellQuoted(path));
     return {
       configArguments: ["-c", `credential.${url.origin}.helper=!${helper.join(" ")} ${port}`],
       variables: { [GIT_CREDENTIAL_SECRET_VARIABLE]: secret },

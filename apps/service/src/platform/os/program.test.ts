@@ -21,7 +21,6 @@ async function outputOf(child: ChildProcessWithoutNullStreams): Promise<string> 
 }
 
 describe("startProgram", () => {
-  // npm is npm.cmd on Windows, which only cmd.exe runs.
   it("runs a command as a shell finds it", { timeout: 30_000 }, async () => {
     const child = startProgram(
       { command: "npm", arguments: ["--version"], workingFolder: tmpdir(), environment: inherited },

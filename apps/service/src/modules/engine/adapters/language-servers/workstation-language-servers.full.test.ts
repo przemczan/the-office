@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import { WorkstationLanguageServers } from "./workstation-language-servers.js";
 
 const names = (servers: readonly { readonly command: string }[]): string[] =>
@@ -41,18 +40,14 @@ describe("WorkstationLanguageServers", () => {
     expect(names(prepared.leftOut)).toEqual(["typescript-language-server", "kotlin-lsp"]);
   });
 
-  // Windows has no file modes: a file found on PATH is one that runs.
-  it.skipIf(currentOperatingSystem().name === "Windows")(
-    "leaves out a server that can't run",
-    async () => {
-      await writeFile(join(commands, "clangd"), "");
-      await chmod(join(commands, "clangd"), 0o644);
+  it("leaves out a server that can't run", async () => {
+    await writeFile(join(commands, "clangd"), "");
+    await chmod(join(commands, "clangd"), 0o644);
 
-      const prepared = await languageServers.prepare("s1", { PATH: commands });
+    const prepared = await languageServers.prepare("s1", { PATH: commands });
 
-      expect(prepared.servers).toEqual([]);
-    },
-  );
+    expect(prepared.servers).toEqual([]);
+  });
 
   it("keeps a session's servers fixed, whatever is installed since", async () => {
     await install("clangd");

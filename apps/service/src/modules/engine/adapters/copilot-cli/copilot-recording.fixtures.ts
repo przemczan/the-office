@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, sep } from "node:path";
+import { basename, dirname } from "node:path";
 import type {
   CopilotEvent,
   CopilotListedSkill,
@@ -13,8 +13,6 @@ import type {
   CopilotToolDecision,
   OpenCopilotSession,
 } from "./copilot-runtime.js";
-import { shellTools } from "./copilot-cli-engine.js";
-import { withRecordedSeparators, withSystemSeparators } from "../shared/recorded-paths.fixtures.js";
 
 /*
  * Recordings of what went between a Copilot CLI session and its runtimes, at the seam
@@ -71,7 +69,7 @@ function recordedSpec(spec: CopilotSessionSpec) {
     instructions: spec.instructions,
     skillDirectories: spec.skillDirectories,
     disabledSkills: spec.disabledSkills,
-    availableTools: spec.availableTools.map((tool) => SHELL_TOOL_PARTS.get(tool) ?? tool),
+    availableTools: spec.availableTools,
     officeTools: spec.officeTools.map(({ name, description, parameters }) => ({
       name,
       description,
@@ -87,16 +85,6 @@ function recordedSpec(spec: CopilotSessionSpec) {
   };
 }
 
-/** Each shell's tools by their part, so a recording made on one platform replays on the other. */
-const SHELL_TOOL_PARTS: ReadonlyMap<string, string> = new Map(
-  (["bash", "powershell"] as const).flatMap((shell) =>
-    shellTools(shell).map((tool, index): [string, string] => [
-      tool,
-      ["<shell>", "<read-shell>", "<stop-shell>", "<list-shell>"][index] ?? tool,
-    ]),
-  ),
-);
-
 type RecordedMessage = Omit<CopilotMessage, "attachments"> & {
   readonly attachments: readonly unknown[];
 };
@@ -106,10 +94,6 @@ const PLACES = {
   home: "<home>",
   temp: "<temp>",
 } as const;
-
-/** The places' placeholders, and this system's path separator as a JSON text spells it. */
-const PLACE_PLACEHOLDERS = Object.values(PLACES);
-const SEPARATOR_IN_JSON = inJson(sep);
 
 const SESSION_ID = "<session-id>";
 
@@ -228,7 +212,7 @@ export class CopilotRecorder {
         for (const [value, placeholder] of places) {
           json = json.replaceAll(inJson(value), placeholder);
         }
-        return withRecordedSeparators(json, PLACE_PLACEHOLDERS, SEPARATOR_IN_JSON);
+        return json;
       })
       .join("\n");
     for (const secret of this.secrets) {
@@ -480,12 +464,7 @@ export class CopilotReplay {
   /** A recorded value with its placeholders put back as bound. */
   private restored<T>(value: T): T {
     if (value === undefined) return value;
-    const recorded = withSystemSeparators(
-      JSON.stringify(value),
-      PLACE_PLACEHOLDERS,
-      SEPARATOR_IN_JSON,
-    );
-    const json = recorded.replace(PLACEHOLDER, (placeholder) => {
+    const json = JSON.stringify(value).replace(PLACEHOLDER, (placeholder) => {
       const bound = this.bindings.get(placeholder);
       return bound === undefined ? placeholder : inJson(bound);
     });

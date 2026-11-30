@@ -10,7 +10,7 @@ import { tokensShort } from "../../shell/conversation/context-words.ts";
 import { queuePlaceWords } from "./off-board-task-words.ts";
 import { PersonAvatar } from "../../shell/person-avatar.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
-import { durationWords, momentWords } from "../../shell/time.ts";
+import { durationWords, momentWords, timeMarkWords } from "../../shell/time.ts";
 import { useClock } from "../../shell/use-clock.ts";
 import { useDutyHolder } from "../../shell/use-duty-holder.ts";
 
@@ -140,7 +140,7 @@ function StateBody({ task }: { readonly task: OffBoardTask }): ReactNode {
           <Meta>
             <strong>{queuePlaceWords(status.place)}</strong>
             {status.shortReasons.map((reason) => (
-              <span key={reason}>{reason}</span>
+              <span key={reason}>{timeMarkWords(reason)}</span>
             ))}
             <span>Queued for {durationWords(now.getTime() - Date.parse(status.queuedAt))}</span>
           </Meta>
@@ -390,7 +390,7 @@ export function StartRefusal({
     <Alert tone="danger" title={title}>
       <ul className="refusal-reasons">
         {reasons.map((reason) => (
-          <li key={reason}>{reason}</li>
+          <li key={reason}>{timeMarkWords(reason)}</li>
         ))}
       </ul>
     </Alert>

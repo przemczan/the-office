@@ -271,7 +271,8 @@ function initiativeBranchStart(
 ): InitiativeBranchStart | undefined {
   const base = taskBranchBase(task, initiative, project.id, project.name);
   const pipelineId = initiative && pipelineIn(initiative, task.projectId);
-  if (base.kind !== "initiative-branch" || pipelineId === undefined) return undefined;
+  if (base.kind !== "existing-branch" || base.origin !== "initiative" || pipelineId === undefined)
+    return undefined;
   const pipeline = pipelines.find(({ id }) => id === pipelineId);
   return {
     branch: base.branch,

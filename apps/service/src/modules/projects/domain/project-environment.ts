@@ -169,7 +169,7 @@ export function variableNameProblem(name: string): string | undefined {
 
 /**
  * Why an inherited variable can't be removed by the name: one is passed on as it is named in The
- * Office's own environment, which on Windows holds such names as `ProgramFiles(x86)`.
+ * Office's own environment, which may hold any name without `=`.
  */
 function removedVariableNameProblem(name: string): string | undefined {
   if (name === "") return "Give each variable a name.";

@@ -48,7 +48,6 @@ export class GitProjectSkillFiles extends ProjectSkillFiles {
         env: variables,
         timeout: TIMEOUT_MS,
         maxBuffer: OUTPUT_LIMIT_BYTES,
-        windowsHide: true,
       },
     ).finally(release);
     const paths = [...new Set(stdout.split("\0").filter((path) => path !== ""))];

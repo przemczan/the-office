@@ -219,12 +219,10 @@ describe("removing an engine a Project's own Stand-in Engine list names", () => 
   it("previews the list's move, then puts the replacement in its place, the list used or not", async () => {
     const used = await aProjectOfItsOwn();
     const unused = await aProjectOfItsOwn();
-    await projects.changeEngine(used.id, {
-      standIns: { useOwnList: true, engineIds: [CODEX.id, RACING.id] },
-    });
-    await projects.changeEngine(unused.id, {
-      standIns: { useOwnList: false, engineIds: [RACING.id] },
-    });
+    await projects.useOwnStandIns(used.id, true);
+    await projects.placeStandIn(used.id, CODEX.id, null);
+    await projects.placeStandIn(used.id, RACING.id, CODEX.id);
+    await projects.placeStandIn(unused.id, RACING.id, null);
     const settings = app.get(EngineSettingsService);
 
     const preview = await settings.removalPreview(RACING.id, FIRST_CLAUDE_CODE_ENGINE.id);
@@ -251,9 +249,9 @@ describe("removing an engine a Project's own Stand-in Engine list names", () => 
 
   it("just drops the engine from a list already naming the replacement", async () => {
     const { id } = await aProjectOfItsOwn();
-    await projects.changeEngine(id, {
-      standIns: { useOwnList: true, engineIds: [RACING.id, CODEX.id] },
-    });
+    await projects.useOwnStandIns(id, true);
+    await projects.placeStandIn(id, CODEX.id, null);
+    await projects.placeStandIn(id, RACING.id, null);
 
     await removeRacing(CODEX.id);
 
@@ -261,5 +259,42 @@ describe("removing an engine a Project's own Stand-in Engine list names", () => 
       useOwnList: true,
       engineIds: [CODEX.id],
     });
+  });
+});
+
+describe("two people changing a Project's own Stand-in Engines at once", () => {
+  it("keeps both when one adds an engine and the other adds another", async () => {
+    const { id } = await aProjectOfItsOwn();
+
+    await Promise.all([
+      projects.placeStandIn(id, CODEX.id, null),
+      projects.placeStandIn(id, RACING.id, null),
+    ]);
+
+    const { engineIds } = (await projects.read(id)).engine.standIns;
+    expect(engineIds.toSorted()).toEqual([CODEX.id, RACING.id].toSorted());
+  });
+
+  it("keeps both when one removes an engine while the other adds another", async () => {
+    const { id } = await aProjectOfItsOwn();
+    await projects.placeStandIn(id, CODEX.id, null);
+
+    await Promise.all([
+      projects.removeStandIn(id, CODEX.id),
+      projects.placeStandIn(id, RACING.id, null),
+    ]);
+
+    expect((await projects.read(id)).engine.standIns.engineIds).toEqual([RACING.id]);
+  });
+
+  it("refuses an engine Settings › Engines doesn't list and an after not on the list", async () => {
+    const { id } = await aProjectOfItsOwn();
+
+    await expect(projects.placeStandIn(id, "gone", null)).rejects.toThrow(
+      new ProjectRefused(["Pick each Stand-in Engine among the engines listed."]),
+    );
+    await expect(projects.placeStandIn(id, CODEX.id, RACING.id)).rejects.toBeInstanceOf(
+      ProjectRefused,
+    );
   });
 });

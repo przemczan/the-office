@@ -175,6 +175,7 @@ export function toTaskSummaryResponse(
     initiativeId: task.initiativeId ?? null,
     madeFor: task.madeFor ?? null,
     resolvesTaskId: task.resolvesTaskId ?? null,
+    targetBranch: task.targetBranch ?? null,
     projectMoves: task.projectMoves.map((move) => ({
       from: move.from,
       to: move.to,

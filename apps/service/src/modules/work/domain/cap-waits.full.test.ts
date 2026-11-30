@@ -1,3 +1,4 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import {
   capWaits,
@@ -67,7 +68,7 @@ describe("exceededWindowCaps", () => {
 
     expect(exceededWindowCaps(below)).toEqual([]);
     expect(exceededWindowCaps(past).map(({ words }) => words)).toEqual([
-      "The Claude Code engine's 5-hour window would pass its 90% cap: 85% used, 6% expected of the Tasks started since it was read, and this Task has no estimate. It resets at 12:00.",
+      `The Claude Code engine's 5-hour window would pass its 90% cap: 85% used, 6% expected of the Tasks started since it was read, and this Task has no estimate. It resets ${timeMark(IN_THREE_HOURS, "sentence")}.`,
     ]);
   });
 
@@ -92,7 +93,7 @@ describe("exceededWindowCaps", () => {
 
     expect(exceededWindowCaps(usage(claudeCode(10, IN_THREE_HOURS), estimateOf(5)))).toEqual([]);
     expect(exceededWindowCaps(fiveHourUnticked).map(({ words }) => words)).toEqual([
-      "The Claude Code engine's 7-day window would pass its 95% cap: 99% used, 0% expected of the Tasks started since it was read and 1% of this Task. It resets on Thu 5 Nov at 14:30.",
+      `The Claude Code engine's 7-day window would pass its 95% cap: 99% used, 0% expected of the Tasks started since it was read and 1% of this Task. It resets ${timeMark(new Date(2026, 10, 5, 14, 30), "sentence")}.`,
     ]);
   });
 });
@@ -172,13 +173,12 @@ describe("exceededDailyCaps", () => {
         ({ words }) => words,
       ),
     ).toEqual([
-      "The Claude Code engine's Daily cap of 10,000 tokens would be passed: 6,000 tokens used today, 4,001 tokens left of the estimates of the Tasks in progress, and this Task has no estimate. It resets at midnight.",
+      `The Claude Code engine's Daily cap of 10,000 tokens would be passed: 6,000 tokens used today, 4,001 tokens left of the estimates of the Tasks in progress, and this Task has no estimate. It resets ${timeMark(MIDNIGHT, "sentence")}.`,
     ]);
     expect(exceededDailyCaps(dailyUsage(dailyCaps(dollarsCap, 6000, 4000), noCost))).toEqual([
       expect.objectContaining({
-        words:
-          "The Claude Code engine's Daily cap of $9.50 would be passed: $6.00 used today, $4.00 left of the estimates of the Tasks in progress, and this Task has no cost. It resets at midnight.",
-        short: "Daily cap ($9.50) · resets at midnight",
+        words: `The Claude Code engine's Daily cap of $9.50 would be passed: $6.00 used today, $4.00 left of the estimates of the Tasks in progress, and this Task has no cost. It resets ${timeMark(MIDNIGHT, "sentence")}.`,
+        short: `Daily cap ($9.50) · resets ${timeMark(MIDNIGHT, "short")}`,
       }),
     ]);
   });

@@ -299,7 +299,7 @@ function isFile(entry: TreeEntry): entry is FolderEntry {
 /** Why `path` can't name anything in a commit's tree, whatever the commit holds. */
 function pathProblem(path: string): string | undefined {
   if (path === "") return undefined;
-  // win32's rule covers both systems: `/a`, `\a` and `C:\a`.
+  // win32's rule refuses what a user may type from any system: `/a`, `\a` and `C:\a`.
   if (win32.isAbsolute(path)) {
     return `Give the path relative to the repository's top level, not as a full path: ${path}.`;
   }
