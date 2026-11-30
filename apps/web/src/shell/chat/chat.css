@@ -335,6 +335,7 @@
   opacity: 0;
   pointer-events: none;
   animation: chat-live 1.4s ease-in-out infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes chat-live {

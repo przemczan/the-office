@@ -38,3 +38,11 @@
 @import "./side-panel-edge.css";
 @import "./tooltip.css";
 @import "./popover.css";
+
+/* The design system's endless animations (Skeleton's shimmer, Button's loading spinner) are inline
+   styles it keeps as they are; an !important beats them, so they pause with the rest while the
+   window is unfocused or the tab hidden (see --endless-play-state in apps/web/src/shell/shell.css). */
+[style*="nns-shimmer"],
+[style*="nns-spin"] {
+  animation-play-state: var(--endless-play-state, running) !important;
+}

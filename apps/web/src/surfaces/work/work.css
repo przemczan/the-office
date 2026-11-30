@@ -1413,6 +1413,7 @@
   border: 2px solid var(--info);
   border-radius: inherit;
   animation: pulse-ring 1.6s var(--ease-out) infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 .stage-mark-skipped {

@@ -1360,6 +1360,7 @@ button.github-repository.selected:hover:not(:disabled) {
 .environment-check.running .environment-check-icon {
   color: var(--fg-1);
   animation: environment-check-spin 1s linear infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1755,6 +1756,7 @@ button.github-repository.selected:hover:not(:disabled) {
 
 .version-tile-busy svg {
   animation: environment-check-spin 1s linear infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1413,6 +1413,7 @@ i.stats-lane-dot {
   border-radius: 50%;
   background: var(--success);
   animation: stats-live 1.6s var(--ease-out) infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes stats-live {

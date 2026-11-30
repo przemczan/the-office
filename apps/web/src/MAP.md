@@ -27,6 +27,8 @@
 - Markdown copy reads the rendered DOM: a heading out of the outline carries `data-heading`, a chip `data-markdown-href`, buttons are dropped; a new rendering must carry what the converter needs.
 - The flow canvas is scaled by a transform: a measure or pointer divides by drawn width over `offsetWidth`; anything drawn over the page from inside goes to the body. Full screen moves the element to the body and leaves on Escape first. A pressable ≤N× mark is left out of the viewport's pan, or the press pans.
 - Anything that animates forever runs on `transform`/`opacity` in a box with `contain: paint`; `.shell-main` stays opaque. Restyle `.live-dot` only through its variables.
+- Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test fails otherwise): `useMotionWhenSeen` pauses them while the tab is hidden or the window unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
+- Check by hand: on an idle, unfocused page `document.getAnimations().filter(a => a.playState === "running").length` is 0 (paused ones still count in plain `getAnimations().length`).
 - The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`. The strip hides words by width but keeps them in the DOM: tests read a figure by accessible name, title or one part.
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
@@ -59,7 +61,7 @@
 - `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, TaskSearch, HireSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
 - `signed-out.ts`: officeQueryClient, sendToSignIn
 - `zod-without-eval.ts`
-- Tests: app.test.tsx, first-run-setup.test.tsx
+- Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx
 
 ### api/
 
@@ -147,6 +149,7 @@
 - `markdown-text.fixtures.tsx`: rendered, documentOf
 - `markdown-text.tsx`: MarkdownText, MarkdownDocument
 - `menu-placement.ts`: Box, Size, Placement, menuPlacement
+- `motion-when-seen.ts`: useMotionWhenSeen
 - `office-mark.tsx`: OfficeMark
 - `open-page-chip.tsx`: OpenPageChip
 - `page-heading.tsx`: PageHeading, usePageHeadingState, PageHeadingProvider, usePageHeading
@@ -214,7 +217,7 @@
 - `user-menu.tsx`: UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
-- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, office-mark.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
+- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, motion-when-seen.test.tsx, office-mark.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 
 ### shell/activity/
 

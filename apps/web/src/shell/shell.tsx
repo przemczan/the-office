@@ -12,6 +12,7 @@ import { ThreadDraftsProvider } from "./conversation/thread-drafts.tsx";
 import { FireAlarmReviewProvider } from "./fire-alarm/fire-alarm-review.tsx";
 import { NeedsYouPanel } from "./notifications/needs-you-panel.tsx";
 import { NotificationChannels } from "./notifications/notification-channels.ts";
+import { useMotionWhenSeen } from "./motion-when-seen.ts";
 import { PageHeadingProvider, usePageHeadingState } from "./page-heading.tsx";
 import { Rail } from "./rail.tsx";
 import "./shell.css";
@@ -24,6 +25,7 @@ import { useReportingActivity } from "./user-activity.ts";
 /** Shell A3 · Desk: the frame every surface opens in. */
 export function Shell(): ReactNode {
   useReportingActivity();
+  useMotionWhenSeen();
   return (
     <ToastProvider>
       <AccountAppearance />

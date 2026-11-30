@@ -760,6 +760,7 @@
   border-radius: 50%;
   background: var(--fg-3);
   animation: message-answering-blink 1.2s infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 .message-answering-dots i:nth-child(2) {
@@ -2213,6 +2214,7 @@
   border-right-color: transparent;
   border-radius: 50%;
   animation: composer-stop-spin 0.7s linear infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes composer-stop-spin {

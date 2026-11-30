@@ -635,6 +635,7 @@ button.shell-strip-alarm:hover {
 
 .shell-strip-slot.pulse .shell-strip-slot-icon {
   animation: slot-blink 1.4s ease-in-out infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes slot-blink {
@@ -1930,6 +1931,16 @@ a.person-tag:hover .person-tag-name {
   color: var(--fg-3);
 }
 
+/* Endless animations opt in to this switch with `animation-play-state: var(--endless-play-state)`;
+   useMotionWhenSeen pauses them while the tab is hidden or the window isn't focused. */
+:root {
+  --endless-play-state: running;
+}
+
+:root[data-motion="paused"] {
+  --endless-play-state: paused;
+}
+
 /* The ring pulses on transform and opacity alone, so it runs on the compositor without repainting.
    Unbounded, an animated transform may overlap anything, so the browser gives what is painted after
    it layers of its own, and a board of dots grows over a hundred. So the dot's box is as big as the
@@ -1967,6 +1978,7 @@ a.person-tag:hover .person-tag-name {
 .live-dot::after {
   opacity: 0;
   animation: pulse-dot 1.6s var(--ease-out) infinite;
+  animation-play-state: var(--endless-play-state);
 }
 
 @keyframes pulse-dot {
@@ -1984,6 +1996,12 @@ a.person-tag:hover .person-tag-name {
     opacity: 0;
     transform: scale(1);
   }
+}
+
+/* The status strip is on every page, so its dots hold still: the count, the tint and the pop carry
+   the signal. */
+.shell-strip-label .live-dot::after {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
