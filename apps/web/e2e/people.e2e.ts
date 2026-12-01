@@ -6309,7 +6309,7 @@ async function addTaskToInitiative(
 }
 
 // The engine replays the last sessions in e2e/sessions.jsonl: Bob writes the outcome while the
-// Initiative is shaped, then proposes a new one once it is active, and answers in a chosen Thread
+// Initiative is shaped, then changes it once it is active, and answers in a chosen Thread
 // of Bob's tab.
 test("the user shapes an Idea into an Initiative with Bob, adds its Tasks, confirms it, applies Bob's Proposal, folds a block, writes in a chosen Thread and drops it", async ({
   page,
@@ -6438,17 +6438,15 @@ test("the user shapes an Idea into an Initiative with Bob, adds its Tasks, confi
     await expect(page.getByRole("button", { name: "Confirm the Initiative" })).toHaveCount(0);
     await expect(outcome.getByRole("button", { name: "Edit" })).toHaveCount(0);
 
-    // Once it is active, Bob's change is an Office action Proposal the user applies.
+    // Once it is active, Bob's Allowed change still lands at once, with no Proposal.
     const message = conversation.getByRole("textbox", { name: "Message" });
     await message.fill("The API should export it too");
     await message.press("Enter");
-    const proposal = conversation.getByRole("region", {
-      name: "Proposal: Write an Initiative's outcome",
-    });
-    await expect(proposal).toContainText(PROPOSED_OUTCOME);
-    await proposal.getByRole("button", { name: "Apply change" }).click();
-    await expect(proposal).toContainText("Applied");
     await expect(outcome).toContainText(PROPOSED_OUTCOME);
+    await expect(conversation.getByText("I changed the outcome on its page.")).toBeVisible();
+    await expect(
+      conversation.getByRole("region", { name: "Proposal: Write an Initiative's outcome" }),
+    ).toHaveCount(0);
 
     // Bob's new Task names the Task it waits for in the same Proposal.
     const initiativeId = new URL(initiativeUrl).pathname.split("/").at(-1) ?? "";

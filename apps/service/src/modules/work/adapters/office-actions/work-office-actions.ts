@@ -129,17 +129,6 @@ import { attachedWords } from "../office-tools/attachment-office-tools.js";
 import { WorkSubjectSnapshots } from "./work-subject-snapshots.js";
 import { answered, personInSession } from "../office-tools/work-tool-answers.js";
 
-/** The actions that shape an Initiative, named by its id, and those that shape one of its Tasks. */
-const SHAPING_ACTIONS: ReadonlySet<string> = new Set([
-  ADD_TASK_ACTION.name,
-  CHOOSE_PIPELINE_ACTION.name,
-  WRITE_INITIATIVE_OUTCOME_ACTION.name,
-]);
-const TASK_SHAPING_ACTIONS: ReadonlySet<string> = new Set([
-  CHANGE_TASK_TITLE_ACTION.name,
-  CHANGE_TASK_DESCRIPTION_ACTION.name,
-]);
-
 /**
  * One of Work's Office actions as Work carries it out: `handle` for the user's request and the
  * Agent's call alike, by `by`, its result answered to the web by `response` and worded to the Agent
@@ -281,7 +270,6 @@ export class WorkOfficeActions implements OnModuleInit {
               return each.words(result, input);
             }),
           {
-            floor: (input) => this.floorOf(each.action.name, input),
             draft: async (input) =>
               officeActionDraft(
                 each.action,
@@ -296,24 +284,6 @@ export class WorkOfficeActions implements OnModuleInit {
         ),
       );
     }
-  }
-
-  /**
-   * Whether a person's call is ruled no more freely than Proposal (spec 2.1.4: once an Initiative
-   * is active, each change to it is a Proposal): a shaping call on an active Initiative, or on a
-   * Task of one.
-   */
-  private async floorOf(name: string, input: unknown): Promise<"proposal" | undefined> {
-    const initiativeId = await this.shapedInitiativeOf(name, input);
-    if (initiativeId === undefined) return undefined;
-    return (await this.initiatives.read(initiativeId)).state === "active" ? "proposal" : undefined;
-  }
-
-  private async shapedInitiativeOf(name: string, input: unknown): Promise<string | undefined> {
-    const { initiativeId, taskId } = input as { initiativeId?: string; taskId?: string };
-    if (SHAPING_ACTIONS.has(name)) return initiativeId;
-    if (!TASK_SHAPING_ACTIONS.has(name) || taskId === undefined) return undefined;
-    return (await this.tasks.read(taskId)).initiativeId;
   }
 
   /** The route's answer to the action, carried out for the signed-in user `by`. */

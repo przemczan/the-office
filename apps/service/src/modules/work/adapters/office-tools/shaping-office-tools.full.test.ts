@@ -6,7 +6,6 @@ import {
   ADD_TASK_ACTION,
   CHANGE_TASK_DESCRIPTION_ACTION,
   CHANGE_TASK_TITLE_ACTION,
-  CHOOSE_PIPELINE_ACTION,
   OPEN_DECISION_TOOL,
   WRITE_INITIATIVE_OUTCOME_ACTION,
 } from "@the-office/contracts";
@@ -77,12 +76,6 @@ function call(name: string, input: Record<string, unknown>, sessionId = SESSION)
   if (!tool) throw new Error(`No Office tool ${name}.`);
   // As the engine does, so the schema's defaults are in the input.
   return tool.run(tool.input.parse(input), anOfficeToolCall(sessionId));
-}
-
-/** What the ruling step reads of the tool's call: the least freedom its Authority may give it. */
-async function floorOf(name: string, input: Record<string, unknown>) {
-  const [tool] = work.app.get(OfficeToolRegistry).named([name], RUN_EVERY_CALL);
-  return tool?.authority?.floor?.(input);
 }
 
 function current(): Promise<Initiative> {
@@ -256,38 +249,6 @@ async function anActiveInitiativeWithATask(): Promise<Task> {
 }
 
 describe("once the Initiative is active", () => {
-  it("each shaping call is ruled no more freely than Proposal, whatever the person's Authority", async () => {
-    const queue = await anActiveInitiativeWithATask();
-    const inputs: [string, Record<string, unknown>][] = [
-      [WRITE_INITIATIVE_OUTCOME_ACTION.name, { initiativeId: initiative.id, outcome: "Sync." }],
-      [ADD_TASK_ACTION.name, { initiativeId: initiative.id, title: "Retry", projectId: "p" }],
-      [
-        CHOOSE_PIPELINE_ACTION.name,
-        { initiativeId: initiative.id, projectId: "p", pipelineId: null },
-      ],
-      [CHANGE_TASK_TITLE_ACTION.name, { taskId: queue.id, title: "Keep the queue" }],
-      [CHANGE_TASK_DESCRIPTION_ACTION.name, { taskId: queue.id, description: "Survives." }],
-    ];
-
-    for (const [name, input] of inputs) {
-      expect([name, await floorOf(name, input)]).toEqual([name, "proposal"]);
-    }
-  });
-
-  it("a shaping Initiative has no floor", async () => {
-    const queue = await anInitiativeTask("Store the queue on flash");
-
-    expect(
-      await floorOf(CHANGE_TASK_TITLE_ACTION.name, { taskId: queue.id, title: "Keep" }),
-    ).toBeUndefined();
-    expect(
-      await floorOf(WRITE_INITIATIVE_OUTCOME_ACTION.name, {
-        initiativeId: initiative.id,
-        outcome: "Sync.",
-      }),
-    ).toBeUndefined();
-  });
-
   it("applying the drafted Proposal runs the route's handler in the user's name", async () => {
     await anActiveInitiativeWithATask();
     const registry = work.app.get(OfficeToolRegistry);

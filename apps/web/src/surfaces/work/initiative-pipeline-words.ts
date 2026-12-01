@@ -130,7 +130,7 @@ export function hasStarted(state: TaskState): boolean {
 
 /** While active: what can still change, and until when. */
 const PIPELINE_STILL_CHANGES =
-  "A Project's Pipeline can still change, by Edit or a Proposal of whoever shapes Initiatives, until its Publishing Task starts.";
+  "A Project's Pipeline can still change, by Edit or by whoever shapes Initiatives, until its Publishing Task starts.";
 
 /**
  * The card's last line: what comes next for the Pipelines, or why they no longer change; undefined

@@ -71,13 +71,6 @@ export interface OfficeToolAuthority {
    */
   check?(input: unknown, call: OfficeToolCall): Promise<string | undefined>;
   /**
-   * "proposal" when the call may run no more freely than as a Proposal whatever the person's
-   * Authority says (an Allowed value is read as Proposal; Ask me, Consult and Never are kept), such as
-   * a change to an active Initiative (spec 2.1.4); undefined when Authority alone rules it. It only
-   * reads.
-   */
-  floor?(input: unknown): Promise<"proposal" | undefined>;
-  /**
    * Every Authority group the call touches, when more than `group` (a call that changes sections
    * ruled apart): the call is ruled by the strictest of them, Never, Proposal, Ask me, Consult,
    * Allowed in that order, and refused up front, naming it, when one is Never. It only reads.

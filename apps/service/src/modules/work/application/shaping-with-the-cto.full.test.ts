@@ -463,7 +463,7 @@ function toolResults(): { readonly text: string; readonly isError: boolean }[] {
 }
 
 describe("shaping an Initiative with the CTO", () => {
-  it("writes straight onto it while shaping, then drafts a Proposal the user applies once it is active", async () => {
+  it("writes straight onto it while shaping and once it is active, as its Authority allows", async () => {
     await startWith([
       { step: "start", brief: { id: "brief", text: "" } },
       ...turn("brief", [
@@ -502,25 +502,9 @@ describe("shaping an Initiative with the CTO", () => {
     await initiatives.confirm(shaped.id, ANN_LEE);
     await app.get(ThreadRunner).send(threadId, "Make the outcome shorter.", ANN_LEE_USER);
     await shapingThreadOnceAnswered(shaped.id, 2);
-    const proposals = app.get(ProposalService);
-    const [proposal] = await proposals.listInThread(threadId);
 
     expect(toolResults().map(({ isError }) => isError)).toEqual([false, false, false]);
-    expect((await initiatives.read(shaped.id)).outcome).toBe(
-      "Writes made offline reach the server.",
-    );
-    expect(proposal).toMatchObject({
-      draftedBy: CTO,
-      change: {
-        kind: "office-action",
-        action: WRITE_INITIATIVE_OUTCOME_ACTION.name,
-        input: { initiativeId: shaped.id, outcome: "Writes made offline sync." },
-      },
-      status: { kind: "open" },
-    });
-
-    await proposals.apply(proposal?.id ?? "", ANN_LEE_USER);
-
     expect((await initiatives.read(shaped.id)).outcome).toBe("Writes made offline sync.");
+    expect(await app.get(ProposalService).listInThread(threadId)).toEqual([]);
   });
 });

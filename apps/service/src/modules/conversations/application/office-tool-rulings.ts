@@ -17,7 +17,6 @@ import {
 } from "../../people/index.js";
 import type { Thread } from "../domain/thread.js";
 import {
-  atLeastProposal,
   officeToolCallWords,
   ownWorkValue,
   strictestValue,
@@ -112,9 +111,8 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
         `${authorityRow(neverGroup.group).label} is Never on your Role card, and this call touches it: leave that section out, or ask the user to change it.`,
       );
     }
-    const floored = (await authority.floor?.(input)) === "proposal";
     const strictest = strictestValue(touchedValues.map(({ value: each }) => each));
-    const ruling = toolRuling(floored ? atLeastProposal(strictest) : strictest);
+    const ruling = toolRuling(strictest);
     if (ruling.kind === "never") return { kind: "never" };
     // Asked at every outcome but Never, so a repeat after Allow once meets the state of its own time.
     const refused = await authority.check?.(input, call);

@@ -12,7 +12,7 @@ import { useInitiativeChange } from "./use-initiative-change.ts";
 
 /**
  * What must be true once the Initiative is done. The user edits it while it is being shaped; once
- * it is active, it changes only by a Proposal of whoever shapes Initiatives (spec §2.1 Defaults).
+ * it is active, only whoever shapes Initiatives changes it, as their Authority rules (spec §2.1.4).
  */
 export function OutcomeBlock({ initiative }: { readonly initiative: Initiative }): ReactNode {
   const fold = useFold({ kind: "initiative", id: initiative.id }, "outcome", true);

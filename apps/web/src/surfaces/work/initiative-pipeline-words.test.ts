@@ -139,7 +139,7 @@ describe("the Pipelines card's folded line", () => {
 describe("the Pipelines card's foot line", () => {
   it("says what comes, what can still change, then why the Pipelines no longer change", () => {
     expect(pipelinesFootWords("active", [SHIPPING, STRAIGHT])).toContain(
-      "A Project's Pipeline can still change, by Edit or a Proposal of whoever shapes Initiatives, until its Publishing Task starts.",
+      "A Project's Pipeline can still change, by Edit or by whoever shapes Initiatives, until its Publishing Task starts.",
     );
     expect(
       pipelinesFootWords("active", [
@@ -147,7 +147,7 @@ describe("the Pipelines card's foot line", () => {
         { ...STRAIGHT, publishingTask: added("ready") },
       ]),
     ).toBe(
-      "A Project's Pipeline can still change, by Edit or a Proposal of whoever shapes Initiatives, until its Publishing Task starts.",
+      "A Project's Pipeline can still change, by Edit or by whoever shapes Initiatives, until its Publishing Task starts.",
     );
     expect(
       pipelinesFootWords("active", [

@@ -149,7 +149,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - The track takes the Task page rail's order, "Now" tag and round chip ([task-page.md](task-page.md#pipeline-rail), [Rounds](task-page.md#rounds)); stacked, a Stage's row says its round ("Implement · Round 3 of at most 4") and carries the Now tag beside its name; no routes back are drawn.
 - The track has no Open diagram.
 - Each Stage of a Publishing Task's track opens that Task's Stage history on this page ([task-page.md](task-page.md#stage-history)); before a Publishing Task exists the track is a dashed placeholder from the Pipeline's Stages.
-- Foot line: shaping "Once every other Task is Done or Dropped, each Project with a Pipeline gets a Publishing Task that walks its Stages."; active with none added "Once every other Task is Done or Dropped, The Office adds a Publishing Task in each Project with a Pipeline whose branch holds work, to publish its whole change; you start it, or Start Ready Tasks does. Another Pipeline for a Project comes by a Proposal of whoever shapes Initiatives."; then "A Project's Pipeline no longer changes once its Publishing Task has started." / "Their Publishing Tasks have started, so these Pipelines no longer change."; Dropped "Dropped: no Publishing Task is added any more."
+- Foot line: shaping "Once every other Task is Done or Dropped, each Project with a Pipeline gets a Publishing Task that walks its Stages."; active with none added "Once every other Task is Done or Dropped, The Office adds a Publishing Task in each Project with a Pipeline whose branch holds work, to publish its whole change; you start it, or Start Ready Tasks does. A Project's Pipeline can still change, by Edit or by whoever shapes Initiatives, until its Publishing Task starts.", its last sentence alone once a Publishing Task is added; "Their Publishing Tasks have started, so these Pipelines no longer change." once every one has started; Dropped "Dropped: no Publishing Task is added any more."
 - Each Project offers its own Project Pipelines too, grouped as a Task's picker groups them.
 - Rules: [2.1.4](../2.1.4-initiatives.md), [5.5](../5.5-git-and-isolation.md#the-initiatives-branch), [2.3.4](../2.3.4-publish.md).
 
@@ -216,7 +216,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - A fold "Outcome" (target icon), open by default.
 - Summary: its first line, or "Not written yet".
 - **Edit** while shaping only: editor "Outcome" ("What must be true once the Initiative is done, in Markdown; type @ to mention a record."), **Save**, **Cancel**; refusal "The outcome wasn't saved".
-- Once active it changes only by a Proposal of whoever shapes Initiatives.
+- Once active only whoever shapes Initiatives changes it, as their Authority rules ([2.1.4](../2.1.4-initiatives.md#the-ctos-changes-to-an-initiative)).
 - Empty: "Not written yet."
 
 ## Attachments

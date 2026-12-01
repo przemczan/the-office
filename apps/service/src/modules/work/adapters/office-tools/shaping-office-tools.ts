@@ -15,7 +15,7 @@ const NAME_THE_INITIATIVE =
  * its id, in a Thread on one the session's own by default. Shaping one is done with Office actions
  * (WorkOfficeActions: `write_initiative_outcome`, `add_task`, `change_task_title`,
  * `change_task_description`, `choose_pipeline`, its dependencies and which Tasks it has), written
- * as the user's route writes them while it is being shaped and drafted as a Proposal once active.
+ * as the user's route writes them, ruled by the person's Authority.
  */
 @Injectable()
 export class ShapingOfficeTools implements OnModuleInit {

@@ -259,9 +259,9 @@ function sameProjects(first: readonly string[], second: readonly string[]): bool
 
 /**
  * The Initiative's Pipeline in one Project (spec 2.1), undefined for None: chosen straight while
- * shaping, by a Proposal of whoever shapes Initiatives once active. Confirm fixed whether each
- * Project it spanned then has one, so a Proposal only swaps one Pipeline for another there; a
- * Project it came to span since has None until a Proposal gives it one. The first Pipeline chosen
+ * shaping, by whoever shapes Initiatives once active. Confirm fixed whether each Project it spanned
+ * then has one, so a change only swaps one Pipeline for another there; a Project it came to span
+ * since has None until whoever shapes Initiatives gives it one. The first Pipeline chosen
  * in any Project derives the Short name from the title, past those `taken`; None everywhere leaves
  * it none. Undefined when the Project follows that Pipeline already.
  */
@@ -553,9 +553,9 @@ export function addTaskToInitiative(
 }
 
 /**
- * How a change reaches an Initiative (spec §2.1 Defaults): straight onto it, only while it is being
- * shaped, or by a Proposal of whoever shapes Initiatives, which the user applies, while it is
- * shaping or active.
+ * How a change reaches an Initiative (spec 2.1.4): straight onto it, the user's own click, only while
+ * it is being shaped, or by whoever shapes Initiatives, their call or their Proposal the user
+ * applies, while it is shaping or active.
  */
 export type InitiativeChangeRoute = "straight" | "by-proposal";
 

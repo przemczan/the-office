@@ -515,7 +515,7 @@ describe("the Initiative's Pipelines card", () => {
     ).not.toBeNull();
     expect(page.querySelector('li[aria-label="Website"]')).toBeNull();
     expect(page.textContent).toContain(
-      "A Project's Pipeline can still change, by Edit or a Proposal of whoever shapes Initiatives, until its Publishing Task starts.",
+      "A Project's Pipeline can still change, by Edit or by whoever shapes Initiatives, until its Publishing Task starts.",
     );
 
     document.body.replaceChildren();

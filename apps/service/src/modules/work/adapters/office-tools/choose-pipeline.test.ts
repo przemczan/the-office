@@ -102,15 +102,6 @@ describe("choose_pipeline", () => {
     });
   });
 
-  it("is ruled no more freely than Proposal once the Initiative is active, not before", async () => {
-    const input = { initiativeId: initiative.id, projectId, pipelineId: "quick-fix" };
-    expect(await tool().authority?.floor?.(input)).toBeUndefined();
-
-    await confirmedOn("full");
-
-    expect(await tool().authority?.floor?.(input)).toBe("proposal");
-  });
-
   it("applying it as the user changes the Pipeline, and refuses None once active", async () => {
     await confirmedOn("full");
 
