@@ -1,6 +1,6 @@
 import type { QueuedTask, Task } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { cardsIn, COLUMNS, queuedEntryOf, type Column } from "./board-columns.ts";
+import { cardsIn, columnAt, COLUMNS, queuedEntryOf, type Column } from "./board-columns.ts";
 
 function aTask(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -166,5 +166,20 @@ describe("queuedEntryOf", () => {
     expect(queuedEntryOf(aTask("task"), queue)?.place).toBe(3);
     expect(queuedEntryOf(aTask("task", { state: "in-progress" }), queue)).toBeUndefined();
     expect(queuedEntryOf(aTask("other"), queue)).toBeUndefined();
+  });
+});
+
+describe("columnAt", () => {
+  it("is the column whose snap point is nearest", () => {
+    expect(columnAt(0, 390, 6)).toBe(0);
+    expect(columnAt(190, 390, 6)).toBe(0);
+    expect(columnAt(200, 390, 6)).toBe(1);
+    expect(columnAt(390 * 5, 390, 6)).toBe(5);
+  });
+
+  it("stays among the columns", () => {
+    expect(columnAt(-20, 390, 6)).toBe(0);
+    expect(columnAt(9999, 390, 6)).toBe(5);
+    expect(columnAt(100, 0, 6)).toBe(0);
   });
 });

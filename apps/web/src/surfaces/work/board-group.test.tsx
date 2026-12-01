@@ -8,7 +8,7 @@ import type { Initiative, Task } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
-import { GroupedBoard } from "./board-group.tsx";
+import { GroupedBoard, type PhoneColumns } from "./board-group.tsx";
 import type { BoardGroupFolds } from "./board-group-folds.ts";
 import type { BoardGroup } from "./board-groups.ts";
 
@@ -54,7 +54,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function rendered(folds: BoardGroupFolds): Promise<HTMLElement> {
+async function rendered(folds: BoardGroupFolds, phone?: PhoneColumns): Promise<HTMLElement> {
   const router = createRouter({
     routeTree: createRootRoute({
       component: () => (
@@ -68,6 +68,7 @@ async function rendered(folds: BoardGroupFolds): Promise<HTMLElement> {
           folds={folds}
           cardsArea={() => null}
           canLandIn={() => false}
+          phone={phone}
         />
       ),
     }),
@@ -125,5 +126,28 @@ describe("a group's head", () => {
     press(page.querySelector(`a[aria-label="Open Initiative ${INITIATIVE.name}"]`));
 
     expect(folds.toggle).not.toHaveBeenCalled();
+  });
+});
+
+describe("the grouped board on a phone", () => {
+  it("shows the column chips in place of the heads' frame", async () => {
+    const page = await rendered(foldsSpy(), {
+      chosen: 0,
+      onChoose: () => undefined,
+      scrollerRef: () => undefined,
+      bar: null,
+    });
+
+    expect(page.querySelector(".board-heads-frame")).toBeNull();
+    expect(
+      page.querySelectorAll('[role="tablist"][aria-label="Board columns"] [role="tab"]'),
+    ).toHaveLength(6);
+  });
+
+  it("keeps the heads' frame on a wide screen", async () => {
+    const page = await rendered(foldsSpy());
+
+    expect(page.querySelector(".board-heads-frame")).not.toBeNull();
+    expect(page.querySelector('[role="tablist"]')).toBeNull();
   });
 });

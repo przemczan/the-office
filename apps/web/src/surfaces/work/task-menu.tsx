@@ -35,6 +35,8 @@ export function TaskMenu({
   actions,
   offersBranchDeletion = false,
   listed,
+  onReorder,
+  reorderLabel,
 }: {
   readonly task: TaskSummary;
   readonly actions?: readonly RecordAction[];
@@ -45,6 +47,9 @@ export function TaskMenu({
    * windows still open from here); all of `actions` when left out.
    */
   readonly listed?: readonly RecordAction[];
+  /** On a phone's board card, starts Reorder: the item shows after the actions, as `reorderLabel`. */
+  readonly onReorder?: () => void;
+  readonly reorderLabel?: string;
 }): ReactNode {
   const [open, setOpen] = useState(false);
   // The branch whose window is open, kept while the deletion it makes takes it off the menu.
@@ -161,7 +166,17 @@ export function TaskMenu({
         ]),
   ];
   const shownActions = actions ?? planningActions;
-  const items = withActionItems(listed ?? shownActions, ownItems);
+  const reorderItems: MenuItem[] =
+    onReorder && reorderLabel
+      ? [
+          {
+            icon: <Icon name="arrow-up-down" size={14} />,
+            label: reorderLabel,
+            onSelect: onReorder,
+          },
+        ]
+      : [];
+  const items = withActionItems(listed ?? shownActions, [...reorderItems, ...ownItems]);
   if (items.length === 0 && !shownActions.some(({ dialog }) => dialog)) return null;
   return (
     <>
@@ -171,6 +186,7 @@ export function TaskMenu({
           onOpenChange={setOpen}
           align="end"
           width={220}
+          title={task.title}
           trigger={
             <IconButton
               size="xs"

@@ -10,7 +10,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../shell/toasts.tsx";
-import { BoardCard } from "./board-card.tsx";
+import { BoardCard, type BoardCardProps } from "./board-card.tsx";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -34,7 +34,7 @@ function holds(mark: Element | undefined, selector: string): boolean {
   return mark?.matches(selector) === true || mark?.querySelector(selector) != null;
 }
 
-async function card(task: Task): Promise<HTMLElement> {
+async function card(task: Task, extra: Partial<BoardCardProps> = {}): Promise<HTMLElement> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -55,6 +55,7 @@ async function card(task: Task): Promise<HTMLElement> {
           dropBefore={false}
           onDragStart={() => undefined}
           onDragEnd={() => undefined}
+          {...extra}
         />
       ),
     }),
@@ -98,5 +99,70 @@ describe("a board card's Kind mark", () => {
     expect(page.querySelector('[role="img"][aria-label="Chore"]')?.className).toBe(
       "plain-mark kind-mark kind-chore",
     );
+  });
+});
+
+function stubPhone(): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+describe("a board card on a phone", () => {
+  const BACKLOG = { ...TASK, state: "backlog" } as Task;
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => Promise.resolve(Response.json([])));
+    stubPhone();
+  });
+  afterEach(() => {
+    act(() => root?.unmount());
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  it("never drags, though it hasn't started", async () => {
+    const page = await card(BACKLOG);
+
+    expect(page.querySelector("article")?.getAttribute("draggable")).toBe("false");
+  });
+
+  it("offers Reorder in its More while it can move", async () => {
+    const onSelect = vi.fn<() => void>();
+    const page = await card(BACKLOG, { reorderItem: { label: "Reorder Backlog", onSelect } });
+
+    act(() => page.querySelector<HTMLElement>('button[aria-label^="More for"]')?.click());
+    const reorder = [...document.querySelectorAll<HTMLElement>(".sheet-action")].find(
+      (each) => each.textContent === "Reorder Backlog",
+    );
+    act(() => reorder?.click());
+
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("swaps More for Move up and Move down while its column is reordered", async () => {
+    const onDown = vi.fn<() => void>();
+    const page = await card(BACKLOG, { reorder: { onDown } });
+
+    const up = page.querySelector<HTMLButtonElement>('button[aria-label^="Move up"]');
+    const down = page.querySelector<HTMLButtonElement>('button[aria-label^="Move down"]');
+    expect(page.querySelector('button[aria-label^="More for"]')).toBeNull();
+    expect(up?.disabled).toBe(true);
+    expect(down?.disabled).toBe(false);
+    act(() => down?.click());
+    expect(onDown).toHaveBeenCalledOnce();
+  });
+
+  it("makes its title link inert while its column is reordered", async () => {
+    const page = await card(BACKLOG, { reorder: {} });
+    const link = page.querySelector<HTMLAnchorElement>(".board-card-title");
+
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    act(() => link?.dispatchEvent(click));
+
+    expect(link?.getAttribute("aria-disabled")).toBe("true");
+    expect(click.defaultPrevented).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BoardFilters, SavedView } from "@the-office/contracts";
-import { Button, Dialog, Icon, Input } from "@the-office/ui";
+import { Button, Dialog, Icon, Input, usePhone } from "@the-office/ui";
 import { useId, useState, type ReactNode } from "react";
 import { removeView, savedViewsQuery, saveView } from "../../api/work.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
@@ -14,24 +14,43 @@ import { hasBoardFilters, sameBoardFilters } from "./board-filters.ts";
 export function SavedViewsRow({
   filters,
   onChange,
+  placement,
 }: {
   readonly filters: BoardFilters;
   readonly onChange: (filters: BoardFilters) => void;
+  /**
+   * On a phone the page shows the views to pick, one row scrolling sideways; the Filters sheet
+   * removes them and saves a new one. On a wide screen the page does it all.
+   */
+  readonly placement: "page" | "sheet";
 }): ReactNode {
+  const phone = usePhone();
   const views = useQuery(savedViewsQuery());
   const [saving, setSaving] = useState(false);
   const chosen = views.data?.find((view) => sameBoardFilters(view.filters, filters));
-  const canSave = hasBoardFilters(filters) && chosen === undefined;
+  const canSave =
+    hasBoardFilters(filters) && chosen === undefined && (placement === "sheet" || !phone);
+  // A phone's page keeps the views to pick; its sheet holds every other part.
+  if (phone && placement === "page" && (views.data?.length ?? 0) === 0) return null;
   return (
     <>
       {((views.data?.length ?? 0) > 0 || canSave) && (
-        <div className="board-filters-row" role="group" aria-label="Views">
+        <div
+          className={
+            phone && placement === "page"
+              ? "board-filters-row board-views-scroll"
+              : "board-filters-row"
+          }
+          role="group"
+          aria-label="Views"
+        >
           <span className="board-filters-label">Views</span>
           {views.data?.map((view) => (
             <ViewChip
               key={view.id}
               view={view}
               on={view === chosen}
+              removable={!(phone && placement === "page")}
               onPick={() => onChange(view === chosen ? {} : view.filters)}
             />
           ))}
@@ -55,10 +74,12 @@ export function SavedViewsRow({
 function ViewChip({
   view,
   on,
+  removable,
   onPick,
 }: {
   readonly view: SavedView;
   readonly on: boolean;
+  readonly removable: boolean;
   readonly onPick: () => void;
 }): ReactNode {
   const queryClient = useQueryClient();
@@ -74,16 +95,18 @@ function ViewChip({
         <Icon name="bookmark" size={12} />
         {view.name}
       </button>
-      <button
-        type="button"
-        className="board-view-remove"
-        aria-label={`Remove the view ${view.name}`}
-        title="Remove the view"
-        disabled={removing.isPending}
-        onClick={() => removing.mutate()}
-      >
-        <Icon name="x" size={12} />
-      </button>
+      {removable && (
+        <button
+          type="button"
+          className="board-view-remove"
+          aria-label={`Remove the view ${view.name}`}
+          title="Remove the view"
+          disabled={removing.isPending}
+          onClick={() => removing.mutate()}
+        >
+          <Icon name="x" size={12} />
+        </button>
+      )}
     </span>
   );
 }

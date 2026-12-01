@@ -14,8 +14,9 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 ## Layout
 
 - The tab strip, at the top.
-- The tab's page below it: on `/work`, the filter bar, the note of Tasks in other Projects, any error, the board and a one-line note about dragging.
+- The tab's page below it: on `/work`, the filter bar, the note of Tasks in other Projects, any error, the board and a one-line note about dragging (on a phone, about More and Reorder).
 - The strip also shows at the top of the Task page (Tasks chosen) and the Initiative page (Initiatives chosen), whose routes sit beside `/work`; pressing a tab there goes to its list.
+- On a phone the board shows one column at a time and the filter bar is the search and a Filters button ([Board columns](#board-columns), [Filter bar](#filter-bar)).
 
 ## Tabs
 
@@ -43,6 +44,9 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - The filters are kept in the address (`query`, `priority`, `kind`, `initiative`, `blocked`), so a reload or a link reopens the same board; a filter left empty isn't in the address.
 - Changing a filter replaces the address entry rather than adding one, and keeps whatever opens over the page.
 - The filters narrow the cards, the column counts, and the Initiatives, Ideas and counts shown elsewhere on the bar only as stated here: blockers and drag placement still read every Task.
+- On a phone the bar is the search box and **Filters** (sliders icon), with a badge counting the filters set other than the search; the rest are in a sheet.
+- The **Filter the board** sheet says "<n> Tasks match" and holds, in order, Priority and Kind, the Initiative filter, Blocked, Layout (Group by Initiative, Fold all), Views and Import issues…; **Clear** and **Done** sit at its foot. Back closes it.
+- The sheet's choices (the filters and Group by Initiative) apply as it closes, by Done, its ×, a press outside or Back, in one replace of the address; "<n> Tasks match" counts them before then. Back after it leaves the page.
 
 ## Saved views
 
@@ -55,6 +59,8 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - Its window "Save the view": the field "Name" (placeholder "Firmware bugs", hint "A view saves the filters, not the Project filter: it follows the top bar like everything else."), the button **Save view**, and the alert "The view can't be saved" with the service's reason when it is refused.
 - A view saves the search, priority, Kind, Initiative and Blocked filters, never Group by Initiative or the Project filter.
 - A view saved before Kinds has no Kind filter, and applies as it did.
+- On a phone the page shows the views as one row scrolling sideways, to pick, with no remove button; the Filters sheet shows them with their remove button and **Save view…**, whose window fills the screen.
+- Where there is no hover, a view's remove button always shows, at least 44px.
 
 ## Group by Initiative
 
@@ -67,6 +73,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - The column heads (name, count, hint) show once, in a frame that sticks to the top as the page scrolls and follows the groups' sideways scroll.
 - Each group's header and lines stay pinned to the visible part of the board while it scrolls sideways.
 - A column head's count adds the cards shown in every group.
+- On a phone the groups show one column at a time under the same chips, snapping column by column across every group; the column heads don't show and the groups' heads stay pinned.
 
 ### Groups
 
@@ -102,6 +109,8 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - An empty column (grouping off) shows "Nothing here".
 - The column counts include only the Tasks the filters match.
 - The note in the Project filter area, "<n> more Tasks in other Projects" with **Show all projects**, counts the matching Tasks the Project filter hides.
+- On a phone the columns lie side by side and snap one at a time; a swipe or a press on a chip (its label and count, the shown one marked) moves between them. The chips stick to the top.
+- The shown column is kept for the browser's session, so coming back from a Task returns to it; it isn't in the address, so swiping and the chips add no history entry.
 
 ## Initiative blocks
 
@@ -113,6 +122,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - In Done, a block with more than one card, and in every other column a block with more than three, shows only the first, with a **Show <n> more** button that becomes **Show fewer**.
 - No blocks show while the Initiative filter is set, or until the Initiatives are read: every card shows loose.
 - The block's fill is one rule for every palette.
+- While a column is being reordered, every card of a block shows, folded or not.
 
 ## Board cards
 
@@ -121,6 +131,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - A card shows no Tags.
 - The edge is coloured for a Task waiting on you, a Paused one and a Dropped one only; a Parked card has a dashed, neutral edge.
 - Under the title, one row of marks: the Project's mark first, then the others in this order.
+- On a phone no card drags: a tap opens the Task, its More is at least 44px and opens a sheet, and long titles wrap.
 
 ### Marks
 
@@ -153,6 +164,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - Until the Task has ended: a "Kind" heading with **Feature**, **Bug**, **Chore** (the current one ticked); a change toasts "<title> is now a <Kind>."
 - **Archive** on a Done or Dropped Task.
 - Until the Task has ended: **Edit Stages for this Task** (not in Shaping), **Move to another Project…** and, after a divider, **Drop…**.
+- On a phone it is a sheet titled with the Task, with no `menu` role; a card that hasn't started and isn't queued also offers **Reorder <Column>**, after the planning actions ([Reorder](#reorder)).
 
 ## Dragging
 
@@ -163,6 +175,18 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - Grouped, a card drops only within its column inside its own group, and the one column it can land in is outlined; a refusal toasts "A card moves only within its own group: the board doesn't change a Task's Initiative."
 - A drop moves the card at once, and the service settles its priority; a refusal puts the card back and toasts the reason.
 - The note under the board says it: "Drag a card that has not started to reorder it within its column, inside its own group | its Initiative's block; dropping it among another priority takes that priority. Queued cards keep their place in the queue." (the middle part follows the layout).
+- Dragging is for the mouse; on a phone a card moves with [Reorder](#reorder).
+
+## Reorder
+
+- On a phone, **Reorder <Column>** in a movable card's More starts reordering that column; a card that hasn't started and isn't queued is movable, so Backlog, Planning and Ready.
+- A bar at the top of the column says "Move a card up or down. Among another priority, it takes that priority." with a primary **Done**.
+- Each movable card in that column then shows **Move up** and **Move down** buttons, 44px each, disabled at the ends, in place of its More; its title doesn't open the Task.
+- A step moves the card one place within its block, the loose cards or its group's column, and saves it as a drag does; a step that changes its priority toasts "<title> is now <priority> priority."
+- A refused step puts the card back and toasts the reason, as a refused drop does.
+- A folded block shows every card while its column is reordered ([Initiative blocks](#initiative-blocks)).
+- Done, Back, or choosing another column ends it; coming back to the column doesn't start it again.
+- The note under the board says: "A Task changes state through the actions in its card's More, never by moving columns. Reorder, in the same More, moves a card up or down within its column."
 
 ## Waiting on you and Needs you
 

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { Project, QueuedTask, Role, TaskSummary } from "@the-office/contracts";
 import { FoldButton, Icon, ProgressBar } from "@the-office/ui";
 import { useRef, type MouseEvent, type ReactNode } from "react";
+import { ColumnChips } from "./board-column-chips.tsx";
 import { cardsIn, COLUMNS, type Column } from "./board-columns.ts";
 import type { BoardGroupFolds } from "./board-group-folds.ts";
 import {
@@ -21,6 +22,16 @@ import { InitiativeProjects, InitiativeStateBadge } from "./initiative-parts.tsx
 import { InitiativePausedBadge } from "./initiative-pause.tsx";
 import { progressWords, type InitiativeProgress } from "../../shell/work/initiative-progress.ts";
 
+/** What a phone adds: one column at a time, shown by chips, in place of the heads. */
+export interface PhoneColumns {
+  readonly chosen: number;
+  readonly onChoose: (index: number) => void;
+  /** Takes the sideways scroller, whose width is one column. */
+  readonly scrollerRef: (scroller: HTMLDivElement | null) => void;
+  /** Sticks under the chips, such as Reorder's bar. */
+  readonly bar: ReactNode;
+}
+
 export interface GroupedBoardProps {
   readonly grouping: BoardGroups;
   /** Every Task, archived too, for each Initiative's progress. */
@@ -38,34 +49,52 @@ export interface GroupedBoardProps {
   ) => ReactNode;
   /** The one column of its group a dragged card can land in, outlined. */
   readonly canLandIn: (group: BoardGroup, column: Column) => boolean;
+  /** Set on a phone, where no heads show and the groups snap column by column. */
+  readonly phone?: PhoneColumns;
 }
 
 /**
  * The board grouped by Initiative: the column heads once, sticking to the top as the page scrolls,
  * then a group per Initiative and No Initiative. The groups scroll sideways together, the heads
- * following them, and each group's header stays in the visible part of the board.
+ * following them, and each group's header stays in the visible part of the board. On a phone the
+ * chips take the heads' place and the groups snap one column at a time.
  */
 export function GroupedBoard(props: GroupedBoardProps): ReactNode {
-  const { grouping, queue, planner } = props;
+  const { grouping, queue, planner, phone } = props;
   const heads = useRef<HTMLDivElement>(null);
   const shown = grouping.kind === "alone" ? [grouping.group] : grouping.groups;
   return (
     <>
-      <div className="board-heads-frame" ref={heads}>
-        <div className="board-heads board-row">
-          {COLUMNS.map((column) => (
-            <div key={column.key} className="board-head" aria-label={column.label}>
-              <h3>
-                {column.label}{" "}
-                <span className="board-count">{columnCount(column, shown, queue)}</span>
-              </h3>
-              <div className="board-hint">{column.hint(planner)}</div>
-            </div>
-          ))}
+      {phone ? (
+        <ColumnChips
+          columns={COLUMNS.map((column) => ({
+            key: column.key,
+            label: column.label,
+            count: columnCount(column, shown, queue),
+          }))}
+          chosen={phone.chosen}
+          onChoose={phone.onChoose}
+        >
+          {phone.bar}
+        </ColumnChips>
+      ) : (
+        <div className="board-heads-frame" ref={heads}>
+          <div className="board-heads board-row">
+            {COLUMNS.map((column) => (
+              <div key={column.key} className="board-head" aria-label={column.label}>
+                <h3>
+                  {column.label}{" "}
+                  <span className="board-count">{columnCount(column, shown, queue)}</span>
+                </h3>
+                <div className="board-hint">{column.hint(planner)}</div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       <div
         className="board-groups"
+        ref={phone?.scrollerRef}
         onScroll={(event) => {
           if (heads.current) heads.current.scrollLeft = event.currentTarget.scrollLeft;
         }}

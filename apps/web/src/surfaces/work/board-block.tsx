@@ -19,6 +19,8 @@ export interface InitiativeBlockProps {
   readonly onOutline: (initiativeId: string | undefined) => void;
   /** Draws one of the cards, as the board does. */
   readonly renderCard: (card: TaskSummary) => ReactNode;
+  /** Every card shows, folded or not: the column is being reordered. */
+  readonly showAll?: boolean;
 }
 
 /** Done folds a block of more than one card; every other column, a block of more than three. */
@@ -39,10 +41,11 @@ export function InitiativeBlock({
   landing,
   onOutline,
   renderCard,
+  showAll = false,
 }: InitiativeBlockProps): ReactNode {
   const [unfolded, setUnfolded] = useState(false);
   const count = blockCount(cards, column);
-  const foldable = cards.length > foldingFrom(column);
+  const foldable = !showAll && cards.length > foldingFrom(column);
   const shown = foldable && !unfolded ? cards.slice(0, 1) : cards;
   const classes = ["initiative-block", outlined && "outlined", landing && "drop-ok"]
     .filter(Boolean)

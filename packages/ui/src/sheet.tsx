@@ -17,7 +17,11 @@ export interface SheetProps {
   /** A line under the title. */
   readonly description?: string;
   readonly onClose: () => void;
-  readonly children: ReactNode;
+  /**
+   * Given as a function, it gets the user close, for a button inside that closes the sheet as its X
+   * does, such as Done: on a phone it goes back, so Back afterwards leaves the page.
+   */
+  readonly children: ReactNode | ((close: () => void) => ReactNode);
 }
 
 /** Focus moves into the sheet as it opens and back to what had it as it closes. */
@@ -91,7 +95,9 @@ export function Sheet({ open, title, description, onClose, children }: SheetProp
           </div>
           <IconButton icon={<Icon name="x" />} label="Close (Esc)" onClick={closeByUser} />
         </header>
-        <div className="sheet-body">{children}</div>
+        <div className="sheet-body">
+          {typeof children === "function" ? children(closeByUser) : children}
+        </div>
       </section>
     </div>,
     document.body,

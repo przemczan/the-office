@@ -151,4 +151,31 @@ describe("a sheet on a phone", () => {
     expect(onClose).toHaveBeenCalledOnce();
     vi.restoreAllMocks();
   });
+
+  it("gives a button inside its user close, which goes back", async () => {
+    stubScreen(new Set([PHONE_QUERY]));
+    const onClose = vi.fn<() => void>();
+    show(
+      <BackClosesProvider layers={browserHistoryLayers()}>
+        <Sheet open title="Filters" onClose={onClose}>
+          {(close) => (
+            <button type="button" onClick={close}>
+              Done
+            </button>
+          )}
+        </Sheet>
+      </BackClosesProvider>,
+    );
+
+    await act(async () => {
+      const popped = new Promise((resolve) =>
+        window.addEventListener("popstate", resolve, { once: true }),
+      );
+      pressFrom(sheet()?.querySelector(".sheet-body button") as Element);
+      await popped;
+    });
+
+    expect(onClose).toHaveBeenCalledOnce();
+    vi.restoreAllMocks();
+  });
 });

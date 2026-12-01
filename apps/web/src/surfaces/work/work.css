@@ -5267,3 +5267,249 @@ button.initiative-track-body:hover .stage-mark {
     min-height: 44px;
   }
 }
+
+/* Hover-only controls need a press: a Saved view's remove always shows, and is big enough to hit. */
+@media (hover: none) {
+  .board-view-chip .board-view-remove {
+    min-width: 44px;
+    min-height: 44px;
+    opacity: 1;
+  }
+}
+
+/* A phone (docs/spec/screens/work-board.md, Layout; docs/design/mobile-view.html): one column at a
+   time, the columns side by side in a scroller that snaps to each, the chips above choosing among
+   them. A column is the scroller's width, its end margin included, so a column's place is its index
+   times that width (`columnAt`); the grouped board's cells do the same across every group. */
+@media (max-width: 600px) {
+  .board {
+    display: flex;
+    gap: 0;
+    padding-bottom: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .board::-webkit-scrollbar,
+  .board-groups::-webkit-scrollbar,
+  .board-column-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .board-column {
+    flex: 0 0 calc(100% - 12px);
+    margin-right: 12px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* The chips and Reorder's bar stick to the top; the page's padding above them is covered. */
+  .board-column-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: calc(var(--gap-panel) * -1);
+    padding: var(--gap-panel) 0 6px;
+    background: var(--bg);
+  }
+
+  .board-column-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .board-column-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    color: var(--fg-2);
+    font: var(--type-caption);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .board-column-chip b {
+    font-weight: 600;
+    color: var(--fg-3);
+  }
+
+  .board-column-chip[aria-selected="true"] {
+    border-color: var(--border-strong);
+    background: var(--surface-selected);
+    color: var(--fg-1);
+  }
+
+  .board-column-chip[aria-selected="true"] b {
+    color: var(--fg-1);
+  }
+
+  /* The grouped board: the cells are what snaps, a column's width less the groups' own padding. */
+  .board-groups {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 11px;
+    scrollbar-width: none;
+    padding-bottom: 16px;
+  }
+
+  .board-row {
+    grid-template-columns: repeat(6, calc(100cqi - 22px));
+    gap: 22px;
+  }
+
+  .group-cell {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .board-card-title {
+    overflow-wrap: anywhere;
+  }
+
+  /* The design system's Button styles itself inline, so the size wins only by !important. */
+  .board-card-head button[aria-label^="More for"] {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin: -8px -8px -8px 0;
+  }
+
+  .board-card-reorder {
+    display: inline-flex;
+    flex: none;
+    gap: 4px;
+    margin: -8px -8px -8px 0;
+  }
+
+  .board-card-reorder button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .board-card-title[aria-disabled="true"] {
+    pointer-events: none;
+  }
+
+  .board-card-title[aria-disabled="true"]::after {
+    pointer-events: none;
+  }
+
+  .board-reorder-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--info-border);
+    border-radius: var(--radius-card);
+    background: var(--info-subtle);
+    color: var(--fg-1);
+    font: var(--type-caption);
+  }
+
+  .board-reorder-bar span {
+    flex: 1;
+  }
+
+  /* The bar holds the search and Filters; the rest of the filters are in the sheet. */
+  .board-filters {
+    padding: 8px 10px;
+  }
+
+  .board-filters-phone {
+    flex-wrap: nowrap;
+  }
+
+  .board-filters-phone .board-filters-search {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Touch targets are 44px, and text inputs 16px so the browser doesn't zoom on focus (4.1 UI rules,
+     Phone); the design system's Input and Button size themselves inline. */
+  .board-filters-phone .board-filters-search > div {
+    height: 44px !important;
+  }
+
+  .board-filters-phone > button,
+  .board-filters-sheet .board-layout button,
+  .board-filters-sheet .board-import-issues button,
+  .board-filters-sheet-foot button {
+    min-height: 44px !important;
+  }
+
+  .board-filters-phone .board-filters-search input,
+  .board-filters-sheet .searchable-select-box {
+    font-size: 16px !important;
+  }
+
+  .board-filters-sheet .searchable-select-box {
+    min-height: 44px;
+  }
+
+  .board-filters-sheet .board-layout {
+    min-height: 44px;
+  }
+
+  .board-filters-badge {
+    margin-left: 6px;
+    font-weight: 600;
+  }
+
+  .board-views-scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .board-views-scroll .board-view-chip {
+    flex: none;
+  }
+
+  .board-filters-sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 4px 8px;
+  }
+
+  .board-filters-sheet .board-filters-group {
+    flex-wrap: wrap;
+  }
+
+  .board-filters-sheet .board-filter-initiative {
+    width: 100%;
+  }
+
+  .board-filters-sheet .board-filter-chip,
+  .board-filters-sheet .board-view-chip {
+    min-height: 44px;
+  }
+
+  .board-filters-sheet .board-layout {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .board-filters-sheet .board-import-issues {
+    margin-left: 0;
+  }
+
+  .board-filters-sheet-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}

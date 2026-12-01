@@ -87,3 +87,9 @@ export function cardsIn(
   const cards = tasks.filter((task) => column.holds(task, queue));
   return column.inOrder?.(cards, queue) ?? cards;
 }
+
+/** The index of the column a sideways scroll shows: the one whose snap point is nearest. */
+export function columnAt(scrollLeft: number, width: number, count: number): number {
+  if (width <= 0 || count <= 0) return 0;
+  return Math.min(count - 1, Math.max(0, Math.round(scrollLeft / width)));
+}

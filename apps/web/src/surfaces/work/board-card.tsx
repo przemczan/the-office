@@ -5,7 +5,7 @@ import type {
   UsageEstimate,
   TaskSummary,
 } from "@the-office/contracts";
-import { Badge, Icon, PlainMark, Popover } from "@the-office/ui";
+import { Badge, Icon, IconButton, PlainMark, Popover, usePhone } from "@the-office/ui";
 import { Link } from "@tanstack/react-router";
 import {
   useEffect,
@@ -57,6 +57,13 @@ export interface BoardCardProps {
   readonly dropBefore: boolean;
   readonly onDragStart: () => void;
   readonly onDragEnd: () => void;
+  /** On a phone, a movable card's way into Reorder, in its More: the item's label and its action. */
+  readonly reorderItem?: { readonly label: string; readonly onSelect: () => void };
+  /**
+   * While its column is being reordered: the steps the card's two buttons take, each undefined
+   * where the card is at that end. Left out, the card isn't in Reorder.
+   */
+  readonly reorder?: { readonly onUp?: () => void; readonly onDown?: () => void };
 }
 
 /**
@@ -79,7 +86,10 @@ export function BoardCard({
   dropBefore,
   onDragStart,
   onDragEnd,
+  reorderItem,
+  reorder,
 }: BoardCardProps): ReactNode {
+  const phone = usePhone();
   const project = projects?.find(({ id }) => id === task.projectId);
   const movable = NOT_STARTED.includes(task.state) && !queued;
   // Only Ready Tasks, queued ones too, have one.
@@ -166,7 +176,7 @@ export function BoardCard({
       className={classes.join(" ")}
       aria-label={task.title}
       data-task-id={task.id}
-      draggable={movable && !markPressed.now}
+      draggable={movable && !phone && !markPressed.now}
       onDragStart={(event) => {
         // A drag inside a popover reaches here through React's tree, though it lies outside the card.
         if (!event.currentTarget.contains(event.target as Node)) return;
@@ -185,10 +195,21 @@ export function BoardCard({
           params={{ taskId: task.id }}
           className="board-card-title"
           draggable={false}
+          aria-disabled={reorder ? true : undefined}
+          tabIndex={reorder ? -1 : undefined}
+          onClick={reorder ? (event) => event.preventDefault() : undefined}
         >
           {task.title}
         </Link>
-        <TaskMenu task={task} />
+        {reorder ? (
+          <ReorderButtons title={task.title} {...reorder} />
+        ) : (
+          <TaskMenu
+            task={task}
+            onReorder={reorderItem?.onSelect}
+            reorderLabel={reorderItem?.label}
+          />
+        )}
       </div>
       <div
         className="board-card-marks"
@@ -207,6 +228,34 @@ export function BoardCard({
         {marks.map(markOf)}
       </div>
     </article>
+  );
+}
+
+/** Move up and Move down, 44px each, disabled where the card can't go that way. */
+function ReorderButtons({
+  title,
+  onUp,
+  onDown,
+}: {
+  readonly title: string;
+  readonly onUp?: () => void;
+  readonly onDown?: () => void;
+}): ReactNode {
+  return (
+    <span className="board-card-reorder">
+      <IconButton
+        icon={<Icon name="arrow-up" size={16} />}
+        label={`Move up ${title}`}
+        disabled={!onUp}
+        onClick={onUp}
+      />
+      <IconButton
+        icon={<Icon name="arrow-down" size={16} />}
+        label={`Move down ${title}`}
+        disabled={!onDown}
+        onClick={onDown}
+      />
+    </span>
   );
 }
 

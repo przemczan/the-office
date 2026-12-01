@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TaskPlacement, TaskSummary } from "@the-office/contracts";
-import { Alert, Icon } from "@the-office/ui";
+import { Alert, Icon, useBackCloses, usePhone } from "@the-office/ui";
 import { useState, type DragEvent, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { initiativeQueries, placeTask, taskQueries, useEveryTask } from "../../api/work.ts";
@@ -12,18 +12,20 @@ import { useToast } from "../../shell/toasts.tsx";
 import { useShaper } from "./use-shaper.ts";
 import { usePlanner } from "../../shell/work/use-planner.ts";
 import { useWaitingOnYouInItsState } from "../../shell/work/waiting-on-you.ts";
-import { PRIORITY_NAMES } from "../../shell/work/work-words.ts";
+import { NOT_STARTED, PRIORITY_NAMES } from "../../shell/work/work-words.ts";
 import { InitiativeBlock } from "./board-block.tsx";
 import { blockDropRefusal, cardsOfBlock, columnBlocks, type ColumnItem } from "./board-blocks.ts";
 import { BoardCard } from "./board-card.tsx";
+import { ColumnChips, useChosenColumn } from "./board-column-chips.tsx";
 import { cardsIn, COLUMNS, queuedResumeOf, type Column } from "./board-columns.ts";
 import { isOnBoard } from "./board-filters.ts";
-import { GroupedBoard } from "./board-group.tsx";
+import { GroupedBoard, type PhoneColumns } from "./board-group.tsx";
 import { useBoardGroupFolds } from "./board-group-folds.ts";
 import { boardGroups, groupKeyOf, NO_INITIATIVE, type BoardGroup } from "./board-groups.ts";
-import { placementAmong } from "./board-placement.ts";
+import { placementAmong, placementByStep } from "./board-placement.ts";
 import { blockingTasksOf } from "../../shell/work/initiative-progress.ts";
 import { FilterBar } from "./filter-bar.tsx";
+import { ReorderBar } from "./board-reorder.tsx";
 import { useBoardFilters, useBoardGrouping } from "./use-board-filters.ts";
 import { useCurrentStage, usePeopleWorking } from "./working-mark.tsx";
 
@@ -31,6 +33,8 @@ import { useCurrentStage, usePeopleWorking } from "./working-mark.tsx";
 type DropTarget = { readonly before: string } | { readonly endOf: string };
 
 const STATE_REFUSAL = "A Task changes state through its actions: Plan, Mark Ready, Start.";
+const PHONE_NOTE =
+  "A Task changes state through the actions in its card's More, never by moving columns. Reorder, in the same More, moves a card up or down within its column.";
 const GROUP_REFUSAL =
   "A card moves only within its own group: the board doesn't change a Task's Initiative.";
 
@@ -48,7 +52,7 @@ export function Board(): ReactNode {
   const queue = useQuery(taskQueries.queue()).data ?? [];
   const projects = useQuery(projectQueries.list());
   const initiatives = useQuery(initiativeQueries.list());
-  const { filters, change: changeFilters, shows } = useBoardFilters(tasks.data ?? []);
+  const { filters, change: changeFilters, shows, showsUnder } = useBoardFilters(tasks.data ?? []);
   const grouping = useBoardGrouping();
   const folds = useBoardGroupFolds();
   const projectFilter = useProjectFilter();
@@ -63,6 +67,15 @@ export function Board(): ReactNode {
   const issueImport =
     projects.data && issueImportOf(projects.data, (id) => projectFilter.shows([id]));
   const placing = usePlacing();
+  const phone = usePhone();
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const { chosen, choose } = useChosenColumn(phone ? scroller : null, COLUMNS.length);
+  // Reorder belongs to the column it started in: choosing another ends it for good, so swiping
+  // back doesn't bring it back (adjusted while rendering, as the chosen column comes from a scroll).
+  const [reorderStarted, setReordering] = useState<{ column: Column["key"]; at: number }>();
+  if (reorderStarted && (!phone || reorderStarted.at !== chosen)) setReordering(undefined);
+  const reordering = phone && reorderStarted?.at === chosen ? reorderStarted.column : undefined;
+  const endReorder = useBackCloses(reordering !== undefined, () => setReordering(undefined));
   const showToast = useToast();
   const waitingOnYou = useWaitingOnYouInItsState();
   const planner = usePlanner()?.card.name;
@@ -142,9 +155,34 @@ export function Board(): ReactNode {
     if (placement) placing.mutate({ task, placement });
   };
 
+  /** The cards a Reorder step moves `task` among: its block, its group's cell, or its column. */
+  const stepScope = (task: TaskSummary, column: Column): readonly TaskSummary[] => {
+    if (grouping.grouped) {
+      const shownGroups = groups?.kind === "alone" ? [groups.group] : (groups?.groups ?? []);
+      const group = shownGroups.find(({ key }) => key === groupKeyOf(task));
+      return group ? cardsIn(column, group.shown, queue) : [];
+    }
+    const cards = cardsIn(column, matching.filter(inProjectFilter), queue);
+    return cardsOfBlock(columnBlocks(cards, blockOf), blockOf(task));
+  };
+
+  const reorderOf = (
+    task: TaskSummary,
+    column: Column,
+  ): { readonly onUp?: () => void; readonly onDown?: () => void } => {
+    const stepper = (direction: "up" | "down"): (() => void) | undefined => {
+      const placement = placementByStep(stepScope(task, column), task, direction);
+      return placement ? () => placing.mutate({ task, placement }) : undefined;
+    };
+    return { onUp: stepper("up"), onDown: stepper("down") };
+  };
+
   const cardOf = (task: TaskSummary): ReactNode => {
     const peopleWorking = peopleWorkingOn(task.id);
     const queued = queuedResumeOf(task, queue);
+    const column = COLUMNS.find((each) => each.holds(task, queue));
+    // Only a card that hasn't started moves, as by a drag; a phone moves it with buttons.
+    const reorderable = phone && column && NOT_STARTED.includes(task.state) && !queued;
     return (
       <BoardCard
         key={task.id}
@@ -161,6 +199,15 @@ export function Board(): ReactNode {
         dropBefore={target !== undefined && "before" in target && target.before === task.id}
         onDragStart={() => setDragged(task)}
         onDragEnd={endDrag}
+        reorderItem={
+          reorderable
+            ? {
+                label: `Reorder ${column.label}`,
+                onSelect: () => setReordering({ column: column.key, at: chosen }),
+              }
+            : undefined
+        }
+        reorder={reorderable && reordering === column.key ? reorderOf(task, column) : undefined}
       />
     );
   };
@@ -218,6 +265,7 @@ export function Board(): ReactNode {
             if (!dragged) setOutlined(initiativeId);
           }}
           renderCard={cardOf}
+          showAll={reordering === column.key}
         />
       );
     });
@@ -230,6 +278,15 @@ export function Board(): ReactNode {
 
   const canLandIn = (group: BoardGroup, column: Column): boolean =>
     dragged !== undefined && groupKeyOf(dragged) === group.key && column.holds(dragged, queue);
+
+  const phoneColumns: PhoneColumns | undefined = phone
+    ? {
+        chosen,
+        onChoose: choose,
+        scrollerRef: setScroller,
+        bar: reordering !== undefined && <ReorderBar onDone={endReorder} />,
+      }
+    : undefined;
 
   return (
     <>
@@ -250,6 +307,9 @@ export function Board(): ReactNode {
           }
         }
         onImportIssues={issueImport && (() => setImportingIssues(true))}
+        countMatching={(sheetFilters) =>
+          onBoard.filter(showsUnder(sheetFilters)).filter(inProjectFilter).length
+        }
       />
       {importingIssues && issueImport && (
         <ImportIssuesDialog
@@ -269,6 +329,7 @@ export function Board(): ReactNode {
       )}
       {!grouping.grouped ? (
         <BoardColumns
+          phone={phoneColumns}
           planner={planner}
           cardsOf={(column) => cardsIn(column, matching.filter(inProjectFilter), queue)}
           draggingIn={draggingIn}
@@ -294,6 +355,7 @@ export function Board(): ReactNode {
             planner={planner ?? "whoever holds Plans"}
             folds={folds}
             canLandIn={canLandIn}
+            phone={phoneColumns}
             cardsArea={(group, column, cards) =>
               cardsArea({
                 children: cards.map(cardOf),
@@ -310,46 +372,68 @@ export function Board(): ReactNode {
         )
       )}
       <p className="board-note">
-        <Icon name="grip-vertical" size={13} />
-        {boardNote(grouping.grouped, blockInitiatives !== undefined)}
+        <Icon name={phone ? "arrow-up-down" : "grip-vertical"} size={13} />
+        {phone ? PHONE_NOTE : boardNote(grouping.grouped, blockInitiatives !== undefined)}
       </p>
     </>
   );
 }
 
-/** The six columns in a row, each with its head and its cards. */
+/**
+ * The six columns in a row, each with its head and its cards; on a phone, side by side and snapping
+ * one at a time, the chips in place of their sticky row of heads.
+ */
 function BoardColumns({
+  phone,
   planner,
   cardsOf,
   draggingIn,
   cardsArea,
 }: {
+  /** Set on a phone: one column at a time, shown by chips. */
+  readonly phone: PhoneColumns | undefined;
   readonly planner: string | undefined;
   readonly cardsOf: (column: Column) => readonly TaskSummary[];
   /** Whether a card of a block, or a loose card, is dragged in the column. */
   readonly draggingIn: (column: Column) => "block" | "loose" | undefined;
   readonly cardsArea: (column: Column, cards: readonly TaskSummary[]) => ReactNode;
 }): ReactNode {
+  const cardsByColumn = COLUMNS.map((column) => cardsOf(column));
   return (
-    <div className="board">
-      {COLUMNS.map((column) => {
-        const cards = cardsOf(column);
-        const dragging = draggingIn(column);
-        return (
-          <section
-            key={column.key}
-            className={dragging ? `board-column dragging-${dragging}` : "board-column"}
-            aria-label={column.label}
-          >
-            <h3>
-              {column.label} <span className="board-count">{cards.length}</span>
-            </h3>
-            <div className="board-hint">{column.hint(planner ?? "whoever holds Plans")}</div>
-            {cardsArea(column, cards)}
-          </section>
-        );
-      })}
-    </div>
+    <>
+      {phone && (
+        <ColumnChips
+          columns={COLUMNS.map((column, index) => ({
+            key: column.key,
+            label: column.label,
+            count: cardsByColumn[index]?.length ?? 0,
+          }))}
+          chosen={phone.chosen}
+          onChoose={phone.onChoose}
+        >
+          {phone.bar}
+        </ColumnChips>
+      )}
+      <div className="board" ref={phone?.scrollerRef}>
+        {COLUMNS.map((column, index) => {
+          const cards = cardsByColumn[index] ?? [];
+          const dragging = draggingIn(column);
+          return (
+            <section
+              key={column.key}
+              className={dragging ? `board-column dragging-${dragging}` : "board-column"}
+              aria-label={column.label}
+            >
+              <h3>
+                {column.label} <span className="board-count">{cards.length}</span>
+              </h3>
+              <div className="board-hint">{column.hint(planner ?? "whoever holds Plans")}</div>
+              {cardsArea(column, cards)}
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

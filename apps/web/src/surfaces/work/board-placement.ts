@@ -18,3 +18,19 @@ export function placementAmong(
   const previous = cards[cards.findIndex(({ id }) => id === task.id) - 1]?.id ?? null;
   return above === previous ? undefined : { above, below: others[at]?.id ?? null };
 }
+
+/**
+ * Where `task` lands one step up or down among `cards`, the cards it moves among, in their order;
+ * undefined at either end, or when the card isn't among them.
+ */
+export function placementByStep(
+  cards: readonly TaskSummary[],
+  task: TaskSummary,
+  step: "up" | "down",
+): TaskPlacement | undefined {
+  const at = cards.findIndex(({ id }) => id === task.id);
+  if (at < 0) return undefined;
+  if (step === "up") return at === 0 ? undefined : placementAmong(cards, task, cards[at - 1]?.id);
+  // Just before the card two below it: the one below it is passed, and none means the end.
+  return at === cards.length - 1 ? undefined : placementAmong(cards, task, cards[at + 2]?.id);
+}
