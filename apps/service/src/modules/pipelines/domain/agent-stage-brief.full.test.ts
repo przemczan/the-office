@@ -51,6 +51,15 @@ const task: BriefTask = {
   },
 };
 
+const recordFor = (overrides: Partial<BriefTask>) =>
+  agentStageRecord(prompts, {
+    task: { ...task, baseBranch: "release/2.x", ...overrides },
+    earlier: [],
+    diffSummary: undefined,
+    commands: allowedCommands(prompts, "read-only-git", [], undefined, GIT),
+    hardSwitches: HARD_SWITCHES,
+  });
+
 describe("allowedCommands", () => {
   it("names exactly what the engine allows", () => {
     expect(allowedCommands(prompts, "read-only-git", COMMANDS, undefined, GIT)).toEqual({
@@ -89,7 +98,7 @@ describe("agentStageRecord", () => {
         "## The Task\n\nRename a device, in the Project Admin panel.",
         task.whoAskedSection,
         "## What the user wants, in their own words\n\nLet me name my devices.",
-        "## Where you work\n\nThe Task's worktree, at /worktrees/task on the branch office/task, which started from main.\n\nScreenshots go in .office/screenshots/ there: git ignores it, and The Office keeps it as you leave it across test runs.",
+        "## Where you work\n\nThe Task's worktree, at /worktrees/task on the branch office/task, which started from main, and its Publish lands it on main as one commit.\n\nThe Task's branch, its Target branch and its Publish are The Office's: never switch the worktree to another branch, merge or rebase the Task's branch, or push it yourself, even when the Plan says to. If the Plan names another branch, follow the Target branch above and say so in your Handover note.\n\nScreenshots go in .office/screenshots/ there: git ignores it, and The Office keeps it as you leave it across test runs.",
         "## The commit message\n\nNone is written yet, so Publish lands the Task as one commit with the default, its title with a short summary below it:\n\n```\nRename a device\n```\n\nUpdate it with write_commit_message when your work changes what it should say, following the commit convention the Project's own docs define.",
         "## Attachments\n\nNone.",
         "## Commands you may run\n\nYou may run read-only git (git status, git diff) only.",
@@ -111,6 +120,19 @@ describe("agentStageRecord", () => {
 
     expect(record).toContain(
       "on the branch office/task, which started from the Initiative's branch initiative/usage-exports, and its Publish lands it on initiative/usage-exports as one commit, not on main. The Office brings initiative/usage-exports, then main into it.\n\n",
+    );
+  });
+
+  it("says a Task with a Target branch starts from it and how Publish lands it, whatever the Plan says", () => {
+    expect(recordFor({ publishingMode: "push-and-pull-request" })).toContain(
+      "which started from release/2.x, and its Publish lands it on release/2.x by a pull request from office/task into release/2.x.\n\n" +
+        "The Task's branch, its Target branch and its Publish are The Office's: never switch the worktree to another branch, merge or rebase the Task's branch, or push it yourself, even when the Plan says to. If the Plan names another branch, follow the Target branch above and say so in your Handover note.",
+    );
+    expect(recordFor({ publishingMode: "merge" })).toContain(
+      "and its Publish lands it on release/2.x as one commit.",
+    );
+    expect(recordFor({ publishesBranchOnly: true })).toContain(
+      "and its Publish pushes office/task only, with no pull request and no merge.",
     );
   });
 

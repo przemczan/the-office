@@ -247,7 +247,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `agent-stage-brief.ts`: AGENT_STAGE_INSTRUCTIONS, AGENT_STAGE_THREAD_INSTRUCTIONS, BriefCommitMessage, RecheckedCommitMessage, BriefTask, EarlierResult, AgentStageRecord, agentStageRecord, AnsweredQuestion, CarriedRound, StageWorkReasons, StagePipeline, HeldRun, agentStageWork, restartedSessionWork, isLastAgentStageBeforePublish, workSentAgain, stageResultWords, earlierResults
 - `alarm-resume.ts`: ResumeKind, TaskResume, WalkAhead, SessionAhead, walkAhead, taskResumeOf
 - `allowed-commands.ts`: RunPermission, CommandPermission, NamedCommand, AllowedCommands, stageProjectCommands, BRIEF_COMMANDS, allowedCommands, commandKeyRefusal
-- `base-words.ts`: TaskBases, baseWords, publishingModeWords
+- `base-words.ts`: TaskBases, baseWords, publishLandingWords, publishingModeWords
 - `built-in-pipelines-before-flows.fixtures.ts`: builtInPipelinesBeforeFlows
 - `built-in-pipelines.ts`: ONBOARD_PIPELINE, SET_UP_RUN_ENVIRONMENT_PIPELINE, SET_UP_TEST_TARGETS_PIPELINE, RESOLVE_CONFLICTS_PIPELINE, builtInPipelines
 - `built-in-stage-templates.ts`: resolveStageTemplate, builtInStageTemplates

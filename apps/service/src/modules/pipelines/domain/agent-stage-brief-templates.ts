@@ -165,6 +165,11 @@ export const STAGE_BRIEF = promptTemplate({
       description:
         "How a Publishing Task's Publish puts the Initiative's branch into the base branch, such as a pull request.",
     },
+    landing: {
+      kind: "text",
+      description:
+        'What the Task\'s Publish does with its branch, after "its Publish", such as lands it on main as one commit; for a Task not in an Initiative.',
+    },
     bases: {
       kind: "text",
       description: "What the Task's branch takes in, in order, such as initiative/x, then main.",
@@ -230,7 +235,9 @@ export const STAGE_BRIEF = promptTemplate({
 
 ## Where you work
 
-The Task's worktree, at {{worktreePath}} on the branch {{worktreeBranch}}, {{#publishingTask}}the Initiative's own. Its worktree holds {{initiativeBranch}} itself, the Initiative's whole change in this Project; Publish puts it into {{baseBranch}} by {{publishingMode}}. The Office brings {{baseBranch}} into it{{/publishingTask}}{{#inInitiative}}which started from the Initiative's branch {{initiativeBranch}}, and its Publish lands it on {{initiativeBranch}} as one commit, not on {{baseBranch}}. The Office brings {{bases}} into it{{/inInitiative}}{{^publishingTask}}{{^inInitiative}}which started from {{baseBranch}}{{/inInitiative}}{{/publishingTask}}.
+The Task's worktree, at {{worktreePath}} on the branch {{worktreeBranch}}, {{#publishingTask}}the Initiative's own. Its worktree holds {{initiativeBranch}} itself, the Initiative's whole change in this Project; Publish puts it into {{baseBranch}} by {{publishingMode}}. The Office brings {{baseBranch}} into it{{/publishingTask}}{{#inInitiative}}which started from the Initiative's branch {{initiativeBranch}}, and its Publish lands it on {{initiativeBranch}} as one commit, not on {{baseBranch}}. The Office brings {{bases}} into it{{/inInitiative}}{{^publishingTask}}{{^inInitiative}}which started from {{baseBranch}}, and its Publish {{landing}}{{/inInitiative}}{{/publishingTask}}.
+
+The Task's branch, its Target branch and its Publish are The Office's: never switch the worktree to another branch, merge or rebase the Task's branch, or push it yourself, even when the Plan says to. If the Plan names another branch, follow the Target branch above and say so in your Handover note.
 
 Screenshots go in {{screenshotsFolder}}/ there: git ignores it, and The Office keeps it as you leave it across test runs.
 {{#plan}}

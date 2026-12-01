@@ -17,6 +17,7 @@ const PROJECT = {
   name: "Admin panel",
   baseBranch: "main",
   defaultPipeline: "full",
+  publishingMode: "merge" as const,
   installCommand: "npm ci",
   commands: [],
 };

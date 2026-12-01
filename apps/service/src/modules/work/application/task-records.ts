@@ -149,6 +149,7 @@ export class TaskRecords {
       edits,
       decisionsWaiting,
       connectedDeviceLines,
+      project,
     ] = await Promise.all([
       this.attachments.listOf({ kind: "task", taskId }),
       this.linksOf(task),
@@ -157,6 +158,7 @@ export class TaskRecords {
       this.tasks.editsOf(taskId),
       this.decisions.waitingOnTheUserOn(taskId),
       this.connectedDevices.linesOf(taskId),
+      this.projects.find(task.projectId),
     ]);
     const namesEngine = task.engineOverride !== null || links.initiative?.engineOverride;
     return taskRecordText(task, {
@@ -167,6 +169,7 @@ export class TaskRecords {
       edits,
       decisionsWaiting,
       connectedDeviceLines,
+      project,
       engineNames: namesEngine ? await engineNamesOf(this.engineModels) : new Map(),
     });
   }

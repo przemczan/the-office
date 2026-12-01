@@ -102,7 +102,13 @@ const COMMANDS = {
 const FEWEST_PLANNING: PlanningRecord = {
   task: aTask({ state: "planning", pipelineId: undefined }),
   stateChanges: [],
-  project: { name: "Admin panel", baseBranch: "main", defaultPipeline: "full", ...NO_COMMANDS },
+  project: {
+    name: "Admin panel",
+    baseBranch: "main",
+    defaultPipeline: "full",
+    publishingMode: "merge",
+    ...NO_COMMANDS,
+  },
   worktree: undefined,
   links: NO_LINKS,
   attachments: [],
@@ -139,7 +145,13 @@ const ALL_PLANNING: PlanningRecord = {
     { from: undefined, to: "backlog", at, by: ANN_LEE },
     { from: "backlog", to: "planning", at, by: BEN_ITO },
   ],
-  project: { name: "Admin panel", baseBranch: "main", defaultPipeline: "admin-full", ...COMMANDS },
+  project: {
+    name: "Admin panel",
+    baseBranch: "main",
+    defaultPipeline: "admin-full",
+    publishingMode: "push-and-pull-request",
+    ...COMMANDS,
+  },
   worktree: { path: "/office/worktrees/admin-panel/task-1", branch: "office/task-1" },
   links: {
     waitsFor: [OTHER_INITIATIVE_TASK],
@@ -165,6 +177,11 @@ const NOTES_ARE_DESCRIPTION: PlanningRecord = {
   worktree: { path: "/office/worktrees/admin-panel/task-1", branch: "office/task-1" },
   links: { ...NO_LINKS, idea: anIdea({ notes: "Monthly, per Project." }) },
   pipelines: OFFICE_WIDE,
+};
+
+const TARGET_BRANCH_PLANNING: PlanningRecord = {
+  ...FEWEST_PLANNING,
+  task: aTask({ state: "planning", targetBranch: "release/2.x" }),
 };
 
 const FEWEST_ASKING: AskingRecord = {
@@ -318,6 +335,14 @@ export function goldenCaseOutputs(
       prompts,
       NOTES_ARE_DESCRIPTION,
     ),
+    "planning Brief, a Target branch, no worktree yet": planningBrief(
+      prompts,
+      TARGET_BRANCH_PLANNING,
+    ),
+    "planning Brief, a Target branch with a worktree": planningBrief(prompts, {
+      ...TARGET_BRANCH_PLANNING,
+      worktree: { path: "/office/worktrees/admin-panel/task-1", branch: "office/task-1" },
+    }),
     "planning Brief, an Idea with no notes, no Pipeline and a Broken default": planningBrief(
       prompts,
       {

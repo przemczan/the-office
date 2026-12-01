@@ -17,7 +17,7 @@ import {
   STAGE_RUNS_AGAIN,
   STAGE_SENT_AGAIN,
 } from "./agent-stage-brief-templates.js";
-import { baseWords, publishingModeWords } from "./base-words.js";
+import { baseWords, publishLandingWords, publishingModeWords } from "./base-words.js";
 import type { AllowedCommands, NamedCommand } from "./allowed-commands.js";
 import { hardSwitchesSection, type FollowedHardSwitches } from "./followed-hard-switches.js";
 import { correctionMessage } from "./stage-result.js";
@@ -112,6 +112,8 @@ export interface BriefTask {
   readonly publishingTask?: boolean;
   /** The Project's publishing mode, which a Publishing Task's Publish follows. */
   readonly publishingMode?: "push-and-pull-request" | "merge";
+  /** Whether the Pipeline's Publish Stages push the branch only, with no pull request and no merge. */
+  readonly publishesBranchOnly?: boolean;
   readonly worktree: {
     readonly path: string;
     readonly branch: string;
@@ -172,6 +174,12 @@ export function agentStageRecord(
     publishingTask,
     initiativeBranch,
     publishingMode: publishingModeWords(task.publishingMode, initiativeBranch, task.baseBranch),
+    landing: publishLandingWords(
+      task.publishingMode,
+      task.worktree.branch,
+      task.baseBranch,
+      task.publishesBranchOnly === true,
+    ),
     bases: baseWords({
       project: { baseBranch: task.baseBranch },
       initiativeBranch: task.initiativeBranch,
