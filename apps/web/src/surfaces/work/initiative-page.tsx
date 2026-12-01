@@ -113,23 +113,25 @@ export function InitiativePage(): ReactNode {
               tasks={tasks.data}
               projects={projects.data}
             />
-            <InitiativeEngineBlock
-              initiative={record}
-              tasks={initiativeTasks}
-              projects={projects.data}
-            />
             <InitiativeTestInstancesBlock
               initiative={record}
               projects={projects.data}
               linkedTo={testInstance}
             />
             <OutcomeBlock initiative={record} />
-            <InitiativeAttachments initiative={record} />
-            <OriginBlock
-              record={{ kind: "initiative", id: record.id }}
-              ideaId={record.originIdeaId}
-            />
-            <HistoryBlock record={{ kind: "initiative", id: record.id }} />
+            <div className="task-record-second">
+              <InitiativeEngineBlock
+                initiative={record}
+                tasks={initiativeTasks}
+                projects={projects.data}
+              />
+              <InitiativeAttachments initiative={record} />
+              <OriginBlock
+                record={{ kind: "initiative", id: record.id }}
+                ideaId={record.originIdeaId}
+              />
+              <HistoryBlock record={{ kind: "initiative", id: record.id }} />
+            </div>
           </section>
           <InitiativeConversation initiative={record} />
         </div>

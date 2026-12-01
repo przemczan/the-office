@@ -410,8 +410,15 @@
   color: var(--fg-1);
 }
 
+/* A Turn's words wrap at reading width; its code, commands, tool output and cards take up to the
+   section width (UI rules 4.1 "Threads and commands"). */
 .turn-body {
   min-width: 0;
+  max-width: var(--width-section);
+}
+
+.turn .message-text :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+  max-width: var(--width-reading);
 }
 
 .turn-by {

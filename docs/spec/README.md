@@ -701,6 +701,7 @@ Where each default lives, by page:
   - [Chat drawer width](4.1-ui-rules.md#chat-drawer-width)
   - [Needs you panel width](4.1-ui-rules.md#needs-you-panel-width)
   - [Reading width](4.1-ui-rules.md#reading-width)
+  - [Wide page](4.1-ui-rules.md#wide-page), [Section width](4.1-ui-rules.md#section-width), [Split width](4.1-ui-rules.md#split-width), [Page width](4.1-ui-rules.md#page-width), [Conversation on a wide page](4.1-ui-rules.md#conversation-on-a-wide-page), [Second column](4.1-ui-rules.md#second-column)
   - [Picture thumbnails](4.1-ui-rules.md#picture-thumbnails)
 - 5.1 Shape
   - [Linux only](5.1-shape.md#linux-only)

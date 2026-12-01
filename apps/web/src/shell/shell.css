@@ -10,6 +10,18 @@ body,
 /* The top safe area, which the Test instance banner takes when it is there. */
 :root {
   --shell-safe-top: env(safe-area-inset-top, 0px);
+
+  /* The widths of wide pages (UI rules 4.1 "Wide pages"), named once: a surface uses them by name.
+     The Wide page tier itself, 1800px of page, can't be a property: it is the one width above 1225
+     a `@container page` query may name (wide-tier.test.ts). */
+  --width-reading: 72ch;
+  --width-section: 1100px;
+  --width-split: 1680px;
+  --width-page: 2800px;
+  --column-conversation-min: 600px;
+  --column-conversation-max: 720px;
+  --column-second-min: 320px;
+  --column-second-max: 400px;
 }
 
 .shell {
@@ -965,7 +977,7 @@ button.shell-strip-alarm:hover {
 /* ---- panels: three filling the width, folding to two, then one */
 .desk {
   display: grid;
-  grid-template-columns: minmax(440px, 1.25fr) minmax(360px, 1fr) 320px;
+  grid-template-columns: minmax(440px, 1.25fr) minmax(360px, 1fr);
   gap: var(--gap-panel);
   align-content: start;
   padding: var(--pad-page);
@@ -1069,10 +1081,40 @@ button.shell-strip-alarm:hover {
   color: var(--fg-3);
 }
 
+/* Since you left sits under Running until a wide page gives it a column of its own. */
+.desk > .panel:first-child {
+  grid-row: span 2;
+}
+
+.desk > .panel:nth-child(3) {
+  grid-column: 2;
+}
+
 @container page (max-width: 1224px) {
   .desk {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
+}
+
+/* A wide page: Needs you, Running and Since you left, side by side. */
+@container page (min-width: 1800px) {
+  .desk {
+    grid-template-columns: minmax(440px, 1.25fr) minmax(360px, 1fr) minmax(320px, 0.9fr);
+  }
+
+  .desk > .panel:first-child {
+    grid-row: auto;
+  }
+
+  .desk > .panel:nth-child(3) {
+    grid-column: auto;
+  }
+}
+
+/* A page's content stops at the page width and centres; the Live view's floor fills the page. */
+:where(.shell-main > :not(.live-view)) {
+  max-width: var(--width-page);
+  margin-inline: auto;
 }
 
 /* A narrow window's top bar keeps each action's mark alone: with the words, the Project filter's
@@ -1089,6 +1131,14 @@ button.shell-strip-alarm:hover {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     padding: 14px;
+  }
+
+  .desk > .panel:first-child {
+    grid-row: auto;
+  }
+
+  .desk > .panel:nth-child(3) {
+    grid-column: auto;
   }
 }
 

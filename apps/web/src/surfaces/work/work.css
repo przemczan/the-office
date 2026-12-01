@@ -1944,7 +1944,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 72ch;
+  max-width: var(--width-reading);
   font-size: var(--text-body);
   overflow-wrap: anywhere;
   color: var(--fg-1);
@@ -2414,7 +2414,7 @@
 }
 
 .task-plan-text {
-  max-width: 72ch;
+  max-width: var(--width-reading);
   font: 400 var(--text-body) / 1.45 var(--font-sans);
   line-height: 1.55;
 }
@@ -2432,7 +2432,7 @@
 }
 
 .task-commit-message {
-  max-width: 72ch;
+  max-width: var(--width-reading);
   margin: 0;
   font: 400 var(--text-body) / 1.55 var(--font-mono);
   white-space: pre-wrap;
@@ -3014,6 +3014,46 @@
   }
 }
 
+/* The record's second column holds its own blocks; below a wide page it adds no box. */
+.task-record-second {
+  display: contents;
+}
+
+/* A wide page (UI rules 4.1 "Wide pages"): the record takes the rest beside a conversation of
+   its own width, and the Overview lays its long text beside its second column. */
+@container page (min-width: 1800px) {
+  .task-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(
+        var(--column-conversation-min),
+        var(--column-conversation-max)
+      );
+  }
+
+  .task-record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(
+        var(--column-second-min),
+        28%,
+        var(--column-second-max)
+      );
+    align-items: start;
+    gap: 8px var(--gap-panel);
+  }
+
+  .task-record > * {
+    grid-column: 1;
+  }
+
+  .task-record > .task-record-second {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    min-width: 0;
+  }
+}
+
 /* Beside the record it stays in the window as the page scrolls; useConversationFit sets its height. */
 @container page (min-width: 1225px) {
   /* Its foot stays reachable in a low window: fitted any smaller it would be clipped, not scrolled. */
@@ -3270,7 +3310,7 @@
 }
 
 .pipeline-proposal p {
-  max-width: 72ch;
+  max-width: var(--width-reading);
   margin: 0;
   font: 400 var(--text-body) / 1.45 var(--font-sans);
   line-height: 1.55;
@@ -3531,6 +3571,7 @@
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+  max-width: var(--width-section);
 }
 
 .pull-requests-head {
@@ -3672,6 +3713,7 @@
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+  max-width: var(--width-section);
 }
 
 .archived-kind {
@@ -4645,7 +4687,7 @@ button.initiative-track-body:hover .stage-mark {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 72ch;
+  max-width: var(--width-reading);
 }
 
 /* The override's switch, its Engine select and its note, one under another. */
@@ -5081,6 +5123,7 @@ button.initiative-track-body:hover .stage-mark {
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+  max-width: var(--width-section);
 }
 
 .days-picker {

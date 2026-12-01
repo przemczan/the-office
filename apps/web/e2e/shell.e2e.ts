@@ -30,9 +30,10 @@ const CLICK_THROUGH = path.resolve(
 );
 
 const PALETTES = ["light", "dark"] as const;
-/** Full width, two panels and one (shell.css). */
+/** A wide page's three panels, then two and one (shell.css). */
 const WIDTHS = [
-  { width: 1600, panels: 3 },
+  { width: 2560, panels: 3 },
+  { width: 1600, panels: 2 },
   { width: 1200, panels: 2 },
   { width: 700, panels: 1 },
 ] as const;
@@ -116,6 +117,23 @@ for (const palette of PALETTES) {
           .locator(".desk")
           .evaluate((desk) => getComputedStyle(desk).gridTemplateColumns.split(" ").length);
         expect(columns).toBe(panels);
+      });
+
+      test("the page's content stops at the page width and centres, and nothing scrolls sideways", async ({
+        page,
+      }) => {
+        await page.goto("/now");
+
+        const pageWidth = await page.evaluate(() =>
+          parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--width-page")),
+        );
+        const desk = await page.locator(".desk").boundingBox();
+        const main = await page.locator(".shell-main").boundingBox();
+        expect(desk && desk.width).toBeLessThanOrEqual(pageWidth);
+        expect(
+          desk && main && Math.abs(desk.x - main.x - (main.width - desk.width) / 2),
+        ).toBeLessThan(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       });
 
       test("the click-through at the same width, for comparison", async ({ page }) => {

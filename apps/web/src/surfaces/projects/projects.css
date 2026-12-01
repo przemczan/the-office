@@ -21,7 +21,7 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  max-width: 1100px;
+  max-width: var(--width-section);
 }
 
 /* Under the head, as Stats' and Work's; they scroll sideways when the pane is too narrow. */
@@ -525,7 +525,7 @@ button.github-repository.selected:hover:not(:disabled) {
 }
 
 .project-remote-needs {
-  max-width: 72ch;
+  max-width: var(--width-reading);
   margin: 6px 0 0;
   font: var(--type-caption);
   color: var(--fg-2);

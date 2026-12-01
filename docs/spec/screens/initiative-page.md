@@ -16,6 +16,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Under the head, once Start Ready Tasks has run: its note.
 - The Tasks block, across the page.
 - Below it two columns: the record on the left, the conversation on the right.
+- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) the conversation is 600–720px; the record lays Pipelines, Test instances and Outcome beside a second column of 320–400px holding Engine, Attachments, Origin and History.
 - The record column holds, top to bottom: the shaping note (while shaping), Pipelines, Test instances (once active), Outcome, Attachments, Origin, History.
 - At 900px and below the conversation is a drawer, as on the Task page ([task-page.md](task-page.md#conversation-drawer)).
 - Phone (600px and below): one column, the Tasks a list instead of the graph ([Phone](#phone)).

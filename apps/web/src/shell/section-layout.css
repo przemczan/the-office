@@ -77,7 +77,7 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  max-width: 1100px;
+  max-width: var(--width-section);
 }
 
 /* The chevron at a row's end marks it as opening a page: a phone's list shows it. */

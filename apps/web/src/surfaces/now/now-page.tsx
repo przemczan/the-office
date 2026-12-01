@@ -74,7 +74,7 @@ export function NowPage(): ReactNode {
           <Feed>{needsYou && <NeedsYouFeed needsYou={needsYou} />}</Feed>
           {waitingForYou && <WaitingForYouGroup waitingForYou={waitingForYou} />}
         </Panel>
-        <Panel label="Running and since you left">
+        <Panel label="Running">
           <PanelHeading
             icon="activity"
             title="Running"
@@ -106,6 +106,8 @@ export function NowPage(): ReactNode {
               </Feed>
             </>
           )}
+        </Panel>
+        <Panel label="Since you left">
           <PanelHeading
             icon="moon"
             title="Since you left"

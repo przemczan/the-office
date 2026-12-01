@@ -76,7 +76,7 @@
 - `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, TaskSearch, HireSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
 - `signed-out.ts`: officeQueryClient, sendToSignIn
 - `zod-without-eval.ts`
-- Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx
+- Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx, wide-tier.test.ts
 
 ### api/
 

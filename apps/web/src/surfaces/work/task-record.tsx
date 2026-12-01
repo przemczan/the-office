@@ -21,8 +21,10 @@ export function TaskRecord({ task }: { readonly task: Task }): ReactNode {
       <PlanBlock task={task} planner={planner} />
       <DefinitionOfDoneBlock task={task} planner={planner} />
       <CommitMessageBlock task={task} />
-      <DevicesBlock task={task} />
-      <HistoryBlock record={{ kind: "task", id: task.id }} />
+      <div className="task-record-second">
+        <DevicesBlock task={task} />
+        <HistoryBlock record={{ kind: "task", id: task.id }} />
+      </div>
     </section>
   );
 }

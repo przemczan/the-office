@@ -1,9 +1,9 @@
 /* A Project's Overview (docs/spec/screens/project-page.md#overview): tiles in lanes, equal columns
    whose count overview-lanes.ts reads from the pane, each lane a stack of its own. */
 
-/* The lanes are as wide as their tiles need; other sections keep their 1100px. */
+/* The lanes are as wide as their tiles need; other sections keep the section width. */
 .project-section:has(> .project-overview) {
-  max-width: 1440px;
+  max-width: var(--width-split);
 }
 
 .project-overview {

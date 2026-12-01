@@ -89,7 +89,7 @@
 
 /* A whole file at reading width (UI rules 4.1 "Long text"), its headings sized by level. */
 .markdown-document {
-  max-width: 72ch;
+  max-width: var(--width-reading);
   line-height: 1.6;
 }
 

@@ -12,9 +12,10 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 ## Layout
 
 - The fire alarm panel above, only while the alarm is on.
-- Below it two panels side by side: left **Needs you**, with **Waiting for you** under its cards; right **Running**, then **Agents** (only while an Agent is answering), **Queue** (only while a Task is queued), **Shaping** (only while an Initiative is in Shaping), **Since you left**, and the line of today's tokens.
+- Below it two panels side by side: left **Needs you**, with **Waiting for you** under its cards; right **Running**, then **Agents** (only while an Agent is answering), **Queue** (only while a Task is queued) and **Shaping** (only while an Initiative is in Shaping), then **Since you left** and the line of today's tokens, which are a panel of their own.
 - Each section is a heading (icon, title, a count or words) over a feed of cards.
-- Panels are named "Needs you" and "Running and since you left".
+- Panels are named "Needs you", "Running" and "Since you left".
+- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) the three panels sit side by side; under it Since you left stays under Running.
 - At 1,224px of page width and under the panels are 1.2fr and 1fr; at 664px and under one column, with 14px padding.
 - On a phone Now is one column: nothing is wider than the page, long titles wrap and tap targets are at least 44px ([4.1 Phone](../4.1-ui-rules.md#phone)).
 - Nothing else is on Now.
