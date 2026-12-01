@@ -14,7 +14,7 @@
 
 ## Domains
 
-- people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`.
+- people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`, `chat.phone.e2e.ts` (phone project; catches the message send with `page.route`, opens no session).
 - work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `days.e2e.ts`, `now.phone.e2e.ts`.
 - projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`.
 - settings: `settings.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
@@ -68,6 +68,7 @@
 - `add-a-project.ts`: chooseFolder, sourceLine, fillTheForm, addAnswering
 - `authenticator.e2e.ts`
 - `chat-stop-and-delete.e2e.ts`
+- `chat.phone.e2e.ts`
 - `days.e2e.ts`
 - `desktop-notifications.ts`: DesktopRecord, recordDesktopNotifications, desktopShown, focusTab
 - `domains.ts`: E2E_DOMAINS, E2eDomain, E2E_DOMAIN_NAMES, E2eLevel, QUEUE_FILE, UPDATES_FILE, HIRING_FILE, isDomain, domainFiles, filesWithoutDomain

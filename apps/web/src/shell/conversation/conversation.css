@@ -2254,3 +2254,21 @@
     display: none;
   }
 }
+
+/* A phone (docs/spec/screens/thread.md): the log's gutter and edge shrink so words keep the width,
+   and the message box takes 16px text, which the browser doesn't zoom into. */
+@media (max-width: 600px) {
+  .message-list {
+    --turn-gutter: var(--space-6);
+    --thread-edge: var(--space-3);
+  }
+
+  .composer {
+    padding: 10px 12px;
+  }
+
+  /* !important: the design system's Textarea sets its size inline. */
+  .composer textarea {
+    font-size: 16px !important;
+  }
+}

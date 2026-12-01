@@ -5,7 +5,7 @@ import {
   type OpenPage,
   type Thread,
 } from "@the-office/contracts";
-import { Icon } from "@the-office/ui";
+import { Icon, usePhone } from "@the-office/ui";
 import { useCallback, useState, type ReactNode } from "react";
 import { chooseContextOverride, sendMessage, threadQueries } from "../../api/conversations.ts";
 import { CommandHelp, CommandNote } from "../commands/command-notes.tsx";
@@ -64,6 +64,9 @@ export function ThreadComposer({
   readonly onShowSubAgentsAndProcesses?: (() => void) | undefined;
 }): ReactNode {
   const threadId = thread.id;
+  // A phone's keyboard would jump up over the Thread as it opens; a press on the box raises it.
+  const onPhone = usePhone();
+  const focusOnOpening = autoFocus && !onPhone;
   const roles = useQuery(roleQueries.list()).data;
   const handoverNotes = useHandoverNotes();
   const [handoverNote] = useState(() => handoverNotes.waitingIn(threadId));
@@ -125,7 +128,7 @@ export function ThreadComposer({
             handoverNote && { text: handoverNote.text, writer: roleName(handoverNote.from, roles) }
           }
           startingDraft={startingDraft}
-          autoFocus={autoFocus}
+          autoFocus={focusOnOpening}
           openPage={openPage}
           onDrafting={onDrafting}
           onDraftChange={keepsDraft ? leaveDraft : undefined}

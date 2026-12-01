@@ -40,10 +40,70 @@
   border-left: 0;
 }
 
-/* Over the page but not the phone's tab bar, whose Chat tab closes it. */
+/* A phone (docs/spec/screens/shell.md, The chat drawer): over the page but not the tab bar, whose
+   Chat tab closes it; while the keyboard is up (on-screen-keyboard.ts) the tab bar is gone and the
+   drawer ends where the keyboard begins. Touch targets are 44px, rows 48px or more. */
 @media (max-width: 600px) {
   .chat-drawer.fills {
-    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    bottom: max(var(--shell-tab-bar-height), var(--keyboard-inset, 0px));
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+      env(safe-area-inset-left, 0px);
+  }
+
+  .chat-person {
+    min-height: 64px;
+  }
+
+  .chat-thread {
+    min-height: 48px;
+    align-content: center;
+  }
+
+  .chat-back {
+    min-height: 44px;
+    margin-left: 0;
+    padding: 0 10px 0 6px;
+    font-size: var(--text-sm);
+  }
+
+  .chat-head > button,
+  .thread-view-head > button,
+  .thread-view-head .thread-title button,
+  .chat-tab > button[aria-label^="Close the chat"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .person-switch {
+    min-height: 44px;
+  }
+
+  /* Inside the drawer's width, whatever the head's other buttons take. */
+  .person-switch-menu {
+    right: 0;
+  }
+
+  .person-switch-item {
+    min-height: 48px;
+  }
+
+  .chat-main .thread-view-head {
+    padding-right: 4px;
+  }
+
+  /* A Thread's More sheet (thread-more-sheet.tsx): its rows are the Sheet's own. */
+  .thread-more-state {
+    margin-left: auto;
+    font: var(--type-caption);
+    color: var(--fg-2);
+  }
+
+  /* Under the Delete row, lined up with its words past the icon. */
+  .thread-more-reason {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-2) calc(var(--space-4) + 18px + var(--space-3));
+    font: var(--type-caption);
+    color: var(--fg-2);
   }
 }
 

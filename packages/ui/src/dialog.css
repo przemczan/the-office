@@ -214,4 +214,19 @@
   .dialog-bar-gap {
     display: none;
   }
+
+  /* A sheet stacks its actions, the main one first, each across the width. */
+  .dialog-frame.small .dialog-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dialog-frame.small .dialog-bar > :first-child:not(.dialog-bar-gap) {
+    flex: none;
+  }
+
+  .dialog-frame.small .dialog-bar button {
+    width: 100%;
+    justify-content: center;
+  }
 }

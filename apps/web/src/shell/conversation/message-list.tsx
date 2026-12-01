@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Message, MessageDelivery, MessageImage } from "@the-office/contracts";
-import { Avatar, Badge, Button, Icon, TextButton } from "@the-office/ui";
+import { Avatar, Badge, Button, Icon, TextButton, usePhone } from "@the-office/ui";
 import {
   createContext,
   Fragment,
@@ -17,6 +17,7 @@ import {
 import { roleQueries } from "../../api/people.ts";
 import { AttachmentViewer, type ViewedImage } from "../attachments/attachment-viewer.tsx";
 import { ImageThumbnail } from "../attachments/image-thumbnail.tsx";
+import { hideKeyboardOnPress } from "../on-screen-keyboard.ts";
 import { OpenPageChip } from "../open-page-chip.tsx";
 import { PersonAvatar } from "../person-avatar.tsx";
 import { roleFirstName, roleName } from "../person-name.ts";
@@ -127,6 +128,7 @@ export function MessageList({
   /** Offered on the user's own message their Stop kept from landing. */
   readonly onSendAgain?: SendAgain | undefined;
 }): ReactNode {
+  const phone = usePhone();
   const list = useRef<HTMLDivElement>(null);
   const stopped = useMemo<StoppedMessages>(
     () => ({ stopped: stoppedMessages(messages, stageThread), sendAgain: onSendAgain }),
@@ -169,6 +171,7 @@ export function MessageList({
       className={inTimeline ? "message-list in-timeline" : "message-list"}
       aria-live="polite"
       ref={list}
+      onClick={phone ? hideKeyboardOnPress : undefined}
       onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
         readerLeftEnd.current = scrollHeight - scrollTop - clientHeight > FOLLOWING_DISTANCE_PX;
       }}

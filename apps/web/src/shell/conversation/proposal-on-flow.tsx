@@ -50,7 +50,7 @@ export function ShowOnFlowButton({ proposal }: { readonly proposal: Proposal }):
   const { change } = proposal;
   const search = { proposal: proposal.id };
   const open = (): void => {
-    if (place !== "beside") chat.close();
+    if (place !== "beside") chat.closeToShowPage();
     if (change.kind === "pipeline") {
       void navigate({
         to: "/settings/pipelines/$pipelineId",

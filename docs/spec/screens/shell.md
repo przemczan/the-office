@@ -71,6 +71,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens and closes the chat drawer as it does.
 - **Needs you** shows a badge with the Needs you count, none at 0, and opens and closes the [Needs you panel](#needs-you-panel).
 - **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account.
+- The Tab bar is hidden while the on-screen keyboard is open ([On-screen keyboard](#on-screen-keyboard)).
 
 ### More sheet
 
@@ -108,6 +109,13 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - A [Sheet](../4.1-ui-rules.md#sheets) titled "Status strip" with rows 48px high.
 - Rows in order: the fire alarm (while it is on), Needs you with its count, Activity, every engine's 5-hour and 7-day windows, Desks in use, Tokens today, the Workstation (its Medium window) and the Office Notifications.
 - Pressing a row closes the sheet and opens what the same figure opens in the wide strip ([Status strip](#status-strip)).
+
+### On-screen keyboard
+
+- The keyboard counts as open while focus is in a text box, a text field or an editable area on a phone.
+- While it is open the Tab bar and the **Conversation** button are hidden and their room is given back to the page.
+- The chat drawer and a conversation's drawer end at the visible part of the window, so the message box stays above the keyboard.
+- The viewport asks the browser to resize the page for the keyboard; where a browser doesn't, the app follows the visible part of the window itself.
 
 ### Panels, windows and Back
 
@@ -271,6 +279,9 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - Where it stands lives in this tab's session storage (Links, Back and Forward leave it; a reload keeps it); `?chat=…&thread=…` is a way in and is taken out of the address as it opens.
 - Width: 360px at least, 420px standard, 720px at most, and as far as the room leaves the page 480px beside it or 240px under it; the choice is kept in this browser's local storage (`the-office.chat-drawer-width`). Its left edge resizes it ("Resize the chat"). Beside the page (over 900px) it pushes it; at 601-900px it lies over the page with no backdrop, right under the strip; at 600px and under it fills the window and has no resize edge.
 - It lists direct chats only; people with chat off aren't listed.
+- On a phone it runs from the top of the window down to the Tab bar, and down to the keyboard while the keyboard is open.
+- On a phone opening it adds one history entry and Back closes it; ×, Esc and the Chat tab leave no entry behind.
+- On a phone a link inside it closes it, so the page shows.
 
 ### The person picker
 
@@ -291,6 +302,8 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - Empty list: "No threads with <name> yet." and "A new Thread starts a session that reads every Project's base branch." with **New thread**.
 - Inside a Thread: the way back **Threads** (title "Every Thread with <name>", a dot while another Thread has an unseen answer), an icon button "New thread", then the Thread ([thread.md](thread.md)).
 - A refusal to start a Thread shows "No new Thread".
+- On a phone the person rows are 64px high, the Thread rows at least 48px, and the tab ×, **Threads** and the head's buttons 44px.
+- On a phone the Thread's head icons give way to one button, **More for this Thread**, which opens a Sheet of buttons: New thread, Rename the Thread, Details and Delete the Thread ([thread.md](thread.md#head)).
 - The Thread's `@` picker offers the Open page and a message mentioning it sends it ([thread.md](thread.md#open-page)); the drawer is the only place that offers one.
 - A Mention of a waiting Decision opens its window rather than moving the page.
 - A Proposal's card in Waiting for you, and a chat's title in Activity when a Decision waits on you in it (its card), open the chat at that Thread with the card brought into view and marked (`aria-current`, the focus ring); the mark is the drawer's own and leaves with any other move in the drawer, and is never kept in session storage.

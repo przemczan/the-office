@@ -124,7 +124,7 @@
   cursor: not-allowed;
 }
 
-.sheet-action.danger {
+.sheet-action.danger:not(:disabled) {
   color: var(--danger-fg, var(--danger));
 }
 

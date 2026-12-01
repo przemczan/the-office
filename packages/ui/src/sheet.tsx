@@ -37,11 +37,14 @@ export function SheetAction({
   children,
   danger = false,
   disabled = false,
+  pressed,
   onSelect,
 }: {
   readonly children: ReactNode;
   readonly danger?: boolean;
   readonly disabled?: boolean;
+  /** For a row that turns something on and off in place: whether it is on. */
+  readonly pressed?: boolean;
   readonly onSelect: () => void;
 }): ReactNode {
   return (
@@ -49,6 +52,7 @@ export function SheetAction({
       type="button"
       className={danger ? "sheet-action danger" : "sheet-action"}
       disabled={disabled}
+      aria-pressed={pressed}
       onClick={onSelect}
     >
       {children}

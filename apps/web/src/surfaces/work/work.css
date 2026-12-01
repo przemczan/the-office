@@ -5231,3 +5231,39 @@ button.initiative-track-body:hover .stage-mark {
   font: var(--type-caption);
   color: var(--fg-3);
 }
+
+/* A phone (docs/spec/screens/task-page.md, Conversation drawer): the drawer fills the screen over
+   the tab bar and ends at the keyboard; its button is the design's round 56px one above the tab
+   bar. Windows and sheets (--z-modal) stay over it. */
+@media (max-width: 600px) {
+  .conversation-drawer {
+    inset: 0 0 var(--keyboard-inset, 0px) 0;
+    z-index: calc(var(--z-drawer) + 2);
+    width: auto;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+      env(safe-area-inset-left, 0px);
+    border-width: 0;
+  }
+
+  .conversation-scrim {
+    z-index: calc(var(--z-drawer) + 1);
+  }
+
+  .conversation-handle {
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--shell-tab-bar-height) + 14px);
+  }
+
+  .conversation-handle .conversation-unread {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    margin-left: 0;
+    border: 2px solid var(--bg);
+  }
+
+  .conversation-drawer button[aria-label="Close the conversation"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

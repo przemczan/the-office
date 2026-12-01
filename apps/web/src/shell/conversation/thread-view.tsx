@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { OpenPage, Thread } from "@the-office/contracts";
-import { Icon, IconButton } from "@the-office/ui";
+import { Icon, IconButton, usePhone } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import {
   homeThreadsKey,
@@ -8,6 +8,7 @@ import {
   sendMessage,
   threadQueries,
 } from "../../api/conversations.ts";
+import { ThreadMoreSheet } from "../chat/thread-more-sheet.tsx";
 import { BlockLoaderOrProblem, type BlockRead } from "../block-loader.tsx";
 import { InlineTitleEdit } from "../inline-title-edit.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
@@ -22,6 +23,15 @@ import type { UserMessage } from "./stopped-messages.ts";
 import { threadTitle } from "./thread-title.ts";
 import "./conversation.css";
 
+/** What a Thread's More sheet does on a phone. */
+export interface PhoneMore {
+  readonly newThreadBusy: boolean;
+  /** Why the Thread can't be deleted now; undefined when it can. */
+  readonly deleteReason: string | undefined;
+  readonly onNewThread: () => void;
+  readonly onDelete: () => void;
+}
+
 /**
  * A Thread as its home shows it: its title, its context label, its log and the composer, which keeps
  * a draft while the Thread is out of sight.
@@ -33,6 +43,7 @@ export function ThreadView({
   readOnlyReason,
   openPage,
   headActions,
+  phoneMore,
 }: {
   readonly threadId: string;
   readonly personName: string;
@@ -44,8 +55,17 @@ export function ThreadView({
   readonly openPage?: OpenPage | undefined;
   /** Beside the Thread's title, such as the chat's trash icon. */
   readonly headActions?: ReactNode;
+  /**
+   * On a phone, what the head's icons and Details switch give way to: one More button, whose sheet
+   * holds them. Without it the head is the wide one.
+   */
+  readonly phoneMore?: PhoneMore;
 }): ReactNode {
   const thread = useQuery(threadQueries.one(threadId));
+  const phone = usePhone();
+  const [renaming, setRenaming] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreOnPhone = phone && phoneMore !== undefined;
   if (!thread.data) {
     return (
       <section className="thread-view">
@@ -57,9 +77,40 @@ export function ThreadView({
     <section className="thread-view" aria-label={threadTitle(thread.data, personName)}>
       <div className="thread-view-head">
         {back}
-        <ThreadTitle thread={thread.data} personName={personName} />
-        {headActions}
-        <DetailsSwitch />
+        <ThreadTitle
+          thread={thread.data}
+          personName={personName}
+          editing={renaming}
+          onEditingChange={setRenaming}
+          renameInHead={!moreOnPhone}
+        />
+        {moreOnPhone ? (
+          <>
+            <IconButton
+              className="thread-more"
+              icon={<Icon name="ellipsis" size={16} />}
+              label="More for this Thread"
+              aria-haspopup="dialog"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(true)}
+            />
+            <ThreadMoreSheet
+              open={moreOpen}
+              title={threadTitle(thread.data, personName)}
+              newThreadBusy={phoneMore.newThreadBusy}
+              deleteReason={phoneMore.deleteReason}
+              onClose={() => setMoreOpen(false)}
+              onNewThread={phoneMore.onNewThread}
+              onRename={thread.data.title === null ? undefined : () => setRenaming(true)}
+              onDelete={phoneMore.onDelete}
+            />
+          </>
+        ) : (
+          <>
+            {headActions}
+            <DetailsSwitch />
+          </>
+        )}
       </div>
       <ContextBar thread={thread.data} personName={personName} />
       {/* Only the Caretaker's chat has the switch. */}
@@ -153,12 +204,22 @@ export function ThreadTitle({
   thread,
   personName,
   children,
+  editing: controlledEditing,
+  onEditingChange,
+  renameInHead = true,
 }: {
   readonly thread: Thread;
   readonly personName: string;
   readonly children?: ReactNode;
+  /** Whether the title is being renamed, when the caller starts the rename from elsewhere. */
+  readonly editing?: boolean;
+  readonly onEditingChange?: (editing: boolean) => void;
+  /** Whether the rename pencil sits beside the title. */
+  readonly renameInHead?: boolean;
 }): ReactNode {
-  const [editing, setEditing] = useState(false);
+  const [ownEditing, setOwnEditing] = useState(false);
+  const editing = controlledEditing ?? ownEditing;
+  const setEditing = onEditingChange ?? setOwnEditing;
   const queryClient = useQueryClient();
   const renaming = useMutation({
     mutationFn: (title: string) => renameThread(thread.id, title),
@@ -172,7 +233,7 @@ export function ThreadTitle({
     return (
       <header className="thread-title">
         {children ?? <h3>{threadTitle(thread, personName)}</h3>}
-        {thread.title !== null && (
+        {renameInHead && thread.title !== null && (
           <span className="thread-rename">
             <IconButton
               icon={<Icon name="pencil" size={14} />}

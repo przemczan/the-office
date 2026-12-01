@@ -550,6 +550,9 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - At 900px and below, the conversation is a drawer opened by the round **Conversation** button (message icon, with the unread count).
 - The panel is always mounted, so a draft, folds and the unread count survive closing.
 - **Close the conversation**, Esc and a press outside shut it.
+- On a phone it fills the screen over the Tab bar, down to the keyboard while the keyboard is open; **Close the conversation** is a 44px target.
+- On a phone the **Conversation** button is a round 56px button above the Tab bar, and hides while the keyboard is open.
+- On a phone it adds one history entry and Back closes it; **Close the conversation** and Esc leave no entry.
 - A link to a Thread opens it; the way to an open Decision's card closes it.
 - Opening it closes the Needs you panel and the Activity panel, and leaves the chat drawer open under it; opening any of the three closes it ([4 Side panels](../4-ux-direction.md#side-panels)).
 

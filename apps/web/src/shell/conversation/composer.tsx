@@ -17,6 +17,7 @@ import {
 import { pastedFiles } from "../attachments/pasted-files.ts";
 import { useCommands } from "../commands/command-picker.tsx";
 import { useMentions } from "../mentions/mention-picker.tsx";
+import { useKeptInViewOnFocus } from "../on-screen-keyboard.ts";
 import { MessageField } from "./message-field.tsx";
 import { useMessageImages, type UploadMessageImages } from "./message-images.ts";
 import { PendingMessageImages } from "./pending-message-images.tsx";
@@ -96,6 +97,7 @@ export function Composer({
   /** Stop, between Mention and Send, while the person answers (spec §2.4.5). */
   readonly stop?: ReactNode;
 }): ReactNode {
+  const keptInView = useKeptInViewOnFocus();
   const [draft, setDraft] = useState(startingDraft ?? prefilledNote?.text ?? "");
   const [noteKept, setNoteKept] = useState(prefilledNote !== undefined);
   const note = noteKept ? prefilledNote : undefined;
@@ -218,6 +220,7 @@ export function Composer({
       )}
       <div
         className="composer"
+        {...keptInView}
         data-dropping={dropping || undefined}
         onPaste={onPaste}
         onDragOver={onDragOver}

@@ -16,7 +16,7 @@ export function useEditInLibrary(): (
   const chat = useChat();
   const { place } = useChatDrawerLayout();
   return (action, input, proposal) => {
-    if (place !== "beside") chat.close();
+    if (place !== "beside") chat.closeToShowPage();
     const search = { proposal };
     const { pipelineId, templateId } = input;
     if (action === "add_stage_template") {

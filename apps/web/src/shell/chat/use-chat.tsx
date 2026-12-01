@@ -1,3 +1,4 @@
+import { useBackCloses } from "@the-office/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   createContext,
@@ -17,10 +18,16 @@ export interface ChatControls extends ChatPlace {
   showThread: ChatStore["showThread"];
   showThreadList: ChatStore["showThreadList"];
   closeTab: ChatStore["closeTab"];
+  /** A user's close (×, Esc, the Chat tab): on a phone it goes back over the drawer's history entry. */
   close: ChatStore["close"];
+  /** A close a navigation makes, as a link inside the drawer: it never goes back over the page it shows. */
+  closeToShowPage: ChatStore["close"];
 }
 
-const ChatContext = createContext<ChatStore | undefined>(undefined);
+/** The store as the shell offers it: closing has a user's way (Back) and a navigation's. */
+type ShellChatStore = ChatStore & Pick<ChatControls, "closeToShowPage">;
+
+const ChatContext = createContext<ShellChatStore | undefined>(undefined);
 
 /**
  * Holds the chat in the shell, out of the address, so no link closes it and Back and Forward leave
@@ -31,7 +38,9 @@ const ChatContext = createContext<ChatStore | undefined>(undefined);
 export function ChatProvider({ children }: { readonly children: ReactNode }): ReactNode {
   const [store] = useState(() => createChatStore(tabStorage()));
   const closeShellPanels = useClosingShellPanels();
-  const opening = useMemo<ChatStore>(
+  const isOpen = useSyncExternalStore(store.subscribe, () => store.place().isOpen);
+  const closeByUser = useBackCloses(isOpen, store.close);
+  const opening = useMemo<ShellChatStore>(
     () => ({
       ...store,
       open: (...args) => {
@@ -39,8 +48,10 @@ export function ChatProvider({ children }: { readonly children: ReactNode }): Re
         closeShellPanels();
         store.open(...args);
       },
+      close: closeByUser,
+      closeToShowPage: store.close,
     }),
-    [store, closeShellPanels],
+    [store, closeShellPanels, closeByUser],
   );
   useOpeningFromTheAddress(store);
   return <ChatContext value={opening}>{children}</ChatContext>;
@@ -49,8 +60,8 @@ export function ChatProvider({ children }: { readonly children: ReactNode }): Re
 export function useChat(): ChatControls {
   const store = useChatStore();
   const place = useSyncExternalStore(store.subscribe, store.place);
-  const { open, showThread, showThreadList, closeTab, close } = store;
-  return { ...place, open, showThread, showThreadList, closeTab, close };
+  const { open, showThread, showThreadList, closeTab, close, closeToShowPage } = store;
+  return { ...place, open, showThread, showThreadList, closeTab, close, closeToShowPage };
 }
 
 /**
@@ -70,7 +81,7 @@ export function useChatLandingDecision(): string | undefined {
 
 const neverChanges = (): (() => void) => () => undefined;
 
-function useChatStore(): ChatStore {
+function useChatStore(): ShellChatStore {
   const store = useContext(ChatContext);
   if (store === undefined) throw new Error("The chat needs the shell's provider.");
   return store;

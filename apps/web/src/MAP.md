@@ -38,6 +38,9 @@
 - Selection checkboxes (the kit's `Checkbox`) carry no event: the row's capture handler notes Shift first.
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
 - Every Notification line with `at` goes through `notificationLineOf`.
+- On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (the part of the window the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`. Toasts and the Decision window should use them too.
+- The chat composer isn't autofocused on a phone (the keyboard would jump up); a press on the message box raises it and a press on `.message-list` hides it.
+- `useChat().close` goes back through `useBackCloses`; `closeToShowPage` (links that leave the drawer) doesn't. The conversation drawer's `closeByUser` goes back; `close` is direct.
 - The device relay's `writable()` backpressure must be awaited before reading the device again; serial stamped changes re-anchor each time (`MonotonicClock`); register test transports on top (`registerDeviceTransport` stacks).
 - Appearance: `AccountAppearance` cancels reads begun before a save; `api/appearance-ids.test.ts` holds contracts' ids equal to `packages/ui`'s.
 - Anything new sized to the window takes `--test-instance-banner-height` off `100dvh`.
@@ -163,6 +166,7 @@
 - `more-sheet.tsx`: MoreSheet
 - `motion-when-seen.ts`: useMotionWhenSeen
 - `office-mark.tsx`: OfficeMark
+- `on-screen-keyboard.ts`: KEYBOARD_ATTRIBUTE, useOnScreenKeyboard, useKeptInViewOnFocus, hideKeyboardOnPress
 - `open-page-chip.tsx`: OpenPageChip
 - `page-heading.tsx`: PageHeading, usePageHeadingState, PageHeadingProvider, usePageHeading
 - `page.fixtures.tsx`: Answers, Sent, stubService, openPage, closePage, until, typed, buttonNamed, shownText
@@ -231,7 +235,7 @@
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
-- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
+- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, on-screen-keyboard.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 
 ### shell/activity/
 
@@ -282,10 +286,11 @@
 - `delete-threads-dialog.tsx`: DoomedThread, DeleteThreadsDialog
 - `deletion-words.ts`: DeletionLockWords, deletionLockWords, deleteTitle, deletedToast
 - `open-page.ts`: MatchedRoute, openPageOf, useOpenPage
+- `thread-more-sheet.tsx`: ThreadMoreSheet
 - `thread-selection.ts`: ThreadSelection, NOTHING_PICKED, pickable, pickedAmong, pressRow, pickedMark, pressAll
 - `use-chat-people.ts`: useChatPeople, useThreadShown
 - `use-chat.tsx`: ChatControls, ChatProvider, useChat, useChatLandingProposal, useChatLandingDecision
-- Tests: chat-drawer-width.full.test.ts, chat-store.full.test.ts, chat-tabs.full.test.tsx, chat-words.full.test.ts, delete-threads-dialog.test.tsx, open-page.full.test.ts, thread-selection.test.ts
+- Tests: chat-back.test.tsx, chat-drawer-width.full.test.ts, chat-store.full.test.ts, chat-tabs.full.test.tsx, chat-words.full.test.ts, delete-threads-dialog.test.tsx, open-page.full.test.ts, thread-more-sheet.test.tsx, thread-selection.test.ts
 
 ### shell/commands/
 
@@ -350,7 +355,7 @@
 - `thread-link.tsx`: ThreadLink
 - `thread-sessions.ts`: ContextLineMessage, ThreadSession, SessionPieces, threadSessions, piecesBySession
 - `thread-title.ts`: threadTitle
-- `thread-view.tsx`: ThreadView, ThreadLog, ThreadLoader, ThreadTitle
+- `thread-view.tsx`: PhoneMore, ThreadView, ThreadLog, ThreadLoader, ThreadTitle
 - `thread-writing.ts`: takesMessages, writingPlaceholder
 - `use-answering.ts`: ProposalAnswering, useAnswering
 - Tests: bug-task-card.test.tsx, composer-images.full.test.tsx, composer-images.test.tsx, context-reading-words.full.test.ts, context-reading.full.test.tsx, context-words.full.test.ts, decision-card.full.test.tsx, decision-drafts.full.test.tsx, decision-form-words.full.test.ts, decision-on-task.full.test.tsx, decision-words.full.test.ts, details-store.full.test.ts, devops-proposal-changes.full.test.tsx, held-call-input.test.ts, link-card-words.full.test.ts, message-field.full.test.tsx, message-groups.full.test.ts, message-list-images.full.test.tsx, message-list-kinds.full.test.tsx, message-list.full.test.tsx, message-visibility.full.test.ts, office-status-words.full.test.ts, proposal-card.full.test.tsx, proposal-on-flow.full.test.tsx, stop-button.test.tsx, stopped-messages.test.ts, thread-drafts.test.tsx, thread-sessions.full.test.ts, thread-title.full.test.ts, thread-writing.full.test.ts

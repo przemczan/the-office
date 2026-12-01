@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ChatActivity, Decision, Role, ThreadSummary } from "@the-office/contracts";
+import type { ChatActivity, Decision, Role, Thread, ThreadSummary } from "@the-office/contracts";
 import {
   Button,
   Checkbox,
@@ -10,6 +10,7 @@ import {
   SidePanelEdge,
   Tooltip,
   useCloseOnEscape,
+  usePhone,
 } from "@the-office/ui";
 import {
   useEffect,
@@ -391,6 +392,8 @@ function PersonChat({ role }: { readonly role: Role }): ReactNode {
             onClick={() => starting.mutate()}
           />
         }
+        startingThread={starting.isPending}
+        onNewThread={() => starting.mutate()}
         onDelete={(doomed) => setDeleting({ threads: [doomed], fromHead: true })}
       />
       {dialog}
@@ -689,17 +692,23 @@ function ShownThread({
   personName,
   othersAnswered,
   newThread,
+  startingThread,
+  onNewThread,
   onDelete,
 }: {
   readonly threadId: string;
   readonly personName: string;
   readonly othersAnswered: boolean;
-  /** Starts another Thread with the same person, beside the way back to the list. */
+  /** Starts another Thread with the same person, beside the way back to the list; wide heads only. */
   readonly newThread: ReactNode;
+  readonly startingThread: boolean;
+  /** The same, from a phone's More sheet. */
+  readonly onNewThread: () => void;
   /** Asks to delete the open Thread, which the trash icon in its head does. */
   readonly onDelete: (thread: DoomedThread) => void;
 }): ReactNode {
   const chat = useChat();
+  const phone = usePhone();
   const openPage = useOpenPage();
   const thread = useQuery(threadQueries.one(threadId));
   const roles = useQuery(roleQueries.list()).data;
@@ -744,6 +753,11 @@ function ShownThread({
     );
   }
   const shown = thread.data;
+  const doomedOpen = (open: Thread): DoomedThread => ({
+    id: threadId,
+    title: open.title ?? "New thread",
+    answering: open.state === "answering",
+  });
   const lock = shown?.deletionLock;
   const askerKey = shown?.consultation?.askerRoleKey;
   const lockWords =
@@ -757,8 +771,16 @@ function ShownThread({
       back={
         <>
           {back}
-          {newThread}
+          {!phone && newThread}
         </>
+      }
+      phoneMore={
+        shown && {
+          newThreadBusy: startingThread,
+          deleteReason: lockWords?.detail,
+          onNewThread,
+          onDelete: () => onDelete(doomedOpen(shown)),
+        }
       }
       headActions={
         shown && (
@@ -782,13 +804,7 @@ function ShownThread({
               size="sm"
               title=""
               disabled={!!lockWords}
-              onClick={() =>
-                onDelete({
-                  id: threadId,
-                  title: shown.title ?? "New thread",
-                  answering: shown.state === "answering",
-                })
-              }
+              onClick={() => onDelete(doomedOpen(shown))}
             />
           </Tooltip>
         )

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
  * domain's. The domains are listed in e2e/MAP.md.
  */
 export const E2E_DOMAINS = {
-  people: ["people.e2e.ts", "chat-stop-and-delete.e2e.ts"],
+  people: ["people.e2e.ts", "chat-stop-and-delete.e2e.ts", "chat.phone.e2e.ts"],
   work: [
     "work.e2e.ts",
     "work-engine.e2e.ts",

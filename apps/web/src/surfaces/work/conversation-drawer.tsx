@@ -1,6 +1,14 @@
-import { Button, Icon, IconButton, useCloseOnEscape } from "@the-office/ui";
+import {
+  Button,
+  Icon,
+  IconButton,
+  useBackCloses,
+  useCloseOnEscape,
+  usePhone,
+} from "@the-office/ui";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -19,6 +27,9 @@ import { newMessagesWords } from "./new-messages.ts";
 
 const PANEL_ELEMENT_ID = "conversation-panel";
 const HANDLE_ELEMENT_ID = "conversation-handle";
+const PILL_HANDLE_STYLE = { borderRadius: "var(--radius-full)", boxShadow: "var(--shadow-3)" };
+/** A phone's handle is the round 56px button of the design, its name read but not shown. */
+const ROUND_HANDLE_STYLE = { ...PILL_HANDLE_STYLE, width: 56, height: 56, padding: 0, gap: 0 };
 const FOCUSABLE =
   "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']";
 
@@ -27,7 +38,10 @@ interface ConversationDrawer {
   readonly narrow: boolean;
   readonly open: boolean;
   readonly show: () => void;
+  /** Closes at once: for what moves the page or the panels on its own, as a link or the address. */
   readonly close: () => void;
+  /** A user's close (×, Esc, a press outside): on a phone it goes back over the drawer's history entry. */
+  readonly closeByUser: () => void;
 }
 
 const ConversationDrawerContext = createContext<ConversationDrawer | undefined>(undefined);
@@ -49,6 +63,8 @@ export function ConversationDrawerProvider({
   const narrow = useNarrowPage();
   const [open, setOpen] = useState(false);
   const closeShellPanels = useClosingShellPanels();
+  const close = useCallback(() => setOpen(false), []);
+  const closeByUser = useBackCloses(open, close);
   // Widened and narrowed again, the page must not come back dimmed.
   if (open && !narrow) setOpen(false);
   const value = useMemo(
@@ -60,11 +76,12 @@ export function ConversationDrawerProvider({
         if (narrow) closeShellPanels();
         setOpen(true);
       },
-      close: () => setOpen(false),
+      close,
+      closeByUser,
     }),
-    [narrow, open, closeShellPanels],
+    [narrow, open, closeShellPanels, close, closeByUser],
   );
-  usePagePanel(open, value.close);
+  usePagePanel(open, close);
   return (
     <ConversationDrawerContext value={value}>
       <DecisionCardLinkContext
@@ -112,10 +129,11 @@ export function ConversationPanel({
   readonly unread: number;
   readonly children: ReactNode;
 }): ReactNode {
-  const { narrow, open, show, close } = useConversationDrawer();
+  const { narrow, open, show, closeByUser } = useConversationDrawer();
+  const phone = usePhone();
   const panel = useConversationFit();
   useDrawerFocus(open, panel);
-  useCloseOnEscape(open, close, panel, "side-panel");
+  useCloseOnEscape(open, closeByUser, panel, "side-panel");
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     // React events bubble through portals, and a window opened from here keeps its own Tab.
     if (!open || !event.currentTarget.contains(event.target as Node)) return;
@@ -130,13 +148,13 @@ export function ConversationPanel({
             id={HANDLE_ELEMENT_ID}
             className="conversation-handle"
             size="lg"
-            style={{ borderRadius: "var(--radius-full)", boxShadow: "var(--shadow-3)" }}
-            iconLeft={<Icon name="message-circle" size={14} />}
+            style={phone ? ROUND_HANDLE_STYLE : PILL_HANDLE_STYLE}
+            iconLeft={<Icon name="message-circle" size={phone ? 22 : 14} />}
             aria-expanded={open}
             aria-controls={PANEL_ELEMENT_ID}
             onClick={show}
           >
-            Conversation
+            <span className={phone ? "visually-hidden" : undefined}>Conversation</span>
             {unread > 0 && (
               <span className="conversation-unread">
                 <span aria-hidden="true">{unread}</span>
@@ -147,7 +165,7 @@ export function ConversationPanel({
           <div
             className={`conversation-scrim${open ? " open" : ""}`}
             role="presentation"
-            onClick={close}
+            onClick={closeByUser}
           />
         </>
       )}
@@ -167,14 +185,14 @@ export function ConversationPanel({
 
 /** Beside the conversation's heading, for as long as it is a drawer. */
 export function CloseConversation(): ReactNode {
-  const { narrow, close } = useConversationDrawer();
+  const { narrow, closeByUser } = useConversationDrawer();
   if (!narrow) return null;
   return (
     <IconButton
       icon={<Icon name="x" size={14} />}
       label="Close the conversation"
       size="xs"
-      onClick={close}
+      onClick={closeByUser}
     />
   );
 }

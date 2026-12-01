@@ -65,6 +65,7 @@ export function MessageField({
         onSelect={(event) => onCaret?.(event.currentTarget)}
         onKeyDown={onKeyDown}
         autoFocus={autoFocus}
+        enterKeyHint="send"
       />
       {triedWhileBusy && busyReason !== undefined && (
         <p className="message-field-busy" role="status">

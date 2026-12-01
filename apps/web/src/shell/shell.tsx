@@ -22,12 +22,14 @@ import { TabBar } from "./tab-bar.tsx";
 import { ToastProvider } from "./toasts.tsx";
 import { TopBar } from "./top-bar.tsx";
 import { usePageScrollReset } from "./use-page-scroll-reset.ts";
+import { useOnScreenKeyboard } from "./on-screen-keyboard.ts";
 import { useReportingActivity } from "./user-activity.ts";
 
 /** Shell A3 · Desk: the frame every surface opens in. A phone gets the tab bar in the rail's place. */
 export function Shell(): ReactNode {
   useReportingActivity();
   useMotionWhenSeen();
+  useOnScreenKeyboard();
   const router = useRouter();
   const historyLayers = useMemo(() => browserHistoryLayers(() => router.history.flush()), [router]);
   return (

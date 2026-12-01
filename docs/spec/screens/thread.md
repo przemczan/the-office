@@ -13,6 +13,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - A section named after the Thread's title.
 - Top to bottom: the head (the place's way back, the title, the Details switch), the context bar, for the Caretaker's chat the Allow changes bar, the log (scrolling), the alarm note, the Sub-agents and Processes line with the context reading beside it, the composer (or the read-only note), and the context bar's refusal.
 - The log scrolls on its own; the page around it never does.
+- Long text, paths, commands, code blocks and tables stay inside the width and scroll in their own box; the page never scrolls sideways.
 
 ## Head
 
@@ -20,6 +21,8 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - The Thread's title as `h3`: a chat Thread's title or "New thread"; a Task's or Initiative's Thread "With <name>" or "<title> · <name>"; a Consultation's own title.
 - A pencil icon button, "Rename the Thread", shows once the Thread has a title; it turns the title into a field "Thread title" with **Save** and **Cancel** (Enter saves, Esc cancels); a refusal shows "The title wasn't saved".
 - In a chat Thread a trash icon button, "Delete the Thread", opens the confirmation window of [shell.md](shell.md#a-persons-chat); it is off, its tooltip saying why, while the Thread is locked ([2.4.1](../2.4.1-threads.md#deleting-a-chat-thread)). No other Thread has it.
+- On a phone the new-Thread button, the pencil, the trash and the Details switch give way to one icon button, **More for this Thread**.
+- It opens a Sheet titled with the Thread's title, whose rows are plain buttons with no `menu` role: **New thread**, **Rename the Thread**, **Details** and **Delete the Thread**; while the Thread is locked, the reason shows as text under Delete the Thread.
 - The **Details** switch (group "Details", title "Tool activity and context lines"): on shows tool activity and the context lines in every Thread's log; one browser setting for all Threads.
 
 ## Context bar
@@ -89,6 +92,9 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - The send button reads "Send (Enter)", or "Remove the images that can't be sent first" while an image breaks a rule, or the busy hint "You write here while a Stage runs".
 - Keys: Enter sends, Shift+Enter breaks the line; Enter that confirms an input method's word is no send. While nothing can be sent, Enter shows the reason under the field instead of doing nothing.
 - A message may be images alone.
+- On a phone the box isn't focused as the Thread opens, so the keyboard doesn't rise by itself; it rises on a press.
+- On a phone the box's text is 16px, so the browser doesn't zoom in, and the box stays above the keyboard while it is open.
+- On a phone a press on the log hides the keyboard.
 - While the person answers, a message lands at the next safe point (barge-in); a Stage Thread takes the user's messages only while the Stage's person is answering ([2.4.4](../2.4.4-messages.md#barge-in)). A refusal shows "The message wasn't sent".
 - While the person answers, a **Stop** button (square icon, "Stop <name>", "Stopping <name>…" while it ends the turn) shows between Mention and Send, and Send stays for a message that redirects them, in every Thread but a Stage Thread and a Consultation; one click stops, with no confirmation ([2.4.5](../2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)). A refusal shows "<name> wasn't stopped".
 - A draft is kept while the Thread is out of sight where the place says so (the chat drawer), and goes once sent.
