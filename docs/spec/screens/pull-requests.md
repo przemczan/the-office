@@ -1,6 +1,6 @@
 # Pull requests tab
 
-Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, per-Project problems, the GitHub App permissions prompt, Checks and Mergeable, the Merge window, the Close window, Resolve conflicts, the pull request badge on a Task.
+Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, per-Project problems, the GitHub App permissions prompt, Checks and Mergeable, the Merge window, the Close window, Resolve conflicts, Publish a branch…, the pull request badge on a Task.
 
 ## Where it is
 
@@ -11,7 +11,7 @@ Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, 
 ## Layout
 
 - The GitHub App permissions prompt, only when permissions are missing.
-- The head: a hint line and **Refresh**.
+- The head: a hint line, **Publish a branch…** and **Refresh**.
 - The alerts: a refused refresh, a warning per Project with a problem, the outcome of Resolve conflicts, a danger alert when the list can't be read.
 - The note of pull requests in other Projects.
 - The table, with the Merge and Close windows over it.
@@ -19,6 +19,7 @@ Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, 
 ## Head
 
 - Hint: "Read from GitHub every minute, and on Refresh. Merged and closed ones leave the list."
+- **Publish a branch…** (git-merge icon) opens the Publish a branch window with the Project filter's Project chosen when the filter shows one ([publish-a-branch.md](publish-a-branch.md)); it is also on the Project page's Pull requests tile.
 - **Refresh** (refresh icon) asks the service to read now; `pull-requests.changed` brings what it found, so the list changes by itself.
 - A refused refresh shows the alert "The pull requests weren't refreshed" with the service's reason.
 
@@ -54,6 +55,7 @@ Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, 
   - **Checking…** (neutral): "GitHub hasn't worked out yet whether it merges."
 - **Checked**: when its status was last read: "18 min ago" or "<1 min ago" within the day, "9 Nov, 10:05" before, "Not checked yet". The warning badge **Out of date** (hover "The last refresh couldn't read this pull request, so what it shows may be out of date.") shows when the last refresh couldn't read it.
 - Actions column, left to right: Resolve conflicts or the open Conflict resolution Task, **Merge…** (secondary), **Close…** (ghost).
+- A pull request a Publish a branch Task opened is a row like any other, its **Task** the Publish a branch Task, with **Merge…** and **Close…** working the same way; its Merge window's recommended method is the one the Task recorded (Squash into one commit → "Squash and merge", Keep the commits → "Create a merge commit"), still changeable ([2.3.4](../2.3.4-publish.md#a-publish-a-branch-tasks-publish)).
 - One merged or closed leaves the list.
 - The note "<n> more pull requests in other Projects" with **Show all projects** counts those the Project filter hides.
 

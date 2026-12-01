@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check), Pipelines (Default Pipeline and its rows by Kind, Project Pipelines), GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Features (the switches, the tabs a switched-off feature hides), Appearance (Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Features (the switches, the tabs a switched-off feature hides), Appearance (Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -149,6 +149,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - The newest 3, each "#<n> <title>" linking to it on the code host, its **Checks** and **Mergeable** badges in Work › Pull requests' words, and **Its Task**, linking to the Task that opened it.
 - Each of the Project's problems, in Work › Pull requests' words, as an error line.
 - Empty: "No open pull requests."
+- At its end the button **Publish a branch…** opens the Publish a branch window for this Project ([publish-a-branch.md](publish-a-branch.md)).
 - It follows `pull-requests.changed`.
 
 ### Test instances tile
@@ -293,6 +294,17 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Any other default shows its line and "A new Task has no Pipeline until <planner> proposes one at planning, starting from this one, or you choose one." (<planner> is whoever holds Plans, or "whoever holds Plans" while nobody does).
 - Under it, **By Kind**: a row each for **Features**, **Bugs** and **Chores** with its Kind's glyph, a Pipeline picker (hidden label "Default Pipeline for <Kind>s") whose first group, "Every Task's", holds **Same as every Task** with the default's name, then the same groups ([2.1.1](../2.1.1-projects.md#project-settings), "Default Pipeline per Kind").
 - Each row saves at once; toasts "<Project>'s Bugs follow <name> now." or, for Same as every Task, "<Project>'s Bugs follow its default Pipeline again."; a refusal shows under the row.
+
+### Pipeline for publishing a branch
+
+- Card **Pipeline for publishing a branch** (git-merge icon) below By Kind: "The Pipeline a Publish a branch Task follows." ([2.1.1](../2.1.1-projects.md#project-settings)).
+- A Pipeline picker (hidden label "Pipeline for publishing a branch"), saved at once, with the groups "<Project>'s Pipelines" then "Office-wide Pipelines", the built-in **Publish a branch** among the office-wide ones; it is the one picked until the user picks another.
+- A Pipeline with no Publish Stage is listed disabled with the reason "No Publish Stage: nothing would be published."
+- Under it **Stages ticked by default**: one checkbox per Stage of the chosen Pipeline in its order, each with its kind; a Publish Stage is ticked and disabled with the hover "Publish always runs."
+- Each change saves at once; toasts "<Project> publishes a branch by <name> now." and "<Stage> is ticked by default now." or "<Stage> is unticked by default now."
+- Picking another Pipeline resets the ticks to every Stage ticked, and says so under the picker: "The Stages ticked by default were reset for <name>."
+- A refusal shows under the row.
+- It is the same setting an Agent's `change_project_settings` changes, in its own section.
 
 ### Project Pipelines list
 

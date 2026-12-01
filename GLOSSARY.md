@@ -109,6 +109,25 @@ The Task "Resolve conflicts: <Task>" that The Office makes when the user presses
 _Avoid_: Merge fix, Rebase Task
 _Avoid_: Release Task, merge Task, final Task
 
+**Publish a branch Task**:
+The Task "Merge <source> into <target>" or "Open pull request: <source> → <target>" that The Office makes when the user presses Publish a branch in the Publish a branch window, or a person's `publish_branch` call is approved. It is a Chore on the Project's Pipeline for publishing a branch, works on the source branch itself and publishes into the target branch. It never joins an Initiative and can't be moved.
+_Avoid_: Merge Task, Branch Task, Ship Task
+
+**Source branch** (a Publish a branch Task's):
+The branch the Task works on and publishes: any local or remote branch of the Project, an Initiative's branch, a proof-of-concept branch, or the branch of a paused or stopped (Paused or Parked), Dropped or Done Task; never one a running or Ready Task works on. Its target is the **Target branch** it publishes into.
+
+**Publish a branch Pipeline**:
+The built-in Pipeline (`publish-a-branch`) a Publish a branch Task follows by default: Tests, then Review the diff (a Gate), then Publish. Seeded and protected as Resolve conflicts is.
+
+**Pipeline for publishing a branch** (a Project's):
+The Project setting that names the Pipeline its Publish a branch Tasks follow, the Publish a branch Pipeline until another is chosen, with the Stages ticked by default in the window. A Stage left unticked ends Skipped as the Task starts.
+
+**Squash into one commit**:
+A Publish a branch choice, for a merge or a pull request: the source branch lands as one commit with a message the user writes or accepts. On a pull request it is recorded and Merge in Work › Pull requests recommends "Squash and merge".
+
+**Keep the commits**:
+A Publish a branch choice, for a merge or a pull request: the source branch's commits reach the target unchanged, as a Publishing Task carries an Initiative's. On a pull request it is recorded and Merge recommends "Create a merge commit".
+
 **Task**:
 One unit of work in a Project, done when its Definition of Done is met: a published change, an Attachment, or both.
 _Avoid_: Job, ticket, issue

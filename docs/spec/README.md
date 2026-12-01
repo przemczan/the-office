@@ -215,6 +215,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Pipeline's order, Move earlier, Move later**: [2.3.2 The Pipeline's order](2.3.2-flows.md#the-pipelines-order); screen: [Pipeline flow editor › Moving a Stage in the order](screens/pipeline-flow-editor.md#moving-a-stage-in-the-order)
 - **Pipeline rail**: screen: [Task page › Pipeline rail](screens/task-page.md#pipeline-rail)
 - **Pipeline diagram**: screen: [Task page › Pipeline diagram](screens/task-page.md#pipeline-diagram)
+- **Pipeline for publishing a branch, Stages ticked by default**: [2.1.1 Project settings](2.1.1-projects.md#project-settings); [2.3.4 The Publish a branch Pipeline](2.3.4-publish.md#the-publish-a-branch-pipeline); screen: [Project page › Pipeline for publishing a branch](screens/project-page.md#pipeline-for-publishing-a-branch)
 - **Plan the Initiative**: [2.1.4 Plan the Initiative](2.1.4-initiatives.md#plan-the-initiative)
 - **Position (a Stage's), End's position, snapping, guides, the narrow view's bands, the move to positions**: [2.3.2 A Stage's position](2.3.2-flows.md#a-stages-position); [2.3.5 The move to positions](2.3.5-library.md#the-move-to-positions); screens: [Pipeline flow editor › Moving a Stage](screens/pipeline-flow-editor.md#moving-a-stage), [Pipeline flow editor › Narrow view](screens/pipeline-flow-editor.md#narrow-view)
 - **Preset, a preset's default vs set**: [2.2 Presets](2.2-people.md#presets); [6 Authority by role](6-permissions-and-safety.md#authority-by-role)
@@ -231,6 +232,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Proposal**: [2.3.2 Route and condition Proposals](2.3.2-flows.md#route-and-condition-proposals); [2.3.5 Proposals](2.3.5-library.md#proposals); [2.3.5 Project commands by Proposal and by hand](2.3.5-library.md#project-commands-by-proposal-and-by-hand); screen: [Task page › Pipeline proposal](screens/task-page.md#pipeline-proposal)
 - **Proposals and approvals, the generic Proposal (kind office-action), a call ruled Proposal, approval card**: [2.4.2 Proposals and approvals](2.4.2-decisions.md#proposals-and-approvals); [6 Authority](6-permissions-and-safety.md#authority)
 - **Public address**: [5.1 The public address](5.1-shape.md#the-public-address); [2.10 Which ways work on which address](2.10-users-and-signing-in.md#which-ways-work-on-which-address)
+- **Publish a branch Task, Publish a branch window, `publish_branch`**: [2.1.3 Publish a branch Tasks](2.1.3-tasks.md#publish-a-branch-tasks); [2.3.4 A Publish a branch Task's Publish](2.3.4-publish.md#a-publish-a-branch-tasks-publish); [6 Publish a branch by Agents](6-permissions-and-safety.md#publish-a-branch-by-agents); screen: [Publish a branch window](screens/publish-a-branch.md)
+- **Publish a branch Pipeline, Review the diff**: [2.3.4 The Publish a branch Pipeline](2.3.4-publish.md#the-publish-a-branch-pipeline); [2.3.5 Built-ins](2.3.5-library.md#built-ins)
 - **Publish Stage, Publish's results (Published, Nothing to publish, Conflict, After publishing failed)**: [2.3.4 Publish](2.3.4-publish.md#publish); [2.3.4 Publish's results](2.3.4-publish.md#publishs-results); screen: [Pipeline flow editor › Routes out](screens/pipeline-flow-editor.md#routes-out)
 - **Publishing Task**: [2.1.4 Publishing Tasks](2.1.4-initiatives.md#publishing-tasks); [2.3.4 A Publishing Task's Publish](2.3.4-publish.md#a-publishing-tasks-publish)
 - **Pull request**: [2.3.4 The Office records the pull requests it opens](2.3.4-publish.md#the-office-records-the-pull-requests-it-opens-and-refreshes-them-every-minute); [2.1.6 The Pull requests tab](2.1.6-board-and-search.md#the-pull-requests-tab); screen: [Pull requests tab](screens/pull-requests.md#pull-requests-tab)
@@ -268,6 +271,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Sign-in starts per address, request bodies, open routes**: [2.10 What every request needs](2.10-users-and-signing-in.md#what-every-request-needs); [2.10 Sign-in starts](2.10-users-and-signing-in.md#sign-in-starts); [2.10 Request bodies](2.10-users-and-signing-in.md#request-bodies)
 - **Skill**: [2.6 The library](2.6-skills.md#the-library); screen: [Settings › Skills](screens/settings.md#skills)
 - **Skill use**: [2.6 Skill uses](2.6-skills.md#skill-uses); [2.6 A skill use](2.6-skills.md#a-skill-use)
+- **Source branch (a Publish a branch Task's), allowed and refused sources**: [5.5 A Publish a branch Task's source branch](5.5-git-and-isolation.md#a-publish-a-branch-tasks-source-branch); [2.3.4 A Publish a branch Task's Publish](2.3.4-publish.md#a-publish-a-branch-tasks-publish)
+- **Squash into one commit, Keep the commits**: [2.3.4 A Publish a branch Task's Publish](2.3.4-publish.md#a-publish-a-branch-tasks-publish); screen: [Publish a branch window › Fields](screens/publish-a-branch.md#fields)
 - **Stage**: [2.3.1 Stage kinds](2.3.1-stages.md#stage-kinds); [2.3.1 What a Stage declares](2.3.1-stages.md#what-a-stage-declares)
 - **Stage history**: [2.4.6 Reading the Stage history](2.4.6-reading-records.md#reading-the-stage-history); screen: [Task page › Stage history](screens/task-page.md#stage-history)
 - **Stage retry**: [2.3.2 When a Stage fails](2.3.2-flows.md#when-a-stage-fails); [2.3.2 A route's limit](2.3.2-flows.md#a-routes-limit); [2.3.2 Sending a failed Script Stage back](2.3.2-flows.md#sending-a-failed-script-stage-back)
@@ -377,7 +382,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.1 Work](2.1-work.md): index of the pages below.
   - [2.1.1 Projects](2.1.1-projects.md): Project, its settings, a Kind's default Pipeline, test targets, Project limit, Icon and Logo, Project commands, the re-run command, feature switches, GitHub issues.
   - [2.1.2 Ideas and Attachments](2.1.2-ideas-and-attachments.md): Idea, Attachment, text files and PDFs, pasted images.
-  - [2.1.3 Tasks](2.1.3-tasks.md): Task, its Kind and bug details, its states, Ready, Description, Commit message, dependencies, Dropping, Drop reason, Reopen, GitHub issue, priority, History, Office actions on a Task, Off-board Tasks, setting up the run environment, archive, moving.
+  - [2.1.3 Tasks](2.1.3-tasks.md): Task, its Kind and bug details, its states, Ready, Description, Commit message, dependencies, Dropping, Drop reason, Reopen, GitHub issue, priority, History, Office actions on a Task, Off-board Tasks, setting up the run environment, archive, moving, Publish a branch Tasks.
   - [2.1.4 Initiatives](2.1.4-initiatives.md): Initiative, its states, shaping, Plan the Initiative, its Pipeline, Back to Shaping, Publishing Tasks, Pause, its test instances.
   - [2.1.5 Planning and Start](2.1.5-planning-and-start.md): Plan and Definition of Done, Planning, Auto mode, the queue for Start, overlaps, Usage estimates.
   - [2.1.6 Board and search](2.1.6-board-and-search.md): the board, the Kind filter, search, Saved views, Group by Initiative, the Pull requests and CI tabs.
@@ -386,7 +391,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.3.1 Stages](2.3.1-stages.md): Stage kinds, what a Stage declares, how it ends, skipping, Review & fix, linked Stages.
   - [2.3.2 Flows](2.3.2-flows.md): routes, routes back and their limits, the Pipeline's order, a Stage's position, the route forms, an Agent's choice, conditions, the stage runs file, who is asked, validation.
   - [2.3.3 Gates and checks](2.3.3-gates-and-checks.md): Gates, Send back, Gate notes, Reported met and Out of reach.
-  - [2.3.4 Publish](2.3.4-publish.md): the Publish Stage and its results, conflicts in the flow, the commit message, before and after publishing, pull requests.
+  - [2.3.4 Publish](2.3.4-publish.md): the Publish Stage and its results, conflicts in the flow, the commit message, before and after publishing, pull requests, Publish a branch Tasks.
   - [2.3.5 Library and Project Pipelines](2.3.5-library.md): built-in Pipelines, the library, Proposals' positions, Stage templates, Project Pipelines, the move to routes back and Publish Stages, the move to positions.
 - [2.4 Conversations](2.4-conversations.md): index of the pages below.
   - [2.4.1 Threads](2.4.1-threads.md): homes, Threads, what each Thread adds, what a Thread reads, Allow changes.
@@ -427,6 +432,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Now](screens/now.md)
 - [Work board](screens/work-board.md): the Work page and its Tasks tab.
 - [Ideas](screens/ideas.md), [Initiatives tab](screens/initiatives-tab.md), [Pull requests](screens/pull-requests.md), [CI runs](screens/ci-runs.md), [Days](screens/days.md), [Archived](screens/archived.md): the other Work tabs.
+- [Publish a branch window](screens/publish-a-branch.md): opened from Work › Pull requests and the Project page.
 - [Task page](screens/task-page.md)
 - [Initiative page](screens/initiative-page.md)
 - [Thread](screens/thread.md) and [Decision card](screens/decision-card.md): shared by the chat drawer, the Task page and the Initiative page.
@@ -484,6 +490,7 @@ Where each default lives, by page:
   - [A Dropped blocker](2.1.3-tasks.md#a-dropped-blocker)
   - [Tags](2.1.3-tasks.md#tags)
   - [Conflict resolution Tasks](2.1.3-tasks.md#conflict-resolution-tasks)
+  - [Publish a branch Tasks](2.1.3-tasks.md#publish-a-branch-tasks)
 - 2.1.4 Initiatives
   - [Shaping without a CTO](2.1.4-initiatives.md#shaping-without-a-cto)
   - [Creating an Initiative](2.1.4-initiatives.md#creating-an-initiative)
@@ -553,6 +560,9 @@ Where each default lives, by page:
   - [Publishing into the Target branch](2.3.4-publish.md#publishing-into-the-target-branch)
   - [Publishing into an Initiative's branch](2.3.4-publish.md#publishing-into-an-initiatives-branch)
   - [A Publishing Task's Publish](2.3.4-publish.md#a-publishing-tasks-publish)
+  - [A Publish a branch Task's Publish](2.3.4-publish.md#a-publish-a-branch-tasks-publish)
+  - [The Publish a branch Pipeline](2.3.4-publish.md#the-publish-a-branch-pipeline)
+  - [Not included](2.3.4-publish.md#not-included)
   - [The Office records the pull requests it opens, and refreshes them every minute](2.3.4-publish.md#the-office-records-the-pull-requests-it-opens-and-refreshes-them-every-minute)
 - 2.3.5 Library and Project Pipelines
   - [Project commands by Proposal and by hand](2.3.5-library.md#project-commands-by-proposal-and-by-hand)
@@ -810,6 +820,7 @@ Where each default lives, by page:
   - [The base branch's upstream](5.5-git-and-isolation.md#the-base-branchs-upstream)
   - [Clones](5.5-git-and-isolation.md#clones)
   - [An empty repository's first commit](5.5-git-and-isolation.md#an-empty-repositorys-first-commit)
+  - [A Publish a branch Task's source branch](5.5-git-and-isolation.md#a-publish-a-branch-tasks-source-branch)
   - [The Office identity](5.5-git-and-isolation.md#the-office-identity)
   - [The CPU limit](5.5-git-and-isolation.md#the-cpu-limit)
   - [The other limits of run environments](5.5-git-and-isolation.md#the-other-limits-of-run-environments)

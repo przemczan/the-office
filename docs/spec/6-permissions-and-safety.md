@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
 
 ## Threat model
 
@@ -163,7 +163,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
   | Area | Groups and single tools inside it |
   |---|---|
-  | Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)) |
+  | Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)); `publish_branch` (a single tool, [Publish a branch by Agents](#publish-a-branch-by-agents)) |
   | Initiatives | Initiative records; Running an Initiative |
   | Ideas | Ideas; `capture_idea` (a single row; the tool loads with Core) |
   | Projects and settings | Change Project settings (a Hard switch); Publishing settings (capped); Project settings; Project upkeep; Secret values (trust anchor) |
@@ -199,6 +199,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - commands: add, change by key, remove; Before and After publishing are Publishing settings and refused here, set by `change_before_publishing_command` and `change_after_publishing_command`;
   - test targets: add, change by key or remove; Secret variables by name only, their values ruled by Secret values, a value already set kept;
   - Actions: add, change by key or remove; one marked Leaves the workstation is ruled by Publishing settings;
+  - Pipeline for publishing a branch: the Pipeline and the Stages ticked by default ([2.1.1](2.1.1-projects.md#project-settings));
   - Run environment: On or Off, with no check of the base branch's `.devcontainer/` ([2.3.1](2.3.1-stages.md#script-stages-in-the-run-environment)).
 - The sections apply in that order, Run environment last, each through the Projects method and Project setting change the Project page's save uses; a section refused leaves the ones before it applied, and the answer names them.
 - Every refusal that needs no section applied is made by the tool's check before the call is held, and again on its repeat after Allow once, so no approval is spent on a call refused up front ([5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step)).
@@ -214,12 +215,22 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - Secret values: `change_server_values` given a secret value, besides the group of its own ([the trust anchor](#the-trust-anchor));
   - Project settings: the other settings ([The user's alone](#the-users-alone), "Not the user's alone").
 - `propose_project_commands`, `propose_test_targets` and `propose_actions` are retired: their sections of `change_project_settings` draft the same changes as one Proposal wherever its group rules Proposal; Proposals of their kinds that are open still apply ([5.4.1](5.4.1-engine-kinds.md#office-actions)).
-- **The record:** every change of a Project's commands, test targets, Actions, environment or Run environment is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and `change_project_settings` alike.
+- **The record:** every change of a Project's commands, test targets, Actions, environment, Pipeline for publishing a branch or Run environment is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and `change_project_settings` alike.
   - It holds the Project, the setting, a short summary naming what changed by name only (never a Secret variable's value), who made it and when.
   - Who made it is a user; a Proposal a user applied, with the person who proposed it; or a person by Role, name and title, with the Task (none from a chat), the user who asked beside them and, for a call held at Ask me or Consult _person_, the user who allowed it, as History names them ([2.1.3](2.1.3-tasks.md#history)).
   - The "Set up the run environment" Task's Done turning Run environment On ([2.1.3](2.1.3-tasks.md#setting-up-the-run-environment)) records nothing.
   - It is kept with the Project and removed with it.
   - `GET /api/projects/:id/setting-changes` answers the newest ([Defaults](#project-setting-changes-listed)), which the Project page's Recent activity lists ([project-page.md](screens/project-page.md#recent-activity-tile)).
+
+## Publish a branch by Agents
+
+- **`publish_branch`** is a single tool in the Work area, an Office action that does what the [Publish a branch window](screens/publish-a-branch.md) does, through the same service operation ([2.1.3](2.1.3-tasks.md#publish-a-branch-tasks)): it makes a Publish a branch Task for a Project's source and target branch and starts it.
+- Its input is the window's: the Project, the source branch, the target branch, Open pull request or Merge, Squash into one commit or Keep the commits, the commit message for Squash, and the Stages to run (the Project's own ticks when left out).
+- Its default Authority is **Ask me** on every preset but the Reviewer, which has Never ([Authority by role](#authority-by-role)): the Task starts only once the user approves the call on its card, which lists the source, the target, what to do, how the commits go and the Stages left unticked ([Authority](#authority)).
+  - A Role card may set it to Allowed, Consult _person_ or Never instead.
+- A call is refused up front, before it is held, for what the window refuses ([5.5](5.5-git-and-isolation.md#a-publish-a-branch-tasks-source-branch)), so no approval is spent on it ([5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step)).
+- Pushing and merging are done by the Task's Publish Stage, by The Office's own git code, so the call never gives the Agent a credential ([2.3.4](2.3.4-publish.md#a-publish-a-branch-tasks-publish)).
+- It is a Task The Office starts for the user's branch, not publishing outside the Pipeline ([Hard switches](#hard-switches)), so that Hard switch doesn't rule it.
 
 ## The library by Agents
 
@@ -469,6 +480,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Work › Moving work | Ask me | Never | Never | Ask me | Never | Ask me | Ask me |
 | Work › Gates and runs | Never | Never | Never | Ask me | Never | Ask me | Ask me |
 | Work › Continue at a Gate on own work (capped) | Never | Never | Never | Ask me | Never | Never | Never |
+| Work › `publish_branch` | Ask me | Ask me | Never | Ask me | Ask me | Ask me | Ask me |
 | **Initiatives** › Initiative records | Never | Never | Never | Allowed · Ask me | Never | Allowed · Ask me | Ask me |
 | Initiatives › Running an Initiative | Never | Never | Never | Ask me | Never | Ask me | Ask me |
 | **Ideas** | Allowed · Ask me | Allowed · Ask me | Allowed · Never | Allowed · Ask me | Allowed · Ask me | Allowed · Ask me | Ask me |
@@ -498,6 +510,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Followed › Publish outside the Pipeline | Never | Consult CTO | Never | Ask me | Consult CTO | Never | Ask me |
 | **No area** › Approve held calls and apply Proposals (capped) | Never | Never | Never | Never | Never | Never | Never |
 
+- **`publish_branch`** is Ask me wherever the preset has it, so the user approves each Publish a branch Task on its card; the Reviewer, who never starts work, has it Never.
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed.
