@@ -38,6 +38,7 @@ export function TaskMenu({
   goTo = [],
   onReorder,
   reorderLabel,
+  moveToTop,
 }: {
   readonly task: TaskSummary;
   readonly actions?: readonly RecordAction[];
@@ -56,6 +57,11 @@ export function TaskMenu({
   /** On a phone's board card, starts Reorder: the item shows after the actions, as `reorderLabel`. */
   readonly onReorder?: () => void;
   readonly reorderLabel?: string;
+  /**
+   * On a board card that hasn't started: what Move to top does, undefined while the card is already
+   * first where it can go. Asked only while the menu is open, as it reads the whole column.
+   */
+  readonly moveToTop?: () => (() => void) | undefined;
 }): ReactNode {
   const [open, setOpen] = useState(false);
   // The branch whose window is open, kept while the deletion it makes takes it off the menu.
@@ -92,6 +98,7 @@ export function TaskMenu({
   }).data?.branch;
   const deletableBranch =
     offersBranchDeletion && ended && branch?.known === true ? branch : undefined;
+  const movingToTop = open ? moveToTop?.() : undefined;
   const ownItems: MenuItem[] = [
     ...(NOT_STARTED.includes(task.state)
       ? [
@@ -106,6 +113,15 @@ export function TaskMenu({
             ),
             onSelect: () => prioritising.mutate(priority),
           })),
+          ...(movingToTop
+            ? [
+                {
+                  icon: <Icon name="arrow-up-to-line" size={14} />,
+                  label: "Move to top",
+                  onSelect: movingToTop,
+                },
+              ]
+            : []),
         ]
       : []),
     // Unlike Priority, the Kind changes in any state until the Task ends.

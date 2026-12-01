@@ -53,6 +53,7 @@ async function card(task: Task, extra: Partial<BoardCardProps> = {}): Promise<HT
           stageName={undefined}
           dragging={false}
           dropBefore={false}
+          dropAfter={false}
           onDragStart={() => undefined}
           onDragEnd={() => undefined}
           {...extra}

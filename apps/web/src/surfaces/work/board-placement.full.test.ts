@@ -1,6 +1,11 @@
 import type { Task } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { placementAmong, placementByStep } from "./board-placement.ts";
+import {
+  landingBeforeHovered,
+  landsAfter,
+  placementAmong,
+  placementByStep,
+} from "./board-placement.ts";
 
 const card = (id: string): Task => ({ id }) as Task;
 const [first, second, third] = [card("first"), card("second"), card("third")];
@@ -51,5 +56,34 @@ describe("placementByStep", () => {
 
   it("leaves a card that isn't among them", () => {
     expect(placementByStep(cards, card("gone"), "up")).toBeUndefined();
+  });
+});
+
+describe("a card dragged onto another", () => {
+  it("lands before it when dragged up", () => {
+    expect(landsAfter(cards, third, "first")).toBe(false);
+    expect(landingBeforeHovered(cards, third, "first")).toBe("first");
+  });
+
+  it("lands after it when dragged down, so the card below can be passed", () => {
+    expect(landsAfter(cards, first, "second")).toBe(true);
+    expect(landingBeforeHovered(cards, first, "second")).toBe("third");
+    expect(placementAmong(cards, first, landingBeforeHovered(cards, first, "second"))).toEqual({
+      above: "second",
+      below: "third",
+    });
+  });
+
+  it("lands at the end when dragged onto the last", () => {
+    expect(landingBeforeHovered(cards, first, "third")).toBeUndefined();
+    expect(placementAmong(cards, first, undefined)).toEqual({ above: "third", below: null });
+  });
+});
+
+describe("Move to top", () => {
+  it("puts a card before the first, and leaves the first where it is", () => {
+    expect(placementAmong(cards, third, first.id)).toEqual({ above: null, below: "first" });
+    expect(placementAmong(cards, second, first.id)).toEqual({ above: null, below: "first" });
+    expect(placementAmong(cards, first, first.id)).toBeUndefined();
   });
 });

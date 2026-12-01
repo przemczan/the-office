@@ -124,6 +124,10 @@
   box-shadow: 0 -3px 0 0 var(--accent);
 }
 
+.board-card.drop-after {
+  box-shadow: 0 3px 0 0 var(--accent);
+}
+
 /* ---- an Initiative's block in a column (docs/design/board-initiative-blocks.html): a step darker
    than the column in a light palette, a step lighter in a dark one, a step below the cards */
 .initiative-block {

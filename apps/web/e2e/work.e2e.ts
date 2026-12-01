@@ -623,6 +623,141 @@ test("dragging a card reorders its column, and the order survives a reload", asy
   await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(reordered);
 });
 
+/** Drags the card by the mouse as a user does, in steps, and drops it where the pointer rests. */
+async function dragByMouse(page: Page, card: Locator, over: Locator): Promise<void> {
+  // Both cards centred as a pair, away from the view's edges, which scroll it while a card is dragged.
+  await over.evaluate(
+    (element, movingElement) => {
+      const scroller = document.querySelector(".shell-main");
+      if (!scroller || !(movingElement instanceof Element)) return;
+      const view = scroller.getBoundingClientRect();
+      const first = element.getBoundingClientRect();
+      const second = movingElement.getBoundingClientRect();
+      const pairMiddle = (first.top + first.height / 2 + second.top + second.height / 2) / 2;
+      scroller.scrollBy({ top: pairMiddle - (view.top + view.height / 2) });
+    },
+    await card.elementHandle(),
+  );
+  const from = await card.boundingBox();
+  const to = await over.boundingBox();
+  if (!from || !to) throw new Error("The cards aren't in view.");
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 18, { steps: 4 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 });
+  await page.mouse.up();
+}
+
+/** A Project of `count` Backlog cards, "<prefix> 1" first, shown alone on the board; gives their titles. */
+async function longColumn(
+  page: Page,
+  name: string,
+  prefix: string,
+  count: number,
+): Promise<string[]> {
+  const project = await addedProject(page, name, prefix.slice(0, 2).toUpperCase());
+  const titles = Array.from({ length: count }, (_, index) => `${prefix} ${index + 1}`);
+  for (const title of titles) await createdTask(page, project, title);
+  await page.goto("/work");
+  await page.getByRole("button", { name: /^Project filter:/ }).click();
+  await page.getByRole("button", { name: `Show only ${project.name}` }).click();
+  await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(titles);
+  return titles;
+}
+
+test("cards of a long column drop where the mouse drags them, up or down, and the order holds after a reload", async ({
+  page,
+}) => {
+  const titles = await longColumn(page, "Long column", "Long", 45);
+  const card = (title: string): Locator =>
+    column(page, "Backlog").getByRole("article", { name: title, exact: true });
+  let expected = [...titles];
+  // Dragged up, a card lands before the one it is dropped on; dragged down, after it.
+  // Both cards of a move are in view at once: the mouse can't reach one off the screen.
+  const moves: [string, string][] = [
+    ["Long 6", "Long 2"],
+    ["Long 3", "Long 8"],
+    ["Long 44", "Long 41"],
+    ["Long 38", "Long 43"],
+    ["Long 41", "Long 45"],
+    ["Long 8", "Long 9"],
+  ];
+  for (const [moving, onto] of moves) {
+    const placed = placeSaved(page);
+    await dragByMouse(page, card(moving), card(onto));
+    const down = expected.indexOf(moving) < expected.indexOf(onto);
+    expected = expected.filter((title) => title !== moving);
+    expected.splice(expected.indexOf(onto) + (down ? 1 : 0), 0, moving);
+    await placed;
+    await expect
+      .poll(() => titlesIn(page, "Backlog", titles), { message: `${moving} onto ${onto}` })
+      .toEqual(expected);
+  }
+  await page.reload();
+  await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(expected);
+});
+
+test("a card's More menu moves it to the top of its column, and not for the first card", async ({
+  page,
+}) => {
+  const titles = await longColumn(page, "Move to top", "Top", 6);
+  const backlog = column(page, "Backlog");
+  const openMenu = (title: string): Promise<void> =>
+    backlog.getByRole("button", { name: `More for ${title}` }).click();
+
+  await openMenu("Top 1");
+  await expect(page.getByRole("menuitem", { name: "Move to top" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await openMenu("Top 5");
+  const placed = placeSaved(page);
+  await page.getByRole("menuitem", { name: "Move to top" }).click();
+  await placed;
+  const reordered = ["Top 5", "Top 1", "Top 2", "Top 3", "Top 4", "Top 6"];
+  await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(reordered);
+  await page.reload();
+  await expect.poll(() => titlesIn(page, "Backlog", titles)).toEqual(reordered);
+});
+
+test("dragging a card near the top edge scrolls the page, so it can be dropped first in a long column", async ({
+  page,
+}) => {
+  const titles = await longColumn(page, "Edge scroll", "Edge", 45);
+  const last = column(page, "Backlog").getByRole("article", { name: "Edge 45", exact: true });
+  await last.scrollIntoViewIfNeeded();
+  const scrolledTo = (): Promise<number> =>
+    page.evaluate(() => {
+      const scroller = document.querySelector(".shell-main");
+      return scroller && scroller.scrollHeight > scroller.clientHeight
+        ? scroller.scrollTop
+        : (document.scrollingElement?.scrollTop ?? 0);
+    });
+  const before = await scrolledTo();
+  expect(before).toBeGreaterThan(0);
+
+  const box = await last.boundingBox();
+  if (!box) throw new Error("The last card isn't in view.");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 20, { steps: 4 });
+  // Held near the top of the view: the page scrolls up by itself until the first card shows.
+  const scrollerTop = await page.evaluate(
+    () => document.querySelector(".shell-main")?.getBoundingClientRect().top ?? 0,
+  );
+  await page.mouse.move(box.x + box.width / 2, scrollerTop + 12, { steps: 10 });
+  const first = column(page, "Backlog").getByRole("article", { name: "Edge 1", exact: true });
+  await expect.poll(scrolledTo).toBeLessThan(before);
+  await expect(first).toBeInViewport();
+
+  const target = await first.boundingBox();
+  if (!target) throw new Error("The first card isn't in view.");
+  const placed = placeSaved(page);
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await placed;
+  await expect.poll(async () => (await titlesIn(page, "Backlog", titles))[0]).toBe("Edge 45");
+});
+
 /** An Initiative made active in the database, as confirming one needs the CTO's session; gives its id. */
 async function seedActiveInitiative(page: Page, name: string, createdAt: string): Promise<string> {
   return seedInitiative(page, name, { state: "active", createdAt });

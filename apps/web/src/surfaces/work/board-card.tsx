@@ -55,8 +55,12 @@ export interface BoardCardProps {
   readonly stageName: string | undefined;
   readonly dragging: boolean;
   readonly dropBefore: boolean;
+  /** A card dragged down onto it lands after it. */
+  readonly dropAfter: boolean;
   readonly onDragStart: () => void;
   readonly onDragEnd: () => void;
+  /** What the More menu's Move to top does; undefined where the card is already first. */
+  readonly moveToTop?: () => (() => void) | undefined;
   /** On a phone, a movable card's way into Reorder, in its More: the item's label and its action. */
   readonly reorderItem?: { readonly label: string; readonly onSelect: () => void };
   /**
@@ -84,8 +88,10 @@ export function BoardCard({
   stageName,
   dragging,
   dropBefore,
+  dropAfter,
   onDragStart,
   onDragEnd,
+  moveToTop,
   reorderItem,
   reorder,
 }: BoardCardProps): ReactNode {
@@ -111,6 +117,7 @@ export function BoardCard({
     waiting ? "edge-decision" : EDGES[task.state],
     dragging && "dragging",
     dropBefore && "drop-before",
+    dropAfter && "drop-after",
   ].filter(Boolean);
 
   /** A mark that only stands for words opens the Task, as the rest of the card does. */
@@ -206,6 +213,7 @@ export function BoardCard({
         ) : (
           <TaskMenu
             task={task}
+            moveToTop={moveToTop}
             onReorder={reorderItem?.onSelect}
             reorderLabel={reorderItem?.label}
           />

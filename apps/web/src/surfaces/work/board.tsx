@@ -22,15 +22,25 @@ import { isOnBoard } from "./board-filters.ts";
 import { GroupedBoard, type PhoneColumns } from "./board-group.tsx";
 import { useBoardGroupFolds } from "./board-group-folds.ts";
 import { boardGroups, groupKeyOf, NO_INITIATIVE, type BoardGroup } from "./board-groups.ts";
-import { placementAmong, placementByStep } from "./board-placement.ts";
+import {
+  landingBeforeHovered,
+  landsAfter,
+  placementAmong,
+  placementByStep,
+} from "./board-placement.ts";
 import { blockingTasksOf } from "../../shell/work/initiative-progress.ts";
 import { FilterBar } from "./filter-bar.tsx";
 import { ReorderBar } from "./board-reorder.tsx";
+import { useDragEdgeScroll } from "./use-drag-edge-scroll.ts";
 import { useBoardFilters, useBoardGrouping } from "./use-board-filters.ts";
 import { useCurrentStage, usePeopleWorking } from "./working-mark.tsx";
 
-/** Where a dragged card would land: before a card, or at the end of its list. */
-type DropTarget = { readonly before: string } | { readonly endOf: string };
+/**
+ * Where a dragged card would land: before a card, after the card it is dragged down onto, or at the
+ * end of its list.
+ */
+type DropTarget =
+  { readonly before: string } | { readonly after: string } | { readonly endOf: string };
 
 const STATE_REFUSAL = "A Task changes state through its actions: Plan, Mark Ready, Start.";
 const PHONE_NOTE =
@@ -67,6 +77,7 @@ export function Board(): ReactNode {
   const issueImport =
     projects.data && issueImportOf(projects.data, (id) => projectFilter.shows([id]));
   const placing = usePlacing();
+  useDragEdgeScroll(dragged !== undefined);
   const phone = usePhone();
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const { chosen, choose } = useChosenColumn(phone ? scroller : null, COLUMNS.length);
@@ -124,15 +135,27 @@ export function Board(): ReactNode {
       showToast(STATE_REFUSAL);
       return;
     }
-    const placement = placementAmong(cards, task, cardUnder(event));
+    const hovered = cardUnder(event);
+    const before = hovered === undefined ? undefined : landingBeforeHovered(cards, task, hovered);
+    const placement = placementAmong(cards, task, before);
     if (placement) placing.mutate({ task, placement });
   };
 
   /** Where the dragged card lands in a column's `items`: inside its own block, or among the loose cards. */
-  const blockTarget = (column: Column, event: DragEvent): DropTarget | undefined => {
+  const blockTarget = (
+    column: Column,
+    items: readonly ColumnItem[],
+    event: DragEvent,
+  ): DropTarget | undefined => {
     const over = blockUnder(event);
     if (!dragged || blockDropRefusal(blockOf(dragged), over)) return undefined;
-    return targetBefore(landingBefore(event, over), `${column.key}:${over}`);
+    return dropTargetAmong(
+      cardsOfBlock(items, over),
+      dragged,
+      event,
+      over,
+      `${column.key}:${over}`,
+    );
   };
 
   /** Drops the dragged card in a column's `items`, refusing a drop outside its own block. */
@@ -151,7 +174,8 @@ export function Board(): ReactNode {
       showToast(refusal);
       return;
     }
-    const placement = placementAmong(cardsOfBlock(items, over), task, landingBefore(event, over));
+    const cards = cardsOfBlock(items, over);
+    const placement = placementAmong(cards, task, landingBefore(cards, task, event, over));
     if (placement) placing.mutate({ task, placement });
   };
 
@@ -177,12 +201,20 @@ export function Board(): ReactNode {
     return { onUp: stepper("up"), onDown: stepper("down") };
   };
 
+  /** What Move to top does: the card first among the cards it moves among, as a drop would put it. */
+  const moveToTopOf = (task: TaskSummary, column: Column): (() => void) | undefined => {
+    const cards = stepScope(task, column);
+    const placement = placementAmong(cards, task, cards[0]?.id);
+    return placement ? () => placing.mutate({ task, placement }) : undefined;
+  };
+
   const cardOf = (task: TaskSummary): ReactNode => {
     const peopleWorking = peopleWorkingOn(task.id);
     const queued = queuedResumeOf(task, queue);
     const column = COLUMNS.find((each) => each.holds(task, queue));
     // Only a card that hasn't started moves, as by a drag; a phone moves it with buttons.
-    const reorderable = phone && column && NOT_STARTED.includes(task.state) && !queued;
+    const movable = column && NOT_STARTED.includes(task.state) && !queued;
+    const reorderable = phone && movable;
     return (
       <BoardCard
         key={task.id}
@@ -197,8 +229,10 @@ export function Board(): ReactNode {
         stageName={currentStageOf(task.id)?.name}
         dragging={dragged?.id === task.id}
         dropBefore={target !== undefined && "before" in target && target.before === task.id}
+        dropAfter={target !== undefined && "after" in target && target.after === task.id}
         onDragStart={() => setDragged(task)}
         onDragEnd={endDrag}
+        moveToTop={movable ? () => moveToTopOf(task, column) : undefined}
         reorderItem={
           reorderable
             ? {
@@ -338,7 +372,7 @@ export function Board(): ReactNode {
             return cardsArea({
               children: itemsOf(column, items),
               isEmpty: cards.length === 0,
-              targetOf: (event) => blockTarget(column, event),
+              targetOf: (event) => blockTarget(column, items, event),
               onDrop: (event) => dropInBlock(column, items, event),
               emptyNote: true,
             });
@@ -361,8 +395,14 @@ export function Board(): ReactNode {
                 children: cards.map(cardOf),
                 isEmpty: cards.length === 0,
                 targetOf: (event) =>
-                  canLandIn(group, column)
-                    ? targetBefore(cardUnder(event), `${group.key}:${column.key}`)
+                  dragged && canLandIn(group, column)
+                    ? dropTargetAmong(
+                        cards,
+                        dragged,
+                        event,
+                        undefined,
+                        `${group.key}:${column.key}`,
+                      )
                     : undefined,
                 onDrop: (event) => dropInGroup(column, cards, group, event),
                 emptyNote: false,
@@ -491,7 +531,21 @@ function cardUnder(event: DragEvent): string | undefined {
   return card?.dataset["taskId"];
 }
 
-function targetBefore(before: string | undefined, listKey: string): DropTarget {
+/**
+ * Where the dragged `task` lands among `cards` with the pointer at `event`: after the card it is
+ * dragged down onto, else before the card under the pointer (`over` is the block the pointer is in
+ * for `landingBefore`, none in a group), else at the end of the list `listKey`.
+ */
+function dropTargetAmong(
+  cards: readonly TaskSummary[],
+  task: TaskSummary,
+  event: DragEvent,
+  over: string | undefined,
+  listKey: string,
+): DropTarget {
+  const hovered = cardUnder(event);
+  if (hovered !== undefined && landsAfter(cards, task, hovered)) return { after: hovered };
+  const before = over === undefined ? hovered : landingBefore(cards, task, event, over);
   return before === undefined ? { endOf: listKey } : { before };
 }
 
@@ -506,15 +560,20 @@ function blockUnder(event: DragEvent): string {
  * block's cards below it, as a block's head and the gaps between its cards and between blocks hold
  * no card. The loose cards are the column's own, its `.board-cards`' children.
  */
-function landingBefore(event: DragEvent, over: string): string | undefined {
+function landingBefore(
+  cards: readonly TaskSummary[],
+  task: TaskSummary,
+  event: DragEvent,
+  over: string,
+): string | undefined {
   const under = cardUnder(event);
-  if (under !== undefined) return under;
-  const cards = event.currentTarget.querySelectorAll<HTMLElement>(
+  if (under !== undefined) return landingBeforeHovered(cards, task, under);
+  const shown = event.currentTarget.querySelectorAll<HTMLElement>(
     over === NO_INITIATIVE
       ? ":scope > [data-task-id]"
       : `[data-initiative-block="${CSS.escape(over)}"] [data-task-id]`,
   );
-  return [...cards].find((card) => card.getBoundingClientRect().top > event.clientY)?.dataset[
+  return [...shown].find((card) => card.getBoundingClientRect().top > event.clientY)?.dataset[
     "taskId"
   ];
 }

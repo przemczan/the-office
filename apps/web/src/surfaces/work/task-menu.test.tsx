@@ -33,6 +33,7 @@ let root: Root | undefined;
 async function openedMenu(props: {
   onReorder?: () => void;
   reorderLabel?: string;
+  moveToTop?: () => (() => void) | undefined;
   goTo?: readonly RecordAction[];
 }): Promise<void> {
   const queryClient = new QueryClient({
@@ -100,6 +101,19 @@ describe("a Task's More menu on a phone", () => {
     act(() => item("Reorder Backlog")?.click());
 
     expect(onReorder).toHaveBeenCalledOnce();
+  });
+
+  it("offers Move to top only where the card isn't first already", async () => {
+    await openedMenu({ moveToTop: () => undefined });
+    expect(item("Move to top")).toBeUndefined();
+    act(() => root?.unmount());
+    document.body.replaceChildren();
+
+    const toTop = vi.fn<() => void>();
+    await openedMenu({ moveToTop: () => toTop });
+    act(() => item("Move to top")?.click());
+
+    expect(toTop).toHaveBeenCalledOnce();
   });
 
   it("starts with a Go to heading and its places, as the head draws none on a phone", async () => {

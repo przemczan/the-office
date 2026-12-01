@@ -161,6 +161,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - Label "More for <title>".
 - First its planning actions: **Plan with <name>** while in Backlog, and **Mark Ready** where offered ([task-page.md](task-page.md)).
 - For a Task that hasn't started: a "Priority" heading with **High**, **Normal**, **Low** (the current one ticked); a change toasts "<title> is now <priority> priority."
+- For a Task that hasn't started and isn't queued, under the Priority choices: **Move to top**, which puts the card first where a drag could put it: the top of its column, inside its own block or group, or among the loose cards. It moves at once as a drop does, and a change of priority (the top card's) toasts "<title> is now <priority> priority." It is left out for the card already first there, and the Task page's menu doesn't have it.
 - Until the Task has ended: a "Kind" heading with **Feature**, **Bug**, **Chore** (the current one ticked); a change toasts "<title> is now a <Kind>."
 - **Archive** on a Done or Dropped Task.
 - Until the Task has ended: **Edit Stages for this Task** (not in Shaping), **Move to another Project…** and, after a divider, **Drop…**.
@@ -169,6 +170,8 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 ## Dragging
 
 - A card that hasn't started can be dragged to reorder it within its column. Dropped among another priority, it takes that priority and toasts "<title> is now <priority> priority."
+- A card dragged up lands before the card it is dropped on, and one dragged down lands after it; the drop marker is a line above or below that card.
+- While a card is dragged, holding the pointer within 48px of the top or bottom of the scrolling view scrolls it, faster the nearer the edge, so a card can reach the top or bottom of a long column. It stops as the drag ends or the pointer leaves that zone.
 - A queued card doesn't drag: its order is the queue's. A started card doesn't drag.
 - The board changes nothing else: a drop into the wrong column toasts "A Task changes state through its actions: Plan, Mark Ready, Start."
 - With blocks, a card drops only inside its own block, and a loose card among the loose cards. The refusals are "A card moves only within its own block: the board doesn't change a Task's Initiative." and "A card with no Initiative moves only among the cards outside the blocks: the board doesn't change a Task's Initiative."

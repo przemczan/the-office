@@ -20,6 +20,29 @@ export function placementAmong(
 }
 
 /**
+ * Whether a card dropped on `hoveredId` lands after it: the card is dragged down, so it takes the
+ * hovered card's place, as a card dragged up does by landing before it.
+ */
+export function landsAfter(
+  cards: readonly TaskSummary[],
+  task: TaskSummary,
+  hoveredId: string,
+): boolean {
+  const from = cards.findIndex(({ id }) => id === task.id);
+  return from >= 0 && cards.findIndex(({ id }) => id === hoveredId) > from;
+}
+
+/** The card a drop on `hoveredId` lands before; undefined for the end of `cards`. */
+export function landingBeforeHovered(
+  cards: readonly TaskSummary[],
+  task: TaskSummary,
+  hoveredId: string,
+): string | undefined {
+  if (!landsAfter(cards, task, hoveredId)) return hoveredId;
+  return cards[cards.findIndex(({ id }) => id === hoveredId) + 1]?.id;
+}
+
+/**
  * Where `task` lands one step up or down among `cards`, the cards it moves among, in their order;
  * undefined at either end, or when the card isn't among them.
  */
