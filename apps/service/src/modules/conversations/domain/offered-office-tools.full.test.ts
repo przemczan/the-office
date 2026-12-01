@@ -259,6 +259,19 @@ describe("the Caretaker's tools", () => {
       "read_repository",
       "list_source_skills",
       "read_skill_update",
+      // Page bridge, Allowed in its fixed Authority: Read the page and Operate the page.
+      "list_shared_tabs",
+      "read_page",
+      "read_console",
+      "read_network",
+      "page_performance",
+      "read_app_state",
+      "click",
+      "type_text",
+      "press_keys",
+      "scroll",
+      "go_to_route",
+      "run_script",
     ]);
 
     expect(new Set(handWritten)).toEqual(expected);

@@ -523,6 +523,8 @@ export const CARETAKER_AUTHORITY: AuthorityInEffect = neverBut({
   promptTemplates: PROPOSAL,
   runInstalls: ALLOWED,
   publishOutsideThePipeline: ALLOWED,
+  readThePage: ALLOWED,
+  operateThePage: ALLOWED,
 });
 
 /** Where the Role's rows stand at its preset's default; a Role no preset has is from scratch's. */

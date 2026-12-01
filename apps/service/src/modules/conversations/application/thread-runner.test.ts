@@ -5162,11 +5162,17 @@ function offeredToARoleFromScratch(tools: readonly string[]): string[] {
 /**
  * What the Caretaker is offered of `tools` by its fixed Authority: nothing to point with, create an
  * Initiative with, install a skill with or check an environment with, nor to let a person go or hire
- * one back (`CARETAKER_NEVER_TOOLS`).
+ * one back (`CARETAKER_NEVER_TOOLS`). Its page tools stay, as its Authority allows Read and Operate
+ * the page.
  */
 function offeredToTheCaretaker(tools: readonly string[]): string[] {
-  const never = new Set([CREATE_INITIATIVE_TOOL, ...CARETAKER_NEVER_TOOLS]);
-  return offeredToARoleFromScratch(tools).filter((name) => !never.has(name));
+  const never = new Set([
+    "post_link_card",
+    "show_office_status",
+    CREATE_INITIATIVE_TOOL,
+    ...CARETAKER_NEVER_TOOLS,
+  ]);
+  return tools.filter((name) => !never.has(name));
 }
 
 /**

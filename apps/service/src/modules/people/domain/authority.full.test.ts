@@ -221,6 +221,12 @@ describe("authorityWithHardSwitches", () => {
     ).toEqual({ runInstalls: consult("devops"), publishOutsideThePipeline: consult("cto") });
   });
 
+  it("gives the Caretaker Page bridge Allowed, whatever its card holds", () => {
+    const inEffect = authorityInEffect(CARETAKER, {});
+    expect(inEffect.readThePage).toEqual(ALLOWED);
+    expect(inEffect.operateThePage).toEqual(ALLOWED);
+  });
+
   it("gives the Caretaker no row, whatever its switches", () => {
     expect(authorityWithHardSwitches(CARETAKER, {}, { runInstalls: NEVER })).toEqual({});
   });

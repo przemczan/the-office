@@ -125,7 +125,15 @@ describe("the Caretaker's Authority", () => {
     const expected = Object.fromEntries(
       AUTHORITY_GROUPS.map((group): [AuthorityGroup, AuthoritySetting] => {
         if (group === "taskRecords" || group === "ideas") return [group, ownAllowedOthersAskMe];
-        if (["captureIdea", "runInstalls", "publishOutsideThePipeline"].includes(group)) {
+        if (
+          [
+            "captureIdea",
+            "runInstalls",
+            "publishOutsideThePipeline",
+            "readThePage",
+            "operateThePage",
+          ].includes(group)
+        ) {
           return [group, ALLOWED];
         }
         return [group, proposals.includes(group) ? PROPOSAL : NEVER];
