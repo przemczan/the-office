@@ -12,15 +12,16 @@
 ## Talks to
 
 - The service only through `api/` and `@the-office/contracts`; components from `@the-office/ui` (never `design-system/` directly).
-- Layers are enforced by `tools/lint-rules/src/web-layers.ts`; `shell-consumers.ts` fails `npm run lint` on a shell file one surface alone uses: move it into that surface.
+- Layers are enforced by `tools/lint-rules/src/web-layers.ts`; `shell-consumers.ts` fails `npm run lint` on a shell file one surface alone uses: move it there.
 - Each surface has its own map in `surfaces/<surface>/MAP.md`.
 
 ## Traps
 
+- `public/` goes to `dist/` as is, served signed out; `npm run app-icons` draws its icons from the mark.
 - Text with a time mark (queue reasons, the start check's waits, refusals and passes, a refused Start's reasons, a run's `outcome.error`, `standInFor.reason`, the stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it); a new place showing such a field must do the same.
 - A new action on a record is called with `callOfficeAction` from its contracts declaration.
 - Signed out is learned only from a 401 (`SignedOut`, `sendToSignIn`); the event stream starts only once `GET /account` answered (`useConnectedEventStream`), and close code 4401 stops it.
-- `RootLayout` chooses bare vs shell by the matches shown, never the location; existing routes stay the root's children (the Open page's route ids expect it).
+- `RootLayout` chooses bare vs shell by the matches shown, never the location; routes stay the root's children (the Open page's route ids expect it).
 - Every event handler reads with `safeParse` (`readEvent`); each cache update, invalidation and listener runs apart. An unreadable answer is `UnreadableAnswer`, never retried.
 - `zod-without-eval.ts` stays `main.tsx`'s first import: the CSP allows no `eval`.
 - Thread-scoped streams (Sub-agent messages, Process output) catch up by sequence (`catch-up.ts`, `useCaughtUpStream`): subscribe first, read only on `onSubscribed`, apply only after `lastSequence`. Only `subscribeToThread` gets a thread-scoped type; tests give `ThreadEventsContext` their own.
@@ -28,17 +29,16 @@
 - Markdown copy reads the rendered DOM: a heading out of the outline carries `data-heading`, a chip `data-markdown-href`, buttons are dropped; a new rendering must carry what the converter needs.
 - The flow canvas is scaled by a transform: a measure or pointer divides by drawn width over `offsetWidth`; anything drawn over the page goes to the body. Full screen moves the element to the body and leaves on Escape first. A pressable ≤N× mark is left out of the pan, or the press pans. Pinch: `useViewGestures`.
 - Anything that animates forever runs on `transform`/`opacity` in a box with `contain: paint`; `.shell-main` stays opaque. Restyle `.live-dot` only through its variables.
-- Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test fails otherwise): `useMotionWhenSeen` pauses them while the tab is hidden or the window unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
-- Check by hand: on an idle, unfocused page no animation of `document.getAnimations()` is `running`.
+- Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test fails otherwise): `useMotionWhenSeen` pauses them while the tab is hidden or the window unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none. By hand: idle and unfocused, no `document.getAnimations()` is `running`.
 - The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`. The strip keeps hidden words in the DOM: read a figure by accessible name, title or one part.
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
-- Images: pasted in a message box are handled by the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
-- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`, by `addedBy` user id); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card), so other windows need no ToastProvider.
+- Images pasted in a message box go to the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
+- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card), so other windows need no ToastProvider.
 - Selection checkboxes (the kit's `Checkbox`) carry no event: the row's capture handler notes Shift first.
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
 - Every Notification line with `at` goes through `notificationLineOf`.
-- On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (the part of the window the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`.
+- On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (what the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`.
 - The chat composer isn't autofocused on a phone (the keyboard would jump up); a press on the message box raises it and a press on `.message-list` hides it.
 - `useChat().close` goes back through `useBackCloses`; `closeToShowPage` (links that leave the drawer) doesn't. The conversation drawer's `closeByUser` goes back; `close` is direct.
 - The device relay's `writable()` backpressure must be awaited before reading the device again; serial stamped changes re-anchor each time (`MonotonicClock`); register test transports on top (`registerDeviceTransport` stacks).

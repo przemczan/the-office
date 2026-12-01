@@ -53,7 +53,7 @@ The voice is **a senior engineer talking to a peer**, but in the app copy is mos
 - `styles.css` — entry point; `@import`s every token file.
 - `tokens/` — `fonts.css`, `colors.css` (ramps + light/dark aliases), `charts.css`, `typography.css`, `spacing.css` (incl. control/row/layout sizes), `radius.css`, `elevation.css`, `motion.css` (durations, easing, z-index), `base.css`.
 - `assets/fonts/` — Geist, Geist Mono (variable woff2). SIL OFL.
-- `assets/logo/favicon.svg` — The Office's building mark, the browser tab's icon.
+- `assets/logo/favicon.svg` — The Office's building mark, the browser tab's icon. `npm run app-icons -w apps/web` draws it into the PNG icons of the web app manifest in `apps/web/public/icons/`.
 - `components/` — React primitives (see below), each a `.jsx` with its `.d.ts` and a `.prompt.md` usage note.
 - `_adherence.oxlintrc.json` — the lint rules that keep the app on the tokens and the components' declared props.
 

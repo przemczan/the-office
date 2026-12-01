@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import type { Now } from "@the-office/contracts";
-import { E2E_USER } from "./e2e-user.ts";
+import { E2E_USER, NOT_SIGNED_IN } from "./e2e-user.ts";
 
 // The phone shell at 390x844 (the `phone` project): the tab bar in the rail's place, the More
 // sheet, and a top bar that keeps its 44px buttons.
@@ -394,5 +394,47 @@ test.describe("panels, windows and Back on a phone", () => {
     await page.goBack();
     await expect(field).toBeHidden();
     await expect(page).toHaveURL(/\/now$/);
+  });
+});
+
+test.describe("Add to Home Screen", () => {
+  test.use({ storageState: NOT_SIGNED_IN });
+
+  test("@smoke the manifest names the start page and its icons are served, signed out", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/sign-in");
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+      "href",
+      "/manifest.webmanifest",
+    );
+    const appleTouchIcon = "/icons/apple-touch-icon.png";
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+      "href",
+      appleTouchIcon,
+    );
+
+    const manifestReply = await request.get("/manifest.webmanifest");
+    expect(manifestReply.status()).toBe(200);
+    expect(manifestReply.headers()["content-type"]).toMatch(/^application\/manifest\+json/);
+    const manifest = (await manifestReply.json()) as {
+      name: string;
+      start_url: string;
+      display: string;
+      icons: { src: string; purpose: string }[];
+    };
+    expect(manifest).toMatchObject({
+      name: "The Office",
+      start_url: "/now",
+      display: "standalone",
+    });
+    expect(manifest.icons.some((icon) => icon.purpose === "maskable")).toBe(true);
+
+    for (const source of [...manifest.icons.map((icon) => icon.src), appleTouchIcon]) {
+      const reply = await request.get(source);
+      expect(reply.status(), source).toBe(200);
+      expect(reply.headers()["content-type"], source).toBe("image/png");
+    }
   });
 });

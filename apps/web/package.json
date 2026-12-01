@@ -7,7 +7,8 @@
     "build": "vite build",
     "test:e2e": "node e2e/run-e2e.ts",
     "test:e2e:full": "node e2e/run-e2e.ts --full",
-    "screenshots": "playwright test -c playwright.screenshots.config.ts"
+    "screenshots": "playwright test -c playwright.screenshots.config.ts",
+    "app-icons": "node scripts/app-icons.ts"
   },
   "dependencies": {
     "@simplewebauthn/browser": "14.0.0",

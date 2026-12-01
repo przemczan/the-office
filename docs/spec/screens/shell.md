@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -117,6 +117,13 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 - While it is open the Tab bar and the **Conversation** button are hidden and their room is given back to the page.
 - The chat drawer and a conversation's drawer end at the visible part of the window, so the message box stays above the keyboard.
 - The viewport asks the browser to resize the page for the keyboard; where a browser doesn't, the app follows the visible part of the window itself.
+
+### Home Screen
+
+- Add to Home Screen opens `/now` standalone, named "The Office", with the Office mark as its icon.
+- The status bar is translucent over the top bar's safe area.
+- The browser's theme colour follows Light or Dark by the system setting.
+- Nothing works offline.
 
 ### Panels, windows and Back
 

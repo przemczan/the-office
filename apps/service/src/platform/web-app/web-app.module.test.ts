@@ -85,6 +85,17 @@ describe("the built web app", () => {
     expect(reply.body).toBe(INDEX_HTML);
   });
 
+  it("serves the web app manifest without a session, and answers 404 for a missing file", async () => {
+    await writeFile(path.join(webAppDirectory, "dist", "manifest.webmanifest"), "{}");
+
+    const manifest = await get("/manifest.webmanifest");
+    const missing = await get("/icons/missing.png");
+
+    expect(manifest.status).toBe(200);
+    expect(manifest.contentType).toMatch(/^application\/manifest\+json/);
+    expect(missing.status).toBe(404);
+  });
+
   it("runs only its own scripts and the inline one it was built with, loads no other site's and posts forms only to itself and GitHub", async () => {
     const pages = await Promise.all([get("/"), get("/settings"), get("/index.html")]);
     const hash = createHash("sha256").update(APPEARANCE_SCRIPT).digest("base64");

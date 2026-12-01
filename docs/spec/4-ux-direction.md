@@ -291,3 +291,9 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ### Phone
 
 - A window 600px wide or less; held sideways (601-900px) it gets the layout of a narrow window, with the rail.
+
+### Home Screen
+
+- Opens standalone, without the browser's bars, and starts at `/now`.
+- Nothing works offline.
+- Theme colour: Light `#F4F4F2`, Dark `#0F0F0E`.

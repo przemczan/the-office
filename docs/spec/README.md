@@ -62,6 +62,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Change Project settings, Project settings by Agents, `change_project_settings`**: [6 Project settings by Agents](6-permissions-and-safety.md#project-settings-by-agents); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches)
 - **CI run, Workflow**: [2.1.6 The CI tab](2.1.6-board-and-search.md#the-ci-tab); screen: [CI tab › Start a workflow window](screens/ci-runs.md#start-a-workflow-window)
 - **Phone, Tab bar, More sheet**: [4 Phone](4-ux-direction.md#phone); screen: [Shell › Phone](screens/shell.md#phone)
+- **Home Screen, Add to Home Screen, web app manifest**: [4 Home Screen](4-ux-direction.md#home-screen); screen: [Shell › Home Screen](screens/shell.md#home-screen)
 - **Sheet**: [4.1 Sheets](4.1-ui-rules.md#sheets); screen: [Shell › More sheet](screens/shell.md#more-sheet)
 - **Figures sheet**, the phone's status strip: [Shell › Figures sheet](screens/shell.md#figures-sheet)
 - **Chat drawer**: [4.1 The chat drawer](4.1-ui-rules.md#the-chat-drawer); screen: [Shell › The chat drawer](screens/shell.md#the-chat-drawer)
@@ -686,6 +687,7 @@ Where each default lives, by page:
   - [Density](4-ux-direction.md#density)
   - [Rail](4-ux-direction.md#rail)
   - [Phone](4-ux-direction.md#phone)
+  - [Home Screen](4-ux-direction.md#home-screen)
 - 4.1 UI rules
   - [Window sizes](4.1-ui-rules.md#window-sizes)
   - [Chat drawer width](4.1-ui-rules.md#chat-drawer-width)
