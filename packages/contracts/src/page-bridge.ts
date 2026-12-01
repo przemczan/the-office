@@ -30,6 +30,11 @@ export const PAGE_PERFORMANCE_DEFAULT_SECONDS = 5;
 /** The console entries the page keeps, newest last. */
 export const CONSOLE_BUFFER_ENTRIES = 200;
 
+/** The longest a `run-script` request runs, in seconds. */
+export const RUN_SCRIPT_MAX_SECONDS = 10;
+/** How long a `run-script` request runs when it gives no `timeoutSeconds`. */
+export const RUN_SCRIPT_DEFAULT_SECONDS = RUN_SCRIPT_MAX_SECONDS;
+
 /** The Office tools of the group Read the page, by name. */
 export const LIST_SHARED_TABS_TOOL = "list_shared_tabs";
 export const READ_PAGE_TOOL = "read_page";
@@ -44,6 +49,22 @@ export const READ_THE_PAGE_TOOLS = [
   READ_NETWORK_TOOL,
   PAGE_PERFORMANCE_TOOL,
   READ_APP_STATE_TOOL,
+] as const;
+
+/** The Office tools of the group Operate the page, by name. */
+export const CLICK_TOOL = "click";
+export const TYPE_TEXT_TOOL = "type_text";
+export const PRESS_KEYS_TOOL = "press_keys";
+export const SCROLL_TOOL = "scroll";
+export const GO_TO_ROUTE_TOOL = "go_to_route";
+export const RUN_SCRIPT_TOOL = "run_script";
+export const OPERATE_THE_PAGE_TOOLS = [
+  CLICK_TOOL,
+  TYPE_TEXT_TOOL,
+  PRESS_KEYS_TOOL,
+  SCROLL_TOOL,
+  GO_TO_ROUTE_TOOL,
+  RUN_SCRIPT_TOOL,
 ] as const;
 
 // --- Requests the service sends and the page answers --------------------------------------------
@@ -74,6 +95,41 @@ export const readAppStateParamsSchema = z.object({
   queryKey: z.string().min(1).max(500).optional(),
 });
 
+const targetSelector = z.string().min(1).max(500);
+
+export const clickParamsSchema = z.object({
+  selector: targetSelector,
+  /** Picks, among the matches, the one whose text holds this. */
+  text: z.string().min(1).max(200).optional(),
+});
+export const typeTextParamsSchema = z.object({
+  selector: targetSelector,
+  text: z.string().max(5_000),
+  clearFirst: z.boolean().optional(),
+});
+export const pressKeysParamsSchema = z.object({
+  /** One key or a combination, such as `Enter` or `Control+k`. */
+  keys: z.string().min(1).max(100),
+  /** The element to press them on; the focused one when left out. */
+  selector: targetSelector.optional(),
+});
+/** Needs `by` or `intoView` (with a `selector`): the page's scroll operator answers a problem otherwise. */
+export const scrollParamsSchema = z.object({
+  /** The element to scroll, or to bring into view; the page when left out. */
+  selector: targetSelector.optional(),
+  by: z.object({ x: z.number().optional(), y: z.number().optional() }).optional(),
+  intoView: z.boolean().optional(),
+});
+export const goToRouteParamsSchema = z.object({
+  /** An app path such as `/work`, with an optional query and hash; never another origin. */
+  path: z.string().min(1).max(500),
+});
+export const runScriptParamsSchema = z.object({
+  /** A function body that may `await` and `return` a value. */
+  script: z.string().min(1).max(20_000),
+  timeoutSeconds: z.number().int().min(1).max(RUN_SCRIPT_MAX_SECONDS).optional(),
+});
+
 /**
  * A request, by kind. A kind is added here with its params and result schemas below, and the
  * page's collector for it; nothing else changes.
@@ -84,6 +140,12 @@ export const pageRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("read-network"), params: readNetworkParamsSchema }),
   z.object({ kind: z.literal("page-performance"), params: pagePerformanceParamsSchema }),
   z.object({ kind: z.literal("read-app-state"), params: readAppStateParamsSchema }),
+  z.object({ kind: z.literal("click"), params: clickParamsSchema }),
+  z.object({ kind: z.literal("type-text"), params: typeTextParamsSchema }),
+  z.object({ kind: z.literal("press-keys"), params: pressKeysParamsSchema }),
+  z.object({ kind: z.literal("scroll"), params: scrollParamsSchema }),
+  z.object({ kind: z.literal("go-to-route"), params: goToRouteParamsSchema }),
+  z.object({ kind: z.literal("run-script"), params: runScriptParamsSchema }),
 ]);
 export type PageRequest = z.infer<typeof pageRequestSchema>;
 export type PageRequestKind = PageRequest["kind"];
@@ -214,6 +276,34 @@ export const readAppStateResultSchema = pageOf(appStateQuerySchema).extend({
   data: z.string().nullable().optional(),
 });
 
+/** What an operator did, in words, with the element it acted on. */
+const elementSummarySchema = z.object({
+  tag: z.string(),
+  role: z.string().optional(),
+  name: z.string().optional(),
+});
+export const clickResultSchema = z.object({
+  clicked: elementSummarySchema,
+  /** How many elements matched the selector (and text). */
+  matched: z.number().int().min(1),
+});
+/** The text typed is never echoed back. */
+export const typeTextResultSchema = z.object({
+  typedInto: elementSummarySchema,
+  characters: z.number().int().min(0),
+});
+export const pressKeysResultSchema = z.object({ pressedOn: elementSummarySchema });
+export const scrollResultSchema = z.object({
+  scrolled: z.string(),
+  scrollPosition: z.object({ x: z.number(), y: z.number() }),
+});
+export const goToRouteResultSchema = z.object({ route: z.string(), title: z.string() });
+export const runScriptResultSchema = z.object({
+  /** The returned value as JSON text, cut to a size; "undefined" when nothing was returned. */
+  value: z.string(),
+  cut: z.boolean(),
+});
+
 /** The result schema of each request kind, the one the service checks an answer against. */
 export const PAGE_RESULT_SCHEMAS = {
   "read-page": readPageResultSchema,
@@ -221,6 +311,12 @@ export const PAGE_RESULT_SCHEMAS = {
   "read-network": readNetworkResultSchema,
   "page-performance": pagePerformanceResultSchema,
   "read-app-state": readAppStateResultSchema,
+  click: clickResultSchema,
+  "type-text": typeTextResultSchema,
+  "press-keys": pressKeysResultSchema,
+  scroll: scrollResultSchema,
+  "go-to-route": goToRouteResultSchema,
+  "run-script": runScriptResultSchema,
 } as const satisfies Record<PageRequestKind, z.ZodType>;
 
 // --- The socket's messages ----------------------------------------------------------------------
@@ -290,7 +386,7 @@ export const sharedTabSchema = z.object({
 });
 export type SharedTab = z.infer<typeof sharedTabSchema>;
 
-/** POST /shared-tabs: Share this tab with a Thread; answers the share. Only `read` is offered now. */
+/** POST /shared-tabs: Share this tab with a Thread; answers the share. `access` is `read` or `read-and-write` (operate access). */
 export const startSharedTabRequestSchema = z.object({
   threadId: z.uuid(),
   access: sharedTabAccessSchema.default("read"),

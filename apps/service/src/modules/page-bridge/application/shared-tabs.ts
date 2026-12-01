@@ -8,6 +8,7 @@ import {
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { SignedInRequests, type SignedIn } from "../../../platform/http/signed-in-requests.js";
 import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
+import { PageScriptAllowance } from "../../../platform/web-app/page-script-allowance.js";
 import { PageBridgeRefused, SharedTabNotFound } from "../domain/page-bridge-refused.js";
 import { SharedTabEnded, SharedTabStarted } from "../domain/shared-tab-events.js";
 import {
@@ -35,7 +36,10 @@ interface Kept {
  * user's stop, a sign-out or the tab's end, it ends and a request in flight fails.
  */
 @Injectable()
-export class SharedTabs implements OnModuleInit, BeforeApplicationShutdown {
+export class SharedTabs
+  extends PageScriptAllowance
+  implements OnModuleInit, BeforeApplicationShutdown
+{
   private readonly logger = new Logger(SharedTabs.name);
   private readonly kept = new Map<string, Kept>();
 
@@ -45,7 +49,9 @@ export class SharedTabs implements OnModuleInit, BeforeApplicationShutdown {
     private readonly events: EventBus,
     private readonly schedule: Schedule,
     private readonly signedInRequests: SignedInRequests,
-  ) {}
+  ) {
+    super();
+  }
 
   onModuleInit(): void {
     this.signedInRequests.onSignedOut((signedInDeviceIds) => {
@@ -68,7 +74,6 @@ export class SharedTabs implements OnModuleInit, BeforeApplicationShutdown {
     by: SignedIn,
     given: { threadId: string; access: SharedTabAccess; route?: string | undefined },
   ): Promise<SharedTab> {
-    if (given.access !== "read") throw PageBridgeRefused.readOnly();
     const thread = await this.threads.shareable(given.threadId);
     if (!thread) throw PageBridgeRefused.noSuchThread();
     const tab: SharedTab = {
@@ -86,7 +91,7 @@ export class SharedTabs implements OnModuleInit, BeforeApplicationShutdown {
     this.kept.set(tab.id, { tab, link: undefined, reconnectWait: undefined });
     this.waitForReconnect(tab.id);
     await this.events.publish(
-      new SharedTabStarted(tab.id, by.userId, by.name, thread.id, tab.route),
+      new SharedTabStarted(tab.id, by.userId, by.name, thread.id, tab.route, tab.access),
     );
     return tab;
   }
@@ -112,6 +117,21 @@ export class SharedTabs implements OnModuleInit, BeforeApplicationShutdown {
       .map(({ tab }) => tab)
       .filter((tab) => tab.thread.id === threadId)
       .toSorted((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
+  }
+
+  /** Whether any share has operate access, open or within its reconnect window. */
+  anyDeviceAllowed(): boolean {
+    return this.kept.size > 0 && [...this.kept.values()].some(({ tab }) => operatesTheTab(tab));
+  }
+
+  /**
+   * Whether the device has a share with operate access, open or within its reconnect window: its tab
+   * reloads with a policy that allows script then. A share that ended is no longer kept.
+   */
+  allowsEvalOn(signedInDeviceId: string): boolean {
+    return [...this.kept.values()].some(
+      ({ tab }) => tab.signedInDeviceId === signedInDeviceId && operatesTheTab(tab),
+    );
   }
 
   find(id: string): SharedTab | undefined {
@@ -197,4 +217,8 @@ export class SharedTabs implements OnModuleInit, BeforeApplicationShutdown {
     const { tab } = kept;
     await this.events.publish(new SharedTabEnded(tab.id, tab.userId, tab.thread.id, why));
   }
+}
+
+function operatesTheTab(tab: SharedTab): boolean {
+  return tab.access === "read-and-write";
 }

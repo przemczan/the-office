@@ -3,13 +3,13 @@
 ## Owns
 
 - Shared tabs: one open tab of the web app shared by its user with one Thread (a person's chat or their own Thread on a Task), held in memory only (`SharedTabs`), with the 30 s reconnect window.
-- The relay to the page: one WebSocket per tab, one request in flight (`PendingPageRequests`), and the per-call checks and caps of the read tools (`PageReads`).
-- The hand-written Office tools of Authority group Read the page, and the Thread lines for a share starting and ending.
+- The relay to the page: one WebSocket per tab, one request in flight (`PendingPageRequests`), and the per-call checks and caps of the read tools (`PageReads`) and the operate tools (`PageOperations`, both on `SharedTabCalls`).
+- The hand-written Office tools of the Authority groups Read the page and Operate the page, and the Thread lines for a share starting and ending.
 
 ## Talks to
 
 - Conversations' public services (`ShareableThreads`, `SessionThreads`, `SessionStops`) for the session's Thread and its user; never the other way: Conversations only names the tools (`read-the-page-tool-names.ts`).
-- People's Role cards for Read the page on every call; the users module's sign-out event (through `SignedInRequests`); the engine's `OfficeToolRegistry`; the event stream's `shared-tab.changed`.
+- People's Role cards for Read the page and Operate the page on every call; the platform's web app, which asks `SharedTabs` (as `PageScriptAllowance`, bound in `app.module.ts`) which signed-in device gets `'unsafe-eval'` in its pages' policy; the users module's sign-out event (through `SignedInRequests`); the engine's `OfficeToolRegistry`; the event stream's `shared-tab.changed`.
 
 ## Traps
 
@@ -17,7 +17,8 @@
 - Shares end with the service (memory only): `beforeApplicationShutdown` ends each with its Thread line; after a crash there is none, and the page's reconnect gets close code 4410.
 - A chat has no owner record: its user is who wrote its newest user message, so a Thread with none is refused.
 - Page content is untrusted: results are wrapped and capped, and nothing in one changes a share or Authority; starting and stopping a share is the user's alone (no tool).
-- The tool names in `READ_THE_PAGE_TOOLS` (contracts) and Conversations' list must match.
+- The tool names in `READ_THE_PAGE_TOOLS` and `OPERATE_THE_PAGE_TOOLS` (contracts) and Conversations' lists must match.
+- `SharedTabs.allowsEvalOn` follows the share's life (open, reconnecting, ended): the web app's script policy for a device changes with it, so any new way a share ends must go through `end`.
 
 ## Spec
 
@@ -43,7 +44,7 @@ SharedTabs, SharedTabEnded, SharedTabStarted, PageBridgeModule, PageBridgeModule
 
 ### ./
 
-- `page-bridge.fixtures.ts`: ANN, BEN, THREAD_ID, OTHER_THREAD_ID, SESSION_ID, ROLE_KEY, FakeLink, FakeThreads, FakeAuthority, FakeSignedInRequests, pageBridgeTestbed, PageBridgeTestbed, failureOf
+- `page-bridge.fixtures.ts`: ANN, BEN, THREAD_ID, OTHER_THREAD_ID, SESSION_ID, ROLE_KEY, FakeLink, FakeThreads, FakeAuthority, FakeOperateAuthority, FakeSignedInRequests, pageBridgeTestbed, PageBridgeTestbed, failureOf
 - `page-bridge.module.ts`: PageBridgeModuleOptions, PageBridgeModule
 
 ### adapters/conversations/
@@ -61,7 +62,7 @@ SharedTabs, SharedTabEnded, SharedTabStarted, PageBridgeModule, PageBridgeModule
 
 ### adapters/people/
 
-- `people-read-the-page-authority.ts`: PeopleReadThePageAuthority
+- `people-read-the-page-authority.ts`: PeopleReadThePageAuthority, PeopleOperateThePageAuthority
 
 ### adapters/web-events/
 
@@ -75,10 +76,12 @@ SharedTabs, SharedTabEnded, SharedTabStarted, PageBridgeModule, PageBridgeModule
 
 ### application/
 
-- `page-reads.ts`: PAGE_REQUEST_TIMEOUT_MS, PageReads
+- `page-operations.ts`: PageOperations
+- `page-reads.ts`: PageReads
 - `pending-page-requests.ts`: PendingPageRequests
+- `shared-tab-calls.ts`: PAGE_REQUEST_TIMEOUT_MS, SharedTabCalls
 - `shared-tabs.ts`: SharedTabs
-- Tests: page-reads.test.ts, pending-page-requests.test.ts, shared-tabs.test.ts
+- Tests: page-operations.test.ts, page-reads.test.ts, pending-page-requests.test.ts, shared-tabs.test.ts
 
 ### domain/
 
@@ -92,4 +95,4 @@ SharedTabs, SharedTabEnded, SharedTabStarted, PageBridgeModule, PageBridgeModule
 
 - `page-answers.ts`: PageAnswers
 - `page-bridge-link.ts`: PageRequest, PageMessage, PageBridgeLink
-- `threads.ts`: ShareableThread, Threads, ReadThePageAuthority
+- `threads.ts`: ShareableThread, Threads, ReadThePageAuthority, OperateThePageAuthority

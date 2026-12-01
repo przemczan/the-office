@@ -14,6 +14,9 @@ import {
   type PageBridgeTestbed,
 } from "../page-bridge.fixtures.js";
 
+const operatingShare = (bed: PageBridgeTestbed) =>
+  bed.tabs.start(ANN, { threadId: THREAD_ID, access: "read-and-write", route: "/work" });
+
 describe("SharedTabs", () => {
   let bed: PageBridgeTestbed;
   let events: DomainEvent[];
@@ -50,11 +53,12 @@ describe("SharedTabs", () => {
       ).rejects.toThrow("A tab can be shared with a person's chat");
     });
 
-    it("refuses read-and-write access", async () => {
-      await expect(
-        bed.tabs.start(ANN, { threadId: THREAD_ID, access: "read-and-write" }),
-      ).rejects.toThrow("operate access isn't offered yet");
-      expect(bed.tabs.listOf(ANN.userId)).toEqual([]);
+    it("shares with operate access when the user chose it", async () => {
+      const tab = await bed.tabs.start(ANN, { threadId: THREAD_ID, access: "read-and-write" });
+      expect(tab.access).toBe("read-and-write");
+      expect(events.find((event) => event instanceof SharedTabStarted)).toMatchObject({
+        access: "read-and-write",
+      });
     });
   });
 
@@ -243,5 +247,38 @@ describe("SharedTabs", () => {
     const second = await start();
     expect(bed.tabs.sharesOf(THREAD_ID).map((tab) => tab.id)).toEqual([second.id, first.id]);
     expect(bed.tabs.sharesOf(OTHER_THREAD_ID)).toEqual([]);
+  });
+
+  describe("the script allowance", () => {
+    it("allows the sharing device while an operate share is open, and no other device", async () => {
+      const tab = await operatingShare(bed);
+      bed.tabs.attach(tab.id, new FakeLink(), ANN);
+      expect(bed.tabs.anyDeviceAllowed()).toBe(true);
+      expect(bed.tabs.allowsEvalOn(ANN.signedInDeviceId)).toBe(true);
+      expect(bed.tabs.allowsEvalOn(BEN.signedInDeviceId)).toBe(false);
+    });
+
+    it("keeps allowing it through the reconnect window, then stops", async () => {
+      const tab = await operatingShare(bed);
+      const link = new FakeLink();
+      bed.tabs.attach(tab.id, link, ANN);
+      link.close();
+      expect(bed.tabs.allowsEvalOn(ANN.signedInDeviceId)).toBe(true);
+      await bed.schedule.advanceBy(SHARED_TAB_RECONNECT_MS);
+      expect(bed.tabs.allowsEvalOn(ANN.signedInDeviceId)).toBe(false);
+      expect(bed.tabs.anyDeviceAllowed()).toBe(false);
+    });
+
+    it("stops as soon as the user stops the share", async () => {
+      const tab = await operatingShare(bed);
+      await bed.tabs.stop(tab.id, ANN);
+      expect(bed.tabs.allowsEvalOn(ANN.signedInDeviceId)).toBe(false);
+    });
+
+    it("is never allowed by a share that only reads", async () => {
+      await start();
+      expect(bed.tabs.anyDeviceAllowed()).toBe(false);
+      expect(bed.tabs.allowsEvalOn(ANN.signedInDeviceId)).toBe(false);
+    });
   });
 });

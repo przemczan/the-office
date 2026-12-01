@@ -430,16 +430,24 @@
 ### shell/page-bridge/
 
 - `app-state.ts`: readAppState
+- `click.ts`: click
 - `collectors.ts`: collectPageResult
 - `console-buffer.ts`: CONSOLE_MESSAGE_CHARACTERS, stringifiedValue, ConsoleBuffer, consoleBuffer, installConsoleBuffer
+- `go-to-route.ts`: isAppPath, goToRoute
 - `network-log.ts`: NetworkLog, networkLog, observeNetwork
 - `page-performance.ts`: PagePerformance, PerformanceSample, summarisedPerformance, samplePagePerformance
 - `paging.ts`: ListParams, NewestFirstPage, newestFirstPage
-- `read-page.ts`: describedElement, outlineOf, readPage
+- `press-keys.ts`: ParsedKeys, parseKeys, pressKeys
+- `read-page.ts`: roleOf, nameOf, describedElement, outlineOf, readPage
 - `redaction.ts`: QUERY_VALUE_CHARACTERS, URL_CHARACTERS, capped, redactedUrl, redactedRoute, isPrivate, isSecretField, PRIVATE_MARK, safeJson
+- `run-script.ts`: runScript
+- `scroll.ts`: scroll
+- `serialise.ts`: safeJson
 - `share-tab.tsx`: SharedTabControl
+- `target.ts`: ElementSummary, summaryOf, resolveTarget
+- `type-text.ts`: typeText
 - `use-shared-tab.ts`: useThisTabsShareId, useThisTabsShare, useSharedTabConnection
-- Tests: console-buffer.test.ts, page-performance.test.ts, redaction.test.ts
+- Tests: console-buffer.test.ts, operators.test.tsx, page-performance.test.ts, redaction.test.ts, run-script.test.ts, serialise.test.ts
 
 ### shell/pipelines/
 

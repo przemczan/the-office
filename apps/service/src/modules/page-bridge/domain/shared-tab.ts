@@ -1,4 +1,4 @@
-/** What a share allows the Thread's person to do with the tab; only `read` is offered now. */
+/** What a share allows the Thread's person to do with the tab; read, or read and write (operate access). */
 export type SharedTabAccess = "read" | "read-and-write";
 
 /** How long a share waits for its tab's socket after it closed, so a reload or a network blip keeps it. */
@@ -35,10 +35,16 @@ export interface SharedTab {
 }
 
 /** The words of the line a Thread shows when its tab was shared. */
-export function sharedLine(userName: string, route: string | null): string {
-  return route === null || route === ""
-    ? `${userName} shared a tab with this Thread.`
-    : `${userName} shared a tab with this Thread: ${route}`;
+export function sharedLine(
+  userName: string,
+  route: string | null,
+  access: SharedTabAccess,
+): string {
+  const shared =
+    access === "read-and-write"
+      ? `${userName} shared a tab with operate access`
+      : `${userName} shared a tab with this Thread`;
+  return route === null || route === "" ? `${shared}.` : `${shared}: ${route}`;
 }
 
 /** The words of the line a Thread shows when its share ended. */

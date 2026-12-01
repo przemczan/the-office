@@ -211,12 +211,14 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 
 - **Share this tab** is a ghost button with a share icon between **Create** and the fire alarm control, off until the user chooses it ([2.16](../2.16-page-bridge.md)); at 520px or narrower it is hidden, so sharing is for wider windows.
 - It opens a dialog "Share this tab with a Thread" with a search field "Search the Threads" (by title, Task or person) and the user's chat Threads and their Threads on Tasks, newest first, each a button with its title; Stage Threads, Consultations and Initiative Threads aren't listed. "No Thread matches." shows when the search finds none.
-- Choosing a Thread shares the tab with it for reading only and closes the dialog.
+- An access choice, **Read** (the default) or **Read and operate**, sits above the list; choosing Read and operate shows one line saying it lets the person click, type and run script on this tab as the user and that the tab reloads.
+- Choosing a Thread shares the tab with it, with the access chosen, and closes the dialog; a share with operate access reloads the tab, which keeps its share ([2.16 Operate access](../2.16-page-bridge.md#operate-access)).
 - A refusal shows a notice "The tab wasn't shared" with the service's words.
 
 ## Shared badge
 
 - While this tab is shared, the button gives way to a badge: a share icon, a link "Shared with <Thread's title>" to the Thread, and an icon button **Stop sharing**; one click ends the share.
+- While the share has operate access the badge reads "Shared with <Thread's title> · operate access on", with the same **Stop sharing**; stopping it reloads the tab once.
 - When the share ends, or a duplicate of the tab takes it over, the badge goes and the button comes back.
 - Another tab of the same user follows the share through the `shared-tab.changed` event; only the shared tab itself holds the connection.
 - A reload keeps the share and the badge for 30 seconds ([2.16 Reconnect window](../2.16-page-bridge.md#reconnect-window)).

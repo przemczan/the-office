@@ -19,6 +19,7 @@
 ## Traps
 
 - `EventBus.publish` waits for async handlers (a failing one stops neither the others nor the publisher): a long reaction runs in the background.
+- `web-app/`'s `PageScriptAllowance` is a port the composition root binds to the page bridge's `SharedTabs`: only an app address of an allowed signed-in device gets `'unsafe-eval'`; the platform never imports the module.
 - A new fan-out over an unbounded collection goes through `readEach`, never a bare `Promise.all`; a fan-out within each item runs one at a time.
 - Reads through `readOnce` are shared: never change one. Every writer of a table read through it (a new writer too) runs through `forgettingReads`. Work a request leaves running inherits its scope until the response closes. A read in a transaction never uses the scope.
 - Holds of several rows take them in one order (by id); `retriedTransaction` runs again after a deadlock or serialization failure.
@@ -254,13 +255,14 @@
 ### web-app/
 
 - `built-web-app.ts`: BuiltWebApp
+- `page-script-allowance.ts`: PageScriptAllowance, NoPageScripts
 - `unbuilt-web-app-warning.ts`: UnbuiltWebAppWarning
 - `vite-web-app.ts`: ViteWebApp
 - `web-app-build.ts`: WebAppBuild, webAppBuildOf
 - `web-app-directory.ts`: WEB_APP_DIRECTORY
 - `web-app-policy.ts`: WEB_APP_FORM_TARGETS, inlineScriptHashesOf, webAppContentSecurityPolicy
 - `web-app.module.ts`: WebAppSource, WebAppOptions, WebAppModule
-- Tests: web-app.module.full.test.ts, web-app.module.test.ts
+- Tests: built-web-app-scripts.test.ts, web-app.module.full.test.ts, web-app.module.test.ts
 
 ### websocket/
 

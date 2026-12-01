@@ -8827,3 +8827,105 @@ test("the user shares a tab with a chat, Jan reads it with read_page, and once t
     expect(restored.ok()).toBe(true);
   }
 });
+
+// The engine replays the last session in e2e/sessions.jsonl: with operate access shared, the tab
+// reloads with scripts allowed, Jan clicks and runs a script on it, and once the share is stopped the
+// tab reloads without them and the next call is refused.
+test("the user shares a tab with operate access, Jan clicks and runs a script on it, and once the share is stopped the tab runs no script", async ({
+  page,
+}) => {
+  const planner = roleSchema.parse(await (await page.request.get("/api/roles/planner")).json());
+  const title = "Operating the shared tab";
+  const requestsOf: string[] = [];
+  const answersOf: string[] = [];
+  page.on("websocket", (socket) => {
+    if (!socket.url().includes("/api/page-bridge/")) return;
+    socket.on("framereceived", ({ payload }) => {
+      const frame = JSON.parse(String(payload)) as { type?: string; request?: { kind?: string } };
+      if (frame.type === "request") requestsOf.push(frame.request?.kind ?? "");
+    });
+    socket.on("framesent", ({ payload }) => {
+      const frame = JSON.parse(String(payload)) as { type?: string };
+      if (frame.type === "answer") answersOf.push(String(payload));
+    });
+  });
+  // The page's own policy, as the service sends it to this signed-in device now.
+  const allowsScript = async () =>
+    ((await page.request.get("/work")).headers()["content-security-policy"] ?? "").includes(
+      "'unsafe-eval'",
+    );
+  // True until the tab loads again; a page that is loading answers nothing, which is not yet.
+  const loadedBefore = () =>
+    page.evaluate(() => "loadedBeforeTheShare" in window).catch(() => true);
+  try {
+    // Operate the page is Never on every preset: the user allows it on Jan's card.
+    await page.goto("/people/planner/role/edit");
+    const form = page.locator("form.role-card-form");
+    await form.getByLabel("Read the page", { exact: true }).selectOption("allowed");
+    await form.getByLabel("Operate the page", { exact: true }).selectOption("allowed");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(/\/people\/planner\/role$/);
+
+    const { id: threadId } = threadSchema.parse(
+      await (await page.request.post("/api/chats/planner/threads")).json(),
+    );
+    const named = await page.request.put(`/api/threads/${threadId}/title`, { data: { title } });
+    expect(named.ok()).toBe(true);
+
+    await page.goto(`/now?chat=planner&thread=${threadId}`);
+    expect(await allowsScript()).toBe(false);
+    await page.evaluate(() => Object.assign(window, { loadedBeforeTheShare: true }));
+    const jan = chatWith(page, "Jan");
+    await page.getByRole("button", { name: "Share this tab" }).click();
+    const picker = page.getByRole("dialog", { name: "Share this tab with a Thread" });
+    await picker.getByText("Read and operate").click();
+    await picker.getByRole("searchbox", { name: "Search the Threads" }).fill(title);
+    await picker.getByRole("button", { name: new RegExp(title) }).click();
+
+    // The tab reloaded with scripts allowed and attached to its share again.
+    await expect(page.getByText("operate access on")).toBeVisible();
+    await expect.poll(allowsScript).toBe(true);
+    expect(await loadedBefore()).toBe(false);
+    await expect
+      .poll(async () => {
+        const shared = (await (await page.request.get("/api/shared-tabs")).json()) as {
+          sharedTabs: { state: string; access: string }[];
+        };
+        return shared.sharedTabs.map(({ state, access }) => `${access} ${state}`);
+      })
+      .toEqual(["read-and-write open"]);
+    await expect(jan.getByText(/ shared a tab with operate access/)).toBeVisible();
+
+    const sent = await page.request.post(`/api/threads/${threadId}/messages`, {
+      data: { text: "Click the badge and run a script." },
+    });
+    expect(sent.ok()).toBe(true);
+    await expect(jan.getByText("I operated your page.")).toBeVisible({ timeout: 30_000 });
+    expect(requestsOf).toEqual(["click", "run-script"]);
+    expect(answersOf).toHaveLength(2);
+    expect(answersOf.every((answer) => answer.includes('"result"'))).toBe(true);
+    expect(answersOf[1]).toContain("true");
+
+    // Stop sharing: the tab reloads without scripts, and the next call is refused.
+    await page.evaluate(() => Object.assign(window, { loadedBeforeTheShare: true }));
+    await page.getByRole("button", { name: "Stop sharing" }).click();
+    await expect.poll(loadedBefore).toBe(false);
+    await expect(page.getByRole("button", { name: "Share this tab" })).toBeVisible();
+    await expect.poll(allowsScript).toBe(false);
+    await expect(jan.getByText("The user stopped sharing the tab.")).toBeVisible();
+
+    const again = await page.request.post(`/api/threads/${threadId}/messages`, {
+      data: { text: "Click again." },
+    });
+    expect(again.ok()).toBe(true);
+    await expect(jan.getByText("I can't operate your page now: it isn't shared.")).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(requestsOf).toEqual(["click", "run-script"]);
+  } finally {
+    const restored = await page.request.put("/api/roles/planner/card", {
+      data: roleCardSchema.parse(planner.card),
+    });
+    expect(restored.ok()).toBe(true);
+  }
+});

@@ -27,18 +27,20 @@ function hashSourceOf(script: string): string {
  * registering the GitHub App posts its manifest to), and no other site framing it. `blob:` workers
  * and `data:` or `blob:` fetches are Pixi's, for the Live view. The WebSocket's origin is named as
  * well as `'self'`, which older browsers don't match to `ws:`; an IPv6 Host, which a CSP host can't
- * be, is left to `'self'`.
+ * be, is left to `'self'`. `allowEval` adds `'unsafe-eval'` to the scripts, for the one signed-in
+ * device whose tab is shared with operate access, whose script the page bridge runs.
  */
 export function webAppContentSecurityPolicy(
   inlineScriptHashes: readonly string[],
   host: string | undefined,
   formTargets: readonly string[] = [],
+  allowEval = false,
 ): string {
   const webSockets =
     host === undefined || host.startsWith("[") ? [] : [`ws://${host}`, `wss://${host}`];
   return [
     "default-src 'self'",
-    ["script-src 'self'", ...inlineScriptHashes].join(" "),
+    ["script-src 'self'", ...(allowEval ? ["'unsafe-eval'"] : []), ...inlineScriptHashes].join(" "),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",

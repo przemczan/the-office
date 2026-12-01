@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Button, Dialog, IconButton, Icon, Input } from "@the-office/ui";
+import { sharedTabAccessSchema, type SharedTabAccess } from "@the-office/contracts";
+import { Button, Dialog, IconButton, Icon, Input, RadioGroup } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import {
   shareThisTab,
@@ -43,6 +44,11 @@ export function SharedTabControl(): ReactNode {
   );
 }
 
+const SHARE_ACCESS_OPTIONS = [
+  { value: "read", label: "Read" },
+  { value: "read-and-write", label: "Read and operate" },
+];
+
 function SharedBadge({
   share,
 }: {
@@ -58,6 +64,7 @@ function SharedBadge({
     <span className="shared-tab-badge">
       <Icon name="share-2" size={14} />
       <Link to={share.thread.path}>Shared with {share.thread.title}</Link>
+      {share.access === "read-and-write" && <span> · operate access on</span>}
       <IconButton
         size="sm"
         icon={<Icon name="x" size={14} />}
@@ -71,6 +78,7 @@ function SharedBadge({
 
 function SharePicker({ onClose }: { readonly onClose: () => void }): ReactNode {
   const [search, setSearch] = useState("");
+  const [access, setAccess] = useState<SharedTabAccess>("read");
   const roles = useQuery(roleQueries.list());
   const chatRoleKeys = (roles.data ?? [])
     .filter(({ letGoAt, card }) => letGoAt === null && card.capabilities.chat)
@@ -81,7 +89,7 @@ function SharePicker({ onClose }: { readonly onClose: () => void }): ReactNode {
   });
   const sharing = useMutation({
     mutationFn: (thread: ShareableThread) =>
-      shareThisTab({ threadId: thread.id, access: "read", route: redactedRoute(location) }),
+      shareThisTab({ threadId: thread.id, access, route: redactedRoute(location) }),
     onSuccess: () => {
       void sharingDone();
       onClose();
@@ -108,6 +116,17 @@ function SharePicker({ onClose }: { readonly onClose: () => void }): ReactNode {
           The person in the Thread can read this page: what it shows, its console, its network and
           its performance. Passwords and anything marked private are never sent.
         </p>
+        <RadioGroup
+          value={access}
+          options={SHARE_ACCESS_OPTIONS}
+          onChange={(choice) => setAccess(sharedTabAccessSchema.parse(choice))}
+        />
+        {access === "read-and-write" && (
+          <p>
+            Operate lets the person click, type and run script on this tab as you, and the tab
+            reloads to allow it. Only people whose card allows Operate the page can.
+          </p>
+        )}
         <Input
           type="search"
           size="sm"

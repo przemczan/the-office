@@ -1,5 +1,5 @@
 import { DomainEvent } from "../../../platform/events/domain-event.js";
-import type { SharedTabEndedWhy } from "./shared-tab.js";
+import type { SharedTabAccess, SharedTabEndedWhy } from "./shared-tab.js";
 
 /** A user shared a tab with a Thread. */
 export class SharedTabStarted extends DomainEvent {
@@ -10,6 +10,7 @@ export class SharedTabStarted extends DomainEvent {
     readonly threadId: string,
     /** The page the tab was on when it was shared; null when it didn't say. */
     readonly route: string | null,
+    readonly access: SharedTabAccess,
   ) {
     super();
   }

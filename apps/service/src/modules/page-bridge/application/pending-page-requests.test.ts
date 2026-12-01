@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PAGE_CONTENT_NOTICE } from "../domain/page-content.js";
 import { failureOf } from "../page-bridge.fixtures.js";
 import { PendingPageRequests } from "./pending-page-requests.js";
 
@@ -20,10 +21,21 @@ describe("PendingPageRequests", () => {
     await expect(asked).resolves.toEqual({ ok: true });
   });
 
-  it("rejects with the problem the page answers with", async () => {
+  it("rejects with the problem the page answers with, wrapped as page content", async () => {
     const asked = pending.ask("tab", send, 10_000);
     pending.answer("tab", sent[0] ?? "", { problem: "no such element" });
-    await expect(asked).rejects.toThrow("The page couldn't answer: no such element");
+    const message = await failureOf(asked);
+    expect(message).toContain("The page couldn't answer:");
+    expect(message).toContain(PAGE_CONTENT_NOTICE);
+    expect(message).toMatch(/<page-content[^>]*>\nno such element\n<\/page-content>/);
+  });
+
+  it("caps a long problem, as a script's error can hold anything on the page", async () => {
+    const asked = pending.ask("tab", send, 10_000);
+    pending.answer("tab", sent[0] ?? "", { problem: "x".repeat(50_000) });
+    const message = await failureOf(asked);
+    expect(message.length).toBeLessThan(3_000);
+    expect(message).toContain("[cut at 2000 characters]");
   });
 
   it("ignores an answer to another request id", async () => {

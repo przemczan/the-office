@@ -36,3 +36,9 @@ export abstract class ReadThePageAuthority {
   /** Whether the Role's Authority allows Read the page now. */
   abstract allows(roleKey: string): Promise<boolean>;
 }
+
+/** The person's Authority for Operate the page, read on every call. */
+export abstract class OperateThePageAuthority {
+  /** Whether the Role's Authority allows Operate the page now. */
+  abstract allows(roleKey: string): Promise<boolean>;
+}

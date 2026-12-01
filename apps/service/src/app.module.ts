@@ -76,7 +76,7 @@ import {
 } from "./modules/projects/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
 import { ConnectedDevices, DevicesModule } from "./modules/devices/index.js";
-import { PageBridgeModule } from "./modules/page-bridge/index.js";
+import { PageBridgeModule, SharedTabs } from "./modules/page-bridge/index.js";
 import {
   RunEnvironmentDefinitions,
   RunEnvironmentsModule,
@@ -385,7 +385,11 @@ export class AppModule {
         testInstances,
         users,
         // Registering the GitHub App posts its manifest from the page to GitHub's website.
-        WebAppModule.register({ ...webApp, formTargets: [new URL(config.gitHub.webUrl).origin] }),
+        WebAppModule.register({
+          ...webApp,
+          formTargets: [new URL(config.gitHub.webUrl).origin],
+          pageScriptAllowance: { imports: [pageBridge], provider: SharedTabs },
+        }),
         work,
         WorkstationFigureModule,
       ],

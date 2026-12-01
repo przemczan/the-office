@@ -12,7 +12,7 @@ import {
   pageBridgeTestbed,
   type PageBridgeTestbed,
 } from "../page-bridge.fixtures.js";
-import { PAGE_REQUEST_TIMEOUT_MS } from "./page-reads.js";
+import { PAGE_REQUEST_TIMEOUT_MS } from "./shared-tab-calls.js";
 
 const CONSOLE: PageRequest = { kind: "read-console", params: {} };
 const PAGE = { route: "/work", title: "Work", focus: null, outline: null };

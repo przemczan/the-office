@@ -21,6 +21,8 @@ import type { EventInvalidations } from "./event-stream-provider.tsx";
 
 const SHARED_TABS = ["shared-tabs"] as const;
 export const SHARED_TAB_STORAGE_KEY = "the-office.shared-tab";
+/** Kept beside the share's id while its access is read and write. */
+const SHARED_TAB_OPERATING_STORAGE_KEY = "the-office.shared-tab-operating";
 
 export const sharedTabQueries = {
   /** The signed-in user's shared tabs, this one among them while it is shared. */
@@ -54,10 +56,28 @@ export function thisTabsShareId(): string | undefined {
   return storage()?.getItem(SHARED_TAB_STORAGE_KEY) ?? undefined;
 }
 
-function rememberShare(id: string | undefined): void {
-  if (id === undefined) storage()?.removeItem(SHARED_TAB_STORAGE_KEY);
-  else storage()?.setItem(SHARED_TAB_STORAGE_KEY, id);
+function rememberShare(id: string | undefined, operating = false): void {
+  if (id === undefined) {
+    storage()?.removeItem(SHARED_TAB_STORAGE_KEY);
+    storage()?.removeItem(SHARED_TAB_OPERATING_STORAGE_KEY);
+  } else {
+    storage()?.setItem(SHARED_TAB_STORAGE_KEY, id);
+    if (operating) storage()?.setItem(SHARED_TAB_OPERATING_STORAGE_KEY, "true");
+  }
   for (const listener of listeners) listener();
+}
+
+/**
+ * Whether the share this tab holds has operate access, so the page was loaded for it and is loaded
+ * again once the share ends. Read before the share is forgotten.
+ */
+function holdsOperateShare(): boolean {
+  return storage()?.getItem(SHARED_TAB_OPERATING_STORAGE_KEY) === "true";
+}
+
+/** The page's script policy follows the share, and only a load sets it: so the tab loads again. */
+function reloadThisTab(): void {
+  window.location.reload();
 }
 
 /** For `useSyncExternalStore`: hears this tab's share starting and ending. */
@@ -69,20 +89,27 @@ export function subscribeToThisTabsShare(listener: () => void): () => void {
 /** Shares this tab with the Thread; the tab then opens its socket (`PageBridgeConnection`). */
 export async function shareThisTab(request: StartSharedTabRequest): Promise<void> {
   const share = await sendToApi("POST", SHARED_TABS_PATH, request, sharedTabSchema);
-  rememberShare(share.id);
+  const operating = share.access === "read-and-write";
+  rememberShare(share.id, operating);
+  // The tab reloads with the policy that allows script and attaches to its share again (spec 2.16).
+  if (operating) reloadThisTab();
 }
 
 /** Ends this tab's share. */
 export async function stopSharingThisTab(): Promise<void> {
   const id = thisTabsShareId();
   if (id === undefined) return;
+  const operating = holdsOperateShare();
   rememberShare(undefined);
   await deleteFromApi(`/shared-tabs/${encodeURIComponent(id)}`);
+  if (operating) reloadThisTab();
 }
 
 /** The share is over as far as this tab can tell: forget it. */
 export function forgetThisTabsShare(): void {
+  const operating = holdsOperateShare();
   rememberShare(undefined);
+  if (operating) reloadThisTab();
 }
 
 // --- The socket ---------------------------------------------------------------------------------

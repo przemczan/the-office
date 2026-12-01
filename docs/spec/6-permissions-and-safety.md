@@ -22,7 +22,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Every response of The Office's port says `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`, so no browser guesses a file's type and no address of The Office goes to another site.
 - No other site may frame The Office: every response says `frame-ancestors 'none'`, unless it has a Content-Security-Policy of its own.
 - An HTML Attachment's preview may be framed by The Office's own pages alone ([2.1.2](2.1.2-ideas-and-attachments.md)).
-- The built web app's pages run only The Office's own scripts and the inline one it was built with, by its hash, and no `eval`.
+- The built web app's pages run only The Office's own scripts and the inline one it was built with, by its hash, and no `eval`, except for the one signed-in device whose tab is shared with operate access: while that share is open or within its reconnect window, the pages of that device alone say `'unsafe-eval'` in their scripts' policy, and no other device or request gets it ([2.16](2.16-page-bridge.md#operate-access)).
 - They load images only from The Office itself, `data:` and `blob:`, and send requests and WebSockets only to its own origin.
 - They allow no plugins, no `<base>` and no form posting elsewhere, but to GitHub's website (`OFFICE_GITHUB_URL`), which registering the GitHub App posts its manifest to ([Settings](screens/settings.md)).
 - Markdown shows an image only from The Office itself; any other shows as a link by its alt text, so opening a text never has the browser reach another site.
@@ -171,7 +171,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Library | Skills; MCP servers (their Secret values in the trust anchor); Pipelines and Stage templates; Prompt templates |
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
   | Test instances and devices | Test instances; Project devices |
-  | Page bridge | Read the page; Operate the page (no tools yet) |
+  | Page bridge | Read the page; Operate the page |
   | Operations | Fire alarm; Checks; Updates and restarts |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -402,9 +402,10 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Page bridge
 
 - The page bridge ([2.16](2.16-page-bridge.md)) lets a person read one tab of the web app that the user shares with their Thread; the user starts and stops the share alone ([The user's alone](#the-users-alone)).
-- Its area, Page bridge, has the groups Read the page (`list_shared_tabs`, `read_page`, `read_console`, `read_network`, `page_performance`, `read_app_state`) and Operate the page, which has no tools yet; each takes Allowed or Never only.
+- Its area, Page bridge, has the groups Read the page (`list_shared_tabs`, `read_page`, `read_console`, `read_network`, `page_performance`, `read_app_state`) and Operate the page (`click`, `type_text`, `press_keys`, `scroll`, `go_to_route`, `run_script`); each takes Allowed or Never only.
 - Every call is checked on the server, whatever the Agent says or the tool's description tells it:
-  - the person's Authority allows Read the page now;
+  - the person's Authority allows Read the page now, or for an operate tool Operate the page;
+  - for an operate tool, the share's access is read and write;
   - the calling session's Thread is the Thread the tab is shared with;
   - the share's user is the user the Thread belongs to;
   - the tab belongs to that Thread, when the call names one.
@@ -414,6 +415,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - a request's or response's body, and a request's headers, are never sent;
   - a URL's query string keeps its names and has its values cut short.
 - The page is untrusted: the service checks each answer against its request kind's shape, caps it and wraps it as page content, as data and not instructions ([2.16](2.16-page-bridge.md#untrusted-page-content)).
+- Operating a tab is the user's lending of their own signed-in page: a script sees everything on it, so redaction can't hold for it, and Operate the page is Never on every preset. Typing into a password input or a `data-private` element is refused.
 - Nothing a page returns can start or stop a share or change an Authority: neither is an Office tool.
 - The WebSocket is the signed-in one ([2.10](2.10-users-and-signing-in.md#what-every-request-needs)), and only the signed-in device that shared the tab may attach to its share.
 

@@ -481,3 +481,18 @@
 {"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["message-page-bridge-again"],"usage":{"input":3,"output":40,"cacheRead":0,"cacheCreation":30000},"sessionCostUsd":0.01,"output":null,"errors":[]}}
 {"step":"read-context-usage","usage":{"tokens":30200,"window":1000000}}
 {"step":"end"}
+{"step":"start","brief":{"id":"brief-page-bridge-operate","text":"A Thread with the Planner on a tab shared with operate access"}}
+{"step":"event","event":{"kind":"tool-call","callId":"operate-click","tool":"click","officeTool":true,"input":{"selector":".shared-tab-badge"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"operate-click","text":"","isError":false}}
+{"step":"event","event":{"kind":"tool-call","callId":"operate-script","tool":"run_script","officeTool":true,"input":{"script":"return document.title.length > 0"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"operate-script","text":"","isError":false}}
+{"step":"event","event":{"kind":"text","text":"I operated your page.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-page-bridge-operate"],"usage":{"input":3,"output":40,"cacheRead":0,"cacheCreation":30000},"sessionCostUsd":0.01,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":30100,"window":1000000}}
+{"step":"send","message":{"id":"message-page-bridge-operate-again","text":"Click again."},"priority":"later"}
+{"step":"event","event":{"kind":"tool-call","callId":"operate-click-again","tool":"click","officeTool":true,"input":{"selector":".shared-tab-badge"},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"operate-click-again","text":"","isError":true}}
+{"step":"event","event":{"kind":"text","text":"I can't operate your page now: it isn't shared.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["message-page-bridge-operate-again"],"usage":{"input":3,"output":40,"cacheRead":0,"cacheCreation":30000},"sessionCostUsd":0.01,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":30200,"window":1000000}}
+{"step":"end"}

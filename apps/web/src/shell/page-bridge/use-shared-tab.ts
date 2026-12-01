@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouterState } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import {
   PageBridgeConnection,
@@ -34,6 +34,7 @@ function pageNow(): { route: string; title: string } {
 export function useSharedTabConnection(): void {
   const id = useThisTabsShareId();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const connection = useRef<PageBridgeConnection>(undefined);
   const route = useRouterState({ select: (state) => state.location.href });
   useEffect(() => {
@@ -41,7 +42,8 @@ export function useSharedTabConnection(): void {
     const next = new PageBridgeConnection({
       sharedTabId: id,
       describePage: pageNow,
-      collect: (request) => collectPageResult(request, queryClient),
+      collect: (request) =>
+        collectPageResult(request, queryClient, (path) => router.navigate({ href: path })),
       onEnded: () => {
         forgetThisTabsShare();
         void queryClient.invalidateQueries({ queryKey: sharedTabQueries.list().queryKey });
@@ -57,7 +59,7 @@ export function useSharedTabConnection(): void {
       next.stop();
       connection.current = undefined;
     };
-  }, [id, queryClient]);
+  }, [id, queryClient, router]);
   const lastRoute = useRef(route);
   useEffect(() => {
     if (lastRoute.current === route) return;

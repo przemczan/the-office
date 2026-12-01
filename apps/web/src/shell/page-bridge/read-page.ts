@@ -42,7 +42,7 @@ const IMPLICIT_ROLES: Readonly<Record<string, string>> = {
   select: "combobox",
 };
 
-function roleOf(element: Element): string | undefined {
+export function roleOf(element: Element): string | undefined {
   const explicit = element.getAttribute("role");
   if (explicit) return explicit;
   if (element instanceof HTMLInputElement) {
@@ -54,7 +54,7 @@ function roleOf(element: Element): string | undefined {
   return IMPLICIT_ROLES[element.localName];
 }
 
-function nameOf(element: Element): string | undefined {
+export function nameOf(element: Element): string | undefined {
   const label =
     element.getAttribute("aria-label") ??
     element.getAttribute("alt") ??

@@ -15,8 +15,8 @@ export class SharedTabThreadLines implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.events.subscribe(SharedTabStarted, ({ threadId, userName, route }) =>
-      this.line(threadId, sharedLine(userName, route)),
+    this.events.subscribe(SharedTabStarted, ({ threadId, userName, route, access }) =>
+      this.line(threadId, sharedLine(userName, route, access)),
     );
     this.events.subscribe(SharedTabEnded, ({ threadId, why }) =>
       this.line(threadId, endedLine(why)),

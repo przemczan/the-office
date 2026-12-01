@@ -1,8 +1,15 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { Module, type DynamicModule, type Provider } from "@nestjs/common";
+import {
+  Module,
+  type DynamicModule,
+  type ModuleMetadata,
+  type Provider,
+  type Type,
+} from "@nestjs/common";
 import { BuiltWebApp } from "./built-web-app.js";
+import { NoPageScripts, PageScriptAllowance } from "./page-script-allowance.js";
 import { UnbuiltWebAppWarning } from "./unbuilt-web-app-warning.js";
 import { ViteWebApp } from "./vite-web-app.js";
 import { WebAppBuild, webAppBuildOf } from "./web-app-build.js";
@@ -24,6 +31,14 @@ export interface WebAppOptions {
    * registering the GitHub App posts its manifest to; none when left out.
    */
   readonly formTargets?: readonly string[];
+  /**
+   * Which signed-in devices may run the page bridge's script in their tab, so their pages carry
+   * `'unsafe-eval'`, and the modules that provide it; none is allowed when left out.
+   */
+  readonly pageScriptAllowance?: {
+    readonly imports: NonNullable<ModuleMetadata["imports"]>;
+    readonly provider: Type<PageScriptAllowance>;
+  };
 }
 
 /**
@@ -37,13 +52,19 @@ export class WebAppModule {
     return {
       module: WebAppModule,
       global: true,
+      imports: options.pageScriptAllowance?.imports ?? [],
       providers: providersFor(options),
       exports: [WebAppBuild],
     };
   }
 }
 
-function providersFor({ directory, source, formTargets = [] }: WebAppOptions): Provider[] {
+function providersFor({
+  directory,
+  source,
+  formTargets = [],
+  pageScriptAllowance,
+}: WebAppOptions): Provider[] {
   if (source === "source") {
     return [
       { provide: WEB_APP_DIRECTORY, useValue: directory },
@@ -59,6 +80,9 @@ function providersFor({ directory, source, formTargets = [] }: WebAppOptions): P
   return [
     { provide: WEB_APP_DIRECTORY, useValue: builtDirectory },
     { provide: WEB_APP_FORM_TARGETS, useValue: formTargets },
+    pageScriptAllowance === undefined
+      ? { provide: PageScriptAllowance, useClass: NoPageScripts }
+      : { provide: PageScriptAllowance, useExisting: pageScriptAllowance.provider },
     {
       provide: WebAppBuild,
       useFactory: async () => webAppBuildOf(await readFile(indexHtml, "utf8")),

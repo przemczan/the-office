@@ -206,7 +206,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### P
 
 - **Palette**: [4 Palettes](4-ux-direction.md#palettes); [4 Palette](4-ux-direction.md#palette); screen: [Shell › Theme menu](screens/shell.md#theme-menu)
-- **Page bridge, Shared tab, Share this tab, the Shared badge, Read the page, Operate the page, `list_shared_tabs`, `read_page`, `read_console`, `read_network`, `page_performance`, `read_app_state`**: [2.16 Page bridge](2.16-page-bridge.md#page-bridge); [2.16 Shared tab](2.16-page-bridge.md#shared-tab); [2.16 Reading the shared tab](2.16-page-bridge.md#reading-the-shared-tab); [6 Page bridge](6-permissions-and-safety.md#page-bridge); screens: [Shell › Share this tab](screens/shell.md#share-this-tab), [Shell › Shared badge](screens/shell.md#shared-badge)
+- **Page bridge, Shared tab, Share this tab, the Shared badge, Read the page, Operate the page, `list_shared_tabs`, `read_page`, `read_console`, `read_network`, `page_performance`, `read_app_state`, `click`, `type_text`, `press_keys`, `scroll`, `go_to_route`, `run_script`**: [2.16 Page bridge](2.16-page-bridge.md#page-bridge); [2.16 Shared tab](2.16-page-bridge.md#shared-tab); [2.16 Reading the shared tab](2.16-page-bridge.md#reading-the-shared-tab); [2.16 Operate access](2.16-page-bridge.md#operate-access); [2.16 Operating the shared tab](2.16-page-bridge.md#operating-the-shared-tab); [6 Page bridge](6-permissions-and-safety.md#page-bridge); screens: [Shell › Share this tab](screens/shell.md#share-this-tab), [Shell › Shared badge](screens/shell.md#shared-badge)
 - **Passkey**: [2.10 Ways to sign in](2.10-users-and-signing-in.md#ways-to-sign-in); screen: [Account › Passkeys](screens/account.md#passkeys)
 - **Park, Parked, Unpark, Wait for Tasks**: [2.4.5 Park and Unpark](2.4.5-stopping-and-restarts.md#park-and-unpark); screen: [Task page › Run controls](screens/task-page.md#run-controls)
 - **Pause the Initiative, Resume the Initiative**: [2.1.4 Pause the Initiative](2.1.4-initiatives.md#pause-the-initiative); [2.8 The alarm and an Initiative's Pause](2.8-fire-alarm.md#the-alarm-and-an-initiatives-pause)
@@ -412,7 +412,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.13 Connected devices](2.13-connected-devices.md): a device connected to a Task's run environment over USB through the browser or over Android wireless debugging, one to one Task, Project devices (at rest and in use, pairing one, over USB, one environment at a time, lent to a Task, removing one), the relay and the Office device helper, states and lifecycle, what the image needs, the adb key, pairing a phone over wireless debugging, the run environment's network, what Agents see, who connects.
 - [2.14 Activity](2.14-activity.md): active sessions per subject and the other running work, since, the count, live updates.
 - [2.15 Actions](2.15-actions.md): Action and its kinds, Leaves the workstation, what it runs from, Action runs, where they run, what The Office sets, their states, log and history, when a run stops, limits, who starts and who defines Actions, the feature switch.
-- [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, lists and caps, one request at a time, what a page never sends, untrusted page content, what isn't offered yet.
+- [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
 
 ### 4. UX
 
@@ -686,6 +686,7 @@ Where each default lives, by page:
   - [Implementation notes](2.15-actions.md#implementation-notes)
 - 2.16 Page bridge
   - [Reconnect window](2.16-page-bridge.md#reconnect-window)
+  - [Operate access](2.16-page-bridge.md#operate-access)
   - [Lists and caps](2.16-page-bridge.md#lists-and-caps)
   - [One request at a time](2.16-page-bridge.md#one-request-at-a-time)
   - [Defaults](2.16-page-bridge.md#defaults)

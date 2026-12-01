@@ -4,10 +4,16 @@ import { ManualSchedule } from "../../platform/schedule/schedule.fixtures.js";
 import { ContractPageAnswers } from "./adapters/websocket/contract-page-answers.js";
 import type { PageMessage, PageRequest } from "./ports/page-bridge-link.js";
 import { PendingPageRequests } from "./application/pending-page-requests.js";
+import { PageOperations } from "./application/page-operations.js";
 import { PageReads } from "./application/page-reads.js";
 import { SharedTabs } from "./application/shared-tabs.js";
 import type { PageBridgeLink } from "./ports/page-bridge-link.js";
-import { ReadThePageAuthority, Threads, type ShareableThread } from "./ports/threads.js";
+import {
+  OperateThePageAuthority,
+  ReadThePageAuthority,
+  Threads,
+  type ShareableThread,
+} from "./ports/threads.js";
 
 export const ANN: SignedIn = { userId: "user-ann", name: "Ann", signedInDeviceId: "device-1" };
 export const BEN: SignedIn = { userId: "user-ben", name: "Ben", signedInDeviceId: "device-2" };
@@ -89,6 +95,13 @@ export class FakeAuthority extends ReadThePageAuthority {
   }
 }
 
+export class FakeOperateAuthority extends OperateThePageAuthority {
+  allowed = true;
+  allows(): Promise<boolean> {
+    return Promise.resolve(this.allowed);
+  }
+}
+
 export class FakeSignedInRequests extends SignedInRequests {
   private readonly listeners = new Set<(ids: readonly string[]) => void>();
   signedInOf(): Promise<SignedIn | undefined> {
@@ -109,6 +122,7 @@ export class FakeSignedInRequests extends SignedInRequests {
 export function pageBridgeTestbed() {
   const threads = new FakeThreads();
   const authority = new FakeAuthority();
+  const operateAuthority = new FakeOperateAuthority();
   const events = new EventBus();
   const schedule = new ManualSchedule();
   const signedIn = new FakeSignedInRequests();
@@ -116,7 +130,25 @@ export function pageBridgeTestbed() {
   const tabs = new SharedTabs(threads, pending, events, schedule, signedIn);
   tabs.onModuleInit();
   const reads = new PageReads(tabs, pending, threads, authority, new ContractPageAnswers());
-  return { threads, authority, events, schedule, signedIn, pending, tabs, reads };
+  const operations = new PageOperations(
+    tabs,
+    pending,
+    threads,
+    operateAuthority,
+    new ContractPageAnswers(),
+  );
+  return {
+    threads,
+    authority,
+    operateAuthority,
+    operations,
+    events,
+    schedule,
+    signedIn,
+    pending,
+    tabs,
+    reads,
+  };
 }
 export type PageBridgeTestbed = ReturnType<typeof pageBridgeTestbed>;
 
