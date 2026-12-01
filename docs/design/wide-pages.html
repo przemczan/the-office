@@ -1,0 +1,2439 @@
+<!doctype html>
+<html lang="en" data-palette="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wide pages · The Office design</title>
+    <style>
+      /* design-system tokens, as docs/design/stats.html copies them */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-600: #d4320a;
+        --ember-700: #9e2406;
+        --teal-500: #14a38b;
+        --violet-500: #7c5cd6;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-900: #181817;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-500: #c8102e;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-sunken: var(--gray-50);
+        --sidebar-bg: var(--gray-50);
+        --fg-1: var(--gray-800);
+        --fg-2: var(--gray-500);
+        --fg-3: var(--gray-400);
+        --border: var(--gray-100);
+        --border-strong: var(--gray-150);
+        --accent: var(--ember-500);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --danger: var(--red-500);
+        --radius-card: 10px;
+        --radius-control: 6px;
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.06);
+        --pad-page: 24px;
+        --gap-card: 12px;
+        --gap-panel: 20px;
+
+        /* the proposed widths (see "The tier and the widths") */
+        --wide-page: 1800px;
+        --width-reading: 72ch;
+        --width-section: 1100px;
+        --width-split: 1680px;
+        --width-page: 2800px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: 400 14px/1.55 var(--font-sans);
+      }
+      a {
+        color: var(--accent-subtle-fg);
+      }
+      code {
+        font: 12.5px/1.4 var(--font-mono);
+        background: var(--gray-100);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+
+      /* ---------- the document */
+      .doc {
+        max-width: 1480px;
+        margin: 0 auto;
+        padding: 40px 32px 96px;
+      }
+      .doc-head {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 28px;
+      }
+      .overline {
+        font: 500 11px/1.2 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0;
+        font: 650 30px/1.2 var(--font-sans);
+        letter-spacing: -0.015em;
+      }
+      h2 {
+        margin: 56px 0 6px;
+        font: 650 21px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        margin: 0;
+        font: 600 16px/1.3 var(--font-sans);
+      }
+      .lead {
+        max-width: 78ch;
+        color: var(--fg-2);
+        font-size: 15px;
+        margin: 0;
+      }
+      .sub {
+        max-width: 80ch;
+        color: var(--fg-2);
+        margin: 0 0 18px;
+      }
+      .toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        font-size: 13px;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .fig {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 14px 16px;
+        box-shadow: var(--shadow-1);
+      }
+      .fig b {
+        display: block;
+        font: 650 22px/1.1 var(--font-sans);
+      }
+      .fig span {
+        color: var(--fg-2);
+        font-size: 13px;
+      }
+      .card-doc {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 20px 22px;
+        box-shadow: var(--shadow-1);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+      table.t {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      table.t th {
+        text-align: left;
+        font: 600 12px/1.3 var(--font-sans);
+        color: var(--fg-2);
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border-strong);
+        white-space: nowrap;
+      }
+      table.t td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      table.t tr:last-child td {
+        border-bottom: 0;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font: 500 12px/1.4 var(--font-sans);
+        white-space: nowrap;
+        border: 1px solid transparent;
+      }
+      .v-uses {
+        background: var(--success-subtle);
+        color: var(--success-fg);
+        border-color: var(--green-100);
+      }
+      .v-centre {
+        background: var(--info-subtle);
+        color: var(--info-fg);
+        border-color: var(--blue-100);
+      }
+      .v-caps {
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+        border-color: var(--amber-100);
+      }
+      .v-same {
+        background: var(--gray-50);
+        color: var(--fg-2);
+        border-color: var(--border-strong);
+      }
+      .spec {
+        background: var(--gray-25);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+        border-radius: 8px;
+        padding: 14px 18px;
+        font-size: 13.5px;
+      }
+      .spec h4 {
+        margin: 0 0 6px;
+        font: 600 13px/1.3 var(--font-mono);
+        color: var(--fg-2);
+      }
+      .spec ul {
+        margin: 0 0 4px;
+        padding-left: 18px;
+      }
+      .spec li + li {
+        margin-top: 4px;
+      }
+      .note {
+        font-size: 13px;
+        color: var(--fg-2);
+      }
+      .q {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 12px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .q:last-child {
+        border-bottom: 0;
+      }
+      .q-n {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+        display: grid;
+        place-items: center;
+        font: 600 13px/1 var(--font-sans);
+      }
+      .q ol {
+        margin: 6px 0 0;
+        padding-left: 18px;
+      }
+      .rec {
+        color: var(--success-fg);
+        font-weight: 600;
+      }
+
+      /* ---------- the ruler */
+      .ruler {
+        position: relative;
+        height: 150px;
+        margin: 8px 0 4px;
+      }
+      .ruler-band {
+        position: absolute;
+        top: 48px;
+        height: 40px;
+        border-right: 1px solid var(--white);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 500 11.5px/1.15 var(--font-sans);
+        text-align: center;
+        padding: 0 4px;
+        overflow: hidden;
+      }
+      .ruler-tick {
+        position: absolute;
+        top: 30px;
+        height: 70px;
+        border-left: 2px solid var(--gray-800);
+      }
+      .ruler-tick span {
+        position: absolute;
+        top: -22px;
+        left: -20px;
+        width: 40px;
+        text-align: center;
+        font: 600 11px/1 var(--font-mono);
+        color: var(--gray-800);
+      }
+      .ruler-axis {
+        position: absolute;
+        top: 104px;
+        left: 0;
+        right: 0;
+        height: 12px;
+        font: 400 11px/1 var(--font-mono);
+        color: var(--fg-3);
+      }
+      .ruler-axis span {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+      .ruler-axis span:first-child {
+        transform: translateX(0);
+      }
+      .ruler-axis span:last-child {
+        transform: translateX(-100%);
+      }
+      .ruler-edge {
+        position: absolute;
+        top: 120px;
+        font: 500 11px/1.2 var(--font-sans);
+        color: var(--fg-2);
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
+
+      /* ---------- the drawing controls */
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 22px;
+        padding: 12px 16px;
+        margin: 0 -16px 8px;
+        background: color-mix(in oklab, var(--bg) 92%, transparent);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--border);
+      }
+      .seg-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 500 12px/1 var(--font-sans);
+        color: var(--fg-2);
+      }
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        background: var(--gray-100);
+        border-radius: 8px;
+      }
+      .seg button {
+        border: 0;
+        background: transparent;
+        font: 500 12.5px/1 var(--font-sans);
+        color: var(--fg-2);
+        padding: 7px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .seg button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .controls-readout {
+        margin-left: auto;
+        font: 500 12px/1.2 var(--font-mono);
+        color: var(--fg-2);
+      }
+
+      .screen {
+        margin-top: 40px;
+      }
+      .screen-head {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
+      }
+      .screen-head a {
+        font-size: 12.5px;
+      }
+      .screen p.sub {
+        margin-bottom: 12px;
+      }
+      .frames {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .fr {
+        margin: 0;
+      }
+      .fr figcaption {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 500 12px/1.2 var(--font-sans);
+        color: var(--fg-2);
+        margin-bottom: 6px;
+      }
+      .fr figcaption .badge {
+        font-size: 11.5px;
+      }
+      .frame-wrap {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        background: var(--bg);
+        box-shadow: var(--shadow-1);
+      }
+
+      /* ---------- the window, drawn at its real CSS size and scaled down */
+      .win {
+        --inv: 1;
+        --chat-w: 0px;
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform-origin: 0 0;
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr) var(--chat-w);
+        grid-template-rows: 52px 46px minmax(0, 1fr);
+        background: var(--bg);
+        overflow: hidden;
+      }
+      .win.chat-open {
+        --chat-w: 420px;
+      }
+      .w-rail {
+        grid-row: 1 / -1;
+        grid-column: 1;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        padding-top: 14px;
+      }
+      .w-rail i {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--gray-200);
+      }
+      .w-rail i:first-child {
+        background: var(--accent);
+        margin-bottom: 14px;
+      }
+      .w-top {
+        grid-column: 2 / -1;
+        grid-row: 1;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0 var(--pad-page);
+      }
+      .w-strip {
+        grid-column: 2 / -1;
+        grid-row: 2;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 0 var(--pad-page);
+        background: var(--bg);
+      }
+      .w-page {
+        grid-column: 2;
+        grid-row: 3;
+        min-width: 0;
+        overflow: hidden;
+        container: page / inline-size;
+      }
+      .w-chat {
+        grid-column: 3;
+        grid-row: 3;
+        background: var(--surface);
+        border-left: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+      }
+
+      /* wireframe pieces */
+      .ln {
+        display: block;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--gray-150);
+      }
+      .lines {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .lines.big .ln {
+        height: 10px;
+      }
+      .pill {
+        display: inline-block;
+        height: 24px;
+        border-radius: 6px;
+        background: var(--gray-100);
+        border: 1px solid var(--border-strong);
+        flex: none;
+      }
+      .pill.pri {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .dot {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--gray-200);
+        flex: none;
+      }
+      .hd {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 600 calc(13px * var(--inv)) / 1.1 var(--font-sans);
+        color: var(--fg-2);
+        white-space: nowrap;
+      }
+      .hd.dark {
+        color: var(--fg-1);
+      }
+      .hd .cnt {
+        font-weight: 500;
+        color: var(--fg-3);
+      }
+      .hd.zone {
+        color: var(--accent-subtle-fg);
+      }
+      .title {
+        font: 650 calc(18px * var(--inv)) / 1.15 var(--font-sans);
+        color: var(--fg-1);
+        white-space: nowrap;
+      }
+      .pg {
+        width: 100%;
+        padding: var(--pad-page);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .after .pg {
+        max-width: var(--width-page);
+        margin-inline: auto;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .row .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
+      }
+      .tab {
+        padding: 6px 10px;
+        border-radius: 6px;
+        font: 500 calc(12px * var(--inv)) / 1 var(--font-sans);
+        color: var(--fg-2);
+      }
+      .tab.on {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--edge, var(--border));
+        border-radius: var(--radius-card);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      .e-dec {
+        --edge: var(--warning);
+      }
+      .e-gate {
+        --edge: var(--info);
+      }
+      .e-run {
+        --edge: var(--success);
+      }
+      .e-msg {
+        --edge: var(--accent);
+      }
+      .opt {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .opt::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid var(--gray-300);
+        flex: none;
+      }
+      .opt .ln {
+        flex: 1;
+        max-width: 60%;
+      }
+      .needs {
+        background: var(--warning-subtle);
+        border: 1px solid var(--amber-100);
+        border-radius: var(--radius-card);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .needs .card {
+        border-color: var(--amber-100);
+      }
+      .fold {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .fold.shut {
+        padding: 12px 16px;
+      }
+      .prose {
+        max-width: 630px;
+      }
+      .facts {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+      .fact {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .dead {
+        border: 2px dashed var(--red-500);
+        border-radius: var(--radius-card);
+        background: repeating-linear-gradient(135deg, transparent 0 10px, var(--red-50) 10px 20px);
+        display: grid;
+        place-items: start center;
+        padding-top: 30px;
+        font: 600 calc(12px * var(--inv)) / 1.2 var(--font-sans);
+        color: var(--red-500);
+        min-height: 400px;
+      }
+      .empty-space {
+        outline: 2px dashed color-mix(in oklab, var(--red-500) 55%, transparent);
+        outline-offset: -2px;
+      }
+
+      /* which copy of a block shows: today, a Standard page, a Wide page */
+      .before .only-wide,
+      .after .only-wide,
+      .after .only-before {
+        display: none;
+      }
+      @container page (min-width: 1800px) {
+        .after .only-wide {
+          display: flex;
+        }
+        .after .only-std {
+          display: none;
+        }
+      }
+
+      /* ---------- Now */
+      .desk {
+        display: grid;
+        gap: var(--gap-panel);
+        align-items: start;
+      }
+      .before .desk {
+        grid-template-columns: minmax(440px, 1.25fr) minmax(360px, 1fr) 320px;
+      }
+      .after .desk {
+        grid-template-columns: minmax(440px, 1.25fr) minmax(360px, 1fr);
+      }
+      @container page (min-width: 1800px) {
+        .after .desk {
+          grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(360px, 0.8fr);
+        }
+      }
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      .panel .hd + .card,
+      .panel .card + .hd {
+        margin-top: 0;
+      }
+      .panel .gap-top {
+        margin-top: 10px;
+      }
+
+      /* ---------- Task and Initiative pages */
+      .t-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .t-chip {
+        width: 76px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--info-subtle);
+        border: 1px solid var(--blue-100);
+        flex: none;
+      }
+      .ctl {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+      }
+      .p-rail {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(150px, 1fr));
+        gap: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 14px 16px;
+      }
+      .p-stage {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-right: 14px;
+      }
+      .p-stage i {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+      .p-stage.now i {
+        background: var(--accent);
+      }
+      .p-stage.next i {
+        background: var(--gray-200);
+      }
+      .tcols {
+        display: grid;
+        gap: var(--gap-panel);
+        align-items: start;
+        grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+      }
+      @container page (min-width: 1800px) {
+        .after .tcols {
+          grid-template-columns: minmax(0, 1fr) minmax(600px, 720px);
+        }
+        .after .ov {
+          grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+        }
+      }
+      .ov {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .conv {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        height: 640px;
+        overflow: hidden;
+      }
+      .conv-tabs {
+        display: flex;
+        gap: 14px;
+        padding: 12px 16px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .conv-tabs .tab {
+        padding: 0 0 10px;
+        border-radius: 0;
+        box-shadow: none;
+        background: none;
+      }
+      .conv-tabs .tab.on {
+        border-bottom: 2px solid var(--accent);
+      }
+      .log {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 18px 12px;
+        overflow: hidden;
+        min-height: 0;
+      }
+      .turn {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr);
+        gap: 0;
+      }
+      .turn-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      .after .words {
+        max-width: 630px;
+      }
+      .code {
+        height: 68px;
+        border-radius: 8px;
+        background: var(--gray-800);
+      }
+      .after .code {
+        max-width: var(--width-section);
+      }
+      .tool {
+        height: 26px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--gray-25);
+      }
+      .composer {
+        border-top: 1px solid var(--border);
+        padding: 12px 16px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .composer .field {
+        flex: 1;
+        height: 40px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+      }
+      .graph {
+        display: flex;
+        gap: 44px;
+        align-items: center;
+      }
+      .graph-col {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .node {
+        width: 200px;
+        height: 56px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-left: 3px solid var(--success);
+      }
+      .node.next {
+        border-left-color: var(--gray-300);
+      }
+
+      /* ---------- boards */
+      .filters {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .search {
+        width: 420px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+      }
+      .wboard {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(220px, 1fr));
+        gap: var(--gap-card);
+        align-items: start;
+      }
+      .bcol {
+        background: var(--gray-100);
+        border-radius: var(--radius-card);
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        min-height: 600px;
+      }
+      .bcards {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .iboard {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--gap-card);
+        align-items: start;
+      }
+      @container page (min-width: 1800px) {
+        .after .iboard .bcards {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        }
+      }
+
+      /* ---------- Ideas */
+      .ideas {
+        display: grid;
+        gap: var(--gap-panel);
+        align-items: start;
+        grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+      }
+      .icards {
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap-card);
+      }
+      @container page (min-width: 1800px) {
+        .after .ideas {
+          grid-template-columns: minmax(0, 1fr) minmax(360px, 480px);
+        }
+        .after .icards {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        }
+      }
+      .listbox {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 4px 16px;
+      }
+      .lrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .lrow:last-child {
+        border-bottom: 0;
+      }
+      .lrow .ln {
+        flex: none;
+      }
+      .lrow .spacer {
+        flex: 1;
+      }
+
+      /* ---------- Work lists */
+      .after .cap-section {
+        max-width: var(--width-section);
+      }
+
+      /* ---------- Stats */
+      .sgrid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: var(--gap-card);
+      }
+      .s12 {
+        grid-column: span 12;
+      }
+      .s6 {
+        grid-column: span 6;
+      }
+      @container page (min-width: 1800px) {
+        .after .s-w7 {
+          grid-column: span 7;
+        }
+        .after .s-w5 {
+          grid-column: span 5;
+        }
+      }
+      .chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+        height: 200px;
+        border-bottom: 1px solid var(--border-strong);
+      }
+      .chart b {
+        flex: 1;
+        border-radius: 3px 3px 0 0;
+        background: var(--ember-300);
+      }
+      .chart.blue b {
+        background: var(--blue-500);
+        opacity: 0.55;
+      }
+      .barrow {
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr) 72px;
+        gap: 12px;
+        align-items: center;
+      }
+      .barrow .bar {
+        height: 10px;
+        border-radius: 5px;
+        background: var(--ember-300);
+      }
+
+      /* ---------- People */
+      .pgrid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        gap: var(--gap-panel);
+      }
+      @container page (min-width: 1800px) {
+        .after .pgrid {
+          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        }
+      }
+      .person {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 170px;
+      }
+      .person .av {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--gray-200);
+      }
+      .person.hire {
+        border-style: dashed;
+        background: transparent;
+        place-content: center;
+        align-items: center;
+      }
+
+      /* ---------- Section pages */
+      .sl {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: var(--gap-panel);
+        align-items: start;
+        width: 100%;
+      }
+      .sl.large {
+        grid-template-columns: 260px minmax(0, 1fr);
+      }
+      .sl-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .sl-menu .mi {
+        height: 30px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+      }
+      .sl-menu .mi .ln {
+        width: 70%;
+      }
+      .sl-menu .mi.on {
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+      }
+      .sl.large .sl-menu .mi {
+        height: 52px;
+        gap: 10px;
+      }
+      .sl.large .sl-menu .mi::before {
+        content: "";
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: var(--gray-200);
+        flex: none;
+      }
+      .sl-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+        max-width: var(--width-section);
+      }
+      .after .sl.settings {
+        max-width: calc(200px + var(--gap-panel) + var(--width-split));
+        margin-inline: auto;
+      }
+      .after .sl.settings .sl-body.split-section {
+        max-width: var(--width-split);
+      }
+      .before .sl.large .sl-body {
+        max-width: none;
+      }
+      .before .sl.large .overview {
+        max-width: 1440px;
+      }
+      .after .sl.large {
+        max-width: calc(260px + var(--gap-panel) + var(--width-split));
+        margin-inline: auto;
+      }
+      .after .sl.large .sl-body {
+        max-width: var(--width-split);
+      }
+      .before .sl.account .sl-body {
+        max-width: 960px;
+      }
+      .after .sl.account {
+        max-width: calc(200px + var(--gap-panel) + var(--width-section));
+        margin-inline: auto;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .picklist {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        overflow: hidden;
+      }
+      .picklist .pr {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .picklist .pr.on {
+        background: var(--accent-subtle);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .canvas {
+        position: relative;
+        height: 420px;
+        border-radius: 8px;
+        background-color: var(--gray-25);
+        background-image: radial-gradient(var(--gray-200) 1px, transparent 1px);
+        background-size: 16px 16px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .canvas .fc {
+        position: absolute;
+        width: 232px;
+        height: 70px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        box-shadow: var(--shadow-1);
+      }
+      .overview {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+      .lane {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .tile {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .form-row {
+        display: grid;
+        grid-template-columns: 160px 420px;
+        gap: 16px;
+        align-items: center;
+      }
+      .input {
+        height: 32px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+      }
+
+      /* ---------- the Thread close-up, at its real size */
+      .tc-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-strong);
+        border-radius: 10px;
+        background: var(--surface);
+      }
+      .tc {
+        width: 1000px;
+        padding: 20px 12px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        font: 400 14px/1.6 var(--font-sans);
+        color: var(--fg-1);
+      }
+      .tc .turn {
+        grid-template-columns: 40px minmax(0, 1fr);
+      }
+      .tc .av {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--violet-500);
+        color: var(--white);
+        display: grid;
+        place-items: center;
+        font: 600 12px/1 var(--font-sans);
+      }
+      .tc .who {
+        font: 600 13px/1.3 var(--font-sans);
+        margin-bottom: 2px;
+      }
+      .tc .who span {
+        font-weight: 400;
+        color: var(--fg-3);
+        margin-left: 6px;
+      }
+      .tc p {
+        margin: 0 0 8px;
+      }
+      .tc ul {
+        margin: 0 0 8px;
+        padding-left: 20px;
+      }
+      .tc pre {
+        margin: 4px 0 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--gray-900);
+        color: var(--gray-100);
+        font: 12px/1.5 var(--font-mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .tc .toolrow {
+        font: 12px/1.4 var(--font-mono);
+        color: var(--fg-2);
+        border: 1px solid var(--border);
+        background: var(--gray-25);
+        border-radius: 6px;
+        padding: 6px 10px;
+        margin: 0 0 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tc.after-words .words {
+        max-width: var(--width-reading);
+      }
+      .tc.after-words pre,
+      .tc.after-words .toolrow {
+        max-width: var(--width-section);
+      }
+      .measure {
+        position: relative;
+        height: 18px;
+        margin: 0 12px 0 40px;
+        border-top: 1px solid var(--border-strong);
+        font: 500 11px/1 var(--font-mono);
+        color: var(--fg-2);
+      }
+      .measure span {
+        position: absolute;
+        top: 4px;
+        left: 0;
+      }
+      .measure.reading {
+        width: 72ch;
+        border-top: 2px solid var(--success);
+        font-size: 14px;
+      }
+      .measure.reading span {
+        font-size: 11px;
+        color: var(--success-fg);
+      }
+
+      @media (max-width: 900px) {
+        .summary,
+        .two {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="doc">
+      <header class="doc-head">
+        <div class="overline">Design · the-office · Wide pages</div>
+        <h1>Wide and ultra-wide windows</h1>
+        <p class="lead">
+          On a window 1920 to 3440px wide, The Office stretches rows, Threads and forms across the whole page. This
+          design adds one shared tier, the <b>Wide page</b>, and six widths, then says for each of the 23 screens
+          whether it uses the space, caps and centres, caps in place, or stays as it is. Under 1800px of page every
+          layout is as today, except that a Thread&#39;s words wrap at reading width, Work&#39;s lists stop at the
+          section width and Now loses an empty third track; nothing scrolls sideways at any width.
+        </p>
+        <nav class="toc">
+          <a href="#tier">1 · The tier and the widths</a>
+          <a href="#rules">2 · Rules for the spec</a>
+          <a href="#threads">3 · Threads</a>
+          <a href="#verdicts">4 · Every screen</a>
+          <a href="#drawings">5 · Drawings, before and after</a>
+          <a href="#questions">6 · Open questions</a>
+          <a href="#build">7 · Build notes</a>
+        </nav>
+        <div class="summary">
+          <div class="fig"><b>1 tier</b><span>Wide page: 1800px of page and wider</span></div>
+          <div class="fig"><b>6 widths</b><span>reading, section, split, page, conversation and second column</span></div>
+          <div class="fig"><b>7 use the space</b><span>Now, Task, Initiative, Initiatives, Ideas, Stats, People</span></div>
+          <div class="fig"><b>10 cap, 6 unchanged</b><span>Threads, lists and section pages cap; the rest stays</span></div>
+        </div>
+      </header>
+
+      <!-- ============================================================ 1 -->
+      <section id="tier">
+        <h2>1 · The tier and the widths</h2>
+        <p class="sub">
+          A page is the window less the rail and the open chat drawer, as every page tier already measures it
+          (<code>@container page</code>). Today the widest tier ends at 1224px. One tier is added above the standard
+          layout; everything else is a maximum width, which only binds once a block grows past it, so it needs no tier.
+        </p>
+        <div class="card-doc">
+          <div class="ruler" aria-label="Page widths and tiers">
+            <div class="ruler-band" style="left: 0; width: 18.44%; background: var(--gray-200)">One column ≤664</div>
+            <div class="ruler-band" style="left: 18.44%; width: 5%; background: var(--gray-150)">Narrow</div>
+            <div class="ruler-band" style="left: 23.44%; width: 10.56%; background: var(--gray-100)">Standard, folded</div>
+            <div class="ruler-band" style="left: 34%; width: 16%; background: var(--gray-50)">Standard</div>
+            <div class="ruler-band" style="left: 50%; width: 27.78%; background: var(--green-100); color: var(--success-fg)">Wide page ≥1800</div>
+            <div class="ruler-band" style="left: 77.78%; width: 22.22%; background: var(--blue-100); color: var(--info-fg)">Wide, content held at 2800 and centred</div>
+            <div class="ruler-tick" style="left: 40.11%"><span>1444</span></div>
+            <div class="ruler-tick" style="left: 47.56%"><span>1712</span></div>
+            <div class="ruler-tick" style="left: 51.78%"><span>1864</span></div>
+            <div class="ruler-tick" style="left: 57.89%"><span>2084</span></div>
+            <div class="ruler-tick" style="left: 65.33%"><span>2352</span></div>
+            <div class="ruler-tick" style="left: 69.56%"><span>2504</span></div>
+            <div class="ruler-tick" style="left: 82.33%"><span>2964</span></div>
+            <div class="ruler-tick" style="left: 94%"><span>3384</span></div>
+            <div class="ruler-axis"><span style="left: 0%">0</span><span style="left: 25%">900</span><span style="left: 50%">1800</span><span style="left: 75%">2700</span><span style="left: 100%">3600px of page</span></div>
+            <div class="ruler-edge" style="left: 34%">1224 · today&#39;s widest tier</div>
+            <div class="ruler-edge" style="left: 50%">1800 · Wide</div>
+            <div class="ruler-edge" style="left: 77.78%">2800 · Page width</div>
+          </div>
+        </div>
+
+        <div class="two" style="margin-top: 16px">
+          <div class="card-doc">
+            <h3>The reference windows</h3>
+            <p class="note" style="margin: 4px 0 10px">
+              The ticks above. The rail is 56px with icons only, 208px with its labels; the chat drawer 420px.
+            </p>
+            <table class="t">
+              <thead>
+                <tr><th>Window</th><th>Rail</th><th>Chat drawer</th><th>Page</th><th>Tier</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="num">1920</td><td>icons</td><td>closed</td><td class="num">1864</td><td><span class="badge v-uses">Wide</span></td></tr>
+                <tr><td class="num">1920</td><td>labels</td><td>closed</td><td class="num">1712</td><td><span class="badge v-same">Standard</span></td></tr>
+                <tr><td class="num">1920</td><td>icons</td><td>open</td><td class="num">1444</td><td><span class="badge v-same">Standard</span></td></tr>
+                <tr><td class="num">2560</td><td>icons</td><td>closed</td><td class="num">2504</td><td><span class="badge v-uses">Wide</span></td></tr>
+                <tr><td class="num">2560</td><td>labels</td><td>closed</td><td class="num">2352</td><td><span class="badge v-uses">Wide</span></td></tr>
+                <tr><td class="num">2560</td><td>icons</td><td>open</td><td class="num">2084</td><td><span class="badge v-uses">Wide</span></td></tr>
+                <tr><td class="num">3440</td><td>icons</td><td>open</td><td class="num">2964</td><td><span class="badge v-centre">Wide, held at 2800</span></td></tr>
+                <tr><td class="num">3440</td><td>icons</td><td>closed</td><td class="num">3384</td><td><span class="badge v-centre">Wide, held at 2800</span></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin: 10px 0 0">
+              A 24:10 screen at 2560 × 1067 is Wide with the chat drawer at its usual 420px, down to 1932px of page
+              with the labelled rail too. The tier follows the page, as every tier does: dragging the chat drawer past
+              about 700px, or a 1920 window with the labelled rail, gives a Standard page.
+            </p>
+          </div>
+          <div class="card-doc">
+            <h3>The widths</h3>
+            <p class="note" style="margin: 4px 0 10px">
+              Defined once in the shell; surfaces use them by name, never their own number.
+            </p>
+            <table class="t">
+              <thead>
+                <tr><th>Name</th><th>Value</th><th>What stops there</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><b>Wide page</b></td><td class="num">1800px of page</td><td>The one tier: from here a page may add a column.</td></tr>
+                <tr><td><b>Reading width</b></td><td class="num">72ch</td><td>Words: Long text and a Thread&#39;s words (already a Default; now a token instead of 11 literal <code>72ch</code>).</td></tr>
+                <tr><td><b>Section width</b></td><td class="num">1100px</td><td>A section&#39;s form, Account&#39;s cards, a Work list, a Thread&#39;s code, commands and tool output.</td></tr>
+                <tr><td><b>Split width</b></td><td class="num">1680px</td><td>A list beside its open item (Settings › Pipelines, Engines, Prompt templates; a Project&#39;s Overview, Pipelines, Actions, Files).</td></tr>
+                <tr><td><b>Page width</b></td><td class="num">2800px</td><td>All of a page&#39;s content, centred past it. Not the Live view&#39;s floor.</td></tr>
+                <tr><td><b>Conversation</b></td><td class="num">600–720px</td><td>The Task and Initiative pages&#39; conversation on a Wide page.</td></tr>
+                <tr><td><b>Second column</b></td><td class="num">320–400px</td><td>The Task page Overview&#39;s second column and the Initiative page record&#39;s second column on a Wide page.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 2 -->
+      <section id="rules">
+        <h2>2 · Rules for the spec</h2>
+        <p class="sub">
+          The words the Implement Stage puts in <code>docs/spec/4.1-ui-rules.md</code>, beside Narrow pages. Each screen
+          page then says what it shows on a Wide page (the table in section 4 lists them).
+        </p>
+        <div class="two">
+          <div class="spec">
+            <h4>## Wide pages</h4>
+            <ul>
+              <li>A page 1,800px wide or more (the window less the rail, so the open chat drawer counts) is a wide page; under it every page keeps the layout the rules above give it.</li>
+              <li>On a wide page a screen with more to show beside its main block shows it as another column, never as wider rows: Now&#39;s third panel, the Task page&#39;s Overview and the Initiative page&#39;s record in two columns, cards side by side on Ideas, Initiatives and People, Stats&#39; charts in pairs.</li>
+              <li>Long text and a Thread&#39;s words wrap at reading width at any width (Threads and commands).</li>
+              <li>A page of sections (Settings, Projects, Account) keeps its menu and its open section together and centres them once they reach their widths: a form at the section width, a list beside its open item at the split width.</li>
+              <li>A list under Work&#39;s tab strip (Archived, CI runs, Pull requests, Days) stops at the section width, under the strip&#39;s start.</li>
+              <li>So a page with its own menu centres, and a page under Work&#39;s tab strip keeps to the left, where the strip starts.</li>
+              <li>A page&#39;s content stops at the page width, 2,800px, and centres; the Live view&#39;s floor fills the page.</li>
+            </ul>
+          </div>
+          <div class="spec">
+            <h4>## Threads and commands (first bullet, changed)</h4>
+            <ul>
+              <li>A Thread (thread.md) sits on the plain surface at 14px, with more space between Turns than within one, and takes the width of the block it is in; its words wrap at reading width, and its code, commands, tool output, tables and cards take up to the section width.</li>
+            </ul>
+            <h4 style="margin-top: 14px">## Defaults (six new headings)</h4>
+            <h4 style="margin-top: 10px">### Wide page</h4>
+            <ul>
+              <li>1,800px of page and wider.</li>
+            </ul>
+            <h4 style="margin-top: 10px">### Section width</h4>
+            <ul>
+              <li>1,100px.</li>
+            </ul>
+            <h4 style="margin-top: 10px">### Split width</h4>
+            <ul>
+              <li>1,680px.</li>
+            </ul>
+            <h4 style="margin-top: 10px">### Page width</h4>
+            <ul>
+              <li>2,800px.</li>
+            </ul>
+            <h4 style="margin-top: 10px">### Conversation on a wide page</h4>
+            <ul>
+              <li>600–720px.</li>
+            </ul>
+            <h4 style="margin-top: 10px">### Second column</h4>
+            <ul>
+              <li>320–400px.</li>
+            </ul>
+            <h4 style="margin-top: 14px">## Defaults › Reading width (unchanged)</h4>
+            <ul>
+              <li>About 72 characters.</li>
+            </ul>
+            <p class="note" style="margin: 10px 0 0">
+              The README&#39;s Defaults gains the Wide page line; the topic map gains &quot;Wide pages&quot; pointing at 4.1.
+              Narrow pages&#39; &quot;Nothing scrolls sideways but a row made to&quot; holds at every width; no new bullet.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 3 -->
+      <section id="threads">
+        <h2>3 · Threads: words at reading width, the rest wider</h2>
+        <p class="sub">
+          Today a Turn fills its block: on the Task page at 2560 the conversation is about 1015px, so a line runs to
+          about 130 characters; in the Stage history window (1180px) to about 150. After, a Turn&#39;s words (paragraphs,
+          lists, quotes, headings, a Handover note&#39;s first lines) wrap at reading width (72ch, about 85 letters of
+          text), while code blocks, commands,
+          tool folds, tables, Decision cards and Attachment rows keep up to the section width. The avatar gutter and the
+          composer don&#39;t change. Both drawings below are at real size, 14px, in a block 1000px wide.
+        </p>
+        <div class="frames">
+          <figure class="fr">
+            <figcaption><span class="badge v-same">Before · today</span> a Turn in a 1000px block</figcaption>
+            <div class="tc-wrap">
+              <div class="tc" id="thread-before"></div>
+            </div>
+          </figure>
+          <figure class="fr">
+            <figcaption><span class="badge v-uses">After</span> the same Turn: words at 72ch, the command and tool rows wider</figcaption>
+            <div class="tc-wrap">
+              <div class="tc after-words" id="thread-after"></div>
+            </div>
+          </figure>
+        </div>
+        <p class="note" style="margin-top: 10px">
+          In the chat drawer (360–720px) it barely binds: only at its widest do the words lose a few characters. It binds
+          on the Task and Initiative pages&#39; conversation when it is wider than about 680px, and in a window that reads
+          a Thread (a Stage run, a Consultation).
+        </p>
+      </section>
+
+      <!-- ============================================================ 4 -->
+      <section id="verdicts">
+        <h2>4 · Every screen</h2>
+        <p class="sub">
+          All 23 pages of <code>docs/spec/screens/</code>, read at 1920, 2560 and 3440 with the chat drawer closed and
+          open. &quot;Page&quot; numbers are with the icon rail. The Page width cap (2800px, centred) applies to every row
+          at 3440 and isn&#39;t repeated.
+        </p>
+        <div class="card-doc" style="padding: 8px 10px">
+          <table class="t">
+            <thead>
+              <tr><th>Screen</th><th>Verdict</th><th>On a Wide page</th><th>1920 · 2560 · 3440</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>Now</b></td><td><span class="badge v-uses">Uses the space</span></td><td>A third panel: Needs you (with Waiting for you) · Running, Agents, Queue, Shaping · Since you left with today&#39;s tokens line, which moves with it from the foot of the right panel. Fixes today&#39;s empty 320px track from 1225px up, so a Standard page shows the two panels it names.</td><td>3 panels at 1864 · 3 · 3 (held at 2800)</td></tr>
+              <tr><td><b>Task page</b></td><td><span class="badge v-uses">Uses the space</span></td><td>Two columns: the record, which takes the rest, and the conversation at 600–720px; the Needs you card stays first in the record. The Overview tab lays its blocks in two columns: the long text (Description&#39;s text, Plan, Definition of Done, Commit message) beside the Overview&#39;s second column of 320–400px with the Description&#39;s sections (Bug … Origin), Devices and History. Changes, Attachments and Engine take the record&#39;s whole width. The rail and the head stay across.</td><td>record 1076 · 1716 · 2012</td></tr>
+              <tr><td><b>Initiative page</b></td><td><span class="badge v-uses">Uses the space</span></td><td>Two columns, as the Task page: the record and the conversation. The record lays its blocks in two columns: shaping note, Pipelines, Test instances and Outcome beside the record&#39;s second column with Engine, Attachments, Origin and History. The Tasks block stays across.</td><td>as the Task page</td></tr>
+              <tr><td><b>Initiatives tab</b></td><td><span class="badge v-uses">Uses the space</span></td><td>The three columns stay; within each, cards sit side by side from 360px each (two per column at 2560).</td><td>1 · 2 · 2 cards a row</td></tr>
+              <tr><td><b>Ideas</b></td><td><span class="badge v-uses">Uses the space</span></td><td>New&#39;s Idea cards side by side from 360px each; Shaped becomes a column of 360–480px.</td><td>3 · 5 · 6 cards a row</td></tr>
+              <tr><td><b>Stats</b></td><td><span class="badge v-uses">Uses the space</span></td><td>Full layout: Tokens and estimated cost over time beside The most expensive (7 and 5 of 12). System health: Responsiveness, CPU and memory, Requests and Database two by two. The rest as today.</td><td>pairs from 1864</td></tr>
+              <tr><td><b>People</b></td><td><span class="badge v-uses">Uses the space</span></td><td>Person cards fill rows from 360px each instead of three wide cards. A person&#39;s page holds at the split width; the Role card at the section width.</td><td>4 · 6 · 7 cards a row</td></tr>
+              <tr><td><b>Settings</b></td><td><span class="badge v-centre">Caps and centres</span></td><td>Menu and section centred together, at most 200 + 20 + 1680px. A form section stays at 1100px; Pipelines, Stage templates, Engines and Prompt templates take the split width, so the flow editor gets 1364px instead of 784.</td><td>left · centred · centred</td></tr>
+              <tr><td><b>Projects</b></td><td><span class="badge v-centre">Caps and centres</span></td><td>List and open Project centred together, at most 260 + 20 + 1680px.</td><td>left · centred · centred</td></tr>
+              <tr><td><b>Project page</b></td><td><span class="badge v-centre">Caps and centres</span></td><td>Form sections at the section width (as today, 1100); Overview, Pipelines, Actions and Files at the split width (Overview was 1440).</td><td>with Projects</td></tr>
+              <tr><td><b>Account</b></td><td><span class="badge v-centre">Caps and centres</span></td><td>Menu and cards centred together; the cards at the section width (were 960).</td><td>centred from 1368</td></tr>
+              <tr><td><b>Thread</b></td><td><span class="badge v-caps">Caps</span></td><td>Words at reading width; code, commands, tool output, tables and cards up to the section width (section 3).</td><td>72ch, about 85 letters, everywhere</td></tr>
+              <tr><td><b>Work board</b></td><td><span class="badge v-caps">Caps</span></td><td>Unchanged up to the page width; the six columns stop at 2800px and centre with the filter bar.</td><td>as today · as today · held</td></tr>
+              <tr><td><b>Archived</b></td><td><span class="badge v-caps">Caps</span></td><td>The table at the section width, under the tab strip&#39;s start.</td><td>1100, binding from 1149px of page</td></tr>
+              <tr><td><b>CI runs</b></td><td><span class="badge v-caps">Caps</span></td><td>As Archived.</td><td>1100</td></tr>
+              <tr><td><b>Pull requests</b></td><td><span class="badge v-caps">Caps</span></td><td>As Archived.</td><td>1100</td></tr>
+              <tr><td><b>Days</b></td><td><span class="badge v-caps">Caps</span></td><td>The day&#39;s rows at the section width, so a row&#39;s time sits by its title instead of 2400px away.</td><td>1100</td></tr>
+              <tr><td><b>Shell</b></td><td><span class="badge v-same">Unchanged</span></td><td>Top bar, rail, status strip, toasts, the chat drawer and its widths, the Needs you panel: as today. The page under them follows the rules above.</td><td>—</td></tr>
+              <tr><td><b>Activity</b></td><td><span class="badge v-same">Unchanged</span></td><td>A side panel with its own 480–1080px width.</td><td>—</td></tr>
+              <tr><td><b>Decision card</b></td><td><span class="badge v-same">Unchanged</span></td><td>Takes its host&#39;s width; inside a Thread it is wide content, up to the section width.</td><td>—</td></tr>
+              <tr><td><b>Pipeline flow editor</b></td><td><span class="badge v-same">Unchanged</span></td><td>Takes its host&#39;s width, which grows with the split width; full screen as today.</td><td>—</td></tr>
+              <tr><td><b>Live view</b></td><td><span class="badge v-same">Unchanged</span></td><td>The floor fills the page at any width; it is the one page not held at the page width.</td><td>—</td></tr>
+              <tr><td><b>Sign in</b></td><td><span class="badge v-same">Unchanged</span></td><td>Already a 400px column, centred.</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================ 5 -->
+      <section id="drawings">
+        <h2>5 · Drawings, before and after</h2>
+        <p class="sub">
+          Each drawing is the whole window at its real CSS size, laid out by the rules above and scaled to fit, so the
+          controls switch it as a browser would. Pick 2560 with the chat drawer open to see a Wide page at 2084px; 1920
+          with the drawer open shows a Standard page: no added column, but the caps still hold.
+        </p>
+        <div class="controls" role="group" aria-label="Drawing controls">
+          <div class="seg-group">
+            Window
+            <div class="seg" data-control="win">
+              <button type="button" data-value="1920">1920</button>
+              <button type="button" data-value="2560" aria-pressed="true">2560</button>
+              <button type="button" data-value="3440">3440</button>
+            </div>
+          </div>
+          <div class="seg-group">
+            Chat drawer
+            <div class="seg" data-control="chat">
+              <button type="button" data-value="closed" aria-pressed="true">Closed</button>
+              <button type="button" data-value="open">Open</button>
+            </div>
+          </div>
+          <div class="seg-group">
+            Show
+            <div class="seg" data-control="show">
+              <button type="button" data-value="both" aria-pressed="true">Before and after</button>
+              <button type="button" data-value="before">Before</button>
+              <button type="button" data-value="after">After</button>
+            </div>
+          </div>
+          <div class="controls-readout" id="readout"></div>
+        </div>
+
+        <div class="screen" data-mock="m-now">
+          <div class="screen-head"><h3>Now</h3><span class="badge v-uses">Uses the space</span></div>
+          <p class="sub">Before: two panels and an empty third track. After: Since you left moves to a third panel; under 1800px the two panels share the page with no empty track.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-task">
+          <div class="screen-head"><h3>Task page</h3><span class="badge v-uses">Uses the space</span></div>
+          <p class="sub">Before: a 1421px record and a 1015px conversation whose lines run to 130 characters. After: a 720px conversation with words at 72ch, and the Overview in two columns, its long text beside the Description&#39;s sections, Devices and History; Changes, Attachments and Engine take the record&#39;s whole width. The Needs you card stays first in the record.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-initiative">
+          <div class="screen-head"><h3>Initiative page</h3><span class="badge v-uses">Uses the space</span></div>
+          <p class="sub">The same two page columns as the Task page: a 720px conversation with words at 72ch, and the record in two columns, Pipelines, Test instances and Outcome beside the record&#39;s second column with Engine, Attachments, Origin and History. The Tasks block stays across the page.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-initiatives">
+          <div class="screen-head"><h3>Initiatives tab</h3><span class="badge v-uses">Uses the space</span></div>
+          <p class="sub">Before: three columns of 810px cards. After: the cards of a column sit side by side, two to a row at 2560.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-ideas">
+          <div class="screen-head"><h3>Ideas</h3><span class="badge v-uses">Uses the space</span></div>
+          <p class="sub">New&#39;s Idea cards side by side; Shaped as a 480px column beside them.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-stats">
+          <div class="screen-head"><h3>Stats</h3><span class="badge v-uses">Uses the space</span></div>
+          <p class="sub">The full layout&#39;s first two blocks share a row; the charts keep their height and lose 2500px-wide bars.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-people">
+          <div class="screen-head"><h3>People</h3><span class="badge v-uses">Uses the space</span></div>
+          <p class="sub">Before: three 800px cards a row. After: cards of 360px and up, six a row at 2560.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-settings">
+          <div class="screen-head"><h3>Settings › Pipelines</h3><span class="badge v-centre">Caps and centres</span></div>
+          <p class="sub">Before: the section stops at 1100px on the left and leaves 1136px empty. After: menu and section centred together; the Pipelines list beside a 1364px editor.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-projects">
+          <div class="screen-head"><h3>Projects › a Project&#39;s Overview</h3><span class="badge v-centre">Caps and centres</span></div>
+          <p class="sub">Before: the Overview stops at 1440px from the pane&#39;s left. After: list and Project centred together, the Overview at the split width.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-account">
+          <div class="screen-head"><h3>Account</h3><span class="badge v-centre">Caps and centres</span></div>
+          <p class="sub">Menu and cards centred together, the cards at the section width.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-days">
+          <div class="screen-head"><h3>Work › Days (and Archived, CI runs, Pull requests)</h3><span class="badge v-caps">Caps</span></div>
+          <p class="sub">The list stops at the section width under the tab strip&#39;s start, so a row&#39;s time sits by its title.</p>
+          <div class="frames"></div>
+        </div>
+
+        <div class="screen" data-mock="m-board">
+          <div class="screen-head"><h3>Work board</h3><span class="badge v-caps">Caps</span></div>
+          <p class="sub">The same up to 2800px of page; pick 3440 to see the board held at the page width and centred.</p>
+          <div class="frames"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 6 -->
+      <section id="questions">
+        <h2>6 · Open questions</h2>
+        <p class="sub">Each has a recommendation; this design draws the recommended answer.</p>
+        <div class="card-doc">
+          <div class="q">
+            <div class="q-n">1</div>
+            <div>
+              <h3>Do the caps hold at every width, or only on a Wide page?</h3>
+              <p class="note" style="margin: 4px 0 0">
+                A cap binds wherever its block is wider than it, so two of them reach under 1224px: a Thread&#39;s words
+                (the Task page&#39;s stacked conversation at 901–1224px, and a Stage run&#39;s Thread in its window) and
+                Work&#39;s lists at the section width (from 1149px of page, up to 76px narrower).
+              </p>
+              <ol>
+                <li><span class="rec">At every width (recommended).</span> One rule wherever a Thread or a list is, so a Stage history window reads the same on any screen. Definition of Done 5 would then read &quot;… as before, except a Thread&#39;s line length and Work&#39;s lists past 1100px&quot;.</li>
+                <li>Only on a Wide page. Meets Definition of Done 5 as written, but the same window wraps differently depending on the page behind it, and lists stay full width up to 1799px.</li>
+              </ol>
+            </div>
+          </div>
+          <div class="q">
+            <div class="q-n">2</div>
+            <div>
+              <h3>What does the Task page do with the extra width?</h3>
+              <ol>
+                <li><span class="rec">The Overview in two columns (recommended).</span> Long text beside its sections, Devices and History; the conversation at 600–720px; the other tabs take the record&#39;s whole width. Pure layout, no new data; the Needs you card stays where it is.</li>
+                <li>A third page column with the latest Stage run&#39;s Thread, live and read-only, with Open the Stage history. Most useful while a Stage runs, but a new block with its own reads, empty before the first Stage.</li>
+                <li>Only the conversation narrows to 720px; the record takes the rest.</li>
+              </ol>
+            </div>
+          </div>
+          <div class="q">
+            <div class="q-n">3</div>
+            <div>
+              <h3>One Task or two?</h3>
+              <ol>
+                <li><span class="rec">One Task (recommended).</span> Mostly CSS; only three places move markup (Now&#39;s Since you left, the Task page&#39;s Overview, the Initiative page&#39;s record).</li>
+                <li>Two Tasks: first the widths, Thread line length and every cap (CSS and spec only); then the columns that move markup (Now, Task page, Initiative page) with their tests.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ 7 -->
+      <section id="build">
+        <h2>7 · Build notes</h2>
+        <div class="two">
+          <div class="card-doc">
+            <h3>The shared tier and widths</h3>
+            <ul class="note" style="padding-left: 18px; margin: 8px 0 0">
+              <li>The widths as custom properties in the shell (<code>shell.css</code>, beside <code>.shell-main</code>&#39;s <code>container: page</code>): <code>--width-reading</code>, <code>--width-section</code>, <code>--width-split</code>, <code>--width-page</code>, <code>--column-second-min/max</code>, <code>--column-conversation-min/max</code>. The literal <code>72ch</code> caps (11 in 6 files) and the 1100, 1440 and 960 caps become them.</li>
+              <li>CSS can&#39;t name a breakpoint, so 1800 is the one page width above 1225 that <code>apps/web</code> may name in <code>@container page (min-width: …)</code>; a small check (lint rule or Vitest over the CSS) refuses any other above it.</li>
+              <li>The page cap is one rule in the shell on the page&#39;s content, with the Live view opting out.</li>
+              <li>Section pages take their caps and centring from <code>section-layout.css</code> (a <code>wide</code> or <code>split</code> size per section), not their own numbers.</li>
+            </ul>
+          </div>
+          <div class="card-doc">
+            <h3>Where markup moves</h3>
+            <ul class="note" style="padding-left: 18px; margin: 8px 0 0">
+              <li>Now&#39;s Since you left, the Task page&#39;s Description sections, Devices and History (within the Overview), and the Initiative page&#39;s Engine, Attachments, Origin and History render in a different column on a Wide page. One page-tier reading from the shell (one ResizeObserver on the page, its 1800 from the same constant the check reads) tells them; CSS alone can&#39;t move them.</li>
+              <li>None of them holds a draft; the Needs you card and the conversation never move.</li>
+              <li>The second column scrolls with the page; the conversation keeps its sticky, fitted height.</li>
+              <li>Tests: Playwright at 2560 × 1067 for the tier (the Overview&#39;s second column, three Now panels, Settings centred) and a Thread paragraph&#39;s width at most 72ch; existing tests at 1224 and under keep passing.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============================================================ mock-ups -->
+    <template id="chat-drawer">
+      <div class="conv-tabs" style="padding-top: 14px"><span class="hd dark">Chat · Pam</span></div>
+      <div class="log">
+        <div class="turn"><span class="dot"></span><div class="turn-body"><i class="lines" data-n="3"></i></div></div>
+        <div class="turn"><span class="dot"></span><div class="turn-body"><i class="lines" data-n="5"></i><div class="tool"></div></div></div>
+        <div class="turn"><span class="dot"></span><div class="turn-body"><i class="lines" data-n="2"></i></div></div>
+      </div>
+      <div class="composer"><div class="field"></div><span class="pill pri" style="width: 60px"></span></div>
+    </template>
+
+    <template id="m-now">
+      <div class="pg">
+        <div class="desk">
+          <section class="panel">
+            <div class="hd">Needs you <span class="cnt">4</span></div>
+            <div class="card e-dec">
+              <i class="lines" data-n="2"></i>
+              <div class="opt"><b class="ln"></b></div>
+              <div class="opt"><b class="ln"></b></div>
+              <div class="opt"><b class="ln"></b></div>
+              <div class="row"><span class="grow"></span><span class="pill" style="width: 90px"></span><span class="pill pri" style="width: 80px"></span></div>
+            </div>
+            <div class="card e-gate"><i class="lines" data-n="3"></i></div>
+            <div class="card e-dec" data-rep="2"><i class="lines" data-n="2"></i></div>
+            <div class="hd gap-top">Waiting for you <span class="cnt">2</span></div>
+            <div class="card" data-rep="2"><i class="lines" data-n="2"></i></div>
+          </section>
+          <section class="panel">
+            <div class="hd">Running <span class="cnt">3</span></div>
+            <div class="card e-run" data-rep="3"><i class="lines" data-n="2"></i></div>
+            <div class="hd gap-top">Queue <span class="cnt">2</span></div>
+            <div class="card" data-rep="2"><i class="lines" data-n="1"></i></div>
+            <div class="hd gap-top only-std">Since you left <span class="cnt">5</span></div>
+            <div class="card e-msg only-std" data-rep="3"><i class="lines" data-n="2"></i></div>
+            <div class="hd gap-top only-std">Today · 1.2M tokens</div>
+          </section>
+          <section class="panel only-wide">
+            <div class="hd">Since you left <span class="cnt">5</span></div>
+            <div class="card e-msg" data-rep="4"><i class="lines" data-n="2"></i></div>
+            <div class="card e-run"><i class="lines" data-n="2"></i></div>
+            <div class="hd gap-top">Today · 1.2M tokens</div>
+          </section>
+          <div class="dead only-before">Empty 320px track</div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-task">
+      <div class="pg">
+        <div class="t-head">
+          <span class="t-chip"></span>
+          <span class="title">Ultra wide screens</span>
+          <span class="grow" style="flex: 1"></span>
+          <span class="pill" style="width: 28px"></span><span class="pill" style="width: 28px"></span><span class="pill" style="width: 28px"></span><span class="pill" style="width: 28px"></span>
+        </div>
+        <div class="ctl"><span class="pill" style="width: 80px"></span><span class="pill" style="width: 80px"></span><span style="flex: 1"></span><b class="ln" style="width: 260px"></b><span class="pill pri" style="width: 110px"></span></div>
+        <div class="p-rail">
+          <div class="p-stage"><i></i><b class="ln" style="width: 70%"></b><b class="ln" style="width: 45%"></b></div>
+          <div class="p-stage"><i></i><b class="ln" style="width: 70%"></b><b class="ln" style="width: 45%"></b></div>
+          <div class="p-stage now"><i></i><b class="ln" style="width: 70%"></b><b class="ln" style="width: 45%"></b></div>
+          <div class="p-stage next"><i></i><b class="ln" style="width: 70%"></b><b class="ln" style="width: 45%"></b></div>
+          <div class="p-stage next"><i></i><b class="ln" style="width: 70%"></b><b class="ln" style="width: 45%"></b></div>
+          <div class="p-stage next"><i></i><b class="ln" style="width: 70%"></b><b class="ln" style="width: 45%"></b></div>
+          <div class="p-stage next"><i></i><b class="ln" style="width: 70%"></b><b class="ln" style="width: 45%"></b></div>
+        </div>
+        <div class="tcols">
+          <div class="col">
+            <div class="hd zone">Record</div>
+            <div class="needs">
+              <div class="hd dark">Needs you <span class="cnt">1</span></div>
+              <div class="card e-dec">
+                <i class="lines" data-n="2"></i>
+                <div class="opt"><b class="ln"></b></div>
+                <div class="opt"><b class="ln"></b></div>
+                <div class="row"><span class="grow"></span><span class="pill pri" style="width: 80px"></span></div>
+              </div>
+            </div>
+            <div class="tabs"><span class="tab on">Overview</span><span class="tab">Changes 12</span><span class="tab">Attachments 1</span><span class="tab">Engine</span></div>
+            <div class="ov">
+              <div class="col ov-main">
+                <div class="fold">
+                  <div class="hd dark">Description</div>
+                  <div class="prose"><i class="lines" data-n="4"></i></div>
+                  <div class="facts only-std">
+                    <div class="fact"><div class="hd">Dependencies</div><b class="ln" style="width: 40%"></b></div>
+                    <div class="fact"><div class="hd">Initiative</div><b class="ln" style="width: 30%"></b></div>
+                    <div class="fact"><div class="hd">Publishes into</div><b class="ln" style="width: 24%"></b></div>
+                    <div class="fact"><div class="hd">Origin</div><b class="ln" style="width: 50%"></b></div>
+                  </div>
+                </div>
+                <div class="fold">
+                  <div class="hd dark">Plan</div>
+                  <div class="prose"><i class="lines" data-n="12"></i></div>
+                </div>
+                <div class="fold">
+                  <div class="hd dark">Definition of Done</div>
+                  <div class="prose"><i class="lines" data-n="6"></i></div>
+                </div>
+                <div class="fold shut"><div class="hd dark">Commit message</div></div>
+                <div class="fold shut only-std"><div class="hd dark">Devices</div></div>
+                <div class="fold shut only-std"><div class="hd dark">History</div></div>
+              </div>
+              <div class="col ov-aside only-wide">
+                <div class="hd zone">Second column</div>
+                <div class="fold">
+                  <div class="fact"><div class="hd">Dependencies</div><b class="ln" style="width: 80%"></b><b class="ln" style="width: 60%"></b></div>
+                  <div class="fact"><div class="hd">Initiative</div><b class="ln" style="width: 70%"></b></div>
+                  <div class="fact"><div class="hd">Publishes into</div><b class="ln" style="width: 45%"></b></div>
+                  <div class="fact"><div class="hd">Origin</div><b class="ln" style="width: 85%"></b><b class="ln" style="width: 50%"></b></div>
+                </div>
+                <div class="fold shut"><div class="hd dark">Devices</div></div>
+                <div class="fold"><div class="hd dark">History</div><i class="lines" data-n="4"></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="hd zone">Conversation</div>
+            <div class="conv">
+              <div class="conv-tabs"><span class="tab on">Planner</span><span class="tab">Designer</span><span class="tab">Developer</span></div>
+              <div class="log">
+                <div class="turn"><span class="dot"></span><div class="turn-body"><div class="words"><i class="lines" data-n="3"></i></div></div></div>
+                <div class="turn"><span class="dot"></span><div class="turn-body"><div class="words"><i class="lines" data-n="6"></i></div><div class="tool"></div><div class="code"></div><div class="words"><i class="lines" data-n="4"></i></div></div></div>
+                <div class="turn"><span class="dot"></span><div class="turn-body"><div class="words"><i class="lines" data-n="2"></i></div></div></div>
+                <div class="turn"><span class="dot"></span><div class="turn-body"><div class="words"><i class="lines" data-n="7"></i></div><div class="tool"></div></div></div>
+              </div>
+              <div class="composer"><div class="field"></div><span class="pill pri" style="width: 60px"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-initiative">
+      <div class="pg">
+        <div class="t-head">
+          <span class="t-chip" style="background: var(--accent-subtle); border-color: var(--ember-300)"></span>
+          <span class="title">Mobile view</span>
+          <span style="flex: 1"></span>
+          <span class="pill" style="width: 28px"></span><span class="pill" style="width: 28px"></span><span class="pill pri" style="width: 120px"></span>
+        </div>
+        <div class="fold">
+          <div class="hd dark">Tasks <span class="cnt">7</span></div>
+          <div class="graph">
+            <div class="graph-col"><span class="node"></span><span class="node"></span></div>
+            <div class="graph-col"><span class="node"></span><span class="node"></span><span class="node next"></span></div>
+            <div class="graph-col"><span class="node next"></span><span class="node next"></span></div>
+          </div>
+        </div>
+        <div class="tcols">
+          <div class="col">
+            <div class="hd zone">Record</div>
+            <div class="ov">
+              <div class="col ov-main">
+                <div class="fold"><div class="hd dark">Pipelines</div><i class="lines" data-n="4"></i></div>
+                <div class="fold shut only-std"><div class="hd dark">Engine</div></div>
+                <div class="fold"><div class="hd dark">Test instances</div><i class="lines" data-n="3"></i></div>
+                <div class="fold"><div class="hd dark">Outcome</div><div class="prose"><i class="lines" data-n="3"></i></div></div>
+                <div class="fold only-std"><div class="hd dark">Attachments</div><div class="row"><span class="pill" style="width: 160px; height: 100px"></span><span class="pill" style="width: 160px; height: 100px"></span></div></div>
+                <div class="fold only-std"><div class="hd dark">Origin</div><i class="lines" data-n="2"></i></div>
+                <div class="fold only-std"><div class="hd dark">History</div><i class="lines" data-n="5"></i></div>
+              </div>
+              <div class="col ov-aside only-wide">
+                <div class="hd zone">Second column</div>
+                <div class="fold shut"><div class="hd dark">Engine</div></div>
+                <div class="fold"><div class="hd dark">Attachments</div><div class="row"><span class="pill" style="width: 140px; height: 90px"></span><span class="pill" style="width: 140px; height: 90px"></span></div></div>
+                <div class="fold"><div class="hd dark">Origin</div><i class="lines" data-n="3"></i></div>
+                <div class="fold"><div class="hd dark">History</div><i class="lines" data-n="5"></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="col">
+            <div class="hd zone">Conversation</div>
+            <div class="conv" style="height: 560px">
+              <div class="conv-tabs"><span class="tab on">Shaping</span><span class="tab">Planning</span></div>
+              <div class="log">
+                <div class="turn"><span class="dot"></span><div class="turn-body"><div class="words"><i class="lines" data-n="4"></i></div></div></div>
+                <div class="turn"><span class="dot"></span><div class="turn-body"><div class="words"><i class="lines" data-n="6"></i></div><div class="code"></div></div></div>
+                <div class="turn"><span class="dot"></span><div class="turn-body"><div class="words"><i class="lines" data-n="3"></i></div></div></div>
+              </div>
+              <div class="composer"><div class="field"></div><span class="pill pri" style="width: 60px"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-initiatives">
+      <div class="pg">
+        <div class="tabs"><span class="tab">Board</span><span class="tab on">Initiatives</span><span class="tab">Ideas</span><span class="tab">Archived</span><span class="tab">Days</span></div>
+        <div class="filters"><span class="search"></span><span class="pill" style="width: 90px"></span><span class="pill" style="width: 90px"></span></div>
+        <div class="iboard">
+          <div class="bcol">
+            <div class="hd">Shaping <span class="cnt">3</span></div>
+            <div class="bcards"><div class="card" data-rep="3"><i class="lines" data-n="2"></i></div></div>
+          </div>
+          <div class="bcol">
+            <div class="hd">Active <span class="cnt">7</span></div>
+            <div class="bcards"><div class="card e-run" data-rep="7"><i class="lines" data-n="3"></i></div></div>
+          </div>
+          <div class="bcol">
+            <div class="hd">Done <span class="cnt">5</span></div>
+            <div class="bcards"><div class="card" data-rep="5"><i class="lines" data-n="2"></i></div></div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-ideas">
+      <div class="pg">
+        <div class="tabs"><span class="tab">Board</span><span class="tab">Initiatives</span><span class="tab on">Ideas</span><span class="tab">Archived</span><span class="tab">Days</span></div>
+        <div class="ideas">
+          <section class="panel">
+            <div class="hd">New <span class="cnt">9</span></div>
+            <div class="icards">
+              <div class="card" data-rep="9"><i class="lines" data-n="3"></i><div class="row"><span class="grow"></span><span class="pill" style="width: 70px"></span><span class="pill pri" style="width: 70px"></span></div></div>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="hd">Shaped <span class="cnt">12</span></div>
+            <div class="listbox">
+              <div class="lrow" data-rep="10"><b class="ln" style="width: 55%"></b><span class="spacer"></span><b class="ln" style="width: 60px"></b></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-days">
+      <div class="pg">
+        <div class="tabs"><span class="tab">Board</span><span class="tab">Initiatives</span><span class="tab">Ideas</span><span class="tab">Archived</span><span class="tab on">Days</span></div>
+        <div class="cap-section" style="display: flex; flex-direction: column; gap: 14px">
+          <div class="row"><span class="pill" style="width: 28px"></span><span class="pill" style="width: 160px"></span><span class="pill" style="width: 28px"></span></div>
+          <div class="title">Monday, 30 November</div>
+          <b class="ln" style="width: 300px"></b>
+          <div class="hd">Tasks done <span class="cnt">6</span></div>
+          <div class="listbox">
+            <div class="lrow" data-rep="6"><span class="t-chip" style="width: 50px"></span><b class="ln" style="width: 340px"></b><span class="spacer"></span><b class="ln" style="width: 44px"></b></div>
+          </div>
+          <div class="hd">Pull requests merged <span class="cnt">3</span></div>
+          <div class="listbox">
+            <div class="lrow" data-rep="3"><span class="t-chip" style="width: 50px"></span><b class="ln" style="width: 280px"></b><span class="spacer"></span><b class="ln" style="width: 44px"></b></div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-stats">
+      <div class="pg">
+        <div class="title">Stats</div>
+        <div class="tabs"><span class="tab on">Tokens and cost</span><span class="tab">System health</span><span style="flex: 1"></span><span class="pill" style="width: 160px"></span></div>
+        <div class="sgrid">
+          <div class="fold s12 s-w7"><div class="hd dark">Tokens and estimated cost over time</div><i class="chart" data-bars="28"></i></div>
+          <div class="fold s12 s-w5">
+            <div class="hd dark">The most expensive</div>
+            <div class="barrow"><b class="ln"></b><b class="bar" style="width: 100%"></b><b class="ln"></b></div>
+            <div class="barrow"><b class="ln"></b><b class="bar" style="width: 78%"></b><b class="ln"></b></div>
+            <div class="barrow"><b class="ln"></b><b class="bar" style="width: 61%"></b><b class="ln"></b></div>
+            <div class="barrow"><b class="ln"></b><b class="bar" style="width: 44%"></b><b class="ln"></b></div>
+            <div class="barrow"><b class="ln"></b><b class="bar" style="width: 30%"></b><b class="ln"></b></div>
+            <div class="barrow"><b class="ln"></b><b class="bar" style="width: 18%"></b><b class="ln"></b></div>
+          </div>
+          <div class="fold s12"><div class="hd dark">Usage windows over time</div><i class="chart blue" data-bars="56"></i></div>
+          <div class="fold s6"><div class="hd dark">Usage windows now</div><i class="lines big" data-n="4"></i></div>
+          <div class="fold s6"><div class="hd dark">This week</div><i class="lines big" data-n="4"></i></div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-people">
+      <div class="pg">
+        <div class="tabs"><span class="tab on">People</span><span class="tab">Authority</span></div>
+        <div class="pgrid">
+          <div class="person" data-rep="9"><span class="av"></span><b class="ln" style="width: 40%; height: 11px"></b><i class="lines" data-n="2"></i></div>
+          <div class="person hire"><span class="hd">+ Hire someone</span></div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-settings">
+      <div class="pg">
+        <div class="sl settings">
+          <nav class="sl-menu">
+            <div class="mi" data-rep="5"><b class="ln"></b></div>
+            <div class="mi on"><b class="ln"></b></div>
+            <div class="mi" data-rep="8"><b class="ln"></b></div>
+          </nav>
+          <div class="sl-body split-section">
+            <div class="title">Pipelines</div>
+            <div class="tabs"><span class="tab on">Pipelines</span><span class="tab">Stage templates</span></div>
+            <div class="split">
+              <div class="picklist">
+                <div class="pr" style="background: var(--gray-25)"><div class="hd dark">Pipelines <span class="cnt">5</span></div></div>
+                <div class="pr on"><b class="ln" style="width: 60%"></b><b class="ln" style="width: 85%"></b></div>
+                <div class="pr" data-rep="4"><b class="ln" style="width: 55%"></b><b class="ln" style="width: 80%"></b></div>
+              </div>
+              <div class="fold">
+                <div class="row"><span class="hd dark">Design, build and review</span><span class="grow"></span><span class="pill" style="width: 90px"></span><span class="pill" style="width: 28px"></span></div>
+                <div class="canvas">
+                  <span class="fc" style="left: 30px; top: 40px"></span>
+                  <span class="fc" style="left: 300px; top: 40px"></span>
+                  <span class="fc" style="left: 570px; top: 40px"></span>
+                  <span class="fc" style="left: 840px; top: 40px"></span>
+                  <span class="fc" style="left: 570px; top: 180px"></span>
+                  <span class="fc" style="left: 1070px; top: 40px"></span>
+                  <span class="fc" style="left: 1070px; top: 180px"></span>
+                </div>
+                <i class="lines" data-n="2"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-projects">
+      <div class="pg">
+        <div class="sl large">
+          <nav class="sl-menu">
+            <div class="mi on"><b class="ln"></b></div>
+            <div class="mi" data-rep="5"><b class="ln"></b></div>
+          </nav>
+          <div class="sl-body">
+            <div class="t-head"><span class="dot" style="width: 40px; height: 40px; border-radius: 8px"></span><span class="title">the-office</span></div>
+            <div class="tabs"><span class="tab on">Overview</span><span class="tab">Files</span><span class="tab">Commands</span><span class="tab">Environment</span><span class="tab">Pipelines</span><span class="tab">Devices</span><span class="tab">Actions</span><span class="tab">Appearance</span></div>
+            <div class="overview">
+              <div class="lane">
+                <div class="tile"><div class="hd dark">Onboarding</div><i class="lines" data-n="3"></i></div>
+                <div class="tile"><div class="hd dark">Commands</div><i class="lines" data-n="5"></i></div>
+                <div class="tile"><div class="hd dark">Engine</div><i class="lines" data-n="2"></i></div>
+              </div>
+              <div class="lane">
+                <div class="tile"><div class="hd dark">Run environment</div><i class="lines" data-n="4"></i></div>
+                <div class="tile"><div class="hd dark">Actions</div><i class="lines" data-n="4"></i></div>
+                <div class="tile"><div class="hd dark">Skills</div><i class="lines" data-n="2"></i></div>
+              </div>
+              <div class="lane">
+                <div class="tile"><div class="hd dark">Test targets</div><i class="lines" data-n="3"></i></div>
+                <div class="tile"><div class="hd dark">Devices</div><i class="lines" data-n="3"></i></div>
+                <div class="tile"><div class="hd dark">GitHub issues</div><i class="lines" data-n="3"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-account">
+      <div class="pg">
+        <div class="sl account">
+          <nav class="sl-menu">
+            <div class="mi on"><b class="ln"></b></div>
+            <div class="mi" data-rep="7"><b class="ln"></b></div>
+          </nav>
+          <div class="sl-body">
+            <div class="title">Profile</div>
+            <div class="fold">
+              <div class="hd dark">Your profile</div>
+              <div class="form-row"><b class="ln" style="width: 60%"></b><span class="input"></span></div>
+              <div class="form-row"><b class="ln" style="width: 50%"></b><span class="input"></span></div>
+              <div class="form-row"><b class="ln" style="width: 70%"></b><span class="input"></span></div>
+              <div class="row"><span class="pill pri" style="width: 80px"></span></div>
+            </div>
+            <div class="fold">
+              <div class="hd dark">Avatar</div>
+              <div class="row"><span class="dot" style="width: 64px; height: 64px"></span><i class="lines" data-n="2" style="width: 40%"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template id="m-board">
+      <div class="pg">
+        <div class="tabs"><span class="tab on">Board</span><span class="tab">Initiatives</span><span class="tab">Ideas</span><span class="tab">Archived</span><span class="tab">Days</span></div>
+        <div class="filters"><span class="search"></span><span class="pill" style="width: 90px"></span><span class="pill" style="width: 90px"></span><span class="pill" style="width: 120px"></span></div>
+        <div class="wboard">
+          <div class="bcol"><div class="hd">Backlog <span class="cnt">6</span></div><div class="card" data-rep="6"><i class="lines" data-n="2"></i></div></div>
+          <div class="bcol"><div class="hd">Planning <span class="cnt">2</span></div><div class="card e-dec" data-rep="2"><i class="lines" data-n="2"></i></div></div>
+          <div class="bcol"><div class="hd">Ready <span class="cnt">3</span></div><div class="card" data-rep="3"><i class="lines" data-n="2"></i></div></div>
+          <div class="bcol"><div class="hd">In progress <span class="cnt">3</span></div><div class="card e-run" data-rep="3"><i class="lines" data-n="3"></i></div></div>
+          <div class="bcol"><div class="hd">Review <span class="cnt">1</span></div><div class="card e-gate"><i class="lines" data-n="2"></i></div></div>
+          <div class="bcol"><div class="hd">Done <span class="cnt">8</span></div><div class="card" data-rep="5"><i class="lines" data-n="1"></i></div></div>
+        </div>
+      </div>
+    </template>
+
+    <template id="thread-turns">
+      <div class="turn">
+        <span class="av">D</span>
+        <div class="turn-body" style="gap: 0">
+          <div class="who">Dwight<span>Developer · 14:02</span></div>
+          <div class="words">
+            <p>I laid the Overview out in two columns for wide pages. Below 1800px of page it stays one column as before, and the Needs you card stays first in the record at every width, so its slim sticky bar and a link with a decision in the address work as they did.</p>
+            <p>Two things I want you to look at before I go on:</p>
+            <ul>
+              <li>The Description&#39;s sections now render in the Overview&#39;s second column on a wide page, in the same order as before: Bug, GitHub issue, Dependencies, Caused bugs, Duplicates, Found while working on, Conflict resolution, Initiative, Publishes into and Origin, with Devices and History under them.</li>
+              <li>The conversation keeps its fitted height, so its composer stays in the window when the record is long.</li>
+            </ul>
+          </div>
+          <div class="toolrow">Bash · npm run test:e2e -- --domain task-page --grep &quot;wide page shows the Overview in two columns beside the conversation&quot;</div>
+          <pre>npm run test:e2e -- --domain task-page --grep "wide page"
+  ✓ task-page › a wide page shows the record and the conversation at 2560 × 1067 (1.9s)
+  ✓ task-page › the Overview shows its second column on a wide page (1.2s)
+  ✓ task-page › a Thread paragraph wraps at reading width (0.8s)</pre>
+          <div class="words">
+            <p>All three pass. The narrow tests at 1224, 900 and 390 pass unchanged.</p>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var HEIGHTS = { 1920: 1080, 2560: 1067, 3440: 1440 };
+        var RAIL = 56;
+        var CHAT = 420;
+        var WIDE = 1800;
+        var PAGE_CAP = 2800;
+        var state = { win: 2560, chat: "closed", show: "both" };
+
+        function repeatMarked(root) {
+          var marked = root.querySelectorAll("[data-rep]");
+          for (var i = 0; i < marked.length; i++) {
+            var el = marked[i];
+            var n = parseInt(el.getAttribute("data-rep"), 10) || 1;
+            el.removeAttribute("data-rep");
+            var anchor = el;
+            for (var k = 1; k < n; k++) {
+              var copy = el.cloneNode(true);
+              anchor.parentNode.insertBefore(copy, anchor.nextSibling);
+              anchor = copy;
+            }
+          }
+        }
+
+        function fillLines(root) {
+          var widths = [100, 96, 99, 92, 100, 88, 97, 94, 100, 90, 98, 93];
+          var holders = root.querySelectorAll("i.lines");
+          for (var i = 0; i < holders.length; i++) {
+            var el = holders[i];
+            var n = parseInt(el.getAttribute("data-n"), 10) || 3;
+            var span = document.createElement("span");
+            span.className = el.className;
+            if (el.getAttribute("style")) {
+              span.setAttribute("style", el.getAttribute("style"));
+            }
+            for (var k = 0; k < n; k++) {
+              var line = document.createElement("b");
+              line.className = "ln";
+              var w = n > 1 && k === n - 1 ? 38 + ((k * 23 + i * 7) % 40) : widths[(k + i) % widths.length];
+              line.style.width = w + "%";
+              span.appendChild(line);
+            }
+            el.parentNode.replaceChild(span, el);
+          }
+        }
+
+        function fillBars(root) {
+          var charts = root.querySelectorAll("i.chart");
+          for (var i = 0; i < charts.length; i++) {
+            var el = charts[i];
+            var n = parseInt(el.getAttribute("data-bars"), 10) || 24;
+            var box = document.createElement("div");
+            box.className = el.className;
+            for (var k = 0; k < n; k++) {
+              var bar = document.createElement("b");
+              bar.style.height = 18 + ((k * 37 + 11) % 78) + "%";
+              box.appendChild(bar);
+            }
+            el.parentNode.replaceChild(box, el);
+          }
+        }
+
+        function pageWidth() {
+          return state.win - RAIL - (state.chat === "open" ? CHAT : 0);
+        }
+
+        function tierWords(page) {
+          if (page < WIDE) {
+            return "Standard page";
+          }
+          if (page > PAGE_CAP) {
+            return "Wide page, content held at 2800";
+          }
+          return "Wide page";
+        }
+
+        function buildWindow(mockId, mode) {
+          var win = document.createElement("div");
+          win.className = "win " + mode + (state.chat === "open" ? " chat-open" : "");
+          win.style.width = state.win + "px";
+          win.style.height = HEIGHTS[state.win] + "px";
+
+          var rail = document.createElement("div");
+          rail.className = "w-rail";
+          for (var r = 0; r < 8; r++) {
+            rail.appendChild(document.createElement("i"));
+          }
+          win.appendChild(rail);
+
+          var top = document.createElement("div");
+          top.className = "w-top";
+          top.innerHTML =
+            "<span class=\"title\" style=\"font-size: calc(15px * var(--inv))\">The Office</span>" +
+            "<span style=\"flex: 1\"></span>" +
+            "<span class=\"pill\" style=\"width: 160px\"></span>" +
+            "<span class=\"pill\" style=\"width: 240px\"></span>" +
+            "<span class=\"pill pri\" style=\"width: 90px\"></span>" +
+            "<span class=\"dot\"></span>";
+          win.appendChild(top);
+
+          var strip = document.createElement("div");
+          strip.className = "w-strip";
+          strip.innerHTML =
+            "<b class=\"ln\" style=\"width: 120px\"></b><b class=\"ln\" style=\"width: 120px\"></b>" +
+            "<b class=\"ln\" style=\"width: 160px\"></b><span style=\"flex: 1\"></span>" +
+            "<b class=\"ln\" style=\"width: 300px\"></b>";
+          win.appendChild(strip);
+
+          var page = document.createElement("div");
+          page.className = "w-page";
+          page.innerHTML = document.getElementById(mockId).innerHTML;
+          win.appendChild(page);
+
+          if (state.chat === "open") {
+            var chat = document.createElement("div");
+            chat.className = "w-chat";
+            chat.innerHTML = document.getElementById("chat-drawer").innerHTML;
+            win.appendChild(chat);
+          }
+
+          repeatMarked(win);
+          fillLines(win);
+          fillBars(win);
+          return win;
+        }
+
+        function buildFigure(mockId, mode) {
+          var page = pageWidth();
+          var figure = document.createElement("figure");
+          figure.className = "fr";
+          var caption = document.createElement("figcaption");
+          var badge = document.createElement("span");
+          if (mode === "before") {
+            badge.className = "badge v-same";
+            badge.textContent = "Before · today";
+          } else {
+            badge.className = page >= WIDE ? "badge v-uses" : "badge v-same";
+            badge.textContent = page >= WIDE ? "After" : "After · Standard page";
+          }
+          caption.appendChild(badge);
+          caption.appendChild(
+            document.createTextNode(
+              "Window " + state.win + " × " + HEIGHTS[state.win] + " · page " + page + "px · " + tierWords(page)
+            )
+          );
+          figure.appendChild(caption);
+
+          var wrap = document.createElement("div");
+          wrap.className = "frame-wrap";
+          wrap.appendChild(buildWindow(mockId, mode));
+          figure.appendChild(wrap);
+          return figure;
+        }
+
+        function scaleAll() {
+          var wraps = document.querySelectorAll(".frame-wrap");
+          for (var i = 0; i < wraps.length; i++) {
+            var wrap = wraps[i];
+            var win = wrap.firstChild;
+            if (!win) {
+              continue;
+            }
+            var scale = wrap.clientWidth / state.win;
+            win.style.transform = "scale(" + scale + ")";
+            win.style.setProperty("--inv", String(Math.min(1 / scale, 2.5)));
+            wrap.style.height = Math.round(HEIGHTS[state.win] * scale) + 2 + "px";
+          }
+        }
+
+        function render() {
+          var modes = state.show === "both" ? ["before", "after"] : [state.show];
+          var screens = document.querySelectorAll(".screen[data-mock]");
+          for (var i = 0; i < screens.length; i++) {
+            var screen = screens[i];
+            var holder = screen.querySelector(".frames");
+            holder.innerHTML = "";
+            for (var m = 0; m < modes.length; m++) {
+              holder.appendChild(buildFigure(screen.getAttribute("data-mock"), modes[m]));
+            }
+          }
+          var page = pageWidth();
+          document.getElementById("readout").textContent =
+            "Page " + page + "px · " + tierWords(page);
+          scaleAll();
+        }
+
+        function wireControls() {
+          var groups = document.querySelectorAll(".seg[data-control]");
+          for (var i = 0; i < groups.length; i++) {
+            (function (group) {
+              var key = group.getAttribute("data-control");
+              var buttons = group.querySelectorAll("button");
+              for (var b = 0; b < buttons.length; b++) {
+                if (!buttons[b].hasAttribute("aria-pressed")) {
+                  buttons[b].setAttribute("aria-pressed", "false");
+                }
+                buttons[b].addEventListener("click", function (event) {
+                  var value = event.currentTarget.getAttribute("data-value");
+                  state[key] = key === "win" ? parseInt(value, 10) : value;
+                  for (var j = 0; j < buttons.length; j++) {
+                    buttons[j].setAttribute("aria-pressed", buttons[j] === event.currentTarget ? "true" : "false");
+                  }
+                  render();
+                });
+              }
+            })(groups[i]);
+          }
+        }
+
+        function fillThreads() {
+          var turns = document.getElementById("thread-turns").innerHTML;
+          document.getElementById("thread-before").innerHTML = turns;
+          document.getElementById("thread-after").innerHTML =
+            turns + "<div class=\"measure reading\"><span>reading width · 72ch</span></div>";
+        }
+
+        var resizeTimer = 0;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(scaleAll, 80);
+        });
+
+        fillThreads();
+        wireControls();
+        render();
+      })();
+    </script>
+  </body>
+</html>
