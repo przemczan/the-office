@@ -11,10 +11,11 @@ import {
 } from "react";
 import { ProjectMark } from "../../shell/project-mark.tsx";
 import { TaskStateBadge } from "../../shell/work/task-state-badge.tsx";
-import { PLANNING_STEP_WORDS, planningStepOf } from "./initiative-planning-words.ts";
+import { planningStepNoteOf } from "./initiative-planning-words.ts";
 import {
   graphLineKinds,
   ordinaryTasksOf,
+  outsideWords,
   taskGraph,
   type GraphLineKind,
   type GraphNode,
@@ -181,10 +182,7 @@ function TaskNode({
   readonly onFocus: (taskId: string | undefined) => void;
 }): ReactNode {
   const project = projects?.find(({ id }) => id === task.projectId);
-  const step = outside ? undefined : planningStepOf(initiative, task, openDecisions);
-  // Planning and Ready are the state badge's own words: only the other steps add to it.
-  const stepNote =
-    step === "planning" || step === "ready" ? undefined : step && PLANNING_STEP_WORDS[step];
+  const stepNote = outside ? undefined : planningStepNoteOf(initiative, task, openDecisions);
   return (
     <Link
       to="/tasks/$taskId"
@@ -207,11 +205,6 @@ function TaskNode({
       </span>
     </Link>
   );
-}
-
-function outsideWords(task: TaskSummary, initiatives: readonly Initiative[] | undefined): string {
-  const initiative = initiatives?.find(({ id }) => id === task.initiativeId);
-  return initiative ? `Initiative ${initiative.name}` : "outside this Initiative";
 }
 
 function classes(...names: readonly (string | false)[]): string {

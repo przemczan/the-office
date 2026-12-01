@@ -18,6 +18,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Below it two columns: the record on the left, the conversation on the right.
 - The record column holds, top to bottom: the shaping note (while shaping), Pipelines, Test instances (once active), Outcome, Attachments, Origin, History.
 - At 900px and below the conversation is a drawer, as on the Task page ([task-page.md](task-page.md#conversation-drawer)).
+- Phone (600px and below): one column, the Tasks a list instead of the graph ([Phone](#phone)).
 
 ## Head
 
@@ -111,6 +112,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Once the Initiative has a planning Thread, a node names its planning step: **Waiting**, **Planning**, **Waiting for your answer**, **Planned, waiting for your Confirm**, **Ready** (Planning and Ready are the state badge's own words).
 - A Task with an open Decision shows "Waiting for your answer" before any other step.
 - The page reads the Task list and the open Decisions; Task and Decision events refresh it.
+- Phone: the graph is a list in the order the Tasks can start, with no legend and no highlight ([Phone](#phone)).
 
 ## Membership
 
@@ -254,6 +256,26 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - The Thread view, composer and To line: [thread.md](thread.md).
 - Rules: [2.4.1](../2.4.1-threads.md), [2.1.4](../2.1.4-initiatives.md#decisions-in-the-planning-thread).
 
+## Phone
+
+Phone is 600px and below ([4.1 › Phone](../4.1-ui-rules.md#phone)); from 601px up nothing here applies.
+
+- The head and the control bar follow the Task page ([task-page.md](task-page.md#layout)): the name wraps and is never cut off, and the badges, the Project chips and the progress lines wrap.
+- The Tasks fold shows the **Tasks list** in place of the Task graph; the graph is never mounted beside it.
+- The list is a group named "Tasks in the order they can start", under the line "In the order they can start: each Task stands under every Task it waits for."
+- Every Task stands after every Task it waits for; Tasks at the same depth keep the graph's order.
+- A Publishing Task has no row, as in the graph.
+- Each row is a link to the Task page, at least 48px high: Project mark and title, a lock icon with what it waits for, the state badge, and the planning step when the badge doesn't say it.
+- What it waits for reads "Waits for nothing", or "Waits for “A”, “B”", a Done blocker marked "(Done)".
+- A blocker outside the Initiative is named in the row, marked "(Initiative <name>)" or "(outside this Initiative)", and has no row of its own.
+- A list of more than 5 Tasks shows the first 4 and a full-width **Show <n> more**, which shows the rest.
+- Every fold head is a row of at least 48px, and the buttons at its side (Add a Task, Take out a Task, Select, Add) wrap under its title at 44px.
+- Nothing in a fold makes the page scroll sideways: the Pipelines track stacks its Stages when they don't fit across ([Pipelines block](#pipelines-block)), and the Test instance rows wrap.
+- **Add a Task**, **Add an existing Task** and **Take out a Task** open full screen or as a Sheet ([4.1 › Windows](../4.1-ui-rules.md#windows)); Add a Task's split menu is a Sheet.
+- The conversation opens as a full-screen drawer from its button, from the head's Planning Thread icon and from `?initiativeThread=`; a link to a Decision (`?decision=`) lands on its card.
+- A Thread's rename button shows on touch without hover.
+- Back closes the topmost window, Sheet or the drawer first, and leaves the page only when none is open.
+
 ## States
 
 - Loading: only the tab strip shows until the Initiative and the Tasks are read.
@@ -264,6 +286,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Done and Dropped: no Pause, Plan or Add; **Archive** in the menu; Pipelines read-only; Threads read-only.
 - Archived: **Archived <day>** and **Restore**.
 - Narrow window (900px and below): the conversation is a drawer.
+- Phone (600px and below): [Phone](#phone).
 
 ## Domain facts
 

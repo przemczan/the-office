@@ -8,7 +8,7 @@ import {
   type Role,
   type TaskSummary,
 } from "@the-office/contracts";
-import { Alert, Button } from "@the-office/ui";
+import { Alert, Button, usePhone } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { decisionQueries } from "../../api/conversations.ts";
 import { projectQueries } from "../../api/projects.ts";
@@ -40,6 +40,8 @@ import { useFold } from "./record-folds.ts";
 import { InitiativeEngineBlock } from "./work-engine-block.tsx";
 import { StartReadyTasksNote } from "./start-ready-tasks.tsx";
 import { TaskGraph } from "./task-graph.tsx";
+import { TaskList } from "./task-list.tsx";
+import "./initiative-page.css";
 
 const NO_DECISIONS: readonly Decision[] = [];
 
@@ -69,7 +71,7 @@ export function InitiativePage(): ReactNode {
   const record = initiative.data;
   if (!record || !tasks.data) {
     return (
-      <div className="task-page">
+      <div className="task-page initiative-page">
         <WorkTabs shown="initiatives" />
       </div>
     );
@@ -77,7 +79,7 @@ export function InitiativePage(): ReactNode {
   const initiativeTasks = tasksOfInitiative(record, tasks.data);
   return (
     // The tabs stay inside the page's first element, which the conversation's fit watches.
-    <div className="task-page">
+    <div className="task-page initiative-page">
       <WorkTabs shown="initiatives" />
       <InitiativeHead
         initiative={record}
@@ -165,8 +167,9 @@ function InitiativeHead({
             <ArchivedBadge record={initiative} />
           </span>
           <InitiativeProjects initiative={initiative} projects={projects} />
-          <span>· {progressWords(initiativeProgress(initiativeTasks, tasks))}</span>
-          {planningProgress && <span>· {planningProgress}</span>}
+          {/* The meta line puts the dot between its items. */}
+          <span>{progressWords(initiativeProgress(initiativeTasks, tasks))}</span>
+          {planningProgress && <span>{planningProgress}</span>}
         </div>
       </div>
       <InitiativeActions
@@ -180,7 +183,7 @@ function InitiativeHead({
 }
 
 /**
- * The Initiative's own Tasks as a graph, in a fold remembered per Initiative in this browser; its
+ * The Initiative's own Tasks as a graph (a list on a phone), in a fold remembered per Initiative in this browser; its
  * line says what the graph holds and what moves. Take out a Task, while one hasn't started, asks
  * which and says what happens to its state.
  */
@@ -201,6 +204,7 @@ function TasksBlock({
 }): ReactNode {
   const fold = useFold({ kind: "initiative", id: initiative.id }, "tasks", true);
   const initiatives = useQuery(initiativeQueries.list());
+  const phone = usePhone();
   const [takingOut, setTakingOut] = useState(false);
   const toTakeOut = tasksToTakeOut(initiative, initiativeTasks);
   return (
@@ -235,6 +239,16 @@ function TasksBlock({
             initiative.state === "shaping" &&
             ` ${shaper.card.name} drafts them with you in the conversation, straight onto this page.`}
         </p>
+      ) : phone ? (
+        // Never both: the graph measures its boxes.
+        <TaskList
+          initiative={initiative}
+          initiativeTasks={initiativeTasks}
+          tasks={tasks}
+          openDecisions={openDecisions}
+          initiatives={initiatives.data}
+          projects={projects}
+        />
       ) : (
         <TaskGraph
           initiative={initiative}

@@ -1,4 +1,4 @@
-import type { Task } from "@the-office/contracts";
+import type { Initiative, Task } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { initiativeProgress, progressWords } from "../../shell/work/initiative-progress.ts";
 import {
@@ -8,9 +8,12 @@ import {
   dropTasksWords,
   graphLineKinds,
   initiativePipelineIn,
+  ordinaryTasksOf,
   outcomeSummary,
   taskGraph,
+  taskList,
   tasksFoldSummary,
+  waitsForWords,
 } from "./initiative-words.ts";
 
 const INITIATIVE_ID = "3f0c2b1a-9d8e-4f7a-8b6c-5d4e3f2a1b0c";
@@ -113,6 +116,89 @@ describe("taskGraph", () => {
     const second = aTask("second", { blockedBy: ["first"] });
 
     expect(taskGraph([first, second], [first, second]).columns.flat()).toHaveLength(2);
+  });
+});
+
+const listIds = (rows: ReturnType<typeof taskList>): string[] => rows.map(({ task }) => task.id);
+
+describe("taskList", () => {
+  it("lists a chain in the order its Tasks can start", () => {
+    const first = aTask("first");
+    const second = aTask("second", { blockedBy: ["first"] });
+    const third = aTask("third", { blockedBy: ["second"] });
+    const tasks = [third, first, second];
+
+    expect(listIds(taskList(tasks, tasks))).toEqual(["first", "second", "third"]);
+  });
+
+  it("puts a diamond's join last", () => {
+    const top = aTask("top");
+    const left = aTask("left", { blockedBy: ["top"], projectId: "a" });
+    const right = aTask("right", { blockedBy: ["top"], projectId: "b" });
+    const join = aTask("join", { blockedBy: ["left", "right"] });
+    const tasks = [join, right, left, top];
+
+    expect(listIds(taskList(tasks, tasks))).toEqual(["top", "left", "right", "join"]);
+  });
+
+  it("names an outside blocker in the row waiting for it, with no row of its own", () => {
+    const elsewhere = aTask("elsewhere", { initiativeId: null });
+    const inside = aTask("inside", { blockedBy: ["elsewhere"] });
+
+    const rows = taskList([inside], [elsewhere, inside]);
+
+    expect(listIds(rows)).toEqual(["inside"]);
+    expect(rows[0]?.waitsFor).toEqual([{ task: elsewhere, outside: true }]);
+  });
+
+  it("leaves Publishing Tasks out, as the graph does", () => {
+    const ordinary = aTask("ordinary");
+    const publishing = aTask("publishing", { madeFor: "publishing", blockedBy: ["ordinary"] });
+    const initiative = { id: INITIATIVE_ID } as Initiative;
+    const tasks = [ordinary, publishing];
+
+    expect(listIds(taskList(ordinaryTasksOf(initiative, tasks), tasks))).toEqual(["ordinary"]);
+  });
+
+  it("still ends on a cycle", () => {
+    const first = aTask("first", { blockedBy: ["second"] });
+    const second = aTask("second", { blockedBy: ["first"] });
+
+    expect(taskList([first, second], [first, second])).toHaveLength(2);
+  });
+});
+
+const row = (task: Task, tasks: Task[]): ReturnType<typeof taskList>[number] => {
+  const rows = taskList([task], tasks);
+  return rows[0] as ReturnType<typeof taskList>[number];
+};
+
+describe("waitsForWords", () => {
+  it("says a Task waiting for nothing waits for nothing", () => {
+    const task = aTask("alone");
+
+    expect(waitsForWords(row(task, [task]), [])).toBe("Waits for nothing");
+  });
+
+  it("names each blocker, a Done one marked", () => {
+    const schema = aTask("schema", { title: "Schema" });
+    const done = aTask("done", { title: "Seed", state: "done" });
+    const task = aTask("api", { blockedBy: ["schema", "done"] });
+    const rows = taskList([schema, done, task], [schema, done, task]);
+
+    expect(waitsForWords(rows[2] as (typeof rows)[number], [])).toBe(
+      "Waits for “Schema”, “Seed” (Done)",
+    );
+  });
+
+  it("marks a blocker of another Initiative by its name, or as outside this one", () => {
+    const other = aTask("other", { title: "Other", initiativeId: "other-initiative" });
+    const stray = aTask("stray", { title: "Stray", initiativeId: null, state: "done" });
+    const task = aTask("task", { blockedBy: ["other", "stray"] });
+
+    expect(
+      waitsForWords(row(task, [other, stray, task]), [{ id: "other-initiative", name: "Billing" }]),
+    ).toBe("Waits for “Other” (Initiative Billing), “Stray” (Done) (outside this Initiative)");
   });
 });
 

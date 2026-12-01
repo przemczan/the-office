@@ -234,6 +234,61 @@ export function taskGraph(
   };
 }
 
+/** A Task of the Initiative's list, with the Tasks it waits for, those outside the Initiative marked. */
+export interface TaskListRow {
+  readonly task: TaskSummary;
+  readonly waitsFor: readonly { readonly task: TaskSummary; readonly outside: boolean }[];
+}
+
+/**
+ * The Initiative's Tasks in the order they can start, for a phone: the graph's columns one after
+ * the other, so every Task comes after every Task it waits for, and within a column in the graph's
+ * own order. A blocker outside the Initiative is named in the row of the Task waiting for it and
+ * has no row of its own.
+ */
+export function taskList(
+  initiativeTasks: readonly TaskSummary[],
+  tasks: readonly TaskSummary[],
+): TaskListRow[] {
+  const inside = new Set(initiativeTasks.map(({ id }) => id));
+  return taskGraph(initiativeTasks, tasks)
+    .columns.flat()
+    .filter(({ outside }) => !outside)
+    .map(({ task }) => ({
+      task,
+      waitsFor: blockersOf(task, tasks).map((blocker) => ({
+        task: blocker,
+        outside: !inside.has(blocker.id),
+      })),
+    }));
+}
+
+/**
+ * What a row waits for: "Waits for nothing", or "Waits for “A”, “B”" with a Done blocker marked
+ * "(Done)" and one outside the Initiative "(Initiative X)", or "(outside this Initiative)" when its
+ * Initiative isn't known.
+ */
+export function waitsForWords(
+  { waitsFor }: TaskListRow,
+  initiatives: readonly Pick<Initiative, "id" | "name">[] | undefined,
+): string {
+  if (waitsFor.length === 0) return "Waits for nothing";
+  const named = waitsFor.map(({ task, outside }) => {
+    const mark = outside ? outsideWords(task, initiatives) : undefined;
+    return `“${task.title}”${task.state === "done" ? " (Done)" : ""}${mark ? ` (${mark})` : ""}`;
+  });
+  return `Waits for ${named.join(", ")}`;
+}
+
+/** Where a Task outside the Initiative stands: its Initiative's name, or that it is outside this one. */
+export function outsideWords(
+  task: Pick<TaskSummary, "initiativeId">,
+  initiatives: readonly Pick<Initiative, "id" | "name">[] | undefined,
+): string {
+  const initiative = initiatives?.find(({ id }) => id === task.initiativeId);
+  return initiative ? `Initiative ${initiative.name}` : "outside this Initiative";
+}
+
 function depthsOf(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): Map<string, number> {
   const blockersById = new Map<string, string[]>();
   for (const { from, to } of edges) blockersById.set(to, [...(blockersById.get(to) ?? []), from]);

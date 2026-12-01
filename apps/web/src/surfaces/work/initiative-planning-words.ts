@@ -31,6 +31,21 @@ export function planningStepOf(
   return openDecisions.some(({ taskId }) => taskId === task.id) ? "answer-awaited" : step;
 }
 
+/**
+ * What a Task's planning step adds to its state badge: Planning and Ready are the badge's own
+ * words, so only the other steps have a note.
+ */
+export function planningStepNoteOf(
+  initiative: Initiative,
+  task: TaskSummary,
+  openDecisions: readonly Pick<Decision, "taskId">[],
+): string | undefined {
+  const step = planningStepOf(initiative, task, openDecisions);
+  return step === undefined || step === "planning" || step === "ready"
+    ? undefined
+    : PLANNING_STEP_WORDS[step];
+}
+
 function stepByState(initiative: Initiative, task: TaskSummary): PlanningStep | undefined {
   if (initiative.planningThreadId === null) return undefined;
   switch (task.state) {

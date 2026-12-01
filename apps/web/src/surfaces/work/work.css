@@ -5295,6 +5295,10 @@ button.initiative-track-body:hover .stage-mark {
     min-height: 44px;
     opacity: 1;
   }
+
+  .chapter-head .thread-rename {
+    opacity: 1;
+  }
 }
 
 /* A phone (docs/spec/screens/work-board.md, Layout; docs/design/mobile-view.html): one column at a
