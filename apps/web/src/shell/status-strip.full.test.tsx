@@ -331,7 +331,7 @@ describe("on a phone", () => {
     expect(strip.querySelectorAll(".shell-strip-phone")).toHaveLength(1);
     expect(names()).toEqual([
       "Activity: 0 sessions, 0 other running",
-      "5-hour window: Claude Code 62%, Codex 12%",
+      "Usage windows: Claude Code 5h 62%, 7d 30%; Codex 5h 12%, 7d 5%",
       "Every figure and the Office Notifications",
     ]);
     const usage = strip.querySelector(".shell-strip-usage");
@@ -383,4 +383,21 @@ describe("on a phone", () => {
 
     expect(strip.querySelector(".shell-strip-all")?.className).toContain("alarm");
   });
+});
+
+it("draws its own separators alone, so Activity read later adds none", () => {
+  queryClient.setQueryData(nowQueries.now().queryKey, NOW);
+  renderWith([]);
+  const separators = () => strip.querySelectorAll(".shell-strip-figures > .shell-strip-separator");
+  expect(separators()).toHaveLength(4);
+
+  act(() =>
+    queryClient.setQueryData(activityQueries.list().queryKey, {
+      activities: [],
+      otherWork: [],
+      count: 0,
+    }),
+  );
+  expect(strip.querySelector("button.shell-strip-activity")).not.toBeNull();
+  expect(separators()).toHaveLength(4);
 });

@@ -5,8 +5,9 @@
 - The shell (`shell/`): rail (`rail.tsx`, state in `rail-store.ts`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
 - The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
 - Shared kits a surface may draw (a surface never imports another): the Work kit (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
-- Also shared: conversation views and cards (`shell/conversation/`: Decisions, Proposals, Link cards, bug-task, Allow changes), Notifications (`shell/notifications/`), Attachments (`shell/attachments/`), mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view and its copy.
-- Shared words (`*-words.ts`: engine, role card, duty, tone, CI run, device state, environment check, usage window, token, notification time).
+- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors installed at page load in `main.tsx`, and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
+- Also shared: conversation views and cards (`shell/conversation/`), Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view and its copy.
+- Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
 
 ## Talks to
@@ -35,14 +36,13 @@
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
 - Images pasted in a message box go to the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
 - Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card), so other windows need no ToastProvider.
-- Selection checkboxes (the kit's `Checkbox`) carry no event: the row's capture handler notes Shift first.
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
 - Every Notification line with `at` goes through `notificationLineOf`.
 - On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (what the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`.
 - The chat composer isn't autofocused on a phone (the keyboard would jump up); a press on the message box raises it and a press on `.message-list` hides it.
 - `useChat().close` goes back through `useBackCloses`; `closeToShowPage` (links that leave the drawer) doesn't. The conversation drawer's `closeByUser` goes back; `close` is direct.
 - The device relay's `writable()` backpressure must be awaited before reading the device again; serial stamped changes re-anchor each time (`MonotonicClock`); register test transports on top (`registerDeviceTransport` stacks).
-- Appearance: `AccountAppearance` cancels reads begun before a save; `api/appearance-ids.test.ts` holds contracts' ids equal to `packages/ui`'s.
+- `api/appearance-ids.test.ts` holds contracts' appearance ids equal to `packages/ui`'s.
 - Anything new sized to the window takes `--test-instance-banner-height` off `100dvh`.
 - Phone means `@media (max-width: 600px)` on the body: the rail and the tab bar are both rendered and CSS shows one, so a jsdom test of the shell sees both.
 - A Sheet never holds a `role="menu"` or `menuitem`: `menuIsOpen()` treats any `[role="menu"]` as an open menu, and Escape stops working.
@@ -54,7 +54,7 @@
 - The phone strip is chosen by `usePhone()` (a hook, not CSS): both rows would duplicate button names, and jsdom applies no CSS.
 - `--shell-tab-bar-height` is the offset for anything fixed above the tab bar.
 - Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is the current one, else replaces (`useShellPanel` in `side-panels.ts`).
-- Use the density aliases (`--pad-card`, `--pad-row`, …) where a part is drawn; spacing inside a part stays fixed.
+- Use the density aliases (`--pad-card`, `--pad-row`, …) where a part is drawn.
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
 - A `SectionLayout` folds on a phone: give it `showingOpen` and `back`; its Back reaches the top bar through `SectionBackContext` (a page's own `parent` wins).
 - `DataTable`'s `narrow`: `stacked-rows` in Settings and Account, `own-box` elsewhere.
@@ -105,6 +105,7 @@
 - `office-identity.ts`: officeIdentityQueries, regenerateSshKey, scanHost, confirmFingerprint
 - `office-updates.ts`: officeUpdateQueries, checkForUpdates, scheduleOfficeUpdate, cancelOfficeUpdate, scheduleOfficeRestart, cancelOfficeRestart, OFFICE_UPDATE_LOG_URL, officeUpdateEventInvalidations
 - `openid-connect-provider.ts`: OPENID_CONNECT_PROVIDER, openIdConnectProviderQueries, saveOpenIdConnectProvider, removeOpenIdConnectProvider
+- `page-bridge.ts`: SHARED_TAB_STORAGE_KEY, sharedTabQueries, SHARED_TAB_CHANGED, sharedTabEventInvalidations, thisTabsShareId, subscribeToThisTabsShare, shareThisTab, stopSharingThisTab, forgetThisTabsShare, PageBridgeOptions, PageBridgeConnection, ShareableThread, sharedTabThreadQueries
 - `pages.ts`: pagedQueryOptions, rowsOf, totalOf, changeRows
 - `passkeys.ts`: PASSKEYS, passkeyQueries, startAddingPasskey, addPasskey, renamePasskey, removePasskey, startPasskeySignIn, signInWithPasskey
 - `people.ts`: ENGINE_CASCADE, taskEngineCascadeKey, DUTIES, roleQueries, roleCardQueries, dutyQueries, changeDuty, hire, changeRoleCard, filledRoleKeys, letGoOfPerson, hirePersonBack, uploadAvatar, removeAvatar, avatarAddress, addMemoryNote, deleteMemoryNote, clearMemory, roleEventInvalidations
@@ -412,7 +413,7 @@
 - `notification-channel.ts`: NotificationPerson, ShownNotification, NotificationChannel
 - `notification-channels.ts`: useNotificationChannels, NotificationChannels
 - `notification-words.ts`: OFFICE_TITLE, NotificationTarget, targetOf, serviceDown, tabTitle, blinkingTabTitle, personOf, aboutLine, notificationLineOf
-- `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, desksInUseShown, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageFigureWords, usageFigureWords, fullestFiveHour, usageFigureLabel
+- `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, desksInUseShown, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageColumn, UsageFigureWords, usageFigureWords, fullestFiveHour, usageFigureLabel
 - `off-board-failed-card.tsx`: OFF_BOARD_TASK_FAILED, RETRY, OPEN_THE_DECISION, failedLineWords, retryHintWords, agoWords, retryAnswer, OffBoardFailedCard, isOffBoardFailure
 - `office-messages-slot.tsx`: useOfficeMessages, OfficeMessages, OfficeMessageList
 - `office-messages.ts`: OfficeMessage, OfficeMessageSources, OfficeMessageList, officeMessages, OfficeMessageTone, OfficeMessageWords, officeMessageWords, officeMessageKey
@@ -425,6 +426,20 @@
 - `waiting-for-you-feed.tsx`: WaitingForYouGroup, WaitingForYouFeed
 - `waiting-for-you-words.ts`: WAITING_FOR_YOU_KIND_NAMES, WAITING_FOR_YOU_KIND_TONES, pullRequestTroubleWords, skillUpdatesWords, officeUpdateWords
 - Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, waiting-for-you-feed.full.test.tsx
+
+### shell/page-bridge/
+
+- `app-state.ts`: readAppState
+- `collectors.ts`: collectPageResult
+- `console-buffer.ts`: CONSOLE_MESSAGE_CHARACTERS, stringifiedValue, ConsoleBuffer, consoleBuffer, installConsoleBuffer
+- `network-log.ts`: NetworkLog, networkLog, observeNetwork
+- `page-performance.ts`: PagePerformance, PerformanceSample, summarisedPerformance, samplePagePerformance
+- `paging.ts`: ListParams, NewestFirstPage, newestFirstPage
+- `read-page.ts`: describedElement, outlineOf, readPage
+- `redaction.ts`: QUERY_VALUE_CHARACTERS, URL_CHARACTERS, capped, redactedUrl, redactedRoute, isPrivate, isSecretField, PRIVATE_MARK, safeJson
+- `share-tab.tsx`: SharedTabControl
+- `use-shared-tab.ts`: useThisTabsShareId, useThisTabsShare, useSharedTabConnection
+- Tests: console-buffer.test.ts, page-performance.test.ts, redaction.test.ts
 
 ### shell/pipelines/
 

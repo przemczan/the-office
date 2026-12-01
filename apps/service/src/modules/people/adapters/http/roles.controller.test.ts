@@ -245,6 +245,7 @@ describe("GET /api/role-card-options", () => {
       "Library",
       "Office settings",
       "Test instances and devices",
+      "Page bridge",
       "Operations",
       null,
     ]);

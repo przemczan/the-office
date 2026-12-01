@@ -158,6 +158,8 @@ export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   showOfficeStatus: "show_office_status",
   testInstances: "Test instances",
   projectDevices: "Project devices",
+  readThePage: "Read the page",
+  operateThePage: "Operate the page",
   fireAlarm: "Fire alarm",
   checks: "Checks",
   updatesAndRestarts: "Updates and restarts",

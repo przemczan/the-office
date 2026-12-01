@@ -44,7 +44,9 @@ export {
   type TaskThreadSource,
 } from "./application/task-thread-setups.js";
 export { ThreadRunner } from "./application/thread-runner.js";
+export { SessionStops } from "./application/session-stops.js";
 export { SessionThreads } from "./application/session-threads.js";
+export { ShareableThreads, type ShareableThread } from "./application/shareable-threads.js";
 export { ThreadCards } from "./application/thread-cards.js";
 export { ActivitySessions } from "./application/activity-sessions.js";
 export type {

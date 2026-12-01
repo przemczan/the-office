@@ -59,6 +59,7 @@ const SHOWS: { readonly [Kind in Message["kind"]]: "always" | "with-details" } =
   decision: "always",
   "decision-answer": "always",
   "consultation-line": "always",
+  "shared-tab-line": "always",
   proposal: "always",
   "link-card": "always",
   idea: "always",

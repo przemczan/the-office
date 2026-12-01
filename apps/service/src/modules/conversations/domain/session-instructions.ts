@@ -1,3 +1,4 @@
+import { READ_THE_PAGE_TOOL_NAMES } from "./read-the-page-tool-names.js";
 import { WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL } from "../../engine/index.domain.js";
 import type { DutyKey } from "../../people/index.js";
 import {
@@ -267,6 +268,7 @@ const AUTHORITY_FOLLOWING_OFFICE_TOOLS = [
   RUN_ENVIRONMENT_CHECK_TOOL,
   POST_LINK_CARD_TOOL,
   SHOW_OFFICE_STATUS_TOOL,
+  ...READ_THE_PAGE_TOOL_NAMES,
 ] as const;
 
 /**

@@ -110,6 +110,7 @@ import { ThreadHistory } from "./application/thread-history.js";
 import { ThreadRunner } from "./application/thread-runner.js";
 import { ThreadService } from "./application/thread-service.js";
 import { SessionThreads } from "./application/session-threads.js";
+import { ShareableThreads } from "./application/shareable-threads.js";
 import { ThreadCards } from "./application/thread-cards.js";
 import { ActivitySessions } from "./application/activity-sessions.js";
 import { ThreadsAtWork } from "./application/threads-at-work.js";
@@ -194,6 +195,7 @@ export class ConversationsModule implements NestModule {
         OfficeInstructions,
         ThreadService,
         SessionThreads,
+        ShareableThreads,
         ThreadCards,
         ActivitySessions,
         ThreadsAtWork,
@@ -274,7 +276,9 @@ export class ConversationsModule implements NestModule {
         InterruptedAnswers,
         SubAgentsAndProcesses,
         ThreadService,
+        SessionStops,
         SessionThreads,
+        ShareableThreads,
         ThreadCards,
         ActivitySessions,
         ThreadsAtWork,

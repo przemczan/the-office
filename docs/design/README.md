@@ -16,6 +16,7 @@ Each file here is an interactive mock-up, one self-contained page you open in a 
 - [initiative-page.html](initiative-page.html): the Initiative page. Screen page: [Initiative page](../spec/screens/initiative-page.md).
 - [initiative-pipelines-block.html](initiative-pipelines-block.html): the Initiative page's Pipelines block. Screen page: [Initiative page](../spec/screens/initiative-page.md).
 - [status-strip.html](status-strip.html): the status strip under the top bar. Screen page: [Shell](../spec/screens/shell.md).
+- [usage-windows-strip.html](usage-windows-strip.html): the status strip's Usage windows figure, each engine's 5-hour window over its 7-day one for one, two or three and more engines, at the strip's three widths, and one separator between each two figures shown. Where it differs from status-strip.html, it wins for that figure and the separators. Screen page: [Shell](../spec/screens/shell.md#status-strip).
 - [sub-agents-and-processes.html](sub-agents-and-processes.html): a session's Sub-agents and Processes line and view. Screen page: [Thread](../spec/screens/thread.md).
 - [session-context.html](session-context.html): the context reading above the message input. Screen page: [Thread](../spec/screens/thread.md).
 - [loaders.html](loaders.html): the shared loader of a block whose data hasn't arrived yet. Screen page: [Thread](../spec/screens/thread.md); rules: [4.1](../spec/4.1-ui-rules.md).

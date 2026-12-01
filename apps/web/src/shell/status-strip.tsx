@@ -32,11 +32,12 @@ import { WorkstationFigure } from "./workstation/workstation-figure.tsx";
 /**
  * The Office-wide figures under the top bar (spec §4, docs/design/status-strip.html), live from
  * `now.changed`, each a label over its value. On the left, never hidden: Needs you in the Projects
- * shown, which opens the Needs you panel, Activity, which opens its page, the engines' 5-hour
- * windows, desks in use and tokens today, then the fire alarm while it is on, its desks at 0. On
- * the right the Workstation figure (polled on its own, so it shows while Now loads) and one slot
- * of a fixed width for what The Office tells the user. The strip lays itself out by its own width
- * (`@container strip`).
+ * shown, which opens the Needs you panel, Activity, which opens its page, the usage windows, desks
+ * in use and tokens today, then the fire alarm while it is on, its desks at 0. The strip alone draws
+ * the separators between figures (CSS hides one a figure not yet read
+ * leaves stranded). On the right the Workstation figure (polled on its own, so it shows while Now
+ * loads) and one slot of a fixed width for what The Office tells the user. The strip lays itself
+ * out by its own width (`@container strip`).
  */
 export function StatusStrip(): ReactNode {
   const now = useQuery(nowQueries.now()).data;

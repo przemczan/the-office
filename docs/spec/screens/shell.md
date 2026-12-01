@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), Share this tab and the Shared badge, the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -52,7 +52,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 
 - Left: the page's title as `h1`, then its crumb: a parent link, " › ", then the crumb text.
 - The title and crumb come from the page; a route without its own uses its static title.
-- Right, in order: Project filter, search, **Create**, fire alarm control, user menu, Chat button.
+- Right, in order: Project filter, search, **Create**, the Share this tab button (or the Shared badge while this tab is shared), fire alarm control, user menu, Chat button.
 - At 900px wide and under the search is hidden and a button keeps its mark alone (the words "Create", "Sound the alarm", "All clear…", the user's name and "Chat" are hidden); under 720px the bar's padding shrinks and the Project filter shows no label.
 - On a phone the bar is another one: Back, the mini title, Search as an icon button, and no user menu or Chat button ([Phone](#phone)).
 - The bar never makes the window scroll sideways.
@@ -207,6 +207,21 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - **Account** goes to `/account` ([account.md](account.md)).
 - **Sign out** signs this device out and lands on `/sign-in`; it is disabled while it runs.
 
+## Share this tab
+
+- **Share this tab** is a ghost button with a share icon between **Create** and the fire alarm control, off until the user chooses it ([2.16](../2.16-page-bridge.md)); at 520px or narrower it is hidden, so sharing is for wider windows.
+- It opens a dialog "Share this tab with a Thread" with a search field "Search the Threads" (by title, Task or person) and the user's chat Threads and their Threads on Tasks, newest first, each a button with its title; Stage Threads, Consultations and Initiative Threads aren't listed. "No Thread matches." shows when the search finds none.
+- Choosing a Thread shares the tab with it for reading only and closes the dialog.
+- A refusal shows a notice "The tab wasn't shared" with the service's words.
+
+## Shared badge
+
+- While this tab is shared, the button gives way to a badge: a share icon, a link "Shared with <Thread's title>" to the Thread, and an icon button **Stop sharing**; one click ends the share.
+- When the share ends, or a duplicate of the tab takes it over, the badge goes and the button comes back.
+- Another tab of the same user follows the share through the `shared-tab.changed` event; only the shared tab itself holds the connection.
+- A reload keeps the share and the badge for 30 seconds ([2.16 Reconnect window](../2.16-page-bridge.md#reconnect-window)).
+- The Thread shows a line when the tab is shared and when it ends ([2.16](../2.16-page-bridge.md#what-the-thread-shows)).
+
 ## Chat button
 
 - At the top bar's end, labelled "Chat"; it opens the chat drawer, and while the drawer is open it closes it. Its `aria-expanded` follows.
@@ -218,12 +233,12 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 ## Status strip
 
 - A `status` region named "Status strip", under the top bar, live from `now.changed`; it is its own container (`@container strip`).
-- Left, never hidden: **Needs you**, **Activity**, the **5-hour window**, **Desks in use**, **Tokens today**; then **Fire alarm** while the alarm is on.
+- Left, never hidden: **Needs you**, **Activity**, **Usage windows**, **Desks in use**, **Tokens today**; then **Fire alarm** while the alarm is on. One separator stands between each two figures shown; a figure not yet read leaves none (the strip alone draws them).
 - Right: the Workstation figure and the Office messages slot.
 - Each figure is a small label over its value; one that opens something is a button, the rest are plain.
-- Widths (by the strip's own width): under 1,180px the Workstation's cores and a narrower slot (260px); under 900px shorter words, gaps of 12px and a slot of 216px; under 600px two rows (93px high), labels shortened ("Desks in use" to "Desks", "Tokens today" to "Tokens", "5-hour window" to "5h window"). A figure is never hidden by width, only words. Words hidden by width stay in the DOM.
+- Widths (by the strip's own width): under 1,180px the Workstation's cores and a narrower slot (260px); under 900px shorter words, gaps of 12px and a slot of 216px; under 600px two rows (93px high), labels shortened ("Desks in use" to "Desks", "Tokens today" to "Tokens", "Usage windows" to "Usage"). A figure is never hidden by width, only words. Words hidden by width stay in the DOM.
 - Needs you: label "Needs you" with a still live dot (no pulsing ring) while the count is above 0, then the count of items in the Projects shown, then, while Waiting for you holds items in the Projects shown, a small faint "· N waiting" ("·N" when tight, title "N waiting for you"), and "+N in other Projects" ("+N" when tight, title "N more in other Projects") while more wait elsewhere. A button named "<N> need(s) you[, N more in other Projects][, N waiting for you]", which opens the [Needs you panel](#needs-you-panel). It is an alert while something waits in the Projects shown, a softer tint while only other Projects have something, and quiet otherwise; it pops once each time the count goes up (not on the first load; reduced motion has no pop). Waiting for you's count never changes the tone, the pop or the live dot.
-- 5-hour window: nothing until an engine's windows are read. One engine: its % with a meter, "resets 14:20" (or "used up until 14:20" / "used up"), and "7d N%". Two or three engines: each engine's meter and %. More than three: the highest, and the word "highest". The % and meter turn amber from 90% (nearly used) and red at 100% (used up). A button named "5-hour window: <engine> N%, …" that opens a list "Usage by engine": per engine, the 5h and 7d windows each with a meter, % and "resets …"; engines in Settings › Engines' order, one no longer listed last by its id. The list is drawn on the body, placed under the figure.
+- Usage windows: nothing until an engine's windows are read. Under its label two small rows, 5h over 7d, each a meter and % per engine. One engine: wider meters, and its 5h row ends with "resets 14:20" (or "used up until 14:20" / "used up"). Two or three engines: a column each, in Settings › Engines' order, and "· N engines" after the label; each reading titled "<engine>: 5h N%, 7d N%". More than three: each window's highest, titled with its engine ("Highest 5h: <engine> N%"), and "· highest of N" after the label. Each % and meter turns amber from 90% (nearly used) and red at 100% (used up), by its own window. A button named "Usage windows: <engine> 5h N%, 7d N%; …" that opens a list "Usage by engine": per engine, the 5h and 7d windows each with a meter, % and "resets …"; engines in Settings › Engines' order, one no longer listed last by its id. The list is drawn on the body, placed under the figure.
 - Desks in use: a dot (running while above 0, idle otherwise), the count and "/ <limit>"; title "N of M desks in use". While the fire alarm is on ASAP it reads 0, though its Tasks keep their desks; under a softer way it counts as usual.
 - Activity: label "Activity" with a still live dot (no pulsing ring) while anything runs, then in bold the count `GET /activity` answers (the activities and the other running work, [2.14 The count](../2.14-activity.md#the-count)); shown once it has answered, and live from `activity.changed`. A button named "Activity: N sessions, M other running", which opens the [Activity panel](activity.md).
 - Tokens today: the count of input, output and cache writes (cache reads left out) with an info icon giving each kind and its cost.
@@ -336,6 +351,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - Needs you, Decisions and Gates: [2.4.2](../2.4.2-decisions.md#where-a-decision-shows), [2.3.3](../2.3.3-gates-and-checks.md).
 - Notifications and channels: [2.7](../2.7-notifications.md#channels).
 - Fire alarm: [2.8](../2.8-fire-alarm.md).
+- Page bridge, Share this tab: [2.16](../2.16-page-bridge.md).
 - Chat and Threads: [2.4.1](../2.4.1-threads.md), [thread.md](thread.md).
 - Appearance and signing in: [2.10](../2.10-users-and-signing-in.md), [4.1](../4.1-ui-rules.md).
 - Usage windows: [5.4.6](../5.4.6-stand-in-engines-and-usage-windows.md).

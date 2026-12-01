@@ -45,6 +45,8 @@ export const AUTHORITY_GROUPS = [
   "showOfficeStatus",
   "testInstances",
   "projectDevices",
+  "readThePage",
+  "operateThePage",
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
@@ -309,6 +311,21 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
     ],
   },
   {
+    label: "Page bridge",
+    description: "What a person does on the tab the user shares with their Thread.",
+    rows: [
+      row("readThePage", "Read the page", {
+        description:
+          "Reading the shared tab: its DOM, console, network requests, performance and app state.",
+        onlyValues: ALLOWED_OR_NEVER,
+      }),
+      row("operateThePage", "Operate the page", {
+        description: "Clicking, typing and running script on the shared tab.",
+        onlyValues: ALLOWED_OR_NEVER,
+      }),
+    ],
+  },
+  {
     label: "Operations",
     description: "The fire alarm, checks, and updates and restarts of The Office.",
     rows: [
@@ -404,6 +421,8 @@ export const FROM_SCRATCH_AUTHORITY: AuthorityInEffect = {
   // The single tools that take no Ask me are Never until the card sets them.
   postLinkCard: NEVER,
   showOfficeStatus: NEVER,
+  readThePage: NEVER,
+  operateThePage: NEVER,
 };
 
 /** Every row Never but what `set` gives, as each preset reads in spec §6 › Authority by role. */

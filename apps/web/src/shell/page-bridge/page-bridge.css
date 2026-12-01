@@ -1,0 +1,72 @@
+/* A phone-wide top bar has no room for one more action: sharing a tab is for a desktop browser. */
+@media (max-width: 520px) {
+  .shell-top .share-tab-button {
+    display: none !important;
+  }
+}
+
+.shared-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 280px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.shared-tab-badge a {
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-tab-badge a:hover {
+  color: var(--fg-1);
+}
+
+.share-tab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-tab-rows {
+  display: flex;
+  flex-direction: column;
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.share-tab-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: var(--pad-row);
+  border: 0;
+  border-bottom: 1px solid var(--border-1);
+  background: none;
+  font: var(--type-body);
+  color: var(--fg-1);
+  text-align: left;
+  cursor: pointer;
+}
+
+.share-tab-row:hover {
+  background: var(--bg-2);
+}
+
+.share-tab-row-sub {
+  font: var(--type-body-sm);
+  color: var(--fg-3);
+}

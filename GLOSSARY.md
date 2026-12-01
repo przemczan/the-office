@@ -979,6 +979,14 @@ _Avoid_: Redirect message, referral, forward
 The default person to talk to's read-only, Office-wide view in a chat: who is on what, what waits on the user and what is paused.
 _Avoid_: Dashboard, report, overview
 
+**Page bridge**:
+What lets the user show a person in a Thread what one open tab of the web app really does: the person reads its page, console, network requests, performance and app state, and changes nothing. The user starts and stops it alone, and a Role reads the page only where its card allows Read the page.
+_Avoid_: Screen share, remote control, debugger
+
+**Shared tab**:
+One open browser tab of the web app that the user shares with one Thread through the page bridge, off until they share it, with a badge "Shared with <Thread>" and a Stop in its top bar.
+_Avoid_: Shared session, shared screen, remote tab
+
 **Live view**:
 The main menu item showing The Office as an isometric pixel-art office, each person a figure doing what they are doing now: working, consulting, waiting on you, idle, joining or leaving.
 _Avoid_: Office map, visualisation, live office, dashboard

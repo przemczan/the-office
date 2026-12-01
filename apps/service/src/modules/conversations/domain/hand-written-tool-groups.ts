@@ -1,3 +1,4 @@
+import { READ_THE_PAGE_TOOL_NAMES } from "./read-the-page-tool-names.js";
 import {
   CARETAKER,
   isAuthorityGroup,
@@ -22,6 +23,7 @@ export const HAND_WRITTEN_TOOL_GROUPS: Readonly<Record<string, AuthorityGroup>> 
   run_environment_check: "runInstalls",
   post_link_card: "postLinkCard",
   show_office_status: "showOfficeStatus",
+  ...Object.fromEntries(READ_THE_PAGE_TOOL_NAMES.map((tool) => [tool, "readThePage"])),
 };
 
 /** The group of `tool` when it is a hand-written tool that follows one. */

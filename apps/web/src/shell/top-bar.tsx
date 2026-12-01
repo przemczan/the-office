@@ -4,6 +4,7 @@ import { Button, Icon, IconButton, TextButton, useBackCloses, usePhone } from "@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { taskQueries } from "../api/work.ts";
 import { DocumentDialog } from "./attachments/attachment-chips.tsx";
+import { SharedTabControl } from "./page-bridge/share-tab.tsx";
 import { ChatButton } from "./chat/chat-button.tsx";
 import { AlarmButton } from "./fire-alarm/alarm-button.tsx";
 import type { PageHeading } from "./page-heading.tsx";
@@ -119,6 +120,7 @@ export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): Re
       >
         <span className="shell-top-words">Create</span>
       </Button>
+      <SharedTabControl />
       <AlarmButton />
       <span className="shell-top-account">
         <UserMenu />

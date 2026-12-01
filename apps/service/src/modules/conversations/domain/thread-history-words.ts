@@ -115,6 +115,8 @@ function speakerAndText(
     }
     case "consultation-line":
       return { speaker: THE_OFFICE, text: message.text };
+    case "shared-tab-line":
+      return { speaker: THE_OFFICE, text: message.text };
     case "proposal":
       return {
         speaker: records.person(message.roleKey),

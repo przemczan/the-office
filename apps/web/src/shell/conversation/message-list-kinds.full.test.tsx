@@ -80,6 +80,10 @@ const EVERY_KIND: {
     },
     "Your answer to Ada: Drafted it.",
   ],
+  "shared-tab-line": [
+    { at, id: "s-1", kind: "shared-tab-line", text: "Ann shared a tab with this Thread." },
+    "Ann shared a tab with this Thread.",
+  ],
   "handover-note": [
     { at, id: "3", kind: "handover-note", roleKey: "developer", text: "For the next" },
     "For the next",

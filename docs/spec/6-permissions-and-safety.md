@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, owner-only files, Secret variables, test instances, Connected devices and Project devices, Actions, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
 
 ## Threat model
 
@@ -141,6 +141,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Applying or declining a Proposal:** a Proposal is a person's call put to the user, so it stays the user's own click on its card; `answer_decision` never answers one ([A person's Office tools](#a-persons-office-tools)).
+- **Sharing a tab with a Thread, and stopping it:** a share shows a person the user's own page, so it starts only with the user's click in the tab, and an Agent never starts or stops one ([Page bridge](#page-bridge), [2.16](2.16-page-bridge.md#starting-and-stopping)).
 - **Connecting a device to a Task, adding a Project device and pairing one:** over USB the browser's own device picker asks the user, and over wireless debugging the user types the pairing code from the phone, which never goes into a record or a log ([Connected devices](#connected-devices)); an Agent lends a Project device instead ([2.13](2.13-connected-devices.md#lent-to-a-task)).
 - **Not the user's alone:** these are in Authority, each with a preset default ([Authority by role](#authority-by-role)):
   - Reopen a Dropped Task, Restart from a Stage (Skip a Stage among it) and Start over: Work › Gates and runs;
@@ -158,7 +159,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Tool areas
 
 - A tool area is the Office tools of one part of The Office: what a session loads together, and a section of the Role card's Authority.
-- The nine areas and the groups and single tools each shows:
+- The ten areas and the groups and single tools each shows:
 
   | Area | Groups and single tools inside it |
   |---|---|
@@ -170,6 +171,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Library | Skills; MCP servers (their Secret values in the trust anchor); Pipelines and Stage templates; Prompt templates |
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
   | Test instances and devices | Test instances; Project devices |
+  | Page bridge | Read the page; Operate the page (no tools yet) |
   | Operations | Fire alarm; Checks; Updates and restarts |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -397,6 +399,24 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - link-local (`169.254.0.0/16`, `fe80::/10`);
   - an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`), weighed as its IPv4 one.
 
+## Page bridge
+
+- The page bridge ([2.16](2.16-page-bridge.md)) lets a person read one tab of the web app that the user shares with their Thread; the user starts and stops the share alone ([The user's alone](#the-users-alone)).
+- Its area, Page bridge, has the groups Read the page (`list_shared_tabs`, `read_page`, `read_console`, `read_network`, `page_performance`, `read_app_state`) and Operate the page, which has no tools yet; each takes Allowed or Never only.
+- Every call is checked on the server, whatever the Agent says or the tool's description tells it:
+  - the person's Authority allows Read the page now;
+  - the calling session's Thread is the Thread the tab is shared with;
+  - the share's user is the user the Thread belongs to;
+  - the tab belongs to that Thread, when the call names one.
+- A tab shared with one Thread is never read from another, and one user's share is never read for another user's Thread.
+- **Redaction happens in the page, before anything is sent:**
+  - the value of a password input, and anything under an element marked `data-private`, is never sent;
+  - a request's or response's body, and a request's headers, are never sent;
+  - a URL's query string keeps its names and has its values cut short.
+- The page is untrusted: the service checks each answer against its request kind's shape, caps it and wraps it as page content, as data and not instructions ([2.16](2.16-page-bridge.md#untrusted-page-content)).
+- Nothing a page returns can start or stop a share or change an Authority: neither is an Office tool.
+- The WebSocket is the signed-in one ([2.10](2.10-users-and-signing-in.md#what-every-request-needs)), and only the signed-in device that shared the tab may attach to its share.
+
 ## Actions
 
 - An Action marked Leaves the workstation ([2.15](2.15-actions.md#leaves-the-workstation)) runs from the base branch only; a start on any other branch, Task or Initiative is refused, naming it.
@@ -467,6 +487,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Office settings › `show_office_status` | Never | Never | Never | Never | Never | Allowed | Never |
 | **Test instances and devices** › Test instances | Never | Allowed | Allowed | Allowed | Allowed | Never | Ask me |
 | Test instances and devices › Project devices | Never | Ask me | Never | Never | Ask me | Never | Ask me |
+| **Page bridge** › Read the page | Never | Never | Never | Never | Never | Never | Never |
+| Page bridge › Operate the page | Never | Never | Never | Never | Never | Never | Never |
 | **Operations** › Fire alarm | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Checks | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Updates and restarts | Never | Never | Never | Never | Ask me | Ask me | Ask me |
@@ -475,11 +497,12 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | **No area** › Approve held calls and apply Proposals (capped) | Never | Never | Never | Never | Never | Never | Never |
 
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
+- **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)).
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.
 - The Office Manager's Change Roles is Proposal, equal in reach to Ask me ([Authority](#authority)), and it keeps "never alone" on starting, stopping and moving work as Ask me.
 - Devops keeps CI re-runs and Workflow starts (Project upkeep, Allowed) and its Pipeline Proposals; its commands, test targets and Actions are sections of `change_project_settings`, which its card has Allowed.
-- A Role hired from scratch starts every group at Ask me, except Library › Skills at Proposal and `capture_idea` at Allowed, and every capped row and every single tool that has no Ask me (`post_link_card`, `show_office_status`) at Never; "From scratch" is The Office's default, which a set value overrides.
+- A Role hired from scratch starts every group at Ask me, except Library › Skills at Proposal and `capture_idea` at Allowed, and every capped row and every single tool that has no Ask me (`post_link_card`, `show_office_status`) at Never, and the Page bridge groups at Never as on every preset; "From scratch" is The Office's default, which a set value overrides.
 
 ### A missing authority value
 

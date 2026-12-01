@@ -1239,6 +1239,8 @@ export const messageSchema = z.discriminatedUnion("kind", [
     decisionId: z.uuid(),
     text: z.string(),
   }),
+  /** The Office's line when the user shared a tab with the Thread or the share ended (spec 2.16). */
+  z.object({ ...messageFields, kind: z.literal("shared-tab-line"), text: z.string() }),
   /** A Proposal the person drafted, as its card shows it now: open, applied or declined. */
   z.object({
     ...messageFields,

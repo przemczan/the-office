@@ -376,6 +376,14 @@ button.shell-strip-figure:hover {
   background: var(--border);
 }
 
+/* The strip draws one separator between each two figures; a figure not yet read leaves one
+   stranded at an end or beside another, which this hides. */
+.shell-strip-separator:first-child,
+.shell-strip-separator:last-child,
+.shell-strip-separator + .shell-strip-separator {
+  display: none;
+}
+
 .shell-dot {
   width: 8px;
   height: 8px;
@@ -514,21 +522,60 @@ button.shell-strip-needs-you.alert:hover {
   }
 }
 
-/* ---- the 5-hour window: its % and meter amber when nearly used, red once used up */
-.shell-strip-engines {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* ---- the Usage windows figure: the 5-hour window over the 7-day one, a meter and % per engine,
+   each amber when nearly used and red once used up. 47px: its label sits level with the others'. */
+.shell-strip-usage {
+  gap: 2px;
+  padding: 6px 8px 2px;
 }
 
-.shell-strip-engines:has(> span) {
-  gap: 10px;
+.shell-strip-usage .shell-strip-value {
+  height: auto;
 }
 
-.shell-strip-engines > span {
+.shell-strip-windows {
+  display: grid;
+  grid-template-columns: auto repeat(var(--columns, 1), auto);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  font: 600 var(--text-2xs) / 11px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-strip-window-name {
+  font-weight: 500;
+  color: var(--fg-3);
+}
+
+.shell-strip-reading {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+}
+
+.shell-strip-reading b {
+  min-width: 26px;
+  font: inherit;
+  text-align: right;
+  color: var(--fg-1);
+}
+
+.shell-strip-reading b[data-tone="nearly-used"] {
+  color: var(--warning-fg);
+}
+
+.shell-strip-reading b[data-tone="used-up"] {
+  color: var(--danger-fg);
+}
+
+.shell-strip-window-end {
+  font-weight: 400;
+  color: var(--fg-3);
+}
+
+.shell-strip-window-end[data-tone="used-up"] {
+  color: var(--danger-fg);
 }
 
 .shell-strip-meter {
@@ -541,8 +588,14 @@ button.shell-strip-needs-you.alert:hover {
   background: var(--border);
 }
 
-.shell-strip-engines > span .shell-strip-meter {
-  width: 18px;
+.shell-strip-reading .shell-strip-meter {
+  width: 24px;
+  height: 3px;
+  border-radius: 1.5px;
+}
+
+.shell-strip-windows.one .shell-strip-meter {
+  width: 44px;
 }
 
 .shell-strip-meter i {
@@ -867,8 +920,12 @@ button.shell-strip-alarm:hover {
     display: inline;
   }
 
-  .shell-strip-engines:has(> span) {
-    gap: 6px;
+  .shell-strip-windows {
+    column-gap: 6px;
+  }
+
+  .shell-strip-reading b {
+    min-width: 0;
   }
 
   .shell-strip-row > .shell-strip-anchor:has(.shell-strip-workstation) {

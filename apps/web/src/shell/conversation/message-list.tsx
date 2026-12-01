@@ -722,6 +722,13 @@ function MessageItem({
           </span>
         </div>
       );
+    case "shared-tab-line":
+      return (
+        <div className="message-notice">
+          <Icon name="monitor" size={12} />
+          <span>{message.text}</span>
+        </div>
+      );
     case "context":
       return <ContextLine line={message} personName={personName} />;
     case "stage-context-limit":
