@@ -34,4 +34,24 @@ describe("recordActivity", () => {
 
     expect(recordActivity(visit, after(NINE, -1))).toBe(visit);
   });
+
+  it("keeps the time zone reported, replaces it by a newer report, and keeps it when a report has none", () => {
+    const first = recordActivity(undefined, NINE, "Europe/Warsaw");
+    expect(first.timeZone).toBe("Europe/Warsaw");
+
+    const later = after(NINE, 60_000);
+    expect(recordActivity(first, later).timeZone).toBe("Europe/Warsaw");
+    expect(recordActivity(first, later, "Asia/Tokyo").timeZone).toBe("Asia/Tokyo");
+    expect(recordActivity(undefined, NINE)).not.toHaveProperty("timeZone");
+  });
+
+  it("takes a newly reported zone from a report no later than the last, with the same times", () => {
+    const visit = { lastActiveAt: NINE, leftAt: NINE, timeZone: "Europe/Warsaw" };
+
+    expect(recordActivity(visit, after(NINE, -1), "Asia/Tokyo")).toEqual({
+      lastActiveAt: NINE,
+      leftAt: NINE,
+      timeZone: "Asia/Tokyo",
+    });
+  });
 });

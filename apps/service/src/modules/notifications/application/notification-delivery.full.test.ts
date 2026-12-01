@@ -175,11 +175,11 @@ describe("NotificationDelivery", () => {
       .map(({ notification }) => notification);
   }
 
-  async function reportActivity(as: SignedIn = user): Promise<void> {
+  async function reportActivity(as: SignedIn = user, timeZone?: string): Promise<void> {
     const response = await fetch(`${url}/api/activity`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...signedInAs(as) },
-      body: JSON.stringify({ page: { kind: "elsewhere" } }),
+      body: JSON.stringify({ page: { kind: "elsewhere" }, timeZone }),
     });
     expect(response.status).toBe(204);
   }
@@ -274,6 +274,45 @@ describe("NotificationDelivery", () => {
       expect(recorded.pushedTo(user.userId).find(({ id }) => id === notification?.id)?.line).toBe(
         "Paused: Claude Code's 5-hour window is used up. Resumes at 14:30.",
       );
+    });
+
+    it("words the time a Notification names in the time zone the user's browser reported last", async () => {
+      await reportActivity(user, "Asia/Tokyo");
+      await schedule.advanceTo(noon(30));
+      const resetsAt = noon(150);
+      await events.publish(
+        new TaskPaused(randomUUID(), "in-progress", "usage-window", {
+          engineId: "claude-code",
+          engineName: "Claude Code",
+          window: "five-hour",
+          resetsAt,
+        }),
+      );
+      const [notification] = raisedNotifications();
+
+      const tokyoTime = resetsAt.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: "Asia/Tokyo",
+      });
+      const recorded = app.get(PhonePush) as RecordingPhonePush;
+      expect(
+        recorded.pushedTo(user.userId).find(({ id }) => id === notification?.id)?.line,
+      ).toMatch(
+        new RegExp(
+          `^Paused: Claude Code's 5-hour window is used up. Resumes at (\\w{3} \\d+ \\w{3} )?${tokyoTime}\\.$`,
+        ),
+      );
+    });
+
+    it("refuses a report with a time zone that doesn't exist", async () => {
+      const response = await fetch(`${url}/api/activity`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...signedInAs(user) },
+        body: JSON.stringify({ page: { kind: "elsewhere" }, timeZone: "Mars/Olympus" }),
+      });
+      expect(response.status).toBe(400);
     });
 
     it("waits only while its own user is at the desk, never while another is", async () => {

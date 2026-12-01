@@ -1,5 +1,5 @@
 import { useLocation } from "@tanstack/react-router";
-import type { UserActivityReport } from "@the-office/contracts";
+import { timeZoneSchema, type UserActivityReport } from "@the-office/contracts";
 import { useEffect, useRef } from "react";
 import { reportActivity } from "../api/notifications.ts";
 
@@ -40,6 +40,17 @@ export function pageAt(pathname: string): UserActivityReport["page"] {
 }
 
 /**
+ * The browser's time zone as the report carries it, left out when the browser gives none the
+ * service accepts (as "Etc/Unknown"), which would refuse the whole report.
+ */
+export function reportedTimeZone(
+  timeZone: string | undefined,
+): Pick<UserActivityReport, "timeZone"> {
+  const accepted = timeZoneSchema.safeParse(timeZone);
+  return accepted.success ? { timeZone: accepted.data } : {};
+}
+
+/**
  * Reports the user active while the tab is visible and used, or focused, at most once a minute,
  * and at once on opening another page: the service learns when they left, what they opened, and
  * holds phone pushes while The Office is focused (spec §2.7).
@@ -53,7 +64,8 @@ export function useReportingActivity(): void {
     const now = Date.now();
     if (!force && now - lastReported.current < REPORT_EVERY_MS) return;
     lastReported.current = now;
-    reportActivity({ page: page.current }).catch(() => {
+    const timeZone = reportedTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    reportActivity({ page: page.current, ...timeZone }).catch(() => {
       // The service is unreachable: the next activity tries again.
       lastReported.current = Number.NEGATIVE_INFINITY;
     });

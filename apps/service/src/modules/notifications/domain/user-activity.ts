@@ -9,15 +9,26 @@ export interface UserActivity {
   readonly lastActiveAt: Date;
   /** When the user last left: their last activity before an absence, or when first seen. */
   readonly leftAt: Date;
+  /** The IANA time zone the user's browser reported most recently; unknown until it does. */
+  readonly timeZone?: string;
 }
 
 /**
  * The user's activity after they were active at `at`. Activity after an absence moves Since you
  * left to where the absence began; it then stays there for the whole visit.
  */
-export function recordActivity(known: UserActivity | undefined, at: Date): UserActivity {
-  if (!known) return { lastActiveAt: at, leftAt: at };
-  if (at.getTime() <= known.lastActiveAt.getTime()) return known;
+export function recordActivity(
+  known: UserActivity | undefined,
+  at: Date,
+  timeZone?: string,
+): UserActivity {
+  const reportedZone = timeZone ?? known?.timeZone;
+  const withZone = (activity: Omit<UserActivity, "timeZone">): UserActivity =>
+    reportedZone === undefined ? activity : { ...activity, timeZone: reportedZone };
+  if (!known) return withZone({ lastActiveAt: at, leftAt: at });
+  if (at.getTime() <= known.lastActiveAt.getTime()) {
+    return reportedZone === known.timeZone ? known : withZone(known);
+  }
   const cameBack = at.getTime() - known.lastActiveAt.getTime() >= AWAY_AFTER_MS;
-  return { lastActiveAt: at, leftAt: cameBack ? known.lastActiveAt : known.leftAt };
+  return withZone({ lastActiveAt: at, leftAt: cameBack ? known.lastActiveAt : known.leftAt });
 }

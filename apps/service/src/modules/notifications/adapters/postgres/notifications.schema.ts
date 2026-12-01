@@ -36,6 +36,8 @@ export const userActivity = pgTable("user_activity", {
   userId: text("user_id").primaryKey(),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull(),
   leftAt: timestamp("left_at", { withTimezone: true }).notNull(),
+  /** The IANA time zone the user's browser reported most recently; null until it does. */
+  timeZone: text("time_zone"),
 });
 
 /** Each Thread's tokens so far at its last count, which the next count is measured from. */

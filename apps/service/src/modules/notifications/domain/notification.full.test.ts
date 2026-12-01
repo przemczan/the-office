@@ -409,6 +409,27 @@ describe("the time a Notification names", () => {
       at: undefined,
     });
   });
+
+  it("words the time and the time marks in a given time zone, and decides the day there", () => {
+    const resetsAtInstant = new Date("2026-11-17T17:10:00Z");
+    const marked = {
+      line: `Resets ${timeMark(resetsAtInstant, "sentence")}, ${TIME}.`,
+      shortLine: `resets ${timeMark(resetsAtInstant, "short")}`,
+      at: resetsAtInstant,
+    };
+    // 02:10 on the 18th in Tokyo, though it is still the 17th at the service's UTC.
+    const tokyoEvening = new Date("2026-11-17T12:00:00Z");
+    expect(withTimeWorded(marked, tokyoEvening, "Asia/Tokyo")).toEqual({
+      line: "Resets on Wed 18 Nov at 02:10, Wed 18 Nov 02:10.",
+      shortLine: "resets Wed 18 Nov 02:10",
+      at: resetsAtInstant,
+    });
+    // The same day in Tokyo: no day named.
+    expect(withTimeWorded(marked, new Date("2026-11-17T16:30:00Z"), "Asia/Tokyo")).toMatchObject({
+      line: "Resets at 02:10, 02:10.",
+      shortLine: "resets 02:10",
+    });
+  });
 });
 
 describe("samePointer", () => {

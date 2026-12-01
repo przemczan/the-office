@@ -315,23 +315,26 @@ export interface UsedUpWindowWords {
 
 /**
  * Where a Notification's lines put the time it names (`at`): the browser words it in its own time
- * zone, and `withTimeWorded` in the service's for the channels outside the browser.
+ * zone, and `withTimeWorded` in the user's last reported one (the service's until one is known)
+ * for the channels outside the browser.
  */
 export const TIME = "{time}";
 
 /**
- * Its lines with the time they name (`at`) and any time marks worded in the service's time zone,
- * for a channel that has no browser to word them (the phone); unchanged when they hold none.
+ * Its lines with the time they name (`at`) and any time marks worded in `timeZone`, the user's
+ * most recently reported one (the service's when undefined), for a channel that has no browser to
+ * word them (the phone); unchanged when they hold none.
  */
 export function withTimeWorded<Worded extends Pick<Notification, "line" | "shortLine" | "at">>(
   notification: Worded,
   now: Date,
+  timeZone?: string,
 ): Worded {
   const { at } = notification;
   const word = (text: string): string => {
-    const named = at === undefined ? text : text.replaceAll(TIME, clockWords(at, now));
+    const named = at === undefined ? text : text.replaceAll(TIME, clockWords(at, now, timeZone));
     return withTimeMarksWorded(named, (instant, form) => {
-      const { time, day } = namedTime(new Date(instant), now);
+      const { time, day } = namedTime(new Date(instant), now, timeZone);
       if (form === "short") return day === undefined ? time : `${day} ${time}`;
       return day === undefined ? `at ${time}` : `on ${day} at ${time}`;
     });
@@ -342,17 +345,32 @@ export function withTimeWorded<Worded extends Pick<Notification, "line" | "short
   return { ...notification, line, shortLine };
 }
 
-/** "14:00" on the service's day, "Mon 17 Nov 14:00" on another. */
-function clockWords(at: Date, now: Date): string {
-  const { time, day } = namedTime(at, now);
+/** "14:00" on `now`'s day, "Mon 17 Nov 14:00" on another. */
+function clockWords(at: Date, now: Date, timeZone: string | undefined): string {
+  const { time, day } = namedTime(at, now, timeZone);
   return day === undefined ? time : `${day} ${time}`;
 }
 
-/** The time of day in the service's time zone, and the day too when it isn't `now`'s. */
-function namedTime(at: Date, now: Date): { readonly time: string; readonly day?: string } {
-  const time = at.toTimeString().slice(0, 5);
-  if (at.toDateString() === now.toDateString()) return { time };
-  const day = at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+/** The time of day in `timeZone`, and the day too when it isn't `now`'s in that zone. */
+function namedTime(
+  at: Date,
+  now: Date,
+  timeZone: string | undefined,
+): { readonly time: string; readonly day?: string } {
+  const time = at.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+  });
+  const dayKey = (instant: Date): string => instant.toLocaleDateString("en-CA", { timeZone });
+  if (dayKey(at) === dayKey(now)) return { time };
+  const day = at.toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone,
+  });
   return { time, day: day.replace(",", "") };
 }
 

@@ -353,9 +353,9 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
    * The user was active just now; their coming back after an absence moves where their Since you
    * left begins, which `NowChanged` tells every web to read again.
    */
-  async recordActivity(userId: string): Promise<UserActivity> {
+  async recordActivity(userId: string, timeZone?: string): Promise<UserActivity> {
     const { before, after } = await this.activity.update(userId, (known) =>
-      recordActivity(known, this.schedule.now()),
+      recordActivity(known, this.schedule.now(), timeZone),
     );
     if (before?.leftAt.getTime() !== after.leftAt.getTime()) this.announceInBackground(true);
     return after;

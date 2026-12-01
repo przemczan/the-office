@@ -115,8 +115,8 @@ export class NotificationDelivery implements OnApplicationBootstrap {
       case "none":
         return;
       case "now":
-        // The phone has no browser to word the time in its own zone: the service's words it.
-        await this.phone.push(userId, withTimeWorded(notification, at));
+        // The phone has no browser to word the time: the user's last reported zone words it.
+        await this.phone.push(userId, withTimeWorded(notification, at, activity?.timeZone));
         await this.repository.phonePushed(userId, notification.id, at);
         return;
       case "held":

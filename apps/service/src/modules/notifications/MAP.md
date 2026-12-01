@@ -18,6 +18,7 @@
 - Delivery runs on The Office's clock (`Schedule`), never `new Date()`; waits are in memory and set again at boot. The old `notifications.channels`, `held`, `phone_pushed_at`, `notification_routing` and `notification_timing` stay for the previous release, no longer written.
 - A gathering Notification (`collapsed-outcomes`, `quiet-hours-summary`) is no kind of the tree; it is one user's own; handling it clears only what it replaced for that user.
 - Delivery acts only on Notifications the clock has reached; tests raising on clocks of their own (2001, 2100) stay apart; the delivery test keeps its state in fixtures (`ports/delivery.fixtures.ts`).
+- `user_activity.time_zone` comes from the browser's activity report (`POST /activity`, the latest wins, a report without one keeps it) and is the zone the phone words times in (`withTimeWorded`); null means the service's.
 - Routing, timing and activity rows are by user and shared: tests use users of their own (`OfficeUsersForTests`, `signedInAs` with a random id).
 - A Decision raises `needs-you.decision` only when it waits on the user on a Task or in an Initiative's Thread on no Task; never put to a Consultant or in a chat (a test publishing `DecisionOpened` gives its Thread a `home`).
 - Waiting for you never joins `needsYou` (no tab title count, no Notification).

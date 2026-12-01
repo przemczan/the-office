@@ -488,6 +488,18 @@ export const notificationTimingSchema = z.object({
 });
 export type NotificationTiming = z.infer<typeof notificationTimingSchema>;
 
+function isTimeZone(timeZone: string): boolean {
+  try {
+    Intl.DateTimeFormat("en", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** An IANA time zone, such as "Europe/Warsaw". */
+export const timeZoneSchema = z.string().max(64).refine(isTimeZone, "Not an IANA time zone.");
+
 /** The user is active on this page; opening what a Notification points to handles it. */
 export const userActivityReportSchema = z.object({
   page: z.discriminatedUnion("kind", [
@@ -505,6 +517,8 @@ export const userActivityReportSchema = z.object({
     }),
     z.object({ kind: z.literal("elsewhere") }),
   ]),
+  /** The browser's IANA time zone, in which the phone words the times a Notification names. */
+  timeZone: timeZoneSchema.optional(),
 });
 export type UserActivityReport = z.infer<typeof userActivityReportSchema>;
 

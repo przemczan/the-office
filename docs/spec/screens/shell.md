@@ -266,7 +266,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - The meta line is the speaker's avatar, name and the time ("Pam · 13:05"), or the time alone while nobody speaks (The Office).
 - A message naming an instant words it in the browser's time zone: "17:10" the same day, "Tue 17 Nov 17:10" otherwise.
   - An instant a text names, as a queue reason's reset, a paused Stage's result, a stand-in's reason or the Stand-in choice's result, is a time mark the service writes into the text (`{time:<instant>}` short, `{at:<instant>}` for "at 14:30" and "on Thu 5 Nov at 14:30"), which the browser words the same way, wherever the text shows.
-  - A text with no mark, as one stored before time marks, shows as stored; Agents and the phone get marks worded in UTC and in the service's time zone.
+  - A text with no mark, as one stored before time marks, shows as stored; Agents get marks worded in UTC, and the phone gets them worded in the user's own time zone, the browser's most recently reported, or the service's until one is ([2.7](../2.7-notifications.md#routing)).
 - Actions: **Open Settings › Updates** (a link, for a scheduled update or restart and an `office-update` Notification); the button **Reload the page** (for The Office was updated); the button **Turn on desktop notifications** (the browser asks once).
 - A slot's list opens under the slot from its left edge, kept inside the window, and the slot shows no tooltip on hover.
 

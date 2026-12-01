@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { pageAt } from "./user-activity.ts";
+import { pageAt, reportedTimeZone } from "./user-activity.ts";
+
+describe("reportedTimeZone", () => {
+  it("carries a zone the service accepts and leaves out one it would refuse", () => {
+    expect(reportedTimeZone("Europe/Warsaw")).toEqual({ timeZone: "Europe/Warsaw" });
+    expect(reportedTimeZone("Etc/Unknown")).toEqual({});
+    expect(reportedTimeZone(undefined)).toEqual({});
+  });
+});
 
 describe("pageAt", () => {
   it("tells Now, a Task's page and an Initiative's from the others", () => {

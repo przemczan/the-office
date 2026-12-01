@@ -38,9 +38,9 @@ export class NowController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async recordActivity(
     @SignedIn() { userId }: SignedIn,
-    @Body(new ContractPipe(userActivityReportSchema)) { page }: UserActivityReport,
+    @Body(new ContractPipe(userActivityReportSchema)) { page, timeZone }: UserActivityReport,
   ): Promise<void> {
-    await this.now.recordActivity(userId);
+    await this.now.recordActivity(userId, timeZone);
     await this.notifications.opened(page);
   }
 }

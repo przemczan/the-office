@@ -47,6 +47,6 @@ export class PostgresUserActivityRepository extends UserActivityRepository {
   }
 }
 
-function activityOf({ lastActiveAt, leftAt }: Row): UserActivity {
-  return { lastActiveAt, leftAt };
+function activityOf({ lastActiveAt, leftAt, timeZone }: Row): UserActivity {
+  return timeZone === null ? { lastActiveAt, leftAt } : { lastActiveAt, leftAt, timeZone };
 }

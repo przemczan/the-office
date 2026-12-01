@@ -234,7 +234,7 @@
 - `use-streamed-log.ts`: StreamedLog, LogRead, LogSource, useStreamedLog
 - `use-tab-visible.ts`: useTabVisible
 - `use-user-name.ts`: You, UserNamer, isSignedInUser, userName, useSignedInUserId, useUserName
-- `user-activity.ts`: pageAt, useReportingActivity
+- `user-activity.ts`: pageAt, reportedTimeZone, useReportingActivity
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
