@@ -8745,3 +8745,85 @@ test.describe("a Stage on a Stand-in Engine", () => {
     }
   });
 });
+
+// The engine replays the last session in e2e/sessions.jsonl: Jan reads the shared tab with
+// read_page, then, once the share is stopped, calls it again and is refused. An Office tool's answer
+// isn't kept in the Thread, so the tab's own answer is read off the page bridge's socket.
+test("the user shares a tab with a chat, Jan reads it with read_page, and once the share is stopped the tab is no longer asked", async ({
+  page,
+}) => {
+  const planner = roleSchema.parse(await (await page.request.get("/api/roles/planner")).json());
+  const title = "Reading the shared tab";
+  const requestsOf: string[] = [];
+  const answersOf: string[] = [];
+  page.on("websocket", (socket) => {
+    if (!socket.url().includes("/api/page-bridge/")) return;
+    socket.on("framereceived", ({ payload }) => {
+      const frame = JSON.parse(String(payload)) as { type?: string; request?: { kind?: string } };
+      if (frame.type === "request") requestsOf.push(frame.request?.kind ?? "");
+    });
+    socket.on("framesent", ({ payload }) => {
+      const frame = JSON.parse(String(payload)) as { type?: string };
+      if (frame.type === "answer") answersOf.push(String(payload));
+    });
+  });
+  try {
+    // Read the page is Never on every preset: the user allows it on Jan's card.
+    await page.goto("/people/planner/role/edit");
+    const readThePage = page.locator("form.role-card-form").getByLabel("Read the page", {
+      exact: true,
+    });
+    await expect(readThePage).toHaveValue("never");
+    await readThePage.selectOption("allowed");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(/\/people\/planner\/role$/);
+
+    const { id: threadId } = threadSchema.parse(
+      await (await page.request.post("/api/chats/planner/threads")).json(),
+    );
+    const named = await page.request.put(`/api/threads/${threadId}/title`, { data: { title } });
+    expect(named.ok()).toBe(true);
+
+    await page.goto(`/now?chat=planner&thread=${threadId}`);
+    const jan = chatWith(page, "Jan");
+    await page.getByRole("button", { name: "Share this tab" }).click();
+    const picker = page.getByRole("dialog", { name: "Share this tab with a Thread" });
+    await picker.getByRole("searchbox", { name: "Search the Threads" }).fill(title);
+    await picker.getByRole("button", { name: new RegExp(title) }).click();
+    await expect(page.getByRole("link", { name: `Shared with ${title}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Stop sharing" })).toBeVisible();
+    await expect(jan.getByText(/ shared a tab with this Thread/)).toBeVisible();
+
+    // The first turn calls read_page: the tab is asked for the page's outline and answers it.
+    const sent = await page.request.post(`/api/threads/${threadId}/messages`, {
+      data: { text: "What does my page show?" },
+    });
+    expect(sent.ok()).toBe(true);
+    await expect(jan.getByText("I read your shared page.")).toBeVisible({ timeout: 30_000 });
+    expect(requestsOf).toEqual(["read-page"]);
+    expect(answersOf).toHaveLength(1);
+    expect(answersOf[0]).toContain('"result"');
+
+    // Stop sharing: the badge goes, the Thread says so, and the button to share is back.
+    await page.getByRole("button", { name: "Stop sharing" }).click();
+    await expect(page.getByRole("link", { name: `Shared with ${title}` })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Share this tab" })).toBeVisible();
+    await expect(jan.getByText("The user stopped sharing the tab.")).toBeVisible();
+
+    // The second turn calls read_page again: no tab is shared, so nothing asks the page.
+    const again = await page.request.post(`/api/threads/${threadId}/messages`, {
+      data: { text: "And now?" },
+    });
+    expect(again.ok()).toBe(true);
+    await expect(jan.getByText("I can't read your page now: it isn't shared.")).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(requestsOf).toEqual(["read-page"]);
+    expect(answersOf).toHaveLength(1);
+  } finally {
+    const restored = await page.request.put("/api/roles/planner/card", {
+      data: roleCardSchema.parse(planner.card),
+    });
+    expect(restored.ok()).toBe(true);
+  }
+});

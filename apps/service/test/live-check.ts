@@ -98,6 +98,8 @@ export function messageLine(message: Message): string {
       return `changes-allowed: ${message.allowed ? "on" : "off"}`;
     case "consultation-line":
       return `consultation-line: ${message.text}`;
+    case "shared-tab-line":
+      return `shared-tab-line: ${message.text}`;
   }
 }
 

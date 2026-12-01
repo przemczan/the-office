@@ -53,6 +53,7 @@ import {
   RoleCards,
   type SessionRole,
 } from "../../people/index.js";
+import { READ_THE_PAGE_TOOL_NAMES } from "../domain/read-the-page-tool-names.js";
 import { EngineCascadeStandIn } from "../../people/index.fixtures.js";
 import { SessionMcpServers, type PreparedMcpServers } from "../../mcp-servers/index.js";
 import { SessionSkills } from "../../skills/index.js";
@@ -5146,7 +5147,7 @@ function creatorsActionStandIns(): void {
  * card sets them (a Link card and the Office status) are left out, whatever duty it holds.
  */
 function offeredToARoleFromScratch(tools: readonly string[]): string[] {
-  const never = new Set(["post_link_card", "show_office_status"]);
+  const never = new Set(["post_link_card", "show_office_status", ...READ_THE_PAGE_TOOL_NAMES]);
   return tools.filter((name) => !never.has(name));
 }
 

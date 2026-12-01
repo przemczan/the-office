@@ -4,6 +4,7 @@ import { Button, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { taskQueries } from "../api/work.ts";
 import { DocumentDialog } from "./attachments/attachment-chips.tsx";
+import { SharedTabControl } from "./page-bridge/share-tab.tsx";
 import { ChatButton } from "./chat/chat-button.tsx";
 import { AlarmButton } from "./fire-alarm/alarm-button.tsx";
 import type { PageHeading } from "./page-heading.tsx";
@@ -53,6 +54,7 @@ export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNod
       >
         <span className="shell-top-words">Create</span>
       </Button>
+      <SharedTabControl />
       <AlarmButton />
       <UserMenu />
       <ChatButton />

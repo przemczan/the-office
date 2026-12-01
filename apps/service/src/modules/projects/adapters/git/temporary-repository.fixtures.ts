@@ -36,7 +36,14 @@ export async function createTemporaryRepository(): Promise<TemporaryRepository> 
   gitIn(path, "commit", "--quiet", "--message", "First commit");
   gitIn(folder, "clone", "--quiet", "--bare", path, originPath);
   gitIn(path, "remote", "add", "origin", originPath);
-  return { folder, path, originPath, remove: () => rm(folder, { recursive: true, force: true }) };
+  return {
+    folder,
+    path,
+    originPath,
+    // A git process the app started can still be writing `.git/worktrees` as the test ends, so a
+    // first try can meet ENOTEMPTY.
+    remove: () => rm(folder, { recursive: true, force: true, maxRetries: 5 }),
+  };
 }
 
 /** Runs git in `cwd` and returns what it printed, trimmed. */

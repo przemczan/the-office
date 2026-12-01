@@ -76,6 +76,7 @@ import {
 } from "./modules/projects/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
 import { ConnectedDevices, DevicesModule } from "./modules/devices/index.js";
+import { PageBridgeModule } from "./modules/page-bridge/index.js";
 import {
   RunEnvironmentDefinitions,
   RunEnvironmentsModule,
@@ -285,6 +286,8 @@ export class AppModule {
       imports: [work, projects, runEnvironments, conversations],
       sessionPeople: SessionThreads,
     });
+    // The tabs users share with a Thread, from Conversations' Threads and People's Authority.
+    const pageBridge = PageBridgeModule.register({ imports: [conversations, PeopleModule] });
     // Initiatives' branches from Work, test targets and checkouts from Projects, Hosted instances
     // and install environments from Run environments, which take no run environment slot, and the
     // Project devices an Install on a device holds from Devices.
@@ -339,6 +342,7 @@ export class AppModule {
         OfficeIdentityHttpModule,
         officeUpdates,
         notifications,
+        pageBridge,
         PeopleModule,
         pipelines,
         projects,

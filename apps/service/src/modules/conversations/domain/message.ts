@@ -29,6 +29,7 @@ export type MessageDraft =
   | DecisionCard
   | DecisionAnswerLine
   | ConsultationLine
+  | SharedTabLine
   | ProposalCard
   | LinkCard
   | IdeaCard
@@ -59,6 +60,12 @@ export const USERS_OWN_MESSAGE_KINDS = [
 interface ConsultationLine {
   readonly kind: "consultation-line";
   readonly decisionId: string;
+  readonly text: string;
+}
+
+/** The Office's line when a tab was shared with the Thread or the share ended (spec 2.16). */
+interface SharedTabLine {
+  readonly kind: "shared-tab-line";
   readonly text: string;
 }
 

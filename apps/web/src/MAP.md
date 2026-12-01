@@ -4,6 +4,7 @@
 
 - The shell (`shell/`): rail (`rail.tsx`, state in `rail-store.ts`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
 - Shared kits a surface may draw (a surface never imports another): the Work kit (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
+- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors installed at page load in `main.tsx`, and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings, never the logged arguments.
 - Also shared: conversation views and cards (`shell/conversation/`: Decisions, Proposals, Link cards, bug-task, Allow changes), Notifications (`shell/notifications/`), Attachments (`shell/attachments/`), mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view and its copy.
 - Shared words (`*-words.ts`: engine, role card, duty, tone, CI run, device state, environment check, usage window, token, notification time).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
@@ -90,6 +91,7 @@
 - `office-identity.ts`: officeIdentityQueries, regenerateSshKey, scanHost, confirmFingerprint
 - `office-updates.ts`: officeUpdateQueries, checkForUpdates, scheduleOfficeUpdate, cancelOfficeUpdate, scheduleOfficeRestart, cancelOfficeRestart, OFFICE_UPDATE_LOG_URL, officeUpdateEventInvalidations
 - `openid-connect-provider.ts`: OPENID_CONNECT_PROVIDER, openIdConnectProviderQueries, saveOpenIdConnectProvider, removeOpenIdConnectProvider
+- `page-bridge.ts`: SHARED_TAB_STORAGE_KEY, sharedTabQueries, SHARED_TAB_CHANGED, sharedTabEventInvalidations, thisTabsShareId, subscribeToThisTabsShare, shareThisTab, stopSharingThisTab, forgetThisTabsShare, PageBridgeOptions, PageBridgeConnection, ShareableThread, sharedTabThreadQueries
 - `pages.ts`: pagedQueryOptions, rowsOf, totalOf, changeRows
 - `passkeys.ts`: PASSKEYS, passkeyQueries, startAddingPasskey, addPasskey, renamePasskey, removePasskey, startPasskeySignIn, signInWithPasskey
 - `people.ts`: ENGINE_CASCADE, taskEngineCascadeKey, DUTIES, roleQueries, roleCardQueries, dutyQueries, changeDuty, hire, changeRoleCard, filledRoleKeys, letGoOfPerson, hirePersonBack, uploadAvatar, removeAvatar, avatarAddress, addMemoryNote, deleteMemoryNote, clearMemory, roleEventInvalidations
@@ -404,6 +406,20 @@
 - `waiting-for-you-feed.tsx`: WaitingForYouGroup, WaitingForYouFeed
 - `waiting-for-you-words.ts`: WAITING_FOR_YOU_KIND_NAMES, WAITING_FOR_YOU_KIND_TONES, pullRequestTroubleWords, skillUpdatesWords, officeUpdateWords
 - Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, waiting-for-you-feed.full.test.tsx
+
+### shell/page-bridge/
+
+- `app-state.ts`: readAppState
+- `collectors.ts`: collectPageResult
+- `console-buffer.ts`: CONSOLE_MESSAGE_CHARACTERS, stringifiedValue, ConsoleBuffer, consoleBuffer, installConsoleBuffer
+- `network-log.ts`: NetworkLog, networkLog, observeNetwork
+- `page-performance.ts`: PagePerformance, PerformanceSample, summarisedPerformance, samplePagePerformance
+- `paging.ts`: ListParams, NewestFirstPage, newestFirstPage
+- `read-page.ts`: describedElement, outlineOf, readPage
+- `redaction.ts`: QUERY_VALUE_CHARACTERS, URL_CHARACTERS, capped, redactedUrl, redactedRoute, isPrivate, isSecretField, PRIVATE_MARK, safeJson
+- `share-tab.tsx`: SharedTabControl
+- `use-shared-tab.ts`: useThisTabsShareId, useThisTabsShare, useSharedTabConnection
+- Tests: console-buffer.test.ts, page-performance.test.ts, redaction.test.ts
 
 ### shell/pipelines/
 

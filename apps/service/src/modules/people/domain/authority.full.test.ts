@@ -46,6 +46,8 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   showOfficeStatus: ["N", "N", "N", "N", "N", "A", "N"],
   testInstances: ["N", "A", "A", "A", "A", "N", "Q"],
   projectDevices: ["N", "Q", "N", "N", "Q", "N", "Q"],
+  readThePage: ["N", "N", "N", "N", "N", "N", "N"],
+  operateThePage: ["N", "N", "N", "N", "N", "N", "N"],
   fireAlarm: ["N", "N", "N", "A", "A", "A", "Q"],
   checks: ["N", "N", "N", "A", "A", "A", "Q"],
   updatesAndRestarts: ["N", "N", "N", "N", "Q", "Q", "Q"],

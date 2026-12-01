@@ -25,6 +25,7 @@ import { runEnvironmentEventInvalidations } from "./api/run-environments.ts";
 import { skillEventCacheUpdates, skillEventInvalidations } from "./api/skills.ts";
 import { testInstanceEventInvalidations } from "./api/test-instances.ts";
 import { actionRunEventInvalidations } from "./api/action-runs.ts";
+import { sharedTabEventInvalidations } from "./api/page-bridge.ts";
 import { userEventInvalidations } from "./api/users.ts";
 import { workEventCacheUpdates, workEventInvalidations } from "./api/work.ts";
 import { router as officeRouter, type OfficeRouter } from "./router.tsx";
@@ -53,6 +54,7 @@ const EVENT_INVALIDATIONS: EventInvalidations = {
   ...workEventInvalidations,
   ...userEventInvalidations,
   ...promptTemplateEventInvalidations,
+  ...sharedTabEventInvalidations,
 };
 
 // The event types that carry what changed or name exactly what it changes, and how they change the

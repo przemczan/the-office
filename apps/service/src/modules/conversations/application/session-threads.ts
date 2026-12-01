@@ -32,6 +32,11 @@ export class SessionThreads {
     return latestWriter(await this.repository.messages(thread.id)) ?? undefined;
   }
 
+  /** The id of the Thread that has the engine session `sessionId` now; undefined when none has it. */
+  async threadInSession(sessionId: string): Promise<string | undefined> {
+    return (await this.repository.findBySession(sessionId))?.id;
+  }
+
   /**
    * The Task whose Thread has the engine session `sessionId` now, for the Office tools that write
    * onto a Task's record; undefined for a chat's session or one no Thread has.

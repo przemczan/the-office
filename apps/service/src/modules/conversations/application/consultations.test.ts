@@ -1,4 +1,5 @@
 import { ANSWER_CONSULTATION_TOOL, CONSULT_TOOL } from "@the-office/contracts";
+import { READ_THE_PAGE_TOOL_NAMES } from "../domain/read-the-page-tool-names.js";
 import { ContractMessageImageRules } from "../adapters/http/contract-message-image-rules.js";
 import { MessageImageRules } from "../ports/message-image-rules.js";
 import { MessageImages } from "./message-images.js";
@@ -103,7 +104,11 @@ const duties = new DutiesStandIn();
  * tools a Role from scratch has at Never, which their Authority leaves out.
  */
 function consultationToolsOfARoleFromScratch(): string[] {
-  const neverFromScratch = new Set(["post_link_card", "show_office_status"]);
+  const neverFromScratch = new Set([
+    "post_link_card",
+    "show_office_status",
+    ...READ_THE_PAGE_TOOL_NAMES,
+  ]);
   return [
     ...consultationOfficeTools(
       { caretaker: false },

@@ -74,6 +74,9 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   { route: "POST /tasks/:taskId/devices/wireless", specHeading: THE_USERS_ALONE },
   { route: "POST /projects/:projectId/devices", specHeading: THE_USERS_ALONE },
   { route: "POST /project-devices/:id/pair", specHeading: THE_USERS_ALONE },
+  // Page bridge: sharing a tab with a Thread, and stopping the share.
+  { route: "POST /shared-tabs", specHeading: THE_USERS_ALONE },
+  { route: "DELETE /shared-tabs/:id", specHeading: THE_USERS_ALONE },
 
   // Credentials: they sign The Office in somewhere, or decide whom it trusts.
   { route: "POST /settings/engines/:engineId/sign-in", specHeading: THE_USERS_ALONE },
