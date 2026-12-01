@@ -48,6 +48,7 @@ export function WorkTab(): ReactNode {
       </div>
       <InOtherProjectsNote count={counted.elsewhere} one="Task" many="Tasks" />
       <DataTable
+        narrow="own-box"
         columns={columnsFor(projects.data)}
         rows={rowsOf(tasks.data).map((personTask) => ({ id: personTask.task.id, ...personTask }))}
         empty="No Tasks here. Try another filter."

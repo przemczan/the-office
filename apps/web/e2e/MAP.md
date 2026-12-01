@@ -17,7 +17,7 @@
 - people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`, `chat.phone.e2e.ts` (phone project; catches the message send with `page.route`, opens no session).
 - work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `days.e2e.ts`, `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
 - projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`.
-- settings: `settings.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
+- settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`.
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
 - queue and updates: `queue.e2e.ts` and `updates.e2e.ts`, each alone and last.
@@ -52,6 +52,7 @@
 - Live view tests set `timezoneId: "Etc/UTC"`; tests of the hours also fix the clock a day ahead.
 - No e2e test connects a device over USB (relay helpers never end under `ScriptedAdb`). The Office device helper is a stand-in `office-checkout.ts` writes, never run, so no run needs Go.
 - The service's log goes to `e2e-results/service.log`, rewritten each run.
+- `settings.phone.e2e.ts` (settings domain, `phone` project) covers the phone folds of Projects, People, Settings and Account; the Project Engine table's box is checked through the Work tab's, which `own-box` draws the same.
 
 ## Spec
 
@@ -97,6 +98,7 @@
 - `seeded-initiative.ts`: seedInitiative
 - `serve-office.ts`
 - `settings.e2e.ts`
+- `settings.phone.e2e.ts`
 - `shell.e2e.ts`
 - `shell.phone.e2e.ts`
 - `sign-in.e2e.ts`

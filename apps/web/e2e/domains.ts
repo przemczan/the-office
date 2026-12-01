@@ -18,7 +18,7 @@ export const E2E_DOMAINS = {
     "initiative.phone.e2e.ts",
   ],
   projects: ["projects.e2e.ts", "project-engine.e2e.ts", "test-instances.e2e.ts"],
-  settings: ["settings.e2e.ts", "skills.e2e.ts", "mcp-servers.e2e.ts"],
+  settings: ["settings.e2e.ts", "settings.phone.e2e.ts", "skills.e2e.ts", "mcp-servers.e2e.ts"],
   shell: [
     "shell.e2e.ts",
     "shell.phone.e2e.ts",

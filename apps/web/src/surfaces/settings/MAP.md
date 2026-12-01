@@ -22,6 +22,7 @@
 - A saved default model no longer listed stays as "<model> · No longer offered".
 - Drop reasons: the list's order is the service's (last used first); `drop-reasons.changed` re-reads it, and the Drop window's pick follows a rename and lets go of a removal.
 - Test instance ports are checked with contracts' `testInstanceSettingsSchema` before sending; refusals mark their field.
+- Settings is a `SectionLayout` that folds on a phone: `showingOpen` is true off `/settings`, and the bare address shows the menu alone (`OpensFirstSection`); tables use `DataTable narrow="stacked-rows"`.
 
 ## Spec
 

@@ -119,6 +119,7 @@ Covers: the Projects page (the Projects list beside the open Project, a list ite
 - Narrow page, at a page width of 1224px and under:
   - `/projects` shows the list alone.
   - A Project's page shows alone, with a **‹ All Projects** link above it back to the list.
+- On a phone the link is hidden: the top bar's **Back to Projects** replaces it.
 - At 664px and under the page padding shrinks to 14px.
 - The Add a Project button shows loading while the add runs.
 - From GitHub:

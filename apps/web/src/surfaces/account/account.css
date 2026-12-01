@@ -202,3 +202,29 @@
 .appearance-note {
   margin-top: 12px;
 }
+
+/* A phone: a form's buttons are full width and 44px high, inside a .disabled-reason too. */
+@media (max-width: 600px) {
+  .account-form-actions,
+  .account-actions,
+  .account-row-actions {
+    flex-wrap: wrap;
+  }
+
+  .account-form-actions > button,
+  .account-actions > button,
+  .account-row-actions > button,
+  .account-form-actions > .disabled-reason,
+  .account-actions > .disabled-reason,
+  .account-row-actions > .disabled-reason {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .account-form-actions > .disabled-reason > button,
+  .account-actions > .disabled-reason > button,
+  .account-row-actions > .disabled-reason > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

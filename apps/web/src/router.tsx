@@ -17,6 +17,8 @@ import {
   type PromptTemplateDomain,
   type SystemHealthRange,
 } from "@the-office/contracts";
+import { isPhoneNow } from "@the-office/ui";
+import { OpensFirstSection } from "./shell/section-layout.tsx";
 import { RootLayout } from "./shell/root-layout.tsx";
 import { AccountPage } from "./surfaces/account/account-page.tsx";
 import { AppearanceSection } from "./surfaces/account/appearance-section.tsx";
@@ -186,8 +188,11 @@ const accountHomeRoute = createRoute({
   getParentRoute: () => accountRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/account/profile", replace: true });
+    if (!isPhoneNow()) {
+      throw redirect({ to: "/account/profile", replace: true });
+    }
   },
+  component: () => <OpensFirstSection to="/account/profile" />,
 });
 
 const accountProfileRoute = createRoute({
@@ -717,8 +722,11 @@ const settingsHomeRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/settings/pipelines", replace: true });
+    if (!isPhoneNow()) {
+      throw redirect({ to: "/settings/pipelines", replace: true });
+    }
   },
+  component: () => <OpensFirstSection to="/settings/pipelines" />,
 });
 
 // The library opens at its first Pipeline; a Pipeline of its own has its address.

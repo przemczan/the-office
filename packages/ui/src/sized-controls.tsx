@@ -2,7 +2,7 @@
 // fixed pixels, and design-system/ stays as it is: so each size is restated here on the
 // density's --control-h, `sm` being the alias itself and the larger sizes a fixed step above it,
 // which keeps Comfortable's 28, 32 and 40 px. Spacing inside a control stays the design system's.
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useState, type JSX, type ReactNode } from "react";
 import {
   Button as DesignSystemButton,
   type ButtonProps,
@@ -29,7 +29,7 @@ import {
 } from "../../../design-system/components/forms/Select.jsx";
 import type { Density } from "./appearance/apply-appearance.ts";
 import { useAppearance } from "./appearance/use-appearance.ts";
-import { useNoHover } from "./phone.ts";
+import { useNoHover, usePhone } from "./phone.ts";
 
 type ControlSize = "xs" | "sm" | "md" | "lg";
 
@@ -145,7 +145,74 @@ export function tableDensity(asked: TableDensity, density: Density): TableDensit
   return TABLE_DENSITIES[Math.min(Math.max(index, 0), TABLE_DENSITIES.length - 1)] ?? asked;
 }
 
-export function DataTable<T>({ density = "default", ...props }: DataTableProps<T>): JSX.Element {
+/** A table's width the design system stacks its rows below, in px. */
+const TABLE_STACKS_BELOW_PX = 640;
+
+/**
+ * How a table folds on a narrow page, over the design system's own stacking of its rows:
+ * `stacked-rows` labels each value after the first with its column's name, shown only while the
+ * rows are stacked; `own-box` keeps the table at its width in a box of its own that scrolls
+ * sideways on a phone, its first column held in place.
+ */
+export type DataTableNarrow = "stacked-rows" | "own-box";
+
+type DataTableColumns<T> = NonNullable<DataTableProps<T>["columns"]>;
+
+function hasWords(header: ReactNode): boolean {
+  return header !== undefined && header !== null && header !== false && header !== "";
+}
+
+/** The columns after the first, each value led by its column's name for a stacked row to show. */
+function labelledColumns<T>(columns: DataTableColumns<T>): DataTableColumns<T> {
+  return columns.map((column, index) => {
+    if (index === 0 || !hasWords(column.header)) return column;
+    return {
+      ...column,
+      render: (row: T, rowIndex: number) => (
+        <>
+          <span className="data-table-stack-label">{column.header}</span>
+          {column.render
+            ? column.render(row, rowIndex)
+            : (row as Readonly<Record<string, ReactNode>>)[column.key]}
+        </>
+      ),
+    };
+  });
+}
+
+export function DataTable<T>({
+  density = "default",
+  narrow,
+  columns,
+  style,
+  ...props
+}: DataTableProps<T> & { readonly narrow?: DataTableNarrow }): JSX.Element {
   const appearance = useAppearance();
-  return <DesignSystemDataTable density={tableDensity(density, appearance.density)} {...props} />;
+  const phone = usePhone();
+  const asked = tableDensity(density, appearance.density);
+  if (narrow === "stacked-rows") {
+    return (
+      <div className="data-table-stack">
+        <DesignSystemDataTable
+          density={asked}
+          columns={columns && labelledColumns(columns)}
+          style={style}
+          {...props}
+        />
+      </div>
+    );
+  }
+  if (narrow === "own-box" && phone) {
+    return (
+      <div className="data-table-box">
+        <DesignSystemDataTable
+          density={asked}
+          columns={columns}
+          style={{ ...style, minWidth: TABLE_STACKS_BELOW_PX, overflowX: "visible" }}
+          {...props}
+        />
+      </div>
+    );
+  }
+  return <DesignSystemDataTable density={asked} columns={columns} style={style} {...props} />;
 }

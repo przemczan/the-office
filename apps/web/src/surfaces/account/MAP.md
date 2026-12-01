@@ -17,6 +17,7 @@
 - A wrong current password counts toward the same slow-down and lockout as signing in.
 - A passkey's options are tied to the asking device and live 5 minutes. Tests mock `@simplewebauthn/browser`.
 - Notifications settings are the signed-in user's alone: dropped with the cache when the user changes (`use-signed-in.ts`); e2e changes them only as `asOwnUser`.
+- Account folds like Settings on a phone (`showingOpen`, `back`, `OpensFirstSection`); its tables are `narrow="stacked-rows"` and the Notifications routing grid has its own phone block in `notifications.css`.
 
 ## Spec
 

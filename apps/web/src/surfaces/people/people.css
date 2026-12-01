@@ -957,3 +957,44 @@
 .authority-counts {
   color: var(--fg-2);
 }
+
+@media (max-width: 600px) {
+  .hire-tile-actions {
+    flex-wrap: wrap;
+  }
+
+  .hire-tile-actions > button,
+  .hire-tile-actions > .disabled-reason {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .hire-tile-actions > .disabled-reason > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+/* A phone: the head's actions share a full-width row under the person; More holds Let go. */
+@media (max-width: 600px) {
+  .person-head {
+    flex-wrap: wrap;
+  }
+
+  .person-head-actions {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+  }
+
+  /* The Menu wraps its trigger, so the rule reaches the button inside. */
+  .person-head-more button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* The design system's Button sets `flex: none` inline. */
+  .person-head-actions > button {
+    flex: 1 !important;
+    min-height: 44px;
+  }
+}

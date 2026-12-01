@@ -3,12 +3,18 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, type ReactNode } from "react";
+import { act, useContext, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
-import { SectionLayout, type MenuSection } from "./section-layout.tsx";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  OpensFirstSection,
+  SectionBackContext,
+  SectionLayout,
+  type MenuSection,
+} from "./section-layout.tsx";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -51,6 +57,10 @@ function layoutOf(page: HTMLElement): HTMLElement {
   return layout;
 }
 
+function BackShown(): ReactNode {
+  return <span className="back-shown">{useContext(SectionBackContext)?.label ?? "none"}</span>;
+}
+
 describe("SectionLayout", () => {
   afterEach(() => {
     document.body.replaceChildren();
@@ -87,11 +97,13 @@ describe("SectionLayout", () => {
       </SectionLayout>
     ));
     const link = page.querySelector(".section-menu a");
-    expect(link?.querySelector("svg")).toBeNull();
+    // The one drawing is the chevron a phone's row ends in.
+    expect(link?.querySelectorAll("svg")).toHaveLength(1);
     expect([...(link?.children ?? [])].map((child) => child.className)).toEqual([
       "thing-logo",
       "section-menu-words",
       "thing-badge",
+      "section-menu-chevron",
     ]);
     expect(link?.querySelector(".section-menu-description")).toBeNull();
     expect(link?.querySelector(".section-menu-label")?.getAttribute("title")).toBeNull();
@@ -153,5 +165,78 @@ describe("SectionLayout", () => {
       </SectionLayout>
     ));
     expect(layoutOf(page).classList.contains("showing-open")).toBe(false);
+  });
+
+  it("marks the open item in the row mode too, and gives its back only then", async () => {
+    const back = { label: "Things", to: "/projects" } as const;
+    const open = await rendered("/projects/a", () => (
+      <SectionLayout label="Things" sections={[thing("a")]} showingOpen back={back}>
+        <BackShown />
+      </SectionLayout>
+    ));
+    expect(layoutOf(open).classList.contains("showing-open")).toBe(true);
+    expect(open.querySelector(".back-shown")?.textContent).toBe("Things");
+    // A row-mode layout draws no link of its own: the phone's top bar has Back.
+    expect(open.querySelector(".section-back")).toBeNull();
+
+    const menuAlone = await rendered("/projects", () => (
+      <SectionLayout label="Things" sections={[thing("a")]} back={back}>
+        <BackShown />
+      </SectionLayout>
+    ));
+    expect(layoutOf(menuAlone).classList.contains("showing-open")).toBe(false);
+    expect(menuAlone.querySelector(".back-shown")?.textContent).toBe("none");
+  });
+
+  it("draws a chevron at the end of each item", async () => {
+    const page = await rendered("/projects", () => (
+      <SectionLayout label="Things" sections={[thing("a"), thing("b")]}>
+        open
+      </SectionLayout>
+    ));
+    expect(page.querySelectorAll(".section-menu a > .section-menu-chevron svg")).toHaveLength(2);
+  });
+});
+
+async function renderedAt(phone: boolean): Promise<string> {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: phone && query.includes("max-width"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  const root = createRootRoute({ component: Outlet });
+  const router = createRouter({
+    routeTree: root.addChildren([
+      createRoute({
+        getParentRoute: () => root,
+        path: "projects",
+        component: () => <OpensFirstSection to="/account/profile" />,
+      }),
+      createRoute({ getParentRoute: () => root, path: "account/profile" }),
+    ]),
+    history: createMemoryHistory({ initialEntries: ["/projects"] }),
+  });
+  const page = document.createElement("div");
+  document.body.append(page);
+  await act(async () => {
+    createRoot(page).render(<RouterProvider router={router} />);
+    await router.load();
+  });
+  return router.state.location.pathname;
+}
+
+describe("OpensFirstSection", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+  });
+
+  it("goes to the first section when the window is wide", async () => {
+    expect(await renderedAt(false)).toBe("/account/profile");
+  });
+
+  it("stays put on a phone, where the menu shows alone", async () => {
+    expect(await renderedAt(true)).toBe("/projects");
   });
 });

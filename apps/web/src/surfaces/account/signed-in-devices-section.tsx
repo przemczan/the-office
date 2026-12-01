@@ -37,6 +37,7 @@ export function SignedInDevicesSection(): ReactNode {
           </div>
         )}
         <DataTable
+          narrow="stacked-rows"
           rows={listed}
           columns={columns((device) =>
             signingOut.mutate({ id: device.id, thisDevice: device.thisDevice }),

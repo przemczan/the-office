@@ -28,6 +28,9 @@ const subscribeToPhone = subscribeToQuery(PHONE_QUERY);
 const screenHasNoHover = matchesQuery(NO_HOVER_QUERY);
 const subscribeToHover = subscribeToQuery(NO_HOVER_QUERY);
 
+/** Whether the browser window is 600px wide or less now, for code that runs outside a component. */
+export const isPhoneNow = screenIsPhone;
+
 /** Whether the browser window is 600px wide or less. */
 export function usePhone(): boolean {
   return useSyncExternalStore(subscribeToPhone, screenIsPhone, serverSnapshot);

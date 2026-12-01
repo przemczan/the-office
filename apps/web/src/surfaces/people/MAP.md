@@ -20,6 +20,7 @@
 - The Caretaker's fixed fields show disabled (`FixedForTheCaretaker`); it has no Let go.
 - Duties are set in Settings, never on the card; the "Runs on" cascade sits under its own `ENGINE_CASCADE` key.
 - The Memory tab names a note's Task by the service's `taskTitle`, loading no Task.
+- On a phone Let go moves into a `Menu` named "More for <name>" (a Sheet); the Work tab's table is `narrow="own-box"`.
 
 ## Spec
 

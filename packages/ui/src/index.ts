@@ -163,7 +163,7 @@ export {
   type TooltipProps,
 } from "./overlays.tsx";
 export { Sheet, SheetAction, type SheetProps } from "./sheet.tsx";
-export { useNoHover, usePhone } from "./phone.ts";
+export { isPhoneNow, useNoHover, usePhone } from "./phone.ts";
 export {
   BackClosesProvider,
   browserHistoryLayers,

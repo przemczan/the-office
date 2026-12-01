@@ -54,6 +54,7 @@ Covers: the People grid, the Authority tab, a person's page (head, Overview, Wor
 - Left: the Avatar (large).
 - Name and title; below them chips: one per capability (icon and label), the Task limit (layers icon), then "Built in" (lock, the Caretaker) or "· Hired <day>", and "· Let go <day>" for someone let go.
 - Actions, for someone not let go: **Open the chat** (when Chat is on), **Edit Role** (hidden while its form is open; goes to `/people/$roleKey/role/edit`), **Let go** (not for the Caretaker).
+- On a phone **Open the chat** and **Edit Role** share one full-width row, and **Let go** moves into a button **More for <name>**, which opens a Sheet.
 - For someone let go the only action is **Hire <name> back**; on success the toast is "<name> hired back."
 - A person let go gets the alert "<name> was let go": "Nobody fills the <title> Role. <name>'s Role card, Memory and chats are kept, unused and readable."
 
@@ -75,6 +76,7 @@ Covers: the People grid, the Authority tab, a person's page (head, Overview, Wor
 - A filter group labelled "Show": **All**, **Not started**, **In progress**, **Waiting on you**, **Done**, **Dropped**, each with its count; one is pressed.
 - The Tasks are those the person has a part in, in the Projects the Project filter shows ([shell.md](shell.md)); the service filters and counts them (`GET /roles/:roleKey/tasks`). A note counts the Tasks in other Projects.
 - Table columns: **Task** (the title as a link to the Task page, with its Project chip), **Part**, **State** (the Task's state badge).
+- On a phone the table sits in a box of its own that scrolls sideways, its first column held in place.
 - Empty: "No Tasks here. Try another filter."
 - Rows come a page at a time; **Show more** loads the next page. Another filter keeps the old rows until its own are read.
 
@@ -167,6 +169,7 @@ Covers: the People grid, the Authority tab, a person's page (head, Overview, Wor
 - A person that isn't found: an empty state with the service's message (404) and the link **Back to People**; any other error: "The person can't be shown." with the message and the same link.
 - The page and each tab draw nothing until their data is read.
 - People shows a danger alert with the service's message when the list fails.
+- Phone (600px and under): a person's page shows **Back to People** in the top bar; a capability icon on a tile shows its words on a press.
 - Tabs and tiles follow the window's width: the grid and the two-column tabs reflow in `people.css`.
 
 ## Domain facts

@@ -1,0 +1,40 @@
+/* How a DataTable folds on a narrow page (sized-controls.tsx's `narrow`). Colours are aliases only. */
+
+/* stacked-rows: the table's width is its container's, as the design system's stacking reads it. */
+.data-table-stack {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.data-table-stack-label {
+  display: none;
+  margin-bottom: 2px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+@container (width < 640px) {
+  .data-table-stack-label {
+    display: block;
+  }
+}
+
+/* own-box: a box that scrolls sideways, so the page itself never does. */
+.data-table-box {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.data-table-box th:first-child,
+.data-table-box td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
+
+/* The header cell sets its position inline. */
+.data-table-box th:first-child {
+  position: sticky !important;
+  z-index: 2;
+  background: var(--surface-sunken);
+}

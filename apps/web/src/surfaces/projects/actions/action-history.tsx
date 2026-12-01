@@ -106,6 +106,7 @@ export function ActionHistory({
           <p className="project-block-text">{HISTORY_EMPTY}</p>
         ) : (
           <DataTable
+            narrow="own-box"
             columns={columns}
             rows={[...runs]}
             density="compact"

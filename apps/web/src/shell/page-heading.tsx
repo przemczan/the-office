@@ -1,4 +1,5 @@
 import type { LinkProps } from "@tanstack/react-router";
+import { SectionBackContext } from "./section-layout.tsx";
 import {
   createContext,
   useContext,
@@ -16,6 +17,11 @@ export interface PageHeading {
   readonly crumb?: string;
   /** The page this one is in, linked before the crumb: "Projects › Admin panel". */
   readonly parent?: { readonly label: string; readonly to: NonNullable<LinkProps["to"]> };
+  /**
+   * On a phone only, where Back goes when the page has no `parent`: a section's way back to its
+   * menu. It leaves the desktop crumb alone.
+   */
+  readonly back?: { readonly label: string; readonly to: NonNullable<LinkProps["to"]> };
 }
 
 type SetPageHeading = Dispatch<SetStateAction<PageHeading | undefined>>;
@@ -38,11 +44,15 @@ export function PageHeadingProvider({
 }
 
 /** Names the open page in the top bar while it is shown; its route's title comes back after. */
-export function usePageHeading({ title, crumb, parent }: PageHeading): void {
+export function usePageHeading({ title, crumb, parent }: Omit<PageHeading, "back">): void {
   const setPageHeading = useContext(PageHeadingContext);
   if (setPageHeading === undefined) {
     throw new Error("usePageHeading needs the shell's PageHeadingProvider.");
   }
+  const sectionBack = useContext(SectionBackContext);
+  const back = parent === undefined ? sectionBack : undefined;
+  const backLabel = back?.label;
+  const backTo = back?.to;
   const parentLabel = parent?.label;
   const parentTo = parent?.to;
   // Before paint, so the top bar never shows the route's title first. Primitives only, so the
@@ -55,7 +65,11 @@ export function usePageHeading({ title, crumb, parent }: PageHeading): void {
         parentLabel === undefined || parentTo === undefined
           ? undefined
           : { label: parentLabel, to: parentTo },
+      back:
+        backLabel === undefined || backTo === undefined
+          ? undefined
+          : { label: backLabel, to: backTo },
     });
     return () => setPageHeading(undefined);
-  }, [setPageHeading, title, crumb, parentLabel, parentTo]);
+  }, [setPageHeading, title, crumb, parentLabel, parentTo, backLabel, backTo]);
 }

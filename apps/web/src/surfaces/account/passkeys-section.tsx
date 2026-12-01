@@ -55,6 +55,7 @@ export function PasskeysSection(): ReactNode {
         )}
         {list.data && <AddingUnavailable list={list.data} />}
         <DataTable
+          narrow="stacked-rows"
           rows={passkeys}
           columns={columns({
             rename: (passkey) => setDialog({ kind: "rename", passkey }),

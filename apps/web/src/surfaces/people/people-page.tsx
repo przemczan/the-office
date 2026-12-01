@@ -134,10 +134,10 @@ function PersonCard({
       <p className="person-tile-text">{card.responsibilities}</p>
       <div className="person-tile-foot">
         {CAPABILITIES.filter(({ key }) => card.capabilities[key]).map(({ key, label, icon }) => (
-          <span key={key} className="person-tile-capability" title={label}>
+          <PlainMark key={key} words={label} className="person-tile-capability">
             <Icon name={icon} size={14} />
             <span className="visually-hidden">{label}</span>
-          </span>
+          </PlainMark>
         ))}
         {duties.length > 0 && <DutiesMark duties={duties} />}
         {role.builtIn && (

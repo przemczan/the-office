@@ -4,7 +4,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 ## Where it is
 
-- Routes: `/settings/<section>`; `/settings` opens Pipelines. `/settings/appearance` goes to `/account/appearance`, and for one release `/settings/notifications` goes to `/account/notifications` ([account.md](account.md#notifications)): notification settings are each user's own.
+- Routes: `/settings/<section>`; `/settings` opens Pipelines; on a phone it shows the menu alone. `/settings/appearance` goes to `/account/appearance`, and for one release `/settings/notifications` goes to `/account/notifications` ([account.md](account.md#notifications)): notification settings are each user's own.
 - Open it from the Settings item in the rail ([shell.md](shell.md)).
 - The page title is "Settings"; its crumb is the open section's name.
 - The Project filter in the top bar doesn't narrow Settings: it holds Office-wide settings.
@@ -12,6 +12,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 ## Layout
 
 - A left-hand menu named "Settings" beside the open section.
+- On a phone the menu is a list of rows 48px high, each with a chevron at its end, shown alone while no section is open; a section opens alone, with **Back to Settings** in the top bar and the section's name as its title.
 - Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
 - Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
 - Most sections are cards. A card with a draft has **Save** and **Discard** (disabled while nothing changed; titles "No changes to save", "No changes to discard"); a refusal shows as an alert under the card with the service's reasons.
@@ -49,7 +50,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 ## Duties
 
 - Card "Duties" with the text "Each duty is done by the person holding it. Duties follow the Role, so renaming a Role changes nothing; letting someone go leaves their duties to what happens while nobody holds them. A change reaches only what starts after it."
-- A row per duty: its label in bold, its description, and a select named by the label with **Nobody** and each hired Role's person ("Ada · Developer"; the Caretaker and anyone let go aren't offered).
+- A row per duty (on a phone the select fills the row): its label in bold, its description, and a select named by the label with **Nobody** and each hired Role's person ("Ada · Developer"; the Caretaker and anyone let go aren't offered).
 - A pick saves at once; the toast is "<duty>: <name> holds it now." or "<duty>: nobody holds it now."; there is no Save.
 - Notes under a row: the fallback while nobody holds it ("The Caretaker is the one to talk to.", "You do it yourself.", "Pipelines whose Stages name it are flagged, and Start is refused."), a holder let go named ("<name> held it and was let go; it goes back to them if they are hired back."), and a holder whose Consultant is off ("<name>'s Consultant is off, so they are passed over and you are asked.").
 - After a pick, the row lists the job's settings that differ on the new holder's card, "This job needs: <group> <value>, …", with **Give <name> these settings** (secondary) beside them; the previous holder's note reads "<name> keeps the authority on their card" ([2.2 Duty](../2.2-people.md#duty)).
@@ -204,6 +205,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 ## States
 
 - Loading: a card draws nothing, or "Reading the engines…", until read; a failed read shows its problem alert.
+- Phone (600px and under): the menu and the open section take the window one at a time, as [Layout](#layout) says; its tables stack into labelled rows; its inputs are 16px and its form buttons full width, 44px high at least.
 - Narrow window: the menu stays beside the section; Pipelines and Prompt templates show the list or the open item (under 1224px).
 
 ## Domain facts

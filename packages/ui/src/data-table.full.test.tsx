@@ -49,6 +49,15 @@ function render(): void {
   act(() => root.render(<DataTable columns={COLUMNS} rows={ROWS} groupOf={(row) => row.month} />));
 }
 
+function stubPhone(matches: boolean): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matches && query.includes("max-width"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 describe("DataTable", () => {
   it("draws a line above each run of rows in one group", () => {
     render();
@@ -81,5 +90,59 @@ describe("DataTable", () => {
     const [name, restore] = [...(row?.querySelectorAll<HTMLElement>("td") ?? [])];
     expect(name?.style.flexBasis).toBe("100%");
     expect(restore?.style.marginLeft).toBe("auto");
+  });
+
+  describe("narrow", () => {
+    const LABELLED: DataTableColumn<Row>[] = [
+      { key: "name", header: "Initiative" },
+      { key: "month", header: "Month" },
+      { key: "restore", header: "", render: () => "Restore" },
+    ];
+
+    function renderNarrow(narrow?: "stacked-rows" | "own-box"): void {
+      act(() => root.render(<DataTable columns={LABELLED} rows={ROWS} narrow={narrow} />));
+    }
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("renders as before without it", () => {
+      stubPhone(true);
+      renderNarrow();
+
+      expect(
+        page.querySelector(".data-table-stack, .data-table-box, .data-table-stack-label"),
+      ).toBeNull();
+    });
+
+    it("with stacked-rows, leads each value after the first with its column's name", () => {
+      renderNarrow("stacked-rows");
+
+      expect(page.querySelector(".data-table-stack")).not.toBeNull();
+      const row = page.querySelector("tbody tr");
+      // The column with no header has no name to show.
+      expect(
+        [...(row?.querySelectorAll(".data-table-stack-label") ?? [])].map(
+          (each) => each.textContent,
+        ),
+      ).toEqual(["Month"]);
+      expect(row?.querySelector("td")?.querySelector(".data-table-stack-label")).toBeNull();
+    });
+
+    it("with own-box on a phone, keeps its width in a box of its own and never stacks", () => {
+      stubPhone(true);
+      renderNarrow("own-box");
+
+      const box = page.querySelector(".data-table-box");
+      expect(box).not.toBeNull();
+      expect(box?.querySelector<HTMLElement>("div")?.style.minWidth).toBe("640px");
+      expect(page.querySelector<HTMLElement>("thead")?.style.display).toBe("");
+    });
+
+    it("with own-box on a wide window, draws no box", () => {
+      stubPhone(false);
+      renderNarrow("own-box");
+
+      expect(page.querySelector(".data-table-box")).toBeNull();
+    });
   });
 });

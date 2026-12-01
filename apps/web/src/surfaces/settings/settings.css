@@ -523,3 +523,47 @@
 .duty-row-needs .duty-row-note {
   margin: 0;
 }
+
+/* A phone: a form's buttons are full width and 44px high, inside a .disabled-reason too. */
+@media (max-width: 600px) {
+  .settings-actions,
+  .users-actions {
+    flex-wrap: wrap;
+  }
+
+  .settings-actions > button,
+  .users-actions > button,
+  .settings-actions > .disabled-reason,
+  .users-actions > .disabled-reason {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .settings-actions > .disabled-reason > button,
+  .users-actions > .disabled-reason > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .skill-actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* A phone: a duty's row has room to breathe and its select fills the row. */
+@media (max-width: 600px) {
+  .duty-row {
+    padding: 16px 0;
+  }
+
+  .duty-row-choice > :last-child {
+    width: 100%;
+  }
+
+  .duty-row-choice > :last-child select {
+    width: 100%;
+  }
+}

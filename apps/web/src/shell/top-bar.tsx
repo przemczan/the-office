@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { Button, Icon, IconButton, TextButton, useBackCloses } from "@the-office/ui";
+import { Button, Icon, IconButton, TextButton, useBackCloses, usePhone } from "@the-office/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { taskQueries } from "../api/work.ts";
 import { DocumentDialog } from "./attachments/attachment-chips.tsx";
@@ -40,7 +40,9 @@ function usePageScrolled(): boolean {
  * crumb gives way to Back for a page with a parent (its title shown once the page scrolls), and
  * Search is an icon button that shows the field across the bar.
  */
-export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNode {
+export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): ReactNode {
+  const phone = usePhone();
+  const phoneBack = parent ?? back;
   const [creating, setCreating] = useState(false);
   const [searching, setSearching] = useState(false);
   const [reading, setReading] = useState<{ readonly id: string; readonly name: string }>();
@@ -62,15 +64,19 @@ export function TopBar({ title, crumb, parent }: Partial<PageHeading>): ReactNod
       ref={bar}
       className="shell-top"
       data-searching={searching}
-      data-has-parent={parent !== undefined}
+      data-has-parent={phoneBack !== undefined}
       data-scrolled={scrolled}
     >
-      {parent && (
-        <Link to={parent.to} className="shell-top-back" aria-label={`Back to ${parent.label}`}>
+      {phoneBack && (
+        <Link
+          to={phoneBack.to}
+          className="shell-top-back"
+          aria-label={`Back to ${phoneBack.label}`}
+        >
           <Icon name="chevron-left" size={20} />
         </Link>
       )}
-      <h1>{title}</h1>
+      <h1>{phone && parent === undefined && back !== undefined ? (crumb ?? title) : title}</h1>
       {(crumb !== undefined || parent !== undefined) && (
         <span className="shell-top-crumb">
           {parent && (

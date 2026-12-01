@@ -52,6 +52,7 @@ export function UsersSection(): ReactNode {
       >
         <SettingsProblem title="The users can't be read" error={users.error} />
         <DataTable
+          narrow="stacked-rows"
           rows={listed}
           columns={columns(now, (user, kind) => setOpen({ kind, user }))}
           loading={users.isPending}

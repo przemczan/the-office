@@ -30,6 +30,7 @@
 - Devices: a pairing's end is learned only from `project-device.changed`, never the Pair answer.
 - The Branch picker reads branches, Initiatives and Tasks only once opened.
 - Recent activity reads `projectQueries.settingChanges` under the Projects' key.
+- On a phone the top bar's Back (the Project page's `parent`) replaces `‹ All Projects`; the Engine and Actions history tables are `narrow="own-box"`.
 
 ## Spec
 

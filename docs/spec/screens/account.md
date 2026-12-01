@@ -4,13 +4,14 @@ Covers: the Account page and its sections (Profile and Password, Authenticator a
 
 ## Where it is
 
-- Route: `/account`, which opens Profile; opened from the top bar's user menu ([shell.md](shell.md)).
+- Route: `/account`, which opens Profile (on a phone, it shows the menu alone); opened from the top bar's user menu ([shell.md](shell.md)).
 - Sections: `/account/profile`, `/account/authenticator`, `/account/appearance`, `/account/notifications`, `/account/passkeys`, `/account/linked-identities`, `/account/signed-in-devices`.
 - The page title is "Account"; its crumb is the open section's name.
 
 ## Layout
 
 - A section menu (label "Account"), then the open section's cards.
+- On a phone the menu is a list of rows 48px high with a chevron at their end, shown alone while no section is open; a section opens alone, with **Back to Account** in the top bar and the section's name as its title.
 - Menu items, in order, with their icons: **Profile**, **Authenticator**, **Appearance**, **Notifications**, **Passkeys**, **Linked identities**, **Signed-in devices**.
 
 ## Profile
@@ -142,6 +143,7 @@ Covers: the Account page and its sections (Profile and Password, Authenticator a
 
 - Loading: the tables show their loading state; the Profile form shows once the account is read.
 - Error: each section's own alert, as named above.
+- Phone (600px and under): the Passkeys, Signed-in devices and Notifications tables stack into rows, each value led by its column's name; the routing grid shows each kind as a block with a labelled cell per channel; inputs are 16px and form buttons full width, 44px high at least.
 - Narrow window: the devices table stacks under 640px; the section menu follows the shell's section layout ([shell.md](shell.md)).
 
 ## Domain facts

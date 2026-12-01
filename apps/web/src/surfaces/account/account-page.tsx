@@ -1,4 +1,4 @@
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SectionLayout, type MenuSection } from "../../shell/section-layout.tsx";
 import "./account.css";
@@ -20,9 +20,18 @@ const SECTIONS: readonly MenuSection[] = [
  * section beside the open one.
  */
 export function AccountPage(): ReactNode {
+  // Under its own address the menu is the whole page, where the sections are folded to one at a time.
+  const showingSection = useLocation({
+    select: ({ pathname }) => pathname.replace(/\/$/, "") !== "/account",
+  });
   return (
     <div className="account-page">
-      <SectionLayout label="Account" sections={SECTIONS}>
+      <SectionLayout
+        label="Account"
+        sections={SECTIONS}
+        showingOpen={showingSection}
+        back={{ label: "Account", to: "/account" }}
+      >
         <Outlet />
       </SectionLayout>
     </div>

@@ -29,16 +29,16 @@
 - The flow canvas is scaled by a transform: a measure or pointer divides by drawn width over `offsetWidth`; anything drawn over the page from inside goes to the body. Full screen moves the element to the body and leaves on Escape first. A pressable ≤N× mark is left out of the viewport's pan, or the press pans.
 - Anything that animates forever runs on `transform`/`opacity` in a box with `contain: paint`; `.shell-main` stays opaque. Restyle `.live-dot` only through its variables.
 - Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test fails otherwise): `useMotionWhenSeen` pauses them while the tab is hidden or the window unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
-- Check by hand: on an idle, unfocused page `document.getAnimations().filter(a => a.playState === "running").length` is 0 (paused ones still count in plain `getAnimations().length`).
-- The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`. The strip hides words by width but keeps them in the DOM: tests read a figure by accessible name, title or one part.
+- Check by hand: on an idle, unfocused page no animation of `document.getAnimations()` is `running`.
+- The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`. The strip keeps hidden words in the DOM: read a figure by accessible name, title or one part.
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
 - Images: pasted in a message box are handled by the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
-- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`, by `addedBy` user id); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal`, never in a Gate window, Stage run or Decision card. The Remove step's hook (`useToast`) mounts only with a `removal`, so windows elsewhere need no ToastProvider.
+- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`, by `addedBy` user id); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card), so other windows need no ToastProvider.
 - Selection checkboxes (the kit's `Checkbox`) carry no event: the row's capture handler notes Shift first.
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
 - Every Notification line with `at` goes through `notificationLineOf`.
-- On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (the part of the window the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`. Toasts and the Decision window should use them too.
+- On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (the part of the window the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`.
 - The chat composer isn't autofocused on a phone (the keyboard would jump up); a press on the message box raises it and a press on `.message-list` hides it.
 - `useChat().close` goes back through `useBackCloses`; `closeToShowPage` (links that leave the drawer) doesn't. The conversation drawer's `closeByUser` goes back; `close` is direct.
 - The device relay's `writable()` backpressure must be awaited before reading the device again; serial stamped changes re-anchor each time (`MonotonicClock`); register test transports on top (`registerDeviceTransport` stacks).
@@ -56,6 +56,8 @@
 - Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is the current one, else replaces (`useShellPanel` in `side-panels.ts`).
 - Use the density aliases (`--pad-card`, `--pad-row`, …) where a part is drawn; spacing inside a part stays fixed.
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
+- A `SectionLayout` folds on a phone: give it `showingOpen` and `back`; its Back reaches the top bar through `SectionBackContext` (a page's own `parent` wins).
+- `DataTable`'s `narrow`: `stacked-rows` in Settings and Account, `own-box` elsewhere.
 
 ## Spec
 
@@ -187,7 +189,7 @@
 - `root-layout.tsx`: RootLayout
 - `secret-value-input.tsx`: SecretValueInput
 - `secret-value.ts`: SecretOnSave, secretOnSave, SECRET_ON_SAVE_WORDS
-- `section-layout.tsx`: MenuSection, SectionLayoutNarrow, SectionLayout
+- `section-layout.tsx`: MenuSection, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `shown-image.ts`: ShownImage, useShownImage

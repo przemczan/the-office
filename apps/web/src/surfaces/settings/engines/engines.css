@@ -294,3 +294,25 @@
   gap: 8px;
   color: var(--fg-2);
 }
+
+/* A phone: a form's buttons are full width and 44px high, inside a .disabled-reason too. */
+@media (max-width: 600px) {
+  .engine-tab-actions,
+  .engine-account-actions {
+    flex-wrap: wrap;
+  }
+
+  .engine-tab-actions > button,
+  .engine-account-actions > button,
+  .engine-tab-actions > .disabled-reason,
+  .engine-account-actions > .disabled-reason {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .engine-tab-actions > .disabled-reason > button,
+  .engine-account-actions > .disabled-reason > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

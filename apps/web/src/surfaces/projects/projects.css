@@ -2028,3 +2028,34 @@ button.github-repository.selected:hover:not(:disabled) {
 .run-environment-done .off-board-task-meta {
   margin: 0;
 }
+
+@media (max-width: 600px) {
+  .add-project-actions {
+    flex-wrap: wrap;
+  }
+
+  .add-project-actions > button,
+  .add-project-actions > .disabled-reason {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .add-project-actions > .disabled-reason > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+/* A phone: the head's path wraps rather than being cut or widening the page. */
+@media (max-width: 600px) {
+  .project-head-meta {
+    flex-wrap: wrap;
+  }
+
+  .project-head .project-path {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}

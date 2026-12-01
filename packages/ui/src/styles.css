@@ -23,6 +23,7 @@
 @import "./appearance/palette-preview.css";
 @import "./appearance/density-preview.css";
 @import "./card.css";
+@import "./data-table.css";
 @import "./sized-controls.css";
 @import "./grouped-select.css";
 @import "./searchable-select.css";
@@ -47,4 +48,14 @@
 [style*="nns-shimmer"],
 [style*="nns-spin"] {
   animation-play-state: var(--endless-play-state, running) !important;
+}
+
+/* A phone's inputs are 16px, so the browser doesn't zoom on focus; the design system sets their
+   size inline. */
+@media (max-width: 600px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }

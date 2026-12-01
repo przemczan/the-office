@@ -228,6 +228,9 @@ test("Office instructions keeps a saved text across reloads", async ({ page }) =
       });
     }
   }
+  // Wide again: at 380 a mouse's press blurs the text first, which brings the Tab bar back over the
+  // full-width Save before the click lands; a phone's tap moves focus only on the click.
+  await page.setViewportSize({ width: 1600, height: 900 });
 
   // The reload waits for the service to keep the empty text.
   await text.fill("");

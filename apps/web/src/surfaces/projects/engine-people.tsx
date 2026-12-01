@@ -181,7 +181,13 @@ export function EnginePeople({
         <p className="project-engine-empty">{NOBODY_HAS_A_SETTING}</p>
       ) : (
         <div className="project-engine-people">
-          <DataTable columns={columns} rows={[...people]} rowKey="roleKey" density="compact" />
+          <DataTable
+            narrow="own-box"
+            columns={columns}
+            rows={[...people]}
+            rowKey="roleKey"
+            density="compact"
+          />
         </div>
       )}
       <div className="project-engine-add">

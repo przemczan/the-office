@@ -89,6 +89,7 @@ export function SkillsSection(): ReactNode {
       </Card>
       <Card padding="none">
         <DataTable
+          narrow="stacked-rows"
           rowKey="name"
           density="relaxed"
           rows={library}

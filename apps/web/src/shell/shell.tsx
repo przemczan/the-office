@@ -78,6 +78,7 @@ function ShellFrame(): ReactNode {
         title={pageHeading?.title ?? routeTitle}
         crumb={pageHeading?.crumb}
         parent={pageHeading?.parent}
+        back={pageHeading?.back}
       />
       <StatusStrip />
       <main ref={page} className="shell-main">

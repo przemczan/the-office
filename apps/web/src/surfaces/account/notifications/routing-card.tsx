@@ -156,7 +156,7 @@ function Cells({
     if (!routed) return <td key={channel} />;
     const setHere = isSetHere(row.level, routed);
     return (
-      <td key={channel} className="routing-column">
+      <td key={channel} className="routing-column" data-label={label}>
         <button
           type="button"
           className={["routing-cell", routed.on && "on", setHere && "set"]

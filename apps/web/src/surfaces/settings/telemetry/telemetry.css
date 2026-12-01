@@ -125,3 +125,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (max-width: 600px) {
+  .telemetry-actions {
+    flex-wrap: wrap;
+  }
+
+  .telemetry-actions > button,
+  .telemetry-actions > .disabled-reason {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .telemetry-actions > .disabled-reason > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

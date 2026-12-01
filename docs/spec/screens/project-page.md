@@ -37,6 +37,8 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Below the tabs the open section: its blocks are cards stacked in one column, 1100px at most wide; the Overview's tiles stand in lanes, 1440px at most wide ([Overview](#overview)).
 - The section breakpoints below are measured on the pane's width, not the page's.
 - At a page width of 1224px and under the page shows alone, with **‹ All Projects** above it back to the list ([projects.md](projects.md#states)).
+- On a phone the top bar's **Back to Projects** replaces that link, and the head's path wraps.
+- On a phone the Engine table of people with their own engine sits in a box of its own that scrolls sideways, its first column held in place.
 - At a page width of 664px and under, the page padding shrinks to 14px.
 - At a pane width of 664px and under, two-column rows stack.
 
@@ -483,6 +485,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 - Shown while the Project's `actions` feature switch is on; while it is off, there is no Actions tab and its address says "Actions are switched off for <Project>." ([2.15](../2.15-actions.md#the-actions-feature-switch)).
 - Layout: the list on the left and the open Action's History on the right, as [Pipelines](#pipelines) lay out; at a pane width of 952px and under only the list or the open Action shows, the Action with a back link "‹ <Project>'s Actions".
+- On a phone the History table sits in a box of its own that scrolls sideways, its first column held in place.
 - Nothing open: "Open an Action to see its runs."; a key the Project lacks: "<Project> has no such Action: it may have been removed."
 - It follows `action-run.changed` and the Project's changes.
 - Rules: [2.15](../2.15-actions.md).

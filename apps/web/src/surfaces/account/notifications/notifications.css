@@ -124,6 +124,83 @@ button.routing-cell:hover:not(:disabled) {
   }
 }
 
+/* A phone: each kind is a block, its name on a line and a labelled cell for each channel under it. */
+@media (max-width: 600px) {
+  .routing-grid,
+  .routing-grid tbody,
+  .routing-grid tr {
+    display: block;
+  }
+
+  .routing-grid thead {
+    display: none;
+  }
+
+  .routing-grid tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .routing-grid tbody th,
+  .routing-grid td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .routing-grid tbody th {
+    flex: 1 0 100%;
+    padding-bottom: 4px;
+  }
+
+  .routing-grid .routing-group {
+    padding-top: 12px;
+    background: var(--surface-sunken);
+  }
+
+  .routing-grid .routing-group th,
+  .routing-grid .routing-group td {
+    padding-top: 0;
+  }
+
+  .routing-grid .routing-kind {
+    padding-left: 12px;
+  }
+
+  .routing-kind button {
+    height: 32px;
+  }
+
+  .routing-grid td:not(.routing-column) {
+    display: none;
+  }
+
+  .routing-grid td.routing-column {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 8px;
+    min-width: 96px;
+    min-height: 44px;
+  }
+
+  .routing-grid td.routing-column::before {
+    content: attr(data-label);
+    flex: 1;
+    font: var(--type-caption);
+    color: var(--fg-2);
+    text-align: left;
+  }
+
+  button.routing-cell {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 /* ---- At the desk, Quiet hours and batching */
 .timing {
   display: flex;

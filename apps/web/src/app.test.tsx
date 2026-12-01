@@ -310,6 +310,15 @@ describe("the authenticator code", () => {
   });
 });
 
+function stubPhone(): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 describe("the account", () => {
   it("is where Settings › Appearance went, since palette and density are each user's own", async () => {
     stubService();
@@ -336,5 +345,23 @@ describe("the account", () => {
     const { router } = await opened("/account");
 
     await until(() => expect(where(router).pathname).toBe("/account/profile"));
+  });
+
+  describe("on a phone", () => {
+    it("stays at /account instead of opening the profile, where the menu shows alone", async () => {
+      stubPhone();
+      stubService();
+      answer({ "GET /api/account": () => ({ status: 200, body: ADA }) });
+
+      const { router } = await opened("/account");
+
+      // Wait for the account to load: a redirect would have happened by then.
+      await until(() =>
+        expect(vi.mocked(fetch).mock.calls.map(([input]) => String(input))).toContain(
+          "/api/account",
+        ),
+      );
+      expect(where(router).pathname).toBe("/account");
+    });
   });
 });

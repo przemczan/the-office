@@ -1,4 +1,4 @@
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SectionLayout, type MenuSection } from "../../shell/section-layout.tsx";
 import "./settings.css";
@@ -23,9 +23,18 @@ const SECTIONS: readonly MenuSection[] = [
 
 /** Settings (prototypes/app/settings.js): its sections beside the open one. */
 export function SettingsPage(): ReactNode {
+  // Under its own address the menu is the whole page, where the sections are folded to one at a time.
+  const showingSection = useLocation({
+    select: ({ pathname }) => pathname.replace(/\/$/, "") !== "/settings",
+  });
   return (
     <div className="settings-page">
-      <SectionLayout label="Settings" sections={SECTIONS}>
+      <SectionLayout
+        label="Settings"
+        sections={SECTIONS}
+        showingOpen={showingSection}
+        back={{ label: "Settings", to: "/settings" }}
+      >
         <Outlet />
       </SectionLayout>
     </div>

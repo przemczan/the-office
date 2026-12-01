@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useMatchRoute, useNavigate, useParams } from "@tanstack/react-router";
 import type { Role } from "@the-office/contracts";
-import { Alert, Button, EmptyState, Icon, Tabs } from "@the-office/ui";
+import { Alert, Button, EmptyState, Icon, IconButton, Menu, Tabs, usePhone } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { ApiError } from "../../api/api-client.ts";
 import { hirePersonBack, roleQueries } from "../../api/people.ts";
@@ -50,6 +50,7 @@ function PersonHead({ role }: { readonly role: Role }): ReactNode {
   const navigate = useNavigate();
   const chat = useChat();
   const [letting, setLetting] = useState(false);
+  const phone = usePhone();
   const letGo = role.letGoAt !== null;
   const queryClient = useQueryClient();
   const showToast = useToast();
@@ -122,7 +123,30 @@ function PersonHead({ role }: { readonly role: Role }): ReactNode {
                 Edit Role
               </Button>
             )}
-            {!role.builtIn && (
+            {!role.builtIn && phone && (
+              <span className="person-head-more">
+                <Menu
+                  align="end"
+                  title={`More for ${card.name}`}
+                  trigger={
+                    <IconButton
+                      variant="secondary"
+                      icon={<Icon name="ellipsis" size={14} />}
+                      label={`More for ${card.name}`}
+                    />
+                  }
+                  items={[
+                    {
+                      label: "Let go",
+                      icon: <Icon name="user-minus" size={14} />,
+                      danger: true,
+                      onSelect: () => setLetting(true),
+                    },
+                  ]}
+                />
+              </span>
+            )}
+            {!role.builtIn && !phone && (
               <Button
                 variant="secondary"
                 iconLeft={<Icon name="user-minus" size={14} />}

@@ -84,6 +84,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet and top bar
 
 - 48px high plus the top safe area.
 - A page without a parent shows its title; a page with a parent shows **Back** (a chevron, named "Back to <label>") and its title becomes the mini title, shown once the page has scrolled.
+- A Settings or Account section has no parent: it shows **Back to Settings** or **Back to Account**, and the section's name is its mini title.
 - The crumb is hidden.
 - Kept: the Project filter, **Search** as an icon button, **Create** and the fire alarm control, each at least 44 by 44px; the fire alarm is always in the bar.
 - Search opens its field across the whole bar and closes as the wide search does ([Search](#search)).

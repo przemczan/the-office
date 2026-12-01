@@ -1,6 +1,6 @@
-import { Link, type LinkProps } from "@tanstack/react-router";
-import { Icon } from "@the-office/ui";
-import { useId, type ReactNode } from "react";
+import { Link, Navigate, type LinkProps } from "@tanstack/react-router";
+import { Icon, usePhone } from "@the-office/ui";
+import { createContext, useId, type ReactNode } from "react";
 import "./section-layout.css";
 
 export interface MenuSection {
@@ -21,6 +21,15 @@ export interface MenuSection {
   readonly onlyAtItsAddress?: boolean;
 }
 
+/** Where Back goes from the open item to the menu: what a phone's top bar links to. */
+export interface SectionBack {
+  readonly label: string;
+  readonly to: NonNullable<LinkProps["to"]>;
+}
+
+/** The open item's way back to the menu, given only while an item is open; undefined otherwise. */
+export const SectionBackContext = createContext<SectionBack | undefined>(undefined);
+
 /**
  * How the layout folds on a narrow page: `row` puts the menu in a row above the open section;
  * `list-or-open` shows the menu alone while nothing is open, else the open item alone with a link
@@ -39,10 +48,10 @@ interface SectionLayoutProps {
   /** Under the menu, such as a way to add an item. */
   readonly foot?: ReactNode;
   readonly narrow?: SectionLayoutNarrow;
-  /** With `list-or-open`: an item is open, so a narrow page shows it alone. */
+  /** An item is open, so a phone shows it alone (and a narrow page too, with `list-or-open`). */
   readonly showingOpen?: boolean;
-  /** With `list-or-open`: the link back to the menu, shown above the open item on a narrow page. */
-  readonly back?: { readonly label: string; readonly to: NonNullable<LinkProps["to"]> };
+  /** The way back to the menu: a link above the open item with `list-or-open`, and a phone's Back. */
+  readonly back?: SectionBack;
   /** The open section. */
   readonly children: ReactNode;
 }
@@ -63,33 +72,48 @@ export function SectionLayout({
     "section-layout",
     size === "large" && "size-large",
     narrow === "list-or-open" && "narrow-list-or-open",
-    narrow === "list-or-open" && showingOpen && "showing-open",
+    showingOpen && "showing-open",
   ].filter(Boolean);
   return (
-    <div className={classes.join(" ")}>
-      <div className="section-side">
-        <nav className="section-menu" aria-label={label}>
-          {sections.map((section) => (
-            <SectionMenuItem
-              key={section.key ?? section.to}
-              section={section}
-              params={params}
-              namedOnHover={size === "large"}
-            />
-          ))}
-        </nav>
-        {foot !== undefined && <div className="section-foot">{foot}</div>}
+    <SectionBackContext value={showingOpen ? back : undefined}>
+      <div className={classes.join(" ")}>
+        <div className="section-side">
+          <nav className="section-menu" aria-label={label}>
+            {sections.map((section) => (
+              <SectionMenuItem
+                key={section.key ?? section.to}
+                section={section}
+                params={params}
+                namedOnHover={size === "large"}
+              />
+            ))}
+          </nav>
+          {foot !== undefined && <div className="section-foot">{foot}</div>}
+        </div>
+        <div className="section-body">
+          {narrow === "list-or-open" && back !== undefined && (
+            <Link className="section-back" to={back.to}>
+              ‹ {back.label}
+            </Link>
+          )}
+          {children}
+        </div>
       </div>
-      <div className="section-body">
-        {narrow === "list-or-open" && back !== undefined && (
-          <Link className="section-back" to={back.to}>
-            ‹ {back.label}
-          </Link>
-        )}
-        {children}
-      </div>
-    </div>
+    </SectionBackContext>
   );
+}
+
+/**
+ * The page at a section menu's own address: a window wide enough to show the open section beside
+ * the menu opens the first one, and a phone shows the menu alone.
+ */
+export function OpensFirstSection({
+  to,
+}: {
+  readonly to: NonNullable<LinkProps["to"]>;
+}): ReactNode {
+  const phone = usePhone();
+  return phone ? null : <Navigate to={to} replace />;
 }
 
 /**
@@ -135,6 +159,9 @@ function SectionMenuItem({
         )}
       </span>
       {section.trailing}
+      <span className="section-menu-chevron" aria-hidden>
+        <Icon name="chevron-right" size={16} />
+      </span>
     </Link>
   );
 }
