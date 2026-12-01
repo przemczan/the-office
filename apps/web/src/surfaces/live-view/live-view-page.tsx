@@ -17,7 +17,7 @@ import { roleQueries } from "../../api/people.ts";
 import { initiativeQueries, useEveryTask } from "../../api/work.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
 import { useClock } from "../../shell/use-clock.ts";
-import { useNarrowPage } from "../../shell/use-narrow-page.ts";
+import { useNarrowPage } from "../../shell/use-page-width.ts";
 import { browserZone, lightAt } from "./light.ts";
 import { lookStatesOf, pickedDoingOf, summaryWords, workLinksOf } from "./live-states.ts";
 import type { OfficePerson, OfficeStage, StageView } from "./live-view-types.ts";

@@ -34,6 +34,7 @@ export function ProjectsPage(): ReactNode {
         narrow="list-or-open"
         showingOpen={projectId !== undefined}
         back={{ label: "All Projects", to: "/projects" }}
+        width="split"
         foot={<AddProjectActions addLabel="Add a Project" onAdd={openAdding} />}
       >
         <AddProjectContext value={openAdding}>

@@ -101,7 +101,7 @@
 - `delete-branch-dialog.tsx`: DeleteBranchDialog
 - `dependencies-block.tsx`: useDependencies, DependenciesSection, TaskList, TaskPickerDialog
 - `dependency-words.ts`: waitingFor, dependenciesSummary, blockerCandidates
-- `description-block.tsx`: DescriptionBlock
+- `description-block.tsx`: DescriptionBlock, DescriptionSections
 - `device-words.ts`: NO_DEVICES, CONNECT_REFUSED, DISCONNECT_REFUSED, CONNECT_DEVICE, PAIR_WIRELESS, PAIRING_STARTS_RUN_ENVIRONMENT, USE_PROJECT_DEVICE, ADD_ONE_UNDER_DEVICES, noProjectDevicesWords, inUseByWords, lentFromWords, givenBackToastWords, wirelessPhoneWords, devicesSummary, openDevicesOf, disconnectedDevicesOf, disconnectedWhy, connectedToastWords, pairingToastWords, disconnectedToastWords, serialLineWords, DEVICE_NOTICE_TONES, deviceNoticeWords
 - `devices-block.tsx`: DevicesBlock
 - `drop-initiative-dialog.tsx`: DropInitiativeDialog

@@ -1,4 +1,4 @@
-import { Link, Navigate, type LinkProps } from "@tanstack/react-router";
+import { Link, Navigate, useMatchRoute, type LinkProps } from "@tanstack/react-router";
 import { Icon, usePhone } from "@the-office/ui";
 import { createContext, useId, type ReactNode } from "react";
 import "./section-layout.css";
@@ -19,7 +19,16 @@ export interface MenuSection {
   readonly trailing?: ReactNode;
   /** For a section at its parent's own address, which every other section's address starts with. */
   readonly onlyAtItsAddress?: boolean;
+  /** How wide the section may grow while it is open, in place of the layout's `width`. */
+  readonly width?: SectionWidth;
 }
+
+/**
+ * How wide the open section may grow (UI rules 4.1 "Wide pages"): `section`, a form, to the section
+ * width; `split`, a list beside its open item, to the split width. The menu and the open section
+ * stop together at the menu, the gap and that width, and centre (section-layout.css).
+ */
+export type SectionWidth = "section" | "split";
 
 /** Where Back goes from the open item to the menu: what a phone's top bar links to. */
 export interface SectionBack {
@@ -52,6 +61,8 @@ interface SectionLayoutProps {
   readonly showingOpen?: boolean;
   /** The way back to the menu: a link above the open item with `list-or-open`, and a phone's Back. */
   readonly back?: SectionBack;
+  /** How wide the open section may grow, unless the open one has its own `width`. */
+  readonly width?: SectionWidth;
   /** The open section. */
   readonly children: ReactNode;
 }
@@ -66,11 +77,23 @@ export function SectionLayout({
   narrow = "row",
   showingOpen = false,
   back,
+  width = "section",
   children,
 }: SectionLayoutProps): ReactNode {
+  const matchRoute = useMatchRoute();
+  // The open section, as its menu item marks it active.
+  const open = sections.find(
+    (section) =>
+      matchRoute({
+        to: section.to,
+        params: section.params ?? params,
+        fuzzy: !(section.onlyAtItsAddress ?? false),
+      }) !== false,
+  );
   const classes = [
     "section-layout",
     size === "large" && "size-large",
+    (open?.width ?? width) === "split" && "width-split",
     narrow === "list-or-open" && "narrow-list-or-open",
     showingOpen && "showing-open",
   ].filter(Boolean);

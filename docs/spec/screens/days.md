@@ -18,6 +18,7 @@ Covers: the Days tab of Work, the day picker, the counts line, the groups (Initi
 - The groups, or the empty words.
 - The Also that day line.
 - On a phone a title wraps and its time sits under it.
+- The list stops at the section width, under the tab strip's start ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
 
 ## Day picker
 

@@ -16,6 +16,7 @@ Covers: the Work page's Initiatives tab: its board of Shaping, Active and Done, 
 - Under that, the note of Initiatives on the board in other Projects.
 - Three columns in the Work board's column and card styles, left to right: Shaping, Active, Done.
 - Each column shows its head with a count, a hint line under it and its cards; each is always shown, with its count and why it is empty.
+- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) the three columns stay, and within each the cards sit side by side, each at least 360px wide.
 - At the foot of Done: the Dropped fold, then the archive link.
 
 ## Filter bar

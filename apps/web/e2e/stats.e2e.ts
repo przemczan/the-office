@@ -466,6 +466,37 @@ test.describe("the full stats from the bundled Grafana", () => {
   );
 
   test(
+    "on a wide page the full layout's first two blocks share a row",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      // A 24:10 screen: a wide page (UI rules 4.1 "Wide pages") with the rail and no chat drawer.
+      await page.setViewportSize({ width: 2560, height: 1067 });
+      await scriptGrafana(page, grafanaHolding(task));
+      await chooseTelemetry(page, "bundled-grafana");
+      await fullStatsAre(page, "full");
+      await page.goto("/stats");
+      const usage = page.getByRole("region", {
+        name: "Tokens and estimated cost over time",
+        exact: true,
+      });
+      const costliest = page.getByRole("region", { name: "The most expensive", exact: true });
+      await expect(usage.getByRole("img")).toBeVisible();
+      await expect(costliest).toBeVisible();
+
+      const usageBox = await usage.boundingBox();
+      const costliestBox = await costliest.boundingBox();
+      if (usageBox === null || costliestBox === null) throw new Error("A block has no box.");
+      // Side by side: the same top, the most expensive to the right, 7 and 5 of 12 columns.
+      expect(Math.abs(costliestBox.y - usageBox.y)).toBeLessThan(1);
+      expect(costliestBox.x).toBeGreaterThan(usageBox.x + usageBox.width);
+      expect(usageBox.width).toBeGreaterThan(costliestBox.width);
+      // Nothing scrolls sideways.
+      const main = page.locator(".shell-main");
+      expect(await main.evaluate((shown) => shown.scrollWidth <= shown.clientWidth)).toBe(true);
+    },
+  );
+
+  test(
     "says when Grafana can't be reached, with Try again, the basic stats staying",
     { tag: "@smoke" },
     async ({ page }) => {

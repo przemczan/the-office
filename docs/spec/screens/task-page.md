@@ -16,7 +16,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - The tab strip, then the head.
 - The Pipeline rail across the page, under the head.
 - Below it two columns: the record on the left, the conversation on the right.
-- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) the conversation is 600–720px and the record takes the rest; the Overview lays its text beside a second column of 320–400px holding Devices and History.
+- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) the conversation is 600–720px and the record takes the rest; the Overview lays its long text (the Description's text, Plan, Definition of Done, Commit message) beside a second column of 320–400px holding the Description's sections, Devices and History; Changes, Attachments and Engine take the record's whole width.
 - The record column holds, top to bottom: the Needs you card, the record's tabs, the tab's content.
 - The conversation sticks beside the record; its height is fitted so its foot stays in the window.
 - At 900px and below the conversation is a drawer (see Conversation drawer).

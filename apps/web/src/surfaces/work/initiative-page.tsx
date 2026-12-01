@@ -14,6 +14,7 @@ import { decisionQueries } from "../../api/conversations.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { initiativeQueries, useEveryTask } from "../../api/work.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
+import { useWidePage } from "../../shell/use-page-width.ts";
 import { initiativeProgress, progressWords } from "../../shell/work/initiative-progress.ts";
 import { useShaper } from "./use-shaper.ts";
 import { ArchivedBadge } from "./archive-parts.tsx";
@@ -58,6 +59,7 @@ export function InitiativePage(): ReactNode {
   // What waits on the user, for the planning steps; the Decisions' events keep it current.
   const openDecisions = useQuery(decisionQueries.open()).data ?? NO_DECISIONS;
   const shaper = useShaper();
+  const wide = useWidePage();
   const [readyTasksStarted, setReadyTasksStarted] = useState<{
     readonly initiativeId: string;
     readonly started: ReadyTasksStarted;
@@ -77,6 +79,10 @@ export function InitiativePage(): ReactNode {
     );
   }
   const initiativeTasks = tasksOfInitiative(record, tasks.data);
+  // A wide page moves the Engine block to the record's second column.
+  const engine = (
+    <InitiativeEngineBlock initiative={record} tasks={initiativeTasks} projects={projects.data} />
+  );
   return (
     // The tabs stay inside the page's first element, which the conversation's fit watches.
     <div className="task-page initiative-page">
@@ -106,25 +112,27 @@ export function InitiativePage(): ReactNode {
       />
       <ConversationDrawerProvider key={record.id}>
         <div className="task-columns">
-          <section className="task-record" aria-label="Record">
-            {record.state === "shaping" && <ShapingNote shaper={shaper} />}
-            <InitiativePipelineBlock
-              initiative={record}
-              tasks={tasks.data}
-              projects={projects.data}
-            />
-            <InitiativeTestInstancesBlock
-              initiative={record}
-              projects={projects.data}
-              linkedTo={testInstance}
-            />
-            <OutcomeBlock initiative={record} />
-            <div className="task-record-second">
-              <InitiativeEngineBlock
+          <section
+            className={wide ? "task-record task-record-split" : "task-record"}
+            aria-label="Record"
+          >
+            <div className="task-record-main">
+              {record.state === "shaping" && <ShapingNote shaper={shaper} />}
+              <InitiativePipelineBlock
                 initiative={record}
-                tasks={initiativeTasks}
+                tasks={tasks.data}
                 projects={projects.data}
               />
+              {!wide && engine}
+              <InitiativeTestInstancesBlock
+                initiative={record}
+                projects={projects.data}
+                linkedTo={testInstance}
+              />
+              <OutcomeBlock initiative={record} />
+            </div>
+            <div className="task-record-second">
+              {wide && engine}
               <InitiativeAttachments initiative={record} />
               <OriginBlock
                 record={{ kind: "initiative", id: record.id }}

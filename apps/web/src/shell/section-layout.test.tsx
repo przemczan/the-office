@@ -188,6 +188,32 @@ describe("SectionLayout", () => {
     expect(menuAlone.querySelector(".back-shown")?.textContent).toBe("none");
   });
 
+  it("takes the split width while a section that asks for it is open, else the layout's", async () => {
+    const sections: MenuSection[] = [
+      { to: "/projects", icon: "box", label: "All", onlyAtItsAddress: true },
+      { to: "/projects/$projectId", params: { projectId: "a" }, label: "A", width: "split" },
+    ];
+    const layout = (): ReactNode => (
+      <SectionLayout label="Things" sections={sections}>
+        open
+      </SectionLayout>
+    );
+    expect(layoutOf(await rendered("/projects", layout)).classList.contains("width-split")).toBe(
+      false,
+    );
+    // On its sub-addresses too, as its menu item stays active.
+    expect(
+      layoutOf(await rendered("/projects/a/files", layout)).classList.contains("width-split"),
+    ).toBe(true);
+
+    const splitLayout = await rendered("/projects", () => (
+      <SectionLayout label="Things" sections={[thing("a")]} width="split">
+        open
+      </SectionLayout>
+    ));
+    expect(layoutOf(splitLayout).classList.contains("width-split")).toBe(true);
+  });
+
   it("draws a chevron at the end of each item", async () => {
     const page = await rendered("/projects", () => (
       <SectionLayout label="Things" sections={[thing("a"), thing("b")]}>

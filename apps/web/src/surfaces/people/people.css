@@ -683,6 +683,23 @@
   }
 }
 
+/* A wide page (UI rules 4.1 "Wide pages"): person cards fill rows from the card width; a person's
+   page holds at the split width, centred as every page is, and the Role card's form at the
+   section width. */
+@container page (min-width: 1800px) {
+  .people-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--column-card-min), 100%), 1fr));
+  }
+
+  .person-page {
+    max-width: var(--width-split);
+  }
+
+  .role-card-form {
+    max-width: var(--width-section);
+  }
+}
+
 @container page (max-width: 664px) {
   .people-page,
   .person-page {

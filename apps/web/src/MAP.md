@@ -56,7 +56,7 @@
 - Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is the current one, else replaces (`useShellPanel` in `side-panels.ts`).
 - Use the density aliases (`--pad-card`, `--pad-row`, …) where a part is drawn.
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
-- A `SectionLayout` folds on a phone: give it `showingOpen` and `back`; its Back reaches the top bar through `SectionBackContext` (a page's own `parent` wins).
+- A `SectionLayout` folds on a phone: give it `showingOpen` and `back`; its Back reaches the top bar through `SectionBackContext` (a page's own `parent` wins); the split width is `width: "split"`.
 - `DataTable`'s `narrow`: `stacked-rows` in Settings and Account, `own-box` elsewhere.
 
 ## Spec
@@ -190,7 +190,7 @@
 - `root-layout.tsx`: RootLayout
 - `secret-value-input.tsx`: SecretValueInput
 - `secret-value.ts`: SecretOnSave, secretOnSave, SECRET_ON_SAVE_WORDS
-- `section-layout.tsx`: MenuSection, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection
+- `section-layout.tsx`: MenuSection, SectionWidth, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `shown-image.ts`: ShownImage, useShownImage
@@ -227,8 +227,8 @@
 - `use-duty-holder.ts`: DutyHolder, useDutyHolder, dutyHolderOf, dutyUnheldWords
 - `use-engine-name.ts`: useEngineName
 - `use-hired.ts`: useHired
-- `use-narrow-page.ts`: useNarrowPage
 - `use-page-scroll-reset.ts`: usePageScrollReset
+- `use-page-width.ts`: WIDE_PAGE_WIDTH_PX, useNarrowPage, useWidePage
 - `use-placed-list.ts`: usePlacedList
 - `use-sign-out.ts`: SignOutOf, useSignOut
 - `use-streamed-log.ts`: StreamedLog, LogRead, LogSource, useStreamedLog

@@ -61,7 +61,7 @@ export function CostliestWork({
   return (
     <StatsBlock
       id="costliest"
-      className="stats-span-12"
+      className="stats-span-12 stats-wide-span-5"
       title={COSTLIEST}
       when={shown && costliestWhenWords(count, shown.range)}
       tools={

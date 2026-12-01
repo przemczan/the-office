@@ -526,7 +526,7 @@ function HealthBlock({
   return (
     <StatsBlock
       id={`health-${block}`}
-      className="stats-span-12"
+      className="stats-span-12 stats-wide-span-6"
       title={title}
       badge={<OfficeWideBadge filtered={filtered} />}
       tools={drawn && <TableToggle asTable={asTable} onToggle={() => setAsTable(!asTable)} />}

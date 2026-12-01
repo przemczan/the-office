@@ -1014,6 +1014,22 @@
   }
 }
 
+/* A wide page (UI rules 4.1 "Wide pages"): New's cards side by side, Shaped a column beside them. */
+@container page (min-width: 1800px) {
+  .ideas-page {
+    grid-template-columns: minmax(0, 1fr) minmax(var(--column-shaped-min), var(--column-shaped-max));
+  }
+
+  .ideas-page .feed {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--column-card-min), 100%), 1fr));
+  }
+
+  .ideas-page .feed > .empty-card {
+    grid-column: 1 / -1;
+  }
+}
+
 .ideas-task-link {
   display: inline-flex;
   align-items: center;
@@ -3014,43 +3030,57 @@
   }
 }
 
-/* The record's second column holds its own blocks; below a wide page it adds no box. */
+/* The record's two columns (task-record.tsx, initiative-page.tsx) add no box until a wide page
+   splits the record, as useWidePage reads it. */
+.task-record-main,
 .task-record-second {
   display: contents;
 }
 
+.task-record-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(
+      var(--column-second-min),
+      28%,
+      var(--column-second-max)
+    );
+  align-items: start;
+  gap: var(--gap-panel);
+}
+
+.task-record-split > .task-record-main,
+.task-record-split > .task-record-second {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The Description's sections, out of its fold, in a card of their own. */
+.task-record-sections {
+  padding: 2px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.task-record-sections:empty {
+  display: none;
+}
+
+.task-record-sections > .task-record-section:first-child {
+  margin-top: 0;
+  border-top: none;
+}
+
 /* A wide page (UI rules 4.1 "Wide pages"): the record takes the rest beside a conversation of
-   its own width, and the Overview lays its long text beside its second column. */
+   its own width. */
 @container page (min-width: 1800px) {
   .task-columns {
     grid-template-columns: minmax(0, 1fr) minmax(
         var(--column-conversation-min),
         var(--column-conversation-max)
       );
-  }
-
-  .task-record {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(
-        var(--column-second-min),
-        28%,
-        var(--column-second-max)
-      );
-    align-items: start;
-    gap: 8px var(--gap-panel);
-  }
-
-  .task-record > * {
-    grid-column: 1;
-  }
-
-  .task-record > .task-record-second {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    grid-column: 2;
-    grid-row: 1 / span 4;
-    min-width: 0;
   }
 }
 
@@ -3788,6 +3818,18 @@
   .initiatives-board-page .board-filters-search,
   .archived-initiatives .board-filters-search {
     min-width: 100%;
+  }
+}
+
+/* A wide page (UI rules 4.1 "Wide pages"): the three columns stay, each column's cards side by side. */
+@container page (min-width: 1800px) {
+  .initiatives-board .board-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--column-card-min), 100%), 1fr));
+  }
+
+  .initiatives-board .board-cards > .board-empty {
+    grid-column: 1 / -1;
   }
 }
 

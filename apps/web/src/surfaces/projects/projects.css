@@ -2,10 +2,20 @@
    sits above the tabs of its sections. Colours are aliases only; a Project's mark is the shell's. */
 
 .projects-page {
+  /* How wide a list beside its open item (Files, Pipelines, Actions) may grow. */
+  --project-split-width: var(--width-split);
   display: flex;
   flex-direction: column;
   gap: var(--gap-panel);
   padding: var(--pad-page);
+}
+
+/* A page this narrow shows a Project alone, its sections at the section width, as it always has;
+   measured on the page, which the pane's own container would hide from the section. */
+@container page (max-width: 1224px) {
+  .projects-page {
+    --project-split-width: var(--width-section);
+  }
 }
 
 /* The pane beside the list is its sections' page: their breakpoints measure it, not the page. */
@@ -22,6 +32,10 @@
   gap: 16px;
   min-width: 0;
   max-width: var(--width-section);
+}
+
+.project-section.width-split {
+  max-width: var(--project-split-width);
 }
 
 /* Under the head, as Stats' and Work's; they scroll sideways when the pane is too narrow. */

@@ -13,6 +13,7 @@ Covers: the Archived tab of Work, archived Tasks (their Kind and Drop reason), a
 
 - A bar: the kind switch and the Archive period hint.
 - Below it, the archived Tasks, or the archived Initiatives with their filter bar, table, pages and note.
+- The list stops at the section width, under the tab strip's start ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
 
 ## Kind switch
 

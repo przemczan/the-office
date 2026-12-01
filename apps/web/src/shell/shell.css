@@ -22,6 +22,11 @@ body,
   --column-conversation-max: 720px;
   --column-second-min: 320px;
   --column-second-max: 400px;
+  /* A card's least width where cards sit side by side on a wide page (Ideas, Initiatives, People). */
+  --column-card-min: 360px;
+  /* Ideas' Shaped column beside New's cards on a wide page. */
+  --column-shaped-min: 360px;
+  --column-shaped-max: 480px;
 }
 
 .shell {
@@ -1081,7 +1086,12 @@ button.shell-strip-alarm:hover {
   color: var(--fg-3);
 }
 
-/* Since you left sits under Running until a wide page gives it a column of its own. */
+/* Since you left sits under Running until a wide page gives it a column of its own; it takes
+   what a taller Needs you leaves, so Running keeps its height. */
+.desk {
+  grid-template-rows: auto 1fr;
+}
+
 .desk > .panel:first-child {
   grid-row: span 2;
 }
@@ -1100,6 +1110,7 @@ button.shell-strip-alarm:hover {
 @container page (min-width: 1800px) {
   .desk {
     grid-template-columns: minmax(440px, 1.25fr) minmax(360px, 1fr) minmax(320px, 0.9fr);
+    grid-template-rows: auto;
   }
 
   .desk > .panel:first-child {
@@ -1129,6 +1140,7 @@ button.shell-strip-alarm:hover {
 @container page (max-width: 664px) {
   .desk {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     gap: 16px;
     padding: 14px;
   }

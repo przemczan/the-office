@@ -15,6 +15,7 @@ Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, 
 - The alerts: a refused refresh, a warning per Project with a problem, the outcome of Resolve conflicts, a danger alert when the list can't be read.
 - The note of pull requests in other Projects.
 - The table, with the Merge and Close windows over it.
+- The list stops at the section width, under the tab strip's start ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
 
 ## Head
 

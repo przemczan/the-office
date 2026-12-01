@@ -25,12 +25,16 @@ import { useFold } from "./record-folds.ts";
 
 /**
  * The user's Description: what they want, in their own words, which the Planner plans from, with
- * a Bug's details, its GitHub issue, the Task's Dependencies, the Bugs it caused and its duplicates,
- * the Task it was found while working on, its Conflict resolution links, its Initiative and its
- * Origin below it. The text stays editable until the Task starts; the block starts open in every
- * state (the user, 2026-11-11).
+ * its sections below it, unless a wide page shows them in the Overview's second column. The text
+ * stays editable until the Task starts; the block starts open in every state (the user, 2026-11-11).
  */
-export function DescriptionBlock({ task }: { readonly task: Task }): ReactNode {
+export function DescriptionBlock({
+  task,
+  withSections = true,
+}: {
+  readonly task: Task;
+  readonly withSections?: boolean;
+}): ReactNode {
   const changing = useRecordChange(task, (description: string) =>
     changeDescription(task.id, description),
   );
@@ -38,7 +42,6 @@ export function DescriptionBlock({ task }: { readonly task: Task }): ReactNode {
   const editable = NOT_STARTED.includes(task.state);
   const fold = useFold({ kind: "task", id: task.id }, "description", true);
   const { blockers, waiting } = useDependencies(task);
-  const origin = useOrigin(task.originIdeaId, task.projectMoves);
   const summary = [
     descriptionSummary(task),
     ...(blockers.length > 0 || waiting.length > 0 ? [dependenciesSummary(blockers, waiting)] : []),
@@ -85,6 +88,20 @@ export function DescriptionBlock({ task }: { readonly task: Task }): ReactNode {
           <MarkdownText text={task.description} />
         </div>
       )}
+      {withSections && <DescriptionSections task={task} />}
+    </RecordFold>
+  );
+}
+
+/**
+ * The Description's sections: a Bug's details, its GitHub issue, the Task's Dependencies, the Bugs
+ * it caused and its duplicates, the Task it was found while working on, its Conflict resolution
+ * links, its Initiative, where it publishes and its Origin.
+ */
+export function DescriptionSections({ task }: { readonly task: Task }): ReactNode {
+  const origin = useOrigin(task.originIdeaId, task.projectMoves);
+  return (
+    <>
       <BugSection task={task} />
       <GitHubIssueSection task={task} />
       <DependenciesSection task={task} />
@@ -101,6 +118,6 @@ export function DescriptionBlock({ task }: { readonly task: Task }): ReactNode {
           <OriginDetails origin={origin} />
         </section>
       )}
-    </RecordFold>
+    </>
   );
 }

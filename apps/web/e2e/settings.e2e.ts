@@ -2088,3 +2088,49 @@ test(
     }
   },
 );
+
+function widthOf(box: Locator): Promise<number> {
+  return box.evaluate((element) => element.getBoundingClientRect().width);
+}
+
+test.describe("Settings on a wide page", () => {
+  test.use({ viewport: { width: 2560, height: 1067 } });
+
+  test("a form section centres with its menu at the section width, and Pipelines takes the split width", async ({
+    page,
+  }) => {
+    const sectionBody = page.locator(".section-body");
+
+    await page.goto("/settings/office-limits");
+    await expect(page.getByRole("status", { name: "running Tasks at once" })).toBeVisible();
+    const { sectionWidth, splitWidth } = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      return {
+        sectionWidth: Number.parseFloat(root.getPropertyValue("--width-section")),
+        splitWidth: Number.parseFloat(root.getPropertyValue("--width-split")),
+      };
+    });
+    // The menu and the section, between the page's edges inside its scroll bar.
+    const gaps = await page.locator(".section-layout").evaluate((layout) => {
+      const main = layout.closest(".shell-main");
+      if (main === null) throw new Error("No .shell-main around the section layout");
+      const pageLeft = main.getBoundingClientRect().left + main.clientLeft;
+      const group = layout.getBoundingClientRect();
+      return { left: group.left - pageLeft, right: pageLeft + main.clientWidth - group.right };
+    });
+    // Past its widths, well beyond the page's padding.
+    expect(gaps.left).toBeGreaterThan(100);
+    expect(Math.abs(gaps.left - gaps.right)).toBeLessThanOrEqual(1);
+    expect(await widthOf(sectionBody)).toBeLessThanOrEqual(sectionWidth);
+
+    await page
+      .getByRole("navigation", { name: "Settings" })
+      .getByRole("link", { name: "Pipelines", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/settings\/pipelines$/);
+    await expect(page.getByRole("tab", { name: /^Stage templates/ })).toBeVisible();
+    const pipelinesWidth = await widthOf(sectionBody);
+    expect(pipelinesWidth).toBeGreaterThan(sectionWidth);
+    expect(pipelinesWidth).toBeLessThanOrEqual(splitWidth);
+  });
+});

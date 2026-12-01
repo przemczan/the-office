@@ -14,6 +14,8 @@ Covers: the People grid, the Authority tab, a person's page (head, Overview, Wor
 
 - `/people`: the tab strip (**People**, **Authority**), an error alert (if any), then a grid of same-size tiles: one card per person, the Caretaker first, then the Hire tile (or the set-up hint while nobody is hired).
 - A person's page: the head, an alert (only for someone let go), the tab strip, then the open tab.
+- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) the grid's tiles fill each row, each at least 360px wide.
+- On a wide page a person's page stops at the split width, and the Role card's form at the section width.
 
 ## Person cards
 

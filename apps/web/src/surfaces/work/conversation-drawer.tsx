@@ -20,7 +20,7 @@ import {
 } from "react";
 import { DecisionCardLinkContext } from "../../shell/conversation/decision-card.tsx";
 import { useClosingShellPanels, usePagePanel } from "../../shell/side-panels.ts";
-import { useNarrowPage } from "../../shell/use-narrow-page.ts";
+import { useNarrowPage } from "../../shell/use-page-width.ts";
 import { drawerMoveOn, type DrawerAddress } from "./conversation-drawer-address.ts";
 import { useConversationFit } from "./conversation-fit.ts";
 import { newMessagesWords } from "./new-messages.ts";

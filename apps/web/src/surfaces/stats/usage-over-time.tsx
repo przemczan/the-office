@@ -187,7 +187,7 @@ export function UsageOverTime({
   return (
     <StatsBlock
       id="usage"
-      className="stats-span-12"
+      className="stats-span-12 stats-wide-span-7"
       title={USAGE_OVER_TIME}
       tools={tools}
       loading={shown === undefined}

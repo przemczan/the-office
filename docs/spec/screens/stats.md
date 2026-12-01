@@ -14,6 +14,8 @@ Covers: the Stats page and its two tabs (Tokens and cost, System health), the ba
 - The head: the title "Stats" and the line "How The Office performs: what it spends, and how well it runs."
 - The tab strip: **Tokens and cost**, **System health**; the open tab's range picker sits at the right end of the row, wrapping under the tabs on a narrow page.
 - Then the tab's blocks on a 12-column grid.
+- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) the full stats' **Tokens and estimated cost over time** and **The most expensive** share a row, 7 and 5 of the 12 columns; the other blocks keep their places.
+- On a wide page System health's **Responsiveness**, **CPU and memory**, **Requests** and **Database** go two by two, each chart keeping its height.
 - Each block is a card named by its heading; until its first answer it shows a loader (rows, bars or lines); a failed read shows an alert in its place.
 - Until the telemetry settings are read, the blocks show their loaders, never the basic stats; the full or basic layout is chosen only once the settings are known.
 - Pressing the other tab goes to its route without keeping the range.

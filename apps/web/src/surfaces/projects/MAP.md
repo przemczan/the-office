@@ -14,6 +14,7 @@
 ## Traps
 
 - `/projects` is the parent route of every Project's (the list stays beside the open one); Overview has no redirect (it would drop `?chat=…&thread=…`); `.project-page` is the `page` container; `ProjectPage` shows `Missing` for an unknown Project.
+- `.project-page` hides the shell's page width from its sections: Files, Pipelines and Actions (`width: "split"`) read `--project-split-width`, which `.projects-page` sets from the page (the section width at 1224px and under).
 - Add a Project lays out by its own `add-project` container (the window sits on the body).
 - `off-board-task.fixtures.tsx` waits for reads in a second `act`, as reads start once the first render commits.
 - The Run environment tab hides while Off; turning it On is Features' row.

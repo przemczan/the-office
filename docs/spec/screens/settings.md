@@ -12,6 +12,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 ## Layout
 
 - A left-hand menu named "Settings" beside the open section.
+- The menu and the open section centre together once they reach their widths ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)): Pipelines (with Stage templates), Engines and Prompt templates at the split width, every other section at the section width.
 - On a phone the menu is a list of rows 48px high, each with a chevron at its end, shown alone while no section is open; a section opens alone, with **Back to Settings** in the top bar and the section's name as its title.
 - Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
 - Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.

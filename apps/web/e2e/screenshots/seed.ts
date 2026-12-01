@@ -116,14 +116,11 @@ const DEVELOPER_AUTHORITY = {
 
 /** A second engine type beside Claude Code, so people run on two. */
 async function addedCodexEngine(request: APIRequestContext): Promise<void> {
-  const saved = (await (await request.get("/api/settings/engines")).json()) as {
-    engines: Record<string, unknown>[];
-  };
-  const engines = [
-    ...saved.engines.map((engine) => ({ ...engine, keySet: undefined })),
-    { kind: "codex", name: "Codex", defaultModel: "gpt-6-luna" },
-  ];
-  await ok(await request.put("/api/settings/engines", { data: { ...saved, engines } }));
+  await ok(
+    await request.post("/api/settings/engines", {
+      data: { engine: { kind: "codex", name: "Codex", defaultModel: "gpt-6-luna" } },
+    }),
+  );
 }
 
 const OFFICE_INSTRUCTIONS = `# How Kestrel Studio works

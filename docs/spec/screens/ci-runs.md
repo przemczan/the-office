@@ -14,6 +14,7 @@ Covers: the CI tab of Work, the list of recent CI runs, Refresh, per-Project pro
 - The alerts: a refused refresh, a warning per Project with a problem, a danger alert when the list can't be read.
 - The note of CI runs in other Projects.
 - The table.
+- The list stops at the section width, under the tab strip's start ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
 
 ## Head
 

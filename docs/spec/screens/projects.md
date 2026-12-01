@@ -14,6 +14,7 @@ Covers: the Projects page (the Projects list beside the open Project, a list ite
 ## Layout
 
 - Two panes, as Settings has: the Projects list on the left (about 260px wide), the open Project or the empty pane on the right.
+- The list and the open Project centre together once they reach their widths, the Project at the split width ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
 - The list is a navigation landmark labelled "Projects".
 - The items of every Project, in the service's order ([shell.md](shell.md)); the Project filter doesn't narrow them.
 - The list's foot, under the items: **Add a Project** and Ask Devops ([Add a Project](#add-a-project)).

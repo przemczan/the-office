@@ -14,6 +14,7 @@ Covers: the Ideas tab of Work, New Ideas and their cards, shaping an Idea into a
 - The note of Ideas in other Projects, above the page.
 - Two panels side by side: **New** (with its count) and **Shaped** (with its count).
 - The Shaped panel ends with the **Dropped** fold.
+- On a wide page ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)) New's Idea cards sit side by side, each at least 360px wide, and Shaped is a column of 360–480px beside them.
 - On a phone the two panels stack in one column, each as wide as the page.
 
 ## Project filter

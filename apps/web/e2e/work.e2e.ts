@@ -290,6 +290,60 @@ test("the conversation's foot stays in the window beside the record, and a Threa
   await expect(conversation.getByText("Read file 0")).toBeVisible();
 });
 
+test("on a wide page the Overview has a second column, beside a conversation whose words wrap at reading width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1067 });
+  const project = await addedProject(page, "Wide Task page", "WT");
+  const task = await createdTask(page, project, "A Task on a wide page");
+  const words = Array.from(
+    { length: 12 },
+    () => "A paragraph long enough to wrap many times on a wide page.",
+  ).join(" ");
+  await seedThread(task.id, "Wide", [{ kind: "person", text: words }]);
+  await page.goto(`/tasks/${task.id}`);
+
+  const width = (property: string): Promise<number> =>
+    page.evaluate(
+      (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)),
+      property,
+    );
+  const record = page.getByRole("region", { name: "Record" });
+  await expect(
+    record.locator(".task-record-second").getByRole("region", { name: "History" }),
+  ).toBeVisible();
+  const main = await record.locator(".task-record-main").boundingBox();
+  const second = await record.locator(".task-record-second").boundingBox();
+  if (main === null || second === null) throw new Error("The record shows both columns.");
+  expect(second.x).toBeGreaterThan(main.x + main.width);
+  expect(Math.abs(second.y - main.y)).toBeLessThan(1);
+  expect(second.width).toBeGreaterThanOrEqual((await width("--column-second-min")) - 1);
+  expect(second.width).toBeLessThanOrEqual((await width("--column-second-max")) + 1);
+
+  const conversation = page.getByRole("complementary", { name: "Conversation" });
+  const paragraph = conversation.locator(".turn .message-text p").filter({ hasText: "wrap" });
+  await expect(paragraph).toBeVisible();
+  const conversationBox = await conversation.boundingBox();
+  expect(conversationBox?.width).toBeLessThanOrEqual(await width("--column-conversation-max"));
+  const { shown, readingWidth } = await paragraph.evaluate((element) => {
+    // 72ch is the paragraph's own: measured in its own font.
+    const probe = document.createElement("span");
+    probe.style.cssText = "position: absolute; visibility: hidden; width: 72ch";
+    element.append(probe);
+    const reading = probe.getBoundingClientRect().width;
+    probe.remove();
+    return { shown: element.getBoundingClientRect().width, readingWidth: reading };
+  });
+  expect(shown).toBeLessThanOrEqual(readingWidth + 0.5);
+
+  // The other tabs take the record's whole width.
+  await page.getByRole("tab", { name: /^Changes/ }).click();
+  const changes = page.getByRole("region", { name: "Changes" });
+  await expect(changes).toBeVisible();
+  expect((await changes.boundingBox())?.width).toBeGreaterThan(main.width + second.width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(2560);
+});
+
 test("a tool call's command shows whole in a narrow window, and only a very long one scrolls", async ({
   page,
 }) => {

@@ -34,7 +34,9 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Below it a row of tabs, one per section, labelled as in [Where it is](#where-it-is); choosing one opens its address.
 - A section's tab stays chosen on its sub-addresses, such as an open Project Pipeline.
 - On a narrow pane the tabs scroll sideways.
-- Below the tabs the open section: its blocks are cards stacked in one column, 1100px at most wide; the Overview's tiles stand in lanes, 1440px at most wide ([Overview](#overview)).
+- Below the tabs the open section: its blocks are cards stacked in one column, at most the section width; the Overview's tiles stand in lanes ([Overview](#overview)).
+- Overview, Files, Pipelines and Actions take up to the split width ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
+- At a page width of 1224px and under, Files, Pipelines and Actions keep to the section width.
 - The section breakpoints below are measured on the pane's width, not the page's.
 - At a page width of 1224px and under the page shows alone, with **‹ All Projects** above it back to the list ([projects.md](projects.md#states)).
 - On a phone the top bar's **Back to Projects** replaces that link, and the head's path wraps.
@@ -59,7 +61,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - The Project's dashboard: how it stands, each tile linking to where its details live.
 - Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
 - The tiles stand in lanes: equally wide columns, each a stack of its own, so a tall tile moves down only the tiles under it.
-- Every tile is one lane wide; the Overview is 1440px at most wide, from the pane's left.
+- Every tile is one lane wide; the Overview is at most the split width, from the pane's left.
 - At a pane width of 1080px and over, three lanes:
   - Work, Initiatives, Ideas;
   - Actions, Test instances, CI, Pull requests;

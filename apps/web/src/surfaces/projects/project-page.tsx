@@ -25,14 +25,15 @@ import "./projects.css";
 
 /**
  * A Project's sections, each a page of its own; Overview keeps the Project's bare address. A
- * section with a `feature` is left out of the tabs while the Project has it switched off.
+ * section with a `feature` is left out of the tabs while the Project has it switched off. A list
+ * beside its open item takes the split width (`width`); the Overview's lanes do too (overview.css).
  */
 const SECTIONS = [
   { to: "/projects/$projectId", label: "Overview" },
-  { to: "/projects/$projectId/files", label: "Files" },
+  { to: "/projects/$projectId/files", label: "Files", width: "split" },
   { to: "/projects/$projectId/commands", label: "Commands" },
   { to: "/projects/$projectId/environment", label: "Environment" },
-  { to: "/projects/$projectId/pipelines", label: "Pipelines" },
+  { to: "/projects/$projectId/pipelines", label: "Pipelines", width: "split" },
   { to: "/projects/$projectId/issues", label: "GitHub issues", feature: "github-issues" },
   {
     to: "/projects/$projectId/run-environment",
@@ -41,7 +42,7 @@ const SECTIONS = [
   },
   { to: "/projects/$projectId/devices", label: "Devices", feature: "connected-devices" },
   { to: "/projects/$projectId/test-targets", label: "Test targets", feature: "test-targets" },
-  { to: "/projects/$projectId/actions", label: "Actions", feature: "actions" },
+  { to: "/projects/$projectId/actions", label: "Actions", feature: "actions", width: "split" },
   { to: "/projects/$projectId/engine", label: "Engine" },
   { to: "/projects/$projectId/skills", label: "Skills" },
   { to: "/projects/$projectId/server-values", label: "Server values" },
@@ -51,6 +52,7 @@ const SECTIONS = [
   readonly to: NonNullable<LinkProps["to"]>;
   readonly label: string;
   readonly feature?: ProjectFeature;
+  readonly width?: "split";
 }[];
 
 const OpenProjectContext = createContext<Project | undefined>(undefined);
@@ -74,13 +76,14 @@ export function ProjectPage(): ReactNode {
     parent: { label: "Projects", to: "/projects" },
     crumb: project.data?.name,
   });
+  const open = useOpenSection(projectId);
   if (project.error) return <Missing error={project.error} />;
   if (!project.data) return null;
   return (
     <div className="project-page">
       <ProjectHead project={project.data} />
       <ProjectTabs project={project.data} />
-      <div className="project-section">
+      <div className={"width" in open ? "project-section width-split" : "project-section"}>
         <OpenProjectContext value={project.data}>
           <OpenSection project={project.data} />
         </OpenProjectContext>

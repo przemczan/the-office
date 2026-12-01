@@ -17,6 +17,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - The tab's page below it: on `/work`, the filter bar, the note of Tasks in other Projects, any error, the board and a one-line note about dragging (on a phone, about More and Reorder).
 - The strip also shows at the top of the Task page (Tasks chosen) and the Initiative page (Initiatives chosen), whose routes sit beside `/work`; pressing a tab there goes to its list.
 - On a phone the board shows one column at a time and the filter bar is the search and a Filters button ([Board columns](#board-columns), [Filter bar](#filter-bar)).
+- At the page width the board stops and centres with its filter bar ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
 
 ## Tabs
 

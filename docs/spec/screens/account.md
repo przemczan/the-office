@@ -11,6 +11,7 @@ Covers: the Account page and its sections (Profile and Password, Authenticator a
 ## Layout
 
 - A section menu (label "Account"), then the open section's cards.
+- The menu and the cards centre together once the cards reach the section width ([4.1 Wide pages](../4.1-ui-rules.md#wide-pages)).
 - On a phone the menu is a list of rows 48px high with a chevron at their end, shown alone while no section is open; a section opens alone, with **Back to Account** in the top bar and the section's name as its title.
 - Menu items, in order, with their icons: **Profile**, **Authenticator**, **Appearance**, **Notifications**, **Passkeys**, **Linked identities**, **Signed-in devices**.
 
