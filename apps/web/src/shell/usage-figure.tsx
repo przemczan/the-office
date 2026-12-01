@@ -1,5 +1,5 @@
 import type { Now } from "@the-office/contracts";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   meterFilled,
@@ -18,10 +18,11 @@ import { useClosedFromOutside } from "./use-closed-from-outside.ts";
 import { usePlacedList } from "./use-placed-list.ts";
 
 /**
- * The strip's one figure for the engines' 5-hour windows, small however many engines were read:
- * nothing until one is, one engine's with its meter, a few each with its own, and past that the
- * highest. Each % and meter turns amber when nearly used and red when used up. A press opens Usage
- * by engine, each engine's windows with their resets.
+ * The strip's Usage windows figure, small however many engines were read: nothing until one is,
+ * then two rows, the 5-hour window over the 7-day one, each a meter and % per engine (one engine's
+ * with wider meters and its reset, past three the highest of each window). Each % and meter turns
+ * amber when nearly used and red when used up, by its own window. A press opens Usage by engine,
+ * each engine's windows with their resets.
  */
 export function UsageFigure({ now }: { readonly now: Pick<Now, "usageWindows"> }): ReactNode {
   const windows = useUsageWindows(now);
@@ -31,43 +32,37 @@ export function UsageFigure({ now }: { readonly now: Pick<Now, "usageWindows"> }
   usePlacedList(open, anchor, list, "start");
   const figure = usageFigureWords(windows);
   if (!figure) return null;
+  const { columns, fiveHourEnd } = figure;
   return (
     <div ref={anchor} className="shell-strip-anchor">
       <StripFigure
         className="shell-strip-usage"
         label={
           <>
-            <StripLabel long="5-hour window" short="5h window" />
+            <StripLabel long="Usage windows" short="Usage" />
             {figure.detail && <span className="shell-strip-roomy">· {figure.detail}</span>}
           </>
         }
         value={
-          <>
-            {figure.shows === "each" ? (
-              <span className="shell-strip-engines">
-                {figure.readings.map((reading) => (
-                  <span key={reading.engineName}>
-                    <UsageMeter reading={reading} />
-                    <Percent reading={reading} />
-                  </span>
-                ))}
-              </span>
-            ) : (
-              figure.readings.map((reading) => (
-                <span key={reading.engineName} className="shell-strip-engines">
-                  <Percent reading={reading} />
-                  <UsageMeter reading={reading} />
-                </span>
-              ))
-            )}
-            {figure.after && (
-              <span
-                className={`shell-strip-faint${figure.shows === "one" ? " shell-strip-roomy" : ""}`}
-              >
-                {figure.after}
+          <span
+            className={`shell-strip-windows${figure.shows === "one" ? " one" : ""}`}
+            style={{ "--columns": columns.length + (fiveHourEnd ? 1 : 0) } as CSSProperties}
+          >
+            <span className="shell-strip-window-name">5h</span>
+            {columns.map((column, index) => (
+              <Reading key={index} reading={column.fiveHour} />
+            ))}
+            {fiveHourEnd && (
+              <span className="shell-strip-window-end" data-tone={fiveHourEnd.tone}>
+                <span className="shell-strip-roomy">{fiveHourEnd.words}</span>
               </span>
             )}
-          </>
+            <span className="shell-strip-window-name">7d</span>
+            {columns.map((column, index) => (
+              <Reading key={index} reading={column.sevenDay} />
+            ))}
+            {fiveHourEnd && <span />}
+          </span>
         }
         action={{
           kind: "button",
@@ -97,11 +92,12 @@ export function UsageFigure({ now }: { readonly now: Pick<Now, "usageWindows"> }
   );
 }
 
-function Percent({ reading }: { readonly reading: UsageReading }): ReactNode {
+function Reading({ reading }: { readonly reading: UsageReading }): ReactNode {
   return (
-    <b data-tone={reading.tone} title={reading.engineName}>
-      {reading.percent}
-    </b>
+    <span className="shell-strip-reading" title={reading.title}>
+      <UsageMeter reading={reading} />
+      <b data-tone={reading.tone}>{reading.percent}</b>
+    </span>
   );
 }
 

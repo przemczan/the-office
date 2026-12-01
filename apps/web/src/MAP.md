@@ -391,7 +391,7 @@
 - `notification-channel.ts`: NotificationPerson, ShownNotification, NotificationChannel
 - `notification-channels.ts`: useNotificationChannels, NotificationChannels
 - `notification-words.ts`: OFFICE_TITLE, NotificationTarget, targetOf, serviceDown, tabTitle, blinkingTabTitle, personOf, aboutLine, notificationLineOf
-- `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageFigureWords, usageFigureWords, usageFigureLabel
+- `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageColumn, UsageFigureWords, usageFigureWords, usageFigureLabel
 - `off-board-failed-card.tsx`: OFF_BOARD_TASK_FAILED, RETRY, OPEN_THE_DECISION, failedLineWords, retryHintWords, agoWords, retryAnswer, OffBoardFailedCard, isOffBoardFailure
 - `office-messages-slot.tsx`: OfficeMessages
 - `office-messages.ts`: OfficeMessage, OfficeMessageSources, OfficeMessageList, officeMessages, OfficeMessageTone, OfficeMessageWords, officeMessageWords, officeMessageKey

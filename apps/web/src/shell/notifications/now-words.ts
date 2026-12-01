@@ -118,29 +118,36 @@ export function meterFilled({ percentUsed }: Pick<UsageWindow, "percentUsed">): 
   return Math.min(100, Math.max(0, percentUsed));
 }
 
-/** One 5-hour window the strip's usage figure shows: its %, how full its meter is, its tone. */
+/** One window's reading in the strip's Usage windows figure: its %, its meter's fill, its tone. */
 export interface UsageReading {
-  readonly engineName: string;
   readonly percent: string;
   /** How much of the meter is filled, 0 to 100. */
   readonly filled: number;
   readonly tone: UsageTone;
+  /** What a hover says: "Work account: 5h 81%, 7d 55%". */
+  readonly title: string;
+}
+
+/** What one engine's (or, past three, the highest) readings of the two windows are. */
+export interface UsageColumn {
+  readonly fiveHour: UsageReading;
+  readonly sevenDay: UsageReading;
 }
 
 /**
- * The strip's usage figure: `one` engine's 5-hour window with its 7-day one after it, `each` of two
- * or three engines' 5-hour windows, or past that the `highest` of them.
+ * The strip's Usage windows figure: the 5-hour window over the 7-day one, for `one` engine, one
+ * column for `each` of two or three, or past that the `highest` of each window.
  */
 export interface UsageFigureWords {
   readonly shows: "one" | "each" | "highest";
-  /** After its label "5-hour window": "resets 14:20", "used up until 14:20" or "3 engines". */
+  /** After its label: "2 engines" or "highest of 5". */
   readonly detail: string | undefined;
-  readonly readings: readonly UsageReading[];
-  /** After the readings: "7d 17%" for one engine, "highest" past three. */
-  readonly after: string | undefined;
+  readonly columns: readonly UsageColumn[];
+  /** One engine's 5-hour row ends with it: "resets 14:20", "used up until 14:20" or "used up". */
+  readonly fiveHourEnd: { readonly words: string; readonly tone: UsageTone } | undefined;
 }
 
-/** The strip's usage figure; none until an engine's windows are read. */
+/** The strip's Usage windows figure; none until an engine's windows are read. */
 export function usageFigureWords(
   windows: readonly NamedUsageWindows[],
 ): UsageFigureWords | undefined {
@@ -149,39 +156,81 @@ export function usageFigureWords(
   if (windows.length === 1) {
     return {
       shows: "one",
-      detail: oneEngineDetail(first.fiveHour),
-      readings: [readingOf(first)],
-      after: `7d ${percentWords(first.sevenDay)}`,
+      detail: undefined,
+      columns: [columnOf(first)],
+      fiveHourEnd: fiveHourEnd(first.fiveHour),
     };
   }
-  const detail = `${windows.length} engines`;
   if (windows.length > MOST_ENGINES_SHOWN_ONE_BY_ONE) {
-    const highest = windows.reduce((top, engine) =>
-      engine.fiveHour.percentUsed > top.fiveHour.percentUsed ? engine : top,
-    );
-    return { shows: "highest", detail, readings: [readingOf(highest)], after: "highest" };
+    return {
+      shows: "highest",
+      detail: `highest of ${windows.length}`,
+      columns: [highestColumn(windows)],
+      fiveHourEnd: undefined,
+    };
   }
-  return { shows: "each", detail, readings: windows.map(readingOf), after: undefined };
-}
-
-function oneEngineDetail(fiveHour: UsageWindow): string | undefined {
-  if (usageTone(fiveHour) !== "used-up") return resetWords(fiveHour.resetsAt);
-  return fiveHour.resetsAt === null ? "used up" : `used up until ${clockOf(fiveHour.resetsAt)}`;
-}
-
-function readingOf({ engineName, fiveHour }: NamedUsageWindows): UsageReading {
   return {
-    engineName,
-    percent: percentWords(fiveHour),
-    filled: meterFilled(fiveHour),
-    tone: usageTone(fiveHour),
+    shows: "each",
+    detail: `${windows.length} engines`,
+    columns: windows.map(columnOf),
+    fiveHourEnd: undefined,
   };
 }
 
-/** "5-hour window: Home account 42%, Work account 80%", what the figure says for a screen reader. */
+function fiveHourEnd(fiveHour: UsageWindow): UsageFigureWords["fiveHourEnd"] {
+  const tone = usageTone(fiveHour);
+  if (tone !== "used-up") {
+    const words = resetWords(fiveHour.resetsAt);
+    return words ? { words, tone } : undefined;
+  }
+  const words =
+    fiveHour.resetsAt === null ? "used up" : `used up until ${clockOf(fiveHour.resetsAt)}`;
+  return { words, tone };
+}
+
+function readingOf(window: UsageWindow, title: string): UsageReading {
+  return {
+    percent: percentWords(window),
+    filled: meterFilled(window),
+    tone: usageTone(window),
+    title,
+  };
+}
+
+function columnOf({ engineName, fiveHour, sevenDay }: NamedUsageWindows): UsageColumn {
+  const title = `${engineName}: 5h ${percentWords(fiveHour)}, 7d ${percentWords(sevenDay)}`;
+  return { fiveHour: readingOf(fiveHour, title), sevenDay: readingOf(sevenDay, title) };
+}
+
+function highestColumn(windows: readonly NamedUsageWindows[]): UsageColumn {
+  const fiveHour = highestOf(windows, "fiveHour");
+  const sevenDay = highestOf(windows, "sevenDay");
+  return {
+    fiveHour: readingOf(
+      fiveHour.fiveHour,
+      `Highest 5h: ${fiveHour.engineName} ${percentWords(fiveHour.fiveHour)}`,
+    ),
+    sevenDay: readingOf(
+      sevenDay.sevenDay,
+      `Highest 7d: ${sevenDay.engineName} ${percentWords(sevenDay.sevenDay)}`,
+    ),
+  };
+}
+
+function highestOf(
+  windows: readonly NamedUsageWindows[],
+  window: "fiveHour" | "sevenDay",
+): NamedUsageWindows {
+  return windows.reduce((top, engine) =>
+    engine[window].percentUsed > top[window].percentUsed ? engine : top,
+  );
+}
+
+/** "Usage windows: Home account 5h 42%, 7d 17%; Work account 5h 81%, 7d 55%", for a screen reader. */
 export function usageFigureLabel(windows: readonly NamedUsageWindows[]): string {
   const engines = windows.map(
-    ({ engineName, fiveHour }) => `${engineName} ${percentWords(fiveHour)}`,
+    ({ engineName, fiveHour, sevenDay }) =>
+      `${engineName} 5h ${percentWords(fiveHour)}, 7d ${percentWords(sevenDay)}`,
   );
-  return `5-hour window: ${engines.join(", ")}`;
+  return `Usage windows: ${engines.join("; ")}`;
 }

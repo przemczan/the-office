@@ -510,7 +510,7 @@ test.describe("the usage figure", () => {
     sevenDay: { percentUsed: 17, resetsAt: RESETS_AT },
   });
 
-  test("one engine shows its 5-hour window with the meter, the reset and the 7-day window, and opens the list", async ({
+  test("one engine shows its 5-hour window over its 7-day one, each with a meter, and opens the list", async ({
     page,
   }) => {
     await stubEngines(
@@ -520,14 +520,15 @@ test.describe("the usage figure", () => {
     );
     await page.goto("/now");
     const strip = page.getByRole("status", { name: "Status strip" });
-    const figure = strip.getByRole("button", { name: "5-hour window: Home account 42%" });
+    const figure = strip.getByRole("button", {
+      name: "Usage windows: Home account 5h 42%, 7d 17%",
+    });
 
-    await expect(figure.getByText("5-hour window", { exact: true })).toBeVisible();
-    await expect(figure.getByText(/^· resets \d\d:\d\d$/)).toBeVisible();
-    await expect(figure.locator("b")).toHaveText("42%");
-    await expect(figure.getByText("7d 17%", { exact: true })).toBeVisible();
-    await expect(figure.locator(".shell-strip-meter")).toBeVisible();
-    await expect(figure.locator("b")).toHaveAttribute("data-tone", "calm");
+    await expect(figure.getByText("Usage windows", { exact: true })).toBeVisible();
+    await expect(figure.getByText(/^resets \d\d:\d\d$/)).toBeVisible();
+    await expect(figure.locator("b")).toHaveText(["42%", "17%"]);
+    await expect(figure.locator(".shell-strip-meter")).toHaveCount(2);
+    await expect(figure.locator("b").first()).toHaveAttribute("data-tone", "calm");
 
     await page.screenshot({ path: path.join(SCREENSHOTS, "usage-figure-one-engine.png") });
 
@@ -537,23 +538,27 @@ test.describe("the usage figure", () => {
     await expect(list).toContainText("Home account");
   });
 
-  test("the 5-hour window turns amber from 90% and red once used up, saying until when", async ({
+  test("each window turns amber from 90% and red once used up, saying until when", async ({
     page,
   }) => {
     await stubEngines(page, [claudeCode("home", "Home account")], [windowsOf("home", 91)]);
     await page.goto("/now");
     const strip = page.getByRole("status", { name: "Status strip" });
-    const figure = strip.getByRole("button", { name: /^5-hour window: / });
+    const figure = strip.getByRole("button", { name: /^Usage windows: / });
 
-    await expect(figure.locator("b")).toHaveAttribute("data-tone", "nearly-used");
-    await expect(figure.locator(".shell-strip-meter")).toHaveAttribute("data-tone", "nearly-used");
+    await expect(figure.locator("b").first()).toHaveAttribute("data-tone", "nearly-used");
+    await expect(figure.locator("b").last()).toHaveAttribute("data-tone", "calm");
+    await expect(figure.locator(".shell-strip-meter").first()).toHaveAttribute(
+      "data-tone",
+      "nearly-used",
+    );
     await strip.screenshot({ path: path.join(SCREENSHOTS, "usage-figure-nearly-used.png") });
 
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await stubEngines(page, [claudeCode("home", "Home account")], [windowsOf("home", 100)]);
     await page.reload();
-    await expect(figure.locator("b")).toHaveAttribute("data-tone", "used-up");
-    await expect(figure.getByText(/^· used up until \d\d:\d\d$/)).toBeVisible();
+    await expect(figure.locator("b").first()).toHaveAttribute("data-tone", "used-up");
+    await expect(figure.getByText(/^used up until \d\d:\d\d$/)).toBeVisible();
     await strip.screenshot({ path: path.join(SCREENSHOTS, "usage-figure-used-up.png") });
   });
 
@@ -574,7 +579,7 @@ test.describe("the usage figure", () => {
     await expect(page.getByText(/^The 5-hour window: 42% used · resets /)).toBeVisible();
   });
 
-  test("three engines show each 5-hour window in the engines' order, and open a list of each", async ({
+  test("three engines show a column each, 5h over 7d, in the engines' order, and open a list of each", async ({
     page,
   }) => {
     await stubEngines(
@@ -590,13 +595,13 @@ test.describe("the usage figure", () => {
     await page.goto("/now");
     const strip = page.getByRole("status", { name: "Status strip" });
     const figure = strip.getByRole("button", {
-      name: "5-hour window: Home account 42%, Work account 80%, Spare account 12%",
+      name: "Usage windows: Home account 5h 42%, 7d 17%; Work account 5h 80%, 7d 17%; Spare account 5h 12%, 7d 17%",
     });
 
     await expect(figure.getByText("· 3 engines", { exact: true })).toBeVisible();
-    await expect(figure.locator("b")).toHaveText(["42%", "80%", "12%"]);
-    await expect(figure.getByTitle("Work account")).toHaveText("80%");
-    await expect(figure.locator(".shell-strip-meter")).toHaveCount(3);
+    await expect(figure.locator("b")).toHaveText(["42%", "80%", "12%", "17%", "17%", "17%"]);
+    await expect(figure.getByTitle("Work account: 5h 80%, 7d 17%").first()).toHaveText("80%");
+    await expect(figure.locator(".shell-strip-meter")).toHaveCount(6);
 
     const list = page.getByRole("dialog", { name: "Usage by engine" });
     await figure.click();
@@ -620,7 +625,53 @@ test.describe("the usage figure", () => {
     await expect(list).toHaveCount(0);
   });
 
-  test("five engines show the highest 5-hour window and their number", async ({ page }) => {
+  test("two engines show their 5h and 7d rows inside the strip's row, labels level with the others", async ({
+    page,
+  }) => {
+    await stubEngines(
+      page,
+      [claudeCode("home", "Home account"), claudeCode("work", "Work account")],
+      [
+        windowsOf("home", 42),
+        { ...windowsOf("work", 100), sevenDay: { percentUsed: 93, resetsAt: RESETS_AT } },
+      ],
+    );
+    await page.goto("/now");
+    const strip = page.getByRole("status", { name: "Status strip" });
+    const figure = strip.getByRole("button", {
+      name: "Usage windows: Home account 5h 42%, 7d 17%; Work account 5h 100%, 7d 93%",
+    });
+
+    await expect(figure.locator("b")).toHaveText(["42%", "100%", "17%", "93%"]);
+    const tones = await figure
+      .locator("b")
+      .evaluateAll((readings) => readings.map((reading) => reading.getAttribute("data-tone")));
+    expect(tones).toEqual(["calm", "used-up", "calm", "nearly-used"]);
+
+    const row = await strip.locator(".shell-strip-row").boundingBox();
+    const box = await figure.boundingBox();
+    expect(box && row && box.y >= row.y && box.y + box.height <= row.y + row.height).toBe(true);
+    const labelTops = await strip
+      .locator(".shell-strip-figures .shell-strip-label")
+      .evaluateAll((labels) =>
+        labels.map((label) => Math.round(label.getBoundingClientRect().top)),
+      );
+    expect(new Set(labelTops).size).toBe(1);
+    // One separator between each two figures shown, none side by side.
+    const shown = await strip
+      .locator(".shell-strip-figures > *")
+      .evaluateAll((children) =>
+        children
+          .filter((child) => getComputedStyle(child).display !== "none")
+          .map((child) => (child.classList.contains("shell-strip-separator") ? "|" : "figure")),
+      );
+    expect(shown).toEqual(["figure", "|", "figure", "|", "figure", "|", "figure", "|", "figure"]);
+
+    await figure.screenshot({ path: path.join(SCREENSHOTS, "usage-figure-two-engines.png") });
+    await screenshotScenario(page, "usage-windows-two-engines");
+  });
+
+  test("five engines show each window's highest and their number", async ({ page }) => {
     const percents = [10, 80, 30, 20, 40];
     const ids = percents.map((_, index) => `engine-${index}`);
     await stubEngines(
@@ -631,10 +682,10 @@ test.describe("the usage figure", () => {
     await page.goto("/now");
     const strip = page.getByRole("status", { name: "Status strip" });
 
-    const figure = strip.getByRole("button", { name: /5-hour window/ });
-    await expect(figure.getByText("· 5 engines", { exact: true })).toBeVisible();
-    await expect(figure.locator("b")).toHaveText("80%");
-    await expect(figure.getByText("highest", { exact: true })).toBeVisible();
+    const figure = strip.getByRole("button", { name: /^Usage windows: / });
+    await expect(figure.getByText("· highest of 5", { exact: true })).toBeVisible();
+    await expect(figure.locator("b")).toHaveText(["80%", "17%"]);
+    await expect(figure.getByTitle("Highest 5h: engine-1 80%")).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOTS, "usage-figure-five-engines.png") });
   });
 });
@@ -690,7 +741,7 @@ test.describe("the status strip on a phone", () => {
       // Each figure by its short label, as a strip under 600px wide shows them.
       const figures = new Map([
         ["Needs you", strip.getByRole("button", { name: /^\d+ needs? you/ })],
-        ["5h window", strip.getByRole("button", { name: /^5-hour window: / })],
+        ["Usage", strip.getByRole("button", { name: /^Usage windows: / })],
         ["Desks", strip.getByTitle(/ desks in use$/)],
         ["Activity", strip.getByRole("button", { name: /^Activity: / })],
         ["Tokens", strip.locator(".shell-strip-figure").filter({ hasText: "Tokens" })],
@@ -704,8 +755,8 @@ test.describe("the status strip on a phone", () => {
         await expect(figure).toBeInViewport({ ratio: 1 });
         await expect(figure.getByText(label, { exact: true })).toBeVisible();
       }
-      await expect(strip.getByRole("button", { name: /^5-hour window: / }).locator("b")).toHaveText(
-        "91%",
+      await expect(strip.getByRole("button", { name: /^Usage windows: / }).locator("b")).toHaveText(
+        ["91%", "41%"],
       );
       const stripBox = await strip.boundingBox();
       const before = await boxes();

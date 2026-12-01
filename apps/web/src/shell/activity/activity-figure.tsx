@@ -7,34 +7,30 @@ import { activityCountWords } from "./activity-words.ts";
 import { useActivityPanel } from "./use-activity-panel.ts";
 
 /**
- * After Desks in use: everything The Office is running, Office-wide, with a live dot while anything
+ * After Needs you: everything The Office is running, Office-wide, with a live dot while anything
  * runs; it opens the Activity panel (spec 2.14).
  */
 export function ActivityFigure(): ReactNode {
   const activity = useQuery(activityQueries.list()).data;
   const panel = useActivityPanel();
   if (!activity) return null;
-  // Its separator comes with it, so the strip shows none twice before the first read.
   return (
-    <>
-      <StripFigure
-        className="shell-strip-activity"
-        label={
-          <>
-            {activity.count > 0 && <span className="live-dot" aria-hidden="true" />}
-            Activity
-          </>
-        }
-        value={<b>{activity.count}</b>}
-        action={{
-          kind: "button",
-          name: activityFigureName(activity),
-          expanded: panel.isOpen,
-          onClick: panel.open,
-        }}
-      />
-      <span className="shell-strip-separator" />
-    </>
+    <StripFigure
+      className="shell-strip-activity"
+      label={
+        <>
+          {activity.count > 0 && <span className="live-dot" aria-hidden="true" />}
+          Activity
+        </>
+      }
+      value={<b>{activity.count}</b>}
+      action={{
+        kind: "button",
+        name: activityFigureName(activity),
+        expanded: panel.isOpen,
+        onClick: panel.open,
+      }}
+    />
   );
 }
 

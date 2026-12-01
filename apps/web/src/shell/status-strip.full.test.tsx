@@ -10,6 +10,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { notificationQueries, nowQueries } from "../api/notifications.ts";
+import { activityQueries } from "../api/activity.ts";
 import { roleQueries } from "../api/people.ts";
 import { StatusStrip } from "./status-strip.tsx";
 import { momentWords } from "./time.ts";
@@ -277,4 +278,21 @@ it("shows no Waiting for you count while nothing waits", () => {
   expect(figure?.querySelector(".shell-strip-waiting")).toBeNull();
   expect(figure?.getAttribute("aria-label")).not.toContain("waiting");
   expect(figure?.querySelector(".live-dot")).not.toBeNull();
+});
+
+it("draws its own separators alone, so Activity read later adds none", () => {
+  queryClient.setQueryData(nowQueries.now().queryKey, NOW);
+  renderWith([]);
+  const separators = () => strip.querySelectorAll(".shell-strip-figures > .shell-strip-separator");
+  expect(separators()).toHaveLength(4);
+
+  act(() =>
+    queryClient.setQueryData(activityQueries.list().queryKey, {
+      activities: [],
+      otherWork: [],
+      count: 0,
+    }),
+  );
+  expect(strip.querySelector("button.shell-strip-activity")).not.toBeNull();
+  expect(separators()).toHaveLength(4);
 });
