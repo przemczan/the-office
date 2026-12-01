@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { Pipeline, Project, Task, Thread } from "@the-office/contracts";
-import { Badge, Skeleton, Tabs, Tooltip } from "@the-office/ui";
-import { useState, type ReactNode } from "react";
+import { Badge, Skeleton, Tabs, Tooltip, usePhone } from "@the-office/ui";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { threadQueries } from "../../api/conversations.ts";
 import { pipelineQueries } from "../../api/pipelines.ts";
 import { BlockLoader, type BlockRead } from "../../shell/block-loader.tsx";
@@ -234,6 +234,9 @@ function TaskHead({
   const planner = usePlanner()?.card.name;
   const queued = useQueued(task.id);
   const everyTask = useEveryTask().data;
+  // On a phone the places to go to are in More, as one row of icons would crowd the head.
+  const phone = usePhone();
+  const goTo = actionsInZone(actions, "go-to");
   return (
     <header className="task-head">
       <div className="task-head-grow">
@@ -270,16 +273,22 @@ function TaskHead({
             <TokenMeter tokens={tokens} estimatedTokens={task.estimatedTokens} />
           )}
           <TaskTags task={task} />
+          {phone &&
+            goTo.map(
+              ({ key, mark }) => mark !== undefined && <Fragment key={key}>{mark}</Fragment>,
+            )}
         </div>
+        {phone && <EngineStandInsCaption task={task} />}
       </div>
       <RecordActions
-        actions={actionsInZone(actions, "go-to")}
+        actions={phone ? [] : goTo}
         menu={
           <TaskMenu
             task={task}
             actions={actions}
             listed={actionsInZone(actions, "more")}
             offersBranchDeletion
+            {...(phone && { goTo })}
           />
         }
         className="task-head-actions"
@@ -302,13 +311,24 @@ function TaskHead({
 
 /** While a started Task's run works on Stand-in Engines, which and for what, with why on hover. */
 export function EngineStandInsMark({ task }: { readonly task: Task }): ReactNode {
+  const phone = usePhone();
   const standIns = engineStandInsShown(task);
   if (standIns.length === 0) return null;
+  const badge = <Badge tone="info">{engineStandInsWords(standIns)}</Badge>;
+  // Without hover the reasons are a caption under the facts line (EngineStandInsCaption).
+  if (phone) return badge;
   return (
     <Tooltip content={engineStandInsReasons(standIns)} focusable>
-      <Badge tone="info">{engineStandInsWords(standIns)}</Badge>
+      {badge}
     </Tooltip>
   );
+}
+
+/** On a phone, which has no hover, why the run is on Stand-in Engines, under the head's facts. */
+export function EngineStandInsCaption({ task }: { readonly task: Task }): ReactNode {
+  const standIns = engineStandInsShown(task);
+  if (standIns.length === 0) return null;
+  return <p className="task-head-caption">{engineStandInsReasons(standIns)}</p>;
 }
 
 /** Overview, Changes, Attachments and Engine, with how many files the Task changed and it holds. */
@@ -322,19 +342,33 @@ function RecordTabs({
   const navigate = useNavigate({ from: "/tasks/$taskId" });
   const changedFiles = useQuery(projectQueries.taskChanges(task.projectId, task.id)).data?.files;
   const attachments = useQuery(attachmentQueries.of({ kind: "task", taskId: task.id })).data;
+  const recordTabs = [
+    { value: "overview", label: "Overview" },
+    { value: "changes", label: "Changes", ...countOf(changedFiles) },
+    { value: "attachments", label: "Attachments", ...countOf(attachments) },
+    { value: "engine", label: "Engine" },
+  ];
+  const selectedTab = shown ?? "overview";
+  const selectedIndex = recordTabs.findIndex((tab) => tab.value === selectedTab);
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = tabs.current?.querySelector<HTMLElement>('[role="tablist"]');
+    const selected = list?.querySelectorAll<HTMLElement>('[role="tab"]')[selectedIndex];
+    if (!list || !selected) return;
+    // Only the row moves: scrollIntoView would scroll the page too.
+    const before = selected.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    list.scrollLeft += before - (list.clientWidth - selected.offsetWidth) / 2;
+  }, [selectedIndex]);
   return (
-    <Tabs
-      tabs={[
-        { value: "overview", label: "Overview" },
-        { value: "changes", label: "Changes", ...countOf(changedFiles) },
-        { value: "attachments", label: "Attachments", ...countOf(attachments) },
-        { value: "engine", label: "Engine" },
-      ]}
-      value={shown ?? "overview"}
-      onChange={(value) =>
-        void navigate({ search: (search) => ({ ...search, recordTab: recordTabOf(value) }) })
-      }
-    />
+    <div ref={tabs}>
+      <Tabs
+        tabs={recordTabs}
+        value={selectedTab}
+        onChange={(value) =>
+          void navigate({ search: (search) => ({ ...search, recordTab: recordTabOf(value) }) })
+        }
+      />
+    </div>
   );
 }
 

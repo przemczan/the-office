@@ -1,7 +1,12 @@
 import { act, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { RecordActionButton, withActionItems, type RecordAction } from "./record-actions.tsx";
+import {
+  ControlBar,
+  RecordActionButton,
+  withActionItems,
+  type RecordAction,
+} from "./record-actions.tsx";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -93,5 +98,31 @@ describe("action tones", () => {
     expect(toned).toHaveLength(1);
     expect(toned[0]?.classList.contains("action-tone-hold")).toBe(true);
     expect(menu.querySelectorAll("svg")).toHaveLength(2);
+  });
+});
+
+describe("the control bar", () => {
+  it("groups the hold actions, then the next step, so a phone can give each its own line", () => {
+    const bar = rendered(
+      <ControlBar
+        words={{ lead: "Ready", icon: "play" }}
+        actions={[
+          { ...START, zone: "next" },
+          { ...PAUSE, zone: "hold" },
+          { ...TAKE_OUT, zone: "hold" },
+        ]}
+      />,
+    );
+
+    const groups = [...bar.querySelectorAll(".control-bar-actions > div")];
+    expect(groups.map(({ className }) => className)).toEqual([
+      "control-bar-hold",
+      "control-bar-next",
+    ]);
+    expect([...(groups[0]?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual([
+      expect.stringContaining("Pause"),
+      expect.stringContaining("Take out of the queue"),
+    ]);
+    expect(groups[1]?.textContent).toContain("Start");
   });
 });

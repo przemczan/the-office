@@ -151,9 +151,10 @@
     padding-top: var(--test-instance-banner-height, 0px);
   }
 
-  .dialog-frame.medium,
-  .dialog-frame.large,
-  .dialog-frame.extra-large {
+  /* Scoped under the backdrop so it outranks a size's keeps-height rule. */
+  .dialog-backdrop > .dialog-frame.medium,
+  .dialog-backdrop > .dialog-frame.large,
+  .dialog-backdrop > .dialog-frame.extra-large {
     width: 100%;
     max-width: none;
     height: calc(100vh - var(--test-instance-banner-height, 0px));

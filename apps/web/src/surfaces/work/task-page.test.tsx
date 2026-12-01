@@ -6,11 +6,12 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { EngineStandIn, Task } from "@the-office/contracts";
+import type { EngineStandIn, ProjectBranches, Task } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pipelineQueries, projectPipelineQueries } from "../../api/pipelines.ts";
+import { projectQueries } from "../../api/projects.ts";
 import { taskQueries } from "../../api/work.ts";
 import { PageHeadingProvider } from "../../shell/page-heading.tsx";
 import { ToastProvider } from "../../shell/toasts.tsx";
@@ -287,5 +288,48 @@ describe("the Task page of an Off-board Task", () => {
     const page = await openTaskPage(taskAndPipelinesArrived);
 
     expect(page.textContent).not.toContain("Off-board Task");
+  });
+});
+
+describe("the Task page's head", () => {
+  const branches: ProjectBranches = {
+    baseBranch: { name: "main", kind: "local", commit: "abc" },
+    branches: [{ name: `office/${TASK.id}`, kind: "local", commit: "def" }],
+    fetchProblem: null,
+  };
+  const withBranch = (queryClient: QueryClient): void => {
+    taskAndPipelinesArrived(queryClient);
+    queryClient.setQueryData(
+      projectQueries.branches(TASK.projectId, { fetch: false }).queryKey,
+      branches,
+    );
+  };
+
+  it("shows its Go to icons, with More listing no Go to heading", async () => {
+    stubService();
+
+    const page = await openTaskPage(withBranch);
+
+    expect(page.querySelector('.task-head [aria-label="Browse files"]')).not.toBeNull();
+    act(() => page.querySelector<HTMLElement>('button[aria-label^="More for"]')?.click());
+    expect(document.body.textContent).not.toContain("Go to");
+  });
+
+  it("shows no Go to icon on a phone, where More lists them under Go to", async () => {
+    stubService();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+    const page = await openTaskPage(withBranch);
+
+    expect(page.querySelector('.task-head [aria-label="Browse files"]')).toBeNull();
+    act(() => page.querySelector<HTMLElement>('button[aria-label^="More for"]')?.click());
+    const sheet = document.querySelector('[role="dialog"]');
+    expect(sheet?.textContent).toContain("Go to");
+    expect(sheet?.textContent).toContain("Browse files");
   });
 });

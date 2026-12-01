@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { PullRequestEnd, TaskStage } from "@the-office/contracts";
-import { Badge, Tooltip } from "@the-office/ui";
-import type { ReactNode } from "react";
+import { Badge, Tooltip, usePhone } from "@the-office/ui";
+import { useId, type ReactNode } from "react";
 import { roleQueries } from "../../api/people.ts";
 import { useSignedInUserId } from "../../shell/use-user-name.ts";
 import { PULL_REQUEST_END_BADGE, pullRequestEndWords } from "./pull-request-words.ts";
@@ -29,15 +29,32 @@ export function pullRequestAction(
   };
 }
 
-/** "Pull request merged" or "Pull request closed", with how, by whom and when on hover. */
+/** "Pull request merged" or "Pull request closed", with how, by whom and when on hover, or as a caption on a phone. */
 export function PullRequestEndBadge({ end }: { readonly end: PullRequestEnd }): ReactNode {
   const roles = useQuery(roleQueries.list()).data;
   const signedInUserId = useSignedInUserId();
+  const phone = usePhone();
+  const captionId = useId();
+  const words = pullRequestEndWords(end, roles, signedInUserId);
+  const badge = (
+    <Badge tone={end.outcome === "merged" ? "success" : "neutral"}>
+      {PULL_REQUEST_END_BADGE[end.outcome]}
+    </Badge>
+  );
+  // Without hover the details are a caption beside the badge, which its description names.
+  if (phone) {
+    return (
+      <>
+        <span aria-describedby={captionId}>{badge}</span>
+        <span id={captionId} className="task-head-caption">
+          {words}
+        </span>
+      </>
+    );
+  }
   return (
-    <Tooltip content={pullRequestEndWords(end, roles, signedInUserId)} focusable>
-      <Badge tone={end.outcome === "merged" ? "success" : "neutral"}>
-        {PULL_REQUEST_END_BADGE[end.outcome]}
-      </Badge>
+    <Tooltip content={words} focusable>
+      {badge}
     </Tooltip>
   );
 }

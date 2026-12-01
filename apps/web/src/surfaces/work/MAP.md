@@ -18,6 +18,7 @@
 
 - `GET /tasks` answers board Tasks as `TaskSummary` (no long texts); read the Task by id for those. Anything that looks a Task up by id or may name an archived one reads `useEveryTask()`.
 - `isOnBoard` keeps Off-board Tasks, Shaping Tasks and archived Tasks off the board, counts and search; blockers and graphs still read them. `NOT_STARTED` holds Shaping, so Shaping checks itself (`PARTS_EDITED_IN`).
+- On a phone the Task page's Go to goes to `TaskMenu`'s `goTo` (the head passes `RecordActions` none); the control bar's `.control-bar-hold` and `.control-bar-next` are `display: contents` above 600px, and the design system's buttons size inline, so the phone rules use `!important`.
 - Reported met is read from `GET /tasks/:id/stages` (`definitionOfDoneMet`), never worked out here.
 - The conversation's tab and the first tab are chosen once; only the address moves them. Looking at a tab opens nothing (`useFirstMessage` opens the Thread on the first message).
 - The conversation drawer (≤900px) is always mounted, hidden by `visibility`; links open or close it by what the address gained.
@@ -160,7 +161,7 @@
 - `pull-request-words.ts`: TASK_NOT_FOUND, REFRESH_HINT, OUT_OF_DATE, OUT_OF_DATE_TITLE, NO_PULL_REQUESTS, branchWords, problemTitle, IN_OTHER_PROJECTS, MERGE_ACTION, CLOSE_ACTION, MERGE_METHOD_WORDS, mergeTitle, mergeIntoWords, MERGE_BUTTON, MERGE_METHOD_LABEL, MERGE_REFUSED, MERGE_METHODS_UNREAD, branchDeletionWords, mergeCautionTitle, MERGE_CAUTION, closeTitle, closeQuestion, CLOSE_BUTTON, CLOSE_REFUSED, endedToast, PULL_REQUEST_END_BADGE, pullRequestEndWords, endedByWords
 - `pull-requests-page.tsx`: PullRequestsPage
 - `queue-parts.tsx`: useQueued, QueuedMark, QueuedCardMark, QueueActions, useQueueActions
-- `record-actions.tsx`: ActionTone, ActionZone, RecordActionVariant, RecordAction, GoToAnchor, zoneOf, actionsInZone, RecordActionButton, actionToneClassName, ActionToneIcon, withActionItems, RecordActions, ControlBarWords, ControlBar
+- `record-actions.tsx`: ActionTone, ActionZone, RecordActionVariant, RecordAction, GoToAnchor, zoneOf, actionsInZone, RecordActionButton, actionToneClassName, ActionToneIcon, itemOfAction, withActionItems, RecordActions, ControlBarWords, ControlBar
 - `record-block.tsx`: RecordBlock
 - `record-blocks.ts`: PartBlock, recordBlockElementId, bringIntoView, useShowRecordBlock
 - `record-fold.tsx`: RecordFold
@@ -196,7 +197,7 @@
 - `task-graph-routes.ts`: TaskBox, RouteEdge, EdgeRoute, EDGE_ROUTING, routeEdges, edgeRoom
 - `task-graph.tsx`: TaskGraph
 - `task-menu.tsx`: TaskMenu
-- `task-page.tsx`: TaskPage, HeadPipeline, EngineStandInsMark
+- `task-page.tsx`: TaskPage, HeadPipeline, EngineStandInsMark, EngineStandInsCaption
 - `task-record.tsx`: TaskRecord
 - `task-tags.tsx`: TaskTags
 - `task-title.tsx`: TaskTitle

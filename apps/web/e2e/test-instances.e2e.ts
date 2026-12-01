@@ -268,9 +268,12 @@ test(
       await expect(tab.getByRole("heading", { name: APP_LINE })).toBeVisible();
       await tab.close();
 
-      // Its arrow lists every address, each opening the instance there.
+      // Its arrow lists every address, each opening the instance there: a menu, which the
+      // screenshots' phone width shows as a sheet named by the arrow.
       await row.getByRole("button", { name: "Open at another address" }).click();
-      const addresses = page.getByRole("menu");
+      const addresses = page
+        .getByRole("menu")
+        .or(page.getByRole("dialog", { name: "Open at another address" }));
       await expect(addresses.getByRole("button")).toHaveText([
         `localhost:${port}`,
         `127.0.0.1:${port}`,

@@ -6,7 +6,7 @@ import {
   type Task,
   type TaskStage,
 } from "@the-office/contracts";
-import { Alert, Button, Icon } from "@the-office/ui";
+import { Alert, Button, Icon, IconButton, usePhone } from "@the-office/ui";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { roleQueries } from "../../api/people.ts";
 import { pipelineQueries } from "../../api/pipelines.ts";
@@ -45,9 +45,6 @@ import {
   type StageNames,
 } from "./stage-words.ts";
 
-/** How narrow a Stage's column gets; below that the rail scrolls. */
-const STAGE_MIN_WIDTH_PX = 150;
-
 /** Where the markers sit in the rail: under the room the "Now" tag takes. */
 const MARKER_TOP_PX = 26;
 
@@ -78,6 +75,7 @@ export function PipelineRail({
   const taskStagesRead = useQuery(pipelineQueries.taskStages(task.id));
   const roles = useQuery(roleQueries.list()).data;
   const [editing, setEditing] = useState(false);
+  const phone = usePhone();
   const taskStages = taskStagesRead.data;
   // Until the Task's Stages are read, the library's would show a started Task as not started.
   if (!taskStages) return <RailLoader reads={[taskStagesRead]} />;
@@ -94,12 +92,31 @@ export function PipelineRail({
       <PipelineProposal task={task} pipeline={pipeline} />
     </>
   );
-  const editAction = !finished && task.state !== "shaping" && (
-    <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-      Edit for this Task
-    </Button>
-  );
-  const diagramAction = (
+  const editAction =
+    !finished &&
+    task.state !== "shaping" &&
+    (phone ? (
+      <IconButton
+        variant="ghost"
+        icon={<Icon name="pencil" size={16} />}
+        label="Edit for this Task"
+        onClick={() => setEditing(true)}
+      />
+    ) : (
+      <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+        Edit for this Task
+      </Button>
+    ));
+  const diagramAction = phone ? (
+    <IconButton
+      id={OPEN_DIAGRAM_BUTTON_ID}
+      variant="ghost"
+      icon={<Icon name="workflow" size={16} />}
+      label="Open diagram"
+      aria-haspopup="dialog"
+      onClick={onOpenDiagram}
+    />
+  ) : (
     <Button
       id={OPEN_DIAGRAM_BUTTON_ID}
       size="sm"
@@ -303,7 +320,7 @@ function StageTrack({
           <div
             className="pipeline-rail-stages"
             style={{
-              minWidth: `max(100%, ${stages.length * STAGE_MIN_WIDTH_PX}px)`,
+              minWidth: `max(100%, calc(${stages.length} * var(--rail-stage-min)))`,
               paddingTop: MARKER_TOP_PX,
             }}
           >

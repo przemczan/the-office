@@ -1207,6 +1207,8 @@
 
 /* A Stage keeps a minimum width, so a narrow page scrolls the rail rather than squeezing it. */
 .pipeline-rail-scroll {
+  --rail-stage-min: 150px;
+
   overflow: auto hidden;
   padding: 0 8px 10px;
 }
@@ -2222,6 +2224,24 @@
 
 .task-record-tabs {
   scroll-margin-top: 16px;
+}
+
+/* A caption under the head's facts, for what a tooltip says on a screen with hover. */
+.task-head-caption {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.task-head-meta > .task-head-caption::before {
+  content: none;
+}
+
+/* Above a phone the control bar's groups are no boxes of their own. */
+.control-bar-hold,
+.control-bar-next {
+  display: contents;
 }
 
 .task-record {
@@ -5511,5 +5531,183 @@ button.initiative-track-body:hover .stage-mark {
     display: flex;
     justify-content: space-between;
     gap: 8px;
+  }
+}
+
+/* A phone (docs/spec/screens/task-page.md, Layout; docs/design/mobile-view.html, the Task page and
+   its Touch rules): the head with More on the Project chip's line, the control bar in lines, the
+   Pipeline rail and the record tabs snapping, folds and diffs that fit. The design system's controls
+   size themselves inline, hence the `!important` on their 44px. */
+@media (max-width: 600px) {
+  .task-head {
+    position: relative;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .task-head-grow {
+    flex: none;
+  }
+
+  .task-head-crumb {
+    min-height: 32px;
+    padding-right: 48px;
+  }
+
+  .task-head-actions {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    flex: none;
+    padding-top: 0;
+  }
+
+  .task-head-actions button,
+  .task-head-title button[aria-label="Edit the title"] {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .task-head h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .control-bar-words {
+    flex-basis: 100%;
+  }
+
+  .control-bar-actions {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .control-bar-hold {
+    display: flex;
+    gap: 6px;
+  }
+
+  .control-bar-hold:empty {
+    display: none;
+  }
+
+  .control-bar-hold > *,
+  .control-bar-next > * {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  .control-bar-next {
+    display: flex;
+  }
+
+  .control-bar-divider {
+    display: none;
+  }
+
+  .control-bar-actions button,
+  .control-bar-actions .split-button {
+    height: auto !important;
+    min-height: 44px !important;
+  }
+
+  /* A long label wraps inside its button rather than widening the line. */
+  .control-bar-actions button {
+    white-space: normal !important;
+  }
+
+  .control-bar-actions .split-button > button:first-child {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  .control-bar-actions .split-button > :last-child button {
+    min-width: 44px !important;
+  }
+
+  /* The rail scrolls in its own box, each Stage snapping at its centre. */
+  .pipeline-rail-scroll {
+    --rail-stage-min: 128px;
+
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  }
+
+  .pipeline-rail-stage {
+    scroll-snap-align: center;
+  }
+
+  .pipeline-rail-actions button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .task-record-tabs [role="tablist"] {
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .task-record-tabs [role="tab"] {
+    flex: none;
+    height: 44px !important;
+    scroll-snap-align: center;
+  }
+
+  /* A fold's summary sits under its title while it is folded. */
+  .record-fold-head {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 2px;
+    min-height: 52px;
+    padding-block: 8px;
+  }
+
+  .record-fold-summary {
+    flex-basis: 100%;
+    padding-left: 22px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .record-fold-head[aria-expanded="true"] .record-fold-summary {
+    display: none;
+  }
+
+  .record-fold-side button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .changes-fold {
+    min-height: 48px;
+    padding-block: 8px;
+  }
+
+  .changes-actions button {
+    min-height: 44px !important;
+  }
+
+  /* An editor link opens nothing on a phone. */
+  .changes-open,
+  .changes-open-file {
+    display: none;
+  }
+
+  .stage-history-keys {
+    display: none;
+  }
+
+  .task-dependencies-list,
+  .record-history,
+  .task-dod,
+  .task-plan-text,
+  .task-commit-message {
+    overflow-wrap: anywhere;
   }
 }

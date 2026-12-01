@@ -19,6 +19,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - The record column holds, top to bottom: the Needs you card, the record's tabs, the tab's content.
 - The conversation sticks beside the record; its height is fitted so its foot stays in the window.
 - At 900px and below the conversation is a drawer (see Conversation drawer).
+- Phone (600px and below): one column, the conversation a full-screen drawer; the page never scrolls sideways ([4.1 › Phone](../4.1-ui-rules.md#phone)).
 
 ## Head
 
@@ -35,6 +36,8 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Under the head: the Off-board Task note, the drop note, then the control bar (see Head actions), which holds the Start notes (see Start and the queue).
 - Off-board Task note: on an Off-board Task, "The Office started this Off-board Task at once and keeps it off the Work board. Follow it here or on <Project>'s page.", the last words a link to the Project page's Onboarding (an Onboard Task) or Run environment (a "Set up the run environment" Task).
 - Drop note: on a Task dropped with a reason, "Dropped: <the reason>", as written (an older "won't fix" or "can't reproduce" reads as it did), or "Dropped as a duplicate of <Task>" (linked, with its state badge), then when; none for a Task dropped with no reason ([2.1.3](../2.1.3-tasks.md#drop-reason)); gone once the Task is reopened, the reason staying in History.
+- Phone: **More** sits at the top right, on the Project chip's line; the title wraps; the title's pencil and More are 44px targets; the facts line wraps.
+- Phone: the Stand-in Engines' reasons are a caption under the facts line, and a pull request's merged or closed mark stays in the facts line with its details (method, who, when) as a caption.
 
 ## Head actions
 
@@ -55,6 +58,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - The Task's record gets a line for it, such as "Pull request #12 (<url>) merged (squash) by the user Ann Lee on …".
 - **Browse files**: an icon to the Project's Files tab with `?branch=office/<task id>` (a Publishing Task's: its Initiative's branch), shown only while that branch is known on this workstation; it never fetches.
 - **Restore**: shown on an archived Task; one click, no confirmation; the Task is back on the board in the state it had.
+- Phone: **Go to** moves into More, so the head shows no Go to icons ([Task menu](#task-menu)); the control bar's hold actions share one line, the next step takes a full line of its own at full width, and every button is at least 44px; a split button's menu opens as a Sheet.
 
 ## Task menu
 
@@ -80,6 +84,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
   - Drop the Task waits, with why on hover: "Pick a saved reason first", "Add or cancel the new reason first" (New reason open), "Write the reason first" (empty Custom reason), "Pick the Task it duplicates".
   - When the Task has a GitHub issue and its Project closes issues of dropped Tasks, and a saved or custom reason is picked: "GitHub issue #<n> will be closed with this reason, as <Project> closes issues of dropped Tasks."
   - A picked reason is unsaved input, so closing asks first.
+- Phone: the menu is a Sheet titled with the Task and starts with a **Go to** heading and its places: **Browse files** while the branch is known, **Open pull request** once there is one.
 
 ## Delete branch window
 
@@ -185,6 +190,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - A Task whose Pipeline was removed from the library shows "Its Pipeline was removed from the library."
 - A Publishing Task that waits shows "Waits for “<blocker>” before its next Stage." ([initiative-page.md](initiative-page.md#pipelines-block)).
 - Rules: [2.3.1](../2.3.1-stages.md), [2.3.2](../2.3.2-flows.md).
+- Phone: a Stage is 128px at least, the rail scrolls in its own box with each Stage snapping at its centre and the current Stage centred, with no scrollbar and an edge fade; **Open diagram** and **Edit for this Task** are 44px icon buttons.
 
 ## Rounds
 
@@ -252,6 +258,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Open state: kept in the page, not the address, unless `taskThread` names a run id (as a Decision's "in Implement, run 6" does) or a Stage's Thread with no `decision`, which opens at the latest run and clears from the address as it closes.
 - A link leading elsewhere, or the way to a Decision's card, closes it.
 - The Initiative page opens the same window for a Publishing Task's Stage ([initiative-page.md](initiative-page.md#pipelines-block)).
+- Phone: Stage history is a full-screen window with no ←→ hint; Back closes it.
 
 ## Run details
 
@@ -309,6 +316,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 ## Record tabs
 
 - Tabs **Overview**, **Changes** (count of changed files), **Attachments** (count), **Engine**; kept in the address as `recordTab`.
+- Phone: the tabs are 44px high, scroll as a row and snap; the selected tab scrolls into view without moving the page.
 
 ## Overview
 
@@ -316,6 +324,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Each is a fold remembered per Task in this browser; a folded body stays mounted, so an editor keeps what was typed, and **Edit** opens the fold first.
 - Open at the start: Description always; Plan and Definition of Done in Planning; Commit message and History folded.
 - Each fold's header has an icon, title, a summary line while folded, and its actions.
+- Phone: a fold's header is at least 52px: the title, then its summary under it while folded; side buttons are 44px.
 
 ### Description
 
@@ -488,6 +497,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - "Tests:" with a badge per test result, or "not run".
 - Empty: "No changes yet."; unreadable: "The changes can't be read: <reason>".
 - After the Task's branch is deleted, it still shows what the Task changed, read from the tip The Office kept ([5.5](../5.5-git-and-isolation.md#what-a-deletion-does)).
+- Phone: file rows are at least 48px and their paths wrap; **Unfold all** and **Fold all** are 44px; a diff keeps its lines whole and scrolls in its own box (at most 60dvh high), never widening the page; no editor links, which open nothing there.
 
 ## Attachments tab
 
@@ -564,6 +574,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Archived: the head shows **Archived <day>** and **Restore**.
 - Done and Dropped: no Edit, Edit Stages or Move; Drop is gone; **Archive** is in the menu.
 - Narrow window (900px and below): the conversation is a drawer.
+- Phone (600px and below): see [4.1 › Phone](../4.1-ui-rules.md#phone); Stage history, the Pipeline diagram and the Task's windows are full screen, and Back closes the topmost.
 - Pause and Stop appear only while running; Resume only while Paused.
 
 ## Domain facts

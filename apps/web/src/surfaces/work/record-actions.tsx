@@ -167,6 +167,16 @@ export function ActionToneIcon({
   return <span className={`action-tone-${tone} action-tone-icon`}>{icon}</span>;
 }
 
+/** An action as an item of the More menu. */
+export function itemOfAction(action: RecordAction): MenuItem {
+  return {
+    icon: <ActionToneIcon tone={action.tone} name={action.icon} size={14} />,
+    label: action.label,
+    disabled: (action.disabled ?? false) || (action.pending ?? false),
+    onSelect: action.onSelect,
+  };
+}
+
 /**
  * The actions as the More menu's first items, a divider between them and the menu's own items; a
  * pending action can't be chosen again.
@@ -175,12 +185,7 @@ export function withActionItems(
   actions: readonly RecordAction[],
   menuItems: readonly MenuItem[],
 ): MenuItem[] {
-  const actionItems = actions.map((action) => ({
-    icon: <ActionToneIcon tone={action.tone} name={action.icon} size={14} />,
-    label: action.label,
-    disabled: (action.disabled ?? false) || (action.pending ?? false),
-    onSelect: action.onSelect,
-  }));
+  const actionItems = actions.map(itemOfAction);
   if (actionItems.length === 0) return [...menuItems];
   if (menuItems.length === 0) return actionItems;
   return [...actionItems, { divider: true }, ...menuItems];
@@ -260,15 +265,30 @@ export function ControlBar({
         </div>
         {(hold.length > 0 || next.length > 0) && (
           <div className="control-bar-actions">
-            {hold.map((action) => (
-              <ActionWithAlternatives key={action.key} action={action} all={actions} size={size} />
-            ))}
+            {/* Groups only on a phone, where the holds share a line and the next step has its own. */}
+            <div className="control-bar-hold">
+              {hold.map((action) => (
+                <ActionWithAlternatives
+                  key={action.key}
+                  action={action}
+                  all={actions}
+                  size={size}
+                />
+              ))}
+            </div>
             {hold.length > 0 && next.length > 0 && (
               <span className="control-bar-divider" aria-hidden="true" />
             )}
-            {next.map((action) => (
-              <ActionWithAlternatives key={action.key} action={action} all={actions} size={size} />
-            ))}
+            <div className="control-bar-next">
+              {next.map((action) => (
+                <ActionWithAlternatives
+                  key={action.key}
+                  action={action}
+                  all={actions}
+                  size={size}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>

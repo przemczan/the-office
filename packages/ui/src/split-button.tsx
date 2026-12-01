@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { ButtonProps } from "../../../design-system/components/core/Button.jsx";
 import { Icon } from "../../../design-system/components/core/Icon.jsx";
-import { Menu, type MenuItem } from "../../../design-system/components/overlays/Menu.jsx";
+import { Menu, type MenuItem } from "./menu.tsx";
 import { Button } from "./sized-controls.tsx";
 
 export interface SplitButtonProps {
@@ -32,7 +32,8 @@ const ARROW_PADDING = { sm: "0 6px", md: "0 8px", lg: "0 10px" } as const;
 
 /**
  * A button joined to an arrow that opens a menu of other ways to do the same thing. The design
- * system has no split button, hence this here; both halves are its Button, and the menu its Menu.
+ * system has no split button, hence this here; both halves are its Button, and the menu the shared
+ * Menu, which opens as a Sheet on a phone.
  */
 export function SplitButton({
   children,
@@ -72,6 +73,7 @@ export function SplitButton({
         onOpenChange={setOpen}
         align={menuAlign}
         width={menuWidth}
+        title={menuLabel}
         style={{ position: "static" }}
         items={items}
         trigger={

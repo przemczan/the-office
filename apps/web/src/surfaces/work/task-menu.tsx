@@ -18,7 +18,7 @@ import { DeleteBranchDialog } from "./delete-branch-dialog.tsx";
 import { EditTaskStagesDialog } from "./edit-task-stages-dialog.tsx";
 import { MoveTaskDialog } from "./move-task-dialog.tsx";
 import { usePlanningActions } from "./planning-actions.tsx";
-import { withActionItems, type RecordAction } from "./record-actions.tsx";
+import { itemOfAction, withActionItems, type RecordAction } from "./record-actions.tsx";
 import { useArchiving } from "./use-task-archive.ts";
 
 const PRIORITIES: readonly Priority[] = ["high", "normal", "low"];
@@ -35,6 +35,7 @@ export function TaskMenu({
   actions,
   offersBranchDeletion = false,
   listed,
+  goTo = [],
   onReorder,
   reorderLabel,
 }: {
@@ -47,6 +48,11 @@ export function TaskMenu({
    * windows still open from here); all of `actions` when left out.
    */
   readonly listed?: readonly RecordAction[];
+  /**
+   * The places to go to, which a phone's head doesn't draw as icons: the menu starts with them under
+   * a Go to heading.
+   */
+  readonly goTo?: readonly RecordAction[];
   /** On a phone's board card, starts Reorder: the item shows after the actions, as `reorderLabel`. */
   readonly onReorder?: () => void;
   readonly reorderLabel?: string;
@@ -176,7 +182,16 @@ export function TaskMenu({
           },
         ]
       : [];
-  const items = withActionItems(listed ?? shownActions, [...reorderItems, ...ownItems]);
+  const ownMenu = withActionItems(listed ?? shownActions, [...reorderItems, ...ownItems]);
+  const goToItems: MenuItem[] =
+    goTo.length > 0
+      ? [
+          { heading: "Go to" },
+          ...goTo.map(itemOfAction),
+          ...(ownMenu.length > 0 ? [{ divider: true }] : []),
+        ]
+      : [];
+  const items = [...goToItems, ...ownMenu];
   if (items.length === 0 && !shownActions.some(({ dialog }) => dialog)) return null;
   return (
     <>

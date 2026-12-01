@@ -10,6 +10,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../shell/toasts.tsx";
+import type { RecordAction } from "./record-actions.tsx";
 import { TaskMenu } from "./task-menu.tsx";
 
 declare global {
@@ -29,7 +30,11 @@ const TASK = {
 
 let root: Root | undefined;
 
-async function openedMenu(props: { onReorder?: () => void; reorderLabel?: string }): Promise<void> {
+async function openedMenu(props: {
+  onReorder?: () => void;
+  reorderLabel?: string;
+  goTo?: readonly RecordAction[];
+}): Promise<void> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -95,5 +100,30 @@ describe("a Task's More menu on a phone", () => {
     act(() => item("Reorder Backlog")?.click());
 
     expect(onReorder).toHaveBeenCalledOnce();
+  });
+
+  it("starts with a Go to heading and its places, as the head draws none on a phone", async () => {
+    const onSelect = vi.fn<() => void>();
+    const browseFiles: RecordAction = {
+      key: "browse-files",
+      label: "Browse files",
+      icon: "folder-tree",
+      zone: "go-to",
+      onSelect,
+    };
+    await openedMenu({ goTo: [browseFiles] });
+
+    const sheet = document.querySelector('[role="dialog"]')?.textContent ?? "";
+    expect(sheet.indexOf("Go to")).toBeGreaterThanOrEqual(0);
+    expect(sheet.indexOf("Go to")).toBeLessThan(sheet.indexOf("Browse files"));
+    expect(item("Browse files")).not.toBeUndefined();
+    act(() => item("Browse files")?.click());
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("has no Go to heading without places to go to", async () => {
+    await openedMenu({});
+
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Go to");
   });
 });

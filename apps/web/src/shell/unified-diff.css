@@ -1,8 +1,10 @@
 .unified-diff {
   margin: 0;
   padding: 10px 12px;
+  max-width: 100%;
   max-height: 560px;
   overflow: auto;
+  overscroll-behavior: contain;
   border-radius: 6px;
   background: var(--surface-sunken);
   font: var(--type-mono);
@@ -22,4 +24,11 @@
 .unified-diff-hunk,
 .unified-diff-file {
   color: var(--fg-3);
+}
+
+/* A phone: lines stay whole and scroll in the diff's own box, which is no taller than most of the screen. */
+@media (max-width: 600px) {
+  .unified-diff {
+    max-height: 60dvh;
+  }
 }
