@@ -1845,3 +1845,27 @@ th[aria-sort] .stats-sort svg {
 .stats-message-actions .stats-message-step {
   margin-top: 0;
 }
+
+/* On a phone the page never scrolls sideways: a table scrolls in its own box, its first column in
+   sight, and a chart takes the page's width. */
+@media (max-width: 600px) {
+  .stats-chart,
+  .stats-table,
+  .stats-slowest {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .stats-slowest-table th:first-child,
+  .stats-slowest-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-right: var(--space-3);
+    background: var(--surface);
+  }
+
+  .stats-slowest-table tbody .stats-slowest-what {
+    min-width: 160px;
+  }
+}

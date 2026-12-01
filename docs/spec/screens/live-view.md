@@ -14,6 +14,7 @@ Covers: the Live view page, the office floor (isometric pixel-art office drawn w
 - The floor fills the page: the canvas, with the time chip at its top left, the zoom group, the nameplates over the figures and, at the bottom, a toolbar with the **List** button.
 - The List opens as a column beside the floor, or, on a narrow page (844px or less), as a drawer over it.
 - The page reads one snapshot of everyone filling a Role now, joined with the Roles; a danger alert with the service's message shows over the floor when either read fails.
+- On a phone the floor pans and pinch-zooms in its own box; the time chip, the toolbar and the alert sit in rows of their own, never over each other, the zoom buttons are 44px, and the floor clears the tab bar.
 
 ## The office floor
 

@@ -10,6 +10,7 @@ import {
   IconButton,
   ProgressBar,
   TextButton,
+  usePhone,
   type MenuItem,
 } from "@the-office/ui";
 import { useRef, useState, type ReactNode } from "react";
@@ -21,6 +22,7 @@ import { InOtherProjectsNote } from "../../shell/project-filter/in-other-project
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
 import { dayOf } from "../../shell/time.ts";
 import { initiativeProgress, progressWords } from "../../shell/work/initiative-progress.ts";
+import { ColumnChips, useChosenColumn } from "./board-column-chips.tsx";
 import { useShaper } from "./use-shaper.ts";
 import { useWaitingOnYou } from "../../shell/work/waiting-on-you.ts";
 import { isArchived } from "../../shell/work/work-words.ts";
@@ -34,6 +36,7 @@ import {
   finalCountWords,
   hasInitiativesFilters,
   INITIATIVE_COLUMNS,
+  type InitiativeColumn,
   inStateInOrder,
   nothingToCountWords,
   onTheBoard,
@@ -74,6 +77,9 @@ export function InitiativesBoard(): ReactNode {
   const { filters, change, matchesSearch } = useInitiativesFilters();
   const waitsOnYou = useWaitingOnYou();
   const peopleWorkingOn = usePeopleWorking();
+  const phone = usePhone();
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const { chosen, choose } = useChosenColumn(phone ? scroller : null, INITIATIVE_COLUMNS.length);
   const error = initiatives.error ?? tasks.error ?? period.error;
   if (error) return <Alert tone="danger" title={error.message} />;
   if (!initiatives.data || !tasks.data || !period.data) return null;
@@ -98,6 +104,11 @@ export function InitiativesBoard(): ReactNode {
   const archivedShown = initiatives.data.filter(
     (initiative) => isArchived(initiative) && inProjectFilter(initiative),
   );
+
+  const cardsOf = (column: InitiativeColumn): Initiative[] =>
+    inStateInOrder(board, column.key).filter(
+      (initiative) => inProjectFilter(initiative) && matchesFilters(initiative),
+    );
 
   return (
     <div className="initiatives-board-page">
@@ -125,12 +136,21 @@ export function InitiativesBoard(): ReactNode {
         one="Initiative on the board"
         many="Initiatives on the board"
       />
-      <div className="initiatives-board">
+      {phone && (
+        <ColumnChips
+          columns={INITIATIVE_COLUMNS.map((column) => ({
+            key: column.key,
+            label: column.label,
+            count: cardsOf(column).length,
+          }))}
+          chosen={chosen}
+          onChoose={choose}
+        />
+      )}
+      <div className="initiatives-board" ref={setScroller}>
         {INITIATIVE_COLUMNS.map((column) => {
           const inState = inStateInOrder(board, column.key);
-          const cards = inState.filter(
-            (initiative) => inProjectFilter(initiative) && matchesFilters(initiative),
-          );
+          const cards = cardsOf(column);
           return (
             <section key={column.key} className="board-column" aria-label={column.label}>
               <h3>

@@ -22,6 +22,7 @@ export const E2E_DOMAINS = {
   shell: [
     "shell.e2e.ts",
     "shell.phone.e2e.ts",
+    "no-sideways-scroll.phone.e2e.ts",
     "live-view.e2e.ts",
     "stats.e2e.ts",
     "activity.e2e.ts",

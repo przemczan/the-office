@@ -216,6 +216,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - A `branch` the Project doesn't have shows the warning "<name> has no branch <branch>" with "It may have been deleted, or not be known on this workstation." and a link **Show <base branch>**.
 - Beside each other: the file tree (named "Files on <branch>", the selected path revealed and selected) and the **Preview** section.
   - At a pane width of 900px and under they stack.
+  - On a phone the tree is above the file, at most 40% of the window's height, and a long line of the file scrolls inside its own box.
   - The tree and preview are keyed by the branch, so switching a branch keeps no path or open folder.
   - Selecting a path sets `path` in the address, replacing the entry.
 - What the path names is told by its folder's entries:

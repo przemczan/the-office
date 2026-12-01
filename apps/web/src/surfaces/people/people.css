@@ -998,3 +998,68 @@
     min-height: 44px;
   }
 }
+
+/* A phone: Authority's rows stack. A row's name is a bold line, then one full-width row per person
+   with their setting, labelled by the person's name; an area stays a heading. */
+@media (max-width: 600px) {
+  .authority-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .authority-table-scroll {
+    overflow-x: visible;
+  }
+
+  .authority-table,
+  .authority-table tbody,
+  .authority-table tr,
+  .authority-table th,
+  .authority-table td {
+    display: block;
+    min-width: 0;
+  }
+
+  .authority-table thead {
+    display: none;
+  }
+
+  .authority-table th,
+  .authority-table td {
+    padding: 8px 12px;
+  }
+
+  .authority-table .authority-row-head {
+    position: static;
+    min-width: 0;
+    padding-bottom: 4px;
+    border-bottom: 0;
+    font-weight: 600;
+  }
+
+  .authority-table .authority-area th {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .authority-table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 44px;
+  }
+
+  .authority-table td::before {
+    content: attr(data-label);
+    flex: 0 0 100%;
+    font: var(--type-caption);
+    color: var(--fg-3);
+  }
+
+  .authority-table tr:not(.authority-area) > td:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .authority-table td:not(:last-child) {
+    border-bottom: 0;
+  }
+}

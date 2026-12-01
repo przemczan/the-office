@@ -35,6 +35,7 @@ export function ArchivedTasks(): ReactNode {
     <div className="archived-tasks">
       <InOtherProjectsNote count={elsewhere} one="archived Task" many="archived Tasks" />
       <DataTable
+        narrow="own-box"
         columns={columnsFor(projects.data, everyTask.data ?? tasks.data)}
         rows={[...shown]}
         empty="No archived Tasks. Archive a Done or Dropped Task from its More menu."

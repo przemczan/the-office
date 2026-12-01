@@ -215,21 +215,6 @@ test.describe("the top bar on a phone", () => {
   });
 });
 
-test.describe("the pages on a phone", () => {
-  for (const path of ["/now", "/work", "/projects", "/people", "/settings"]) {
-    test(`${path} doesn't scroll sideways`, async ({ page }) => {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-
-      const widths = await page.evaluate(() => ({
-        page: document.documentElement.scrollWidth,
-        window: window.innerWidth,
-      }));
-      expect(widths.page).toBeLessThanOrEqual(widths.window);
-    });
-  }
-});
-
 /** Pins part of the Now, in the read and in every `now.changed`. */
 async function stubNow(page: Page, patch: Partial<Now>): Promise<void> {
   await page.route(/\/api\/now$/, async (route) => {

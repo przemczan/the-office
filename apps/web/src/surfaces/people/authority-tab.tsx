@@ -205,6 +205,7 @@ function AuthorityTable({
                     {people.map((role) => (
                       <td
                         key={role.key}
+                        data-label={role.card.name}
                         className={
                           isChanged(role, row.group, edits)
                             ? "authority-cell authority-cell-changed"
@@ -223,7 +224,7 @@ function AuthorityTable({
                         />
                       </td>
                     ))}
-                    <td className="authority-counts">
+                    <td className="authority-counts" data-label="People">
                       {valueCountWords(valueCounts(people, row.group, edits), roleTitles)}
                     </td>
                   </tr>

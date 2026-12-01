@@ -100,3 +100,26 @@
   overflow-wrap: anywhere;
   color: var(--fg-1);
 }
+
+/* A phone: one column, its fields and buttons the column's width and 44px high. */
+@media (max-width: 600px) {
+  .sign-in-page {
+    padding-inline: var(--pad-page);
+  }
+
+  .sign-in-column {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sign-in-column button,
+  .sign-in-column a[class*="button"],
+  .sign-in-column input {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .sign-in-column .sign-in-back {
+    width: auto;
+  }
+}

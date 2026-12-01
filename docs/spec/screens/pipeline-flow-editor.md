@@ -227,6 +227,7 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 - Under 60% a Stage shows only its name.
 - **Overview**: a small map in the canvas's corner while the Pipeline doesn't fit ("Overview: press or drag to move the view"); its toggle reads **Show the Overview** or **Hide the Overview**, and is disabled with "The whole Pipeline is in view" when it all fits.
 - Dragging a Stage near the view's edge moves the view along.
+- On a phone one finger on the empty canvas moves the view and two fingers pinch-zoom it around their midpoint, within 25% to 100%; lifting one finger goes back to moving. The tools are 44px and the canvas is at most 60% of the window's height, so a swipe outside it scrolls the page.
 
 ## Full screen
 

@@ -356,6 +356,7 @@ function UsageTable({
   return (
     <div className="stats-table">
       <DataTable<StepRow>
+        narrow="own-box"
         density="compact"
         stickyHeader
         columns={[

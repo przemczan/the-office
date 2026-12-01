@@ -1,0 +1,379 @@
+import { execFileSync } from "node:child_process";
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import {
+  pipelineSchema,
+  projectSchema,
+  stageTemplateListSchema,
+  taskSchema,
+  type CiRunList,
+  type NewProject,
+  type Pipeline,
+  type PullRequestList,
+} from "@the-office/contracts";
+import { z } from "zod";
+import { addedProjectPipeline } from "./project-pipelines.ts";
+import { seedInitiative } from "./seeded-initiative.ts";
+import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
+
+// No page scrolls sideways on a phone (docs/spec/4.1-ui-rules.md, Narrow pages): every route opens
+// at 360x800 and 390x844 and neither the document nor `.shell-main`, the shell's page scroller,
+// scrolls sideways; wide content scrolls or zooms inside a box of its own.
+//
+// Left out, as they open no page of their own:
+// - `/`, `/activity`, `/settings`, `/settings/appearance`, `/settings/notifications`,
+//   `/account`, `/projects/$id` and a path no route holds, which redirect to a route listed here
+//   or show the Not found page;
+// - `/sign-in/code`, which needs a sign-in pending in the browser;
+// - `/projects/$id/actions/$actionKey`, which needs an Action of the Project.
+test.use({ colorScheme: "light" });
+
+/** What a route's path needs of the records this file seeds. */
+interface Seeded {
+  readonly projectId: string;
+  readonly taskId: string;
+  readonly initiativeId: string;
+  readonly projectPipelineId: string;
+  readonly pipelineId: string;
+  readonly stageTemplateId: string;
+}
+
+interface PhoneRoute {
+  readonly path: (seeded: Seeded) => string;
+  /**
+   * What shows only once the page's wide content is in, so the check measures the page filled; the
+   * level-1 heading when left out.
+   */
+  readonly ready?: (page: Page) => Locator;
+  /** Opens signed out. */
+  readonly signedOut?: boolean;
+  /** Answers what a route reads that no screen can make. */
+  readonly stub?: (page: Page, seeded: Seeded) => Promise<void>;
+}
+
+const ARCHIVED_TASK_TITLE = "A Task dropped, then archived";
+const ARCHIVED_INITIATIVE_NAME = "Phone sweep done";
+const PULL_REQUEST_TITLE =
+  "A pull request whose title is long enough to need its own box on a phone";
+const CI_RUN_TITLE = "A run whose title is long enough to need its own box on a phone";
+
+const PHONE_ROUTES: readonly PhoneRoute[] = [
+  { path: () => "/sign-in", signedOut: true },
+  { path: () => "/setup", stub: stubFirstRunSetup },
+  { path: () => "/account/profile" },
+  { path: () => "/account/authenticator" },
+  { path: () => "/account/appearance" },
+  { path: () => "/account/notifications" },
+  { path: () => "/account/passkeys" },
+  { path: () => "/account/linked-identities" },
+  { path: () => "/account/signed-in-devices" },
+  { path: () => "/now" },
+  { path: () => "/work" },
+  { path: () => "/work/ideas" },
+  { path: () => "/work/initiatives", ready: (page) => page.locator(".initiatives-board") },
+  { path: () => "/work/archived", ready: (page) => page.getByText(ARCHIVED_TASK_TITLE) },
+  {
+    path: () => "/work/archived?kind=initiatives",
+    ready: (page) => page.getByText(ARCHIVED_INITIATIVE_NAME),
+  },
+  {
+    path: () => "/work/pull-requests",
+    stub: stubPullRequests,
+    ready: (page) => page.getByText(PULL_REQUEST_TITLE),
+  },
+  { path: () => "/work/ci", stub: stubCiRuns, ready: (page) => page.getByText(CI_RUN_TITLE) },
+  { path: () => "/work/days" },
+  { path: ({ initiativeId }) => `/work/initiatives/${initiativeId}` },
+  { path: ({ taskId }) => `/tasks/${taskId}` },
+  { path: () => "/people" },
+  { path: () => "/people/office-manager" },
+  { path: () => "/people/office-manager/work" },
+  { path: () => "/people/office-manager/conversations" },
+  { path: () => "/people/office-manager/memory" },
+  { path: () => "/people/office-manager/role" },
+  { path: () => "/people/office-manager/role/edit" },
+  { path: () => "/hire" },
+  { path: () => "/authority", ready: (page) => page.locator(".authority-table") },
+  { path: () => "/projects" },
+  {
+    path: ({ projectId }) => `/projects/${projectId}/files?path=wide-line.txt`,
+    ready: (page) => page.locator(".plain-text-file"),
+  },
+  { path: ({ projectId }) => `/projects/${projectId}/commands` },
+  { path: ({ projectId }) => `/projects/${projectId}/environment` },
+  { path: ({ projectId }) => `/projects/${projectId}/pipelines` },
+  {
+    path: ({ projectId, projectPipelineId }) =>
+      `/projects/${projectId}/pipelines/${projectPipelineId}`,
+    ready: flowStage,
+  },
+  { path: ({ projectId }) => `/projects/${projectId}/issues` },
+  { path: ({ projectId }) => `/projects/${projectId}/run-environment` },
+  { path: ({ projectId }) => `/projects/${projectId}/devices` },
+  { path: ({ projectId }) => `/projects/${projectId}/test-targets` },
+  { path: ({ projectId }) => `/projects/${projectId}/actions` },
+  { path: ({ projectId }) => `/projects/${projectId}/engine` },
+  { path: ({ projectId }) => `/projects/${projectId}/skills` },
+  { path: ({ projectId }) => `/projects/${projectId}/server-values` },
+  { path: ({ projectId }) => `/projects/${projectId}/features` },
+  { path: ({ projectId }) => `/projects/${projectId}/appearance` },
+  { path: () => "/stats", ready: (page) => page.locator(".stats-chart") },
+  { path: () => "/stats/system-health" },
+  { path: () => "/live-view", ready: (page) => page.locator(".live-floor canvas") },
+  { path: () => "/settings/pipelines" },
+  { path: ({ pipelineId }) => `/settings/pipelines/${pipelineId}`, ready: flowStage },
+  { path: () => "/settings/pipelines/stage-templates" },
+  {
+    path: ({ stageTemplateId }) => `/settings/pipelines/stage-templates/${stageTemplateId}`,
+  },
+  { path: () => "/settings/duties" },
+  { path: () => "/settings/skills" },
+  { path: () => "/settings/mcp-servers" },
+  { path: () => "/settings/engines" },
+  { path: () => "/settings/office-identity" },
+  { path: () => "/settings/office-limits" },
+  { path: () => "/settings/office-instructions" },
+  { path: () => "/settings/prompt-templates" },
+  { path: () => "/settings/drop-reasons" },
+  { path: () => "/settings/updates" },
+  { path: () => "/settings/users" },
+  { path: () => "/settings/signing-in" },
+  { path: () => "/settings/telemetry" },
+];
+
+/** The phone sizes the sweep opens every route at, and the routes a smoke run keeps at 390. */
+const SIZES = [
+  { width: 360, height: 800 },
+  { width: 390, height: 844 },
+] as const;
+const SMOKE_PATHS = new Set(["/now", "/work/initiatives", "/stats", "/live-view", "/authority"]);
+
+let repository: TemporaryRepository;
+let seeded: Seeded;
+
+test.beforeAll(async ({ request }) => {
+  repository = await createTemporaryRepository();
+  await writeFile(path.join(repository.path, "wide-line.txt"), `${"wide ".repeat(60)}\n`);
+  for (const args of [
+    ["add", "."],
+    ["commit", "--quiet", "--message", "A wide line"],
+  ]) {
+    execFileSync("git", args, { cwd: repository.path, stdio: "ignore" });
+  }
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const newProject: NewProject = {
+    name: `No sideways scroll ${suffix}`,
+    path: repository.path,
+    baseBranch: "main",
+    mark: { label: "NS", colour: "teal" },
+    installCommand: "npm ci",
+    commands: [
+      {
+        key: "build",
+        name: "Build",
+        kind: "build",
+        commandLine: "npm run build",
+        rerunCommandLine: "",
+      },
+      { key: "test", name: "Test", kind: "test", commandLine: "npm test", rerunCommandLine: "" },
+    ],
+    installInputs: [],
+    publishingMode: "push-and-pull-request",
+    defaultPipeline: "full",
+  };
+  const added = await request.post("/api/projects", { data: newProject });
+  expect(added.status(), await added.text()).toBe(201);
+  const project = projectSchema.parse(await added.json());
+
+  const task = await newTask(request, project.id, "A Task with a title long enough to wrap");
+  const dropped = await newTask(request, project.id, ARCHIVED_TASK_TITLE);
+  expect((await request.post(`/api/tasks/${dropped.id}/drop`)).status()).toBe(200);
+  expect((await request.post(`/api/tasks/${dropped.id}/archive`)).status()).toBe(200);
+
+  const now = new Date().toISOString();
+  const initiativeId = await seedInitiative({ request }, `Phone sweep ${suffix}`, {
+    state: "active",
+    createdAt: now,
+  });
+  const archivedId = await seedInitiative({ request }, `${ARCHIVED_INITIATIVE_NAME} ${suffix}`, {
+    state: "done",
+    createdAt: now,
+    endedAt: now,
+  });
+  expect((await request.post(`/api/initiatives/${archivedId}/archive`)).ok()).toBe(true);
+
+  const pipelines = z
+    .array(pipelineSchema)
+    .parse(await (await request.get("/api/pipelines")).json());
+  const library: Pipeline = pipelines[0] ?? failed("The Office has no library Pipeline.");
+  const projectPipeline = await addedProjectPipeline(
+    { request },
+    project.id,
+    library,
+    "Phone sweep",
+  );
+  const templates = stageTemplateListSchema.parse(
+    await (await request.get("/api/stage-templates")).json(),
+  );
+  seeded = {
+    projectId: project.id,
+    taskId: task.id,
+    initiativeId,
+    projectPipelineId: projectPipeline.id,
+    pipelineId: library.id,
+    stageTemplateId: templates[0]?.id ?? failed("The Office has no Stage template."),
+  };
+});
+
+test.afterAll(async () => {
+  await repository.remove();
+});
+
+function failed(message: string): never {
+  throw new Error(message);
+}
+
+async function newTask(request: APIRequestContext, projectId: string, title: string) {
+  const created = await request.post("/api/tasks", {
+    data: { title, projectId, priority: "normal" },
+  });
+  expect(created.status()).toBe(201);
+  return taskSchema.parse(await created.json());
+}
+
+async function stubFirstRunSetup(page: Page): Promise<void> {
+  await page.route(/\/api\/first-run-setup$/, (route) =>
+    route.fulfill({ json: { basics: "open" } }),
+  );
+}
+
+async function stubPullRequests(page: Page, { projectId, taskId }: Seeded): Promise<void> {
+  const list: PullRequestList = {
+    pullRequests: [
+      {
+        id: crypto.randomUUID(),
+        projectId,
+        taskId,
+        number: 4096,
+        url: "https://git.example.test/office/admin-panel/pull/4096",
+        title: PULL_REQUEST_TITLE,
+        branch: `office/${taskId}`,
+        baseBranch: "main",
+        openedAt: new Date().toISOString(),
+        checks: "passing",
+        mergeable: "yes",
+        checkedAt: new Date().toISOString(),
+        stale: false,
+      },
+    ],
+    problems: [],
+  };
+  await page.route(/\/api\/pull-requests(\?.*)?$/, (route) => route.fulfill({ json: list }));
+}
+
+async function stubCiRuns(page: Page, { projectId, taskId }: Seeded): Promise<void> {
+  const now = new Date().toISOString();
+  const list: CiRunList = {
+    runs: [
+      {
+        id: 4096,
+        projectId,
+        number: 128,
+        attempt: 1,
+        workflow: "A workflow named at some length, as a team names it",
+        title: CI_RUN_TITLE,
+        trigger: "pull_request",
+        branch: `office/${taskId}`,
+        commit: "0123456789abcdef0123456789abcdef01234567",
+        status: "failed",
+        startedAt: now,
+        updatedAt: now,
+        url: "https://git.example.test/office/admin-panel/actions/runs/4096",
+        taskId,
+      },
+    ],
+    projects: [{ projectId, checkedAt: now, stale: false, problem: null }],
+  };
+  await page.route(/\/api\/ci-runs(\?.*)?$/, (route) => route.fulfill({ json: list }));
+}
+
+/**
+ * What reaches past the page's right edge, as the sweep reports it: the document or `.shell-main`
+ * scrolling sideways, then up to 5 elements past the edge that no box scrolling sideways holds.
+ * It compares with `clientWidth`, not `innerWidth`, which `isMobile` can widen.
+ */
+function sidewaysProblems(): string[] {
+  const problems: string[] = [];
+  const root = document.documentElement;
+  const edge = root.clientWidth;
+  for (const [name, scroller] of [
+    ["document", root],
+    [".shell-main", document.querySelector(".shell-main")],
+  ] as const) {
+    if (scroller && scroller.scrollWidth > scroller.clientWidth) {
+      problems.push(`${name} scrolls ${scroller.scrollWidth}px in ${scroller.clientWidth}px`);
+    }
+  }
+  // Runs in the page, so it can't borrow from the file.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping
+  const named = (element: Element): string => {
+    const first = element.classList.item(0);
+    return `${element.tagName.toLowerCase()}${first ? `.${first}` : ""}`;
+  };
+  const reached: string[] = [];
+  const visit = (element: Element): void => {
+    if (reached.length >= 5) return;
+    const style = getComputedStyle(element);
+    // A fixed layer (a drawer waiting off screen) adds no width to the page.
+    if (style.position === "fixed" || style.display === "none" || style.visibility === "hidden") {
+      return;
+    }
+    const { right, width } = element.getBoundingClientRect();
+    if (width > 0 && right > edge + 1)
+      reached.push(`${named(element)} (right ${Math.round(right)}px)`);
+    // What a box that scrolls or clips sideways holds stays in that box.
+    if (style.overflowX !== "visible") return;
+    for (const child of element.children) visit(child);
+  };
+  visit(document.body);
+  return [...problems, ...reached];
+}
+
+for (const size of SIZES) {
+  test.describe(`at ${size.width}x${size.height}`, () => {
+    test.use({ viewport: size });
+
+    for (const route of PHONE_ROUTES) {
+      const name = route.path({
+        projectId: ":project",
+        taskId: ":task",
+        initiativeId: ":initiative",
+        projectPipelineId: ":project-pipeline",
+        pipelineId: ":pipeline",
+        stageTemplateId: ":stage-template",
+      });
+      const smoke = size.width === 390 && SMOKE_PATHS.has(name);
+      test(`${name} doesn't scroll sideways`, { tag: smoke ? "@smoke" : [] }, async ({ page }) => {
+        const to = route.path(seeded);
+        if (route.signedOut) await page.context().clearCookies();
+        await route.stub?.(page, seeded);
+        await page.goto(to);
+        await (route.ready ?? levelOneHeading)(page).first().waitFor();
+        await expect
+          .poll(() => page.evaluate(sidewaysProblems), {
+            message: `${to} at ${size.width}px scrolls sideways`,
+          })
+          .toEqual([]);
+      });
+    }
+  });
+}
+
+function flowStage(page: Page): Locator {
+  return page.locator(".flow-canvas-stage");
+}
+
+function levelOneHeading(page: Page): Locator {
+  return page.getByRole("heading", { level: 1 });
+}

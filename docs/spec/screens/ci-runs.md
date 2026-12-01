@@ -29,6 +29,7 @@ Covers: the CI tab of Work, the list of recent CI runs, Refresh, per-Project pro
 ## Table
 
 - Columns, in order: **Status**, **Run**, **Project**, **Branch**, **Commit**, **Trigger**, **Started**, and an unlabelled actions column.
+- On a phone the table scrolls sideways in its own box, with the **Status** column kept in sight.
 - **Status**, a badge with its meaning on hover:
   - **Queued** (neutral): "It is waiting for a runner to pick it up."
   - **Waiting** (warning): "It is waiting, such as for an approval or another run."

@@ -168,6 +168,16 @@ describe("the Authority tab", () => {
     expect(page.querySelector("tbody tr th")?.textContent).toBe("Work");
   });
 
+  it("labels each cell with its person's name, for the rows stacked on a phone", async () => {
+    const page = await shownTab();
+
+    const labels = [...rowOf(page, "Moving work").querySelectorAll("td")].map((cell) =>
+      cell.getAttribute("data-label"),
+    );
+
+    expect(labels).toEqual(["Jan", "Ada", "Bob", "People"]);
+  });
+
   it("explains each area and row with an info mark, and the five values with one more", async () => {
     const page = await shownTab();
 

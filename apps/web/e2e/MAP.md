@@ -18,7 +18,7 @@
 - work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `days.e2e.ts`, `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
 - projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`.
 - settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
-- shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`.
+- shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
 - queue and updates: `queue.e2e.ts` and `updates.e2e.ts`, each alone and last.
 
@@ -32,6 +32,8 @@
 ## Traps
 
 
+- The page scroller is `.shell-main`: the sideways-scroll sweep measures it as well as the document.
+- Every new route joins the sweep's `PHONE_ROUTES` list (or is named in its file as left out, with the reason).
 - `phone` runs beside `chromium` on the same Office, so a phone test narrows counts to its own data as any test does.
 - One run at a time per host or run environment: ports 4390/4391, the database and `/tmp` folders are shared and cleared by `serve-office.ts`, which takes 4391 first. In a Task's run environment run e2e through `run_project_command`, never the Agent's own shell on the host. The screenshots run clears the same.
 - Workers come from `idle-cpus.ts`; on one worker files run in name order on one Office, so a test names its own things in full and never assumes it is alone. Titles differ across files (`getByRole` matches substrings); counts and empty states hold only narrowed to the test's own Project.
@@ -81,6 +83,7 @@
 - `initiative.phone.e2e.ts`
 - `live-view.e2e.ts`
 - `mcp-servers.e2e.ts`
+- `no-sideways-scroll.phone.e2e.ts`
 - `now.phone.e2e.ts`
 - `office-checkout.ts`: NEWER_SUBJECTS, createOfficeCheckout
 - `office-data.ts`: E2E_OFFICE_DATA, taskWorktreePath

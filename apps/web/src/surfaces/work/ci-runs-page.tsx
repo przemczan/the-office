@@ -106,6 +106,7 @@ export function CiRunsPage(): ReactNode {
         <>
           <InOtherProjectsNote count={elsewhere} {...IN_OTHER_PROJECTS} />
           <DataTable
+            narrow="own-box"
             columns={columnsFor(projects.data, staleProjects)}
             rows={[...shown]}
             empty={NO_CI_RUNS}

@@ -288,6 +288,7 @@ function WindowsTable({ points }: { readonly points: readonly WindowPoint[] }): 
   return (
     <div className="stats-table">
       <DataTable<(typeof rows)[number]>
+        narrow="own-box"
         density="compact"
         stickyHeader
         columns={[
@@ -454,6 +455,7 @@ function LaneTable({ runs }: { readonly runs: readonly StatsRunningStageRun[] })
   return (
     <div className="stats-table">
       <DataTable<(typeof rows)[number]>
+        narrow="own-box"
         density="compact"
         stickyHeader
         columns={[

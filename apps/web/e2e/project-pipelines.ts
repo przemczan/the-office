@@ -14,7 +14,10 @@ import { asStageList } from "./stage-list.ts";
  * An office-wide Pipeline of its own to copy, made through the API: Build, then Tests. Each test
  * makes its own and never touches a built-in.
  */
-export async function addedBasePipeline(page: Page, name: string): Promise<Pipeline> {
+export async function addedBasePipeline(
+  page: Pick<Page, "request">,
+  name: string,
+): Promise<Pipeline> {
   const edit: PipelineEdit = {
     name: `${name} ${crypto.randomUUID().slice(0, 8)}`,
     description: "A Pipeline of its own to copy.",
@@ -33,7 +36,7 @@ export async function addedBasePipeline(page: Page, name: string): Promise<Pipel
  * Tests: Build → Tests → Verify on Linux.
  */
 export async function addedProjectPipeline(
-  page: Page,
+  page: Pick<Page, "request">,
   projectId: string,
   base: Pipeline,
   name: string,

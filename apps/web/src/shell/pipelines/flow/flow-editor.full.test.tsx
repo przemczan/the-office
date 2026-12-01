@@ -206,6 +206,33 @@ function routesOf(key: string): Stage["routes"] {
   return seen.stages.find((stage) => stage.key === key)?.routes;
 }
 
+function frameOf(page: HTMLElement): Element {
+  const frame = page.querySelector(".flow-viewport-frame");
+  if (!frame) throw new Error("No canvas frame.");
+  return frame;
+}
+
+/** A finger's event on the canvas: `pointerType` touch, with the pointer's id. */
+function finger(frame: Element, type: string, pointerId: number, x: number, y: number): void {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    button: 0,
+    clientX: x,
+    clientY: y,
+  });
+  Object.defineProperty(event, "pointerId", { value: pointerId });
+  Object.defineProperty(event, "pointerType", { value: "touch" });
+  act(() => void frame.dispatchEvent(event));
+}
+
+function translation(page: HTMLElement): { x: number; y: number; zoom: number } {
+  const transform = page.querySelector<HTMLElement>(".flow-viewport-content")?.style.transform;
+  const [, x, y, zoom] =
+    /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(transform ?? "") ?? [];
+  return { x: Number(x), y: Number(y), zoom: Number(zoom) };
+}
+
 describe("the flow editor's condition builder", () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -1007,6 +1034,85 @@ describe("the flow editor's canvas, which pans and zooms", () => {
     // Ctrl zooms whichever way the scroll leans, as a trackpad's pinch does.
     scrolled({ deltaX: 40, deltaY: 30, ctrlKey: true, shiftKey: true });
     expect(buttonsNamed("Zoom: 100%")).toEqual([]);
+  });
+
+  describe("with fingers on the canvas", () => {
+    // jsdom lays nothing out: the frame is 400 wide, the Pipeline 1200 by 300, which fits at 29%.
+    let layout: ReturnType<typeof vi.spyOn>[] = [];
+    beforeEach(() => {
+      layout = [
+        vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function (
+          this: Element,
+        ) {
+          return sized(this, 400, 0);
+        }),
+        vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (
+          this: Element,
+        ) {
+          return sized(this, 400, 0);
+        }),
+        vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+          this: HTMLElement,
+        ) {
+          return sized(this, 0, 1200);
+        }),
+        vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+          this: HTMLElement,
+        ) {
+          return sized(this, 0, 300);
+        }),
+      ];
+    });
+    afterEach(() => layout.forEach((spy) => spy.mockRestore()));
+
+    it("zooms by two fingers around their middle, never past 100%", async () => {
+      const page = await rendered();
+      const frame = frameOf(page);
+      expect(tool("Zoom: 29%")).toBeTruthy();
+      finger(frame, "pointerdown", 1, 150, 100);
+      finger(frame, "pointerdown", 2, 250, 100);
+      const fitted = translation(page);
+      const underMiddle = (200 - fitted.x) / fitted.zoom;
+      // Twice as far apart, their middle moved from 200 to 250.
+      finger(frame, "pointermove", 2, 350, 100);
+      expect(tool("Zoom: 57%")).toBeTruthy();
+      const zoomed = translation(page);
+      expect((250 - zoomed.x) / zoomed.zoom).toBeCloseTo(underMiddle);
+      // Far past 100%.
+      finger(frame, "pointermove", 2, 3000, 100);
+      expect(tool("Zoom: 100%")).toBeTruthy();
+      finger(frame, "pointerup", 1, 150, 100);
+      finger(frame, "pointerup", 2, 3000, 100);
+    });
+
+    it("pans on with the finger left when the other is lifted", async () => {
+      const page = await rendered();
+      const frame = frameOf(page);
+      finger(frame, "pointerdown", 1, 150, 100);
+      finger(frame, "pointerdown", 2, 250, 100);
+      finger(frame, "pointermove", 2, 350, 100);
+      finger(frame, "pointerup", 2, 350, 100);
+      const lifted = translation(page);
+      finger(frame, "pointermove", 1, 120, 100);
+      expect(translation(page).x).toBe(lifted.x - 30);
+      finger(frame, "pointerup", 1, 120, 100);
+      // Moving on after the last one is lifted moves nothing.
+      finger(frame, "pointermove", 1, 90, 100);
+      expect(translation(page).x).toBe(lifted.x - 30);
+    });
+
+    it("pans by one finger on the empty canvas", async () => {
+      const page = await rendered();
+      const frame = frameOf(page);
+      // Zoomed to 50%, the Pipeline is wider than the frame.
+      act(() => tool("Zoom in").click());
+      act(() => tool("Zoom in").click());
+      const before = translation(page);
+      finger(frame, "pointerdown", 1, 200, 100);
+      finger(frame, "pointermove", 1, 170, 100);
+      finger(frame, "pointerup", 1, 170, 100);
+      expect(translation(page).x).toBe(before.x - 30);
+    });
   });
 
   it("shows only each Stage's name under 60%", async () => {

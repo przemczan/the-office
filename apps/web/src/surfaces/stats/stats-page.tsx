@@ -335,6 +335,7 @@ function DaysTable({ days }: { readonly days: readonly StatsDay[] }): ReactNode 
   return (
     <div className="stats-table">
       <DataTable<DayRow>
+        narrow="own-box"
         density="compact"
         stickyHeader
         columns={[

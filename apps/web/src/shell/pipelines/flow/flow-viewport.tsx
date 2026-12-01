@@ -80,11 +80,13 @@ export function FlowViewport(props: FlowViewportProps): ReactNode {
   const fitted = useRef(true);
   // What the listeners and the canvas's calls read between renders.
   const sizes = useRef({ frame: NO_SIZE, content: NO_SIZE, full: NO_SIZE });
+  const latestView = useRef(view);
   const namesOnly = namesOnlyAt(view.zoom);
   const showsNamesOnly = useRef(namesOnly);
   useLayoutEffect(() => {
     sizes.current = { frame: frameSize, content: contentSize, full: fullSize };
     showsNamesOnly.current = namesOnly;
+    latestView.current = view;
   });
 
   const change = useCallback((next: (last: FlowZoomView) => FlowZoomView, byFit = false) => {
@@ -146,43 +148,7 @@ export function FlowViewport(props: FlowViewportProps): ReactNode {
     [namesOnly, orientation, frameSize.width, view.zoom, fit, change],
   );
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    if ((event.target as Element).closest(".flow-viewport-tools, .flow-overview")) return;
-    const pans =
-      event.button === 1 ||
-      event.button === 2 ||
-      (event.button === 0 && (spaceHeld || onEmptyCanvas(event.target as Element)));
-    if (!pans) return;
-    // Taken before the canvas sees it: a Stage or a handle under Space + drag would start its own
-    // drag, which loses its pointer to this capture and never hears the release.
-    event.stopPropagation();
-    event.preventDefault();
-    frame.current?.focus({ preventScroll: true });
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    const start = { x: event.clientX, y: event.clientY, view };
-    setPanning(true);
-    const element = event.currentTarget;
-    const move = (moved: globalThis.PointerEvent): void => {
-      change(() =>
-        pannedBy(
-          start.view,
-          moved.clientX - start.x,
-          moved.clientY - start.y,
-          sizes.current.frame,
-          sizes.current.content,
-        ),
-      );
-    };
-    const end = (): void => {
-      setPanning(false);
-      element.removeEventListener("pointermove", move);
-      element.removeEventListener("pointerup", end);
-      element.removeEventListener("pointercancel", end);
-    };
-    element.addEventListener("pointermove", move);
-    element.addEventListener("pointerup", end);
-    element.addEventListener("pointercancel", end);
-  };
+  const onPointerDown = useViewGestures(frame, sizes, latestView, change, setPanning, spaceHeld);
 
   const step = (direction: 1 | -1): void => {
     const zoom = steppedZoom(view.zoom, direction);
@@ -226,7 +192,7 @@ export function FlowViewport(props: FlowViewportProps): ReactNode {
     "--flow-name-size": `${Math.min(13 / view.zoom, 32)}px`,
   } as CSSProperties;
   return (
-    <div className="flow-viewport">
+    <div className={`flow-viewport${fullScreen ? " flow-viewport--full" : ""}`}>
       <div
         ref={frame}
         // The canvas inside is the Flow region; this is what moves it, by keys while focused.
@@ -441,6 +407,134 @@ function useElementSize(
     observer.observe(observed);
     return () => observer.disconnect();
   }, [element, onSize, box]);
+}
+
+interface PointerPoint {
+  readonly x: number;
+  readonly y: number;
+  /** Whether it pans on its own: a press on the empty canvas, or with a pan button or Space. */
+  readonly pans: boolean;
+}
+
+/** What the pointers down move: one that pans, or two that pinch, from the view they began at. */
+interface ViewGesture {
+  readonly view: FlowZoomView;
+  readonly start: { readonly x: number; readonly y: number };
+  /** The distance between the two pointers of a pinch; 0 for a pan. */
+  readonly spread: number;
+}
+
+function middleOf(first: PointerPoint, second: PointerPoint): { x: number; y: number } {
+  return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+}
+
+/**
+ * The pointers over the canvas moving its view: one pans; a second turns it into a pinch that zooms
+ * around the middle between the two (25% to 100%) and follows it as it moves, and lifting one goes
+ * back to panning with the other. Returns the frame's `pointerdown`, taken before the canvas sees it.
+ */
+function useViewGestures(
+  frame: RefObject<HTMLDivElement | null>,
+  sizes: RefObject<{ frame: FlowSize; content: FlowSize }>,
+  latestView: RefObject<FlowZoomView>,
+  change: (next: (last: FlowZoomView) => FlowZoomView) => void,
+  setPanning: (panning: boolean) => void,
+  spaceHeld: boolean,
+): (event: PointerEvent<HTMLDivElement>) => void {
+  const pointers = useRef(new Map<number, PointerPoint>());
+  const gesture = useRef<ViewGesture | undefined>(undefined);
+
+  const begin = useCallback(() => {
+    const [first, second] = [...pointers.current.values()];
+    if (first && second) {
+      gesture.current = {
+        view: latestView.current,
+        start: middleOf(first, second),
+        spread: Math.hypot(second.x - first.x, second.y - first.y),
+      };
+    } else if (first?.pans) {
+      gesture.current = { view: latestView.current, start: first, spread: 0 };
+    } else {
+      gesture.current = undefined;
+    }
+    setPanning(gesture.current !== undefined);
+  }, [latestView, setPanning]);
+
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return undefined;
+    const move = (moved: globalThis.PointerEvent): void => {
+      const known = pointers.current.get(moved.pointerId);
+      const held = gesture.current;
+      if (!known || !held) return;
+      pointers.current.set(moved.pointerId, { ...known, x: moved.clientX, y: moved.clientY });
+      const { frame: frameSize, content } = sizes.current;
+      const [first, second] = [...pointers.current.values()];
+      if (held.spread > 0 && first && second) {
+        const middle = middleOf(first, second);
+        const box = element.getBoundingClientRect();
+        const zoom =
+          (held.view.zoom * Math.hypot(second.x - first.x, second.y - first.y)) / held.spread;
+        const around = { x: held.start.x - box.left, y: held.start.y - box.top };
+        change(() =>
+          pannedBy(
+            zoomedAround(held.view, zoom, around, frameSize, content),
+            middle.x - held.start.x,
+            middle.y - held.start.y,
+            frameSize,
+            content,
+          ),
+        );
+      } else if (held.spread === 0) {
+        change(() =>
+          pannedBy(
+            held.view,
+            moved.clientX - held.start.x,
+            moved.clientY - held.start.y,
+            frameSize,
+            content,
+          ),
+        );
+      }
+    };
+    const lift = (lifted: globalThis.PointerEvent): void => {
+      if (!pointers.current.delete(lifted.pointerId)) return;
+      begin();
+    };
+    element.addEventListener("pointermove", move);
+    element.addEventListener("pointerup", lift);
+    element.addEventListener("pointercancel", lift);
+    return () => {
+      element.removeEventListener("pointermove", move);
+      element.removeEventListener("pointerup", lift);
+      element.removeEventListener("pointercancel", lift);
+    };
+  }, [frame, sizes, change, begin]);
+
+  return (event) => {
+    if ((event.target as Element).closest(".flow-viewport-tools, .flow-overview")) return;
+    const pans =
+      event.button === 1 ||
+      event.button === 2 ||
+      (event.button === 0 && (spaceHeld || onEmptyCanvas(event.target as Element)));
+    // A second pointer pinches wherever it lands; a first one only where it pans.
+    const pinches = pointers.current.size === 1;
+    if (!pans && !pinches && event.pointerType !== "touch") return;
+    // A pinching pointer is the frame's from here, so it pans on once the other lifts.
+    pointers.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+      pans: pans || pinches,
+    });
+    if (!pans && !pinches) return;
+    // Taken before the canvas sees it: a Stage or a handle under Space + drag would start its own
+    // drag, which loses its pointer to this capture and never hears the release.
+    event.stopPropagation();
+    event.preventDefault();
+    frame.current?.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    begin();
+  };
 }
 
 /** A scroll over the canvas zooms around the pointer, as does Ctrl/⌘ + any scroll; a sideways or Shift + scroll pans. */

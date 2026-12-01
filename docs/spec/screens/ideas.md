@@ -14,6 +14,7 @@ Covers: the Ideas tab of Work, New Ideas and their cards, shaping an Idea into a
 - The note of Ideas in other Projects, above the page.
 - Two panels side by side: **New** (with its count) and **Shaped** (with its count).
 - The Shaped panel ends with the **Dropped** fold.
+- On a phone the two panels stack in one column, each as wide as the page.
 
 ## Project filter
 

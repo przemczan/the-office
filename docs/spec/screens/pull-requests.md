@@ -37,6 +37,7 @@ Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, 
 ## Table
 
 - Columns, in order: **Pull request**, **Task**, **Project**, **Branch**, **Checks**, **Mergeable**, **Checked**, and an unlabelled actions column at the right.
+- On a phone the table scrolls sideways in its own box, with the **Pull request** column kept in sight.
 - **Pull request**: "#42 <title>" as a link to the code host, opening in a new tab (external-link icon).
 - **Task**: the Task's title linking to its page ([task-page.md](task-page.md)); "Task not found" when it isn't among the Tasks; empty until the Tasks are read.
 - **Project**: the Project chip.

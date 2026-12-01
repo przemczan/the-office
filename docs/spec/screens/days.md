@@ -17,6 +17,7 @@ Covers: the Days tab of Work, the day picker, the counts line, the groups (Initi
 - The note of records in other Projects.
 - The groups, or the empty words.
 - The Also that day line.
+- On a phone a title wraps and its time sits under it.
 
 ## Day picker
 

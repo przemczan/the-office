@@ -132,3 +132,21 @@
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
+
+/* A phone: the tools are 44px, and the frame is capped so a swipe above or below it still scrolls
+   the page; the canvas inside pans by one finger and zooms by two. */
+@media (max-width: 600px) {
+  .flow-viewport:not(.flow-viewport--full) .flow-viewport-frame {
+    max-height: 60dvh;
+  }
+
+  .flow-viewport-tools {
+    max-width: calc(100% - 24px);
+    padding: 4px;
+  }
+
+  .flow-viewport-tools button {
+    min-width: 44px;
+    height: 44px;
+  }
+}

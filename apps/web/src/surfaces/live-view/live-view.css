@@ -385,3 +385,39 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A phone: the floor pans and pinch-zooms in its box (stage-input.ts). The time chip holds its top
+   left, the toolbar a row under it and the notice under that, so nothing overlaps; the zoom
+   buttons are 44px. */
+@media (max-width: 600px) {
+  .live-time-chip {
+    height: 44px;
+  }
+
+  .live-toolbar {
+    top: calc(var(--space-3) * 2 + 44px);
+    right: auto;
+    left: var(--space-3);
+    flex-wrap: wrap;
+    max-width: calc(100% - var(--space-3) * 2);
+  }
+
+  .live-toolbar .btn,
+  .live-toolbar button {
+    min-height: 44px;
+  }
+
+  .live-floor-alert {
+    top: calc(var(--space-3) * 3 + 88px);
+    right: var(--space-3);
+  }
+
+  .live-zoom button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .live-zoom-percent {
+    min-width: 48px;
+  }
+}

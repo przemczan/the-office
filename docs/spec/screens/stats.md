@@ -17,6 +17,7 @@ Covers: the Stats page and its two tabs (Tokens and cost, System health), the ba
 - Each block is a card named by its heading; until its first answer it shows a loader (rows, bars or lines); a failed read shows an alert in its place.
 - Until the telemetry settings are read, the blocks show their loaders, never the basic stats; the full or basic layout is chosen only once the settings are known.
 - Pressing the other tab goes to its route without keeping the range.
+- On a phone the charts take the page's width, and each table scrolls sideways in its own box with its first column kept in sight.
 
 ## Pickers and charts
 

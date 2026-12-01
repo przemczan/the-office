@@ -437,6 +437,7 @@ function HealthTable({
   return (
     <div className="stats-table">
       <DataTable<(typeof rows)[number]>
+        narrow="own-box"
         density="compact"
         stickyHeader
         columns={[

@@ -5306,7 +5306,8 @@ button.initiative-track-body:hover .stage-mark {
    them. A column is the scroller's width, its end margin included, so a column's place is its index
    times that width (`columnAt`); the grouped board's cells do the same across every group. */
 @media (max-width: 600px) {
-  .board {
+  .board,
+  .initiatives-board {
     display: flex;
     gap: 0;
     padding-bottom: 16px;
@@ -5316,6 +5317,7 @@ button.initiative-track-body:hover .stage-mark {
   }
 
   .board::-webkit-scrollbar,
+  .initiatives-board::-webkit-scrollbar,
   .board-groups::-webkit-scrollbar,
   .board-column-chips::-webkit-scrollbar {
     display: none;
@@ -5712,6 +5714,35 @@ button.initiative-track-body:hover .stage-mark {
   .task-dod,
   .task-plan-text,
   .task-commit-message {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The rest of Work on a phone (docs/spec/4.1-ui-rules.md, Narrow pages): the page never scrolls
+   sideways. Ideas are one column; a Day's titles wrap with the time under them; the tables scroll
+   in their own box. Initiatives share the Tasks board's one column at a time, above. */
+@media (max-width: 600px) {
+  .ideas-page,
+  .pull-requests-page,
+  .archived-page,
+  .archived-initiatives {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .ideas-row-title,
+  .ideas-dropped-row {
+    overflow-wrap: anywhere;
+  }
+
+  .days-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+
+  .days-row-title,
+  .days-row-what {
     overflow-wrap: anywhere;
   }
 }

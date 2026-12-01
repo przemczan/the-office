@@ -33,6 +33,7 @@ Covers: the Work page's Initiatives tab: its board of Shaping, Active and Done, 
 - **Active**: hint "Their Tasks are on the Work board"; newest first.
 - **Done**: hint "Done and dropped in the last <N days> , then archived" (the Office's archive period; "day" for 1); holds Done Initiatives only, Dropped ones sit in the fold below; the one that ended last on top, one nothing dates last.
 - An Initiative that is paused shows the "Paused" badge on its Active card.
+- On a phone one column shows at a time, chosen by the column chips with their counts, as on the [Work board](work-board.md).
 
 ## Shaping card
 

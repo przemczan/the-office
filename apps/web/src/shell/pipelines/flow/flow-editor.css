@@ -17,6 +17,14 @@
   background: var(--bg);
 }
 
+/* A phone: the window's own edges, notch and home bar, stay clear. */
+@media (max-width: 600px) {
+  .flow-editor-place--full-screen {
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+}
+
 .flow-editor--full-screen {
   flex: 1;
   min-height: 0;

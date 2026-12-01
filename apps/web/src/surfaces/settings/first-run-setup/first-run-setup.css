@@ -127,3 +127,26 @@
 .first-run-setup-actions-gap {
   flex: 1;
 }
+
+/* A phone: one column, its fields and buttons the column's width and 44px high. */
+@media (max-width: 600px) {
+  .first-run-setup-column {
+    width: 100%;
+  }
+
+  .first-run-setup-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .first-run-setup-actions-gap {
+    display: none;
+  }
+
+  .first-run-setup-actions button,
+  .first-run-setup-card-body input,
+  .first-run-setup-card-body select {
+    width: 100%;
+    min-height: 44px;
+  }
+}

@@ -8,7 +8,7 @@ import { queryOfficeDatabase } from "./office-database.ts";
  * once people.e2e.ts has hired one, taking that file's next script from `sessions.jsonl`.
  */
 export async function seedInitiative(
-  page: Page,
+  page: Pick<Page, "request">,
   name: string,
   {
     state,

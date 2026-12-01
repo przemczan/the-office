@@ -137,6 +137,7 @@ export function ArchivedInitiatives(): ReactNode {
       />
       <div className="archived-initiatives-table">
         <DataTable
+          narrow="own-box"
           columns={columnsFor(projects.data)}
           rows={[...page.initiatives]}
           groupOf={(initiative) => monthLineWords(initiative.endedAt)}

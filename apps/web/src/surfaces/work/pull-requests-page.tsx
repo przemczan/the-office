@@ -110,6 +110,7 @@ export function PullRequestsPage(): ReactNode {
         <>
           <InOtherProjectsNote count={elsewhere} {...IN_OTHER_PROJECTS} />
           <DataTable
+            narrow="own-box"
             columns={columnsFor(projects.data, known, setActing, resolving)}
             rows={[...shown]}
             empty={NO_PULL_REQUESTS}

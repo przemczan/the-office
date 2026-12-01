@@ -200,6 +200,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - Heading "First-run setup": "A few basics before work starts. Each one can be skipped and set up later in Settings." A numbered list "Steps" and "Step N of 3".
 - Steps: **Engine** ("The engine runs the sessions of The Office's people. Sign the Office default engine in now, or later in Settings › Engines."; card "Office default engine", its account sign-in, or a link to Settings › Engines for an API engine), **Sign in with GitHub** ("The Office's own git identity for GitHub over https …; Settings › Office identity has it later."), **Telemetry** ("Where The Office sends its traces, metrics and logs. Saving the choice finishes the setup; Settings › Telemetry changes it later.").
 - Each step has **Skip** and **Next**; a refusal to close shows "First-run setup wasn't closed".
+- On a phone the page is one column, with full-width fields and buttons.
 - Facts: [5.1](../5.1-shape.md#defaults).
 
 ## States
