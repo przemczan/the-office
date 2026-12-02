@@ -1,6 +1,6 @@
 import type { Author } from "./author.js";
 import type { StateChangeCause } from "./state-change.js";
-import type { Task, TaskMadeFor } from "./task.js";
+import type { PublishBranchChoices, Task, TaskMadeFor } from "./task.js";
 import { createTask, type TaskChange } from "./task-changes.js";
 import { TaskCreated } from "./task-events.js";
 
@@ -25,6 +25,14 @@ export interface MadeTaskWords {
   readonly definitionOfDone: readonly string[];
   /** The Task whose pull request's conflicts it resolves: a Conflict resolution Task's; none by default. */
   readonly resolvesTaskId?: string;
+  /** A Publish a branch Task's source branch, its Target branch and its choices; none for any other. */
+  readonly publication?: {
+    readonly sourceBranch: string;
+    readonly targetBranch: string;
+    readonly choices: PublishBranchChoices;
+  };
+  /** The commit message Publish lands a squash with; the Task's default when left out. */
+  readonly commitMessage?: string;
   /** Who its kept creation names; its creator by default. */
   readonly stateChangeCause?: StateChangeCause;
 }
@@ -69,6 +77,10 @@ export function createTaskMadeFor(
     definitionOfDoneConfirmed: true,
     madeFor: words.madeFor,
     resolvesTaskId: words.resolvesTaskId,
+    targetBranch: words.publication?.targetBranch,
+    sourceBranch: words.publication?.sourceBranch,
+    publishBranch: words.publication?.choices,
+    ...(words.commitMessage === undefined ? {} : { commitMessage: words.commitMessage }),
   };
   return {
     task: madeTask,

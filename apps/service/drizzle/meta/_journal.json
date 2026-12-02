@@ -1667,6 +1667,13 @@
       "when": 1796169588710,
       "tag": "0237_publish_a_branch",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1796194765095,
+      "tag": "0238_publish_a_branch_tasks",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,8 @@ import { TaskRefused } from "./task-refused.js";
  * Project's base branch, the Target branch the user picked (which wins), or the Initiative's
  * branch in the Project for a Task of an Initiative with a Pipeline in that Project. A Publishing Task works on the Initiative's branch itself and publishes it into
  * the base branch. A Conflict resolution Task works on the branch of the pull request of the Task
- * it resolves the conflicts of (`taskId`), never on an Initiative's.
+ * it resolves the conflicts of (`taskId`), never on an Initiative's. A Publish a branch Task works on
+ * its source branch itself and publishes it into its target branch, by a merge or a pull request.
  */
 export type TaskBranchBase =
   | { readonly kind: "base-branch" }
@@ -19,7 +20,14 @@ export type TaskBranchBase =
       readonly branch: string;
     }
   | { readonly kind: "publishing-task"; readonly branch: string }
-  | { readonly kind: "pull-request"; readonly taskId: string };
+  | { readonly kind: "pull-request"; readonly taskId: string }
+  | {
+      readonly kind: "publish-branch";
+      readonly source: string;
+      readonly target: string;
+      readonly action: "merge" | "open-pull-request";
+      readonly commits: "squash" | "keep";
+    };
 
 const BASE_BRANCH: TaskBranchBase = { kind: "base-branch" };
 
@@ -29,16 +37,33 @@ const BASE_BRANCH: TaskBranchBase = { kind: "base-branch" };
  * one on None in that Project, else the Initiative's branch there, which a Publishing Task holds itself. Refused
  * when the Initiative has a Pipeline but no branch in the Project, never the base branch in its
  * place, as the Task would publish there. A Conflict resolution Task's is the pull request's branch,
- * whatever its Initiative.
+ * whatever its Initiative; a Publish a branch Task's is its source branch, before its Target branch.
  */
 export function taskBranchBase(
-  task: Pick<Task, "madeFor" | "resolvesTaskId" | "targetBranch">,
+  task: Pick<
+    Task,
+    "madeFor" | "resolvesTaskId" | "targetBranch" | "sourceBranch" | "publishBranch"
+  >,
   initiative: Pick<Initiative, "name" | "pipelines" | "shortName" | "branches"> | undefined,
   projectId: string,
   projectName: string,
 ): TaskBranchBase {
   if (task.madeFor === "resolve-conflicts" && task.resolvesTaskId !== undefined) {
     return { kind: "pull-request", taskId: task.resolvesTaskId };
+  }
+  if (
+    task.madeFor === "publish-branch" &&
+    task.sourceBranch !== undefined &&
+    task.targetBranch !== undefined &&
+    task.publishBranch !== undefined
+  ) {
+    return {
+      kind: "publish-branch",
+      source: task.sourceBranch,
+      target: task.targetBranch,
+      action: task.publishBranch.action,
+      commits: task.publishBranch.commits,
+    };
   }
   if (task.targetBranch !== undefined && !isPublishingTask(task)) {
     return { kind: "existing-branch", origin: "chosen", branch: task.targetBranch };

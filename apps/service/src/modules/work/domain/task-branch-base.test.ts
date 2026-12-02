@@ -4,7 +4,13 @@ import { TaskRefused } from "./task-refused.js";
 import { anInitiative } from "./work.fixtures.js";
 
 const madeAt = new Date("2026-11-12T08:00:00.000Z");
-const ORDINARY = { madeFor: undefined, resolvesTaskId: undefined, targetBranch: undefined };
+const ORDINARY = {
+  madeFor: undefined,
+  resolvesTaskId: undefined,
+  targetBranch: undefined,
+  sourceBranch: undefined,
+  publishBranch: undefined,
+};
 
 describe("taskBranchBase", () => {
   it("is the base branch for a Task of no Initiative", () => {
@@ -62,7 +68,7 @@ describe("taskBranchBase", () => {
 
     expect(
       taskBranchBase(
-        { madeFor: "publishing", resolvesTaskId: undefined, targetBranch: undefined },
+        { ...ORDINARY, madeFor: "publishing" },
         initiative,
         "admin-panel",
         "Admin panel",
@@ -72,6 +78,7 @@ describe("taskBranchBase", () => {
 
   it("is the pull request's branch for a Conflict resolution Task, before any Initiative", () => {
     const resolving = {
+      ...ORDINARY,
       madeFor: "resolve-conflicts" as const,
       resolvesTaskId: "0b7c4a50-8f3e-4d43-9a3a-6f1c2d6e2a11",
       targetBranch: undefined,
@@ -127,5 +134,28 @@ describe("taskBranchBase", () => {
         "Admin panel",
       ),
     ).toEqual({ kind: "publishing-task", branch: "initiative/usage-exports" });
+  });
+
+  it("is the source branch for a Publish a branch Task, before its Target branch and Initiative", () => {
+    const publishing = {
+      ...ORDINARY,
+      madeFor: "publish-branch" as const,
+      sourceBranch: "office/0b7c4a50-8f3e-4d43-9a3a-6f1c2d6e2a11",
+      targetBranch: "main",
+      publishBranch: { action: "merge" as const, commits: "squash" as const, skippedStageKeys: [] },
+    };
+    const initiative = anInitiative({
+      pipelines: [{ projectId: "admin-panel", pipelineId: "full" }],
+      shortName: "usage-exports",
+      branches: [],
+    });
+
+    expect(taskBranchBase(publishing, initiative, "admin-panel", "Admin panel")).toEqual({
+      kind: "publish-branch",
+      source: "office/0b7c4a50-8f3e-4d43-9a3a-6f1c2d6e2a11",
+      target: "main",
+      action: "merge",
+      commits: "squash",
+    });
   });
 });

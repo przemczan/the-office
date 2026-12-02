@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserRef } from "./author.js";
 import { taskHistoryLines } from "./record-edits.js";
 import type { PersonAuthor, StateChange } from "./state-change.js";
-import { reopenTask, restartTask, startTaskOver } from "./task-changes.js";
+import { reopenTask, restartTask, resumeTask, startTaskOver } from "./task-changes.js";
 import {
   TaskReopened,
   TaskRestored,
@@ -14,6 +14,8 @@ import { TaskRefused } from "./task-refused.js";
 import {
   CONFLICT_RESOLUTION_NOT_STARTED_OVER,
   LEFT_THE_WORKSTATION,
+  PUBLISH_BRANCH_NOT_REOPENED,
+  PUBLISH_BRANCH_NOT_STARTED_OVER,
   PUBLISHING_TASK_NOT_STARTED_OVER,
   waysBackOf,
   type ReopenGrounds,
@@ -93,6 +95,41 @@ describe("Restart from…", () => {
     expect(() => restartTask(paused, { ...FREE, alarmHoldsResume: true }, restart)).toThrow(
       new TaskRefused(["The fire alarm is on. Restart it after the all clear."]),
     );
+  });
+
+  it("is refused, as Resume and Start over are, while a Publish a branch Task publishes its branch", () => {
+    const publishing = { ...FREE, publishedBy: { title: "Merge office/task-1 into main" } };
+    const refusal = new TaskRefused([
+      "Merge office/task-1 into main is publishing this Task's branch.",
+    ]);
+    const over = { resetBranch: false, resetTo: undefined, keptRef: undefined, user: ANN };
+
+    expect(() => restartTask(paused, publishing, { stageName: "Build", user: ANN })).toThrow(
+      refusal,
+    );
+    expect(() => startTaskOver(paused, "ready", publishing, over)).toThrow(refusal);
+    expect(() =>
+      resumeTask(
+        paused,
+        { alarmHoldsResume: false, initiativePaused: false, publishedBy: publishing.publishedBy },
+        ANN_LEE,
+      ),
+    ).toThrow(refusal);
+    expect(
+      resumeTask(paused, { alarmHoldsResume: false, initiativePaused: false }, ANN_LEE).task.state,
+    ).toBe("in-progress");
+  });
+
+  it("is refused, as Resume and Start over are, while its worktree stays detached from its branch", () => {
+    const stays = "The Task's worktree stays detached at abc123: its branch is gone.";
+    const detached = { ...FREE, detachedWorktree: stays };
+    const over = { resetBranch: false, resetTo: undefined, keptRef: undefined, user: ANN };
+
+    expect(() => restartTask(paused, detached, { stageName: "Build", user: ANN })).toThrow(
+      new TaskRefused([stays]),
+    );
+    expect(() => startTaskOver(paused, "ready", detached, over)).toThrow(new TaskRefused([stays]));
+    expect(() => resumeTask(paused, detached, ANN_LEE)).toThrow(new TaskRefused([stays]));
   });
 });
 
@@ -210,6 +247,9 @@ describe("Start over", () => {
     expect(() =>
       startTaskOver({ ...paused, madeFor: "resolve-conflicts" }, "ready", FREE, over),
     ).toThrow(new TaskRefused([CONFLICT_RESOLUTION_NOT_STARTED_OVER]));
+    expect(() =>
+      startTaskOver({ ...paused, madeFor: "publish-branch" }, "ready", FREE, over),
+    ).toThrow(new TaskRefused([PUBLISH_BRANCH_NOT_STARTED_OVER]));
   });
 });
 
@@ -327,6 +367,9 @@ describe("Reopen…", () => {
       new TaskRefused([
         "A Conflict resolution Task isn't reopened: resolve the conflicts again from the Task whose pull request has them.",
       ]),
+    );
+    expect(refusal({ ...dropped, madeFor: "publish-branch" })).toThrow(
+      new TaskRefused([PUBLISH_BRANCH_NOT_REOPENED]),
     );
     expect(refusal({ ...dropped, madeFor: "onboard" })).toThrow(
       new TaskRefused([

@@ -55,6 +55,7 @@ import {
   NOT_STARTED_STATES,
   STARTED_STATES,
   TASK_STATE_NAMES,
+  branchHoldProblems,
   moveProblems,
   openDecisionProblems,
   readinessLines,
@@ -166,6 +167,8 @@ export function createTask(
     madeFor: undefined,
     resolvesTaskId: undefined,
     targetBranch: undefined,
+    sourceBranch: undefined,
+    publishBranch: undefined,
     blockedBy: [],
     originIdeaId: setting.originIdeaId,
     initiativeId: setting.initiativeId,
@@ -707,18 +710,19 @@ export { INITIATIVE_PAUSED_RESUME } from "./task-states.js";
  */
 export function resumeTask(
   task: Task,
-  {
-    alarmHoldsResume,
-    initiativePaused,
-  }: { readonly alarmHoldsResume: boolean; readonly initiativePaused: boolean },
+  holds: WayBackHolds,
   by: Author,
 ): TaskChange<TaskResumed | TaskPaused> {
+  const { alarmHoldsResume, initiativePaused } = holds;
   if (task.state === "parked") throw new TaskRefused([PARKED_RESUME]);
   if (task.state !== "paused") {
     throw new TaskRefused([
       `Only a Paused Task can be resumed; this one is in ${TASK_STATE_NAMES[task.state]}.`,
     ]);
   }
+  // Its own branch holds it while a Publish a branch Task publishes it, and its worktree after.
+  const branchHeld = branchHoldProblems(holds);
+  if (branchHeld.length > 0) throw new TaskRefused(branchHeld);
   if (initiativePaused) throw new TaskRefused([INITIATIVE_PAUSED_RESUME]);
   if (!alarmHoldsResume) return resumed(task, by);
   if (task.pausedBy === "alarm") {

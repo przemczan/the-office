@@ -26,6 +26,7 @@ import type { StageRun } from "../domain/stage-run.js";
 import { runsOfLatestStart } from "../domain/start-over.js";
 import { staffingProblems } from "../domain/stage-staffing.js";
 import { StagesEditRefused } from "../domain/stages-edit-refused.js";
+import { untickedStageKeys } from "../domain/unticked-stages.js";
 import {
   editProblems,
   editTaskStages,
@@ -167,7 +168,10 @@ export class TaskStagesService implements OnModuleInit {
     const runs = runsOfLatestStart(await this.runs.list(taskId));
     const stages = asFlow(await this.roleFillings.staffed(own.stages, runs));
     const before = stages.slice(0, firstStageToWork(stages, runs)).map(({ key }) => key);
-    return staffingProblems(stages, new Set(before), await this.roleFillings.of(stages));
+    // A Stage left unticked runs nothing, so it needs nobody (spec 2.3.1, "Skipping").
+    const unticked = untickedStageKeys(await this.tasks.read(taskId), stages);
+    const passed = new Set([...before, ...unticked]);
+    return staffingProblems(stages, passed, await this.roleFillings.of(stages));
   }
 
   /**
@@ -244,7 +248,8 @@ export class TaskStagesService implements OnModuleInit {
     const own = await this.ownOrCopied(taskId, pipelineId, projectId);
     const allRuns = await this.runs.list(taskId);
     const runs = runsOfLatestStart(allRuns);
-    const started = startedStageKeys(runs);
+    // A Stage left unticked runs nothing, so it is weighed as one that started already.
+    const started = new Set([...startedStageKeys(runs), ...untickedStageKeys(task, edited)]);
     const keptBecause = whyStagesAreKept(state);
     const problems = keptBecause
       ? [pipelineProblem(keptBecause)]

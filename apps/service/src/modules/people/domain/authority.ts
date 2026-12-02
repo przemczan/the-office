@@ -23,6 +23,7 @@ import {
 export const AUTHORITY_GROUPS = [
   "taskRecords",
   "movingWork",
+  "publishBranch",
   "gatesAndRuns",
   "continueAtGateOnOwnWork",
   "initiativeRecords",
@@ -176,6 +177,10 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("movingWork", "Moving work", {
         description:
           "Starting, pausing, stopping, parking and queueing Tasks, placing them on the board, confirming their Plan and Definition of Done, choosing their Pipeline and engine, and saved views.",
+      }),
+      row("publishBranch", "Publish a branch", {
+        description:
+          "Publishing a branch of a Project that no Task of the Project's own Pipeline carries: opening a pull request or merging it.",
       }),
       row("gatesAndRuns", "Gates and runs", {
         description:
@@ -444,11 +449,13 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   [PLANNER]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
     movingWork: ASK_ME,
+    publishBranch: ASK_ME,
     memoryAndAvatar: ASK_ME,
     runInstalls: consult(DEVOPS),
   }),
   [DEVELOPER]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
+    publishBranch: ASK_ME,
     changeProjectSettings: consult(DEVOPS),
     testInstances: ALLOWED,
     projectDevices: ASK_ME,
@@ -464,6 +471,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   [CTO]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
     movingWork: ASK_ME,
+    publishBranch: ASK_ME,
     gatesAndRuns: ASK_ME,
     continueAtGateOnOwnWork: ASK_ME,
     initiativeRecords: own(ALLOWED, ASK_ME),
@@ -478,6 +486,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   }),
   [DEVOPS]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
+    publishBranch: ASK_ME,
     changeProjectSettings: ALLOWED,
     publishingSettings: PROPOSAL,
     projectSettings: PROPOSAL,
@@ -495,6 +504,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   }),
   [OFFICE_MANAGER]: neverBut({
     movingWork: ASK_ME,
+    publishBranch: ASK_ME,
     gatesAndRuns: ASK_ME,
     initiativeRecords: own(ALLOWED, ASK_ME),
     runningAnInitiative: ASK_ME,

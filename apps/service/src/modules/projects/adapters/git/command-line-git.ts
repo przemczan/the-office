@@ -648,6 +648,22 @@ export class CommandLineGit extends Git {
     return undefined;
   }
 
+  async checkedOutBranches(repositoryPath: string): Promise<ReadonlyMap<string, string>> {
+    const listed = await this.process.output({
+      folder: repositoryPath,
+      gitArguments: ["worktree", "list", "--porcelain", "-z"],
+    });
+    const branches = new Map<string, string>();
+    let worktree: string | undefined;
+    for (const field of nulSeparated(listed)) {
+      if (field.startsWith("worktree ")) worktree = normalize(field.slice("worktree ".length));
+      else if (field.startsWith("branch refs/heads/") && worktree !== undefined) {
+        branches.set(field.slice("branch refs/heads/".length), worktree);
+      }
+    }
+    return branches;
+  }
+
   async remoteHasBranch(
     repositoryPath: string,
     upstream: Upstream,
@@ -811,6 +827,31 @@ export class CommandLineGit extends Git {
       this.process.output({
         folder: worktreePath,
         gitArguments: ["checkout", "--quiet", "--force", "--detach", commit],
+        variables,
+        timeoutMs: LONG_TIMEOUT_MS,
+      }),
+    );
+  }
+
+  async detachHead(worktreePath: string, variables: GitVariables): Promise<void> {
+    await this.locked(worktreePath, () =>
+      this.process.output({
+        folder: worktreePath,
+        gitArguments: ["checkout", "--quiet", "--detach"],
+        variables,
+      }),
+    );
+  }
+
+  async checkoutKeepingChanges(
+    worktreePath: string,
+    branch: string,
+    variables: GitVariables,
+  ): Promise<void> {
+    await this.locked(worktreePath, () =>
+      this.process.output({
+        folder: worktreePath,
+        gitArguments: ["checkout", "--quiet", "--no-guess", branch, "--"],
         variables,
         timeoutMs: LONG_TIMEOUT_MS,
       }),

@@ -420,6 +420,27 @@ export const pullRequestEndSchema = z.object({
 });
 export type PullRequestEnd = z.infer<typeof pullRequestEndSchema>;
 
+/** How a Publish a branch Task lands the source branch: merged at once, or as a pull request. */
+export const PUBLISH_BRANCH_ACTIONS = ["merge", "open-pull-request"] as const;
+export const publishBranchActionSchema = z.enum(PUBLISH_BRANCH_ACTIONS);
+export type PublishBranchAction = z.infer<typeof publishBranchActionSchema>;
+
+/** Whether the source branch's commits land as one commit or unchanged. */
+export const PUBLISH_BRANCH_COMMITS = ["squash", "keep"] as const;
+export const publishBranchCommitsSchema = z.enum(PUBLISH_BRANCH_COMMITS);
+export type PublishBranchCommits = z.infer<typeof publishBranchCommitsSchema>;
+
+/** A Publish a branch Task's choices; its source branch and target branch are the Task's. */
+export const publishBranchTaskSchema = z.object({
+  sourceBranch: z.string(),
+  targetBranch: z.string(),
+  action: publishBranchActionSchema,
+  commits: publishBranchCommitsSchema,
+  /** The Stages left unticked when it was made, which end Skipped as it starts. */
+  skippedStageKeys: z.array(z.string()),
+});
+export type PublishBranchTask = z.infer<typeof publishBranchTaskSchema>;
+
 /** What The Office makes a Task for (spec §2.1, "Tasks The Office makes"). */
 export const TASK_MADE_FOR = [
   "onboard",
@@ -427,6 +448,7 @@ export const TASK_MADE_FOR = [
   "test-targets-setup",
   "publishing",
   "resolve-conflicts",
+  "publish-branch",
 ] as const;
 export type TaskMadeFor = (typeof TASK_MADE_FOR)[number];
 
@@ -533,6 +555,8 @@ export const taskSchema = newTaskSchema.extend({
   resolvesTaskId: z.uuid().nullable(),
   /** The Target branch the user picked, by its plain name; null for the base branch or the Initiative's. */
   targetBranch: z.string().nullable(),
+  /** What a Publish a branch Task publishes and how (spec §2.1.3); null for any other Task. */
+  publishBranch: publishBranchTaskSchema.nullable(),
   /** Each Move to another Project, oldest first. */
   projectMoves: z.array(projectMoveSchema),
   /** Who created it: an Author, or The Office for a Task it made (or imported by itself). */
@@ -1478,6 +1502,100 @@ export const conflictResolutionAnswerSchema = z.object({
   startRefusal: z.array(z.string()).nullable(),
 });
 export type ConflictResolutionAnswer = z.infer<typeof conflictResolutionAnswerSchema>;
+
+/**
+ * POST /projects/:projectId/publish-a-branch: the Publish a branch Task, made now and started or
+ * queued. `startRefusal` holds every reason Start refused it, which leaves it Ready; null when it
+ * started or queued.
+ */
+export const publishBranchInputSchema = z
+  .object({
+    projectId: z.uuid().describe("The id of the Project."),
+    sourceBranch: z.string().min(1).describe("The branch to publish, by its plain name."),
+    targetBranch: z.string().min(1).describe("The branch to publish it into, by its plain name."),
+    action: publishBranchActionSchema.describe(
+      "merge lands it on the target branch at once; open-pull-request opens a pull request.",
+    ),
+    commits: publishBranchCommitsSchema.describe(
+      "squash lands one commit; keep carries the commits unchanged.",
+    ),
+    commitMessage: z.string().optional().describe("The one commit's message; required for squash."),
+    stagesToRun: z
+      .array(z.string())
+      .optional()
+      .describe("The keys of the Stages to run; left out, the Project's ticks apply."),
+  })
+  .refine((input) => input.commits !== "squash" || (input.commitMessage ?? "").trim() !== "", {
+    path: ["commitMessage"],
+    message: "Write a commit message.",
+  });
+export type PublishBranchInput = z.infer<typeof publishBranchInputSchema>;
+
+export const publishBranchAnswerSchema = z.object({
+  task: taskSchema,
+  queued: queuedTaskSchema.nullable(),
+  startRefusal: z.array(z.string()).nullable(),
+});
+export type PublishBranchAnswer = z.infer<typeof publishBranchAnswerSchema>;
+
+/** One branch of a Project in the Publish a branch window, with why it can't be the source. */
+export const publishBranchBranchSchema = z.object({
+  name: z.string(),
+  /** Local, remote or both. */
+  kind: z.enum(["local", "remote", "both"]),
+  /** Why it can't be published, in the spec's words; null when it can. */
+  refusal: z.string().nullable(),
+});
+
+/** One Stage of the Pipeline for publishing a branch, with its tick. */
+export const publishBranchStageSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  kind: z.string(),
+  ticked: z.boolean(),
+  /** A Publish Stage always runs, so its tick can't be taken off. */
+  alwaysRuns: z.boolean(),
+});
+
+/** The query of GET /projects/:projectId/publish-a-branch: the pair chosen so far, and the action. */
+export const publishBranchChoicesQuerySchema = z.object({
+  source: z.string().min(1).optional(),
+  target: z.string().min(1).optional(),
+  action: publishBranchActionSchema.default("merge"),
+});
+export type PublishBranchChoicesQuery = z.infer<typeof publishBranchChoicesQuerySchema>;
+
+/**
+ * GET /projects/:projectId/publish-a-branch?source=&target=&action=: what the Publish a branch
+ * window offers, the Project's remote fetched first. The fields for a chosen pair are null while
+ * source or target is left out.
+ */
+export const publishBranchChoicesSchema = z.object({
+  baseBranch: z.string(),
+  branches: z.array(publishBranchBranchSchema),
+  /** Why the remote couldn't be fetched, so the list may be out of date; null when it could. */
+  fetchProblem: z.string().nullable(),
+  pipeline: z.union([
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      stages: z.array(publishBranchStageSchema),
+    }),
+    z.object({ problem: z.string() }),
+  ]),
+  canOpenPullRequest: z.union([
+    z.object({ ok: z.literal(true) }),
+    z.object({ reason: z.string() }),
+  ]),
+  sourceRefusal: z.string().nullable(),
+  targetRefusal: z.string().nullable(),
+  /** From the subjects of the commits on `target..source`; null until both are chosen. */
+  suggestedCommitMessage: z.string().nullable(),
+  commitCount: z.number().int().nullable(),
+  /** The target has commits the source branch doesn't, so Publish merges it in first. */
+  targetMovedSinceFork: z.boolean().nullable(),
+});
+export type PublishBranchChoices = z.infer<typeof publishBranchChoicesSchema>;
 
 /**
  * Where an Off-board Task stands, as the Project page's card draws it. `failed` is a Stage out of
@@ -2519,6 +2637,20 @@ export const RESOLVE_CONFLICTS_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
+/** Office action: Publish a branch, merging it into another or opening a pull request. */
+export const PUBLISH_BRANCH_ACTION = officeAction({
+  name: "publish_branch",
+  title: "Publish a branch",
+  description:
+    "Publish a Project's source branch into its target branch: a Publish a branch Task is made on the Project's Pipeline for publishing a branch and started now (queued by limits; Ready with Start's reasons when Start refused it). It merges, squashed into one commit with the commit message or keeping the commits, or opens a pull request.",
+  input: publishBranchInputSchema,
+  answer: publishBranchAnswerSchema,
+  route: { method: "POST", path: "/projects/:projectId/publish-a-branch" },
+  area: "work",
+  group: "publishBranch",
+  subject: ({ projectId }) => ({ kind: "project", id: projectId }),
+});
+
 /** Office action: save the board's filters as a view. */
 export const SAVE_VIEW_ACTION = officeAction({
   name: "save_view",
@@ -2644,6 +2776,7 @@ export const ONBOARD_PROJECT_ACTION = officeAction({
 
 /** Work's Office actions, each declared above. */
 export const WORK_OFFICE_ACTIONS = [
+  PUBLISH_BRANCH_ACTION,
   SOUND_FIRE_ALARM_ACTION,
   ONBOARD_PROJECT_ACTION,
   ADD_DEPENDENCY_ACTION,

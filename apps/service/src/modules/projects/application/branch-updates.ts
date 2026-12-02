@@ -135,8 +135,10 @@ export class BranchUpdates {
   /**
    * Whether HEAD descends from `from` and is in the history of one of the Task's bases, its
    * Initiative's branch or the base branch, with nothing uncommitted. A base that can't be fetched
-   * proves nothing, so the answer is no. A Publishing Task's HEAD at the commit a fix Task's
-   * Publish moved its worktree to (`Worktrees.movedToRefOf`) moved along its base too.
+   * proves nothing, so the answer is no. HEAD at the commit The Office last moved the worktree to
+   * (`Worktrees.movedToRefOf`) moved along its base too: a fix Task's Publish moving a Publishing
+   * Task's, or a Publish a branch Task's end giving a held Task's worktree its branch back, whose
+   * uncommitted edits Pause kept and the checkout carried over.
    */
   async movedAlongBase(project: Project, taskId: string, from: string): Promise<boolean> {
     const variables = this.commands.variablesFor(project.environment);
@@ -152,7 +154,7 @@ export class BranchUpdates {
         this.worktrees.movedToOf(project, taskId),
         this.git.hasUncommittedChanges(worktree, variables),
       ]);
-      return descends && (inBases.includes(true) || movedTo === commit) && !uncommitted;
+      return descends && ((inBases.includes(true) && !uncommitted) || movedTo === commit);
     } catch (error) {
       if (error instanceof GitCommandFailed || error instanceof ExistingBranchUnusable) {
         return false;

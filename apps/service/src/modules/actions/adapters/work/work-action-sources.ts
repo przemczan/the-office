@@ -64,10 +64,16 @@ export class WorkActionSources extends ActionSources {
 }
 
 /**
- * The Task's own branch, `office/<task id>`; none for a Publishing Task or a Conflict resolution
- * Task, which work on another's (spec §5.5).
+ * The Task's own branch, `office/<task id>`; none for a Publishing, a Conflict resolution or a
+ * Publish a branch Task, which work on another's (spec §5.5).
  */
 function ownBranchOf(task: Task): string | undefined {
-  if (task.madeFor === "publishing" || task.madeFor === "resolve-conflicts") return undefined;
+  if (
+    task.madeFor === "publishing" ||
+    task.madeFor === "resolve-conflicts" ||
+    task.madeFor === "publish-branch"
+  ) {
+    return undefined;
+  }
   return `office/${task.id}`;
 }

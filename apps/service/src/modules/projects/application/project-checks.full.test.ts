@@ -84,6 +84,7 @@ class FakeGit extends Git {
   removeRef = notUsed;
   moveRef = notUsed;
   worktreeOf = notUsed;
+  checkedOutBranches = notUsed;
   remoteHasBranch = notUsed;
   mergeBase = notUsed;
   merge = notUsed;
@@ -94,6 +95,8 @@ class FakeGit extends Git {
   abortMerge = notUsed;
   addWorktree = notUsed;
   checkoutDetached = notUsed;
+  detachHead = notUsed;
+  checkoutKeepingChanges = notUsed;
   exportCommit = notUsed;
   removeWorktree = notUsed;
   commit = notUsed;

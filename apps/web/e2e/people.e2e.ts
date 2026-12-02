@@ -560,7 +560,8 @@ test(
     await expect(taskRecords.getByLabel("Own", { exact: true })).toHaveValue("allowed");
     await expect(taskRecords.getByLabel("Others'", { exact: true })).toHaveValue("ask-me");
 
-    await movingWork.selectOption("ask-me");
+    // Allowed, which no other Work row of the Developer's has, so the area keeps its Never.
+    await movingWork.selectOption("allowed");
     await expect(
       movingWorkRow.getByRole("button", { name: "Reset to the preset's default" }),
     ).toBeVisible();
@@ -572,9 +573,9 @@ test(
     const work = roleCardGroup(page, "Authority").getByRole("list", { name: "Work", exact: true });
     await expect(work.getByRole("listitem").first()).toHaveText("WorkPreset default (Never)");
     await expect(work.getByRole("listitem").filter({ hasText: "Moving work" })).toHaveText(
-      "Moving workAsk me",
+      "Moving workAllowed",
     );
-    await expect(page.getByText("Authority › Moving work Preset default → Ask me")).toBeVisible();
+    await expect(page.getByText("Authority › Moving work Preset default → Allowed")).toBeVisible();
     await screenshotScenario(page, "role-card-authority-view", { inView: work });
 
     // Reset puts it back at the preset's default, so the area holds it again.

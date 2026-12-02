@@ -533,6 +533,10 @@ export function toTaskRow(task: Task): WrittenTaskRow {
     madeFor: task.madeFor ?? null,
     resolvesTaskId: task.resolvesTaskId ?? null,
     targetBranch: task.targetBranch ?? null,
+    sourceBranch: task.sourceBranch ?? null,
+    publishBranch: task.publishBranch
+      ? { ...task.publishBranch, skippedStageKeys: [...task.publishBranch.skippedStageKeys] }
+      : null,
     blockedBy: [...task.blockedBy],
     originIdeaId: task.originIdeaId ?? null,
     initiativeId: task.initiativeId ?? null,
@@ -735,6 +739,8 @@ export function toTaskSummary(row: TaskSummaryRow): TaskSummary {
     madeFor: row.madeFor ?? undefined,
     resolvesTaskId: row.resolvesTaskId ?? undefined,
     targetBranch: row.targetBranch ?? undefined,
+    sourceBranch: row.sourceBranch ?? undefined,
+    publishBranch: row.publishBranch ?? undefined,
     blockedBy: row.blockedBy,
     originIdeaId: row.originIdeaId ?? undefined,
     initiativeId: row.initiativeId ?? undefined,

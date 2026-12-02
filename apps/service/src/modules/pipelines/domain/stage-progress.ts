@@ -160,8 +160,9 @@ function stateOf(stage: Stage, { outcome, decisions, gateAction, restart }: Stag
   if (decisions.some(({ answer }) => answer === undefined)) return "waiting-on-you";
   switch (outcome.status) {
     case "done":
+      if (outcome.skipped) return "skipped";
       if (stage.kind === "gate" && !gateAction) return "waiting-on-you";
-      return outcome.skipped ? "skipped" : "done";
+      return "done";
     // Its Decision opens just after the run ends; once answered, the Stage runs again.
     case "needs-decision":
       return decisions.length === 0 ? "waiting-on-you" : "done";

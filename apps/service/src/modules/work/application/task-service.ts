@@ -96,6 +96,7 @@ import { ProjectWorktrees } from "../ports/project-worktrees.js";
 import { RecordEdits } from "../ports/record-edits.js";
 import { TaskRepository, type NeighbourIds, type TaskUpdate } from "../ports/task-repository.js";
 import { publishDependencyChanges } from "./dependency-events.js";
+import { HeldBranches } from "./held-branches.js";
 import { engineOverrideProblems, taskPeopleProblems } from "./engine-override-choice.js";
 import { TaskEngineChecks } from "./task-engine-checks.js";
 import { InitiativeBranching } from "./initiative-branching.js";
@@ -141,6 +142,7 @@ export class TaskService {
     private readonly engineReferences: EngineReferenceLock,
     private readonly edits: RecordEdits,
     private readonly dropReasons: SavedDropReasonService,
+    private readonly heldBranches: HeldBranches,
   ) {}
 
   /**
@@ -682,16 +684,19 @@ export class TaskService {
 
   /**
    * What holds the Task beyond its own Pause or Stop now, for a way back (spec 2.4.5): its paused
-   * Initiative, and the fire alarm holding a walk of it.
+   * Initiative, the fire alarm holding a walk of it, and its own branch while a Publish a branch
+   * Task publishes it or its worktree stays detached after (`HeldBranches`).
    */
   async wayBackHolds(task: Task): Promise<WayBackHolds> {
-    const [alarm, initiative] = await Promise.all([
+    const [alarm, initiative, branchHolds] = await Promise.all([
       this.fireAlarm.read(),
       task.initiativeId === undefined ? undefined : this.initiatives.find(task.initiativeId),
+      this.heldBranches.of(task),
     ]);
     return {
       initiativePaused: initiative !== undefined && isInitiativePaused(initiative),
       alarmHoldsResume: holdsResume(alarm, task),
+      ...branchHolds,
     };
   }
 
@@ -808,8 +813,13 @@ export class TaskService {
     alarm: FireAlarm,
     by: Author,
   ): Promise<TaskUpdate<TaskResumed | TaskPaused>> {
+    const branchHolds = await this.heldBranches.of(await this.read(id));
     return this.changeWithItsInitiative(id, (held, initiativePaused) =>
-      resumeTask(held, { alarmHoldsResume: holdsResume(alarm, held), initiativePaused }, by),
+      resumeTask(
+        held,
+        { alarmHoldsResume: holdsResume(alarm, held), initiativePaused, ...branchHolds },
+        by,
+      ),
     );
   }
 

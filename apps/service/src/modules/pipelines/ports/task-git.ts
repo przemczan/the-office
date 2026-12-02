@@ -92,4 +92,11 @@ export abstract class TaskGit {
    * later Stage gets the worktree back from it.
    */
   abstract removeWorktree(projectId: string, taskId: string): Promise<void>;
+
+  /**
+   * As a Publish a branch Task ends (Done or Dropped): removes its worktree, leaves its source
+   * branch as its last commit and gives a held Task's worktree its branch back. Answers why that
+   * worktree stays detached; undefined when it holds its branch again or nothing was held.
+   */
+  abstract releaseSourceBranch(projectId: string, taskId: string): Promise<string | undefined>;
 }

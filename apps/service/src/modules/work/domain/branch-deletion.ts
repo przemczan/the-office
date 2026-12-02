@@ -95,9 +95,18 @@ function copyWords(branch: string, copies: readonly DeletedBranchCopy[]): string
     .join(" and ");
 }
 
-/** The Task's own branch, `office/<task id>`; undefined for a Publishing Task or a Conflict resolution Task, which hold none. */
+/**
+ * The Task's own branch, `office/<task id>`; undefined for a Publishing, a Conflict resolution or a
+ * Publish a branch Task, which hold none.
+ */
 export function taskBranchOf(task: Pick<Task, "id" | "madeFor">): string | undefined {
-  if (isPublishingTask(task) || task.madeFor === "resolve-conflicts") return undefined;
+  if (
+    isPublishingTask(task) ||
+    task.madeFor === "resolve-conflicts" ||
+    task.madeFor === "publish-branch"
+  ) {
+    return undefined;
+  }
   return `office/${task.id}`;
 }
 

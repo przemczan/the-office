@@ -82,6 +82,7 @@ import { TaskCommandRunner } from "./application/task-command-runner.js";
 import { TaskRunEnvironments } from "./application/task-run-environments.js";
 import { EnvironmentChecks } from "./application/environment-checks.js";
 import { InitiativeBranches } from "./application/initiative-branches.js";
+import { BranchPublicationChecks } from "./application/branch-publication-checks.js";
 import { BranchDeletions } from "./application/branch-deletions.js";
 import { LocalRepositories } from "./application/local-repositories.js";
 import { RepositoriesByUrl } from "./application/repositories-by-url.js";
@@ -262,6 +263,7 @@ export class ProjectsModule implements NestModule {
         RepositoryFiles,
         CommittedFiles,
         InitiativeBranches,
+        BranchPublicationChecks,
         BranchDeletions,
         ProjectWebEvents,
         PullRequestWebEvents,
@@ -281,6 +283,7 @@ export class ProjectsModule implements NestModule {
         CommittedFiles,
         EngineLevelsChecks,
         InitiativeBranches,
+        BranchPublicationChecks,
         BranchDeletions,
         RunEnvironmentSetUpRegistry,
         SessionPeople,

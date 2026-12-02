@@ -1147,6 +1147,11 @@ export class TaskGitForTests extends TaskGit {
     return Promise.resolve({ resetTo: aTaskRecord().project.baseBranch, commit: this.baseCommit });
   }
 
+  releaseSourceBranch(_projectId: string, taskId: string): Promise<string | undefined> {
+    this.removedWorktrees.push(taskId);
+    return Promise.resolve(undefined);
+  }
+
   removeWorktree(_projectId: string, taskId: string): Promise<void> {
     this.observe?.("removeWorktree");
     if (this.removalFailure) return Promise.reject(new Error(this.removalFailure));

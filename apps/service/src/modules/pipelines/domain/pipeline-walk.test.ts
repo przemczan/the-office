@@ -1792,6 +1792,24 @@ describe("a Gate before Publish", () => {
   const publish = publishStage;
   const gateThenPublish = [agentStage("write"), gate, publish];
 
+  it("left unticked, ended Skipped, follows its routes without waiting, and calls nothing met", () => {
+    const leftUnticked: StageOutcome = { status: "done", summary: "Left unticked.", skipped: true };
+    const testsThenPublish = [scriptStage("tests"), gate, publish];
+
+    expect(
+      nextMove(
+        testsThenPublish,
+        runs(["tests", leftUnticked], ["gate", leftUnticked]),
+        NO_DEFINITION_OF_DONE,
+      ),
+    ).toMatchObject({ move: "run", stage: publish });
+    const ran = runs(["write", meeting(1)], ["gate", leftUnticked]);
+    expect(nextMove(gateThenPublish, ran, DEFINITION_OF_DONE)).toMatchObject({
+      move: "ask",
+      question: { kind: "definition-of-done", unmet: ["The name persists"], before: publish },
+    });
+  });
+
   it("is the Definition of Done check: Continue runs Publish unchecked, and the Task completes after it", () => {
     expect(nextMove(gateThenPublish, continuedThen(), DEFINITION_OF_DONE)).toMatchObject({
       move: "run",

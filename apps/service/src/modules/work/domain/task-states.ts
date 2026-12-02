@@ -199,6 +199,31 @@ export interface WayBackHolds {
   readonly initiativePaused: boolean;
   /** Whether the fire alarm holds a walk of the Task now (`holdsResume`). */
   readonly alarmHoldsResume: boolean;
+  /** The open Publish a branch Task publishing the Task's own branch; undefined when none is. */
+  readonly publishedBy?: { readonly title: string };
+  /**
+   * Why the Task's worktree stays detached from its branch once that Task ended, as when checking
+   * the branch out there again would overwrite its uncommitted edits; undefined when it holds it.
+   */
+  readonly detachedWorktree?: string;
+}
+
+/** Why a held Task's Resume, Unpark, Restart from… and Start over wait (spec 5.5). */
+export function publishingThisBranchWords(publishedBy: { readonly title: string }): string {
+  return `${publishedBy.title} is publishing this Task's branch.`;
+}
+
+/**
+ * Why the Task's own branch keeps it from walking again (spec 5.5, "A held Task's branch"): a
+ * Publish a branch Task publishes it, or its worktree stays detached from it after; empty when
+ * neither.
+ */
+export function branchHoldProblems({
+  publishedBy,
+  detachedWorktree,
+}: Pick<WayBackHolds, "publishedBy" | "detachedWorktree">): string[] {
+  if (publishedBy) return [publishingThisBranchWords(publishedBy)];
+  return detachedWorktree === undefined ? [] : [detachedWorktree];
 }
 
 /**
@@ -221,16 +246,22 @@ export const PUBLISHING_TASK_NOT_STARTED_OVER =
 export const CONFLICT_RESOLUTION_NOT_STARTED_OVER =
   "A Conflict resolution Task isn't started over: it works on the branch of the Task whose pull request has the conflicts. Use Restart from… instead.";
 
+/** Why a Publish a branch Task isn't started over: it works on its source branch itself. */
+export const PUBLISH_BRANCH_NOT_STARTED_OVER =
+  "A Publish a branch Task isn't started over: it works on its source branch itself. Use Restart from… instead.";
+
 /**
  * Why the user can't Start over the Task now, as Work judges it: it isn't Paused by their own Pause
- * or Stop; it is a Publishing or a Conflict resolution Task, whose branch isn't its own to reset;
- * or the fire alarm, its engine's usage window or its paused Initiative holds it. The alarm alone
+ * or Stop; it is a Publishing, a Conflict resolution or a Publish a branch Task, whose branch isn't
+ * its own to reset; a Publish a branch Task is publishing its branch, or its worktree stays
+ * detached after; or the fire alarm, its engine's usage window or its paused Initiative holds it. The alarm alone
  * doesn't refuse it, as a Ready Task doesn't walk. Pipelines' refusals come on top.
  */
 export function startOverProblems(task: Task, holds: WayBackHolds): string[] {
   if (!isHeldByTheUser(task)) return [notPausedWords(task, "started over")];
   if (task.madeFor === "publishing") return [PUBLISHING_TASK_NOT_STARTED_OVER];
   if (task.madeFor === "resolve-conflicts") return [CONFLICT_RESOLUTION_NOT_STARTED_OVER];
+  if (task.madeFor === "publish-branch") return [PUBLISH_BRANCH_NOT_STARTED_OVER];
   return heldProblems(task, holds);
 }
 
@@ -243,7 +274,10 @@ function notPausedWords(task: Task, verb: string): string {
   return `Only a Paused Task can be ${verb}; this one is in ${TASK_STATE_NAMES[task.state]}.`;
 }
 
-function heldProblems(task: Task, { initiativePaused }: WayBackHolds): string[] {
+function heldProblems(task: Task, holds: WayBackHolds): string[] {
+  const branchHeld = branchHoldProblems(holds);
+  if (branchHeld.length > 0) return branchHeld;
+  const { initiativePaused } = holds;
   if (initiativePaused || task.pausedBy === "initiative") return [INITIATIVE_PAUSED_RESUME];
   if (task.pausedBy === "alarm") return [ALARM_HOLDS_THE_TASK];
   if (task.pausedBy === "usage-window") return [USAGE_WINDOW_HOLDS_THE_TASK];
@@ -274,6 +308,10 @@ export const PUBLISHING_TASK_NOT_REOPENED =
 /** Why a Conflict resolution Task isn't reopened: another is made from the pull request's Task. */
 export const CONFLICT_RESOLUTION_NOT_REOPENED =
   "A Conflict resolution Task isn't reopened: resolve the conflicts again from the Task whose pull request has them.";
+
+/** Why a Publish a branch Task isn't reopened: the branch is published again from the window. */
+export const PUBLISH_BRANCH_NOT_REOPENED =
+  "A Publish a branch Task isn't reopened: publish the branch again with Publish a branch.";
 
 /** Why another Task The Office made for its own work isn't reopened. */
 export const OFFICE_TASK_NOT_REOPENED =
@@ -328,6 +366,8 @@ function madeForProblems(task: Task): string[] {
       return [PUBLISHING_TASK_NOT_REOPENED];
     case "resolve-conflicts":
       return [CONFLICT_RESOLUTION_NOT_REOPENED];
+    case "publish-branch":
+      return [PUBLISH_BRANCH_NOT_REOPENED];
     default:
       return [OFFICE_TASK_NOT_REOPENED];
   }

@@ -26,6 +26,7 @@ import type { StateChangeCause, UserWayBack } from "../../domain/state-change.js
 import type {
   Priority,
   ProposedPipeline,
+  PublishBranchChoices,
   TaskHolder,
   TaskKind,
   TaskMadeFor,
@@ -291,6 +292,10 @@ export const tasks = pgTable(
     resolvesTaskId: uuid("resolves_task_id"),
     /** The Target branch the user picked, by its plain name; null for the base branch or the Initiative's. */
     targetBranch: text("target_branch"),
+    /** The branch a Publish a branch Task publishes; null for any other Task. */
+    sourceBranch: text("source_branch"),
+    /** A Publish a branch Task's other choices; null for any other Task. */
+    publishBranch: jsonb("publish_branch").$type<PublishBranchChoices>(),
     /** The Tasks it waits for, in the order added; a Task is dropped, never deleted, so ids hold. */
     blockedBy: uuid("blocked_by")
       .array()
@@ -388,6 +393,12 @@ export const tasks = pgTable(
       .on(table.resolvesTaskId)
       .where(
         sql`${table.madeFor} = 'resolve-conflicts' AND ${table.state} NOT IN ('done', 'dropped')`,
+      ),
+    // And one open Publish a branch Task per source branch of a Project.
+    uniqueIndex("tasks_open_publish_branch_per_source")
+      .on(table.projectId, table.sourceBranch)
+      .where(
+        sql`${table.madeFor} = 'publish-branch' AND ${table.state} NOT IN ('done', 'dropped')`,
       ),
   ],
 );

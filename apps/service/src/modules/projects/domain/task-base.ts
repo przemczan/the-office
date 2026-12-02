@@ -10,7 +10,9 @@ import type { RemoteBranch } from "./publication.js";
  * by the Project's publishing mode (spec §2.3, "A Publishing Task's Publish"); or, for a
  * Conflict resolution Task, the branch of the pull request of the Task `taskId`, which its
  * worktree holds, takes the base branch in by a merge, and pushes again (spec §2.3, "Resolve
- * conflicts").
+ * conflicts"); or, for a Publish a branch Task, its source branch itself, which its worktree holds
+ * and its Publish lands on its target branch by a merge or opens a pull request for (spec §5.5, "A
+ * Publish a branch Task's source branch").
  */
 export type TaskBase =
   | { readonly kind: "base-branch" }
@@ -21,7 +23,17 @@ export type TaskBase =
       readonly branch: string;
     }
   | { readonly kind: "publishing-task"; readonly branch: string }
-  | { readonly kind: "pull-request"; readonly taskId: string };
+  | { readonly kind: "pull-request"; readonly taskId: string }
+  | {
+      readonly kind: "publish-branch";
+      readonly source: string;
+      readonly target: string;
+      readonly action: "merge" | "open-pull-request";
+      readonly commits: "squash" | "keep";
+    };
+
+/** A Publish a branch Task's base: its source branch and its target branch. */
+export type PublishBranchBase = Extract<TaskBase, { readonly kind: "publish-branch" }>;
 
 /** A Task base that is an existing branch of the Project: its Initiative's, or its Target branch. */
 export type ExistingBranchBase = Extract<TaskBase, { readonly kind: "existing-branch" }>;
@@ -46,9 +58,10 @@ export interface FreshBase {
 
 /**
  * Whose branch a Task's worktree holds when it isn't a branch of the Task's own: an Initiative's
- * branch, held by its Publishing Task, or a pull request's, held by a Conflict resolution Task.
+ * branch, held by its Publishing Task, a pull request's, held by a Conflict resolution Task, or a
+ * Publish a branch Task's source branch.
  */
-export type ExistingBranchKind = "initiative" | "chosen" | "pull-request";
+export type ExistingBranchKind = "initiative" | "chosen" | "pull-request" | "source";
 
 /** A branch the Task can't start from, hold or publish, with why, in the UI's words. */
 export class ExistingBranchUnusable extends Error {
@@ -163,6 +176,34 @@ export function pullRequestBranchCheckedOut(
   );
 }
 
+/** The source branch of a Publish a branch Task is neither here nor on the remote. */
+export function sourceBranchGone(branch: string, projectName: string): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The source branch ${branch} is gone from ${projectName} and from its remote.`,
+  );
+}
+
+export function sourceBranchDiverged(
+  branch: string,
+  remote: string,
+  projectName: string,
+): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The source branch ${branch} in ${projectName} has diverged from ${branch} on ${remote}: each has commits the other doesn't. Bring them together by hand, then try again.`,
+  );
+}
+
+/** The Publish a branch Task's worktree can't check out its source branch, as another one has it. */
+export function sourceBranchCheckedOut(
+  branch: string,
+  worktreePath: string,
+  projectName: string,
+): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The source branch ${branch} of ${projectName} is checked out in ${worktreePath}, so the Publish a branch Task's worktree can't hold it. Check out another branch there, then try again.`,
+  );
+}
+
 /** The branch picked for a test instance is neither here nor on the base branch's remote. */
 export function testInstanceBranchNotFound(
   branch: string,
@@ -199,5 +240,10 @@ export const existingBranchUnusable = {
     gone: pullRequestBranchGone,
     diverged: pullRequestBranchDiverged,
     checkedOut: pullRequestBranchCheckedOut,
+  },
+  source: {
+    gone: sourceBranchGone,
+    diverged: sourceBranchDiverged,
+    checkedOut: sourceBranchCheckedOut,
   },
 } as const satisfies Record<ExistingBranchKind, unknown>;

@@ -98,6 +98,8 @@ export function aTask(fields: Partial<Task> = {}): Task {
     madeFor: undefined,
     resolvesTaskId: undefined,
     targetBranch: undefined,
+    sourceBranch: undefined,
+    publishBranch: undefined,
     blockedBy: [],
     originIdeaId: undefined,
     initiativeId: undefined,

@@ -63,6 +63,7 @@ import {
 import {
   BaseCheckouts,
   BranchDeletions,
+  BranchPublicationChecks,
   CiRunWatch,
   EngineLevelsChecks,
   EnvironmentChecks,
@@ -186,6 +187,7 @@ export class AppModule {
       projectWorktrees: TaskWorktrees,
       taskPullRequests: PullRequestRecords,
       projectInitiativeBranches: InitiativeBranches,
+      projectBranchPublications: BranchPublicationChecks,
       projectBranchDeletions: BranchDeletions,
       knownPeople: RoleCards,
       knownEngineCascade: EngineCascade,

@@ -32,6 +32,11 @@ export interface StartedTask {
   readonly pausedBy: string | undefined;
   /** What The Office made it for, such as `publishing` for a Publishing Task; undefined for most. */
   readonly madeFor?: string | undefined;
+  /**
+   * A Publish a branch Task's choices the walk reads: the Stages left unticked when it was made,
+   * which end Skipped as it starts (spec 2.3.1); undefined for any other Task.
+   */
+  readonly publishBranch?: { readonly skippedStageKeys: readonly string[] } | undefined;
 }
 
 /**

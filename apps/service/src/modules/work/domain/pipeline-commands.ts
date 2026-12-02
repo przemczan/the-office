@@ -11,6 +11,16 @@ export interface PipelineCommands {
   readonly projectId?: string;
   /** Each reason it was Broken before The Office updated; empty when it wasn't. */
   readonly broken: readonly string[];
+  /** Its Stages in order, with the commands each runs; left out where nothing weighs one Stage. */
+  readonly stages?: readonly PipelineCommandsStage[];
+}
+
+/** One Stage of a Pipeline, with its kind and the Project commands, by key, it may run. */
+export interface PipelineCommandsStage {
+  readonly key: string;
+  readonly name: string;
+  readonly kind: string;
+  readonly commandKeys: readonly string[];
 }
 
 /** The Pipeline chosen for a Task, as `taskPipelineProblems` weighs it. */
@@ -71,15 +81,23 @@ export function brokenPipelineWords(
 }
 
 /**
- * The keys the Pipeline runs that the Project has no command by. Keys alone count: a command left
- * blank passes, and fails as could-not-run when it runs.
+ * The keys the Pipeline runs that the Project has no command by, the Stages that end Skipped left
+ * out. Keys alone count: a command left blank passes, and fails as could-not-run when it runs.
  */
 export function missingCommands(
   pipeline: PipelineCommands,
   project: { readonly commands: readonly { readonly key: string }[] },
+  skippedStageKeys: readonly string[] = [],
 ): string[] {
   const keys = new Set(project.commands.map(({ key }) => key));
-  return pipeline.keys.filter((key) => !keys.has(key));
+  return commandKeysRun(pipeline, skippedStageKeys).filter((key) => !keys.has(key));
+}
+
+/** The command keys the Pipeline's Stages run, but those of the Stages that end Skipped. */
+function commandKeysRun(pipeline: PipelineCommands, skippedStageKeys: readonly string[]): string[] {
+  if (skippedStageKeys.length === 0 || pipeline.stages === undefined) return [...pipeline.keys];
+  const run = pipeline.stages.filter(({ key }) => !skippedStageKeys.includes(key));
+  return [...new Set(run.flatMap(({ commandKeys }) => commandKeys))];
 }
 
 /**

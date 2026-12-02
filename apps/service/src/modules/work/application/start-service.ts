@@ -18,7 +18,7 @@ import {
 } from "../domain/task-start.js";
 import { TaskNotFound } from "../domain/task-not-found.js";
 import { TaskRefused } from "../domain/task-refused.js";
-import { STATES_A_START_WEIGHS } from "../domain/task-states.js";
+import { branchHoldProblems, STATES_A_START_WEIGHS } from "../domain/task-states.js";
 import type { UsageEstimate } from "../domain/usage-estimate.js";
 import { FireAlarmRepository } from "../ports/fire-alarm-repository.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
@@ -26,6 +26,7 @@ import { QueueRepository } from "../ports/queue-repository.js";
 import { TaskRepository } from "../ports/task-repository.js";
 import { StartConditionsReader } from "./start-conditions.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
+import { HeldBranches } from "./held-branches.js";
 import { UsageEstimates } from "./usage-estimates.js";
 
 /**
@@ -71,6 +72,7 @@ export class StartService {
     private readonly startsSinceReading: StartsSinceReading,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
+    private readonly heldBranches: HeldBranches,
   ) {}
 
   async start(
@@ -106,6 +108,8 @@ export class StartService {
   async unpark(id: string, choices: StartChoices, by: Author): Promise<Starting> {
     const task = await this.read(id);
     if (task.state !== "parked") throw new TaskRefused(["Only a Parked Task can be unparked."]);
+    const branchHeld = branchHoldProblems(await this.heldBranches.of(task));
+    if (branchHeld.length > 0) throw new TaskRefused(branchHeld);
     return this.start(id, choices, by);
   }
 

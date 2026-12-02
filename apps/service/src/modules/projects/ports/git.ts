@@ -387,6 +387,12 @@ export abstract class Git {
    */
   abstract worktreeOf(repositoryPath: string, branch: string): Promise<string | undefined>;
 
+  /**
+   * Every local branch a worktree of the repository has checked out, the repository's own working
+   * tree among them, with that worktree's folder: `worktreeOf` for all branches at once.
+   */
+  abstract checkedOutBranches(repositoryPath: string): Promise<ReadonlyMap<string, string>>;
+
   /** Whether `upstream.remote` itself, asked now (`ls-remote`), has the branch `upstream.branch`. */
   abstract remoteHasBranch(
     repositoryPath: string,
@@ -490,6 +496,22 @@ export abstract class Git {
   abstract checkoutDetached(
     worktreePath: string,
     commit: string,
+    variables: GitVariables,
+  ): Promise<void>;
+
+  /**
+   * Detaches the worktree's HEAD at the commit it is at, so its branch is free for another
+   * worktree; its files and uncommitted changes stay as they are.
+   */
+  abstract detachHead(worktreePath: string, variables: GitVariables): Promise<void>;
+
+  /**
+   * Checks out `branch` in the worktree, carrying its uncommitted changes over, never forcing: git
+   * refuses (GitCommandFailed) when they clash with what the checkout changes, leaving it as it was.
+   */
+  abstract checkoutKeepingChanges(
+    worktreePath: string,
+    branch: string,
     variables: GitVariables,
   ): Promise<void>;
 

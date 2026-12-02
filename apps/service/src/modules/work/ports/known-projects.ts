@@ -21,6 +21,14 @@ export interface KnownProject {
   readonly projectLimit: number;
   /** How a Task's Publish puts its work into the base branch (spec 2.3). */
   readonly publishingMode: KnownPublishingMode;
+  /**
+   * The Pipeline Publish a branch runs and the Stages of it left unticked by default (spec 2.1.1);
+   * a null Pipeline, or none given, is the built-in Publish a branch Pipeline with every Stage ticked.
+   */
+  readonly pipelineForPublishingABranch?: {
+    readonly pipelineId: string | null;
+    readonly untickedStages: readonly string[];
+  };
 }
 
 /** A Project's publishing mode: Push + PR, or merge. */

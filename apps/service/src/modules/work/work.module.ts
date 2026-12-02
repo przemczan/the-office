@@ -100,7 +100,10 @@ import { OffBoardTasks } from "./application/off-board-tasks.js";
 import { OnboardingService } from "./application/onboarding-service.js";
 import { RunEnvironmentSetUps } from "./application/run-environment-set-ups.js";
 import { TestTargetsSetUps } from "./application/test-targets-set-ups.js";
+import { PublishABranchController } from "./adapters/http/publish-a-branch.controller.js";
 import { ConflictResolutions } from "./application/conflict-resolutions.js";
+import { BranchPublications } from "./application/branch-publications.js";
+import { HeldBranches } from "./application/held-branches.js";
 import { PlanningService } from "./application/planning-service.js";
 import { SavedDropReasonService } from "./application/saved-drop-reason-service.js";
 import { SavedViewService } from "./application/saved-view-service.js";
@@ -157,6 +160,7 @@ import { KnownProjects } from "./ports/known-projects.js";
 import { NewProjects } from "./ports/new-projects.js";
 import { ProjectBranchDeletions } from "./ports/project-branch-deletions.js";
 import { ProjectInitiativeBranches } from "./ports/project-initiative-branches.js";
+import { ProjectBranchPublications } from "./ports/project-branch-publications.js";
 import { ProjectWorktrees } from "./ports/project-worktrees.js";
 import { StageResults } from "./ports/stage-results.js";
 import { TaskPullRequests } from "./ports/task-pull-requests.js";
@@ -194,6 +198,8 @@ export interface WorkModuleOptions {
   readonly projectWorktrees: Type<ProjectWorktrees>;
   readonly taskPullRequests: Type<TaskPullRequests>;
   readonly projectInitiativeBranches: Type<ProjectInitiativeBranches>;
+  /** The repository side of Publish a branch: Projects' BranchPublicationChecks. */
+  readonly projectBranchPublications: Type<ProjectBranchPublications>;
   readonly projectBranchDeletions: Type<ProjectBranchDeletions>;
   readonly knownPeople: Type<KnownPeople>;
   readonly knownEngineCascade: Type<KnownEngineCascade>;
@@ -235,6 +241,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
     projectWorktrees,
     taskPullRequests,
     projectInitiativeBranches,
+    projectBranchPublications,
     projectBranchDeletions,
     knownPeople,
     knownEngineCascade,
@@ -292,6 +299,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         FireAlarmController,
         WorkOfficeActionsController,
         WorkSettingsOfficeActionsController,
+        PublishABranchController,
       ],
       providers: [
         { provide: IdeaRepository, useClass: PostgresIdeaRepository },
@@ -314,6 +322,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: ProjectWorktrees, useExisting: projectWorktrees },
         { provide: TaskPullRequests, useExisting: taskPullRequests },
         { provide: ProjectInitiativeBranches, useExisting: projectInitiativeBranches },
+        { provide: ProjectBranchPublications, useExisting: projectBranchPublications },
         { provide: ProjectBranchDeletions, useExisting: projectBranchDeletions },
         { provide: KnownPeople, useExisting: knownPeople },
         { provide: KnownEngineCascade, useExisting: knownEngineCascade },
@@ -359,6 +368,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         RunEnvironmentSetUps,
         TestTargetsSetUps,
         ConflictResolutions,
+        BranchPublications,
+        HeldBranches,
         AttachmentService,
         SearchService,
         SavedViewService,

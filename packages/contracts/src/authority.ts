@@ -8,6 +8,7 @@ import { z } from "zod";
 export const authorityGroupSchema = z.enum([
   "taskRecords",
   "movingWork",
+  "publishBranch",
   "gatesAndRuns",
   "continueAtGateOnOwnWork",
   "initiativeRecords",
@@ -47,7 +48,7 @@ export type AuthorityGroup = z.infer<typeof authorityGroupSchema>;
  * Approve held calls and apply Proposals) holds no Office action.
  */
 export const AUTHORITY_AREA_GROUPS = {
-  work: ["taskRecords", "movingWork", "gatesAndRuns", "continueAtGateOnOwnWork"],
+  work: ["taskRecords", "movingWork", "publishBranch", "gatesAndRuns", "continueAtGateOnOwnWork"],
   initiatives: ["initiativeRecords", "runningAnInitiative"],
   ideas: ["ideas", "captureIdea"],
   projectsAndSettings: [

@@ -29,6 +29,7 @@ import {
   PLACE_TASK_ACTION,
   PLAN_WITH_ACTION,
   RESOLVE_CONFLICTS_ACTION,
+  PUBLISH_BRANCH_ACTION,
   RESUME_TASK_ACTION,
   REMOVE_DROP_REASON_ACTION,
   RENAME_DROP_REASON_ACTION,
@@ -73,6 +74,7 @@ import {
   officeActionTool,
   OfficeToolRegistry,
   withTimeMarksWordedInUtc,
+  type OfficeTool,
 } from "../../../engine/index.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaService } from "../../application/idea-service.js";
@@ -85,6 +87,7 @@ import {
 import { InitiativeService } from "../../application/initiative-service.js";
 import { InitiativeStart, type ReadyTasksStarted } from "../../application/initiative-start.js";
 import { ConflictResolutions } from "../../application/conflict-resolutions.js";
+import { BranchPublications } from "../../application/branch-publications.js";
 import { OnboardingService } from "../../application/onboarding-service.js";
 import { PlanningService } from "../../application/planning-service.js";
 import { QueueService } from "../../application/queue-service.js";
@@ -139,6 +142,10 @@ interface WorkActionHandler<Action extends OfficeAction, Result> {
   handle(input: z.output<Action["input"]>, by: Author): Promise<Result>;
   response(result: Result): Promise<z.input<Action["answer"]>>;
   words(result: Result, input: z.output<Action["input"]>): Promise<string>;
+  /** The action's own refusal of an Agent's call, asked before the call runs or is held. */
+  check?(input: z.output<Action["input"]>): Promise<string | undefined>;
+  /** What the call does, one plain line each, as the approval card lists them. */
+  approvalLines?(input: z.output<Action["input"]>): Promise<readonly string[]>;
 }
 
 /** A handler with its action's types left behind, as the routes and tools look it up by name. */
@@ -174,6 +181,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly parking: ParkService,
     private readonly queue: QueueService,
     private readonly conflictResolutions: ConflictResolutions,
+    private readonly branchPublications: BranchPublications,
     private readonly savedViews: SavedViewService,
     private readonly dropReasons: SavedDropReasonService,
     private readonly readyTasks: InitiativeStart,
@@ -225,6 +233,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.moveUpInQueue(),
         this.moveToTopOfQueue(),
         this.resolveConflicts(),
+        this.publishBranch(),
         this.saveView(),
         this.deleteView(),
         this.addDropReason(),
@@ -259,28 +268,31 @@ export class WorkOfficeActions implements OnModuleInit {
   onModuleInit(): void {
     for (const each of this.handlers.values()) {
       this.registry.register(
-        officeActionTool(
-          each.action,
-          (input, { sessionId, allowedBy }) =>
-            answered(async () => {
-              const result = await each.handle(
-                input,
-                await personInSession(this.sessionPeople, sessionId, allowedBy),
-              );
-              return each.words(result, input);
-            }),
-          {
-            draft: async (input) =>
-              officeActionDraft(
-                each.action,
-                input,
-                await this.snapshots.of(each.action.subject(input)),
-              ),
-            applyFor: (input, { user, proposedBy }) =>
-              answered(async () =>
-                each.words(await each.handle(input, { kind: "user", user, proposedBy }), input),
-              ),
-          },
+        withOwnRefusals(
+          each,
+          officeActionTool(
+            each.action,
+            (input, { sessionId, allowedBy }) =>
+              answered(async () => {
+                const result = await each.handle(
+                  input,
+                  await personInSession(this.sessionPeople, sessionId, allowedBy),
+                );
+                return each.words(result, input);
+              }),
+            {
+              draft: async (input) =>
+                officeActionDraft(
+                  each.action,
+                  input,
+                  await this.snapshots.of(each.action.subject(input)),
+                ),
+              applyFor: (input, { user, proposedBy }) =>
+                answered(async () =>
+                  each.words(await each.handle(input, { kind: "user", user, proposedBy }), input),
+                ),
+            },
+          ),
         ),
       );
     }
@@ -534,6 +546,50 @@ export class WorkOfficeActions implements OnModuleInit {
         startRefusal
           ? `The Conflict resolution Task "${task.title}" is Ready, as Start refused it: ${startRefusal.join(" ")}`
           : `The Conflict resolution Task "${task.title}" is ${stateWords(task)}.`,
+    });
+  }
+
+  /**
+   * Publish a branch: refused before an Agent's call is held when it can't go, and its approval
+   * card names the branches, the choices and the Stages left unticked.
+   */
+  private publishBranch(): AnyWorkActionHandler {
+    return handler({
+      action: PUBLISH_BRANCH_ACTION,
+      handle: async (asked, by): Promise<PublishedBranch> => {
+        const { task, startRefusal } = await this.branchPublications.publish(asked, by);
+        return {
+          task,
+          queued: await this.queuedPlace(task.id),
+          startRefusal: startRefusal ?? null,
+        };
+      },
+      response: async ({ task, queued, startRefusal }: PublishedBranch) => ({
+        task: await this.responses.task(task),
+        queued,
+        startRefusal: startRefusal === null ? null : [...startRefusal],
+      }),
+      words: async ({ task, queued, startRefusal }: PublishedBranch) =>
+        startRefusal
+          ? `The Publish a branch Task "${task.title}" is Ready, as Start refused it: ${withTimeMarksWordedInUtc(startRefusal.join(" "))}`
+          : `The Publish a branch Task "${task.title}" is ${queued ? `queued, place ${queued.place}` : stateWords(task)}.`,
+      check: async (asked) => {
+        const refusals = await this.branchPublications.refusals(asked);
+        return refusals.length === 0 ? undefined : refusals.join(" ");
+      },
+      approvalLines: async (asked) => {
+        const skipped = await this.branchPublications.skippedStageNames(asked);
+        return [
+          `Source branch: ${asked.sourceBranch}`,
+          `Target branch: ${asked.targetBranch}`,
+          `Action: ${asked.action === "merge" ? "Merge" : "Open pull request"}`,
+          `Commits: ${asked.commits === "squash" ? "Squash into one commit" : "Keep the commits"}`,
+          ...(asked.commits === "squash" && asked.commitMessage !== undefined
+            ? [`Commit message: ${asked.commitMessage.trim().split("\n")[0]}`]
+            : []),
+          `Stages left unticked: ${skipped.length === 0 ? "none" : skipped.join(", ")}`,
+        ];
+      },
     });
   }
 
@@ -1058,6 +1114,25 @@ const FIRE_ALARM_WAY_WORDS: Readonly<Record<FireAlarmWay, string>> = {
   "after-tasks": "after the current Tasks",
 };
 
+/**
+ * The tool with the handler's own refusal and approval lines on its authority, each reading the
+ * call's input as the action parses it.
+ */
+function withOwnRefusals(each: AnyWorkActionHandler, tool: OfficeTool): OfficeTool {
+  const { check, approvalLines } = each;
+  if (!tool.authority || (!check && !approvalLines)) return tool;
+  return {
+    ...tool,
+    authority: {
+      ...tool.authority,
+      ...(check && { check: (input: unknown) => check(each.action.input.parse(input)) }),
+      ...(approvalLines && {
+        approvalLines: (input: unknown) => approvalLines(each.action.input.parse(input)),
+      }),
+    },
+  };
+}
+
 /** A Task Start left started or queued, with its place in the queue when it is. */
 interface StartedOrQueued {
   readonly task: Task;
@@ -1066,6 +1141,11 @@ interface StartedOrQueued {
 
 /** The Conflict resolution Task, and why Start refused it, if it did. */
 interface ResolvedConflicts extends StartedOrQueued {
+  readonly startRefusal: readonly string[] | null;
+}
+
+/** The Publish a branch Task, and why Start refused it, if it did. */
+interface PublishedBranch extends StartedOrQueued {
   readonly startRefusal: readonly string[] | null;
 }
 

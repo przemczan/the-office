@@ -60,6 +60,12 @@ export abstract class ProjectWorktrees {
     readonly fetchProblem: string | undefined;
   }>;
 
+  /**
+   * Gives a held Task's worktree back its branch when a Publish a branch Task detached it from it
+   * and has ended; answers why it stays detached, undefined when it holds its branch.
+   */
+  abstract reattachHeldWorktree(projectId: string, taskId: string): Promise<string | undefined>;
+
   /** A few lines of what the Task's commits changed; undefined while they change nothing. */
   abstract changesSoFar(projectId: string, taskId: string): Promise<string | undefined>;
 }

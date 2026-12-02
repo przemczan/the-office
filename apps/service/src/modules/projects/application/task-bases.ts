@@ -12,6 +12,8 @@ import { Git, GitCommandFailed, type GitVariables } from "../ports/git.js";
 
 /** The prefix of a Task's own branch, `office/<task>`. */
 const TASK_BRANCH_PREFIX = "office/";
+/** A Task's id as a worktree's folder takes it (`Worktrees.pathOf`). */
+const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,39}$/;
 
 /** What a Task's branch starts from and publishes into, by the Task's own records. */
 export type TaskBaseLookup = (projectId: string, taskId: string) => Promise<TaskBase>;
@@ -50,7 +52,8 @@ export class TaskBases {
    * The branch the Task's worktree holds: its own `office/<task>`; for a Publishing Task, its
    * Initiative's branch itself (spec §2.3, "A Publishing Task's Publish"); for a Conflict
    * resolution Task, the branch of the pull request it resolves, the branch of the Task that
-   * opened it (`office/<that task>`, or an Initiative's branch for a Publishing Task's).
+   * opened it (`office/<that task>`, or an Initiative's branch for a Publishing Task's); for a
+   * Publish a branch Task, its source branch itself.
    */
   async branchOfTask(project: Project, taskId: string): Promise<string> {
     const taskBase = await this.of(project, taskId);
@@ -60,10 +63,22 @@ export class TaskBases {
       case "pull-request":
         if (taskBase.taskId === taskId) throw new Error(`Task ${taskId} can't resolve itself.`);
         return this.branchOfTask(project, taskBase.taskId);
+      case "publish-branch":
+        return taskBase.source;
       case "base-branch":
       case "existing-branch":
         return `${TASK_BRANCH_PREFIX}${taskId}`;
     }
+  }
+
+  /**
+   * The Task whose own branch `branch` is (`office/<task>`), whose worktree may hold it while a
+   * Publish a branch Task publishes it; undefined for any other branch.
+   */
+  taskOfBranch(branch: string): string | undefined {
+    if (!branch.startsWith(TASK_BRANCH_PREFIX)) return undefined;
+    const taskId = branch.slice(TASK_BRANCH_PREFIX.length);
+    return TASK_ID.test(taskId) ? taskId : undefined;
   }
 
   /**

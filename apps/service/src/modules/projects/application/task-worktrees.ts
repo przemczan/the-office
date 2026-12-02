@@ -318,6 +318,25 @@ export class TaskWorktrees {
   }
 
   /**
+   * As a Publish a branch Task ends (Done or Dropped): removes its worktree, leaving its source
+   * branch at its last commit, and gives a held Task's worktree its branch back
+   * (`reattachHeldWorktree`). Answers why that worktree stays detached; undefined when it holds its
+   * branch again, or the Task held no Task's branch. Nothing for a Task of any other kind.
+   */
+  async releaseSourceBranch(projectId: string, taskId: string): Promise<string | undefined> {
+    return this.worktrees.releaseSourceBranch(await this.projects.read(projectId), taskId);
+  }
+
+  /**
+   * Gives the held Task's worktree back the branch a Publish a branch Task published, as that Task
+   * ended, again if it couldn't then; asked before the held Task's Resume, Unpark, Restart from and
+   * Start over, which are refused with the answer while the worktree stays detached.
+   */
+  async reattachHeldWorktree(projectId: string, heldTaskId: string): Promise<string | undefined> {
+    return this.worktrees.reattachHeldWorktree(await this.projects.read(projectId), heldTaskId);
+  }
+
+  /**
    * Installs the Project's dependencies in the Task's worktree, where the Project's Run
    * environment setting says, unless the install command, its inputs, the environment and that
    * place are as they were at its last install there that passed. `signal` stops it, with

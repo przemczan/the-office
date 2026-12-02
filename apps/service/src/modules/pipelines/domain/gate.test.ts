@@ -103,6 +103,15 @@ describe("waitingGateRun", () => {
     expect(waitingGateRun(stages, [aRun("look"), aRun("document")])).toBeUndefined();
     expect(waitingGateRun(stages, [])).toBeUndefined();
   });
+
+  it("is never a Gate's run left unticked, which ended Skipped", () => {
+    const skipped: StageRun = {
+      ...aRun("look"),
+      outcome: { status: "done", summary: "Left unticked.", skipped: true },
+    };
+
+    expect(waitingGateRun(stages, [skipped])).toBeUndefined();
+  });
 });
 
 describe("gateActionProblems", () => {

@@ -6,6 +6,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
+import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
 import { Telemetry } from "../../../platform/telemetry/telemetry.js";
@@ -46,6 +47,7 @@ import {
 } from "../domain/stage-run-changes.js";
 import { startsAtStageBoundary } from "../domain/stage-boundary.js";
 import { runsOfLatestStart } from "../domain/start-over.js";
+import { LEFT_UNTICKED, untickedStageKeys } from "../domain/unticked-stages.js";
 import { staffedRole } from "../domain/stage-staffing.js";
 import {
   BudgetReached,
@@ -98,6 +100,8 @@ type WalkStep =
   | { readonly step: "over" }
   /** A condition's command was weighed, its result recorded for the walk to go on from. */
   | { readonly step: "weighed" }
+  /** A Stage left unticked ended Skipped at once: its start and end, to be told. */
+  | { readonly step: "skipped"; readonly events: readonly DomainEvent[] }
   | StartedStep
   | {
       readonly step: "halt";
@@ -266,7 +270,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
   private async walkOnIfAnswered(taskId: string): Promise<void> {
     const own = await this.taskStages.find(taskId);
     if (!own) return;
-    const { definitionOfDone } = await this.records.read(taskId);
+    const definitionOfDone = await this.checkedDefinitionOfDone(taskId);
     const runs = runsOfLatestStart(await this.runs.list(taskId));
     const stages = await this.roleFillings.staffed(own.stages, runs);
     if (!(await this.answeredMeanwhile(taskId, stages, definitionOfDone))) return;
@@ -467,22 +471,40 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     });
   }
 
+  /**
+   * The Definition of Done the walk checks before Publish. A Publish a branch Task's holds what
+   * Publish itself does and no Agent reports met, so none is checked.
+   */
+  private async checkedDefinitionOfDone(
+    taskId: string,
+    record?: { readonly definitionOfDone: readonly string[] },
+  ): Promise<readonly string[]> {
+    if ((await this.tasks.read(taskId)).madeFor === "publish-branch") return [];
+    return (record ?? (await this.records.read(taskId))).definitionOfDone;
+  }
+
   private async walkStages(taskId: string): Promise<void> {
     // Locked once the Task is Ready, so one read serves the whole walk.
     const record = await this.records.read(taskId);
-    const { definitionOfDone } = record;
+    const definitionOfDone = await this.checkedDefinitionOfDone(taskId, record);
     while (!this.stopping) {
       // Before the state is read, so a Stop after the read interrupts the run it leads to.
       const interruption = new StageRunInterruption();
       this.interruptions.set(taskId, interruption);
       // Dropped, Paused or Waiting on you meanwhile: the walk stops where the runs stand.
-      if ((await this.tasks.read(taskId)).state !== "in-progress") return;
+      const task = await this.tasks.read(taskId);
+      if (task.state !== "in-progress") return;
       // Read afresh each move, so an edit of the Task's Stages for the Task applies to the next one.
       const step = await this.taskStages.holding(taskId, ({ stages }) =>
-        this.takeNextMove(taskId, stages, record, interruption),
+        this.takeNextMove(taskId, stages, record, interruption, task),
       );
       if (step.step === "over") return;
       if (step.step === "weighed") continue;
+      if (step.step === "skipped") {
+        // Told once the Task's Stages are free again, as a run's start and end are.
+        for (const event of step.events) await this.events.publish(event);
+        continue;
+      }
       if (step.step === "started") {
         await this.runStageOf(record, step, interruption);
         continue;
@@ -507,17 +529,27 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     stages: readonly Stage[],
     record: TaskRecord,
     interruption: StageRunInterruption,
+    task: StartedTask,
   ): Promise<WalkStep> {
     const allRuns = await this.runs.list(taskId);
     // Runs before the latest Start over are history only (spec §2.4.5).
     const runs = runsOfLatestStart(allRuns);
     // Read once per move, so a Stage starts with whoever holds its duty now (spec §2.3).
     const staffed = await this.roleFillings.staffed(stages, runs);
-    const move = nextMove(staffed, runs, record.definitionOfDone);
+    const move = nextMove(
+      staffed,
+      runs,
+      task.madeFor === "publish-branch" ? [] : record.definitionOfDone,
+    );
     if (move.move !== "run" && move.move !== "weigh-command") {
       return { step: "halt", move, stages: staffed, runs };
     }
     if (this.stopping) return { step: "over" };
+    // A Stage left unticked when the Task was made runs nothing, so it ends at once, before any hold
+    // at a Stage boundary, which waits for work to end (spec 2.3.1, "Skipping").
+    if (move.move === "run" && untickedStageKeys(task, [move.stage]).has(move.stage.key)) {
+      return this.skipUnticked(taskId, move, allRuns.length);
+    }
     // At the Stage boundary, until the update or restart is cancelled or the service exits for it; a
     // Gate does no work, so it still asks the user.
     if (
@@ -568,6 +600,35 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       stages: asFlow(staffed),
       earlierRuns: runs,
     };
+  }
+
+  /**
+   * Saves the run of a Stage left unticked, ended Skipped as it starts, for the walk to follow its
+   * routes; its start and end are told once the Task's Stages are free again. Over when another walk
+   * of the Task saved a run first.
+   */
+  private async skipUnticked(
+    taskId: string,
+    { stage, carriedFailure, sentBack, restarted }: RunMove,
+    earlierRuns: number,
+  ): Promise<WalkStep> {
+    const now = new Date();
+    const started = startStageRun(
+      {
+        id: randomUUID(),
+        taskId,
+        stageKey: stage.key,
+        carriedFailure,
+        sentBack,
+        roleKey: undefined,
+        ...(restarted && { restarted }),
+      },
+      earlierRuns,
+      now,
+    );
+    const ended = endStageRun(started.run, LEFT_UNTICKED, now);
+    if (!(await this.runs.saveNew(ended.run))) return { step: "over" };
+    return { step: "skipped", events: [started.event, ended.event] };
   }
 
   /**

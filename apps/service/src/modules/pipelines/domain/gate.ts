@@ -18,6 +18,8 @@ export function waitingGateRun(
 ): StageRun | undefined {
   const latest = runs.at(-1);
   if (!latest?.outcome || latest.gateAction) return undefined;
+  // A Gate left unticked ended Skipped, so it never waits.
+  if (latest.outcome.status === "done" && latest.outcome.skipped === true) return undefined;
   const stage = stages.find(({ key }) => key === latest.stageKey);
   return stage?.kind === "gate" ? latest : undefined;
 }

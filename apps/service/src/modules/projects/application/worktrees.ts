@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { Injectable, Logger } from "@nestjs/common";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
@@ -16,6 +16,7 @@ import {
 } from "../domain/task-base.js";
 import {
   Git,
+  GitCommandFailed,
   NO_BRANCH_CHANGES,
   type BranchChanges,
   type GitVariables,
@@ -40,6 +41,11 @@ const BRANCH_TIP_PREFIX = "refs/office/branch-tip/";
 /** A throwaway worktree's folder starts with it, which no Task id does. */
 const THROWAWAY_PREFIX = "_";
 const INSTALL_RECORD = "office-install";
+/**
+ * Beside a held Task's worktree while a Publish a branch Task holds its branch: the branch The
+ * Office detached it from, which it checks out there again once that Task ends.
+ */
+const HELD_BRANCH_RECORD = "office-held-branch";
 /** Changed when installs change how they run, so worktrees installed the old way install again. */
 const INSTALL_RECORD_VERSION = 1;
 const INSTALL_TIMEOUT_MS = 30 * 60_000;
@@ -200,7 +206,9 @@ export class Worktrees {
 
   /**
    * For a Publishing Task, the commit a fix Task's Publish into the Initiative's branch moved its
-   * worktree to, which the before-Stage check takes as a move along its base.
+   * worktree to; for a Task whose branch a Publish a branch Task published, the commit its
+   * worktree was given back at once that Task ended. The before-Stage check takes either as a
+   * move along its base.
    */
   movedToRefOf(taskId: string): string {
     return `${MOVED_TO_PREFIX}${taskId}`;
@@ -227,10 +235,11 @@ export class Worktrees {
     return this.git.findCommit(project.path, this.landedRefOf(taskId));
   }
 
-  /** Where a fix Task's Publish moved a Publishing Task's worktree to; undefined for any other. */
+  /**
+   * Where The Office last moved the Task's worktree to (`movedToRefOf`): a fix Task's Publish, a
+   * Publishing Task's, or the end of a Publish a branch Task, a held Task's; undefined when none did.
+   */
   async movedToOf(project: Project, taskId: string): Promise<string | undefined> {
-    const taskBase = await this.taskBases.of(project, taskId);
-    if (taskBase.kind !== "publishing-task") return undefined;
     return this.git.findCommit(project.path, this.movedToRefOf(taskId));
   }
 
@@ -316,6 +325,8 @@ export class Worktrees {
     variables: GitVariables,
   ): Promise<readonly FreshBase[]> {
     const taskBase = await this.taskBases.of(project, taskId);
+    // A Publish a branch Task's source takes in nothing: what it publishes is the source as it is.
+    if (taskBase.kind === "publish-branch") return [];
     const existing =
       taskBase.kind === "existing-branch"
         ? await this.taskBases.freshExistingBranch(
@@ -448,14 +459,14 @@ export class Worktrees {
   }
 
   /**
-   * What the Task's changes are read up to: its branch, or, for a Publishing Task once published,
-   * the Initiative's branch's tip it published, as fix Tasks may move the branch on after that.
-   * Once its branch is deleted, the tip kept then.
+   * What the Task's changes are read up to: its branch, or, for a Publishing Task or a Publish a
+   * branch Task once published, the tip it published, as the branch may move on after that. Once
+   * its branch is deleted, the tip kept then.
    */
   private async changedRevisionOf(project: Project, taskId: string): Promise<string | undefined> {
     const branch = await this.branchOf(project, taskId);
     const taskBase = await this.taskBases.of(project, taskId);
-    if (taskBase.kind === "publishing-task") {
+    if (taskBase.kind === "publishing-task" || taskBase.kind === "publish-branch") {
       const [publishedFrom, published] = await Promise.all([
         this.git.findCommit(project.path, this.publishedFromRefOf(taskId)),
         this.git.findCommit(project.path, this.publishedRefOf(taskId)),
@@ -496,7 +507,8 @@ export class Worktrees {
   /**
    * What the Task's changes are read from, without fetching: its Initiative's branch as last known
    * here, then the base branch as its upstream has it when it tracks one (spec §9). One gone from
-   * here leaves the base branch alone.
+   * here leaves the base branch alone. A Publish a branch Task's are read from its target branch,
+   * the remote's copy when there is one (spec §2.3.4, "A Publish a branch Task's Publish").
    */
   async changeBases(project: Project, taskId: string): Promise<readonly string[]> {
     const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
@@ -504,10 +516,30 @@ export class Worktrees {
       ? `refs/remotes/${upstream.remote}/${upstream.branch}`
       : `refs/heads/${project.baseBranch}`;
     const taskBase = await this.taskBases.of(project, taskId);
+    if (taskBase.kind === "publish-branch") {
+      const target = await this.targetRefOf(project, taskBase.target);
+      return [target ?? baseBranch];
+    }
     if (taskBase.kind !== "existing-branch") return [baseBranch];
     const existing = await this.taskBases.knownInitiativeBranch(project, taskBase.branch);
     if (existing === undefined) return [baseBranch];
     return taskBase.origin === "chosen" ? [existing] : [existing, baseBranch];
+  }
+
+  /**
+   * A Publish a branch Task's target branch as a ref: the base branch's remote's copy when there is
+   * one, else the local branch; undefined when neither is here.
+   */
+  private async targetRefOf(project: Project, target: string): Promise<string | undefined> {
+    const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
+    const refs = [
+      ...(upstream ? [`refs/remotes/${upstream.remote}/${target}`] : []),
+      `refs/heads/${target}`,
+    ];
+    for (const ref of refs) {
+      if ((await this.git.findCommit(project.path, ref)) !== undefined) return ref;
+    }
+    return undefined;
   }
 
   /**
@@ -545,6 +577,64 @@ export class Worktrees {
   /** Drops an interrupted Stage's uncommitted edits. Returns the dropped paths. */
   async discard(project: Project, taskId: string): Promise<readonly string[]> {
     return this.git.discard(this.pathOf(project, taskId), this.variablesOf(project));
+  }
+
+  /**
+   * Gives a held Task's worktree back the branch a Publish a branch Task published, once that Task
+   * has ended and its own worktree is gone: checks the branch out there again, its uncommitted
+   * edits carried over, and keeps where the branch now is as where The Office moved the worktree
+   * to (`movedToRefOf`), so the Task's next Stage takes the commits the Publish a branch Task's
+   * Stages made (spec §5.5). Answers why the worktree stays detached, as when the checkout would
+   * clash with its edits or the branch is still checked out elsewhere; undefined once it holds its
+   * branch, or when The Office never detached it. Safe to ask again, as before a Resume.
+   */
+  async reattachHeldWorktree(project: Project, heldTaskId: string): Promise<string | undefined> {
+    const path = this.pathOf(project, heldTaskId);
+    if (!(await exists(path))) return undefined;
+    const record = await this.git.worktreeRecordPath(path, HELD_BRANCH_RECORD);
+    // Asked on every way back of a held Task: most never were detached, so no lock is waited for.
+    if (!(await exists(record))) return undefined;
+    const variables = this.variablesOf(project);
+    return this.git.exclusively(project.path, async () => {
+      const branch = await readFile(record, "utf8").catch(() => undefined);
+      if (branch === undefined) return undefined;
+      const head = await this.git.head(path);
+      if (head.branch !== undefined) {
+        await rm(record, { force: true });
+        return undefined;
+      }
+      const tip = await this.git.findCommit(project.path, `refs/heads/${branch}`);
+      if (tip === undefined) {
+        return `The Task's worktree stays detached at ${head.commit}: its branch ${branch} is gone from ${project.name}.`;
+      }
+      const checkedOutIn = await this.git.worktreeOf(project.path, branch);
+      if (checkedOutIn !== undefined) {
+        return `The Task's worktree stays detached at ${head.commit}: its branch ${branch} is checked out in ${checkedOutIn}.`;
+      }
+      try {
+        await this.git.checkoutKeepingChanges(path, branch, variables);
+      } catch (error) {
+        if (!(error instanceof GitCommandFailed)) throw error;
+        return `The Task's worktree stays detached at ${head.commit}: checking out ${branch} there would overwrite its uncommitted edits. Commit, move or drop them in ${path}, then try again. git said: ${error.detail}`;
+      }
+      if (tip !== head.commit)
+        await this.git.setRef(project.path, this.movedToRefOf(heldTaskId), tip);
+      await rm(record, { force: true });
+      return undefined;
+    });
+  }
+
+  /**
+   * As a Publish a branch Task ends: removes its worktree, its source branch staying at its last
+   * commit (spec §5.5), then gives the held Task's worktree back that branch when it was one's
+   * (`reattachHeldWorktree`), answering why it stays detached. Nothing for any other Task.
+   */
+  async releaseSourceBranch(project: Project, taskId: string): Promise<string | undefined> {
+    const taskBase = await this.taskBases.of(project, taskId);
+    if (taskBase.kind !== "publish-branch") return undefined;
+    if (await this.exists(project, taskId)) await this.remove(project, taskId);
+    const heldTaskId = this.taskBases.taskOfBranch(taskBase.source);
+    return heldTaskId === undefined ? undefined : this.reattachHeldWorktree(project, heldTaskId);
   }
 
   /** Removes the Task's worktree with whatever it holds; its branch stays. */
@@ -702,6 +792,12 @@ export class Worktrees {
       await this.addOnExistingBranch(project, worktree, kind, variables);
       return;
     }
+    if (taskBase.kind === "publish-branch") {
+      await this.addOnExistingBranch(project, worktree, "source", variables, {
+        heldTaskId: this.taskBases.taskOfBranch(taskBase.source),
+      });
+      return;
+    }
     // A branch left from a worktree removed earlier is checked out as it is.
     const checkout: WorktreeCheckout = (await this.git.hasBranch(project.path, worktree.branch))
       ? { kind: "branch", branch: worktree.branch }
@@ -723,20 +819,34 @@ export class Worktrees {
    * made again from the remote's copy, whatever its kind (`TaskBases.freshExistingBranch`).
    * Refused when it is on neither, and, saying where, while another worktree or the user's checkout
    * has the branch, and when it has diverged from its remote's (ExistingBranchUnusable, in the
-   * words of `kind`).
+   * words of `kind`). A Publish a branch Task's source may be the branch of a held Task
+   * (`heldTaskId`), whose own worktree has it: that worktree's HEAD is detached at the same commit
+   * first, its uncommitted edits kept, and given the branch back when the Task ends
+   * (`reattachHeldWorktree`; spec §5.5, "A Publish a branch Task's source branch").
    */
   private async addOnExistingBranch(
     project: Project,
     worktree: TaskWorktree,
     kind: ExistingBranchKind,
     variables: GitVariables,
+    { heldTaskId }: { readonly heldTaskId?: string | undefined } = {},
   ): Promise<void> {
     const { branch } = worktree;
     await this.git.exclusively(project.path, async () => {
       const fresh = await this.taskBases.freshExistingBranch(project, branch, variables, kind);
       const checkedOutIn = await this.git.worktreeOf(project.path, branch);
       if (checkedOutIn !== undefined) {
-        throw existingBranchUnusable[kind].checkedOut(branch, checkedOutIn, project.name);
+        const held =
+          heldTaskId !== undefined &&
+          (await this.taskOfWorktree(project, checkedOutIn)) === heldTaskId;
+        if (!held) {
+          throw existingBranchUnusable[kind].checkedOut(branch, checkedOutIn, project.name);
+        }
+        await writeFile(
+          await this.git.worktreeRecordPath(checkedOutIn, HELD_BRANCH_RECORD),
+          branch,
+        );
+        await this.git.detachHead(checkedOutIn, variables);
       }
       if (fresh.commit !== fresh.local) {
         await this.git.moveRef(project.path, `refs/heads/${branch}`, fresh.commit, fresh.local);

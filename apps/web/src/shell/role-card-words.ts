@@ -136,6 +136,7 @@ export const RUN_LABELS: Readonly<Record<RunPermission, string>> = {
 export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   taskRecords: "Task records",
   movingWork: "Moving work",
+  publishBranch: "Publish a branch",
   gatesAndRuns: "Gates and runs",
   continueAtGateOnOwnWork: "Continue at a Gate on own work",
   initiativeRecords: "Initiative records",

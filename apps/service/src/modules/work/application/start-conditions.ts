@@ -17,6 +17,7 @@ import type {
   WindowsAtStart,
 } from "../domain/cap-waits.js";
 import type { StandInEngineAtStart, StandInsAtStart } from "../domain/stand-ins-at-start.js";
+import { stagesTheTaskRuns } from "../domain/branch-publication.js";
 import type { Initiative } from "../domain/initiative.js";
 import { hasPipeline, type Task } from "../domain/task.js";
 import { taskBranchBase } from "../domain/task-branch-base.js";
@@ -150,7 +151,8 @@ export class StartConditionsReader {
         project?.name ?? task.projectId,
         reads,
       );
-      const stages = pipeline && (await reads.heldStagesOf(pipeline));
+      // A Stage left unticked when a Publish a branch Task was made ends Skipped, so it counts no person.
+      const stages = pipeline && stagesTheTaskRuns(task, await reads.heldStagesOf(pipeline));
       const role = stages && firstAgentStage(stages)?.role;
       const person = role === undefined ? undefined : await reads.personOf(role);
       return {

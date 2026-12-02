@@ -176,6 +176,18 @@ export function toTaskSummaryResponse(
     madeFor: task.madeFor ?? null,
     resolvesTaskId: task.resolvesTaskId ?? null,
     targetBranch: task.targetBranch ?? null,
+    publishBranch:
+      task.publishBranch === undefined ||
+      task.sourceBranch === undefined ||
+      task.targetBranch === undefined
+        ? null
+        : {
+            sourceBranch: task.sourceBranch,
+            targetBranch: task.targetBranch,
+            action: task.publishBranch.action,
+            commits: task.publishBranch.commits,
+            skippedStageKeys: [...task.publishBranch.skippedStageKeys],
+          },
     projectMoves: task.projectMoves.map((move) => ({
       from: move.from,
       to: move.to,

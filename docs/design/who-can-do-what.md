@@ -83,7 +83,7 @@ Office actions are bound only by the words. Agents read the words, but nothing e
 | Area | Groups and single tools inside it |
 |---|---|
 | Core (not an area, no row on the card) | Reading, `consult` and `answer_decision`, always on; `remember`, offered while the card's Shared memory is on, which is its setting; `capture_idea`, loaded with Core, its setting the single row in Ideas |
-| Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, trust anchor) |
+| Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, trust anchor); `publish_branch` (a single tool) |
 | Initiatives | Initiative records; Running an Initiative |
 | Ideas | Ideas; `capture_idea` (a single tool) |
 | Projects and settings | Change Project settings (a Hard switch); Publishing settings (capped, for its reason in The user's alone); Project settings; Project upkeep; Secret values (trust anchor) |
@@ -95,7 +95,7 @@ Office actions are bound only by the words. Agents read the words, but nothing e
 | Followed by the Agent | Run installs; Publish outside the Pipeline (the two Hard switches with no Office tool) |
 | No area | Approve held calls and apply Proposals (trust anchor), shown after the areas beside the followed groups |
 
-- **The card shows at most 33 rows** besides the MCP servers' tools, as [Authority by role](#authority-by-role) lists them: 23 groups and 7 single tools in the nine areas (`capture_idea` and Continue at a Gate on own work among them, with `propose_project_commands`, `propose_test_targets`, `propose_actions`, `post_link_card` and `show_office_status`), the 2 followed groups, and the approvals row.
+- **The card shows at most 34 rows** besides the MCP servers' tools, as [Authority by role](#authority-by-role) lists them: 23 groups and 8 single tools in the nine areas (`capture_idea`, `publish_branch` and Continue at a Gate on own work among them, with `propose_project_commands`, `propose_test_targets`, `propose_actions`, `post_link_card` and `show_office_status`), the 2 followed groups, and the approvals row.
 - A group or a single tool in an area shows its own row only where its value differs from its area's, or where a cap applies to it. An area whose groups all share one value shows as one row.
 
 **Own work and others' work.**
@@ -627,6 +627,7 @@ The defaults each preset starts with, at the preset's default ([2](#2-hard-switc
 | Work › Moving work | Ask me | Never | Never | Ask me | Never | Ask me | Ask me |
 | Work › Gates and runs | Never | Never | Never | Ask me | Never | Ask me | Ask me |
 | Work › Continue at a Gate on own work (capped) | Never | Never | Never | Ask me | Never | Never | Never |
+| Work › `publish_branch` | Ask me | Ask me | Never | Ask me | Ask me | Ask me | Ask me |
 | **Initiatives** › Initiative records | Never | Never | Never | Allowed · Ask me | Never | Allowed · Ask me | Ask me |
 | Initiatives › Running an Initiative | Never | Never | Never | Ask me | Never | Ask me | Ask me |
 | **Ideas** | Allowed · Ask me | Allowed · Ask me | Allowed · Never | Allowed · Ask me | Allowed · Ask me | Allowed · Ask me | Ask me |

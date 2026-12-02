@@ -42,6 +42,7 @@ const MADE_FOR_WORDS: Readonly<Record<TaskMadeFor, string>> = {
   "test-targets-setup": "a Project's Set up test targets Task",
   publishing: "an Initiative's Publishing Task",
   "resolve-conflicts": "a Conflict resolution Task",
+  "publish-branch": "a Publish a branch Task",
 };
 
 /**

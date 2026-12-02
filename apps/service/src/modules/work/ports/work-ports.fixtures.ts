@@ -80,6 +80,11 @@ import {
 } from "./known-projects.js";
 import { NewProjects, type AddedProject } from "./new-projects.js";
 import {
+  ProjectBranchPublications,
+  type BranchPublicationChoices,
+  type BranchPublicationRequest,
+} from "./project-branch-publications.js";
+import {
   ProjectBranchDeletions,
   type BranchDeletion,
   type BranchDeletionPreview,
@@ -131,6 +136,11 @@ export class KnownProjectsForTests extends KnownProjects {
   readonly commands = new Map<string, readonly KnownProjectCommand[]>();
   /** A Project's publishing mode a test gives it; any other merges. */
   readonly publishingModes = new Map<string, KnownPublishingMode>();
+  /** A Project's Pipeline for publishing a branch a test gives it; any other has the built-in, all ticked. */
+  readonly publishingPipelines = new Map<
+    string,
+    NonNullable<KnownProject["pipelineForPublishingABranch"]>
+  >();
 
   async find(id: string): Promise<KnownProject | undefined> {
     if (id === UNKNOWN_PROJECT) return undefined;
@@ -149,6 +159,10 @@ export class KnownProjectsForTests extends KnownProjects {
       projectSkillsOff: [],
       projectLimit: 12,
       publishingMode: this.publishingModes.get(id) ?? "merge",
+      pipelineForPublishingABranch: this.publishingPipelines.get(id) ?? {
+        pipelineId: null,
+        untickedStages: [],
+      },
     };
   }
 
@@ -158,6 +172,53 @@ export class KnownProjectsForTests extends KnownProjects {
   async defaultPipelineFor(projectId: string, kind: TaskKind): Promise<string | undefined> {
     const project = await this.find(projectId);
     return project && (this.kindDefaultPipelines.get(projectId)?.[kind] ?? project.defaultPipeline);
+  }
+}
+
+/**
+ * The repository side of Publish a branch as a test sets it: every branch in `branches` (main and
+ * feature/export by default), each request kept, refused with `refusals` a test gives, by source.
+ */
+@Injectable()
+export class ProjectBranchPublicationsForTests extends ProjectBranchPublications {
+  readonly checked: BranchPublicationRequest[] = [];
+  /** Projects' refusals of a source branch, as a test sets them. */
+  readonly refusals = new Map<string, readonly string[]>();
+  branches: BranchPublicationChoices["branches"] = [
+    { name: "main", kind: "both", refusal: undefined },
+    { name: "feature/export", kind: "local", refusal: undefined },
+  ];
+
+  async check(request: BranchPublicationRequest): Promise<readonly string[]> {
+    this.checked.push(request);
+    return this.refusals.get(request.sourceBranch) ?? [];
+  }
+
+  async listChoices(
+    _projectId: string,
+    chosen: {
+      readonly source: string | undefined;
+      readonly target: string | undefined;
+      readonly action: "merge" | "open-pull-request";
+    },
+  ): Promise<BranchPublicationChoices> {
+    const { source, target } = chosen;
+    return {
+      baseBranch: "main",
+      branches: this.branches,
+      fetchProblem: undefined,
+      pullRequestRefusal: undefined,
+      pair:
+        source === undefined || target === undefined
+          ? undefined
+          : {
+              sourceRefusal: this.refusals.get(source)?.join(" "),
+              targetRefusal: undefined,
+              suggestedCommitMessage: `Publish ${source}`,
+              commitCount: 2,
+              targetMovedSinceFork: false,
+            },
+    };
   }
 }
 
@@ -407,6 +468,13 @@ export class ProjectWorktreesForTests extends ProjectWorktrees {
   /** A worktree is there once it was opened. */
   async exists(projectId: string, taskId: string): Promise<boolean> {
     return this.opened.includes(`${projectId}/${taskId}`);
+  }
+
+  /** Why each Task's worktree stays detached from its branch, as a test sets it; none by default. */
+  readonly detached = new Map<string, string>();
+
+  async reattachHeldWorktree(_projectId: string, taskId: string): Promise<string | undefined> {
+    return this.detached.get(taskId);
   }
 
   async changesSoFar(_projectId: string, taskId: string): Promise<string | undefined> {
@@ -1048,6 +1116,7 @@ const PORTS = [
   ProjectWorktreesForTests,
   TaskPullRequestsForTests,
   ProjectInitiativeBranchesForTests,
+  ProjectBranchPublicationsForTests,
   ProjectBranchDeletionsForTests,
   StageResultsForTests,
   TaskGatesForTests,

@@ -50,6 +50,11 @@ export function moveProblems(task: Task, { stateChanges, hasWorktree }: MoveGrou
       "A Conflict resolution Task works on its pull request's branch in its Project, so it can't move to another.",
     ];
   }
+  if (task.madeFor === "publish-branch") {
+    return [
+      "A Publish a branch Task works on its source branch in its Project, so it can't move to another.",
+    ];
+  }
   const problems: string[] = [];
   // Planning is refused by the Task's history, below.
   if (!NOT_STARTED_STATES.includes(task.state)) {

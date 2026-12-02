@@ -30,8 +30,9 @@ export type TaskState = (typeof TASK_STATES)[number];
 /**
  * The Tasks The Office makes by itself: a Project's Onboard Task, its "Set up the run
  * environment" Task and its "Set up test targets" Task, an Initiative's Publishing Task in a
- * Project (publishing-task.ts), and a Conflict resolution Task for a pull request with conflicts
- * (conflict-resolution.ts).
+ * Project (publishing-task.ts), a Conflict resolution Task for a pull request with conflicts
+ * (conflict-resolution.ts), and a Publish a branch Task for one branch of a Project
+ * (branch-publication.ts).
  */
 export const TASK_MADE_FOR = [
   "onboard",
@@ -39,6 +40,7 @@ export const TASK_MADE_FOR = [
   "test-targets-setup",
   "publishing",
   "resolve-conflicts",
+  "publish-branch",
 ] as const;
 export type TaskMadeFor = (typeof TASK_MADE_FOR)[number];
 
@@ -65,6 +67,14 @@ export type TaskKind = (typeof TASK_KINDS)[number];
 /** Highest first: the board shows each column by priority, then by manual order. */
 export const PRIORITIES = ["high", "normal", "low"] as const;
 export type Priority = (typeof PRIORITIES)[number];
+
+/** A Publish a branch Task's choices besides its source and target branches (spec 2.1.3). */
+export interface PublishBranchChoices {
+  readonly action: "merge" | "open-pull-request";
+  readonly commits: "squash" | "keep";
+  /** The Stages left unticked when it was made, which end Skipped as it starts. */
+  readonly skippedStageKeys: readonly string[];
+}
 
 /** One unit of work in one Project, done when its Definition of Done is met. */
 export interface Task {
@@ -184,6 +194,10 @@ export interface Task {
    * for "by the rules": the base branch, or the Initiative's branch for a Task of an Initiative.
    */
   readonly targetBranch: string | undefined;
+  /** The branch a Publish a branch Task publishes into its Target branch; undefined for any other Task. */
+  readonly sourceBranch: string | undefined;
+  /** What a Publish a branch Task does with its source branch; undefined for any other Task. */
+  readonly publishBranch: PublishBranchChoices | undefined;
   /**
    * The Tasks that must be Done before it can start, in any Project, in the order they were added
    * (task-dependencies.ts); a Dropped one stays listed but no longer blocks.

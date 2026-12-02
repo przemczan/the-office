@@ -4,15 +4,15 @@
 
 - Tasks (states, Kind, priority, Tags, Description, Plan, Definition of Done, Pipeline id, dependencies, Archive mark, commit message, pull request end, History), Ideas, Initiatives (shaping, planning Threads, a Pipeline per Project, Short name, branches, Pause), Attachments (of an Idea, Initiative, Task or Thread).
 - A Task's Target branch (`tasks.target_branch`, none = the base branch; `domain/task-target-branch.ts`; `TargetBranches` lists the picker's choices).
-- Start, the Office-wide queue, Usage estimates, Office limits and engine caps (`work_settings`, `engine_caps`), the fire alarm (`fire_alarm`), Saved views, the Saved Drop reasons (`saved_drop_reasons`; a Drop with Other's words that match one marks it used, in TaskService.drop and changeState), the full-text search.
-- Off-board Tasks (`domain/off-board-task.ts`, `madeFor`): Onboard, Set up the run environment, Set up test targets (no new ones made), Conflict resolution; Publishing Tasks.
+- Start, the Office-wide queue, Usage estimates, Office limits and engine caps (`work_settings`, `engine_caps`), the fire alarm (`fire_alarm`), Saved views, the Saved Drop reasons (`saved_drop_reasons`; Other's words matching one mark it used, in TaskService.drop and changeState), the full-text search.
+- Off-board Tasks (`off-board-task.ts`, `madeFor`): Onboard, Set up the run environment, Set up test targets (no new ones made), Conflict resolution; Publishing and Publish a branch Tasks.
 - The planner's, shaper's and asking Threads' Briefs and instructions (`WORK_PROMPT_TEMPLATES`), Days, Ways back, Branch cleanup, a Task's and an Initiative's engine override and per-person settings.
-- Office actions: `WorkOfficeActions` (`adapters/office-actions/`), its routes derived by `work-office-actions.controller.ts`; `WorkSettingsOfficeActions` for limits and Usage. A new action on a Work record is made this way, never a hand-written route plus tool.
+- Office actions: `WorkOfficeActions` (`adapters/office-actions/`), its routes derived by `work-office-actions.controller.ts`; `WorkSettingsOfficeActions` for limits and Usage. A new action on a Work record is made this way, never a route plus tool.
 
 ## Talks to
 
 - Pipelines: `StartedTasks` (bound to `TaskService` straight), `TaskGates`→`TaskGateRuns`, `StageResults`→`StageResultWords`, `UsageHistory` (all through `UsageHistoryModule`, never `PipelinesModule`); Pipelines fills `TaskStageEdits`, `TaskEngineChecks`, `TaskStartOvers`; `PipelineInitiatives`→`InitiativeService.withPipelines`; `KnownPipelines`→`PipelineLibrary`.
-- Projects: `KnownProjects`→`ProjectService`, `ProjectWorktrees`→`TaskWorktrees`, `TaskPullRequests`→`PullRequestRecords`, `ProjectBranchDeletions`→`BranchDeletions`, `ProjectInitiativeBranches`→`InitiativeBranches`, `NewProjects`→`ProjectsFromRepositories`.
+- Projects: `KnownProjects`→`ProjectService`, `ProjectWorktrees`→`TaskWorktrees`, `TaskPullRequests`→`PullRequestRecords`, `ProjectBranchDeletions`→`BranchDeletions`, `ProjectInitiativeBranches`→`InitiativeBranches`, `ProjectBranchPublications`→`BranchPublicationChecks`, `NewProjects`→`ProjectsFromRepositories`.
 - Projects, filled by Work: `TaskBases`, `IssueTasks`, `TestTargetsSetUpTasks`; Work forwards to `IssueWriteBack` and listens to `PullRequestMerged/Closed/Reopened` (`PullRequestOutcomes`).
 - People: `KnownPeople`→`RoleCards` (`holderOf`, `dutyHolders`), `KnownEngineCascade`→`EngineCascade`; registers on `AvatarSources`; People reads the overrides through `WorkEngineLevelsModule` (database only).
 - Conversations: `SessionPeople`/`SessionTasks`/`SessionInitiatives`→`SessionThreads`, `TaskThreads`/`InitiativeThreads`→`WorkThreads`, `ThreadTurns`→`ConversationsThreadTurns` (in memory), `IdeaCards`→`ThreadCards`, `TaskDecisions`→`DecisionService`, `ProposalDrafts`→`ProposalService`.
@@ -50,7 +50,7 @@
 - Ways back, Resume, Restart from… and Drops run under the shared `TaskLocks` (`TaskLocksModule`); an Initiative's Drop or Pause takes every Task's lock (`runAll`).
 - `dropTask` refuses a person's Drop of a started Task, and Pipelines' `StaffingHolds` drops as a person.
 - The office day comes from `platform/office-day.ts`, never a copy; `DayFiguresModule` doesn't import Work.
-- Projects can't ask Work (the Nest modules would import each other), so Work serves `GET /onboardings`.
+- Projects can't ask Work (circular imports), so Work serves `GET /onboardings`.
 - Recording a pull request's end is idempotent by outcome and number.
 
 ## Spec
@@ -113,6 +113,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `GET /settings/office-wide-limit`: OfficeLimitsController.read
 - `GET /onboardings`: OnboardingsController.list
 - `GET /roles/:roleKey/tasks`: PersonTasksController.list
+- `GET /projects/:projectId/publish-a-branch`: PublishABranchController.choices
 - `GET /queue`: QueueController.list
 - `GET /drop-reasons`: SavedDropReasonsController.list
 - `GET /saved-views`: SavedViewsController.list
@@ -196,6 +197,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `office-limits.controller.ts`: OfficeLimitsController
 - `onboardings.controller.ts`: OnboardingsController
 - `person-tasks.controller.ts`: PersonTasksController
+- `publish-a-branch.controller.ts`: PublishABranchController, toChoicesResponse
 - `queue.controller.ts`: QueueController
 - `saved-drop-reasons.controller.ts`: SavedDropReasonsController
 - `saved-views.controller.ts`: SavedViewsController
@@ -268,7 +270,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `work-rows.ts`: Transaction, IdeaRow, InitiativeRow, InitiativeRowWithThreads, initiativeColumns, savePlanningThreads, TaskRow, AttachmentRow, canBeRowId, holdManualOrder, holdShortNames, holdStarts, everyTaskHoldingDependencies, changeDependenciesHeld, changeEveryDependencyHeld, heldTask, saveTask, insertTask, keepStateChange, keepEdits, keepAttachmentRemovals, attachmentRemovalsOf, editsOf, stateChangesOf, authorOf, takenOrders, toIdeaRow, toIdea, toInitiativeRow, toInitiative, toTaskRow, WrittenTaskRow, WrittenInitiativeRow, taskRowUpdate, rowStateOf, taskStateOf, inTaskStates, initiativeRowUpdate, toTask, TaskSummaryRow, TASK_SUMMARY_COLUMNS, toTaskSummary, ownerColumns, toAttachmentRow, toAttachment
 - `work-settings.schema.ts`: workSettings, engineCaps
 - `work.schema.ts`: AuthorRow, StateChangeCauseRow, ProjectMoveRow, PullRequestEndRow, BranchDeletionRow, ideas, InitiativePipelineRow, InitiativeBranchRow, initiatives, initiativePlanningThreads, tasks, taskStateChanges, recordEdits, attachmentRemovals, attachments, attachmentTexts
-- Tests: initiative-pipeline-per-project-migration.test.ts, initiative-planning-threads-migration.test.ts, initiative-planning-threads-table-migration.test.ts, initiative-planning-with-user-migration.test.ts, paused-by-migration.test.ts, postgres-task-repository.full.test.ts, postgres-task-repository.test.ts, postgres-work-repositories.full.test.ts, postgres-work-repositories.test.ts, task-kinds-migration.test.ts, work-earlier-records.test.ts
+- Tests: initiative-pipeline-per-project-migration.test.ts, initiative-planning-threads-migration.test.ts, initiative-planning-threads-table-migration.test.ts, initiative-planning-with-user-migration.test.ts, paused-by-migration.test.ts, postgres-task-repository.full.test.ts, postgres-task-repository.test.ts, postgres-work-repositories.full.test.ts, postgres-work-repositories.test.ts, publish-a-branch-tasks-migration.test.ts, task-kinds-migration.test.ts, work-earlier-records.test.ts
 
 ### adapters/projects/
 
@@ -296,6 +298,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 
 - `attachment-service.ts`: UploadedFile, WorktreeUpload, WorktreeAttaching, OpenedFile, Picture, ZipEntryRead, AttachmentService
 - `branch-cleanup.ts`: BRANCH_CLEANUP, BRANCH_CLEANUP_EVERY_MS, KnownBranch, BranchCleanup
+- `branch-publications.ts`: BranchPublicationAsked, BranchPublishing, PublishingStage, PublishingPipeline, BranchPublicationOffer, BranchPublications
 - `conflict-resolutions.ts`: ConflictResolution, ConflictResolutions
 - `daily-caps.ts`: DailyCaps
 - `day-summary.ts`: DaySummary, DaySummaries
@@ -305,6 +308,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `duty-holders.ts`: withDutiesHeld
 - `engine-override-choice.ts`: engineOverrideProblems, taskPeopleProblems
 - `fire-alarm-service.ts`: FireAlarmService, AllClearChoices
+- `held-branches.ts`: HeldBranches
 - `idea-records.ts`: IdeaRecords
 - `idea-service.ts`: IdeaService
 - `initiative-archiving.ts`: INITIATIVE_ARCHIVING, InitiativeArchiving
@@ -350,7 +354,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `usage-estimates.ts`: TaskUsageEstimate, TaskEstimator, UsageEstimates, TaskCascade
 - `usage-window-resumes.ts`: UsageWindowResumes
 - `work-engine-level-moves.ts`: WorkEngineLevelMoves
-- Tests: branch-cleanup.test.ts, conflict-resolutions.test.ts, dropped-task-decisions.test.ts, fire-alarm-test-project-check.test.ts, initiative-archiving.full.test.ts, initiative-pipeline-test-project-check.test.ts, initiative-planning.test.ts, initiative-service.test.ts, off-board-tasks.test.ts, park-service.test.ts, planning-after-restart.test.ts, planning-test-project-check.test.ts, publishing-tasks.test.ts, pull-request-outcomes.full.test.ts, pull-request-outcomes.test.ts, removed-engine-caps.full.test.ts, run-environment-set-ups.full.test.ts, shaping-with-the-cto.full.test.ts, stage-screenshots.test.ts, starts-since-reading.full.test.ts, target-branches.test.ts, task-archiving.full.test.ts, task-connected-devices.test.ts, task-records.full.test.ts, task-service.test.ts, task-ways-back.test.ts, test-project-check.test.ts
+- Tests: branch-cleanup.test.ts, branch-publications.test.ts, conflict-resolutions.test.ts, dropped-task-decisions.test.ts, fire-alarm-test-project-check.test.ts, initiative-archiving.full.test.ts, initiative-pipeline-test-project-check.test.ts, initiative-planning.test.ts, initiative-service.test.ts, off-board-tasks.test.ts, park-service.test.ts, planning-after-restart.test.ts, planning-test-project-check.test.ts, publishing-tasks.test.ts, pull-request-outcomes.full.test.ts, pull-request-outcomes.test.ts, removed-engine-caps.full.test.ts, run-environment-set-ups.full.test.ts, shaping-with-the-cto.full.test.ts, stage-screenshots.test.ts, starts-since-reading.full.test.ts, target-branches.test.ts, task-archiving.full.test.ts, task-connected-devices.test.ts, task-records.full.test.ts, task-service.test.ts, task-ways-back.test.ts, test-project-check.test.ts
 
 ### domain/
 
@@ -362,6 +366,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `attachment.ts`: AttachmentOwner, Attachment, AttachmentKind, NewFile, NewLink, ATTACHMENT_SIZE_LIMIT, SCREENSHOT_SIZE_LIMIT, mediaTypeOf, storedFileKind, isText, isTextFile, isPdf, StoredFileAttachment, isZip, FileReading, fileReadingOf, ZipEntry, ZipEntryReading, zipEntryReadingOf, zipEntryLine, HOW_TO_READ_ATTACHMENTS, attachmentLines, attachmentKindWords, trimmedNewLink, newLinkProblems, newFileProblems
 - `author.ts`: UserRef, Author, userBehind, byTheUser, byThePerson, authorWords, ArchivedBy, BY_THE_DAILY_RUN, archivedByWords
 - `branch-deletion.ts`: BranchDeletedBy, BY_DELETE_MERGED_BRANCHES, DeletedBranchCopy, BranchDeletionRecord, recordTaskBranchDeletion, recordInitiativeBranchDeletion, branchDeletionWords, taskBranchOf, taskIdOfBranch, shortNameOfBranch, initiativeBranchOfTask, taskBranchDeletionRefusal, initiativeBranchDeletionRefusal
+- `branch-publication.ts`: PUBLISH_A_BRANCH_PIPELINE, BranchPublication, WRITE_A_COMMIT_MESSAGE, branchPublicationTitle, branchPublicationDescription, branchPublicationPlan, branchPublicationDefinitionOfDone, createBranchPublicationTask, isOpenBranchPublication, stagesTheTaskRuns, TaskOnABranch, sourceRefusalsOfWork, publishingTheBranchOf
 - `cap-waits.ts`: PROMPT_CACHE_HOUR, WindowReading, AccountWindowsReading, UsedUpWindowReading, UsedUpAtStart, WindowsAtStart, DayUse, NO_DAY_USE, DailyCapsAtStart, UsageAtStart, ExceededCap, CapWaits, NO_CAP_WAITS, capWaits, startWaitsForUsage, usedUpWindows, exceededCaps, exceededWindowCaps, exceededDailyCaps, withStarted, windowsWithStarted, dailyWithStarted, dayUseOf, plusDayUse, leftOfEstimate, nextMidnight, nextCapRelease, resetWords, shortResetWords
 - `conflict-resolution.ts`: RESOLVE_CONFLICTS_PIPELINE, ConflictingPullRequest, conflictResolutionTitle, conflictResolutionDescription, conflictResolutionPlan, conflictResolutionDefinitionOfDone, createConflictResolutionTask, isOpenConflictResolution
 - `day-summary.ts`: DayInitiative, DayTaskDone, DayPullRequestMerged, DayFailedOrDropped, DayIdea, DayTaskStarted, DayFacts, DayGroups, taskDoneOf, groupDay
@@ -397,7 +402,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `onboarding.ts`: ONBOARD_PIPELINE, ONBOARD_TASK_TITLE, onboardTaskPlan, ONBOARD_TASK_DEFINITION_OF_DONE, createOnboardTask, OnboardingState, ProjectOnboarding, projectOnboardingOf, latestOnboardingsOf
 - `pdf-text.ts`: pdfTextOf
 - `person-tasks.ts`: WORK_FILTERS, WorkFilter, WORK_FILTER_STATES, WAITS_ON_YOU_IN_ITS_STATE, PipelineWithStages, stagesWorkedBy, partIn, UNTITLED_THREAD
-- `pipeline-commands.ts`: PipelineCommands, TaskPipelineChoice, TaskPipelineProject, taskPipelineProblems, brokenPipelineWords, missingCommands, missingCommandsWords
+- `pipeline-commands.ts`: PipelineCommands, PipelineCommandsStage, TaskPipelineChoice, TaskPipelineProject, taskPipelineProblems, brokenPipelineWords, missingCommands, missingCommandsWords
 - `planning-changes.ts`: writePlan, confirmPlan, writeDefinitionOfDone, confirmDefinitionOfDone, proposePipeline, confirmPipeline, markingPlannedProblems, markPlanned, acceptInAutoMode
 - `planning.ts`: PLANNING_THREAD_TITLE, planningInstructions, makeAPlanOpening, planningAfterRestartOpening, PlanningProject, ProjectCommandsInBrief, PlanningPipeline, NO_WORKTREE_YET, PlanningRecord, InitiativeBranchStart, planningBrief, kindValues, bugDetailsWords, worktreeValues, planValues, attachmentValues, defaultPipelineWords, ProjectPipelinesInBrief, pipelineGroups, pipelineLibraryLines, commandLines
 - `project-filter.ts`: ProjectFilter, isInProjectFilter
@@ -439,10 +444,10 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `task-pull-request.ts`: PullRequestMergeMethod, PullRequestEndedBy, PullRequestEnd, recordPullRequestEnd, clearPullRequestEnd, pullRequestEndWords
 - `task-refused.ts`: TaskRefused
 - `task-start.ts`: StartingStage, DEFAULT_OFFICE_WIDE_LIMIT, LimitsChoice, TaskLimit, StartingPerson, StartingProject, InitiativeBranchProblem, StartConditions, BrokenPipelineAtStart, HeldAtStart, StartReasons, firstAgentStage, startReasons, reasonsBesideUsage, isStartable, startTask, usageOnStandIns, limitWaits
-- `task-states.ts`: TASK_STATE_NAMES, CONFIRM_ITS_INITIATIVE, NOT_STARTED_STATES, STARTED_STATES, DESK_STATES, OPEN_STATES, STATES_A_START_WEIGHS, stateChangeProblems, moveProblems, ReadinessLine, readinessLines, CONDITIONS_KEPT_WHEN_CONFIRMING, openDecisionProblems, INITIATIVE_PAUSED_RESUME, ALARM_HOLDS_THE_TASK, PARKED_RESUME, ALARM_HOLDS_RESTART, USAGE_WINDOW_HOLDS_THE_TASK, LEFT_THE_WORKSTATION, WayBackHolds, restartProblems, PUBLISHING_TASK_NOT_STARTED_OVER, CONFLICT_RESOLUTION_NOT_STARTED_OVER, startOverProblems, ReopenTo, StartOverTo, ReopenGrounds, PUBLISHING_TASK_NOT_REOPENED, CONFLICT_RESOLUTION_NOT_REOPENED, OFFICE_TASK_NOT_REOPENED, reopenProblems, WayBackOffer, WaysBack, WaysBackGrounds, waysBackOf
+- `task-states.ts`: TASK_STATE_NAMES, CONFIRM_ITS_INITIATIVE, NOT_STARTED_STATES, STARTED_STATES, DESK_STATES, OPEN_STATES, STATES_A_START_WEIGHS, stateChangeProblems, moveProblems, ReadinessLine, readinessLines, CONDITIONS_KEPT_WHEN_CONFIRMING, openDecisionProblems, INITIATIVE_PAUSED_RESUME, ALARM_HOLDS_THE_TASK, PARKED_RESUME, ALARM_HOLDS_RESTART, USAGE_WINDOW_HOLDS_THE_TASK, LEFT_THE_WORKSTATION, WayBackHolds, publishingThisBranchWords, branchHoldProblems, restartProblems, PUBLISHING_TASK_NOT_STARTED_OVER, CONFLICT_RESOLUTION_NOT_STARTED_OVER, PUBLISH_BRANCH_NOT_STARTED_OVER, startOverProblems, ReopenTo, StartOverTo, ReopenGrounds, PUBLISHING_TASK_NOT_REOPENED, CONFLICT_RESOLUTION_NOT_REOPENED, PUBLISH_BRANCH_NOT_REOPENED, OFFICE_TASK_NOT_REOPENED, reopenProblems, WayBackOffer, WaysBack, WaysBackGrounds, waysBackOf
 - `task-tags.ts`: MAX_TAGS, MAX_TAG_LENGTH, normalizedTags, tagsProblems, changeTags
 - `task-target-branch.ts`: TargetBranchChoice, pickableBranches, targetBranchProblems, targetBranchOf, changeTargetBranch, restoreTargetBranch
-- `task.ts`: TASK_STATES, TaskState, TASK_MADE_FOR, TaskMadeFor, TASK_HOLDERS, TaskHolder, isPublishingTask, TASK_KINDS, TaskKind, PRIORITIES, Priority, Task, TaskTextField, TaskSummary, ProjectMove, TaskWithPipeline, hasPipeline, NO_PIPELINE_YET, ProposedPipeline, NewTask, trimmedNewTask, newTaskProblems
+- `task.ts`: TASK_STATES, TaskState, TASK_MADE_FOR, TaskMadeFor, TASK_HOLDERS, TaskHolder, isPublishingTask, TASK_KINDS, TaskKind, PRIORITIES, Priority, PublishBranchChoices, Task, TaskTextField, TaskSummary, ProjectMove, TaskWithPipeline, hasPipeline, NO_PIPELINE_YET, ProposedPipeline, NewTask, trimmedNewTask, newTaskProblems
 - `test-targets-set-up.ts`: isOpenTestTargetsSetUp
 - `text-lines.ts`: DEFAULT_LINE_COUNT, MAX_LINE_COUNT, DEFAULT_CONTEXT_LINES, MAX_CONTEXT_LINES, LineReading, LinesPart, LineReader, lineReader, lineCountWords
 - `title.ts`: TITLE_LENGTH, titleProblem
@@ -457,7 +462,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `work-prompts.golden.ts`: GOLDEN_OUTPUTS
 - `work.fixtures.ts`: ANN_LEE, BEN_ITO, anIdea, anInitiative, aPlanningThread, aTask, aPlannedTask, aLink, NO_USAGE_AT_START
 - `written-parts.ts`: PlanWriting, WrittenPlanAndDefinitionOfDone, WrittenPlan, writtenParts, trimmedStatements, writtenPlanProblems, planProblems, definitionOfDoneProblems, confirmationWords, planWithFilesToChange
-- Tests: asking.full.test.ts, attachment-changes.full.test.ts, branch-deletion.test.ts, cap-waits.full.test.ts, cap-waits.test.ts, conflict-resolution.test.ts, day-summary.test.ts, idea-changes.full.test.ts, initiative-archive.full.test.ts, initiative-changes.full.test.ts, initiative-edit.full.test.ts, initiative-membership.test.ts, initiative-pause.test.ts, initiative-pipeline.test.ts, initiative-planning.test.ts, initiative-section.full.test.ts, initiative-start.test.ts, manual-order.full.test.ts, off-board-task.full.test.ts, onboarding.full.test.ts, person-tasks.test.ts, pipeline-commands.test.ts, planning-changes.full.test.ts, planning.full.test.ts, project-filter.full.test.ts, publishing-task.test.ts, queue.full.test.ts, queue.test.ts, record-words.full.test.ts, run-environment-set-up.full.test.ts, saved-drop-reason.test.ts, search.full.test.ts, short-name.test.ts, stand-ins-at-start.test.ts, start-past-usage-caps.test.ts, state-change.full.test.ts, task-archive.full.test.ts, task-branch-base.test.ts, task-changes.full.test.ts, task-changes.test.ts, task-commit-message.test.ts, task-dependencies.full.test.ts, task-dependencies.test.ts, task-description.full.test.ts, task-kinds.full.test.ts, task-kinds.test.ts, task-move.full.test.ts, task-overlap.full.test.ts, task-pull-request.test.ts, task-start.full.test.ts, task-start.test.ts, task-states.full.test.ts, task-states.test.ts, task-tags.full.test.ts, task-target-branch.test.ts, task-ways-back.test.ts, test-targets-set-up.full.test.ts, text-lines.full.test.ts, usage-estimate.full.test.ts, usage-settings.test.ts, usage-window-pause.test.ts, who-asked.test.ts, work-engine.test.ts, work-prompts.golden.test.ts
+- Tests: asking.full.test.ts, attachment-changes.full.test.ts, branch-deletion.test.ts, branch-publication.test.ts, cap-waits.full.test.ts, cap-waits.test.ts, conflict-resolution.test.ts, day-summary.test.ts, idea-changes.full.test.ts, initiative-archive.full.test.ts, initiative-changes.full.test.ts, initiative-edit.full.test.ts, initiative-membership.test.ts, initiative-pause.test.ts, initiative-pipeline.test.ts, initiative-planning.test.ts, initiative-section.full.test.ts, initiative-start.test.ts, manual-order.full.test.ts, off-board-task.full.test.ts, onboarding.full.test.ts, person-tasks.test.ts, pipeline-commands.test.ts, planning-changes.full.test.ts, planning.full.test.ts, project-filter.full.test.ts, publishing-task.test.ts, queue.full.test.ts, queue.test.ts, record-words.full.test.ts, run-environment-set-up.full.test.ts, saved-drop-reason.test.ts, search.full.test.ts, short-name.test.ts, stand-ins-at-start.test.ts, start-past-usage-caps.test.ts, state-change.full.test.ts, task-archive.full.test.ts, task-branch-base.test.ts, task-changes.full.test.ts, task-changes.test.ts, task-commit-message.test.ts, task-dependencies.full.test.ts, task-dependencies.test.ts, task-description.full.test.ts, task-kinds.full.test.ts, task-kinds.test.ts, task-move.full.test.ts, task-overlap.full.test.ts, task-pull-request.test.ts, task-start.full.test.ts, task-start.test.ts, task-states.full.test.ts, task-states.test.ts, task-tags.full.test.ts, task-target-branch.test.ts, task-ways-back.test.ts, test-targets-set-up.full.test.ts, text-lines.full.test.ts, usage-estimate.full.test.ts, usage-settings.test.ts, usage-window-pause.test.ts, who-asked.test.ts, work-engine.test.ts, work-prompts.golden.test.ts
 
 ### ports/
 
@@ -481,6 +486,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `new-projects.ts`: AddedProject, NewProjects
 - `pdf-pages.ts`: PdfPages
 - `project-branch-deletions.ts`: BranchCopy, BranchWork, BranchDeletionPreview, BranchDeletionRequest, BranchOwner, BranchDeletion, ProjectBranchDeletions
+- `project-branch-publications.ts`: BranchPublicationRequest, BranchKind, BranchPublicationChoices, ProjectBranchPublications
 - `project-initiative-branches.ts`: InitiativeBranchMaking, InitiativeBranchRemoval, ProjectInitiativeBranches
 - `project-worktrees.ts`: TaskWorktree, TaskBranchCheckout, ProjectWorktrees
 - `proposal-drafts.ts`: ProposedInitiativeChange, ProposedProject, WorkProposedChange, ProposalDrafts
@@ -500,7 +506,7 @@ FireAlarmService, IdeaService, InitiativeService, InitiativeArchiving, BranchCle
 - `task-tokens.ts`: EngineIdTokens, TaskTokens
 - `thread-turns.ts`: ThreadTurns
 - `usage-history.ts`: UsageHistory
-- `work-ports.fixtures.ts`: UNKNOWN_PROJECT, KnownProjectsForTests, NewProjectsForTests, ProjectBranchDeletionsForTests, ProjectInitiativeBranchesForTests, ProjectWorktreesForTests, TaskPullRequestsForTests, StageResultsForTests, TaskGatesForTests, KnownPeopleForTests, KnownEngineCascadeForTests, WorkSettingsForTests, FireAlarmRepositoryForTests, SessionPeopleForTests, UNKNOWN_SESSION, IdeaCardsForTests, SessionTasksForTests, SessionInitiativesForTests, AskedAgain, TaskThreadsForTests, InitiativeThreadsForTests, ThreadTurnsForTests, TaskDecisionsForTests, ProposalDraftsForTests, UsageHistoryForTests, ModelPricesForTests, AccountWindowsForTests, AccountWindowRatiosForTests, DayUsageForTests, DayOutcomesForTests, TaskTokensForTests, TaskBasesForTests, IssueWriteBackForTests, ProjectFeaturesForTests, WorkPortsForTestsModule
+- `work-ports.fixtures.ts`: UNKNOWN_PROJECT, KnownProjectsForTests, ProjectBranchPublicationsForTests, NewProjectsForTests, ProjectBranchDeletionsForTests, ProjectInitiativeBranchesForTests, ProjectWorktreesForTests, TaskPullRequestsForTests, StageResultsForTests, TaskGatesForTests, KnownPeopleForTests, KnownEngineCascadeForTests, WorkSettingsForTests, FireAlarmRepositoryForTests, SessionPeopleForTests, UNKNOWN_SESSION, IdeaCardsForTests, SessionTasksForTests, SessionInitiativesForTests, AskedAgain, TaskThreadsForTests, InitiativeThreadsForTests, ThreadTurnsForTests, TaskDecisionsForTests, ProposalDraftsForTests, UsageHistoryForTests, ModelPricesForTests, AccountWindowsForTests, AccountWindowRatiosForTests, DayUsageForTests, DayOutcomesForTests, TaskTokensForTests, TaskBasesForTests, IssueWriteBackForTests, ProjectFeaturesForTests, WorkPortsForTestsModule
 - `work-search.ts`: SearchMatches, IdMatches, WorkSearch
 - `work-settings.ts`: WorkSettings
 - `worktree-files.ts`: WorktreeFile, WorktreeFileLimits, WorktreeFiles

@@ -499,6 +499,9 @@ function replay(walk: Walk, run: StageRun): StoppingMove | undefined {
  * §2.3).
  */
 function afterGate(walk: Walk, run: StageRun, gate: Stage): StoppingMove | undefined {
+  // A Gate left unticked ended Skipped without waiting: it follows its routes, calling nothing met.
+  if (run.outcome?.status === "done" && run.outcome.skipped === true)
+    return advance(walk, run, gate);
   const action = run.gateAction;
   if (!action) return { move: "wait", run };
   const gateIndex = walk.stages.findIndex(({ key }) => key === gate.key);
