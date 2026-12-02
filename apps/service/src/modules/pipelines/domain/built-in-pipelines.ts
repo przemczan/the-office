@@ -48,6 +48,9 @@ export const SET_UP_RUN_ENVIRONMENT_PIPELINE = "set-up-run-environment";
 export const SET_UP_TEST_TARGETS_PIPELINE = "set-up-test-targets";
 
 /** The Pipeline of a Conflict resolution Task, which Work keys as `RESOLVE_CONFLICTS_PIPELINE`. */
+/** The Pipeline a Project publishes a branch with unless it names another (spec §2.3.4). */
+export const PUBLISH_A_BRANCH_PIPELINE = "publish-a-branch";
+
 export const RESOLVE_CONFLICTS_PIPELINE = "resolve-conflicts";
 
 // A budget is checked against the whole Task's tokens (spec §2.3), so each Agent Stage's is the
@@ -457,6 +460,41 @@ const setUpTestTargets: Pipeline = {
   ],
 };
 
+/** Tests a branch, shows its diff for the user's review, then publishes it (spec §2.3.4). */
+const publishABranch: Pipeline = {
+  id: PUBLISH_A_BRANCH_PIPELINE,
+  name: "Publish a branch",
+  description:
+    "Tests a branch, shows its diff for your review, then merges it or opens a pull request into the target branch.",
+  stages: [
+    {
+      kind: "script",
+      key: "tests",
+      name: "Tests",
+      command: "test",
+      optional: false,
+      routes: [plainRoute("review-the-diff")],
+      position: { x: 0, y: 0 },
+    },
+    {
+      kind: "gate",
+      key: "review-the-diff",
+      name: "Review the diff",
+      optional: false,
+      routes: [plainRoute("publish")],
+      position: { x: 308, y: 0 },
+    },
+    {
+      kind: "publish",
+      key: "publish",
+      name: "Publish",
+      optional: false,
+      routes: [plainRoute(null)],
+      position: { x: 616, y: 0 },
+    },
+  ],
+};
+
 /**
  * Spec §2.3's built-ins, in the library's order. The `pipelines` table's migration seeds them once;
  * from then on the library holds them and the user edits them like any.
@@ -470,4 +508,5 @@ export const builtInPipelines: readonly Pipeline[] = [
   setUpRunEnvironment,
   resolveConflicts,
   setUpTestTargets,
+  publishABranch,
 ];

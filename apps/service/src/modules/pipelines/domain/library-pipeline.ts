@@ -1,5 +1,6 @@
 import {
   ONBOARD_PIPELINE,
+  PUBLISH_A_BRANCH_PIPELINE,
   RESOLVE_CONFLICTS_PIPELINE,
   SET_UP_RUN_ENVIRONMENT_PIPELINE,
   SET_UP_TEST_TARGETS_PIPELINE,
@@ -37,6 +38,11 @@ export interface ProjectOnPipeline {
   readonly defaultPipeline: string;
   /** Each Kind's own default Pipeline, by Kind (feature, bug, chore); null follows `defaultPipeline`. */
   readonly kindDefaultPipelines?: Readonly<Record<string, string | null>>;
+  /** The Pipeline it publishes a branch with; a null `pipelineId` is the built-in Publish a branch. */
+  readonly pipelineForPublishingABranch?: {
+    readonly pipelineId: string | null;
+    readonly untickedStages: readonly string[];
+  };
   readonly commands: readonly { readonly key: string }[];
 }
 
@@ -56,6 +62,8 @@ export interface InitiativeOnPipeline {
 /** Who uses a library Pipeline: what removing it would leave without one, and what saving changes. */
 export interface PipelineUse {
   readonly defaultFor: readonly { readonly projectId: string; readonly name: string }[];
+  /** The Projects that name it as their Pipeline for publishing a branch. */
+  readonly publishingABranchFor: readonly { readonly projectId: string; readonly name: string }[];
   readonly notStarted: number;
   readonly running: number;
   /** The names of the shaping and active Initiatives that name it. */
@@ -195,10 +203,39 @@ export function pipelineUse(
     defaultFor: projects
       .filter((project) => defaultKindsOf(pipelineId, project) !== undefined)
       .map(({ id, name }) => ({ projectId: id, name })),
+    publishingABranchFor: projects
+      .filter((project) => publishesABranchWith(pipelineId, project))
+      .map(({ id, name }) => ({ projectId: id, name })),
     notStarted: onPipeline.filter(({ state }) => NOT_STARTED_STATES.includes(state)).length,
     running: onPipeline.filter(({ state }) => RUNNING_STATES.includes(state)).length,
     initiatives: [...new Set(openInitiativesOn(pipelineId, initiatives).map(({ name }) => name))],
   };
+}
+
+/** Whether the Project publishes a branch with the Pipeline: a Project with no setting uses the built-in. */
+function publishesABranchWith(pipelineId: string, project: ProjectOnPipeline): boolean {
+  return (
+    (project.pipelineForPublishingABranch?.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE) === pipelineId
+  );
+}
+
+/**
+ * Every Project that publishes a branch with the Pipeline, which a save taking its Publish Stage
+ * out would leave unable to publish: one problem per Project.
+ */
+export function publishStageProblems(
+  pipelineId: string,
+  stages: readonly Stage[],
+  projects: readonly ProjectOnPipeline[],
+): StageProblem[] {
+  if (asFlow(stages).some(({ kind }) => kind === "publish")) return [];
+  return projects
+    .filter((project) => publishesABranchWith(pipelineId, project))
+    .map(({ name }) =>
+      pipelineProblem(
+        `${name} publishes a branch with this Pipeline, which needs a Publish Stage; keep it or choose another Pipeline there first.`,
+      ),
+    );
 }
 
 /**
@@ -256,6 +293,9 @@ function whyProjectRuns(
   if (defaultKinds === "all") return "it is its default Pipeline";
   if (defaultKinds !== undefined) {
     return `it is its default Pipeline for ${defaultKinds.map((kind) => KIND_PLURALS[kind] ?? kind).join(" and ")}`;
+  }
+  if (publishesABranchWith(pipelineId, project)) {
+    return "it is its Pipeline for publishing a branch";
   }
   const reasons = [
     notStartedTasksReason(pipelineId, project, tasks),
@@ -339,6 +379,17 @@ export function removalProblems(pipelineId: string, use: PipelineUse): string[] 
   if (pipelineId === RESOLVE_CONFLICTS_PIPELINE) {
     problems.push(
       "Resolving a pull request's conflicts uses the Resolve conflicts Pipeline, so it stays in the library.",
+    );
+  }
+  if (pipelineId === PUBLISH_A_BRANCH_PIPELINE) {
+    problems.push(
+      "Publishing a branch uses the Publish a branch Pipeline, so it stays in the library.",
+    );
+  }
+  if (use.publishingABranchFor.length > 0) {
+    const names = use.publishingABranchFor.map(({ name }) => name).join(", ");
+    problems.push(
+      `It is the Pipeline for publishing a branch of ${names}; choose another there first.`,
     );
   }
   if (use.defaultFor.length > 0) {

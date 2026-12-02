@@ -41,6 +41,7 @@ export function toPipelineResponse(pipeline: Pipeline): PipelineResponse {
 export function toPipelineUseResponse(use: PipelineUse): PipelineUseResponse {
   return {
     defaultFor: [...use.defaultFor],
+    publishingABranchFor: [...use.publishingABranchFor],
     notStarted: use.notStarted,
     running: use.running,
     initiatives: use.initiatives.length,

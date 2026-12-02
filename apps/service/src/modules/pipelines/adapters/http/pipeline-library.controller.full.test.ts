@@ -352,6 +352,7 @@ describe("GET /api/pipelines/:id/use", () => {
     expect(response.status).toBe(200);
     expect(pipelineUseSchema.parse(await response.json())).toEqual({
       defaultFor: [{ projectId, name: "App" }],
+      publishingABranchFor: [],
       notStarted: 2,
       running: 1,
       initiatives: 0,

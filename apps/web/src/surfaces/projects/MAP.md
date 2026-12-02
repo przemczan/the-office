@@ -4,7 +4,7 @@
 
 - The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
 - A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment, Run environment.
-- More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Recent activity.
+- More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Recent activity.
 - The Branch picker (`branch-picker.tsx`), run environment words (`run-environment-words.ts`).
 
 ## Talks to
@@ -137,10 +137,11 @@
 
 - `add-project-pipeline-dialog.tsx`: AddProjectPipelineDialog
 - `default-pipeline-block.tsx`: DefaultPipelineBlock, SAME_AS_EVERY_TASK
+- `pipeline-for-publishing-a-branch-block.tsx`: PipelineForPublishingABranchBlock
 - `project-pipeline-form.tsx`: ProjectPipelineForm
 - `project-pipeline-list.tsx`: ProjectPipelineList
 - `project-pipelines-section.tsx`: ProjectPipelinesSection
-- Tests: add-project-pipeline-dialog.test.tsx, default-pipeline-block.test.tsx, project-pipeline-form.full.test.tsx
+- Tests: add-project-pipeline-dialog.test.tsx, default-pipeline-block.test.tsx, pipeline-for-publishing-a-branch-block.test.tsx, project-pipeline-form.full.test.tsx
 
 ### repository-files/
 

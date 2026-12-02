@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { projectQueries } from "../../api/projects.ts";
 import { ToastProvider } from "../../shell/toasts.tsx";
 import { SkillsBlock } from "./skills-block.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -55,6 +56,7 @@ const PROJECT: Project = {
   codeHost: null,
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

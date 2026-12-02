@@ -15,6 +15,7 @@ import { PAIR_WIRELESS_ERRORS } from "../../shell/devices/device-words.ts";
 import { BY_ANN } from "../../shell/user.fixtures.ts";
 import { disconnectedWhy, PAIRING_STARTS_RUN_ENVIRONMENT } from "./device-words.ts";
 import { DevicesBlock } from "./devices-block.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const TASK: Task = {
   id: "00000000-0000-4000-8000-000000000031",
@@ -103,6 +104,7 @@ const PROJECT: Project = {
   codeHost: null,
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

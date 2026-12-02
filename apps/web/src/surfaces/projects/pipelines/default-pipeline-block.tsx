@@ -51,7 +51,7 @@ export function DefaultPipelineBlock({ project }: { readonly project: Project })
   const failure = choosingPipeline.error;
   return (
     <ProjectBlock icon="route" title="Default Pipeline">
-      {current?.brokenWhy !== undefined && (
+      {current?.wasBroken === true && (
         <Alert
           tone="warning"
           title={`${current.name}, the default, was Broken before The Office updated`}
@@ -78,7 +78,7 @@ export function DefaultPipelineBlock({ project }: { readonly project: Project })
           />
         </div>
       </div>
-      {current && current.brokenWhy === undefined && (
+      {current && !current.wasBroken && (
         <p className="project-block-text">
           {current.line}. A new Task has no Pipeline until {planner} proposes one at planning,
           starting from this one, or you choose one.
@@ -144,7 +144,8 @@ function KindDefaultRow({
           stages: [],
           line: everyTask,
           isDefault: false,
-          brokenWhy: undefined,
+          disabledWhy: undefined,
+          wasBroken: false,
         },
       ],
     },

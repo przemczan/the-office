@@ -8,11 +8,12 @@ import {
 } from "../../engine/index.js";
 import { ProjectServerValues, type ProjectMcpServerValues } from "../../mcp-servers/index.js";
 import type { EnvironmentCheck } from "../domain/environment-check.js";
-import type {
-  ModelEffort,
-  Project,
-  ProjectStandIns,
-  RunEnvironmentSetting,
+import {
+  PUBLISH_A_BRANCH_PIPELINE,
+  type ModelEffort,
+  type Project,
+  type ProjectStandIns,
+  type RunEnvironmentSetting,
 } from "../domain/project.js";
 import type { ProjectEnvironment } from "../domain/project-environment.js";
 import { entryPointWords } from "../domain/entry-point.js";
@@ -151,6 +152,7 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     `- After publishing: \`${project.afterPublishingCommand || "none"}\``,
     `- Delete branches once merged: ${project.deleteMergedBranches ? "on" : "off"}`,
     `- Default Pipeline: ${project.defaultPipeline}`,
+    `- Pipeline for publishing a branch: ${project.pipelineForPublishingABranch.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE}, Stages unticked by default: ${listed(project.pipelineForPublishingABranch.untickedStages)}`,
     `- Project limit: ${project.projectLimit} Task${project.projectLimit === 1 ? "" : "s"} started at once`,
     `- Run environment: ${RUN_ENVIRONMENT_WORDS[project.runEnvironment]}`,
     `- Features: ${featuresWords(project)}`,

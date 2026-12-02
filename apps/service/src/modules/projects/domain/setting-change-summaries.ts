@@ -4,6 +4,7 @@ import {
   type Action,
   type ActionFields,
 } from "./action.js";
+import type { PipelineForPublishingABranch } from "./project.js";
 import type { ProjectEnvironment, ProjectVariable } from "./project-environment.js";
 import type { SettingChangeToRecord } from "./project-setting-change.js";
 import {
@@ -85,6 +86,34 @@ export function testTargetsSummary(
 /** One Action added, changed or removed by its name; more than one, "changed Actions". */
 export function actionsSummary(before: readonly Action[], after: readonly Action[]): string {
   return listSummary(before, after, sameAction, "Action", "Actions");
+}
+
+/**
+ * What changed in the Pipeline for publishing a branch: the Pipeline chosen, by its name, else one
+ * Stage ticked or unticked by its name, else the ticks as a whole.
+ */
+export function pipelineForPublishingABranchSummary(
+  before: PipelineForPublishingABranch,
+  after: PipelineForPublishingABranch,
+  pipeline: { readonly name: string; readonly stages: readonly Named[] },
+): string {
+  const what = "for publishing a branch";
+  if (before.pipelineId !== after.pipelineId) {
+    return `chose ${pipeline.name} as the Pipeline ${what}`;
+  }
+  const nameOf = (key: string): string =>
+    pipeline.stages.find((stage) => stage.key === key)?.name ?? key;
+  const unticked = after.untickedStages.filter((key) => !before.untickedStages.includes(key));
+  const ticked = before.untickedStages.filter((key) => !after.untickedStages.includes(key));
+  const [onlyUnticked] = unticked;
+  const [onlyTicked] = ticked;
+  if (unticked.length === 1 && ticked.length === 0 && onlyUnticked !== undefined) {
+    return `unticked ${nameOf(onlyUnticked)} ${what}`;
+  }
+  if (ticked.length === 1 && unticked.length === 0 && onlyTicked !== undefined) {
+    return `ticked ${nameOf(onlyTicked)} ${what}`;
+  }
+  return `changed the Stages ticked ${what}`;
 }
 
 interface Named {

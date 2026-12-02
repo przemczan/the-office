@@ -15,6 +15,7 @@ import {
   ProjectNotFound,
   ProjectRefused,
   ProjectService,
+  PUBLISH_A_BRANCH_PIPELINE,
   RunEnvironmentSwitchRegistry,
   TestTargets,
   isFeatureOn,
@@ -38,7 +39,7 @@ type Project = Awaited<ReturnType<ProjectService["read"]>>;
 const SECRET_VALUES_GROUP = "secretValues";
 const PUBLISHING_SETTINGS_GROUP = "publishingSettings";
 
-const DESCRIPTION = `Changes a Project's everyday settings in one call: give everything a setup needs at once, in the sections it changes, each optional, at least one: environmentVariables, install, installInputs and commands, testTargets, actions, and runEnvironment. They apply in that order, Run environment last; each is changed as the Project page would, recorded in its Recent activity, and if one is refused, those before it stay applied and the answer names them. A Secret variable's value (an environment variable or a test target's) and an Action that leaves the workstation are ruled by their own rows of your Authority, besides this one, and the strictest of the rows the call touches rules it, so it may be held as a Proposal or for approval: a Secret value is shown by its name only on every card. The Publishing mode, Before and After publishing, Delete branches once merged and GitHub issues write-back, the Server values, the Engine, and the Default Pipeline and Project Pipelines have actions of their own.`;
+const DESCRIPTION = `Changes a Project's everyday settings in one call: give everything a setup needs at once, in the sections it changes, each optional, at least one: environmentVariables, install, installInputs and commands, testTargets, actions, pipelineForPublishingABranch and runEnvironment. They apply in that order, Run environment last; each is changed as the Project page would, recorded in its Recent activity, and if one is refused, those before it stay applied and the answer names them. A Secret variable's value (an environment variable or a test target's) and an Action that leaves the workstation are ruled by their own rows of your Authority, besides this one, and the strictest of the rows the call touches rules it, so it may be held as a Proposal or for approval: a Secret value is shown by its name only on every card. The Publishing mode, Before and After publishing, Delete branches once merged and GitHub issues write-back, the Server values, the Engine, and the Default Pipeline and Project Pipelines have actions of their own. pipelineForPublishingABranch is the Pipeline Publish a branch runs and the Stages of it left unticked by default, by key; choosing another Pipeline ticks every Stage again, and a Publish Stage always runs.`;
 
 const commandsInput = z
   .object({
@@ -156,6 +157,26 @@ const environmentVariablesInput = z
     "The Project's Environment variables: the plain variables its commands and Agents run with, the Secret variables whose values are set, the inherited variables removed, and the folders put in front of PATH, each list given whole; a list left out stays.",
   );
 
+const pipelineForPublishingABranchInput = z
+  .object({
+    pipeline: z
+      .string()
+      .optional()
+      .describe(
+        "The id of the Pipeline to publish a branch by: an office-wide one or the Project's own Project Pipeline, with a Publish Stage and commands the Project has; publish-a-branch is the built-in one.",
+      ),
+    untickedStages: z
+      .array(z.string())
+      .optional()
+      .describe(
+        "The whole list of Stages left unticked by default, by key, of the Pipeline the Project has after this change; every other Stage is ticked, and a Publish Stage can't be unticked.",
+      ),
+  })
+  .optional()
+  .describe(
+    "The Project's Pipeline for publishing a branch and its Stages ticked by default; give a Pipeline, the unticked Stages, or both.",
+  );
+
 const input = z.object({
   project: z.string().describe("The Project's id, as list_projects gives it."),
   environmentVariables: environmentVariablesInput,
@@ -172,6 +193,7 @@ const input = z.object({
   commands: commandsInput,
   testTargets: testTargetsInput,
   actions: actionsInput,
+  pipelineForPublishingABranch: pipelineForPublishingABranchInput,
   runEnvironment: z
     .enum(["on", "off"])
     .optional()
@@ -185,6 +207,7 @@ type Input = z.infer<typeof input>;
 type CommandsInput = NonNullable<Input["commands"]>;
 type TestTargetsInput = NonNullable<Input["testTargets"]>;
 type ActionsInput = NonNullable<Input["actions"]>;
+type PublishingABranchSection = NonNullable<Input["pipelineForPublishingABranch"]>;
 type EnvironmentSection = NonNullable<Input["environmentVariables"]>;
 
 /**
@@ -198,6 +221,7 @@ interface Sections {
   readonly commands?: CommandsInput;
   readonly testTargets?: TestTargetsInput;
   readonly actions?: ActionsInput;
+  readonly pipelineForPublishingABranch?: PublishingABranchSection;
   readonly runEnvironment?: "on" | "off";
 }
 
@@ -210,7 +234,7 @@ interface Step {
 
 /**
  * The Office tool that changes a Project's everyday settings (spec §6, "Project settings by
- * Agents"): its Environment variables, install and commands, test targets, Actions and Run
+ * Agents"): its Environment variables, install and commands, test targets, Actions, Pipeline for publishing a branch and Run
  * environment, in one call ruled by the person's Change Project settings Authority and, for what it
  * touches, by Publishing settings (an Action that leaves the workstation) and Secret values (a
  * Secret variable's value): the strictest of them rules the call (spec 5.4.1, "One ruling step").
@@ -367,7 +391,7 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
     if (Object.keys(sections).length === 0) {
       return {
         refused:
-          "Nothing to change: give at least one of environmentVariables, install, installInputs, commands, testTargets, actions and runEnvironment.",
+          "Nothing to change: give at least one of environmentVariables, install, installInputs, commands, testTargets, actions, pipelineForPublishingABranch and runEnvironment.",
       };
     }
     const problems: string[] = [];
@@ -383,6 +407,17 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
     if (commands)
       problems.push(...(await this.projects.commandEditsProblems(project.id, commands)));
     const targets = sections.testTargets && editedTargets(sections.testTargets, problems);
+    if (sections.pipelineForPublishingABranch) {
+      const { pipeline, untickedStages } = sections.pipelineForPublishingABranch;
+      problems.push(
+        ...(await this.projects.pipelineForPublishingABranchProblems(project, {
+          ...(pipeline !== undefined ? { pipelineId: pipeline.trim() } : {}),
+          ...(untickedStages !== undefined
+            ? { untickedStages: untickedStages.map((key) => key.trim()) }
+            : {}),
+        })),
+      );
+    }
     problems.push(...secretNamesProblems(project, sections.environmentVariables));
     if (problems.length > 0) return { refused: problems.join(" ") };
     return { sections, commands, targets };
@@ -406,7 +441,13 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
     { sections, commands, targets }: Extract<Checked, { sections: Sections }>,
   ): Step[] {
     const steps: Step[] = [];
-    const { environmentVariables, testTargets, actions, runEnvironment } = sections;
+    const {
+      environmentVariables,
+      testTargets,
+      actions,
+      pipelineForPublishingABranch,
+      runEnvironment,
+    } = sections;
     if (environmentVariables) {
       const secretsGiven = (environmentVariables.variables ?? [])
         .filter(({ secret }) => secret)
@@ -488,6 +529,25 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
             by,
           );
           return "Actions";
+        },
+      });
+    }
+    if (pipelineForPublishingABranch) {
+      const { pipeline, untickedStages } = pipelineForPublishingABranch;
+      steps.push({
+        setting: "Pipeline for publishing a branch",
+        run: async (by) => {
+          await this.projects.changePipelineForPublishingABranch(
+            project.id,
+            {
+              ...(pipeline !== undefined ? { pipelineId: pipeline.trim() } : {}),
+              ...(untickedStages !== undefined
+                ? { untickedStages: untickedStages.map((key) => key.trim()) }
+                : {}),
+            },
+            by,
+          );
+          return "Pipeline for publishing a branch";
         },
       });
     }
@@ -675,6 +735,7 @@ function markedAction<Fields extends ActionFields>(
 /** The call's sections that change something. */
 function sectionsOf(given: Input): Sections {
   const { environmentVariables, install, installInputs, commands, testTargets, actions } = given;
+  const publishing = given.pipelineForPublishingABranch;
   const variables = environmentVariables && {
     variables: environmentVariables.variables,
     unset: environmentVariables.unset,
@@ -698,6 +759,9 @@ function sectionsOf(given: Input): Sections {
       ? { testTargets }
       : {}),
     ...(actions && actions.actions.length + actions.removeActions.length > 0 ? { actions } : {}),
+    ...(publishing && (publishing.pipeline !== undefined || publishing.untickedStages !== undefined)
+      ? { pipelineForPublishingABranch: publishing }
+      : {}),
     ...(given.runEnvironment ? { runEnvironment: given.runEnvironment } : {}),
   };
 }
@@ -817,6 +881,19 @@ function changeLines(
           return `${before ? "changes" : "adds"} ${key} (${action.name.trim()}${marked})`;
         }),
         ...removeActions.map((key) => `removes ${key.trim()} and its runs`),
+      ].join("; ")}`,
+    );
+  }
+  if (sections.pipelineForPublishingABranch) {
+    const { pipeline, untickedStages } = sections.pipelineForPublishingABranch;
+    lines.push(
+      `Pipeline for publishing a branch: ${[
+        ...(pipeline !== undefined ? [`chooses ${pipeline.trim()}, every Stage ticked again`] : []),
+        ...(untickedStages !== undefined
+          ? [
+              `leaves ${untickedStages.length > 0 ? untickedStages.map((key) => key.trim()).join(", ") : "no Stage"} unticked by default`,
+            ]
+          : []),
       ].join("; ")}`,
     );
   }
@@ -1000,6 +1077,28 @@ function draftFields(
       ),
     );
   }
+  if (sections.pipelineForPublishingABranch) {
+    const { pipeline, untickedStages } = sections.pipelineForPublishingABranch;
+    const stored = project.pipelineForPublishingABranch;
+    if (pipeline !== undefined) {
+      fields.push(
+        field(
+          "Pipeline for publishing a branch",
+          stored.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE,
+          pipeline.trim(),
+        ),
+      );
+    }
+    if (untickedStages !== undefined) {
+      fields.push(
+        field(
+          "Stages unticked by default",
+          listLines(stored.untickedStages),
+          listLines(untickedStages.map((key) => key.trim())),
+        ),
+      );
+    }
+  }
   if (sections.runEnvironment) {
     fields.push(
       field(
@@ -1047,6 +1146,9 @@ function fingerprintSource(
       testTargets: storedTargets.map(asEdited),
     }),
     ...(sections.actions && { actions: storedActions.map(withoutSetBy) }),
+    ...(sections.pipelineForPublishingABranch && {
+      pipelineForPublishingABranch: project.pipelineForPublishingABranch,
+    }),
     ...(sections.runEnvironment && { runEnvironment: project.runEnvironment }),
   };
 }

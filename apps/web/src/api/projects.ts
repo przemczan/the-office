@@ -38,6 +38,7 @@ import {
   projectTestTargetsChatSchema,
   testTargetListSchema,
   type AddProject,
+  type PipelineForPublishingABranchChange,
   type ProjectEngineChange,
   type EnvironmentCheck,
   type EnvironmentCheckStart,
@@ -443,6 +444,19 @@ export function projectImageAddress(id: string, imageId: string): string {
 
 export function changeDefaultPipeline(id: string, defaultPipeline: string): Promise<Project> {
   return callOfficeAction(CHANGE_DEFAULT_PIPELINE_ACTION, { projectId: id, defaultPipeline });
+}
+
+/** The Pipeline a Publish a branch Task follows and the Stages ticked by default; each part alone or both. */
+export function changePipelineForPublishingABranch(
+  id: string,
+  change: PipelineForPublishingABranchChange,
+): Promise<Project> {
+  return sendToApi(
+    "PUT",
+    `${projectPath(id)}/pipeline-for-publishing-a-branch`,
+    change,
+    projectSchema,
+  );
 }
 
 /** A Kind's own default Pipeline; null follows the Project's default Pipeline. */

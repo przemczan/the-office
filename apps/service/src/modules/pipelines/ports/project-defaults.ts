@@ -8,6 +8,11 @@ export interface ProjectDefault {
   readonly defaultPipeline: string;
   /** Each Kind's own default Pipeline, by Kind; null follows `defaultPipeline`. */
   readonly kindDefaultPipelines?: Readonly<Record<string, string | null>>;
+  /** The Pipeline it publishes a branch with; a null `pipelineId` is the built-in Publish a branch. */
+  readonly pipelineForPublishingABranch?: {
+    readonly pipelineId: string | null;
+    readonly untickedStages: readonly string[];
+  };
   readonly commands: readonly { readonly key: string }[];
 }
 

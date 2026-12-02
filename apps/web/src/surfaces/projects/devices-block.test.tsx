@@ -24,6 +24,7 @@ import {
   NO_PROJECT_DEVICES,
   USB_NOTE,
 } from "./devices-words.ts";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const PROJECT: Project = {
   id: "shop",
@@ -64,6 +65,7 @@ const PROJECT: Project = {
   codeHost: null,
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

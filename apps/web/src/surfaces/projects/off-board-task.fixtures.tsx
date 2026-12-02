@@ -4,6 +4,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, vi } from "vitest";
 import { ToastProvider } from "../../shell/toasts.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -74,6 +75,7 @@ export const PROJECT: Project = {
   codeHost: null,
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

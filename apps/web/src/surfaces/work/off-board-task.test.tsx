@@ -2,6 +2,7 @@ import type { Project, Task } from "@the-office/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { closePage, openPage, stubService } from "../../shell/page.fixtures.tsx";
 import { OffBoardTaskNote } from "./off-board-task-note.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 afterEach(closePage);
 
@@ -45,6 +46,7 @@ function aProject(fields: Partial<Project> = {}): Project {
     codeHost: null,
     kindDefaultPipelines: { feature: null, bug: null, chore: null },
     defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+    pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
     issueSettings: {
       autoImportLabel: null,
       closeOnDone: true,

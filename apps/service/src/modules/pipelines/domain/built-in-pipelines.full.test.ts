@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   builtInPipelines,
   ONBOARD_PIPELINE,
+  PUBLISH_A_BRANCH_PIPELINE,
   RESOLVE_CONFLICTS_PIPELINE,
   SET_UP_RUN_ENVIRONMENT_PIPELINE,
   SET_UP_TEST_TARGETS_PIPELINE,
@@ -31,7 +32,7 @@ function publishOf(id: string): Stage | undefined {
 }
 
 describe("the built-in Pipelines", () => {
-  it("are Full, Quick fix, Document, Onboard, Proof of concept, Set up run environment, Resolve conflicts and Set up test targets, each with its own id", () => {
+  it("are Full, Quick fix, Document, Onboard, Proof of concept, Set up run environment, Resolve conflicts, Set up test targets and Publish a branch, each with its own id", () => {
     expect(builtInPipelines.map((pipeline) => pipeline.name)).toEqual([
       "Full",
       "Quick fix",
@@ -41,8 +42,9 @@ describe("the built-in Pipelines", () => {
       "Set up run environment",
       "Resolve conflicts",
       "Set up test targets",
+      "Publish a branch",
     ]);
-    expect(new Set(builtInPipelines.map((pipeline) => pipeline.id)).size).toBe(8);
+    expect(new Set(builtInPipelines.map((pipeline) => pipeline.id)).size).toBe(9);
   });
 
   it("follow the Stages of spec §2.3 in the order their old places gave, the conflict chain under the Stages before Publish", () => {
@@ -79,6 +81,7 @@ describe("the built-in Pipelines", () => {
     ]);
     expect(stagesOf("Resolve conflicts")).toEqual(["Resolve conflicts", "Test", "Publish"]);
     expect(stagesOf("Set up test targets")).toEqual(["Set up test targets"]);
+    expect(stagesOf("Publish a branch")).toEqual(["Tests", "Review the diff", "Publish"]);
   });
 
   it.each(builtInPipelines.map((pipeline) => [pipeline.name, pipeline] as const))(
@@ -126,10 +129,15 @@ describe("the built-in Pipelines", () => {
       ["Set up run environment", [150_000, 400_000]],
       ["Resolve conflicts", [150_000]],
       ["Set up test targets", [100_000]],
+      ["Publish a branch", []],
     ]);
   });
 
-  it.each(builtInPipelines.map((pipeline) => [pipeline.name, pipeline] as const))(
+  it.each(
+    builtInPipelines
+      .filter(({ id }) => id !== PUBLISH_A_BRANCH_PIPELINE)
+      .map((pipeline) => [pipeline.name, pipeline] as const),
+  )(
     "%s is the flow its earlier list with on-failure settings and a Script publish Stage reads as",
     (_name, pipeline) => {
       const before = builtInPipelinesBeforeFlows.find(({ id }) => id === pipeline.id);
@@ -255,6 +263,22 @@ describe("the built-in Pipelines", () => {
       kind: "publish",
       publishTarget: "branch-only",
     });
+  });
+
+  it("publish a branch by Tests, a Review the diff Gate and Publish, on plain routes only", () => {
+    const stages = builtInPipelines.find(({ id }) => id === PUBLISH_A_BRANCH_PIPELINE)!.stages;
+
+    expect(stages.map(({ kind, key, routes }) => [kind, key, routes?.map(({ to }) => to)])).toEqual(
+      [
+        ["script", "tests", ["review-the-diff"]],
+        ["gate", "review-the-diff", ["publish"]],
+        ["publish", "publish", [null]],
+      ],
+    );
+    expect(stages.flatMap(({ routes }) => routes ?? []).every(({ condition }) => !condition)).toBe(
+      true,
+    );
+    expect(stages.find(({ key }) => key === "tests")).toMatchObject({ command: "test" });
   });
 
   it("set up test targets in one Agent Stage that changes no file, names only the entry points spec 2.12 allows and ends with change_project_settings, ruled by the Role card's Authority, with no Publish", () => {

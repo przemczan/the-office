@@ -6,6 +6,7 @@ import type { SignedInUser } from "../../../platform/http/signed-in-requests.js"
 import { EngineReferenceLock, type EngineTypeOffers } from "../../engine/index.js";
 import {
   projectIdFor,
+  PUBLISH_A_BRANCH_PIPELINE,
   trimmedNewProject,
   type NewProject,
   type Project,
@@ -32,6 +33,7 @@ import {
   changeEnvironment,
   changeInstallInputs,
   changeMark,
+  changePipelineForPublishingABranch,
   changeProjectEngine,
   placeStandIn as placeStandInChange,
   removeStandIn as removeStandInChange,
@@ -47,6 +49,7 @@ import {
   type ProjectChange,
   type ProjectChanges,
 } from "../domain/project-changes.js";
+import type { PipelineCommands } from "../domain/pipeline-commands.js";
 import { byTheUser } from "../domain/acted-by.js";
 import { defaultPipelineFor, type TaskKind } from "../domain/kind-default-pipeline.js";
 import type { IssueSettingsChange, IssueUser } from "../domain/issue-settings.js";
@@ -79,6 +82,7 @@ import {
   commandChangedSummary,
   commandRemovedSummary,
   environmentSummary,
+  pipelineForPublishingABranchSummary,
   runEnvironmentSummary,
   type SettingChangeRecording,
 } from "../domain/setting-change-summaries.js";
@@ -407,6 +411,69 @@ export class ProjectService {
   async changeDefaultPipeline(id: string, defaultPipeline: string): Promise<Project> {
     await this.checks.checkDefaultPipeline({ ...(await this.read(id)), defaultPipeline });
     return this.update(id, (project) => changeDefaultPipeline(project, defaultPipeline));
+  }
+
+  /**
+   * The Pipeline for publishing a branch and the Stages ticked by default (spec §2.1.1), recorded
+   * as made by `by`. Refused, as the default is, for a Pipeline that can't run in the Project, and
+   * for a Pipeline without a Publish Stage; the ticks follow the Pipeline's Stages.
+   */
+  async changePipelineForPublishingABranch(
+    id: string,
+    change: { readonly pipelineId?: string; readonly untickedStages?: readonly string[] },
+    by: SettingChangedBy,
+  ): Promise<Project> {
+    const pipeline = await this.checkedPublishingChange(await this.read(id), change);
+    return this.update(
+      id,
+      (current) => changePipelineForPublishingABranch(current, change, pipeline),
+      (before, after) =>
+        recorded(
+          "pipeline-for-publishing-a-branch",
+          pipelineForPublishingABranchSummary(
+            before.pipelineForPublishingABranch,
+            after.pipelineForPublishingABranch,
+            pipeline,
+          ),
+          by,
+        ),
+    );
+  }
+
+  /**
+   * Every reason the change of the Pipeline for publishing a branch is refused, as the route would
+   * refuse it; empty when it can be made. Saves nothing.
+   */
+  async pipelineForPublishingABranchProblems(
+    project: Project,
+    change: { readonly pipelineId?: string; readonly untickedStages?: readonly string[] },
+  ): Promise<string[]> {
+    try {
+      await this.checkedPublishingChange(project, change);
+      return [];
+    } catch (error) {
+      if (error instanceof ProjectRefused) return [...error.reasons];
+      throw error;
+    }
+  }
+
+  /** The Pipeline the change leaves the Project with, checked, and its ticks as they would apply. */
+  private async checkedPublishingChange(
+    project: Project,
+    change: { readonly pipelineId?: string; readonly untickedStages?: readonly string[] },
+  ): Promise<PipelineCommands> {
+    const pipelineId =
+      change.pipelineId ??
+      project.pipelineForPublishingABranch.pipelineId ??
+      PUBLISH_A_BRANCH_PIPELINE;
+    const pipeline = await this.checks.checkPipelineForPublishingABranch(project, pipelineId);
+    changePipelineForPublishingABranch(project, change, pipeline);
+    return pipeline;
+  }
+
+  /** The id of the Project's Pipeline for publishing a branch; null when the library has none. */
+  async publishingPipelineIdOf(project: Project): Promise<string | null> {
+    return this.checks.publishingPipelineIdOf(project);
   }
 
   /**

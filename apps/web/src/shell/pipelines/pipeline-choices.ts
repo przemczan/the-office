@@ -24,10 +24,13 @@ export interface PipelineChoice {
   /** The Kind it is the default for, where a Task's Kind chose it: "Default for Bugs". */
   readonly defaultFor?: TaskKind;
   /**
-   * Why it can't be chosen: a Project Pipeline that was Broken before The Office updated and isn't
-   * saved since, with its reasons; undefined when it can be.
+   * Why it can't be chosen, in the picker's words: a Project Pipeline that was Broken before The
+   * Office updated and isn't saved since, with its reasons, or what the picker's setting needs that
+   * it lacks; undefined when it can be.
    */
-  readonly brokenWhy: string | undefined;
+  readonly disabledWhy: string | undefined;
+  /** Whether it is a Project Pipeline that was Broken before The Office updated, not saved since. */
+  readonly wasBroken: boolean;
 }
 
 export interface PipelineChoiceGroup {
@@ -77,7 +80,7 @@ export function taskPipelineChoices(
 export function openingChoice(groups: readonly PipelineChoiceGroup[]): PipelineChoice | undefined {
   return groups
     .flatMap(({ choices }) => choices)
-    .find(({ isDefault, brokenWhy }) => isDefault && brokenWhy === undefined);
+    .find(({ isDefault, disabledWhy }) => isDefault && disabledWhy === undefined);
 }
 
 /** A Project's default's choices: its own Pipelines, then the office-wide ones, none marked. */
@@ -151,7 +154,8 @@ function officeWideChoice(pipeline: Pipeline): PipelineChoice {
     endPosition: pipeline.endPosition,
     line: stagesLine(pipeline),
     isDefault: false,
-    brokenWhy: undefined,
+    disabledWhy: undefined,
+    wasBroken: false,
   };
 }
 
@@ -166,6 +170,7 @@ function projectPipelineChoice(
     endPosition: projectPipeline.endPosition,
     line: `${stagesLine(projectPipeline)} · copied from ${projectPipeline.copiedFrom.name}`,
     isDefault: false,
-    brokenWhy: brokenWords(projectPipeline, projectName),
+    disabledWhy: brokenWords(projectPipeline, projectName),
+    wasBroken: projectPipeline.brokenBeforeUpdate !== null,
   };
 }

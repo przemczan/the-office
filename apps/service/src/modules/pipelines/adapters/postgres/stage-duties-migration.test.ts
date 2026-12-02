@@ -16,6 +16,8 @@ const LATER_BUILT_INS: ReadonlySet<string> = new Set([
   "test",
   "set-up-test-targets",
   "resolve",
+  "publish-a-branch",
+  "review-the-diff",
 ]);
 /** The built-ins as kept when the migration ran: lists of Stages, a Script Stage publishing. */
 const builtInPipelines = builtInPipelinesBeforeFlows.filter(({ id }) => !LATER_BUILT_INS.has(id));

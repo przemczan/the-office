@@ -353,6 +353,7 @@ describe("removing a Project Pipeline", () => {
 
     expect(pipelineUseSchema.parse(await use.json())).toEqual({
       defaultFor: [],
+      publishingABranchFor: [],
       notStarted: 1,
       running: 0,
       initiatives: 0,

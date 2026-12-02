@@ -8,6 +8,7 @@ import type {
   TaskSummary,
   TestInstance,
 } from "@the-office/contracts";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 // Records of the Shop Project as the Overview's tests read them.
 
@@ -52,6 +53,7 @@ export const PROJECT: Project = {
   codeHost: "GitHub",
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

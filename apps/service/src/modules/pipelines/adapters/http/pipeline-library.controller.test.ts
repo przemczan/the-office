@@ -255,6 +255,7 @@ describe("an office-wide Pipeline with Project Pipelines copied from it", () => 
     expect(saved.status).toBe(200);
     expect(pipelineUseSchema.parse(await use.json())).toEqual({
       defaultFor: [],
+      publishingABranchFor: [],
       notStarted: 0,
       running: 0,
       initiatives: 0,

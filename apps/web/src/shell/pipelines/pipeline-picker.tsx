@@ -54,13 +54,13 @@ function selectGroup({ label, choices }: PipelineChoiceGroup): GroupedSelectGrou
       label: choice.name,
       line: choice.line,
       aside: badgesOf(choice),
-      disabledWhy: choice.brokenWhy,
+      disabledWhy: choice.disabledWhy,
     })),
   };
 }
 
 function badgesOf(choice: PipelineChoice): ReactNode {
-  if (!choice.isDefault && choice.brokenWhy === undefined) return undefined;
+  if (!choice.isDefault && !choice.wasBroken) return undefined;
   return (
     <>
       {choice.isDefault && (
@@ -68,7 +68,7 @@ function badgesOf(choice: PipelineChoice): ReactNode {
           {choice.defaultFor ? kindDefaultWords(choice.defaultFor) : "Project default"}
         </Badge>
       )}
-      {choice.brokenWhy !== undefined && (
+      {choice.wasBroken && (
         <Badge size="sm" tone="warning">
           Was Broken
         </Badge>

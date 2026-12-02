@@ -179,6 +179,51 @@ describe("the change_project_settings tool, over Projects", REAL_GIT_TEST, () =>
     ).toEqual(["STRIPE_KEY"]);
   });
 
+  it("chooses the Pipeline for publishing a branch and unticks a Stage, recorded as the person's, after Actions and before Run environment", async () => {
+    const projects = app.get(ProjectService, { strict: false });
+    const full = await app.get(PipelineLibrary, { strict: false }).find("full");
+    const unticked = full?.stages.find(({ kind }) => kind !== "publish");
+    expect(unticked).toBeDefined();
+    const { tool } = tools();
+
+    const result = await runOf(tool, {
+      project: projectId,
+      actions: { actions: [BUILD_APP] },
+      pipelineForPublishingABranch: { pipeline: "full", untickedStages: [unticked?.key] },
+      runEnvironment: "on",
+      why: "Publish by Full.",
+    });
+
+    expect(result.isError).toBe(false);
+    const records = await latest(3);
+    expect(records.map(({ setting, summary }) => [setting, summary])).toEqual([
+      ["run-environment", "turned Run environment On"],
+      ["pipeline-for-publishing-a-branch", "chose Full as the Pipeline for publishing a branch"],
+      ["actions", expect.any(String)],
+    ]);
+    for (const record of records) expect(record.by).toEqual(BY_NINA);
+    expect((await projects.read(projectId)).pipelineForPublishingABranch).toEqual({
+      pipelineId: "full",
+      untickedStages: [unticked?.key],
+    });
+  });
+
+  it("refuses a Pipeline without a Publish Stage before anything is applied", async () => {
+    const { tool } = tools();
+
+    const result = await runOf(tool, {
+      project: projectId,
+      pipelineForPublishingABranch: { pipeline: "no-such-pipeline" },
+      runEnvironment: "on",
+      why: "Nope.",
+    });
+
+    expect(result).toEqual({ text: 'There is no Pipeline "no-such-pipeline".', isError: true });
+    expect((await app.get(ProjectService, { strict: false }).read(projectId)).runEnvironment).toBe(
+      "off",
+    );
+  });
+
   it("rotates a Secret variable's value, recorded by its name only", async () => {
     const projects = app.get(ProjectService, { strict: false });
     await projects.changeEnvironment(

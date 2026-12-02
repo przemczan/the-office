@@ -1660,6 +1660,13 @@
       "when": 1796130433474,
       "tag": "0236_user_activity_time_zone",
       "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1796169588710,
+      "tag": "0237_publish_a_branch",
+      "breakpoints": true
     }
   ]
 }

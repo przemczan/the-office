@@ -50,6 +50,8 @@ export type NewPipeline = z.infer<typeof newPipelineSchema>;
 export const pipelineUseSchema = z.object({
   /** The Projects that name it as their default, by name. */
   defaultFor: z.array(z.object({ projectId: z.string(), name: z.string() })),
+  /** The Projects that name it as their Pipeline for publishing a branch, by name. */
+  publishingABranchFor: z.array(z.object({ projectId: z.string(), name: z.string() })),
   /** Tasks that haven't started: saving the Pipeline changes those that follow it. */
   notStarted: z.int().nonnegative(),
   /** Started Tasks still at work, which keep the copy they started with. */

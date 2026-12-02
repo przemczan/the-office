@@ -1,6 +1,11 @@
 /** The Project settings whose changes are recorded (spec §6, "Project settings by Agents"). */
 export type ProjectSetting =
-  "run-environment" | "commands" | "environment" | "test-targets" | "actions";
+  | "run-environment"
+  | "commands"
+  | "environment"
+  | "test-targets"
+  | "actions"
+  | "pipeline-for-publishing-a-branch";
 
 /** A user, as a change records them. */
 export interface SettingChangeUser {

@@ -225,6 +225,11 @@ const NO_ACTION: readonly NoActionRoute[] = [
       "One section of change_project_settings, one held call through the route's own Projects method.",
   },
   {
+    route: "PUT /projects/:id/pipeline-for-publishing-a-branch",
+    reason:
+      "One section of change_project_settings, one held call through the route's own Projects method.",
+  },
+  {
     route: "PUT /projects/:id/run-environment",
     reason:
       "One section of change_project_settings, one held call through the route's own Projects method.",

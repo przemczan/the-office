@@ -19,6 +19,7 @@ import {
 } from "../../shell/page.fixtures.tsx";
 import { PROJECT_FILTER_STORAGE_KEY } from "../../shell/project-filter/project-filter-store.ts";
 import { CiRunsPage } from "./ci-runs-page.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 // jsdom has no layout, so the branch or tag list, placed under its box, never resizes.
 globalThis.ResizeObserver ??= class {
@@ -67,6 +68,7 @@ function aProject(id: string, name: string): Project {
     codeHost: null,
     kindDefaultPipelines: { feature: null, bug: null, chore: null },
     defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+    pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
     issueSettings: {
       autoImportLabel: null,
       closeOnDone: true,

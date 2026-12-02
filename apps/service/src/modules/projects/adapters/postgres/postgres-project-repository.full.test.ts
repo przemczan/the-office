@@ -35,6 +35,22 @@ function aProjectOfItsOwn(): ReturnType<typeof aProject> {
 }
 
 describe("PostgresProjectRepository", () => {
+  it("keeps the Pipeline for publishing a branch and the keys of its unticked Stages", async () => {
+    const project = {
+      ...aProjectOfItsOwn(),
+      pipelineForPublishingABranch: { pipelineId: "mine", untickedStages: ["lint", "review"] },
+    };
+    const builtIn = aProjectOfItsOwn();
+
+    await repository.add(project);
+    await repository.add(builtIn);
+
+    await expect(repository.find(project.id)).resolves.toEqual(project);
+    await expect(repository.find(builtIn.id)).resolves.toMatchObject({
+      pipelineForPublishingABranch: { pipelineId: null, untickedStages: [] },
+    });
+  });
+
   it("keeps the Project's engine levels", async () => {
     const project = {
       ...aProjectOfItsOwn(),

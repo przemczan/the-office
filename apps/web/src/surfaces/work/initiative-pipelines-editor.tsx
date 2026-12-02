@@ -390,7 +390,9 @@ function anyOnBranch(draft: Draft): boolean {
 /** The Project default Pipeline among its choices, or "" when it has none. */
 function defaultPipelineOf(groups: readonly PipelineChoiceGroup[] | undefined): string {
   const choices = groups?.flatMap(({ choices: grouped }) => grouped) ?? [];
-  return choices.find(({ isDefault, brokenWhy }) => isDefault && brokenWhy === undefined)?.id ?? "";
+  return (
+    choices.find(({ isDefault, disabledWhy }) => isDefault && disabledWhy === undefined)?.id ?? ""
+  );
 }
 
 /**

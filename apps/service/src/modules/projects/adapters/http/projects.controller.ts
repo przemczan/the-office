@@ -5,6 +5,7 @@ import {
   environmentChangeSchema,
   installCommandChangeSchema,
   installInputsChangeSchema,
+  pipelineForPublishingABranchChangeSchema,
   projectCommandSchema,
   projectSkillListSchema,
   type AddProject,
@@ -12,6 +13,7 @@ import {
   type EnvironmentChange,
   type InstallCommandChange,
   type InstallInputsChange,
+  type PipelineForPublishingABranchChange,
   type Project as ProjectResponse,
   type ProjectRemoteNeeds,
   type RemoteNeeds as RemoteNeedsResponse,
@@ -42,7 +44,11 @@ export class ProjectsController {
 
   /** The Project as the API shows it, with its code host read from git's config. */
   private async respond(project: Project): Promise<ProjectResponse> {
-    return toProjectResponse(project, await this.issueHosts.codeHostNameOf(project));
+    return toProjectResponse(
+      project,
+      await this.issueHosts.codeHostNameOf(project),
+      await this.projects.publishingPipelineIdOf(project),
+    );
   }
 
   @Post()
@@ -125,6 +131,18 @@ export class ProjectsController {
     @SignedIn() signedIn: SignedIn,
   ): Promise<ProjectResponse> {
     return this.respond(await this.projects.changeEnvironment(id, environment, byUser(signedIn)));
+  }
+
+  @Put(":id/pipeline-for-publishing-a-branch")
+  async changePipelineForPublishingABranch(
+    @Param("id") id: string,
+    @Body(new ContractPipe(pipelineForPublishingABranchChangeSchema))
+    change: PipelineForPublishingABranchChange,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<ProjectResponse> {
+    return this.respond(
+      await this.projects.changePipelineForPublishingABranch(id, change, byUser(signedIn)),
+    );
   }
 
   /**

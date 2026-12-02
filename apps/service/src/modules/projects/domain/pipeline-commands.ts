@@ -5,6 +5,12 @@
 export interface PipelineCommands {
   readonly name: string;
   readonly keys: readonly string[];
+  /** Its Stages in order, as the Pipeline for publishing a branch ticks them. */
+  readonly stages: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly kind: string;
+  }[];
   /** The Project whose Project Pipeline it is; undefined for an office-wide one. */
   readonly projectId?: string;
   /** Each reason it was Broken before The Office updated; empty when it wasn't. */
@@ -48,6 +54,7 @@ export function missingPipelineCommandsProblems(
   pipeline: PipelineCommands,
   commands: readonly { readonly key: string }[],
   projectName: string,
+  instead = "choose another default Pipeline",
 ): string[] {
   const keys = new Set(commands.map(({ key }) => key));
   const missing = pipeline.keys.filter((key) => !keys.has(key));
@@ -55,11 +62,48 @@ export function missingPipelineCommandsProblems(
   const project = projectName || "the Project";
   if (missing.length === 1) {
     return [
-      `The Pipeline ${pipeline.name} runs ${missing[0]}, which ${project} has no command for. Add it to the Project's commands, or choose another default Pipeline.`,
+      `The Pipeline ${pipeline.name} runs ${missing[0]}, which ${project} has no command for. Add it to the Project's commands, or ${instead}.`,
     ];
   }
   return [
-    `The Pipeline ${pipeline.name} runs ${listed(missing)}, which ${project} has no commands for. Add them to the Project's commands, or choose another default Pipeline.`,
+    `The Pipeline ${pipeline.name} runs ${listed(missing)}, which ${project} has no commands for. Add them to the Project's commands, or ${instead}.`,
+  ];
+}
+
+/**
+ * Why the Project can't take the Pipeline as its Pipeline for publishing a branch, before its
+ * commands are weighed: another Project's Project Pipeline, one Broken before The Office updated
+ * and not saved since, or one without a Publish Stage.
+ */
+export function publishingPipelineOwnerProblems(
+  pipeline: PipelineCommands,
+  projectId: string,
+  ownerName: string,
+): string[] {
+  if (pipeline.projectId !== undefined && pipeline.projectId !== projectId) {
+    return [
+      `${pipeline.name} is a Project Pipeline of ${ownerName}: only ${ownerName} can publish a branch by it.`,
+    ];
+  }
+  if (pipeline.broken.length > 0) {
+    return [
+      `${pipeline.name} was Broken before The Office updated: ${pipeline.broken.join(" ")} Save it once in ${ownerName}'s Pipelines, or choose another Pipeline.`,
+    ];
+  }
+  if (!pipeline.stages.some(({ kind }) => kind === "publish")) {
+    return [`${pipeline.name} has no Publish Stage: nothing would be published.`];
+  }
+  return [];
+}
+
+/** Why the command can't be removed: the Pipeline for publishing a branch runs it. */
+export function namedByPublishingPipelineProblems(
+  key: string,
+  pipeline: PipelineCommands | undefined,
+): string[] {
+  if (!pipeline?.keys.includes(key)) return [];
+  return [
+    `${pipeline.name}, this Project's Pipeline for publishing a branch, runs ${key}; choose another Pipeline for publishing a branch first.`,
   ];
 }
 

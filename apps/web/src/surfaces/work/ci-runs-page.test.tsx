@@ -11,6 +11,7 @@ import {
 } from "../../shell/page.fixtures.tsx";
 import { PROJECT_FILTER_STORAGE_KEY } from "../../shell/project-filter/project-filter-store.ts";
 import { CiRunsPage } from "./ci-runs-page.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const TASK: Task = {
   id: "6f1c2b3a-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
@@ -100,6 +101,7 @@ function aProject(id: string, name: string): Project {
     codeHost: null,
     kindDefaultPipelines: { feature: null, bug: null, chore: null },
     defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+    pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
     issueSettings: {
       autoImportLabel: null,
       closeOnDone: true,

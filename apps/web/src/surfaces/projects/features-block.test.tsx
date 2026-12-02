@@ -12,6 +12,7 @@ import {
   type Answers,
 } from "../../shell/page.fixtures.tsx";
 import { FeaturesBlock } from "./features-block.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const ALL_ON: ProjectFeatures = {
   "connected-devices": true,
@@ -54,6 +55,7 @@ const PROJECT: Project = {
   codeHost: "GitHub",
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

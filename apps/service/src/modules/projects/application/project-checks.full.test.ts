@@ -111,7 +111,69 @@ function notUsed(): never {
 }
 
 class FakePipelines extends KnownPipelines {
-  private readonly pipelines = new Map<string, PipelineCommands>([
+  private readonly pipelines = new Map<
+    string,
+    Omit<PipelineCommands, "stages"> & Partial<Pick<PipelineCommands, "stages">>
+  >([
+    [
+      "publish-a-branch",
+      {
+        name: "Publish a branch",
+        keys: [],
+        stages: [
+          { key: "lint", name: "Lint", kind: "script" },
+          { key: "publish", name: "Publish", kind: "publish" },
+        ],
+        broken: [],
+      },
+    ],
+    [
+      "lint-then-publish",
+      {
+        name: "Lint then publish",
+        keys: ["lint"],
+        stages: [{ key: "publish", name: "Publish", kind: "publish" }],
+        broken: [],
+      },
+    ],
+    [
+      "no-publish",
+      {
+        name: "No publish",
+        keys: [],
+        stages: [{ key: "a", name: "A", kind: "script" }],
+        broken: [],
+      },
+    ],
+    [
+      "needs-e2e",
+      {
+        name: "Needs e2e",
+        keys: ["e2e"],
+        stages: [{ key: "publish", name: "Publish", kind: "publish" }],
+        broken: [],
+      },
+    ],
+    [
+      "publish-for-admin",
+      {
+        name: "Publish for Admin panel",
+        keys: [],
+        stages: [{ key: "publish", name: "Publish", kind: "publish" }],
+        projectId: "admin-panel",
+        broken: [],
+      },
+    ],
+    [
+      "publish-for-shop",
+      {
+        name: "Publish for Shop",
+        keys: [],
+        stages: [{ key: "publish", name: "Publish", kind: "publish" }],
+        projectId: "shop",
+        broken: [],
+      },
+    ],
     ["full", { name: "Full", keys: ["test"], broken: [] }],
     ["quick-fix", { name: "Quick fix", keys: [], broken: [] }],
     ["document", { name: "Document", keys: [], broken: [] }],
@@ -138,7 +200,8 @@ class FakePipelines extends KnownPipelines {
   ]);
 
   async commandsNamedBy(id: string): Promise<PipelineCommands | undefined> {
-    return this.pipelines.get(id);
+    const pipeline = this.pipelines.get(id);
+    return pipeline && { stages: [], ...pipeline };
   }
 }
 
@@ -397,6 +460,75 @@ describe("ProjectChecks.commandRemovalProblems", () => {
     expect(await checksWith().commandRemovalProblems(project, ["e2e"])).toEqual([
       "Full with e2e, this Project's default Pipeline for Bugs, runs e2e; choose another default for Bugs first.",
     ]);
+  });
+});
+
+describe("ProjectChecks.checkPipelineForPublishingABranch", () => {
+  it("passes the built-in Pipeline and a Project Pipeline of the Project, answering it", async () => {
+    const checks = checksWith();
+
+    expect(
+      (await checks.checkPipelineForPublishingABranch(aProject(), "publish-a-branch")).name,
+    ).toBe("Publish a branch");
+    expect(
+      (await checks.checkPipelineForPublishingABranch(aProject(), "publish-for-admin")).name,
+    ).toBe("Publish for Admin panel");
+  });
+
+  it.each<[string, string, string]>([
+    ["an unknown Pipeline", "nope", 'There is no Pipeline "nope".'],
+    [
+      "another Project's Project Pipeline",
+      "publish-for-shop",
+      "Publish for Shop is a Project Pipeline of Shop: only Shop can publish a branch by it.",
+    ],
+    [
+      "a Broken one",
+      "spec-change",
+      "Spec change was Broken before The Office updated: Changes Produce, which Document no longer has. Save it once in Admin panel's Pipelines, or choose another Pipeline.",
+    ],
+    [
+      "one with no Publish Stage",
+      "no-publish",
+      "No publish has no Publish Stage: nothing would be published.",
+    ],
+    [
+      "one that runs a command the Project lacks",
+      "needs-e2e",
+      "The Pipeline Needs e2e runs e2e, which Admin panel has no command for. Add it to the Project's commands, or choose another Pipeline for publishing a branch.",
+    ],
+  ])("refuses %s", async (_name, pipelineId, reason) => {
+    const reasons = await checksWith()
+      .checkPipelineForPublishingABranch(aProject(), pipelineId)
+      .then(
+        () => [],
+        (refusal: unknown) =>
+          refusal instanceof ProjectRefused ? refusal.reasons : [String(refusal)],
+      );
+
+    expect(reasons).toEqual([reason]);
+  });
+
+  it("refuses removing a command the Pipeline for publishing a branch runs", async () => {
+    const project = aProject({
+      pipelineForPublishingABranch: { pipelineId: "lint-then-publish", untickedStages: [] },
+    });
+
+    expect(await checksWith().commandRemovalProblems(project, ["lint"])).toEqual([
+      "Lint then publish, this Project's Pipeline for publishing a branch, runs lint; choose another Pipeline for publishing a branch first.",
+    ]);
+    expect(await checksWith().commandRemovalProblems(project, ["build"])).toEqual([]);
+  });
+
+  it("reads the Project's Pipeline as unset when the library has no Publish a branch", async () => {
+    const checks = checksWith();
+
+    expect(await checks.publishingPipelineIdOf(aProject())).toBe("publish-a-branch");
+    expect(
+      await checks.publishingPipelineIdOf(
+        aProject({ pipelineForPublishingABranch: { pipelineId: "gone", untickedStages: [] } }),
+      ),
+    ).toBeNull();
   });
 });
 

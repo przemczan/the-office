@@ -270,7 +270,11 @@ export class ProjectOfficeActions implements OnModuleInit {
 
   /** The Project as the API shows it, with its code host read from git's config. */
   private async respond(project: Project): Promise<ProjectResponse> {
-    return toProjectResponse(project, await this.issueHosts.codeHostNameOf(project));
+    return toProjectResponse(
+      project,
+      await this.issueHosts.codeHostNameOf(project),
+      await this.projectService.publishingPipelineIdOf(project),
+    );
   }
 
   private changeProjectLimit(): AnyProjectActionHandler {

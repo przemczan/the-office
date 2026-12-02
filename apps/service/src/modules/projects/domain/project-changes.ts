@@ -19,7 +19,9 @@ import {
   commandKeyProblems,
   commandOf,
   commandProblem,
+  DEFAULT_PIPELINE_FOR_PUBLISHING_A_BRANCH,
   DEFAULT_PROJECT_LIMIT,
+  PUBLISH_A_BRANCH_PIPELINE,
   INSTALL_COMMAND_KEY,
   installInputsProblems,
   NO_PROJECT_ENGINE,
@@ -60,6 +62,7 @@ import {
   ProjectInstallInputsChanged,
   ProjectLimitChanged,
   ProjectMarkChanged,
+  ProjectPipelineForPublishingABranchChanged,
   ProjectPublishingModeChanged,
   ProjectDeleteMergedBranchesChanged,
   ProjectEngineChanged,
@@ -268,6 +271,7 @@ export function addProject(
     projectLimit: DEFAULT_PROJECT_LIMIT,
     addedAt,
     kindDefaultPipelines: NO_KIND_DEFAULT_PIPELINES,
+    pipelineForPublishingABranch: DEFAULT_PIPELINE_FOR_PUBLISHING_A_BRANCH,
     issueSettings: DEFAULT_ISSUE_SETTINGS,
     features: newProject.features ?? {},
   };
@@ -535,6 +539,54 @@ export function changeKindDefaultPipeline(
       kindDefaultPipelines: { ...project.kindDefaultPipelines, [kind]: pipelineId },
     },
     event: new ProjectKindDefaultPipelineChanged(project.id, kind, pipelineId),
+  };
+}
+
+/** One Stage of the Pipeline for publishing a branch, as ticking needs it. */
+export interface PublishingStage {
+  readonly key: string;
+  readonly name: string;
+  readonly kind: string;
+}
+
+/**
+ * The Pipeline for publishing a branch and the Stages unticked by default (spec §2.1.1). `pipeline`
+ * is the Pipeline the Project has after the change, with its Stages: another Pipeline resets the
+ * ticks to every Stage ticked, then the ticks given in the same change apply. A key that isn't one
+ * of its Stages is refused, and so is unticking a Publish Stage; keys of Stages since removed are
+ * dropped. Undefined when nothing changes. That the Pipeline can run is checked by the caller.
+ */
+export function changePipelineForPublishingABranch(
+  project: Project,
+  change: { readonly pipelineId?: string; readonly untickedStages?: readonly string[] },
+  pipeline: { readonly name: string; readonly stages: readonly PublishingStage[] },
+): ProjectChange<ProjectPipelineForPublishingABranchChanged> | undefined {
+  const before = project.pipelineForPublishingABranch;
+  // The built-in Pipeline is stored as null, so naming it again is no change.
+  const named = change.pipelineId === PUBLISH_A_BRANCH_PIPELINE ? null : change.pipelineId;
+  const pipelineId = named === undefined ? before.pipelineId : named;
+  const asked =
+    change.untickedStages ?? (pipelineId === before.pipelineId ? before.untickedStages : []);
+  const problems: string[] = [];
+  if (change.untickedStages !== undefined) {
+    for (const key of new Set(change.untickedStages)) {
+      const stage = pipeline.stages.find((each) => each.key === key);
+      if (!stage) problems.push(`${key} is not a Stage of ${pipeline.name}.`);
+      else if (stage.kind === "publish") problems.push("Publish always runs.");
+    }
+  }
+  if (problems.length > 0) throw new ProjectRefused([...new Set(problems)]);
+  const unticked = pipeline.stages
+    .filter(({ key, kind }) => kind !== "publish" && asked.includes(key))
+    .map(({ key }) => key);
+  const same =
+    pipelineId === before.pipelineId &&
+    unticked.length === before.untickedStages.length &&
+    unticked.every((key, index) => before.untickedStages[index] === key);
+  if (same) return undefined;
+  return {
+    project: { ...project, pipelineForPublishingABranch: { pipelineId, untickedStages: unticked } },
+    event: new ProjectPipelineForPublishingABranchChanged(project.id, pipelineId, unticked),
   };
 }
 

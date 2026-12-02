@@ -416,6 +416,17 @@ export const kindDefaultPipelinesSchema = z.object({
 });
 export type KindDefaultPipelines = z.infer<typeof kindDefaultPipelinesSchema>;
 
+/**
+ * A Project's Pipeline for publishing a branch (spec §2.1.1) and the Stages of it left unticked by
+ * default, by key; every other Stage is ticked. The Pipeline's id is null only when it can't be
+ * resolved: the library has no Publish a branch Pipeline and the Project names none.
+ */
+export const pipelineForPublishingABranchSchema = z.object({
+  pipelineId: z.string().nullable(),
+  untickedStages: z.array(z.string()),
+});
+export type PipelineForPublishingABranch = z.infer<typeof pipelineForPublishingABranchSchema>;
+
 /** The default Pipeline each Kind's new Tasks get, resolved: its own, else the Project's. */
 export const defaultPipelineOfKindSchema = z.object({
   feature: z.string(),
@@ -459,6 +470,7 @@ export const projectSchema = newProjectSchema.extend({
   codeHost: z.string().min(1).nullable(),
   kindDefaultPipelines: kindDefaultPipelinesSchema,
   defaultPipelineOfKind: defaultPipelineOfKindSchema,
+  pipelineForPublishingABranch: pipelineForPublishingABranchSchema,
   issueSettings: issueSettingsSchema,
   features: projectFeaturesSchema,
 });
@@ -593,6 +605,24 @@ export const kindDefaultPipelineChangeSchema = z.object({
   pipelineId: z.string().nullable(),
 });
 export type KindDefaultPipelineChange = z.infer<typeof kindDefaultPipelineChangeSchema>;
+
+/**
+ * PUT /projects/:id/pipeline-for-publishing-a-branch: the Pipeline to publish a branch by and the
+ * Stages left unticked by default. Choosing another Pipeline resets the ticks to every Stage ticked
+ * before `untickedStages` of the same call applies.
+ */
+export const pipelineForPublishingABranchChangeSchema = z
+  .object({
+    pipelineId: z.string().min(1).optional(),
+    untickedStages: z.array(z.string()).optional(),
+  })
+  .refine(
+    ({ pipelineId, untickedStages }) => pipelineId !== undefined || untickedStages !== undefined,
+    { message: "Give a Pipeline, the unticked Stages, or both." },
+  );
+export type PipelineForPublishingABranchChange = z.infer<
+  typeof pipelineForPublishingABranchChangeSchema
+>;
 
 /** GET /projects/:id/issues: an open issue on the code host, as it would import. */
 export const openIssueSchema = z.object({
@@ -960,6 +990,7 @@ export const projectSettingSchema = z.enum([
   "environment",
   "test-targets",
   "actions",
+  "pipeline-for-publishing-a-branch",
 ]);
 export type ProjectSetting = z.infer<typeof projectSettingSchema>;
 

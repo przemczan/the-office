@@ -9,6 +9,7 @@ describe("pipelineUseLine", () => {
           { projectId: "a", name: "Admin panel" },
           { projectId: "b", name: "Mobile" },
         ],
+        publishingABranchFor: [],
         notStarted: 1,
         running: 1,
         initiatives: 1,
@@ -19,6 +20,7 @@ describe("pipelineUseLine", () => {
     expect(
       pipelineUseLine({
         defaultFor: [],
+        publishingABranchFor: [],
         notStarted: 2,
         running: 0,
         initiatives: 2,

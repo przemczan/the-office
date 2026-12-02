@@ -7,6 +7,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
 import { SIGNED_IN_FOR_TESTS } from "../../../../platform/http/signed-in-requests.fixtures.js";
+import { PipelineLibrary } from "../../../pipelines/index.js";
 import { ProjectService } from "../../application/project-service.js";
 import { projectsHttp, startProjectsApplication } from "../../projects.controller.fixtures.js";
 import {
@@ -82,6 +83,38 @@ describe("GET /api/projects/:id/setting-changes", REAL_GIT_TEST, () => {
       ["commands", "removed the command e2e", BY_YOU],
       ["commands", "added the command e2e", BY_YOU],
       ["commands", "changed Install", BY_YOU],
+    ]);
+  });
+
+  it("records the Pipeline for publishing a branch chosen and a Stage unticked, by the user", async () => {
+    const project = await addProject();
+    const full = await app.get(PipelineLibrary).find("full");
+    const optional = full?.stages.find(({ kind }) => kind !== "publish");
+
+    saved(
+      await send("PUT", `/projects/${project.id}/pipeline-for-publishing-a-branch`, {
+        pipelineId: "full",
+      }),
+    );
+    saved(
+      await send("PUT", `/projects/${project.id}/pipeline-for-publishing-a-branch`, {
+        untickedStages: [optional?.key],
+      }),
+    );
+
+    expect(
+      (await changesOf(project)).map(({ setting, summary, by }) => [setting, summary, by]),
+    ).toEqual([
+      [
+        "pipeline-for-publishing-a-branch",
+        `unticked ${optional?.name} for publishing a branch`,
+        BY_YOU,
+      ],
+      [
+        "pipeline-for-publishing-a-branch",
+        "chose Full as the Pipeline for publishing a branch",
+        BY_YOU,
+      ],
     ]);
   });
 

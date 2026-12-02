@@ -12,6 +12,7 @@ import {
 } from "../../shell/page.fixtures.tsx";
 import { ClosePullRequestDialog } from "./close-pull-request-dialog.tsx";
 import { MergePullRequestDialog } from "./merge-pull-request-dialog.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const PULL_REQUEST: PullRequest = {
   id: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
@@ -68,6 +69,7 @@ const PROJECT: Project = {
   codeHost: "GitHub",
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

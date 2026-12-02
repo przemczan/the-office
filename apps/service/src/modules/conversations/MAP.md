@@ -7,6 +7,7 @@
 - The Context policy and its settings (`conversations_settings`, Stage context limits), the Office instructions (`office_instructions_versions`), Allow changes (`changes_allowed`), fire alarm lifts (`fire_alarm_lifts`), what the user has seen (`thread_seen`).
 - Sub-agents and Processes (`sub_agents_and_processes`, `sub_agent_messages`, `process_output`, `SessionFollowing`), images in messages (`ThreadImages`), tokens per Thread and Task (`TaskTokens`), the Live view's read model, people working on Tasks, `read_threads`.
 - Each session's place, Brief and Office tools (`SessionPlaces`, `Briefs`, `HAND_WRITTEN_TOOL_GROUPS`, `OfficeToolRulings`, `HeldCalls`), `run_environment_check`, `change_project_settings`, `CONVERSATIONS_PROMPT_TEMPLATES`.
+- `change_project_settings` applies its sections in spec 6's order (`pipelineForPublishingABranch` after Actions, before Run environment) and refuses a Pipeline for publishing a branch through `ProjectService.pipelineForPublishingABranchProblems` before the call is held.
 
 ## Talks to
 

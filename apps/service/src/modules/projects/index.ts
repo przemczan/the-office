@@ -169,6 +169,7 @@ export {
   ProjectInstallInputsChanged,
   ProjectLimitChanged,
   ProjectMarkChanged,
+  ProjectPipelineForPublishingABranchChanged,
   ProjectPublishingModeChanged,
   ProjectDeleteMergedBranchesChanged,
   ProjectRunEnvironmentChanged,
@@ -178,6 +179,7 @@ export {
   ProjectUseProjectSkillsChanged,
   ProjectFeaturesChanged,
 } from "./domain/project-events.js";
+export { PUBLISH_A_BRANCH_PIPELINE } from "./domain/project.js";
 export type {
   NewProject,
   ProjectCommand,

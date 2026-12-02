@@ -6,6 +6,9 @@ import {
   defaultPipelineOwnerProblems,
   missingPipelineCommandsProblems,
   namedByDefaultPipelineProblems,
+  namedByPublishingPipelineProblems,
+  publishingPipelineOwnerProblems,
+  type PipelineCommands,
 } from "../domain/pipeline-commands.js";
 import {
   TASK_KINDS,
@@ -14,6 +17,7 @@ import {
 } from "../domain/kind-default-pipeline.js";
 import {
   newProjectProblems,
+  PUBLISH_A_BRANCH_PIPELINE,
   trimmedNewProject,
   type NewProject,
   type Project,
@@ -80,6 +84,52 @@ export class ProjectChecks {
   }
 
   /**
+   * Refuses a Pipeline for publishing a branch neither the library nor the Project has, another
+   * Project's Project Pipeline, a Broken one, one without a Publish Stage, or one whose Stages run
+   * a command the Project lacks. Answers the Pipeline it checked.
+   */
+  async checkPipelineForPublishingABranch(
+    project: Pick<Project, "id" | "commands" | "name">,
+    pipelineId: string,
+  ): Promise<PipelineCommands> {
+    const pipeline = await this.pipelines.commandsNamedBy(pipelineId);
+    if (!pipeline) {
+      throw new ProjectRefused([
+        pipelineId === PUBLISH_A_BRANCH_PIPELINE
+          ? "The library has no Publish a branch Pipeline: choose a Pipeline for publishing a branch."
+          : `There is no Pipeline "${pipelineId}".`,
+      ]);
+    }
+    const ownerProblems = publishingPipelineOwnerProblems(
+      pipeline,
+      project.id,
+      await this.ownerName(pipeline.projectId, project.name),
+    );
+    const problems =
+      ownerProblems.length > 0
+        ? ownerProblems
+        : missingPipelineCommandsProblems(
+            pipeline,
+            project.commands,
+            project.name,
+            "choose another Pipeline for publishing a branch",
+          );
+    if (problems.length > 0) throw new ProjectRefused(problems);
+    return pipeline;
+  }
+
+  /**
+   * The id of the Project's Pipeline for publishing a branch, `PUBLISH_A_BRANCH_PIPELINE` when it
+   * names none; null when the library has no such Pipeline, never another one of the same name.
+   */
+  async publishingPipelineIdOf({
+    pipelineForPublishingABranch,
+  }: Pick<Project, "pipelineForPublishingABranch">): Promise<string | null> {
+    const id = pipelineForPublishingABranch.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE;
+    return (await this.pipelines.commandsNamedBy(id)) ? id : null;
+  }
+
+  /**
    * Why the commands can't be removed: the Project's default Pipeline, or a Kind's own default
    * Pipeline, runs one, a Project Pipeline of its own by its Stages, so each default stays
    * runnable in its Project. Another Pipeline's Stage fails as could-not-run instead.
@@ -89,7 +139,11 @@ export class ProjectChecks {
       id,
       defaultPipeline,
       kindDefaultPipelines,
-    }: Pick<Project, "id" | "defaultPipeline" | "kindDefaultPipelines">,
+      pipelineForPublishingABranch,
+    }: Pick<
+      Project,
+      "id" | "defaultPipeline" | "kindDefaultPipelines" | "pipelineForPublishingABranch"
+    >,
     keys: readonly string[],
   ): Promise<string[]> {
     if (keys.length === 0) return [];
@@ -103,7 +157,16 @@ export class ProjectChecks {
           : [];
       }),
     );
-    return problems.flat();
+    const publishing = await this.pipelines.commandsNamedBy(
+      pipelineForPublishingABranch.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE,
+    );
+    const ownPublishing = publishing?.projectId === undefined || publishing.projectId === id;
+    return [
+      ...problems.flat(),
+      ...(ownPublishing
+        ? keys.flatMap((key) => namedByPublishingPipelineProblems(key, publishing))
+        : []),
+    ];
   }
 
   /** What each engine type offers among the engines Settings › Engines lists now. */

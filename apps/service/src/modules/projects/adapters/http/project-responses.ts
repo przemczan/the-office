@@ -17,8 +17,14 @@ function toImageVersionsResponse({
   return { light: light && { ...light }, dark: dark && { ...dark } };
 }
 
-/** `codeHost` is the name of the code host holding the base branch's remote, null when none does. */
-export function toProjectResponse(project: Project, codeHost: string | null): ProjectResponse {
+/**
+ * `publishingPipelineId` is the Pipeline for publishing a branch resolved (`ProjectService.publishingPipelineIdOf`),
+ * null when the library has none and the Project names none. `codeHost` is the name of the code host holding the base branch's remote, null when none does. */
+export function toProjectResponse(
+  project: Project,
+  codeHost: string | null,
+  publishingPipelineId: string | null,
+): ProjectResponse {
   return {
     id: project.id,
     name: project.name,
@@ -52,6 +58,10 @@ export function toProjectResponse(project: Project, codeHost: string | null): Pr
     codeHost,
     kindDefaultPipelines: { ...project.kindDefaultPipelines },
     defaultPipelineOfKind: defaultPipelineOfKind(project),
+    pipelineForPublishingABranch: {
+      pipelineId: publishingPipelineId,
+      untickedStages: [...project.pipelineForPublishingABranch.untickedStages],
+    },
     issueSettings: {
       autoImportLabel: project.issueSettings.autoImportLabel,
       closeOnDone: project.issueSettings.closeOnDone,

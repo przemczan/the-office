@@ -5,7 +5,9 @@ import {
   copiedPipeline,
   pipelineEditFlags,
   pipelineEditProblems,
+  missingCommandProblems,
   pipelineUse,
+  publishStageProblems,
   proposedStagesProblems,
   removalProblems,
   savedPipeline,
@@ -13,14 +15,20 @@ import {
 } from "./library-pipeline.js";
 import type { Pipeline } from "./pipeline.js";
 import { PipelineAdded, PipelineSaved } from "./pipeline-library-events.js";
-import { agentStage, scriptStage, straightLine } from "./stage.fixtures.js";
+import { agentStage, publishStage, scriptStage, straightLine } from "./stage.fixtures.js";
 import type { RoleFilling } from "./stage-staffing.js";
 
 const DEVELOPER_HIRED = new Map<string, RoleFilling>([
   ["developer", { title: "Developer", person: { name: "Ada", taskLimit: 3 } }],
 ]);
 
-const NO_USE = { defaultFor: [], notStarted: 0, running: 0, initiatives: [] };
+const NO_USE = {
+  defaultFor: [],
+  publishingABranchFor: [],
+  notStarted: 0,
+  running: 0,
+  initiatives: [],
+};
 
 function anEdit(fields: Partial<PipelineEdit> = {}): PipelineEdit {
   return {
@@ -188,6 +196,7 @@ describe("pipelineUse", () => {
 
     expect(pipelineUse("full", projects, tasks, [])).toEqual({
       defaultFor: [{ projectId: "site", name: "Site" }],
+      publishingABranchFor: [],
       notStarted: 3,
       running: 3,
       initiatives: [],
@@ -267,6 +276,7 @@ describe("removalProblems", () => {
         { projectId: "site", name: "Site" },
         { projectId: "app", name: "App" },
       ],
+      publishingABranchFor: [],
       notStarted: 2,
       running: 0,
       initiatives: [],
@@ -281,10 +291,79 @@ describe("removalProblems", () => {
     ]);
   });
 
+  it("always keeps the Publish a branch Pipeline, which publishing a branch uses", () => {
+    expect(removalProblems("publish-a-branch", NO_USE)).toEqual([
+      "Publishing a branch uses the Publish a branch Pipeline, so it stays in the library.",
+    ]);
+  });
+
+  it("names the Projects that publish a branch with it", () => {
+    const use = {
+      ...NO_USE,
+      publishingABranchFor: [
+        { projectId: "site", name: "Site" },
+        { projectId: "app", name: "App" },
+      ],
+    };
+
+    expect(removalProblems("nightly", use)).toEqual([
+      "It is the Pipeline for publishing a branch of Site, App; choose another there first.",
+    ]);
+  });
+
   it("names each Initiative that names it", () => {
     expect(removalProblems("nightly", { ...NO_USE, initiatives: ["Checkout", "Search"] })).toEqual([
       "The Initiative Checkout names it; choose another Pipeline for it first.",
       "The Initiative Search names it; choose another Pipeline for it first.",
     ]);
+  });
+});
+
+describe("publishing a branch", () => {
+  const projects = [
+    { id: "site", name: "Site", defaultPipeline: "full", commands: [{ key: "test" }] },
+    {
+      id: "app",
+      name: "App",
+      defaultPipeline: "full",
+      pipelineForPublishingABranch: { pipelineId: "nightly", untickedStages: [] },
+      commands: [],
+    },
+    {
+      id: "api",
+      name: "Api",
+      defaultPipeline: "full",
+      pipelineForPublishingABranch: { pipelineId: null, untickedStages: [] },
+      commands: [],
+    },
+  ];
+
+  it("names the Projects with it as their Pipeline for publishing a branch, none naming nothing for another", () => {
+    expect(pipelineUse("publish-a-branch", projects, [], []).publishingABranchFor).toEqual([
+      { projectId: "site", name: "Site" },
+      { projectId: "api", name: "Api" },
+    ]);
+    expect(pipelineUse("nightly", projects, [], []).publishingABranchFor).toEqual([
+      { projectId: "app", name: "App" },
+    ]);
+  });
+
+  it("refuses a save adding a command a Project publishing a branch with it lacks", () => {
+    expect(
+      missingCommandProblems("nightly", [scriptStage({ command: "build" })], projects, [], []),
+    ).toEqual([
+      expect.objectContaining({
+        text: "Stage 1 · Tests: App has no command build (it is its Pipeline for publishing a branch)",
+      }),
+    ]);
+  });
+
+  it("refuses a save taking the Publish Stage out, naming each Project", () => {
+    const problems = publishStageProblems("nightly", [scriptStage()], projects);
+
+    expect(problems).toHaveLength(1);
+    expect(JSON.stringify(problems)).toContain("App publishes a branch with this Pipeline");
+    expect(publishStageProblems("nightly", [publishStage()], projects)).toEqual([]);
+    expect(publishStageProblems("other", [scriptStage()], projects)).toEqual([]);
   });
 });

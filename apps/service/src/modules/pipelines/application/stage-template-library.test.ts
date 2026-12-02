@@ -48,6 +48,7 @@ describe("StageTemplateLibrary", () => {
         "0172_conflict_resolution_tasks.sql",
         "0179_test_targets_set_up.sql",
         "0207_resolve_stage_template.sql",
+        "0237_publish_a_branch.sql",
       ].map((file) => readFile(new URL(`../../../../drizzle/${file}`, import.meta.url), "utf8")),
     );
     const seed = migrations

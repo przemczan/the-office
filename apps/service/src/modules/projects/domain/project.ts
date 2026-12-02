@@ -143,11 +143,34 @@ export interface Project {
   readonly addedAt: Date;
   /** Each Kind's own default Pipeline; null follows `defaultPipeline` (kind-default-pipeline.ts). */
   readonly kindDefaultPipelines: KindDefaultPipelines;
+  /**
+   * The Pipeline Publish a branch runs (spec §2.1.1) and the Stages of it left unticked by
+   * default, by key; every other Stage is ticked. A null Pipeline is the built-in
+   * `PUBLISH_A_BRANCH_PIPELINE`.
+   */
+  readonly pipelineForPublishingABranch: PipelineForPublishingABranch;
   /** Its GitHub issue switches. */
   readonly issueSettings: IssueSettings;
   /** The feature switches it set; one left out reads as its feature's default (project-features.ts). */
   readonly features: ProjectFeatureSwitches;
 }
+
+/** The id of the built-in Publish a branch Pipeline, which a Project that names none uses. */
+export const PUBLISH_A_BRANCH_PIPELINE = "publish-a-branch";
+
+/** A Project's Pipeline for publishing a branch and its unticked Stages, as stored. */
+export interface PipelineForPublishingABranch {
+  /** Null is `PUBLISH_A_BRANCH_PIPELINE`. */
+  readonly pipelineId: string | null;
+  /** The keys of the Stages left unticked by default; any other Stage is ticked. */
+  readonly untickedStages: readonly string[];
+}
+
+/** Every Project starts on the built-in Pipeline with every Stage ticked. */
+export const DEFAULT_PIPELINE_FOR_PUBLISHING_A_BRANCH: PipelineForPublishingABranch = {
+  pipelineId: null,
+  untickedStages: [],
+};
 
 /** Every Project starts with one Task at a time; the user raises it on the Project page. */
 export const DEFAULT_PROJECT_LIMIT = 1;

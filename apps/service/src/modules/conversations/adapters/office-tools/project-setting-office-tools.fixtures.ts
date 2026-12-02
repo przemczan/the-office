@@ -67,6 +67,7 @@ export const SHOP = {
   },
   features: {},
   runEnvironment: "off",
+  pipelineForPublishingABranch: { pipelineId: null, untickedStages: [] },
 } as unknown as Project;
 
 export const WEB_TARGET: TestTarget = {
@@ -137,6 +138,12 @@ export function toolsWith(
     // The rules of the edits are the domain's, which ProjectService judges them by.
     commandEditsProblems: (_id: string, edits: readonly CommandEdit[]) =>
       Promise.resolve(commandEditsProblems(project, edits)),
+    // Whether the Pipeline can publish is the checks', which have their own tests.
+    pipelineForPublishingABranchProblems: (
+      _project: Project,
+      { pipelineId }: { pipelineId?: string },
+    ) => Promise.resolve(pipelineId === "nope" ? ['There is no Pipeline "nope".'] : []),
+    changePipelineForPublishingABranch: record("changePipelineForPublishingABranch"),
     changeCommands: record("changeCommands"),
     changeEnvironment: record("changeEnvironment"),
   } as unknown as ProjectService;

@@ -85,13 +85,13 @@ describe("a Task's Pipeline choices", () => {
       "Implement → Verify on Linux · copied from Full",
     );
     expect(choiceById(groups, "full")?.line).toBe("Implement → Tests");
-    expect(choiceById(groups, "linux")?.brokenWhy).toBeUndefined();
+    expect(choiceById(groups, "linux")?.disabledWhy).toBeUndefined();
   });
 
   it("lists one that was Broken before The Office updated with why, so it can't be chosen", () => {
     const spec = choiceById(taskPipelineChoices(PROJECT, [FULL], [SPEC]), "spec");
 
-    expect(spec?.brokenWhy).toBe(
+    expect(spec?.disabledWhy).toBe(
       "Broken before The Office updated: Changes Produce, which Document no longer had. Save it once in the-office's Pipelines to choose it.",
     );
   });

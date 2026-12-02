@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../shell/toasts.tsx";
 import { PIXEL } from "./actions/actions.fixtures.ts";
 import { TestTargetsBlock } from "./test-targets-block.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const held = vi.hoisted(() => ({
   devops: undefined as
@@ -99,6 +100,7 @@ const PROJECT: Project = {
   codeHost: null,
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

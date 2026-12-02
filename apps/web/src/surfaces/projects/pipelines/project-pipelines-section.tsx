@@ -12,6 +12,7 @@ import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useOpenProject } from "../project-page.tsx";
 import { AddProjectPipelineDialog } from "./add-project-pipeline-dialog.tsx";
 import { DefaultPipelineBlock } from "./default-pipeline-block.tsx";
+import { PipelineForPublishingABranchBlock } from "./pipeline-for-publishing-a-branch-block.tsx";
 import { ProjectPipelineForm } from "./project-pipeline-form.tsx";
 import { ProjectPipelineList } from "./project-pipeline-list.tsx";
 import "./project-pipelines.css";
@@ -54,6 +55,7 @@ export function ProjectPipelinesSection(): ReactNode {
     >
       <div className="project-pipelines-lists">
         <DefaultPipelineBlock project={project} />
+        <PipelineForPublishingABranchBlock project={project} />
         <ProjectPipelineList
           project={project}
           projectPipelines={projectPipelines.data}

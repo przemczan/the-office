@@ -17,6 +17,7 @@ import { projectQueries } from "../../api/projects.ts";
 import { NO_TOKENS } from "../../shell/token-words.ts";
 import { ToastProvider } from "../../shell/toasts.tsx";
 import { EditTaskStagesDialog } from "./edit-task-stages-dialog.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -112,6 +113,7 @@ const PROJECT = {
   defaultPipeline: "full",
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   commands: [{ key: "test", name: "Test" }],
 } as unknown as Project;
 

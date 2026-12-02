@@ -4,6 +4,7 @@ import type { ProjectEnvironment } from "./project-environment.js";
 import {
   actionsSummary,
   environmentSummary,
+  pipelineForPublishingABranchSummary,
   runEnvironmentSummary,
   testTargetsSummary,
 } from "./setting-change-summaries.js";
@@ -84,5 +85,39 @@ describe("testTargetsSummary and actionsSummary", () => {
     expect(actionsSummary([], [build])).toBe("added the Action Build");
     expect(actionsSummary([build], [renamed])).toBe("changed the Action Build it");
     expect(actionsSummary([build], [])).toBe("removed the Action Build");
+  });
+});
+
+const of = (pipelineId: string | null, untickedStages: string[]) => ({
+  pipelineId,
+  untickedStages,
+});
+
+describe("pipelineForPublishingABranchSummary", () => {
+  const pipeline = {
+    name: "Publish a branch",
+    stages: [
+      { key: "lint", name: "Lint" },
+      { key: "review", name: "Review" },
+      { key: "docs", name: "Docs" },
+    ],
+  };
+
+  it("names the Pipeline chosen, a Stage ticked or unticked, or the ticks as a whole", () => {
+    expect(pipelineForPublishingABranchSummary(of(null, []), of("mine", []), pipeline)).toBe(
+      "chose Publish a branch as the Pipeline for publishing a branch",
+    );
+    expect(pipelineForPublishingABranchSummary(of(null, []), of(null, ["lint"]), pipeline)).toBe(
+      "unticked Lint for publishing a branch",
+    );
+    expect(pipelineForPublishingABranchSummary(of(null, ["lint"]), of(null, []), pipeline)).toBe(
+      "ticked Lint for publishing a branch",
+    );
+    expect(
+      pipelineForPublishingABranchSummary(of(null, ["lint"]), of(null, ["review"]), pipeline),
+    ).toBe("changed the Stages ticked for publishing a branch");
+    expect(
+      pipelineForPublishingABranchSummary(of(null, []), of(null, ["lint", "docs"]), pipeline),
+    ).toBe("changed the Stages ticked for publishing a branch");
   });
 });

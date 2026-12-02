@@ -116,6 +116,60 @@ describe("its install and commands", () => {
   });
 });
 
+describe("its Pipeline for publishing a branch", () => {
+  it("applies the Pipeline and the unticked Stages as the person's change, after Actions", async () => {
+    const { tool, changes } = toolsWith();
+
+    const result = await runOf(tool, {
+      project: "shop",
+      pipelineForPublishingABranch: { pipeline: " my-publish ", untickedStages: ["lint", " docs"] },
+      runEnvironment: "on",
+      why: "Publish by ours.",
+    });
+
+    expect(result).toEqual({
+      text: "Changed: Shop's Pipeline for publishing a branch and Run environment (On).",
+      isError: false,
+    });
+    expect(changes).toEqual([
+      {
+        method: "changePipelineForPublishingABranch",
+        args: ["shop", { pipelineId: "my-publish", untickedStages: ["lint", "docs"] }, BY_NINA],
+      },
+      { method: "runEnvironments.change", args: ["shop", "on", BY_NINA] },
+    ]);
+  });
+
+  it("refuses up front, before anything is applied, a Pipeline the Project can't publish by", async () => {
+    const { tool, changes } = toolsWith();
+
+    const result = await runOf(tool, {
+      project: "shop",
+      pipelineForPublishingABranch: { pipeline: "nope" },
+      runEnvironment: "on",
+      why: "Nope.",
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('There is no Pipeline "nope".');
+    expect(changes).toEqual([]);
+  });
+
+  it("counts as a section only when it gives a Pipeline or the unticked Stages", async () => {
+    const { tool, changes } = toolsWith();
+
+    const result = await runOf(tool, {
+      project: "shop",
+      pipelineForPublishingABranch: {},
+      why: "Nothing.",
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("Nothing to change");
+    expect(changes).toEqual([]);
+  });
+});
+
 describe("its Run environment", () => {
   it("turns On with nothing checked on the base branch", async () => {
     const { tool, changes } = toolsWith();

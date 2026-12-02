@@ -18,6 +18,7 @@ import { ToastProvider } from "../../shell/toasts.tsx";
 import { PipelineProposal } from "./pipeline-proposal.tsx";
 import { PipelineRail } from "./pipeline-rail.tsx";
 import { HeadPipeline } from "./task-page.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -151,6 +152,7 @@ const PROJECT = {
   defaultPipeline: "quick-fix",
   kindDefaultPipelines: { feature: null, bug: "full", chore: null },
   defaultPipelineOfKind: { feature: "quick-fix", bug: "full", chore: "quick-fix" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   commands: [],
 } as unknown as Project;
 

@@ -167,6 +167,17 @@ export class ProjectDefaultPipelineChanged extends DomainEvent {
   }
 }
 
+/** The Project's Pipeline for publishing a branch or its unticked Stages changed. */
+export class ProjectPipelineForPublishingABranchChanged extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly pipelineId: string | null,
+    readonly untickedStages: readonly string[],
+  ) {
+    super();
+  }
+}
+
 /** A Kind's own default Pipeline in the Project; null follows the Project's default Pipeline. */
 export class ProjectKindDefaultPipelineChanged extends DomainEvent {
   constructor(

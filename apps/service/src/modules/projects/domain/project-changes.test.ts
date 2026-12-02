@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { changeProjectLimit, changePublishingLine } from "./project-changes.js";
+import {
+  changePipelineForPublishingABranch,
+  changeProjectLimit,
+  changePublishingLine,
+} from "./project-changes.js";
 import {
   ProjectAfterPublishingCommandChanged,
   ProjectBeforePublishingCommandChanged,
   ProjectLimitChanged,
+  ProjectPipelineForPublishingABranchChanged,
 } from "./project-events.js";
 import { PROJECT_LIMIT_MAX } from "./project.js";
 import { aProject } from "./project.fixtures.js";
@@ -60,5 +65,97 @@ describe("changePublishingLine", () => {
     expect(() =>
       changePublishingLine(aProject(), "afterPublishingCommand", "npm run a\nnpm run b"),
     ).toThrow(new ProjectRefused(["The after publishing command must be one line."]));
+  });
+});
+
+const withTicks = (pipelineId: string | null, untickedStages: string[]) =>
+  aProject({ pipelineForPublishingABranch: { pipelineId, untickedStages } });
+
+describe("changePipelineForPublishingABranch", () => {
+  const pipeline = {
+    name: "Publish a branch",
+    stages: [
+      { key: "lint", name: "Lint", kind: "script" },
+      { key: "review", name: "Review", kind: "agent" },
+      { key: "publish", name: "Publish", kind: "publish" },
+    ],
+  };
+
+  it("unticks Stages, in the Pipeline's order and without duplicates, and announces it", () => {
+    const change = changePipelineForPublishingABranch(
+      aProject(),
+      { untickedStages: ["review", "lint", "review"] },
+      pipeline,
+    );
+
+    expect(change?.project.pipelineForPublishingABranch).toEqual({
+      pipelineId: null,
+      untickedStages: ["lint", "review"],
+    });
+    expect(change?.event).toBeInstanceOf(ProjectPipelineForPublishingABranchChanged);
+    expect(change?.event).toMatchObject({ projectId: "admin-panel", pipelineId: null });
+  });
+
+  it("resets the ticks when another Pipeline is chosen, then applies ticks given with it", () => {
+    const reset = changePipelineForPublishingABranch(
+      withTicks(null, ["lint"]),
+      { pipelineId: "mine" },
+      pipeline,
+    );
+    const given = changePipelineForPublishingABranch(
+      withTicks(null, ["lint"]),
+      { pipelineId: "mine", untickedStages: ["review"] },
+      pipeline,
+    );
+
+    expect(reset?.project.pipelineForPublishingABranch).toEqual({
+      pipelineId: "mine",
+      untickedStages: [],
+    });
+    expect(given?.project.pipelineForPublishingABranch).toEqual({
+      pipelineId: "mine",
+      untickedStages: ["review"],
+    });
+  });
+
+  it("stores the built-in Pipeline as null and drops keys of Stages since removed", () => {
+    const change = changePipelineForPublishingABranch(
+      withTicks("mine", ["gone", "lint"]),
+      { pipelineId: "publish-a-branch", untickedStages: ["lint"] },
+      pipeline,
+    );
+    const dropped = changePipelineForPublishingABranch(
+      withTicks(null, ["gone", "lint"]),
+      { untickedStages: undefined, pipelineId: "publish-a-branch" },
+      pipeline,
+    );
+
+    expect(change?.project.pipelineForPublishingABranch).toEqual({
+      pipelineId: null,
+      untickedStages: ["lint"],
+    });
+    expect(dropped?.project.pipelineForPublishingABranch.untickedStages).toEqual(["lint"]);
+  });
+
+  it("refuses a key that is no Stage of the Pipeline and unticking a Publish Stage", () => {
+    expect(() =>
+      changePipelineForPublishingABranch(aProject(), { untickedStages: ["nope"] }, pipeline),
+    ).toThrow(new ProjectRefused(["nope is not a Stage of Publish a branch."]));
+    expect(() =>
+      changePipelineForPublishingABranch(aProject(), { untickedStages: ["publish"] }, pipeline),
+    ).toThrow(new ProjectRefused(["Publish always runs."]));
+  });
+
+  it("changes nothing when it already is so", () => {
+    expect(
+      changePipelineForPublishingABranch(aProject(), { pipelineId: "publish-a-branch" }, pipeline),
+    ).toBeUndefined();
+    expect(
+      changePipelineForPublishingABranch(
+        withTicks(null, ["lint"]),
+        { untickedStages: ["lint"] },
+        pipeline,
+      ),
+    ).toBeUndefined();
   });
 });

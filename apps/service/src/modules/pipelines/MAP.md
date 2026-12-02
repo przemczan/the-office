@@ -33,6 +33,7 @@
 - `StageCommandRuns`: no command outlives its run; calls before `begin`/after `end` are refused.
 - Library names span both tables and are checked under the `LIBRARY` lock; every write to either takes it. Removing a template takes `STAGE_TEMPLATES` then `LIBRARY`; never the other order.
 - `project_pipelines.project_id` has no foreign key; a future Project removal must remove its Project Pipelines through an event.
+- `publish-a-branch` is a built-in a Project names by default (`pipelineForPublishingABranch`, null = it): `pipelineUse` counts a Project with no setting as naming it, the library refuses removing it or a save that drops its Publish Stage (`publishStageProblems`). Its Review the diff Gate is a template added last, never by the Pipelines' flatMap.
 - Built-ins live twice (code and migration seeds, compared by tests): a built-in change needs a migration. Tests make their own Pipelines under unique names and never change a built-in (one shared database).
 - `HEAD` after Publish is the `merged` Publication's `head`, never its `commit`. After `update_branch` read `expected` from the run's `headCommit`. Only `StageGit.start` accepts a moved HEAD.
 - `changedFiles` undefined (before migration 0161) is "not recorded", never "none".
@@ -176,7 +177,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-runs.schema.ts`: stageRuns
 - `stage-templates.schema.ts`: stageTemplates
 - `task-stages.schema.ts`: taskStages
-- Tests: built-in-setup-briefs-migration.test.ts, onboard-actions-brief-migration.test.ts, pipeline-flows-migration.test.ts, postgres-project-pipeline-repository.test.ts, postgres-stage-run-repository.test.ts, postgres-stages-as-flows.test.ts, project-pipelines-legacy-migration.test.ts, project-setting-briefs-migration.test.ts, project-setting-proposal-tools-retired-migration.test.ts, resolve-template-migration.test.ts, set-up-brief-migration.test.ts, stage-duties-migration.test.ts, stage-positions-migration.test.ts
+- Tests: built-in-setup-briefs-migration.test.ts, onboard-actions-brief-migration.test.ts, pipeline-flows-migration.test.ts, postgres-project-pipeline-repository.test.ts, postgres-stage-run-repository.test.ts, postgres-stages-as-flows.test.ts, project-pipelines-legacy-migration.test.ts, project-setting-briefs-migration.test.ts, project-setting-proposal-tools-retired-migration.test.ts, publish-a-branch-migration.test.ts, resolve-template-migration.test.ts, set-up-brief-migration.test.ts, stage-duties-migration.test.ts, stage-positions-migration.test.ts
 
 ### adapters/prompt-templates/
 
@@ -249,8 +250,8 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `allowed-commands.ts`: RunPermission, CommandPermission, NamedCommand, AllowedCommands, stageProjectCommands, BRIEF_COMMANDS, allowedCommands, commandKeyRefusal
 - `base-words.ts`: TaskBases, baseWords, publishLandingWords, publishingModeWords
 - `built-in-pipelines-before-flows.fixtures.ts`: builtInPipelinesBeforeFlows
-- `built-in-pipelines.ts`: ONBOARD_PIPELINE, SET_UP_RUN_ENVIRONMENT_PIPELINE, SET_UP_TEST_TARGETS_PIPELINE, RESOLVE_CONFLICTS_PIPELINE, builtInPipelines
-- `built-in-stage-templates.ts`: resolveStageTemplate, builtInStageTemplates
+- `built-in-pipelines.ts`: ONBOARD_PIPELINE, SET_UP_RUN_ENVIRONMENT_PIPELINE, SET_UP_TEST_TARGETS_PIPELINE, PUBLISH_A_BRANCH_PIPELINE, RESOLVE_CONFLICTS_PIPELINE, builtInPipelines
+- `built-in-stage-templates.ts`: resolveStageTemplate, reviewTheDiffStageTemplate, builtInStageTemplates
 - `condition-command-results.ts`: recordedCommandResults
 - `conditions.ts`: Weight, CommandTest, CommandResults, Weighing, RouteChoice, GroupWeight, weighRoutes, weighGroup
 - `conflict-handling.ts`: takesPublishResult, isConflictRoute, conflictOnlyStages
@@ -259,7 +260,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `followed-hard-switches.ts`: FollowedHardSwitchValue, FollowedHardSwitches, HARD_SWITCHES, hardSwitchesSection
 - `gate-refused.ts`: GateRefused
 - `gate.ts`: GATE_REACHED, waitingGateRun, lastActedOnGateRun, sendBackTargets, agentStageFollowsGate, gateActionProblems
-- `library-pipeline.ts`: PipelineEdit, TaskOnPipeline, ProjectOnPipeline, InitiativeOnPipeline, PipelineUse, pipelineEditProblems, pipelineEditFlags, proposedStagesProblems, proposedEdit, addedPipeline, savedPipeline, copiedPipeline, pipelineUse, missingCommandProblems, removalProblems
+- `library-pipeline.ts`: PipelineEdit, TaskOnPipeline, ProjectOnPipeline, InitiativeOnPipeline, PipelineUse, pipelineEditProblems, pipelineEditFlags, proposedStagesProblems, proposedEdit, addedPipeline, savedPipeline, copiedPipeline, pipelineUse, publishStageProblems, missingCommandProblems, removalProblems
 - `merge-base-first.ts`: RESOLVE_BRIEF, MERGE_BASE_CLEAN, RESOLVE_AFTER_TEST, RESOLVE_AFTER_GATE, MERGE_BASE_FIRST_TEMPLATES, resolveBrief, resolvedByTheUser, broughtBackBy
 - `pipeline-library-events.ts`: PipelineAdded, PipelineSaved, PipelineRemoved
 - `pipeline-library-refusals.ts`: PipelineRemovalRefused, UnknownPipeline, UnknownProjectPipeline, UnknownStageTemplate

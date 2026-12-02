@@ -18,6 +18,7 @@ import {
   ProjectFeaturesChanged,
   ProjectIssueSettingsChanged,
   ProjectKindDefaultPipelineChanged,
+  ProjectPipelineForPublishingABranchChanged,
   ProjectImageChanged,
   ProjectInstallCommandChanged,
   ProjectInstallInputsChanged,
@@ -177,6 +178,13 @@ export class ProjectWebEvents implements OnModuleInit {
     // A Kind's own default is one more default Pipeline: the page refetches the Project either way.
     this.forwarding.forward(
       ProjectKindDefaultPipelineChanged,
+      (event): WebEventOf<"project.default-pipeline-changed"> => ({
+        type: "project.default-pipeline-changed",
+        projectId: event.projectId,
+      }),
+    );
+    this.forwarding.forward(
+      ProjectPipelineForPublishingABranchChanged,
       (event): WebEventOf<"project.default-pipeline-changed"> => ({
         type: "project.default-pipeline-changed",
         projectId: event.projectId,

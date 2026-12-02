@@ -9,6 +9,7 @@ import { taskQueries } from "../../api/work.ts";
 import { ToastProvider } from "../../shell/toasts.tsx";
 import { MoveTaskDialog } from "./move-task-dialog.tsx";
 import { TaskMenu } from "./task-menu.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -111,6 +112,7 @@ function aProject(id: string, name: string, defaultPipeline = "full"): Project {
       bug: defaultPipeline,
       chore: defaultPipeline,
     },
+    pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
     issueSettings: {
       autoImportLabel: null,
       closeOnDone: true,

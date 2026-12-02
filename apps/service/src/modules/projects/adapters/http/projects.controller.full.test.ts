@@ -17,6 +17,7 @@ import { EventBus } from "../../../../platform/events/event-bus.js";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
 import { OfficeKnownHosts } from "../../../office-identity/index.js";
 import { FIRST_CLAUDE_CODE_ENGINE, SkillCalled } from "../../../engine/index.js";
+import { PipelineLibrary } from "../../../pipelines/index.js";
 import { McpServerLibrary } from "../../../mcp-servers/index.js";
 import { SessionSkills } from "../../../skills/index.js";
 import {
@@ -281,7 +282,7 @@ describe("the Project's commands", () => {
     expect(response.status).toBe(422);
   });
 
-  it("refuses to remove a command the Project's default Pipeline runs, naming the Pipeline", async () => {
+  it("refuses to remove a command the Project's default Pipeline and its Pipeline for publishing a branch run, naming each", async () => {
     const project = await addProject();
 
     const response = await send("DELETE", `/projects/${project.id}/commands/test`);
@@ -289,6 +290,7 @@ describe("the Project's commands", () => {
     expect(response.status).toBe(422);
     expect(projectRefusalSchema.parse(await response.json()).reasons).toEqual([
       "Full, this Project's default Pipeline, runs test; choose another default first.",
+      "Publish a branch, this Project's Pipeline for publishing a branch, runs test; choose another Pipeline for publishing a branch first.",
     ]);
   });
 });
@@ -430,6 +432,61 @@ describe("PUT /api/projects/:id/publishing-mode and /default-pipeline", () => {
 
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ reasons: ['There is no Pipeline "nightly".'] });
+  });
+});
+
+const PATH = (id: string) => `/projects/${id}/pipeline-for-publishing-a-branch`;
+
+/** The library's Full Pipeline: a Stage that can be unticked, and one that can't. */
+async function fullStages() {
+  const full = await app.get(PipelineLibrary).find("full");
+  const stages = full?.stages ?? [];
+  const optional = stages.find(({ kind }) => kind !== "publish");
+  const publish = stages.find(({ kind }) => kind === "publish");
+  if (!optional || !publish) throw new Error("The library's Full has no such Stages.");
+  return { optional, publish };
+}
+
+describe("PUT /api/projects/:id/pipeline-for-publishing-a-branch", () => {
+  it("saves the Pipeline and the unticked Stages, answering the Project and saying so", async () => {
+    const project = await addProject();
+    const { optional } = await fullStages();
+    published = [];
+
+    const response = await send("PUT", PATH(project.id), {
+      pipelineId: "full",
+      untickedStages: [optional.key],
+    });
+
+    expect(projectSchema.parse(await response.json()).pipelineForPublishingABranch).toEqual({
+      pipelineId: "full",
+      untickedStages: [optional.key],
+    });
+    expect(webEvents()).toEqual([
+      { type: "project.default-pipeline-changed", projectId: project.id },
+    ]);
+  });
+
+  it("refuses, in words, a Pipeline that doesn't exist, a key that is no Stage and unticking Publish", async () => {
+    const project = await addProject();
+    const { publish } = await fullStages();
+
+    const unknown = await send("PUT", PATH(project.id), { pipelineId: "nightly" });
+    const noStage = await send("PUT", PATH(project.id), {
+      pipelineId: "full",
+      untickedStages: ["nope"],
+    });
+    const publishing = await send("PUT", PATH(project.id), {
+      pipelineId: "full",
+      untickedStages: [publish.key],
+    });
+    const empty = await send("PUT", PATH(project.id), {});
+
+    expect(unknown.status).toBe(422);
+    expect(await unknown.json()).toMatchObject({ reasons: ['There is no Pipeline "nightly".'] });
+    expect(await noStage.json()).toMatchObject({ reasons: ["nope is not a Stage of Full."] });
+    expect(await publishing.json()).toMatchObject({ reasons: ["Publish always runs."] });
+    expect(empty.status).toBe(400);
   });
 });
 

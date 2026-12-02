@@ -98,7 +98,13 @@ function serving(removal: Response = new Response(null, { status: 204 })) {
     if (init?.method === "DELETE") return Promise.resolve(removal.clone());
     if (url.endsWith("/use")) {
       return Promise.resolve(
-        Response.json({ defaultFor: [], notStarted: 1, running: 0, initiatives: 0 }),
+        Response.json({
+          defaultFor: [],
+          publishingABranchFor: [],
+          notStarted: 1,
+          running: 0,
+          initiatives: 0,
+        }),
       );
     }
     return Promise.resolve(Response.json([]));

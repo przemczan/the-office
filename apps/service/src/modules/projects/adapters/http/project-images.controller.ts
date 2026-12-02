@@ -21,6 +21,7 @@ import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { uploadedBytes } from "../../../../platform/http/upload-body.js";
 import { imageContent } from "../../../../platform/images/image-content.js";
 import { ProjectImages } from "../../application/project-images.js";
+import { ProjectService } from "../../application/project-service.js";
 import { ProjectIssueHosts } from "../../application/project-issue-hosts.js";
 import type { Project } from "../../domain/project.js";
 import { ProjectRefusalsFilter } from "./project-refusals.filter.js";
@@ -32,11 +33,16 @@ export class ProjectImagesController {
   constructor(
     private readonly images: ProjectImages,
     private readonly issueHosts: ProjectIssueHosts,
+    private readonly projects: ProjectService,
   ) {}
 
   /** The Project as the API shows it, with its code host read from git's config. */
   private async respond(project: Project): Promise<ProjectResponse> {
-    return toProjectResponse(project, await this.issueHosts.codeHostNameOf(project));
+    return toProjectResponse(
+      project,
+      await this.issueHosts.codeHostNameOf(project),
+      await this.projects.publishingPipelineIdOf(project),
+    );
   }
 
   @Post("projects/:id/images/:image/:palette")

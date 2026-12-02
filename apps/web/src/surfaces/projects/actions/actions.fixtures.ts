@@ -6,6 +6,7 @@ import type {
   ProjectDevice,
   TestTarget,
 } from "@the-office/contracts";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 export const PROJECT: Project = {
   id: "admin-panel",
@@ -55,6 +56,7 @@ export const PROJECT: Project = {
   codeHost: null,
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

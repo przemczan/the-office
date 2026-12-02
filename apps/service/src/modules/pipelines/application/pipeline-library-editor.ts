@@ -6,6 +6,7 @@ import {
   addedPipeline,
   copiedPipeline,
   missingCommandProblems,
+  publishStageProblems,
   pipelineEditFlags,
   pipelineEditProblems,
   pipelineUse,
@@ -541,8 +542,9 @@ export class PipelineLibraryEditor {
 
   /**
    * The commands the Stages name that a Project running the Pipeline lacks: one naming it as its
-   * default, with a not-started Task on it, or spanned by a shaping or active Initiative naming it.
-   * A new Pipeline has none of them.
+   * default or for publishing a branch, with a not-started Task on it, or spanned by a shaping or
+   * active Initiative naming it; and a Publish Stage taken out of a Pipeline a Project publishes a
+   * branch with. A new Pipeline has none of them.
    */
   private async missingCommandProblems(
     pipelineId: string | undefined,
@@ -550,7 +552,10 @@ export class PipelineLibraryEditor {
   ): Promise<StageProblem[]> {
     if (pipelineId === undefined) return [];
     const { projects, tasks, initiatives } = await this.runners([pipelineId]);
-    return missingCommandProblems(pipelineId, stages, projects, tasks, initiatives);
+    return [
+      ...missingCommandProblems(pipelineId, stages, projects, tasks, initiatives),
+      ...publishStageProblems(pipelineId, stages, projects),
+    ];
   }
 
   /** Every Project Pipeline's name, with its Project's: none an office-wide Pipeline may take. */
@@ -584,13 +589,16 @@ export class PipelineLibraryEditor {
       ...(await this.projectRoleEngineProblems(edit.stages, project.id, around)),
       ...(projectPipelineId === undefined
         ? []
-        : missingCommandProblems(
-            projectPipelineId,
-            edit.stages,
-            [project],
-            runners.tasks,
-            runners.initiatives,
-          )),
+        : [
+            ...missingCommandProblems(
+              projectPipelineId,
+              edit.stages,
+              [project],
+              runners.tasks,
+              runners.initiatives,
+            ),
+            ...publishStageProblems(projectPipelineId, edit.stages, [project]),
+          ]),
     ];
   }
 

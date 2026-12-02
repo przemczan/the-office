@@ -46,7 +46,7 @@ export function PipelineProposal({
     proposedChoice?.name ??
     everyPipeline?.find(({ id }) => id === proposed.pipelineId)?.name ??
     proposed.pipelineId;
-  const brokenWhy = proposedChoice?.brokenWhy;
+  const disabledWhy = proposedChoice?.disabledWhy;
   // A Task with no Pipeline yet has none to keep.
   const currentPipelineId = task.pipelineId;
   const same = proposed.pipelineId === currentPipelineId;
@@ -74,8 +74,8 @@ export function PipelineProposal({
           size="sm"
           loading={choosing.isPending && choosing.variables === proposed.pipelineId}
           // Until the choices are read, whether the proposed Pipeline can be taken isn't known.
-          disabled={groups.length === 0 || brokenWhy !== undefined}
-          title={brokenWhy}
+          disabled={groups.length === 0 || disabledWhy !== undefined}
+          title={disabledWhy}
           onClick={() => choosing.mutate(proposed.pipelineId)}
         >
           {same ? "Confirm" : `Use ${proposedName}`}
@@ -103,9 +103,9 @@ export function PipelineProposal({
           />
         )}
       </div>
-      {brokenWhy !== undefined && (
+      {disabledWhy !== undefined && (
         <Alert tone="danger" title={`${proposedName} can't be taken`}>
-          {brokenWhy}
+          {disabledWhy}
         </Alert>
       )}
       {choosing.error && <RefusalAlert title="The Pipeline wasn't set" error={choosing.error} />}

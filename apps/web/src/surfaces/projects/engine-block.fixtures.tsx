@@ -21,6 +21,7 @@ import { projectQueries } from "../../api/projects.ts";
 import { stubService, type Answers, type Sent } from "../../shell/page.fixtures.tsx";
 import { ToastProvider } from "../../shell/toasts.tsx";
 import { EngineBlock } from "./engine-block.tsx";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 /** The Engine card's tests: two Claude Code accounts and a Codex one, and three people. */
 
@@ -63,6 +64,7 @@ export const PROJECT: Project = {
   codeHost: "GitHub",
   kindDefaultPipelines: { feature: null, bug: null, chore: null },
   defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
   issueSettings: {
     autoImportLabel: null,
     closeOnDone: true,

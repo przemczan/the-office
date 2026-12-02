@@ -58,6 +58,7 @@ export function aProject(fields: Partial<Project> = {}): Project {
     projectLimit: 1,
     addedAt: new Date("2026-10-25T09:00:00.000Z"),
     kindDefaultPipelines: NO_KIND_DEFAULT_PIPELINES,
+    pipelineForPublishingABranch: { pipelineId: null, untickedStages: [] },
     issueSettings: DEFAULT_ISSUE_SETTINGS,
     features: {},
     ...fields,

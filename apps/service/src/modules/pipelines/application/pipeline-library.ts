@@ -21,6 +21,12 @@ import { ProjectPipelineRepository } from "../ports/project-pipeline-repository.
 export interface PipelineCommands {
   readonly name: string;
   readonly keys: readonly string[];
+  /** Its Stages in order, each with its key, name and kind (a Project's ticks follow them). */
+  readonly stages: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly kind: string;
+  }[];
   readonly hasGate: boolean;
   /** The Project whose Project Pipeline it is; undefined for an office-wide one. */
   readonly projectId?: string;
@@ -121,6 +127,7 @@ export class PipelineLibrary {
     return {
       name,
       keys: commandKeysNamedBy(stages),
+      stages: stages.map((stage) => ({ key: stage.key, name: stage.name, kind: stage.kind })),
       hasGate: stages.some(({ kind }) => kind === "gate"),
       ...(projectId === undefined ? {} : { projectId }),
       broken,

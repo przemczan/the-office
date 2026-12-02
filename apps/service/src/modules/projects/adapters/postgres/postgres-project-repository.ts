@@ -109,6 +109,8 @@ function toRow(project: Project): WrittenProjectRow {
     featureDefaultPipeline: project.kindDefaultPipelines.feature,
     bugDefaultPipeline: project.kindDefaultPipelines.bug,
     choreDefaultPipeline: project.kindDefaultPipelines.chore,
+    pipelineForPublishingABranch: project.pipelineForPublishingABranch.pipelineId,
+    stagesUntickedByDefault: [...project.pipelineForPublishingABranch.untickedStages],
     issueImportLabel: project.issueSettings.autoImportLabel,
     issueImportLabelSetBy: project.issueSettings.autoImportLabelSetBy,
     closeIssueOnDone: project.issueSettings.closeOnDone,
@@ -153,6 +155,10 @@ function toProject(row: ProjectRow): Project {
       feature: row.featureDefaultPipeline,
       bug: row.bugDefaultPipeline,
       chore: row.choreDefaultPipeline,
+    },
+    pipelineForPublishingABranch: {
+      pipelineId: row.pipelineForPublishingABranch,
+      untickedStages: row.stagesUntickedByDefault,
     },
     issueSettings: {
       autoImportLabel: row.issueImportLabel,

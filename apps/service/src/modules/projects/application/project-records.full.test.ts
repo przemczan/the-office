@@ -115,6 +115,7 @@ describe("ProjectRecords.of", () => {
         "- After publishing: `none`",
         "- Delete branches once merged: off",
         "- Default Pipeline: full",
+        "- Pipeline for publishing a branch: publish-a-branch, Stages unticked by default: none",
         "- Project limit: 1 Task started at once",
         "- Run environment: off",
         "- Features: Connected devices off (needs Run environment), Test targets on, GitHub issues on, Run environment off, Actions on",

@@ -99,6 +99,15 @@ export const projects = pgTable(
     featureDefaultPipeline: text("feature_default_pipeline"),
     bugDefaultPipeline: text("bug_default_pipeline"),
     choreDefaultPipeline: text("chore_default_pipeline"),
+    /**
+     * The Pipeline for publishing a branch (spec §2.1.1); null is the built-in `publish-a-branch`.
+     * `stages_unticked_by_default` holds the Stages' keys left unticked; every other is ticked.
+     */
+    pipelineForPublishingABranch: text("pipeline_for_publishing_a_branch"),
+    stagesUntickedByDefault: text("stages_unticked_by_default")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     /** Null while the auto-import is off. */
     issueImportLabel: text("issue_import_label"),
     /** The user who set the label, named in `created_by` of the Tasks the auto-import makes. */
