@@ -5,6 +5,7 @@ import { OutputMask } from "../domain/output-mask.js";
 import type { Project } from "../domain/project.js";
 import type { ProjectEnvironment } from "../domain/project-environment.js";
 import { Git } from "../ports/git.js";
+import { noteInLiveLog } from "./live-log.js";
 import { commandRunOf, ProjectCommandRunner } from "./project-command-runner.js";
 import {
   runEnvironmentInstallOf,
@@ -34,6 +35,11 @@ export interface TaskCommand {
   readonly wait?: CommandWait;
   /** Where its whole output is written too, as it comes. */
   readonly outputFile?: string;
+  /**
+   * A log shared by the commands of one Stage run, which this command appends to, after a note line
+   * naming it, as it comes: read while the Stage runs. Used instead of `outputFile`.
+   */
+  readonly liveLogFile?: string;
   /**
    * A line an Agent wrote: on the host it runs in the Bash Agents have, which its Office rules
    * judged it as; a run environment runs every command in its own sh.
@@ -93,12 +99,17 @@ export class TaskCommandRunner {
       signal,
       wait,
       outputFile,
+      liveLogFile,
       writtenByAgent,
       variables,
       stageRunsFile,
     }: TaskCommand,
   ): Promise<CommandRun> {
     const environment = withVariables(project.environment, variables);
+    const appendOutput = liveLogFile !== undefined;
+    if (liveLogFile !== undefined) {
+      await noteInLiveLog(liveLogFile, `Running ${commandLine}`, OutputMask.of(environment));
+    }
     if (!(await this.usesRunEnvironment(project, taskId))) {
       return this.host.run({
         commandLine,
@@ -109,7 +120,8 @@ export class TaskCommandRunner {
         ),
         timeoutMs,
         signal,
-        outputFile,
+        outputFile: liveLogFile ?? outputFile,
+        appendOutput,
         inAgentBash: writtenByAgent,
       });
     }
@@ -123,7 +135,8 @@ export class TaskCommandRunner {
         timeoutMs,
         signal,
         wait,
-        outputFile,
+        outputFile: liveLogFile ?? outputFile,
+        appendOutput,
         ...(stageRunsFile !== undefined && { stageRunsFile }),
       },
     );

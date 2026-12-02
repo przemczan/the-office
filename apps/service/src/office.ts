@@ -4,6 +4,7 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { ActionRuns } from "./modules/actions/index.js";
 import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversations/index.js";
+import { StageRunLogs } from "./modules/pipelines/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
@@ -132,7 +133,8 @@ function logUnhandledRejections(): void {
 }
 
 /**
- * Makes the Office data directory's secrets owner-only (spec §6), then puts right the answers and
+ * Makes the Office data directory's secrets owner-only (spec §6) and removes the Script Stage logs
+ * the last run left (spec §2.3.1), then puts right the answers and
  * the background Sub-agents the last run cut short, finishes a fire
  * alarm's sounding it stopped during (spec §2.8), which also pauses again the Tasks an all clear it
  * stopped during had resumed before turning the alarm off, drops the Tasks that Initiatives dropped
@@ -153,6 +155,13 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     .restrict()
     .catch((error: unknown) => {
       logger.warn(`The Office data directory's secrets were not made owner-only: ${String(error)}`);
+    });
+  // A restart cut off every running Script Stage's commands, so the logs they were writing go.
+  await app
+    .get(StageRunLogs)
+    .sweep()
+    .catch((error: unknown) => {
+      logger.warn(`The Script Stage logs the last run left were not removed: ${String(error)}`);
     });
   const answersCutShort = await app.get(InterruptedAnswers).recover();
   const subAgentsLost = await app.get(SubAgentsAndProcesses).recover();

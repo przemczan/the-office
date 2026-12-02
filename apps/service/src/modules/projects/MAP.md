@@ -268,6 +268,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `issue-watch.ts`: ISSUE_WATCH, ISSUE_WATCH_EVERY, IssueWatch
 - `issue-write-back.ts`: IssueWriteBack
 - `issue-write-backs.ts`: WRITE_BACK_RETRIED_FOR, IssueWriteBacks
+- `live-log.ts`: noteInLiveLog
 - `local-repositories.ts`: LocalRepository, LocalRepositories
 - `manual-workflows.ts`: ManualWorkflowList, RefList, ManualWorkflows
 - `pairing-definition-exports.ts`: ExportedDefinition, PairingDefinitionExports

@@ -24,6 +24,11 @@ export interface TaskCommandOptions {
   /** Stops the command, with everything it started, or its wait, with nothing run. */
   readonly signal: AbortSignal;
   readonly wait?: CommandWait;
+  /**
+   * A log the install, the command and any re-run append their output to as it comes, each after a
+   * note line naming it, masked; kept for the caller to read and remove.
+   */
+  readonly liveLogFile?: string;
   /** Whom a command the Project lacks or hasn't set tells the Stage to consult; none, the Project's page. */
   readonly setUpBy?: { readonly name: string } | undefined;
 }

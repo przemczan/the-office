@@ -1,5 +1,8 @@
+import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { goingBackOnFailure } from "../domain/stage.fixtures.js";
 import { randomUUID } from "node:crypto";
+import { access } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { StageOutcome } from "../domain/stage-run.js";
 import {
@@ -41,6 +44,31 @@ describe("ScriptStageRunner", () => {
     expect(run?.commandRuns).toEqual([recordedRun(passing, "command")]);
     // A Script Stage reports no Definition of Done met, so the user is asked at the end.
     expect(pipelines.tasks.changes).toEqual([{ taskId, state: "waiting-on-you" }]);
+  });
+
+  it("gives the commands a live log in the Office data directory, made empty as they start and removed once the run's commands are saved", async () => {
+    pipelines = await startPipelinesApplication();
+    pipelines.commands.commandRuns.push([passing]);
+
+    const taskId = await walkStages(pipelines, [tests]);
+
+    const [run] = await runsOf(pipelines, taskId);
+    const [live] = pipelines.commands.liveLogs;
+    expect(live?.file).toBe(
+      join(pipelines.app.get(OfficeDataDirectory).path, "stage-run-logs", taskId, `${run?.id}.log`),
+    );
+    expect(live?.textWhileRunning).toBe("output of test\n");
+    await expect(access(live?.file ?? "")).rejects.toThrow(/ENOENT/);
+  });
+
+  it("removes the live log when the Stage's command run ends failed", async () => {
+    pipelines = await startPipelinesApplication();
+    pipelines.commands.commandRuns.push([failing]);
+
+    await walkStages(pipelines, [tests]);
+
+    const [live] = pipelines.commands.liveLogs;
+    await expect(access(live?.file ?? "")).rejects.toThrow(/ENOENT/);
   });
 
   it("fails when the test command's re-run command fails too, handing what it printed to the Agent that fixes it", async () => {

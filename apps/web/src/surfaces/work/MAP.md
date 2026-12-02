@@ -8,6 +8,7 @@
 - On the Task page too: diagram, "Edit for this Task", Start and the queue (`start-action.tsx`, `queue-parts.tsx`), conversation tabs (`task-conversation.tsx`, `person-tab.tsx`), Devices, Engine fold, History.
 - The Initiative page (`initiative-page.tsx`): Task graph (`task-graph.tsx`, `task-graph-routes.ts`) and, on a phone, the Tasks list (`task-list.tsx`), planning words, Pipelines block and editor, Start Ready Tasks, Pause/Resume, Back to Shaping, membership, test instances, Engine fold, conversation (`initiative-conversation.tsx`).
 - `RecordAction`s (`record-actions.tsx`): each head action defined once, shown as a button and in the More menu.
+- A running Script Stage's run streams its commands' output in run details (`use-live-command-output.ts`, the shell's `streamed-log-view.tsx`, shared with the test instance and Action run logs), and shows the saved outputs once it ends.
 
 ## Talks to
 
@@ -215,6 +216,7 @@
 - `use-initiative-archive.ts`: useArchivingInitiative, useRestoringInitiative
 - `use-initiative-change.ts`: useInitiativeChange
 - `use-initiatives-filters.ts`: InitiativesFiltering, useInitiativesFilters
+- `use-live-command-output.ts`: useLiveCommandOutput
 - `use-planning.ts`: usePlanning, MakingAPlan, useMakingAPlan, useRememberedAutoMode, useReadinessLines, MarkingReady, useMarkingReady
 - `use-shaper.ts`: useShaper
 - `use-shaping.ts`: useShaping, useShapingIntoInitiative

@@ -6,8 +6,8 @@ import {
   type ActionRunLog,
   type WebEvent,
 } from "@the-office/contracts";
-import { Button, Dialog, Icon, LinkButton, Switch } from "@the-office/ui";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Button, Dialog, Icon, LinkButton } from "@the-office/ui";
+import type { ReactNode } from "react";
 import {
   ACTION_RUN_CHANGED,
   actionRunQueries,
@@ -15,6 +15,11 @@ import {
   stopActionRun,
 } from "../../../api/action-runs.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
+import {
+  StreamedLogBody,
+  StreamingTools,
+  useLogFollowing,
+} from "../../../shell/streamed-log-view.tsx";
 import { logLinesOf, shortCommit } from "../../../shell/test-instances/test-instance-words.ts";
 import "../../../shell/test-instances/test-instances.css";
 import { momentWords } from "../../../shell/time.ts";
@@ -31,9 +36,6 @@ import {
   stoppedToast,
   tookWords,
 } from "./action-run-words.ts";
-
-/** How near the bottom the log counts as scrolled to its newest line. */
-const AT_THE_END_PX = 8;
 
 type LogState = Pick<ActionRunLog, "status" | "outcome">;
 
@@ -87,16 +89,9 @@ export function ActionRunLogWindow({
       showToast(stoppedToast(run.actionName));
     },
   });
-  const [follow, setFollow] = useState(true);
-  const body = useRef<HTMLDivElement>(null);
+  const following = useLogFollowing();
   const running = isRunning(run);
-  const lines = logLinesOf(log.text);
   const commit = shortCommit(run.commit);
-
-  useLayoutEffect(() => {
-    if (follow && body.current && log.text !== "")
-      body.current.scrollTop = body.current.scrollHeight;
-  }, [follow, log.text]);
 
   const { testInstanceId, ciRun } = run;
   return (
@@ -163,49 +158,25 @@ export function ActionRunLogWindow({
             <span>{tookWords(run)}</span>
           </div>
           {running ? (
-            <div className="test-instance-log-tools">
-              <span className="test-instance-log-live">
-                <span className="live-dot" aria-hidden="true" />
-                Streaming
-              </span>
-              <Switch label="Follow" size="sm" checked={follow} onChange={setFollow} />
-            </div>
+            <StreamingTools following={following} />
           ) : (
             <span className="test-instance-log-tools">Kept with the run</span>
           )}
         </div>
         {run.note !== null && <p className="project-block-note">{run.note}</p>}
         {stopping.error && <RefusalAlert title={DIDNT_STOP} error={stopping.error} />}
-        <div
-          ref={body}
-          className="test-instance-log-body"
-          onScroll={({ currentTarget }) => {
-            const fromTheEnd =
-              currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight;
-            if (follow && fromTheEnd > AT_THE_END_PX) setFollow(false);
-          }}
+        <StreamedLogBody
+          text={log.text}
+          following={following}
+          label={`${run.actionName}'s log`}
+          read={log.state !== undefined}
         >
-          <div
-            className="test-instance-log-lines"
-            role="log"
-            aria-label={`${run.actionName}'s log`}
-          >
-            {lines.length === 0 && log.state !== undefined && (
-              <p className="task-quiet">Nothing written yet.</p>
+          {run.outcome === "failed" &&
+            run.endedBecause !== null &&
+            !logLinesOf(log.text).some(({ kind }) => kind === "failed") && (
+              <div className="test-instance-log-line is-failed">{run.endedBecause}</div>
             )}
-            {lines.map((line, index) => (
-              // The log only grows, so a line's place is its identity.
-              <div key={index} className={`test-instance-log-line is-${line.kind}`}>
-                {line.text}
-              </div>
-            ))}
-            {run.outcome === "failed" &&
-              run.endedBecause !== null &&
-              !lines.some(({ kind }) => kind === "failed") && (
-                <div className="test-instance-log-line is-failed">{run.endedBecause}</div>
-              )}
-          </div>
-        </div>
+        </StreamedLogBody>
         {log.error && <RefusalAlert title="The log can't be read" error={log.error} />}
       </div>
     </Dialog>

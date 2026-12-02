@@ -21,6 +21,11 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { SubAgentsAndProcessesLine } from "../../shell/sub-agents-and-processes/sub-agents-and-processes-line.tsx";
 import { SubAgentsAndProcessesView } from "../../shell/sub-agents-and-processes/sub-agents-and-processes-view.tsx";
 import { useSubAgentsAndProcesses } from "../../shell/sub-agents-and-processes/use-sub-agents-and-processes.ts";
+import {
+  StreamedLogBody,
+  StreamingTools,
+  useLogFollowing,
+} from "../../shell/streamed-log-view.tsx";
 import { TokenFigure } from "../../shell/token-count.tsx";
 import { NEEDS_YOU_ELEMENT_ID } from "./needs-you-words.ts";
 import { bringIntoView } from "./record-blocks.ts";
@@ -46,6 +51,7 @@ import { stageWorkerWords } from "./stage-rail-words.ts";
 import { SESSION_WORDS, type StageNames } from "./stage-words.ts";
 import { chapterWork } from "./timeline-words.ts";
 import { timeMarkWords } from "../../shell/time.ts";
+import { useLiveCommandOutput } from "./use-live-command-output.ts";
 
 /** Everything about the run picked in the Stage history. */
 export function RunDetails({
@@ -93,7 +99,12 @@ export function RunDetails({
         <div className="run-details-body">
           {summary}
           {(stage.kind === "script" || stage.kind === "publish" || weighedConditions(run)) && (
-            <CommandLog taskId={taskId} run={run} names={names} />
+            <CommandLog
+              taskId={taskId}
+              run={run}
+              names={names}
+              streams={stage.kind === "script" && run.outcome === null}
+            />
           )}
           {stage.kind === "gate" && (
             <GateRunAttachments key={run.id} taskId={taskId} stages={stages} run={run} />
@@ -401,8 +412,54 @@ function weighedConditions(run: StageRun): boolean {
   return run.commandRuns.some(({ condition }) => condition !== undefined);
 }
 
-/** Each command the run started, with what it printed, which is read only for the run picked. */
+/**
+ * Each command the run started, with what it printed, which is read only for the run picked. A
+ * Script Stage's run that hasn't ended streams what its commands print instead, as a test
+ * instance's Log does, and shows each command's own record once it has ended.
+ */
 function CommandLog({
+  taskId,
+  run,
+  names,
+  streams = false,
+}: {
+  readonly taskId: string;
+  readonly run: StageRun;
+  readonly names: StageNames;
+  readonly streams?: boolean;
+}): ReactNode {
+  if (streams) return <StreamingCommandLog taskId={taskId} run={run} />;
+  return <EndedCommandLog taskId={taskId} run={run} names={names} />;
+}
+
+/** What a running Script Stage's commands print as they print it, with Follow. */
+function StreamingCommandLog({
+  taskId,
+  run,
+}: {
+  readonly taskId: string;
+  readonly run: StageRun;
+}): ReactNode {
+  const log = useLiveCommandOutput(taskId, run);
+  const following = useLogFollowing();
+  return (
+    <div className="command-log is-streaming">
+      <div className="command-log-streaming-head">
+        <p className="overline">Log</p>
+        {log.state !== false && <StreamingTools following={following} />}
+      </div>
+      <StreamedLogBody
+        text={log.text}
+        following={following}
+        label="The Stage's commands' log"
+        read={log.state !== undefined}
+      />
+      {log.error && <RefusalAlert title="The log can't be read" error={log.error} />}
+    </div>
+  );
+}
+
+function EndedCommandLog({
   taskId,
   run,
   names,

@@ -39,6 +39,7 @@
 - `HEAD` after Publish is the `merged` Publication's `head`, never its `commit`. After `update_branch` read `expected` from the run's `headCommit`. Only `StageGit.start` accepts a moved HEAD.
 - `changedFiles` undefined (before migration 0161) is "not recorded", never "none".
 - Command outputs (`command_outputs`) are read only by their route; `list` leaves them out.
+- A running Script Stage's live log (`StageRunLogs`, `stage-run-logs/<task id>/<run id>.log`, never under `stage-runs/`, read-only in a run environment) is removed as the run ends; `office.ts` sweeps leftovers at start.
 - `read_stage_history` never reads a file or transcript; name moved files by `paths`, never `folder`.
 - Publishing Tasks hold `InitiativeBranchStages` per Stage; `DroppedTaskWorktrees` aborts a merge before removing a worktree, in one handler.
 - Unticked Stages: `StartedTask.publishBranch.skippedStageKeys` (Work's Task), read through `untickedStageKeys`, never for a Publish Stage. The walk saves the run ended Skipped and tells its events outside the per-Task lock; staffing and missing-command checks pass them by; a skipped Gate run never waits (`afterGate`, `waitingGateRun`).
@@ -64,7 +65,7 @@
 
 ## Public entry (`index.ts`)
 
-AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateRuns, TaskStagesService, UsageHistory, StageRunTotals, RunningStageRuns, StageRunEngines, StageRunsRunningNow, StandInChoices, WaitingStandInChoice, RanAgentStageRun, StartedStageRun, StageUsage, StageUsages, DefinitionOfDoneNotMet, GateContinued, GateDropped, GateReached, NoRetriesLeft, PipelineCompleted, RouteLimitReached, SentBackFromGate, StageAwaitsStandInChoice, StageRunEnded, StageRunStarted, StandInChoicesChanged, WentBackToStage, TaskStagesEdited, TaskStagesMade, PipelineLibraryModule, PipelinesModule, UsageHistoryModule, StageDecisions, TaskCommands, TaskUsage, TaskGit
+AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateRuns, TaskStagesService, UsageHistory, StageRunTotals, RunningStageRuns, StageRunEngines, StageRunLogs, StageRunsRunningNow, StandInChoices, WaitingStandInChoice, RanAgentStageRun, StartedStageRun, StageUsage, StageUsages, DefinitionOfDoneNotMet, GateContinued, GateDropped, GateReached, NoRetriesLeft, PipelineCompleted, RouteLimitReached, SentBackFromGate, StageAwaitsStandInChoice, StageRunEnded, StageRunStarted, StandInChoicesChanged, WentBackToStage, TaskStagesEdited, TaskStagesMade, PipelineLibraryModule, PipelinesModule, UsageHistoryModule, StageDecisions, TaskCommands, TaskUsage, TaskGit
 
 ## Domain events
 
@@ -93,6 +94,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `GET /tasks/:id/engine-cascade`: TaskEngineCascadeController.read
 - `GET /tasks/:id/stages`: TaskStagesController.read
 - `GET /tasks/:id/stage-runs/:runId/command-outputs`: TaskStagesController.commandOutputs
+- `GET /tasks/:id/stage-runs/:runId/live-output`: TaskStagesController.liveOutput
 - `POST /tasks/:id/stages/check`: TaskStagesController.check
 
 ## Tables
@@ -224,6 +226,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-run-engines.ts`: StageRunEngines
 - `stage-run-environment-definitions.ts`: StageRunEnvironmentDefinitions
 - `stage-run-interruption.ts`: StageRunInterruption
+- `stage-run-logs.ts`: StageRunLogs
 - `stage-run-totals.ts`: StageRunTotals
 - `stage-run-waits.ts`: StageRunWaits
 - `stage-runner.ts`: StageOfKind, StageWork, StageRunner
@@ -242,7 +245,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `task-stages-service.ts`: TaskStagesService, namedRoles
 - `task-start-over-work.ts`: TaskStartOverWork
 - `usage-history.ts`: UsageHistory
-- Tests: agent-stage-runner-stand-ins.test.ts, agent-stage-runner-usage-window.test.ts, agent-stage-runner.full.test.ts, agent-stage-runner.test.ts, conflict-resolution-stages.full.test.ts, duty-stages.full.test.ts, gate-publish-test-project-check.test.ts, linked-stages.full.test.ts, parallel-work-test-project-check.test.ts, pipeline-library.test.ts, publish-a-branch-stages.test.ts, publish-stage-lines.test.ts, publish-stage.full.test.ts, publish-stage.test.ts, publishing-task-stages.test.ts, resolve-stage-git.test.ts, roles-named-in-stages.full.test.ts, running-task-test-project-check.test.ts, script-stage-runner.full.test.ts, script-stage-runner.test.ts, set-up-test-targets-stages.full.test.ts, staffing-holds.full.test.ts, stage-branch-update.full.test.ts, stage-editor-test-project-check.test.ts, stage-interpreter-alarm.full.test.ts, stage-interpreter-alarm.test.ts, stage-interpreter-decisions.full.test.ts, stage-interpreter-decisions.test.ts, stage-interpreter-edited.full.test.ts, stage-interpreter-flows.full.test.ts, stage-interpreter-gates.test.ts, stage-interpreter-restart.full.test.ts, stage-interpreter-restart.test.ts, stage-interpreter-stop.full.test.ts, stage-interpreter-stop.test.ts, stage-interpreter-telemetry.full.test.ts, stage-interpreter-test-project-check.test.ts, stage-interpreter.test.ts, stage-project-commands.full.test.ts, stage-project-commands.test.ts, stage-result-words.full.test.ts, stage-route-choices.test.ts, stage-run-environment-definitions.test.ts, stage-run-interruption.full.test.ts, stage-run-interruption.test.ts, stage-runs-files.test.ts, stage-runs-running-now.test.ts, stage-template-library.test.ts, stand-in-choices.test.ts, stand-in-switches.test.ts, task-restarts.test.ts, task-role-engines.full.test.ts, task-stages-service.full.test.ts, task-stages-service.test.ts, usage-estimates-test-project-check.test.ts, usage-history.full.test.ts
+- Tests: agent-stage-runner-stand-ins.test.ts, agent-stage-runner-usage-window.test.ts, agent-stage-runner.full.test.ts, agent-stage-runner.test.ts, conflict-resolution-stages.full.test.ts, duty-stages.full.test.ts, gate-publish-test-project-check.test.ts, linked-stages.full.test.ts, parallel-work-test-project-check.test.ts, pipeline-library.test.ts, publish-a-branch-stages.test.ts, publish-stage-lines.test.ts, publish-stage.full.test.ts, publish-stage.test.ts, publishing-task-stages.test.ts, resolve-stage-git.test.ts, roles-named-in-stages.full.test.ts, running-task-test-project-check.test.ts, script-stage-runner.full.test.ts, script-stage-runner.test.ts, set-up-test-targets-stages.full.test.ts, staffing-holds.full.test.ts, stage-branch-update.full.test.ts, stage-editor-test-project-check.test.ts, stage-interpreter-alarm.full.test.ts, stage-interpreter-alarm.test.ts, stage-interpreter-decisions.full.test.ts, stage-interpreter-decisions.test.ts, stage-interpreter-edited.full.test.ts, stage-interpreter-flows.full.test.ts, stage-interpreter-gates.test.ts, stage-interpreter-restart.full.test.ts, stage-interpreter-restart.test.ts, stage-interpreter-stop.full.test.ts, stage-interpreter-stop.test.ts, stage-interpreter-telemetry.full.test.ts, stage-interpreter-test-project-check.test.ts, stage-interpreter.test.ts, stage-project-commands.full.test.ts, stage-project-commands.test.ts, stage-result-words.full.test.ts, stage-route-choices.test.ts, stage-run-environment-definitions.test.ts, stage-run-interruption.full.test.ts, stage-run-interruption.test.ts, stage-run-logs.test.ts, stage-runs-files.test.ts, stage-runs-running-now.test.ts, stage-template-library.test.ts, stand-in-choices.test.ts, stand-in-switches.test.ts, task-restarts.test.ts, task-role-engines.full.test.ts, task-stages-service.full.test.ts, task-stages-service.test.ts, usage-estimates-test-project-check.test.ts, usage-history.full.test.ts
 
 ### domain/
 

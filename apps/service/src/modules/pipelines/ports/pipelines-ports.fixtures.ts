@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { Injectable, Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
@@ -1253,9 +1253,20 @@ export class TaskCommandsForTests extends TaskCommands {
     stageRunId: string,
     options: TaskCommandOptions,
   ): Promise<ScriptCommandResult> {
+    if (options.liveLogFile !== undefined) {
+      // As the real commands do, the command writes its output to the live log as it runs.
+      await appendFile(options.liveLogFile, `output of ${key}\n`);
+      this.liveLogs.push({
+        file: options.liveLogFile,
+        textWhileRunning: await readFile(options.liveLogFile, "utf8"),
+      });
+    }
     const runs = await this.runsOf(taskId, key, stageRunId, options);
     return { kind: this.commandKinds.get(key), runs };
   }
+
+  /** Each Script Stage command's live log file, with what it held while the command ran. */
+  readonly liveLogs: { readonly file: string; readonly textWhileRunning: string }[] = [];
 
   /**
    * Runs a condition command as `runCommand` runs a Script Stage's, from the same queue and into

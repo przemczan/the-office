@@ -1,5 +1,5 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
-import { mkdir, mkdtemp, open, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
   STAGE_RUNS_FILE_VARIABLE,
@@ -52,6 +52,7 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
       signal,
       wait,
       stageRunsFile,
+      appendOutput,
       ...given
     }: TaskRunEnvironmentCommand,
   ): Promise<FinishedCommand> {
@@ -59,10 +60,14 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
     await mkdir(this.folders.commandOutputs, { recursive: true });
     const folder = await mkdtemp(join(this.folders.commandOutputs, `${task.taskId}-`));
     const outputFile = given.outputFile ?? join(folder, "command.log");
+    // The runtime appends, so a file left by an earlier run is replaced first, unless the output
+    // goes on after what the file holds: then only what is written from here on is the command's.
+    let startsAt = 0;
     if (given.outputFile !== undefined) {
       await mkdir(dirname(outputFile), { recursive: true });
-      // The runtime appends, so a file left by an earlier run is replaced first.
-      await writeFile(outputFile, "");
+      if (appendOutput === true)
+        startsAt = (await stat(outputFile).catch(() => undefined))?.size ?? 0;
+      else await writeFile(outputFile, "");
     }
     try {
       const end = await this.environments.run(inWorktree, {
@@ -79,9 +84,10 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
           stageRunsFile: { variable: STAGE_RUNS_FILE_VARIABLE, file: stageRunsFile },
         }),
       });
-      return { ...endOf(end), ...(await outputEndOf(outputFile)) };
+      return { ...endOf(end), ...(await outputEndOf(outputFile, startsAt)) };
     } catch (error) {
-      if (error instanceof RunEnvironmentRefused) return await refusedRun(error);
+      if (error instanceof RunEnvironmentRefused)
+        return await refusedRun(error, error.outputFile === outputFile ? startsAt : 0);
       // A stop while waiting for a slot: nothing ran.
       if (signal?.aborted) return { ...NOTHING_RAN, outcome: "stopped" };
       throw error;
@@ -144,9 +150,12 @@ function endOf({
  * A run environment that couldn't be made or started: the command couldn't run, with what the
  * runtime printed and why last, where a Stage's failure reads it. Never run on the host instead.
  */
-async function refusedRun(refused: RunEnvironmentRefused): Promise<FinishedCommand> {
+async function refusedRun(
+  refused: RunEnvironmentRefused,
+  startsAt: number,
+): Promise<FinishedCommand> {
   const printed =
-    refused.outputFile === undefined ? undefined : await outputEndOf(refused.outputFile);
+    refused.outputFile === undefined ? undefined : await outputEndOf(refused.outputFile, startsAt);
   return {
     ...NOTHING_RAN,
     outcome: "could-not-run",
@@ -155,18 +164,22 @@ async function refusedRun(refused: RunEnvironmentRefused): Promise<FinishedComma
   };
 }
 
-/** The last OUTPUT_LIMIT_BYTES of the file, and how much of its start is left out. */
+/**
+ * The last OUTPUT_LIMIT_BYTES of the file from byte `from` on, and how much of its start is left
+ * out.
+ */
 async function outputEndOf(
   file: string,
+  from: number,
 ): Promise<Pick<FinishedCommand, "output" | "droppedOutputBytes">> {
   const handle = await open(file, "r").catch(() => undefined);
   if (handle === undefined) return { output: "", droppedOutputBytes: 0 };
   try {
     const { size } = await handle.stat();
-    const start = Math.max(0, size - OUTPUT_LIMIT_BYTES);
+    const start = Math.max(from, size - OUTPUT_LIMIT_BYTES);
     const buffer = Buffer.alloc(size - start);
     await handle.read(buffer, 0, buffer.length, start);
-    return { output: buffer.toString("utf8"), droppedOutputBytes: start };
+    return { output: buffer.toString("utf8"), droppedOutputBytes: start - from };
   } finally {
     await handle.close();
   }

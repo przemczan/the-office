@@ -34,6 +34,8 @@ export interface ScriptCommandOptions {
   /** Stops the command running, with everything it started, or its wait, with nothing run. */
   readonly signal?: AbortSignal;
   readonly wait?: CommandWait;
+  /** The log each command's output is appended to as it runs (`TaskCommand.liveLogFile`). */
+  readonly liveLogFile?: string;
   /**
    * Whom to consult to set up a command the Project lacks or hasn't set, as the caller knows them;
    * none when nobody holds the duty, and then the run says to set it on the Project's page.
@@ -184,7 +186,7 @@ export class ScriptCommands {
     project: Project,
     taskId: string,
     commandLine: string,
-    { signal, wait }: ScriptCommandOptions,
+    { signal, wait, liveLogFile }: ScriptCommandOptions,
     extra: Pick<TaskCommand, "stageRunsFile"> = {},
   ): Promise<CommandRun> {
     return this.commands.run(project, taskId, this.worktrees.pathOf(project, taskId), {
@@ -192,6 +194,7 @@ export class ScriptCommands {
       timeoutMs: SCRIPT_COMMAND_TIMEOUT_MS,
       signal,
       wait,
+      liveLogFile,
       ...extra,
     });
   }

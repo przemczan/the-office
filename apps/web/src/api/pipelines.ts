@@ -14,6 +14,8 @@ import {
   projectPipelineListSchema,
   projectPipelineSchema,
   stageRunCommandOutputsSchema,
+  stageRunLiveOutputSchema,
+  type StageRunLiveOutput,
   standInChoicesResponseSchema,
   standInSwitchResponseSchema,
   stagesCheckSchema,
@@ -223,6 +225,23 @@ export const stageTemplateQueries = {
         ),
     }),
 };
+
+/** The event that says a Stage run ended. */
+export const STAGE_RUN_ENDED = "stage-run.ended";
+
+/** What a running Script Stage's commands have printed from byte `from` on, masked. */
+export function readStageRunLiveOutput(
+  taskId: string,
+  runId: string,
+  from: number,
+  signal?: AbortSignal,
+): Promise<StageRunLiveOutput> {
+  return getFromApi(
+    `/tasks/${encodeURIComponent(taskId)}/stage-runs/${encodeURIComponent(runId)}/live-output?from=${from}`,
+    stageRunLiveOutputSchema,
+    signal,
+  );
+}
 
 /**
  * Reads the library's list again after the user's own change to it, and only the list, so what

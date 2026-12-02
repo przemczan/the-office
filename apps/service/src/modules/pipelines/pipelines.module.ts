@@ -40,6 +40,7 @@ import { RolesNamedInStages } from "./application/roles-named-in-stages.js";
 import { ScriptStageRunner } from "./application/script-stage-runner.js";
 import { ResolveStageGit } from "./application/resolve-stage-git.js";
 import { StageRunWaits } from "./application/stage-run-waits.js";
+import { StageRunLogs } from "./application/stage-run-logs.js";
 import { StageRunsFiles } from "./application/stage-runs-files.js";
 import { ConditionCommands } from "./application/condition-commands.js";
 import { StageGit } from "./application/stage-git.js";
@@ -201,6 +202,7 @@ export class PipelinesModule {
         StageGit,
         StageRunWaits,
         StageRunsFiles,
+        StageRunLogs,
         ConditionCommands,
         ResolveStageGit,
         StageBranchUpdate,

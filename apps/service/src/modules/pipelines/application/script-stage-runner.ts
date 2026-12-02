@@ -18,6 +18,7 @@ import { TaskRecords, type TaskRecord } from "../ports/task-records.js";
 import { BusyWork } from "../../busy-work/index.js";
 import { setUpByOf } from "./command-set-up-by.js";
 import { StageGit } from "./stage-git.js";
+import { StageRunLogs } from "./stage-run-logs.js";
 import { StageRunWaits } from "./stage-run-waits.js";
 import type { StageRunner, StageWork } from "./stage-runner.js";
 import { StageRunners } from "./stage-runners.js";
@@ -43,6 +44,7 @@ export class ScriptStageRunner implements StageRunner<"script">, OnModuleInit {
     private readonly busyWork: BusyWork,
     private readonly waits: StageRunWaits,
     private readonly people: KnownPeople,
+    private readonly logs: StageRunLogs,
   ) {}
 
   onModuleInit(): void {
@@ -58,12 +60,32 @@ export class ScriptStageRunner implements StageRunner<"script">, OnModuleInit {
   }
 
   private async runCommand(work: StageWork<"script">): Promise<StageOutcome> {
-    const { stage, run } = work;
-    const command = stage.command;
+    const { run } = work;
     const task = await this.records.read(run.taskId);
     const { expected, refusal } = await this.stageGit.start(work, task);
     if (refusal) return refusal;
-    const options = { signal: work.interruption.commandsSignal, wait: this.waits.of(run) };
+    const liveLogFile = await this.logs.start(run.taskId, run.id);
+    try {
+      return await this.runCommands(work, task, expected, liveLogFile);
+    } finally {
+      // After the commands' runs are saved, which are the record of the run.
+      await this.logs.remove(run.taskId, run.id);
+    }
+  }
+
+  private async runCommands(
+    work: StageWork<"script">,
+    task: TaskRecord,
+    expected: ExpectedHead,
+    liveLogFile: string,
+  ): Promise<StageOutcome> {
+    const { stage, run } = work;
+    const command = stage.command;
+    const options = {
+      signal: work.interruption.commandsSignal,
+      wait: this.waits.of(run),
+      liveLogFile,
+    };
     const installation = await this.commands.install(task.project.id, run.taskId, options);
     const installed = installRuns(installation);
     if (anyStopped(installed)) return this.stopped(work, task, expected, installed);

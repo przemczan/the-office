@@ -47,6 +47,7 @@ import { StageRunRepository } from "../ports/stage-run-repository.js";
 import { StartedTasks } from "../ports/started-tasks.js";
 import { TaskStagesRepository } from "../ports/task-stages-repository.js";
 import { PipelineLibrary } from "./pipeline-library.js";
+import { StageRunLogs } from "./stage-run-logs.js";
 import { RoleFillings } from "./role-fillings.js";
 
 /**
@@ -69,6 +70,7 @@ export class TaskStagesService implements OnModuleInit {
     private readonly projects: ProjectDefaults,
     private readonly stageEdits: TaskStageEdits,
     private readonly events: EventBus,
+    private readonly logs: StageRunLogs,
   ) {}
 
   onModuleInit(): void {
@@ -124,6 +126,25 @@ export class TaskStagesService implements OnModuleInit {
   /** What each command of the Task's run printed, in its order; undefined for no such run. */
   commandOutputs(taskId: string, runId: string): Promise<readonly string[] | undefined> {
     return this.runs.commandOutputs(taskId, runId);
+  }
+
+  /**
+   * What the Task's running Script Stage run has printed from byte `from` on; undefined unless the
+   * run is the Task's and its Stage is a Script Stage. Nothing once the run has ended or before its
+   * commands start.
+   */
+  async liveOutput(
+    taskId: string,
+    runId: string,
+    from: number,
+  ): Promise<{ text: string; nextOffset: number; running: boolean } | undefined> {
+    const run = (await this.runs.list(taskId)).find(({ id }) => id === runId);
+    if (!run) return undefined;
+    const stage = (await this.find(taskId))?.stages.find(({ key }) => key === run.stageKey);
+    if (stage?.kind !== "script") return undefined;
+    const running = run.endedAt === undefined;
+    if (!running) return { text: "", nextOffset: from, running };
+    return { ...(await this.logs.read(taskId, runId, from)), running };
   }
 
   /**

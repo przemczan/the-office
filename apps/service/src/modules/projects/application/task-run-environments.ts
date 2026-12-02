@@ -84,6 +84,8 @@ export interface TaskRunEnvironmentCommand {
    * it has to start first, goes elsewhere. Undefined writes it to a file of the runner's own.
    */
   readonly outputFile?: string;
+  /** Appends to `outputFile`, keeping what it holds, instead of replacing it. */
+  readonly appendOutput?: boolean;
   /**
    * A condition command's Stage runs' file, a host path in `stageRunsFolder`, which
    * STAGE_RUNS_FILE_VARIABLE names inside: a run environment already running without its folder

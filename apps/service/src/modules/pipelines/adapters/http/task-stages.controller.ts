@@ -8,20 +8,26 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   UseFilters,
 } from "@nestjs/common";
 import {
   stagesCheckRequestSchema,
   type StageRunCommandOutputs,
+  type StageRunLiveOutput,
   type StagesCheck,
   type StagesCheckRequest,
   type TaskStages as TaskStagesResponse,
 } from "@the-office/contracts";
+import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { withGivenLimits } from "../../domain/flow.js";
 import { TaskStagesService } from "../../application/task-stages-service.js";
 import { toStageProblemResponse, toTaskStagesResponse } from "./pipeline-responses.js";
 import { StagesEditRefusalsFilter } from "./stages-edit-refusals.filter.js";
+
+const liveOutputQuerySchema = z.object({ from: z.coerce.number().int().min(0).default(0) });
+type LiveOutputQuery = z.infer<typeof liveOutputQuerySchema>;
 
 /** A Task's own Stages with their runs, for the Task page's Stages block and its editor. */
 @Controller("tasks")
@@ -42,6 +48,18 @@ export class TaskStagesController {
     const outputs = await this.taskStages.commandOutputs(id, runId);
     if (!outputs) throw new NotFoundException(`The Task has no Stage run "${runId}".`);
     return { outputs: [...outputs] };
+  }
+
+  /** What a running Script Stage's commands print, from byte `from` on, for the run details to follow. */
+  @Get(":id/stage-runs/:runId/live-output")
+  async liveOutput(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("runId", ParseUUIDPipe) runId: string,
+    @Query(new ContractPipe(liveOutputQuerySchema)) { from }: LiveOutputQuery,
+  ): Promise<StageRunLiveOutput> {
+    const output = await this.taskStages.liveOutput(id, runId, from);
+    if (!output) throw new NotFoundException(`The Task has no Script Stage run "${runId}".`);
+    return output;
   }
 
   /**

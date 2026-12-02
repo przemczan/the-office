@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Project, TestInstance } from "@the-office/contracts";
-import { Badge, Button, Dialog, Icon, Switch } from "@the-office/ui";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Badge, Button, Dialog, Icon } from "@the-office/ui";
+import type { ReactNode } from "react";
 import { roleQueries } from "../../api/people.ts";
 import { ProjectMark } from "../project-mark.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
+import { StreamedLogBody, StreamingTools, useLogFollowing } from "../streamed-log-view.tsx";
 import { useSignedInUserId } from "../use-user-name.ts";
 import {
   instanceAddress,
   isActive,
   launchedWords,
-  logLinesOf,
   logTitle,
   shortCommit,
   TEST_INSTANCE_STATE_TONES,
@@ -19,9 +19,6 @@ import {
 import { OpenTestInstanceButton } from "./open-test-instance-button.tsx";
 import { useTestInstanceLog } from "./use-test-instance-log.ts";
 import "./test-instances.css";
-
-/** How near the bottom the log counts as scrolled to its newest line. */
-const AT_THE_END_PX = 8;
 
 /**
  * A test instance's Log (spec screens/initiative-page.md, "Test instances"; docs/design/
@@ -54,17 +51,9 @@ export function TestInstanceLogWindow({
   const log = useTestInstanceLog(instance.id);
   const roles = useQuery(roleQueries.list()).data;
   const signedInUserId = useSignedInUserId();
-  const [follow, setFollow] = useState(true);
-  const body = useRef<HTMLDivElement>(null);
+  const following = useLogFollowing();
   const streaming = isActive(instance.state);
-  const lines = logLinesOf(log.text);
   const commit = shortCommit(instance.commit);
-
-  useLayoutEffect(() => {
-    // Read on whenever the log grows; nothing to follow while it is empty.
-    if (follow && body.current && log.text !== "")
-      body.current.scrollTop = body.current.scrollHeight;
-  }, [follow, log.text]);
 
   return (
     <Dialog
@@ -122,42 +111,17 @@ export function TestInstanceLogWindow({
             )}
           </div>
           {streaming ? (
-            <div className="test-instance-log-tools">
-              <span className="test-instance-log-live">
-                <span className="live-dot" aria-hidden="true" />
-                Streaming
-              </span>
-              <Switch label="Follow" size="sm" checked={follow} onChange={setFollow} />
-            </div>
+            <StreamingTools following={following} />
           ) : (
             <span className="test-instance-log-tools">Kept with the instance</span>
           )}
         </div>
-        <div
-          ref={body}
-          className="test-instance-log-body"
-          onScroll={({ currentTarget }) => {
-            const fromTheEnd =
-              currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight;
-            if (follow && fromTheEnd > AT_THE_END_PX) setFollow(false);
-          }}
-        >
-          <div
-            className="test-instance-log-lines"
-            role="log"
-            aria-label={`${instance.targetName}'s log`}
-          >
-            {lines.length === 0 && log.state !== undefined && (
-              <p className="task-quiet">Nothing written yet.</p>
-            )}
-            {lines.map((line, index) => (
-              // The log only grows, so a line's place is its identity.
-              <div key={index} className={`test-instance-log-line is-${line.kind}`}>
-                {line.text}
-              </div>
-            ))}
-          </div>
-        </div>
+        <StreamedLogBody
+          text={log.text}
+          following={following}
+          label={`${instance.targetName}'s log`}
+          read={log.state !== undefined}
+        />
         {log.error && <RefusalAlert title="The log can't be read" error={log.error} />}
       </div>
     </Dialog>

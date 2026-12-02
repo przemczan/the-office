@@ -8,6 +8,7 @@ export { UsageHistory } from "./application/usage-history.js";
 export { StageRunTotals } from "./application/stage-run-totals.js";
 export { RunningStageRuns } from "./application/running-stage-runs.js";
 export { StageRunEngines } from "./application/stage-run-engines.js";
+export { StageRunLogs } from "./application/stage-run-logs.js";
 export { StageRunsRunningNow } from "./application/stage-runs-running-now.js";
 export { StandInChoices, type WaitingStandInChoice } from "./application/stand-in-choices.js";
 export type { RanAgentStageRun, StartedStageRun } from "./ports/stage-run-repository.js";

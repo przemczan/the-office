@@ -101,6 +101,7 @@
 ### files/
 
 - `owner-only-files.ts`: ownerOnlyFolder, restrictExistingToOwner, writeOwnerOnlyFile, replaceOwnerOnlyFile
+- `read-log-from.ts`: LogSlice, readLogFrom
 - `resolved-inside.ts`: ResolvedInside, resolvedInside
 - Tests: owner-only-files.test.ts, resolved-inside.test.ts
 

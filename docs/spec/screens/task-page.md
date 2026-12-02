@@ -268,6 +268,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - A run held by a used-up window whose context is over Settings › Engines' ask-above size says it waits for the user's choice of the Stand-in Engine or the reset.
 - A Handover note in the Thread shows its first lines and "Read it in full", which opens the Summary of the run that kept it, in whichever Stage.
 - A Project command's run shows its outcome and each command's line, result, duration and output (the last 64 KB).
+- A running Script Stage's run shows what its install, command and re-run print as they print it, as a test instance's Log does: a "Streaming" live dot, a **Follow** switch that keeps the newest line in view until the reader scrolls up, "Nothing written yet." while it is empty. When the run ends it shows each command's line, result, duration and output as above ([2.3.1](../2.3.1-stages.md#a-script-stages-live-output)).
 - An ended Stage's Thread keeps the run's last context reading in the row above it ("Ended at 132k of 200k"; [2.5](../2.5-context-policy.md)).
 - A Gate's run links to Needs you and shows its Attachments of every kind.
 - The Thread follows live (it leaves a reader who scrolled up be), has a **Details** switch, and while the Stage runs takes a message at the next safe point; the draft is kept as the tab or run changes; a closed Thread says why.

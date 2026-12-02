@@ -2017,6 +2017,19 @@
   margin: 0;
 }
 
+.command-log-streaming-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The log's body is a window of its own here, not the page's whole height. */
+.command-log.is-streaming .test-instance-log-body {
+  flex: none;
+  max-height: 360px;
+}
+
 .command-log-head {
   display: flex;
   flex-wrap: wrap;

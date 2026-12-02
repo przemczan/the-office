@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { writeFile } from "node:fs/promises";
 import {
   stageRunCommandOutputsSchema,
+  stageRunLiveOutputSchema,
   stagesEditRefusalSchema,
   taskStagesSchema,
   type StageRunCommandOutputs,
@@ -10,7 +12,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { straightLineFlow } from "../../domain/flow.js";
 import { ENDED_FAILED, plainRoute } from "../../domain/route.js";
 import type { Stage } from "../../domain/stage.js";
+import type { StageRun } from "../../domain/stage-run.js";
 import { aStageRun } from "../../domain/stage-run.fixtures.js";
+import { StageRunLogs } from "../../application/stage-run-logs.js";
 import {
   aDoneResult,
   anAgentSession,
@@ -211,6 +215,77 @@ describe("GET /api/tasks/:id/stages", () => {
 
     const url = `${await pipelines.app.getUrl()}/api/tasks/${randomUUID()}/stage-runs/${id}/command-outputs`;
     expect((await fetch(url)).status).toBe(404);
+  });
+});
+
+async function liveOutputOf(taskId: string, runId: string, from?: number): Promise<Response> {
+  if (!pipelines) throw new Error("The application isn't started.");
+  const query = from === undefined ? "" : `?from=${from}`;
+  return fetch(
+    `${await pipelines.app.getUrl()}/api/tasks/${taskId}/stage-runs/${runId}/live-output${query}`,
+  );
+}
+
+async function startWithRunOf(stage: Stage, fields: Partial<StageRun>) {
+  pipelines = await startPipelinesApplication();
+  const taskId = randomUUID();
+  const runId = randomUUID();
+  await pipelines.app
+    .get(StageRunRepository)
+    .saveNew(aStageRun({ id: runId, taskId, stageKey: stage.key, ...fields }));
+  await pipelines.app.get(TaskStagesRepository, { strict: false }).save({
+    taskId,
+    pipelineId: "for-tests",
+    stages: [stage],
+    madeAt: new Date(),
+    editedForTask: false,
+    trace: undefined,
+  });
+  pipelines.tasks.put(taskId, { state: "in-progress", pipelineId: "for-tests" });
+  return { taskId, runId, logs: pipelines.app.get(StageRunLogs) };
+}
+
+describe("GET /api/tasks/:id/stage-runs/:runId/live-output", () => {
+  it("reads what the running Script Stage has printed from the byte offset on", async () => {
+    const started = await startWithRunOf(tests, { endedAt: undefined, outcome: undefined });
+    const { taskId, runId } = started;
+    const { logs } = started;
+
+    expect(
+      stageRunLiveOutputSchema.parse(await (await liveOutputOf(taskId, runId)).json()),
+    ).toEqual({
+      text: "",
+      nextOffset: 0,
+      running: true,
+    });
+
+    await writeFile(await logs.start(taskId, runId), "one\ntwo é\n");
+    const whole = stageRunLiveOutputSchema.parse(await (await liveOutputOf(taskId, runId)).json());
+    expect(whole).toEqual({ text: "one\ntwo é\n", nextOffset: 11, running: true });
+
+    const rest = await liveOutputOf(taskId, runId, 4);
+    expect(stageRunLiveOutputSchema.parse(await rest.json())).toEqual({
+      text: "two é\n",
+      nextOffset: 11,
+      running: true,
+    });
+  });
+
+  it("answers no text for an ended run, and Not found for another Task's run or an Agent Stage's", async () => {
+    const ended = await startWithRunOf(tests, {});
+    await writeFile(await ended.logs.start(ended.taskId, ended.runId), "left\n");
+
+    const response = await liveOutputOf(ended.taskId, ended.runId);
+    expect(stageRunLiveOutputSchema.parse(await response.json())).toEqual({
+      text: "",
+      nextOffset: 0,
+      running: false,
+    });
+    expect((await liveOutputOf(randomUUID(), ended.runId)).status).toBe(404);
+    await pipelines?.app.close();
+
+    const agent = await startWithRunOf(anAgentStage("implement"), { endedAt: undefined });
+    expect((await liveOutputOf(agent.taskId, agent.runId)).status).toBe(404);
   });
 });
 

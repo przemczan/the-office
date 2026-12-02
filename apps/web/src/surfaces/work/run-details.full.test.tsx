@@ -250,6 +250,121 @@ describe("a run's command log", () => {
   });
 });
 
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+describe("a running Script Stage's command log", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  const tests: Stage = {
+    kind: "script",
+    key: "tests",
+    name: "Tests",
+    optional: false,
+    command: "test",
+  };
+  const scriptStage: TaskStage = {
+    stage: tests,
+    state: "running",
+    tokens: NO_TOKENS,
+    wentBack: null,
+    runs: [],
+  };
+  const running: StageRun = {
+    ...secondRun,
+    endedAt: null,
+    outcome: null,
+  };
+  const ended: StageRun = {
+    ...running,
+    endedAt: "2026-11-04T11:21:00.000Z",
+    outcome: secondRun.outcome,
+    commandRuns: [
+      { purpose: "command", commandLine: "npm test", outcome: "passed", durationMs: 1200 },
+    ],
+  };
+
+  function showScriptRuns(): (run: StageRun) => Promise<void> {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    queryClient.setQueryData(attachmentQueries.of({ kind: "task", taskId: TASK_ID }).queryKey, []);
+    const page = document.createElement("div");
+    document.body.append(page);
+    const root = createRoot(page);
+    return async (run) => {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <RunDetails
+              taskId={TASK_ID}
+              stages={[scriptStage]}
+              taskStage={scriptStage}
+              run={run}
+              tab="summary"
+              roles={[]}
+              names={(key) => key}
+              now={new Date("2026-11-04T13:00:00.000Z")}
+              onTab={() => undefined}
+              onReadSummary={() => undefined}
+              onClose={() => undefined}
+            />
+          </QueryClientProvider>,
+        );
+      });
+      // The saved outputs are read after the render.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    };
+  }
+
+  it("streams what the commands print with Follow, then shows each command's saved output once it ended", async () => {
+    vi.stubGlobal("fetch", (url: string) =>
+      Promise.resolve(
+        url.includes("/live-output")
+          ? json({
+              text: "[The Office] Running npm test\nPASS one\n",
+              nextOffset: 38,
+              running: true,
+            })
+          : json({ outputs: ["PASS one\nPASS two"] }),
+      ),
+    );
+    const show = showScriptRuns();
+
+    await show(running);
+
+    const streaming = document.querySelector(".command-log.is-streaming");
+    expect(streaming?.textContent).toContain("Streaming");
+    expect(streaming?.textContent).toContain("PASS one");
+    expect(streaming?.querySelector('[role="switch"]')?.getAttribute("aria-checked")).toBe("true");
+
+    await show(ended);
+
+    const saved = document.querySelector(".command-log");
+    expect(saved?.classList.contains("is-streaming")).toBe(false);
+    expect(saved?.textContent).toContain("npm test");
+    expect(saved?.textContent).toContain("PASS two");
+    expect(saved?.textContent).not.toContain("Streaming");
+  });
+
+  it("says nothing is written yet while the log is empty", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(json({ text: "", nextOffset: 0, running: true })));
+
+    await showScriptRuns()(running);
+
+    expect(document.querySelector(".command-log.is-streaming")?.textContent).toContain(
+      "Nothing written yet.",
+    );
+  });
+});
+
 describe("a run that went on on a Stand-in Engine", () => {
   it("says each switch on a line of its own, the run's engine being the last stand-in", () => {
     const resetsAt = "2026-11-04T14:00:00.000Z";

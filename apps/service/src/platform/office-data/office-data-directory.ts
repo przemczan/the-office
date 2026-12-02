@@ -16,6 +16,7 @@ export type OfficeDataFolder =
   | "run-environments"
   | "test-output"
   | "stage-runs"
+  | "stage-run-logs"
   | "grafana"
   | "test-instances"
   | "test-builds"
@@ -36,6 +37,14 @@ export class OfficeDataDirectory {
    */
   stageRunsFolder(taskId: string): string {
     return join(this.folder("stage-runs"), taskId);
+  }
+
+  /**
+   * The log a running Script Stage's commands write their output to as they run (spec §2.3.1),
+   * removed when the run ends. Not in `stage-runs`, which a run environment mounts read-only.
+   */
+  stageRunLog(taskId: string, stageRunId: string): string {
+    return join(this.folder("stage-run-logs"), taskId, `${stageRunId}.log`);
   }
 
   /**

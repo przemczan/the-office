@@ -212,6 +212,18 @@ export const stageRunCommandOutputsSchema = z.object({ outputs: z.array(z.string
 export type StageRunCommandOutputs = z.infer<typeof stageRunCommandOutputsSchema>;
 
 /**
+ * GET /tasks/:id/stage-runs/:runId/live-output?from=<byte>: what a running Script Stage's commands
+ * have printed from byte `from` on, masked, and the offset to read on from; `running` says whether
+ * the run still runs, so a reader stops following once it has ended.
+ */
+export const stageRunLiveOutputSchema = z.object({
+  text: z.string(),
+  nextOffset: z.number().int().min(0),
+  running: z.boolean(),
+});
+export type StageRunLiveOutput = z.infer<typeof stageRunLiveOutputSchema>;
+
+/**
  * The person who acted at a Gate by their Office tool: the Role they fill, the user who asked them
  * and, for a call held for approval, the user who allowed it, each by their name then.
  */

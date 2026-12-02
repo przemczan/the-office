@@ -110,7 +110,7 @@
 - `passkeys.ts`: PASSKEYS, passkeyQueries, startAddingPasskey, addPasskey, renamePasskey, removePasskey, startPasskeySignIn, signInWithPasskey
 - `people.ts`: ENGINE_CASCADE, taskEngineCascadeKey, DUTIES, roleQueries, roleCardQueries, dutyQueries, changeDuty, hire, changeRoleCard, filledRoleKeys, letGoOfPerson, hirePersonBack, uploadAvatar, removeAvatar, avatarAddress, addMemoryNote, deleteMemoryNote, clearMemory, roleEventInvalidations
 - `pipeline-keys.ts`: PIPELINES_KEY, PROJECT_PIPELINES_KEY, STAGE_TEMPLATES_KEY, staleStaffing
-- `pipelines.ts`: pipelineQueries, standInChoiceQueries, projectPipelineQueries, stageTemplateQueries, refreshPipelineList, refreshStageTemplateList, addPipeline, duplicatePipeline, savePipeline, removePipeline, addProjectPipeline, saveProjectPipeline, removeProjectPipeline, addStageTemplate, saveStageTemplate, removeStageTemplate, applyStageTemplateEdit, editTaskStages, continueAtGate, sendBackFromGate, dropAtGate, switchToStandIn, pipelineEventInvalidations
+- `pipelines.ts`: pipelineQueries, standInChoiceQueries, projectPipelineQueries, stageTemplateQueries, STAGE_RUN_ENDED, readStageRunLiveOutput, refreshPipelineList, refreshStageTemplateList, addPipeline, duplicatePipeline, savePipeline, removePipeline, addProjectPipeline, saveProjectPipeline, removeProjectPipeline, addStageTemplate, saveStageTemplate, removeStageTemplate, applyStageTemplateEdit, editTaskStages, continueAtGate, sendBackFromGate, dropAtGate, switchToStandIn, pipelineEventInvalidations
 - `projects.ts`: ISSUE_LINKS, OPEN_ISSUES, REMOTE_NEEDS, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS, projectQueries, taskChangesKey, addProject, startRepositoryClone, changeInstallCommand, changeBeforePublishingCommand, changeAfterPublishingCommand, addCommand, changeCommand, removeCommand, changeInstallInputs, saveEnvironment, startEnvironmentCheck, changePublishingMode, changeDeleteMergedBranches, changeRunEnvironment, setUpRunEnvironment, changeMark, changeProjectLimit, ProjectImageVersion, uploadProjectImage, chooseProjectImage, removeProjectImage, projectImageAddress, changeDefaultPipeline, changePipelineForPublishingABranch, changeKindDefaultPipeline, changeIssueSettings, changeFeatures, importIssues, changeProjectEngine, useProjectStandInEngines, placeProjectStandInEngine, removeProjectStandInEngine, changeUseProjectSkills, changeProjectSkillUse, changeProjectServerValues, saveTestTargets, askTestTargetsChat, projectEventInvalidations, repositoryCloneEventInvalidations, repositoryFileAddress
 - `prompt-templates.ts`: PROMPT_TEMPLATES, promptTemplateQueries, savePromptTemplate, resetPromptTemplate, promptTemplateEventInvalidations
 - `publish-a-branch.ts`: publishBranchQueries, publishBranch
@@ -204,6 +204,7 @@
 - `ssh-host-name.ts`: sshHostName
 - `stand-in-engine-rows.tsx`: StandInEngineRow, StandInEngineChoice, withStandInMoved, StandInEngineRows, AddStandIn
 - `status-strip.tsx`: StatusStrip
+- `streamed-log-view.tsx`: LogFollowing, useLogFollowing, StreamingTools, StreamedLogBody
 - `strip-figure.tsx`: StripFigureAction, StripFigure, StripLabel
 - `surfaces.ts`: Surface, SURFACES, SETTINGS, ACCOUNT_PATH, isOnSurface
 - `tab-bar.tsx`: TabBar

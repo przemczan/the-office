@@ -87,6 +87,8 @@ export interface TaskInstallOptions {
   /** Stops the install, or its wait, when aborted. */
   readonly signal?: AbortSignal;
   readonly wait?: CommandWait;
+  /** The log its output is appended to as it runs (`TaskCommand.liveLogFile`). */
+  readonly liveLogFile?: string;
 }
 
 /** Whether a worktree's install ran, and how it went. */
@@ -251,7 +253,7 @@ export class Worktrees {
   async prepare(
     project: Project,
     taskId: string,
-    { signal, wait }: TaskInstallOptions = {},
+    { signal, wait, liveLogFile }: TaskInstallOptions = {},
   ): Promise<{ readonly worktree: TaskWorktree; readonly installation: Installation }> {
     const worktree = await this.open(project, taskId);
     const place = await this.taskCommands.placeOf(project, taskId, worktree.path);
@@ -266,6 +268,7 @@ export class Worktrees {
           timeoutMs: INSTALL_TIMEOUT_MS,
           signal,
           wait,
+          liveLogFile,
         }),
     );
     return { worktree, installation };

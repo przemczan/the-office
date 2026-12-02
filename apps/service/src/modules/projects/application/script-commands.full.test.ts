@@ -340,6 +340,69 @@ describe("ScriptCommands.run", REAL_GIT_TEST, () => {
   );
 });
 
+/** `project` with a Secret variable `API_TOKEN`, which `echo-token` prints. */
+function withSecretToken(project: Project): Project {
+  const token = { name: "API_TOKEN", value: "s3cr3t-value", secret: true };
+  return {
+    ...project,
+    environment: { ...project.environment, set: [...project.environment.set, token] },
+  };
+}
+
+const PRINT_TOKEN = `node -e "console.log('token is', process.env.API_TOKEN)"`;
+
+for (const runEnvironment of ["off", "on"] as const) {
+  describe(
+    `ScriptCommands.run keeping a live log, with the Project's run environment ${runEnvironment}`,
+    REAL_GIT_TEST,
+    () => {
+      it("appends the command's output and its re-run's, each after a note of its line", async () => {
+        const { project, taskId } = await aTask(2, {}, runEnvironment);
+        const liveLogFile = join(officeData.folder("stage-run-logs"), taskId, "run.log");
+        await mkdir(join(liveLogFile, ".."), { recursive: true });
+        await writeFile(liveLogFile, "[The Office] Running npm ci\n");
+
+        const runs = await scriptCommands.run(project, taskId, "test", "stage-run-live", {
+          liveLogFile,
+        });
+
+        const log = await readFile(liveLogFile, "utf8");
+        const positions = [
+          "[The Office] Running npm ci\n",
+          `[The Office] Running ${RUN_TEST_SUITE}\n`,
+          "FAIL renames a device",
+          `[The Office] Running ${RERUN_TEST_SUITE}\n`,
+          "Ran only the failed tests.",
+        ].map((part) => log.indexOf(part));
+        expect(positions.every((position) => position >= 0)).toBe(true);
+        expect(positions).toEqual(positions.toSorted((a, b) => a - b));
+        // Each saved output holds its own command's bytes, not the log before it.
+        expect(runs[0]?.output).toContain("FAIL renames a device");
+        expect(runs[1]?.output).toContain("Ran only the failed tests.");
+        expect(runs[1]?.output).not.toContain("FAIL renames a device");
+        expect(runs[1]?.output).not.toContain("[The Office]");
+      });
+
+      // In a run environment the container runtime masks what it streams; the scripted one has none.
+      it.runIf(runEnvironment === "off")(
+        "masks the Project's Secret variables in the log, the note's line too",
+        async () => {
+          const { project, taskId } = await aTask(1, { build: PRINT_TOKEN }, runEnvironment);
+          const liveLogFile = join(officeData.folder("stage-run-logs"), taskId, "run.log");
+
+          await scriptCommands.run(withSecretToken(project), taskId, "build", "stage-run-masked", {
+            liveLogFile,
+          });
+
+          const log = await readFile(liveLogFile, "utf8");
+          expect(log).toContain("token is [secret API_TOKEN]");
+          expect(log).not.toContain("s3cr3t-value");
+        },
+      );
+    },
+  );
+}
+
 describe("ScriptCommands.run with the Project's run environment On", REAL_GIT_TEST, () => {
   it("runs the command in the Task's run environment, with only the Project's variables", async () => {
     const { project, taskId, worktreePath } = await aTask(1, {}, "on");
