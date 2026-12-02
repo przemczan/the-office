@@ -21,7 +21,9 @@ import { ProjectCommandRunner } from "./project-command-runner.js";
 import { IssueFixes } from "./issue-fixes.js";
 import { IssueTasks } from "./issue-tasks.js";
 import { IssueLinkRepositoryForTests } from "../ports/issue-link-repository.fixtures.js";
+import { BranchPublishing } from "./branch-publishing.js";
 import { Publishing } from "./publishing.js";
+import { PublishSteps } from "./publish-steps.js";
 import { Resolving } from "./resolving.js";
 import { Worktrees } from "./worktrees.js";
 import { TaskBasesForTests } from "./task-bases.fixtures.js";
@@ -57,15 +59,19 @@ beforeAll(async () => {
   );
   resolving = new Resolving(git, commands, worktrees, taskBases);
   // A merging Project opens no pull request, so no code host is needed.
+  const events = new EventBus();
+  const codeHosts = new CodeHosts([]);
+  const steps = new PublishSteps(git, worktrees, new PullRequestRepositoryForTests(), events);
   publishing = new Publishing(
     git,
-    new CodeHosts([]),
+    codeHosts,
     commands,
     worktrees,
     taskBases,
-    new PullRequestRepositoryForTests(),
-    new EventBus(),
+    events,
     new IssueFixes(new IssueLinkRepositoryForTests(), git, new IssueTasks()),
+    steps,
+    new BranchPublishing(git, codeHosts, commands, worktrees, taskBases, steps),
   );
 });
 
@@ -99,7 +105,7 @@ async function aTaskConflictingWithTheBase(): Promise<ConflictedTask> {
   return { taskId, branch: worktree.branch, worktreePath: worktree.path, commit, file, baseCommit };
 }
 
-const MESSAGE = { subject: "Resolve it", body: "", whole: "Resolve it" };
+const MESSAGE = { subject: "Resolve it", body: "", whole: "Resolve it", written: true };
 
 function originMain(): string {
   return gitIn(repository.originPath, "rev-parse", "refs/heads/main");

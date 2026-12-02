@@ -20,7 +20,12 @@ export class TaskBasesForTests extends TaskBases {
   /** The source and target branches of each Publish a branch Task, by its id. */
   readonly branchPublications = new Map<
     string,
-    { readonly source: string; readonly target: string }
+    {
+      readonly source: string;
+      readonly target: string;
+      readonly action?: "merge" | "open-pull-request";
+      readonly commits?: "squash" | "keep";
+    }
   >();
 
   constructor(git: Git) {
@@ -30,7 +35,13 @@ export class TaskBasesForTests extends TaskBases {
       if (resolved !== undefined) return { kind: "pull-request", taskId: resolved };
       const publication = this.branchPublications.get(taskId);
       if (publication !== undefined) {
-        return { kind: "publish-branch", ...publication, action: "merge", commits: "squash" };
+        return {
+          kind: "publish-branch",
+          source: publication.source,
+          target: publication.target,
+          action: publication.action ?? "merge",
+          commits: publication.commits ?? "squash",
+        };
       }
       const publishing = this.publishingTasks.get(taskId);
       if (publishing !== undefined) return { kind: "publishing-task", branch: publishing };

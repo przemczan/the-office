@@ -10,6 +10,8 @@ export interface CommitMessage {
   readonly subject: string;
   readonly body: string;
   readonly whole: string;
+  /** Whether the Task has a message of its own; false when it is the default, its title. */
+  readonly written: boolean;
 }
 
 /** A branch on a remote. */
@@ -89,10 +91,10 @@ export type Publication =
   | { readonly kind: "failed"; readonly error: string };
 
 /** The commit message as Publish lands it: a subject line, then the rest as its body. */
-export function publishedMessage(message: string): CommitMessage {
+export function publishedMessage(message: string, written: boolean): CommitMessage {
   const whole = message.trim();
   const [subject = "", ...rest] = whole.split("\n");
-  return { subject: subject.trim(), body: rest.join("\n").trim(), whole };
+  return { subject: subject.trim(), body: rest.join("\n").trim(), whole, written };
 }
 
 function mergedWords({

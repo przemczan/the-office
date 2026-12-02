@@ -27,6 +27,7 @@ export class PostgresPullRequestRepository extends PullRequestRepository {
           title: pullRequest.title,
           branch: pullRequest.branch,
           baseBranch: pullRequest.baseBranch,
+          recommendedMergeMethod: pullRequest.recommendedMergeMethod,
           state: "open",
           endedAt: null,
         },

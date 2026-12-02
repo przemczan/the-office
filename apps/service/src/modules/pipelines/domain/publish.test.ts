@@ -4,19 +4,21 @@ import { publishedMessage, publishOutcome } from "./publish.js";
 describe("publishedMessage", () => {
   it("is the commit message whole, its first line the subject and the rest the body", () => {
     expect(
-      publishedMessage("  Rename a device\n\nAdds a rename dialog.\n\nIt saves on Enter.\n"),
+      publishedMessage("  Rename a device\n\nAdds a rename dialog.\n\nIt saves on Enter.\n", true),
     ).toEqual({
       subject: "Rename a device",
       body: "Adds a rename dialog.\n\nIt saves on Enter.",
       whole: "Rename a device\n\nAdds a rename dialog.\n\nIt saves on Enter.",
+      written: true,
     });
   });
 
-  it("has an empty body for a message of one line", () => {
-    expect(publishedMessage("Rename a device")).toEqual({
+  it("has an empty body for a message of one line, and says when it is the default", () => {
+    expect(publishedMessage("Rename a device", false)).toEqual({
       subject: "Rename a device",
       body: "",
       whole: "Rename a device",
+      written: false,
     });
   });
 });

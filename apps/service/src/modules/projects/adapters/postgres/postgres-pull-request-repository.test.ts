@@ -116,4 +116,19 @@ describe("PostgresPullRequestRepository", () => {
     const listed = (await repository.listOpen(projectId)).filter((one) => one.number === 3);
     expect(listed).toEqual([again]);
   });
+
+  it("keeps the merge method recorded at Publish, and none for a pull request without one", async () => {
+    const withMethod = await repository.record({
+      ...aPullRequest(11, new Date("2026-11-04T10:00:00Z")),
+      recommendedMergeMethod: "merge",
+    });
+    const without = await repository.record(aPullRequest(12, new Date("2026-11-04T11:00:00Z")));
+
+    expect(withMethod.recommendedMergeMethod).toBe("merge");
+    expect(without.recommendedMergeMethod).toBeNull();
+    await expect(repository.find(remoteUrl, 11)).resolves.toEqual(withMethod);
+
+    const reopened = await repository.record({ ...withMethod, recommendedMergeMethod: "squash" });
+    expect(reopened.recommendedMergeMethod).toBe("squash");
+  });
 });

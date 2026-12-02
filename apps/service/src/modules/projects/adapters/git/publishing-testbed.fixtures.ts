@@ -38,7 +38,9 @@ import {
 import { PullRequestRepositoryForTests } from "../../ports/pull-request-repository.fixtures.js";
 import { CodeHosts } from "../../application/code-hosts.js";
 import { ProjectCommandRunner } from "../../application/project-command-runner.js";
+import { BranchPublishing } from "../../application/branch-publishing.js";
 import { Publishing } from "../../application/publishing.js";
+import { PublishSteps } from "../../application/publish-steps.js";
 import { Worktrees } from "../../application/worktrees.js";
 import { taskCommandsOver } from "../../application/task-command-runner.fixtures.js";
 import { TaskBasesForTests } from "../../application/task-bases.fixtures.js";
@@ -50,6 +52,7 @@ export const commitMessage: CommitMessage = {
   subject: "Rename a device",
   body: "Adds a rename dialog to the device page.",
   whole: "Rename a device\n\nAdds a rename dialog to the device page.",
+  written: true,
 };
 
 /**
@@ -66,6 +69,11 @@ export class CodeHostForTests extends CodeHost {
   blocker: string | undefined = undefined;
   /** Set while the next request waits until the test lets it go on. */
   held: Promise<void> | undefined = undefined;
+  /**
+   * Whether a request for a branch and base that an earlier one opened finds that pull request
+   * again, as GitHub's does while it is open; one with another base opens a new one.
+   */
+  reusesOpen = false;
 
   async whyCannotOpen(remoteUrl: string): Promise<string | undefined> {
     this.askedWhy.push(remoteUrl);
@@ -80,7 +88,15 @@ export class CodeHostForTests extends CodeHost {
     this.requests.push(request);
     await this.held;
     if (this.refusal) throw new CodeHostRefused(this.refusal);
-    const number = this.requests.length;
+    const earlier = this.reusesOpen
+      ? this.requests.findIndex(
+          (each) =>
+            each.remoteUrl === request.remoteUrl &&
+            each.branch === request.branch &&
+            each.baseBranch === request.baseBranch,
+        )
+      : -1;
+    const number = earlier >= 0 ? earlier + 1 : this.requests.length;
     return { number, url: `https://github.com/notnullsoft/admin/pull/${number}` };
   }
 
@@ -167,6 +183,7 @@ export class CodeHostForTests extends CodeHost {
     this.refusal = undefined;
     this.blocker = undefined;
     this.held = undefined;
+    this.reusesOpen = false;
   }
 }
 
@@ -217,15 +234,18 @@ export class PublishingTestbed {
     const issueLinks = new IssueLinkRepositoryForTests();
     const issueTasks = new IssueTasks();
     const switchedOn = new OfficeTestInstance(testInstance);
+    const codeHosts = new CodeHosts([pullRequests], switchedOn);
+    const steps = new PublishSteps(git, worktrees, records, events, switchedOn);
     const publishing = new Publishing(
       git,
-      new CodeHosts([pullRequests], switchedOn),
+      codeHosts,
       commands,
       worktrees,
       taskBases,
-      records,
       events,
       new IssueFixes(issueLinks, git, issueTasks),
+      steps,
+      new BranchPublishing(git, codeHosts, commands, worktrees, taskBases, steps),
       switchedOn,
     );
     return new PublishingTestbed(

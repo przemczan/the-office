@@ -142,7 +142,10 @@ beforeEach(() => {
 });
 
 /** A pull request kept open, its status read at head `aaa…`. */
-async function aKeptPullRequest(branch = `office/${randomUUID()}`): Promise<PullRequest> {
+async function aKeptPullRequest(
+  branch = `office/${randomUUID()}`,
+  recommendedMergeMethod: MergeMethod | null = null,
+): Promise<PullRequest> {
   return records.record({
     ...openedPullRequest({
       id: randomUUID(),
@@ -154,6 +157,7 @@ async function aKeptPullRequest(branch = `office/${randomUUID()}`): Promise<Pull
       title: "Rename a device",
       branch,
       baseBranch: "main",
+      recommendedMergeMethod,
       openedAt: new Date("2026-11-19T09:00:00Z"),
     }),
     headCommit: "a".repeat(40),
@@ -178,6 +182,14 @@ describe("PullRequestActions", () => {
       recommended: "squash",
       warning: expect.stringMatching(/Initiative's commits/),
     });
+  });
+
+  it("recommends the method its Publish recorded, while any allowed method can still be merged with", async () => {
+    const kept = await aKeptPullRequest("office/a-branch", "merge");
+
+    await expect(actions.mergeMethods(kept.id)).resolves.toMatchObject({ recommended: "merge" });
+    await actions.merge(kept.id, "squash", USER);
+    expect(host.merges).toMatchObject([{ number: kept.number, request: { method: "squash" } }]);
   });
 
   it("merges at the head commit read last, ending the row with one event", async () => {

@@ -8,6 +8,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { MergeMethod } from "../../domain/merge-method.js";
 import type {
   PullRequestChecks,
   PullRequestMergeable,
@@ -33,6 +34,7 @@ export const pullRequests = pgTable(
     title: text("title").notNull(),
     branch: text("branch").notNull(),
     baseBranch: text("base_branch").notNull(),
+    recommendedMergeMethod: text("recommended_merge_method").$type<MergeMethod>(),
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
     state: text("state").$type<PullRequestState>().notNull(),
     checks: text("checks").$type<PullRequestChecks>().notNull(),

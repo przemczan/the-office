@@ -1,12 +1,9 @@
-import { randomUUID } from "node:crypto";
-import { Injectable, Logger, Optional } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import type { Project } from "../domain/project.js";
-import { openedPullRequest } from "../domain/pull-request.js";
-import { PullRequestBranchPushed, PullRequestOpened } from "../domain/pull-request-events.js";
+import { PullRequestBranchPushed } from "../domain/pull-request-events.js";
 import {
-  baseMovedError,
   type BaseTakenIn,
   type CommitMessage,
   noRemoteError,
@@ -18,19 +15,24 @@ import {
   type RemoteBranch,
 } from "../domain/publication.js";
 import { mergedBase, mergeMessage } from "../domain/resolve.js";
-import { refuseInTestInstance, TestInstanceRefused } from "../domain/test-instance-refused.js";
-import {
-  ExistingBranchUnusable,
-  type ExistingBranchBase,
-  type FreshBase,
-  type FreshInitiativeBranch,
-} from "../domain/task-base.js";
+import { TestInstanceRefused } from "../domain/test-instance-refused.js";
+import type { ExistingBranchBase, FreshBase, FreshInitiativeBranch } from "../domain/task-base.js";
 import { Git, GitCommandFailed, type GitVariables } from "../ports/git.js";
 import { CodeHostRefused } from "../ports/code-host.js";
-import { PullRequestRepository } from "../ports/pull-request-repository.js";
+import { BranchPublishing } from "./branch-publishing.js";
 import { CodeHosts } from "./code-hosts.js";
 import { IssueFixes } from "./issue-fixes.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
+import {
+  branchRef,
+  conflicting,
+  failure,
+  PublishFailed,
+  publishFailure,
+  PublishSteps,
+  type BranchHolder,
+  type TakeInContext as InitiativePublishContext,
+} from "./publish-steps.js";
 import { TaskBases } from "./task-bases.js";
 import { Worktrees, type BaseBranch } from "./worktrees.js";
 
@@ -42,7 +44,7 @@ interface PublishContext {
   readonly baseCommit: string;
   readonly variables: GitVariables;
   /** A Publishing Task's, whose published tip is kept too (`Worktrees.publishedRefOf`). */
-  readonly publishingTask?: boolean;
+  readonly keepsPublishedTip?: boolean;
 }
 
 /**
@@ -66,21 +68,21 @@ interface PublishContext {
  * the base; the pull request watch then reads it again (`PullRequestBranchPushed`). What lands by
  * the publishing mode carries a `Fixes #n` line for each issue the Task was imported from, in the
  * commit message and the pull request's body (`IssueFixes`), and a merge keeps the commit it landed
- * as (`Worktrees.landedRefOf`), which the issue's Done comment names.
+ * as (`Worktrees.landedRefOf`), which the issue's Done comment names. A Publish a branch Task's
+ * Publish is `BranchPublishing`'s.
  */
 @Injectable()
 export class Publishing {
-  private readonly logger = new Logger(Publishing.name);
-
   constructor(
     private readonly git: Git,
     private readonly codeHosts: CodeHosts,
     private readonly commands: ProjectCommandRunner,
     private readonly worktrees: Worktrees,
     private readonly taskBases: TaskBases,
-    private readonly pullRequests: PullRequestRepository,
     private readonly events: EventBus,
     private readonly issueFixes: IssueFixes,
+    private readonly steps: PublishSteps,
+    private readonly branchPublishing: BranchPublishing,
     @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
   ) {}
 
@@ -91,6 +93,10 @@ export class Publishing {
     target: PublishTarget,
   ): Promise<Publication> {
     const taskBase = await this.taskBases.of(project, taskId);
+    // A Publish a branch Task lands its source on its target by its own rules, with no issue lines.
+    if (taskBase.kind === "publish-branch") {
+      return this.branchPublishing.publish(project, taskId, taskBase, given);
+    }
     // What lands closes the Task's issues (`Fixes #n`); a branch pushed alone lands nothing.
     const message =
       target === "publishing-mode" && taskBase.kind !== "pull-request"
@@ -115,7 +121,8 @@ export class Publishing {
       taskBase.kind === "existing-branch" && taskBase.origin === "chosen"
         ? { remote: upstream.remote, branch: taskBase.branch }
         : upstream;
-    const notOnRemote = base !== upstream && (await this.notOnRemote(project, base, variables));
+    const notOnRemote =
+      base !== upstream && (await this.steps.notOnRemote(project, base, variables));
     if (notOnRemote) return { kind: "failed", error: notOnRemote };
     const resolvesPullRequest = taskBase.kind === "pull-request";
     const publication = await this.git
@@ -197,7 +204,7 @@ export class Publishing {
           return { kind: "nothing-to-publish", branch, base: into };
         }
         const holder = chosen
-          ? await this.chosenBranchHolder(project, initiative.branch)
+          ? await this.steps.chosenBranchHolder(project, initiative.branch)
           : await this.holderOf(project, initiative.branch, variables);
         if (holder.kind === "failed") return holder;
         const context = { project, taskId, branch, variables };
@@ -210,7 +217,7 @@ export class Publishing {
           : [{ commit: initiative.commit, name: into }];
         const basesTakenIn: string[] = [];
         for (const each of bases) {
-          const takenIn = await this.takeInByMerge(context, each);
+          const takenIn = await this.steps.takeInByMerge(context, each);
           if (typeof takenIn !== "string") {
             // A clean take-in of the Initiative's branch before the conflict moved the branch.
             if (basesTakenIn.length === 0 || takenIn.kind !== "base-moved") return takenIn;
@@ -343,7 +350,7 @@ export class Publishing {
           base: upstream,
           baseCommit: base.commit,
           variables,
-          publishingTask: true,
+          keepsPublishedTip: true,
         };
         if (await this.git.contains(project.path, base.commit, branchRef(branch))) {
           return { kind: "nothing-to-publish", branch, base: upstream };
@@ -386,12 +393,12 @@ export class Publishing {
       }
       baseTakenIn = "by-merge";
     }
-    await this.push(project, context, { remote: base.remote, branch });
-    await this.push(project, context, base);
+    await this.steps.push(project, context, { remote: base.remote, branch });
+    await this.steps.push(project, context, base);
     const commit = await this.git.commitOf(project.path, ref);
     await this.git.setRef(project.path, this.worktrees.landedRefOf(context.taskId), commit);
     await this.moveLocalBase(project, commit);
-    await this.recordPublished(project, context);
+    await this.steps.recordPublished(project, context);
     return { kind: "merged", branch, into: base, commit, head: commit, baseTakenIn };
   }
 
@@ -441,74 +448,6 @@ export class Publishing {
   }
 
   /**
-   * Why Publish can't go into the Target branch `target` on the remote: the remote doesn't have it,
-   * and Publish never pushes the user's branch itself, or asking the remote failed. Undefined when
-   * the remote has it.
-   */
-  private async notOnRemote(
-    project: Project,
-    target: RemoteBranch,
-    variables: GitVariables,
-  ): Promise<string | undefined> {
-    try {
-      const onRemote = await this.git.remoteHasBranch(project.path, target, variables);
-      return onRemote ? undefined : targetBranchNotOnRemoteError(target);
-    } catch (error) {
-      if (!(error instanceof GitCommandFailed)) throw error;
-      return `Looking for ${target.branch} on ${target.remote} failed. git said: ${error.detail}`;
-    }
-  }
-
-  /**
-   * A Target branch is the user's own, so it is moved only while no worktree has it checked out,
-   * the Project's own checkout among them: a ref moved under a working copy would corrupt it.
-   */
-  private async chosenBranchHolder(
-    project: Project,
-    targetBranch: string,
-  ): Promise<BranchHolder | { readonly kind: "failed"; readonly error: string }> {
-    const checkedOutIn = await this.git.worktreeOf(project.path, targetBranch);
-    if (checkedOutIn === undefined) return { kind: "none" };
-    return {
-      kind: "failed",
-      error: `The Target branch ${targetBranch} is checked out in ${checkedOutIn}, so Publish can't move it. Check out another branch there, then run Publish again.`,
-    };
-  }
-
-  /**
-   * Takes `base` into the Task's branch in its worktree: a fast-forward when the branch has nothing
-   * `base` lacks, else one merge commit; the conflict that would keep it from doing so, before
-   * anything changes, otherwise.
-   */
-  private async takeInByMerge(
-    { project, taskId, branch, variables }: InitiativePublishContext,
-    base: FreshBase,
-  ): Promise<BaseTakenIn | Publication> {
-    const ref = branchRef(branch);
-    if (await this.git.contains(project.path, ref, base.commit)) return "not-needed";
-    const conflictedFiles = await this.git.conflictsOf(project.path, base.commit, ref);
-    if (conflictedFiles.length > 0)
-      return conflicting({ branch, base: base.name }, conflictedFiles);
-    const worktreePath = this.worktrees.pathOf(project, taskId);
-    const merged = (said: string): string =>
-      `Merging ${base.name.branch} into ${branch} failed. git said: ${said}`;
-    if (await this.git.contains(project.path, base.commit, ref)) {
-      await this.git.fastForward(worktreePath, base.commit, variables).catch((error: unknown) => {
-        throw failure(error, merged);
-      });
-      return "by-merge";
-    }
-    const merge = await this.git
-      .merge(worktreePath, base.commit, mergeMessage(base.name, branch), variables)
-      .catch((error: unknown) => {
-        throw failure(error, merged);
-      });
-    if (merge.kind === "merged") return "by-merge";
-    await this.git.abortMerge(worktreePath, variables);
-    return conflicting({ branch, base: base.name }, merge.conflictedFiles);
-  }
-
-  /**
    * The parents of the one commit that lands the Task on its Initiative's branch: the branch alone
    * when it holds the base already; else the base's own merge into it first, so the base stays one
    * merge commit there and the Task's commit adds only the Task's work; and when that merge would
@@ -550,7 +489,7 @@ export class Publishing {
   ): Promise<void> {
     if (initiative.remote) {
       const into = initiative.remote;
-      this.refusePush();
+      this.steps.refusePush();
       await this.git.pushCommit(project.path, commit, into, variables).catch((error: unknown) => {
         throw failure(error, (said) => pushFailure(branch, into, said));
       });
@@ -591,8 +530,8 @@ export class Publishing {
     }
     const conflictedFiles = await this.git.conflictsOf(project.path, baseCommit, branchRef(branch));
     if (conflictedFiles.length > 0) return conflicting(context, conflictedFiles);
-    await this.push(project, context, { remote: base.remote, branch });
-    await this.recordPublished(project, context);
+    await this.steps.push(project, context, { remote: base.remote, branch });
+    await this.steps.recordPublished(project, context);
     const request = { remoteUrl, baseBranch: base.branch, branch, title: subject, body };
     const pullRequest = await this.codeHosts.open(request).catch((error: unknown) => {
       if (error instanceof CodeHostRefused || error instanceof TestInstanceRefused) {
@@ -600,7 +539,7 @@ export class Publishing {
       }
       throw error;
     });
-    await this.recordPullRequest(project, context.taskId, {
+    await this.steps.recordPullRequest(project, context.taskId, {
       remoteUrl,
       number: pullRequest.number,
       url: pullRequest.url,
@@ -612,46 +551,13 @@ export class Publishing {
   }
 
   /**
-   * Keeps the pull request just opened for the list of them, then announces it. It is already open
-   * on the code host, so a failure to keep it is logged and never fails the Publish; the watch
-   * adopts it from the host's list by its branch.
-   */
-  private async recordPullRequest(
-    project: Project,
-    taskId: string,
-    opened: {
-      readonly remoteUrl: string;
-      readonly number: number;
-      readonly url: string;
-      readonly title: string;
-      readonly branch: string;
-      readonly baseBranch: string;
-    },
-  ): Promise<void> {
-    const openedAt = new Date();
-    try {
-      await this.pullRequests.record(
-        openedPullRequest({ id: randomUUID(), projectId: project.id, taskId, openedAt, ...opened }),
-      );
-    } catch (error) {
-      this.logger.error(
-        `Pull request ${opened.url} of ${project.name} was opened but couldn't be recorded: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      return;
-    }
-    await this.events.publish(
-      new PullRequestOpened(project.id, taskId, opened.number, opened.url, openedAt),
-    );
-  }
-
-  /**
    * Pushes the Task's branch to the base's remote and stops there, for a proof of concept: no pull
    * request and no merge, so a base that moved on is no conflict of its.
    */
   private async pushBranchOnly(project: Project, context: PublishContext): Promise<Publication> {
     const { branch, base } = context;
-    await this.push(project, context, { remote: base.remote, branch });
-    await this.recordPublished(project, context);
+    await this.steps.push(project, context, { remote: base.remote, branch });
+    await this.steps.recordPublished(project, context);
     return { kind: "branch-pushed", branch, remote: base.remote };
   }
 
@@ -669,7 +575,7 @@ export class Publishing {
     message: CommitMessage,
   ): Promise<Publication> {
     const { branch, base, baseCommit, variables } = context;
-    const baseTakenIn = await this.takeInByMerge(
+    const baseTakenIn = await this.steps.takeInByMerge(
       { project, ...context },
       { commit: baseCommit, name: base },
     );
@@ -682,12 +588,12 @@ export class Publishing {
       message.whole,
       variables,
     );
-    this.refusePush();
+    this.steps.refusePush();
     await this.git.pushCommit(project.path, commit, base, variables).catch((error: unknown) => {
       throw failure(error, (said) => pushFailure(branch, base, said));
     });
     await this.git.setRef(project.path, this.worktrees.landedRefOf(context.taskId), commit);
-    await this.recordPublished(project, context);
+    await this.steps.recordPublished(project, context);
     return {
       kind: "merged",
       branch,
@@ -698,95 +604,4 @@ export class Publishing {
       baseTakenIn,
     };
   }
-
-  /**
-   * Keeps where the published branch forked from the base, so Changes shows what Publish shipped
-   * after the base takes it (the user's answer of 2026-10-26).
-   */
-  private async recordPublished(
-    project: Project,
-    { taskId, branch, baseCommit, publishingTask }: PublishContext,
-  ): Promise<void> {
-    const tip = await this.git.commitOf(project.path, branchRef(branch));
-    const forkPoint = await this.git.mergeBase(project.path, baseCommit, tip);
-    await this.git.setRef(project.path, this.worktrees.publishedFromRefOf(taskId), forkPoint);
-    if (publishingTask) {
-      await this.git.setRef(project.path, this.worktrees.publishedRefOf(taskId), tip);
-    }
-  }
-
-  private async push(
-    project: Project,
-    { branch, variables }: PublishContext,
-    into: RemoteBranch,
-  ): Promise<void> {
-    this.refusePush();
-    await this.git.push(project.path, branch, into, variables).catch((error: unknown) => {
-      throw failure(error, (said) => pushFailure(branch, into, said));
-    });
-  }
-
-  /**
-   * Checked before every `Git.push` and `Git.pushCommit`: a test instance of The Office pushes
-   * nothing (spec §6, "Test instances"), its Publish failing in those words.
-   */
-  private refusePush(): void {
-    refuseInTestInstance(this.testInstance.on, "push");
-  }
-}
-
-/** Who has the Initiative's branch checked out: no worktree, or this Project's Publishing Task's. */
-type BranchHolder =
-  | { readonly kind: "none" }
-  | { readonly kind: "publishing-task"; readonly taskId: string; readonly path: string };
-
-/** What a Publish into an Initiative's branch works with. */
-interface InitiativePublishContext {
-  readonly project: Project;
-  readonly taskId: string;
-  readonly branch: string;
-  readonly variables: GitVariables;
-}
-
-/** A step of Publish that failed in a way the Stage's on-failure target or the user handles. */
-class PublishFailed extends Error {}
-
-/** A failed step as a failed Publish; anything else is a fault and stays as it is. */
-function publishFailure(error: unknown): Publication {
-  if (
-    error instanceof PublishFailed ||
-    error instanceof ExistingBranchUnusable ||
-    error instanceof TestInstanceRefused
-  ) {
-    return { kind: "failed", error: error.message };
-  }
-  throw error;
-}
-
-/** git's refusal as a PublishFailed in `words`; anything else is a fault and stays as it is. */
-function failure(error: unknown, words: (said: string) => string): unknown {
-  return error instanceof GitCommandFailed ? new PublishFailed(words(error.detail)) : error;
-}
-
-/**
- * The branch would conflict with the base: Publish ends Conflict (spec §2.3.4, "Publish's results").
- */
-function conflicting(
-  { branch, base }: { readonly branch: string; readonly base: RemoteBranch },
-  conflictedFiles: readonly string[],
-): Publication {
-  return {
-    kind: "base-moved",
-    error: baseMovedError(branch, base, conflictedFiles),
-    base,
-    conflictedFiles,
-  };
-}
-
-function targetBranchNotOnRemoteError(target: RemoteBranch): string {
-  return `The Target branch ${target.branch} isn't on ${target.remote}, so a pull request can't be opened into it. Push it there first, then run Publish again.`;
-}
-
-function branchRef(branch: string): string {
-  return `refs/heads/${branch}`;
 }

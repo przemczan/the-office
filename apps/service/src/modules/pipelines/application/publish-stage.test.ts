@@ -58,6 +58,7 @@ describe("A Publish Stage", () => {
           subject: "Rename a device",
           body: "Adds a rename dialog to the device page.",
           whole: "Rename a device\n\nAdds a rename dialog to the device page.",
+          written: true,
         },
         target: "publishing-mode",
       },

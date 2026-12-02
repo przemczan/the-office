@@ -54,7 +54,11 @@ export class PullRequestActions {
     const { allowed, deletesBranchOnMerge } = await asked(() =>
       host.mergeMethods(pullRequest.remoteUrl, pullRequest.number),
     );
-    const { recommended, warning } = recommendedMergeMethod(pullRequest.branch, allowed);
+    const { recommended, warning } = recommendedMergeMethod(
+      pullRequest.branch,
+      allowed,
+      pullRequest.recommendedMergeMethod,
+    );
     if (recommended === undefined) {
       throw new PullRequestRefused(
         `${host.name} allows no merge method for pull request #${pullRequest.number}.`,

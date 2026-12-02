@@ -1,3 +1,5 @@
+import type { MergeMethod } from "./merge-method.js";
+
 export type PullRequestState = "open" | "merged" | "closed";
 /** Failing wins over pending, pending over passing, passing over none; unknown when unreadable. */
 export type PullRequestChecks = "passing" | "failing" | "pending" | "none" | "unknown";
@@ -34,6 +36,8 @@ export interface PullRequest {
   readonly title: string;
   readonly branch: string;
   readonly baseBranch: string;
+  /** The merge method its Publish chose (a Publish a branch Task's); null when none was recorded. */
+  readonly recommendedMergeMethod: MergeMethod | null;
   readonly openedAt: Date;
   readonly state: PullRequestState;
   readonly checks: PullRequestChecks;
@@ -61,11 +65,13 @@ export type OpenedPullRequestFields = Pick<
   | "branch"
   | "baseBranch"
   | "openedAt"
->;
+> &
+  Partial<Pick<PullRequest, "recommendedMergeMethod">>;
 
 /** A pull request just opened: open, its status not read yet. */
 export function openedPullRequest(fields: OpenedPullRequestFields): PullRequest {
   return {
+    recommendedMergeMethod: null,
     ...fields,
     state: "open",
     checks: "unknown",

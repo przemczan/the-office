@@ -7,6 +7,8 @@ export interface CommitMessage {
   readonly subject: string;
   readonly body: string;
   readonly whole: string;
+  /** Whether the Task has a message of its own; false when it is the default, its title. */
+  readonly written: boolean;
 }
 
 /**

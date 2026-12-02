@@ -94,15 +94,15 @@ export class PublishStage implements StageRunner<"publish">, OnModuleInit {
 
   private async publishWork(work: StageWork<"publish">): Promise<StageOutcome> {
     const { stage, run, earlierRuns } = work;
-    // A Publish a branch Task publishes its source branch into its target, never by the publishing
-    // mode, so no publishing line runs for it (spec 2.3.4, "A Publish a branch Task's Publish").
-    if ((await this.tasks.read(run.taskId)).madeFor === "publish-branch") {
-      return PUBLISHING_A_BRANCH_NOT_YET;
-    }
     const task = await this.records.read(run.taskId);
     const { expected, refusal } = await this.stageGit.start(work, task);
     if (refusal) return refusal;
-    if (!shipsByPublishingMode(work, task)) return this.publish(work, task, expected, []);
+    // A Publish a branch Task publishes its source branch into its target, never by the publishing
+    // mode, so no publishing line runs for it (spec 2.3.4, "A Publish a branch Task's Publish").
+    const publishesABranch = (await this.tasks.read(run.taskId)).madeFor === "publish-branch";
+    if (publishesABranch || !shipsByPublishingMode(work, task)) {
+      return this.publish(work, task, expected, [], publishesABranch);
+    }
     const unfinished = unfinishedPublication(stage.key, earlierRuns);
     if (unfinished) {
       await this.stageGit.leaveAt(run, expected);
@@ -119,13 +119,14 @@ export class PublishStage implements StageRunner<"publish">, OnModuleInit {
     task: TaskRecord,
     expected: ExpectedHead,
     ran: readonly StageCommandRunWithOutput[],
+    publishesABranch = false,
   ): Promise<StageOutcome> {
     const { stage, run } = work;
     const publish = () =>
       this.publishing.publish(
         task.project.id,
         run.taskId,
-        publishedMessage(task.commitMessage.text),
+        publishedMessage(task.commitMessage.text, task.commitMessage.written),
         stage.publishTarget ?? "publishing-mode",
       );
     // A fix Task's Publish into the Initiative's branch waits for a running Publishing Task Stage,
@@ -145,7 +146,9 @@ export class PublishStage implements StageRunner<"publish">, OnModuleInit {
           : expected.commit;
     await this.stageGit.leaveAt(run, { ...expected, commit: left });
     if (outcome.status !== "done") return outcome;
-    if (!shipsByPublishingMode(work, task)) return this.finish(task, run.taskId, outcome);
+    if (publishesABranch || !shipsByPublishingMode(work, task)) {
+      return this.finish(task, run.taskId, outcome);
+    }
     const published = shippedWork(publication, left);
     if (published === undefined) {
       return this.finish(task, run.taskId, await this.nothingShipped(task, publication, outcome));
@@ -396,12 +399,6 @@ function withPublishResult(outcome: StageOutcome): StageOutcome {
   if (outcome.interrupted !== undefined) return outcome;
   return { ...outcome, publishResult: "failed" };
 }
-
-/** How a Publish a branch Task's Publish ends until The Office publishes a branch. */
-const PUBLISHING_A_BRANCH_NOT_YET: StageOutcome = {
-  status: "failed",
-  error: "Publishing a branch comes with the next change.",
-};
 
 function beforePublishingFailed(error: string): StageOutcome {
   return {

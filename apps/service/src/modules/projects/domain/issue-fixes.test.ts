@@ -6,12 +6,13 @@ const MESSAGE = {
   body: "It listens for the page becoming visible again.",
   whole:
     "fix(live-view): the Live view wakes up with the laptop\n\nIt listens for the page becoming visible again.",
+  written: true,
 };
 
 describe("Fixes #n in what Publish lands", () => {
   it("adds a line per issue to the whole message and to the body, in order", () => {
     expect(withFixes(MESSAGE, [418, 7])).toEqual({
-      subject: MESSAGE.subject,
+      ...MESSAGE,
       body: `${MESSAGE.body}\n\nFixes #7\nFixes #418`,
       whole: `${MESSAGE.whole}\n\nFixes #7\nFixes #418`,
     });
@@ -36,10 +37,12 @@ describe("Fixes #n in what Publish lands", () => {
 
   it("leaves the message as it is with no issue, and fills an empty body", () => {
     expect(withFixes(MESSAGE, [])).toBe(MESSAGE);
-    expect(withFixes({ subject: "chore: x", body: "", whole: "chore: x" }, [3])).toEqual({
+    const oneLine = { subject: "chore: x", body: "", whole: "chore: x", written: true };
+    expect(withFixes(oneLine, [3])).toEqual({
       subject: "chore: x",
       body: "Fixes #3",
       whole: "chore: x\n\nFixes #3",
+      written: true,
     });
   });
 });

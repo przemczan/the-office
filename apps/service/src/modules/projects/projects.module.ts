@@ -94,7 +94,9 @@ import { ProjectLevelMoves } from "./application/project-level-moves.js";
 import { ProjectService } from "./application/project-service.js";
 import { ProjectsFromRepositories } from "./application/projects-from-repositories.js";
 import { RepositoryClones } from "./application/repository-clones.js";
+import { BranchPublishing } from "./application/branch-publishing.js";
 import { Publishing } from "./application/publishing.js";
+import { PublishSteps } from "./application/publish-steps.js";
 import { PullRequestActions } from "./application/pull-request-actions.js";
 import { PullRequestRecords } from "./application/pull-request-records.js";
 import { PullRequestWatch } from "./application/pull-request-watch.js";
@@ -255,6 +257,8 @@ export class ProjectsModule implements NestModule {
         IssueWebEvents,
         ScriptCommands,
         AgentCommands,
+        PublishSteps,
+        BranchPublishing,
         Publishing,
         Resolving,
         BranchUpdates,

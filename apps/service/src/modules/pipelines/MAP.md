@@ -42,7 +42,7 @@
 - `read_stage_history` never reads a file or transcript; name moved files by `paths`, never `folder`.
 - Publishing Tasks hold `InitiativeBranchStages` per Stage; `DroppedTaskWorktrees` aborts a merge before removing a worktree, in one handler.
 - Unticked Stages: `StartedTask.publishBranch.skippedStageKeys` (Work's Task), read through `untickedStageKeys`, never for a Publish Stage. The walk saves the run ended Skipped and tells its events outside the per-Task lock; staffing and missing-command checks pass them by; a skipped Gate run never waits (`afterGate`, `waitingGateRun`).
-- A Publish a branch Task's Publish (`madeFor` `publish-branch`) runs no publishing line, and for now ends Failed; its Drop removes the worktree and keeps the source branch (`ON_EXISTING_BRANCHES`).
+- A Publish a branch Task's Publish (`madeFor` `publish-branch`) runs no publishing line and goes through `TaskPublishing.publish` like any Task (a conflict ends Conflict naming the target, with no Resolve chain); its Drop removes the worktree and keeps the source branch (`ON_EXISTING_BRANCHES`).
 - `publishTarget`, `permissions` and `contextLimits` may be absent on stored Stages: never require them.
 - Decisions' answers are read only through Conversations' `stageAnswerOf`, never the form.
 - Interruption ranks: Stop > alarm > `usage-window` > pause; `restart` keeps edits; only Stop discards. Work's `TaskPaused` for a usage window is ignored (the runner held it).

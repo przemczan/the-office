@@ -9,9 +9,7 @@ export function withFixes(message: CommitMessage, numbers: readonly number[]): C
   const wanted = [...new Set(numbers)].toSorted((one, other) => one - other);
   const whole = withLines(message.whole, wanted);
   const body = withLines(message.body, wanted);
-  return whole === message.whole && body === message.body
-    ? message
-    : { subject: message.subject, body, whole };
+  return whole === message.whole && body === message.body ? message : { ...message, body, whole };
 }
 
 function withLines(text: string, numbers: readonly number[]): string {

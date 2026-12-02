@@ -22,15 +22,16 @@
 
 ## Traps
 
-- The module is registered once in `AppModule`, so every git change on a repository goes through the same locks; Publish runs in `git.exclusively`.
-- Never run git by remote name: resolve the URL (`ls-remote --get-url`, `remote get-url --push`); identity is decided on the URL git reaches (`Git.reachedUrlOf`).
+- The module is registered once in `AppModule`, so every git change on a repository goes through the same locks.
+- Never run git by remote name: resolve the URL (`ls-remote --get-url`, `remote get-url --push`); identity is the URL git reaches (`Git.reachedUrlOf`).
 - Initiative branches are made by `Git.createRef`, moved by `Git.moveRef`, never `setRef`; `removeRef` checks the expected commit; `InitiativeBranches` never pushes.
 - `TaskBases.of` throws while no lookup is registered and never falls back to the base branch; fixtures register `TaskBasesForTests`. Never call a sync `office/<task>` for a Task's branch: `branchOfTask` is async.
 - Publish lands one commit (`Git.writeCommit` on the fetched base, `pushCommit`); merge mode takes a moved base in by a merge, never a rebase. "Nothing to publish" asks `Git.addsNothing`, not `contains`. HEAD is left at the `merged` Publication's `head`. A clean first merge before a conflict has moved HEAD (`conflicted.commit`, `ResolveStart.commit`).
+- A Publish a branch Task's Publish is `BranchPublishing`; the steps it shares with `Publishing` are `PublishSteps`.
 - A Task's `TaskBase` is the base branch, `existing-branch` (origin `initiative` or `chosen`, the Target branch), `publishing-task`, `pull-request` or `publish-branch`: worktrees, Publish, Resolve and branch deletion read it; the Target branch is never deleted and a merge into one checked out anywhere is refused.
-- Publishing Task, Conflict resolution and Publish a branch worktrees hold an existing branch (`addOnExistingBranch`); a dropped one's must go. A fix Task's Publish into a branch the Publishing Task's worktree holds fast-forwards that worktree; Pipelines keeps it from running during that Task's Stage.
-- A held Task's worktree is detached (edits kept) while a Publish a branch Task holds its `office/<id>`; only `releaseSourceBranch`/`reattachHeldWorktree` reattach it (moved-to ref; a clash stays detached, with why). Projects can't hear `TaskStateChanged`: Pipelines calls them.
-- A pull request row ends only through the conditional `PullRequestRepository.end`, and only who ended it publishes; never end through `save`.
+- Publishing Task, Conflict resolution and Publish a branch worktrees hold an existing branch (`addOnExistingBranch`). A fix Task's Publish into a branch the Publishing Task's worktree holds fast-forwards that worktree; Pipelines keeps it from running during that Task's Stage.
+- A held Task's worktree is detached while a Publish a branch Task holds its `office/<id>`; only `releaseSourceBranch`/`reattachHeldWorktree` reattach it. Projects can't hear `TaskStateChanged`: Pipelines calls them.
+- A pull request row ends only through `PullRequestRepository.end` (never `save`), and only who ended it publishes.
 - Watches (pull requests, CI runs) list every Project: tests build them over their own Projects on a fake GitHub (`pull-request-watch.fixtures.ts`, `ci-run-watch.fixtures.ts`); non-uuid Task ids use `PullRequestRepositoryForTests`.
 - Secret variable values never leave the service (`shownEnvironment`, `shownTestTargets`); a Proposal carries them by name, values kept from the row. Output goes through one `OutputMask`.
 - Every everyday setting change is recorded in `project_setting_changes` only by the repository saving it, in the same transaction; callers pass who, never a summary; summaries never name a value.
@@ -224,7 +225,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `stored-test-target.ts`: StoredTestTargetSettings, StoredTestTarget, storedTestTarget, testTargetOfStored
 - `test-targets-chats.schema.ts`: testTargetsChats
 - `test-targets.schema.ts`: testTargets
-- Tests: actions-migration.test.ts, postgres-action-repository.test.ts, postgres-issue-link-repository.test.ts, postgres-project-repository.full.test.ts, postgres-project-repository.test.ts, postgres-pull-request-repository.test.ts, postgres-test-target-repository.test.ts, project-commands-migration.test.ts, project-engine-migration.test.ts, project-features-migration.test.ts, project-image-versions-migration.test.ts, run-environment-migration.test.ts
+- Tests: actions-migration.test.ts, postgres-action-repository.test.ts, postgres-issue-link-repository.test.ts, postgres-project-repository.full.test.ts, postgres-project-repository.test.ts, postgres-pull-request-repository.test.ts, postgres-test-target-repository.test.ts, project-commands-migration.test.ts, project-engine-migration.test.ts, project-features-migration.test.ts, project-image-versions-migration.test.ts, pull-request-merge-method-migration.test.ts, run-environment-migration.test.ts
 
 ### adapters/shell/
 
@@ -249,6 +250,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `base-checkouts.ts`: BaseCheckout, InitiativeBranchReads, BaseCheckouts
 - `branch-deletions.ts`: BranchDeletions
 - `branch-publication-checks.ts`: BranchPublicationAction, BranchPublicationRequest, PublishableBranchKind, BranchPublicationChoices, BranchPublicationChecks, suggestedMessage
+- `branch-publishing.ts`: BranchPublishing
 - `branch-updates.ts`: UncommittedChangesInWorktree, BranchUpdates
 - `ci-run-watch.ts`: CI_RUN_WATCH, CI_RUN_WATCH_EVERY, IDLE_CI_RUNS_EVERY, CI_REFRESH_AT_MOST_EVERY, EXPECTED_RUN_WITHIN, CI_RUNS_LISTED, CiRunProblem, CiRun, CiRunListing, CiRunList, ProjectOnHost, CiRunWatch
 - `code-hosts.ts`: CodeHosts
@@ -282,6 +284,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `project-service.ts`: RunEnvironmentAnswered, ProjectService
 - `project-setting-changes.ts`: ProjectSettingChanges
 - `projects-from-repositories.ts`: ProjectsFromRepositories
+- `publish-steps.ts`: BranchHolder, TakeInContext, PublishedBranch, OpenedPullRequestRecord, PublishFailed, publishFailure, failure, conflicting, targetBranchNotOnRemoteError, branchRef, PublishSteps
 - `publishing.ts`: Publishing
 - `pull-request-actions.ts`: MergeMethodsOffer, PullRequestActions
 - `pull-request-records.ts`: PullRequestNeedingAttention, PullRequestRecords
@@ -311,7 +314,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `test-targets.ts`: TestTargetLaunchSettings, RunTargetLaunchSettings, InstallTargetLaunchSettings, TestTargetCommandBefore, TestTargets, runnableCommandsOf
 - `workflow-starts.ts`: WorkflowStarted, WorkflowStarts
 - `worktrees.ts`: BaseBranch, TaskWorktree, BranchCheckout, InstallOptions, TaskInstallOptions, Installation, TaskChanges, ThrowawayWorktree, Worktrees
-- Tests: action-run-checkouts.test.ts, action-run-settings.test.ts, agent-commands.full.test.ts, base-checkouts.full.test.ts, branch-deletions.test.ts, branch-publication.test.ts, branch-updates.full.test.ts, ci-run-watch.full.test.ts, ci-run-watch.test.ts, command-environment.full.test.ts, committed-files.test.ts, environment-checks.test.ts, initiative-branches.test.ts, initiative-task-branches.full.test.ts, issues.test.ts, local-repositories.full.test.ts, pairing-definition-exports.test.ts, project-actions.test.ts, project-checks.full.test.ts, project-images.full.test.ts, project-issue-hosts.full.test.ts, project-levels-engine-removal.full.test.ts, project-records.full.test.ts, project-service-commands.test.ts, publishing-branch-only.full.test.ts, publishing-conflict-resolution.full.test.ts, publishing-conflict-resolution.test.ts, publishing-initiative-branch.test.ts, publishing-issue-fixes.test.ts, publishing-merge.full.test.ts, publishing-merge.test.ts, publishing-publishing-task.test.ts, publishing-pull-request.full.test.ts, publishing-pull-request.test.ts, publishing-test-instance.test.ts, pull-request-actions.test.ts, pull-request-watch.full.test.ts, pull-request-watch.test.ts, repositories-by-url.full.test.ts, repository-files.full.test.ts, repository-url.full.test.ts, resolving.full.test.ts, script-commands.full.test.ts, target-branch.test.ts, task-command-runner.test.ts, test-instance-checkouts.test.ts, worktrees.full.test.ts, worktrees.test.ts
+- Tests: action-run-checkouts.test.ts, action-run-settings.test.ts, agent-commands.full.test.ts, base-checkouts.full.test.ts, branch-deletions.test.ts, branch-publication.test.ts, branch-updates.full.test.ts, ci-run-watch.full.test.ts, ci-run-watch.test.ts, command-environment.full.test.ts, committed-files.test.ts, environment-checks.test.ts, initiative-branches.test.ts, initiative-task-branches.full.test.ts, issues.test.ts, local-repositories.full.test.ts, pairing-definition-exports.test.ts, project-actions.test.ts, project-checks.full.test.ts, project-images.full.test.ts, project-issue-hosts.full.test.ts, project-levels-engine-removal.full.test.ts, project-records.full.test.ts, project-service-commands.test.ts, publishing-branch-only.full.test.ts, publishing-conflict-resolution.full.test.ts, publishing-conflict-resolution.test.ts, publishing-initiative-branch.test.ts, publishing-issue-fixes.test.ts, publishing-merge.full.test.ts, publishing-merge.test.ts, publishing-publish-branch.test.ts, publishing-publishing-task.test.ts, publishing-pull-request.full.test.ts, publishing-pull-request.test.ts, publishing-test-instance.test.ts, pull-request-actions.test.ts, pull-request-watch.full.test.ts, pull-request-watch.test.ts, repositories-by-url.full.test.ts, repository-files.full.test.ts, repository-url.full.test.ts, resolving.full.test.ts, script-commands.full.test.ts, target-branch.test.ts, task-command-runner.test.ts, test-instance-checkouts.test.ts, worktrees.full.test.ts, worktrees.test.ts
 
 ### domain/
 

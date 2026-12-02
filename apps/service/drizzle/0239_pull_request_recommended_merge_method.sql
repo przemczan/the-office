@@ -1,0 +1,1 @@
+ALTER TABLE "pull_requests" ADD COLUMN "recommended_merge_method" text;

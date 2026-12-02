@@ -15,6 +15,29 @@ describe("recommendedMergeMethod", () => {
     });
   });
 
+  it("recommends the method recorded at Publish when the host allows it", () => {
+    expect(recommendedMergeMethod(TASK_BRANCH, MERGE_METHODS, "merge")).toEqual({
+      recommended: "merge",
+      warning: undefined,
+    });
+    expect(recommendedMergeMethod("initiative/devices", MERGE_METHODS, "squash")).toEqual({
+      recommended: "squash",
+      warning: undefined,
+    });
+  });
+
+  it("ignores a recorded method the host doesn't allow, warning when kept commits get rewritten", () => {
+    expect(recommendedMergeMethod(TASK_BRANCH, ["squash", "rebase"], "merge")).toEqual({
+      recommended: "squash",
+      warning:
+        "The repository doesn't allow merge commits, so squashing or rebasing rewrites the commits Keep the commits was to carry unchanged.",
+    });
+    expect(recommendedMergeMethod(TASK_BRANCH, ["merge", "rebase"], "squash")).toEqual({
+      recommended: "merge",
+      warning: undefined,
+    });
+  });
+
   it("falls back to the first allowed when the host doesn't allow the pick", () => {
     expect(recommendedMergeMethod(TASK_BRANCH, ["merge", "rebase"])).toEqual({
       recommended: "merge",
