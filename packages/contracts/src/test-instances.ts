@@ -73,6 +73,8 @@ export const testInstanceSchema = z.object({
   files: z.array(testBuildFileSchema),
   /** Whether a Built instance's files were removed, as newer builds or its Initiative's end do. */
   filesRemoved: z.boolean(),
+  /** When it was removed from the lists; null while listed. Only a log link reaches a removed one. */
+  removedAt: z.iso.datetime().nullable(),
   /** The Action whose run launched it, shown "Run as <Action>"; null when launched by hand. */
   runAs: z.object({ actionKey: z.string(), actionName: z.string() }).nullable(),
   /** An Install on a device instance's device, shown "on <device>"; null for every other kind. */
@@ -374,6 +376,37 @@ export const STOP_TEST_INSTANCE_ACTION = officeAction({
   subject: ({ instanceId }) => ({ kind: "test-instance", id: instanceId }),
 });
 
+/** How many test instances removing the Stopped and Failed ones of a Project took out of the lists. */
+export const removedTestInstancesSchema = z.object({ removed: z.number().int().nonnegative() });
+
+/** Office action: remove one Stopped or Failed test instance from the lists. */
+export const REMOVE_TEST_INSTANCE_ACTION = officeAction({
+  name: "remove_test_instance",
+  title: "Remove a test instance",
+  description:
+    "Removes a Stopped or Failed test instance from the lists of the Project page and the Initiative page. Its row and log stay, for the Action run that launched it. Refused for an instance in any other state.",
+  input: z.object({ instanceId: instanceIdField }),
+  answer: testInstanceSchema,
+  route: { method: "POST", path: "/test-instances/:instanceId/remove" },
+  area: "testInstancesAndDevices",
+  group: "testInstances",
+  subject: ({ instanceId }) => ({ kind: "test-instance", id: instanceId }),
+});
+
+/** Office action: remove every Stopped or Failed test instance of a Project from the lists. */
+export const REMOVE_ENDED_TEST_INSTANCES_ACTION = officeAction({
+  name: "remove_ended_test_instances",
+  title: "Remove the Stopped test instances of a Project",
+  description:
+    "Removes every Stopped or Failed test instance of the Project, on all its branches, from the lists, and answers how many it removed. Their logs stay. Built and Installed instances stay listed.",
+  input: z.object({ projectId: z.string().describe("The id of the Project.") }),
+  answer: removedTestInstancesSchema,
+  route: { method: "POST", path: "/projects/:projectId/test-instances/remove-ended" },
+  area: "testInstancesAndDevices",
+  group: "testInstances",
+  subject: ({ projectId }) => ({ kind: "project", id: projectId }),
+});
+
 /** Office action: open a Running Hosted test instance at an address. */
 export const OPEN_TEST_INSTANCE_ACTION = officeAction({
   name: "open_test_instance",
@@ -427,6 +460,8 @@ export const TEST_INSTANCE_OFFICE_ACTIONS = [
   LAUNCH_INITIATIVE_TEST_INSTANCE_ACTION,
   LAUNCH_PROJECT_TEST_INSTANCE_ACTION,
   STOP_TEST_INSTANCE_ACTION,
+  REMOVE_TEST_INSTANCE_ACTION,
+  REMOVE_ENDED_TEST_INSTANCES_ACTION,
   OPEN_TEST_INSTANCE_ACTION,
   LINK_BUILT_FILE_ACTION,
   SET_TEST_INSTANCE_SETTINGS_ACTION,

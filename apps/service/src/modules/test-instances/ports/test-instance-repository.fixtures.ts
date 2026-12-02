@@ -20,13 +20,21 @@ export class TestInstanceRepositoryForTests extends TestInstanceRepository {
 
   listOf(initiativeId: string): Promise<readonly TestInstance[]> {
     return Promise.resolve(
-      newestFirst([...this.rows.values()].filter((each) => each.initiativeId === initiativeId)),
+      newestFirst(
+        [...this.rows.values()].filter(
+          (each) => each.initiativeId === initiativeId && each.removedAt === undefined,
+        ),
+      ),
     );
   }
 
   listOfProject(projectId: string): Promise<readonly TestInstance[]> {
     return Promise.resolve(
-      newestFirst([...this.rows.values()].filter((each) => each.projectId === projectId)),
+      newestFirst(
+        [...this.rows.values()].filter(
+          (each) => each.projectId === projectId && each.removedAt === undefined,
+        ),
+      ),
     );
   }
 

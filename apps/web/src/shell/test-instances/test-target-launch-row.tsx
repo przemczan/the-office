@@ -16,6 +16,7 @@ import {
   installsWords,
   instanceLine,
   isActive,
+  isRemovable,
   isWorking,
   ITS_BUILD,
   launchDisabledWhy,
@@ -23,6 +24,7 @@ import {
   needsRunEnvironment,
   NEWER_COMMITS,
   onDeviceWords,
+  REMOVE_TEST_INSTANCE_TITLE,
   reusingBuildWords,
   TEST_INSTANCE_STATE_TONES,
   TEST_INSTANCE_STATE_WORDS,
@@ -186,6 +188,7 @@ export function TestTargetLaunchRow({
               Log
             </Button>
           )}
+          {newest !== undefined && <RemoveButton instance={newest} actions={actions} />}
         </div>
       </div>
       {newest?.state === "built" && !newest.filesRemoved && newest.files.length > 0 && (
@@ -216,6 +219,7 @@ export function TestTargetLaunchRow({
                   >
                     Log
                   </Button>
+                  <RemoveButton instance={instance} actions={actions} />
                 </li>
               ))}
             </ul>
@@ -223,6 +227,31 @@ export function TestTargetLaunchRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** Remove on a Stopped or Failed instance; none on any other state, or in a read-only view. */
+function RemoveButton({
+  instance,
+  actions,
+}: {
+  readonly instance: TestInstance;
+  readonly actions: TestInstanceActions;
+}): ReactNode {
+  if (actions.readOnly || !isRemovable(instance.state)) return null;
+  const removing = actions.removingId === instance.id;
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      iconLeft={<Icon name="trash-2" size={14} />}
+      title={REMOVE_TEST_INSTANCE_TITLE}
+      loading={removing}
+      disabled={removing}
+      onClick={() => actions.remove(instance)}
+    >
+      Remove
+    </Button>
   );
 }
 

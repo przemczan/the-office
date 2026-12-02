@@ -78,5 +78,17 @@ export class TestInstanceFilesRemoved extends DomainEvent {
   }
 }
 
+/** A Stopped or Failed instance was removed from the lists (spec §2.12, "Removing an instance"). */
+export class TestInstanceRemoved extends DomainEvent {
+  constructor(
+    readonly instanceId: string,
+    readonly projectId: string,
+    /** Its Initiative; undefined when it is linked to none. */
+    readonly initiativeId: string | undefined,
+  ) {
+    super();
+  }
+}
+
 /** The Test instances limits changed (Settings › Office limits). */
 export class TestInstanceSettingsChanged extends DomainEvent {}

@@ -16,6 +16,7 @@ import {
   NO_BRANCH_MATCHES,
   TASK_BRANCH_NOTE,
   taskChoicesOf,
+  taskOfBranch,
   type BranchChoice,
 } from "./branch-picker-words.ts";
 
@@ -28,9 +29,10 @@ const EVERY_MATCH = Number.POSITIVE_INFINITY;
  * The Branch picker (screens/project-page.md "The Branch picker"): what a test instance launches
  * on or an Action runs from, a searchable select of three groups searched together by name, title
  * and branch. Branches: the base branch first, badged, then the repository's and its remote's by
- * name. Initiatives: the active ones with a branch in the Project, by name. Tasks: the Project's
- * with a branch, not Done or Dropped, by title. The branches, Initiatives and Tasks are read only
- * once it is opened; until then it offers the base branch, `alsoOffer` and the choice.
+ * name, a Task's branch with its title, found by it. Initiatives: the active ones with a branch
+ * in the Project, by name. Tasks: the Project's with a branch, not Done or Dropped, by title. The
+ * branches, Initiatives and Tasks are read only once it is opened; until then it offers the base
+ * branch, `alsoOffer` and the choice.
  */
 export function BranchPicker({
   project,
@@ -65,7 +67,7 @@ export function BranchPicker({
   });
   const withWork = groups === "all";
   const initiatives = useQuery({ ...initiativeQueries.list(), enabled: opened && withWork });
-  const tasks = useQuery({ ...taskQueries.list(), enabled: opened && withWork });
+  const tasks = useQuery({ ...taskQueries.list(), enabled: opened });
   const known = branches.data;
   const choices = branchChoicesOf(project.baseBranch, known, [
     ...alsoOffer,
@@ -86,12 +88,14 @@ export function BranchPicker({
     },
     ...choices.others.map((branch) => {
       const choice: BranchChoice = { kind: "branch", branch };
+      const taskTitle = taskOfBranch(branch, tasks.data, project.id)?.title;
       return {
         choice,
         option: {
           value: choiceValueOf(choice),
           label: branch,
           group: BRANCH_PICKER_GROUPS.branches,
+          ...(taskTitle !== undefined && { alsoMatches: [taskTitle], line: taskTitle }),
         },
       };
     }),

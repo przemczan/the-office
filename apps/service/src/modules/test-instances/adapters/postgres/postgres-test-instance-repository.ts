@@ -30,7 +30,7 @@ export class PostgresTestInstanceRepository extends TestInstanceRepository {
     const rows = await this.database
       .select()
       .from(testInstances)
-      .where(eq(testInstances.initiativeId, initiativeId))
+      .where(and(eq(testInstances.initiativeId, initiativeId), isNull(testInstances.removedAt)))
       .orderBy(desc(testInstances.launchedAt), desc(testInstances.id));
     return rows.map(instanceOf);
   }
@@ -39,7 +39,7 @@ export class PostgresTestInstanceRepository extends TestInstanceRepository {
     const rows = await this.database
       .select()
       .from(testInstances)
-      .where(eq(testInstances.projectId, projectId))
+      .where(and(eq(testInstances.projectId, projectId), isNull(testInstances.removedAt)))
       .orderBy(desc(testInstances.launchedAt), desc(testInstances.id));
     return rows.map(instanceOf);
   }
@@ -149,6 +149,7 @@ function rowOf(instance: TestInstance): Row {
     endedAt: instance.endedAt ?? null,
     files: instance.files,
     filesRemovedAt: instance.filesRemovedAt ?? null,
+    removedAt: instance.removedAt ?? null,
     actionKey: instance.runAs?.actionKey ?? null,
     actionName: instance.runAs?.actionName ?? null,
     projectDeviceId: instance.device?.projectDeviceId ?? null,
@@ -179,6 +180,7 @@ function instanceOf(row: Row): TestInstance {
     endedAt: row.endedAt ?? undefined,
     files: row.files,
     filesRemovedAt: row.filesRemovedAt ?? undefined,
+    removedAt: row.removedAt ?? undefined,
     runAs:
       row.actionKey === null || row.actionName === null
         ? undefined

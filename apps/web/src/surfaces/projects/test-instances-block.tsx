@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type {
   LaunchableTestTarget,
@@ -7,10 +7,18 @@ import type {
   ProjectTestInstances,
   TestInstance,
 } from "@the-office/contracts";
-import { Icon } from "@the-office/ui";
+import { Button, Dialog, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { launchOnBranch, testInstanceQueries } from "../../api/test-instances.ts";
+import {
+  launchOnBranch,
+  removeEndedTestInstances,
+  testInstanceQueries,
+} from "../../api/test-instances.ts";
+import { taskQueries } from "../../api/work.ts";
 import { BlockLoaderOrProblem } from "../../shell/block-loader.tsx";
+import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { useToast } from "../../shell/toasts.tsx";
+import { isRemovable } from "../../shell/test-instances/test-instance-words.ts";
 import {
   TestBuildQrDialog,
   type ShownTestBuildLink,
@@ -27,12 +35,16 @@ import {
 } from "../../shell/test-instances/use-test-instance-actions.ts";
 import { useTestInstanceIntoView } from "../../shell/test-instances/use-test-instance-into-view.ts";
 import { BranchPicker, type BranchChoice } from "../../shell/branch-picker/branch-picker.tsx";
+import { taskOfBranch } from "../../shell/branch-picker/branch-picker-words.ts";
 import { ProjectBlock } from "./project-block.tsx";
 import { TEST_TARGETS_ANCHOR } from "./test-targets-block.tsx";
 import {
   LAUNCH_FOOT,
   nothingToLaunchWords,
   OTHER_BRANCHES,
+  removedInstancesToast,
+  REMOVE_STOPPED_INSTANCES,
+  removeStoppedConfirmWords,
   TEST_INSTANCES_NOTE,
 } from "./test-instances-words.ts";
 
@@ -156,6 +168,7 @@ function Launchable({
         </section>
       )}
       <p className="test-instances-foot">{LAUNCH_FOOT}</p>
+      <RemoveStopped project={project} shown={shown} />
       {shownInstance && (
         <TestInstanceLogWindow
           instance={shownInstance}
@@ -170,6 +183,65 @@ function Launchable({
       )}
       {qrShown && <TestBuildQrDialog shown={qrShown} onClose={() => setQrShown(undefined)} />}
     </div>
+  );
+}
+
+/**
+ * "Remove stopped instances" in the card's foot, while the Project has a Stopped or Failed one: it
+ * asks first, then takes every one, on all branches, out of the lists.
+ */
+function RemoveStopped({
+  project,
+  shown,
+}: {
+  readonly project: Project;
+  readonly shown: ProjectTestInstances;
+}): ReactNode {
+  const [asking, setAsking] = useState(false);
+  const showToast = useToast();
+  const queryClient = useQueryClient();
+  const removable = shown.branches
+    .flatMap(({ instances }) => instances)
+    .filter(({ state }) => isRemovable(state)).length;
+  const removing = useMutation({
+    mutationFn: () => removeEndedTestInstances(project.id),
+    onSuccess: async (removed) => {
+      setAsking(false);
+      showToast(removedInstancesToast(removed));
+      await queryClient.invalidateQueries({
+        queryKey: testInstanceQueries.ofProject(project.id).queryKey,
+      });
+    },
+  });
+  if (removable === 0) return null;
+  return (
+    <>
+      <div className="test-instances-foot-actions">
+        <Button
+          size="sm"
+          variant="ghost"
+          iconLeft={<Icon name="trash-2" size={14} />}
+          onClick={() => setAsking(true)}
+        >
+          {REMOVE_STOPPED_INSTANCES}
+        </Button>
+      </div>
+      {asking && (
+        <Dialog
+          size="small"
+          title={REMOVE_STOPPED_INSTANCES}
+          onClose={() => setAsking(false)}
+          actions={
+            <Button variant="danger" loading={removing.isPending} onClick={() => removing.mutate()}>
+              Remove
+            </Button>
+          }
+        >
+          <p className="project-block-text">{removeStoppedConfirmWords(removable)}</p>
+          {removing.error && <RefusalAlert title="Nothing was removed" error={removing.error} />}
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -192,6 +264,8 @@ function BranchGroup({
   readonly actions: TestInstanceActions;
   readonly linkedTo: string | undefined;
 }): ReactNode {
+  const tasks = useQuery(taskQueries.list());
+  const task = taskOfBranch(testBranch.name, tasks.data, project.id);
   const rows = shown.targets
     .map((target) => ({ target, instances: instancesOf(testBranch, target) }))
     .filter(({ instances }) => !launchedOnly || instances.length > 0);
@@ -230,6 +304,11 @@ function BranchGroup({
           <Icon name="git-branch" size={12} />
           <code>{testBranch.name}</code>
         </span>
+        {task && (
+          <Link to="/tasks/$taskId" params={{ taskId: task.id }} className="test-instances-task">
+            {task.title}
+          </Link>
+        )}
       </div>
       <ul className="test-instances-targets" aria-label={`Test targets on ${testBranch.name}`}>
         {rows.map(({ target, instances }) => {

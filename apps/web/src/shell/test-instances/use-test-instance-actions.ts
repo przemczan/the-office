@@ -1,7 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import type { TestInstance } from "@the-office/contracts";
 import { ApiError } from "../../api/api-client.ts";
-import { linkTestBuildFile, openTestInstance, stopTestInstance } from "../../api/test-instances.ts";
+import {
+  linkTestBuildFile,
+  openTestInstance,
+  removeTestInstance,
+  stopTestInstance,
+} from "../../api/test-instances.ts";
 import type { RunRelay } from "../devices/run-relays.ts";
 import { useNotices, useToast } from "../toasts.tsx";
 import type { ShownTestBuildLink } from "./test-build-qr-dialog.tsx";
@@ -9,6 +14,7 @@ import {
   launchRefusedTitle,
   openRefusedTitle,
   qrRefusedTitle,
+  removeRefusedTitle,
   stoppedToast,
 } from "./test-instance-words.ts";
 
@@ -32,10 +38,13 @@ export interface TestInstanceActions {
   /** The `key` of the launch waiting for its answer. */
   readonly launchingKey: string | undefined;
   readonly stoppingId: string | undefined;
+  readonly removingId: string | undefined;
   /** `<instance id>/<file name>` while its QR code's link is asked for. */
   readonly linkingFile: string | undefined;
   readonly launch: (launching: TestInstanceLaunching) => void;
   readonly stop: (instance: TestInstance) => void;
+  /** Takes a Stopped or Failed instance out of the list; no confirmation, as its log stays. */
+  readonly remove: (instance: TestInstance) => void;
   /** Opens it in a new tab at one of its addresses, by its hostname; the page's own when none. */
   readonly open: (instance: TestInstance, hostname?: string) => void;
   readonly showQrCode: (instance: TestInstance, fileName: string) => void;
@@ -43,8 +52,8 @@ export interface TestInstanceActions {
 }
 
 /**
- * Launch, Stop, Open and a file's QR code. Launch and Stop read the block again on their answer, as
- * their event does; a refusal is a toast with the service's reasons, and the row stays as it was.
+ * Launch, Stop, Remove, Open and a file's QR code. Launch, Stop and Remove read the block again on
+ * their answer, as their event does; a refusal is a toast with the service's reasons, and the row stays as it was.
  */
 export function useTestInstanceActions({
   readOnly,
@@ -83,6 +92,16 @@ export function useTestInstanceActions({
     onError: (error, instance) =>
       refused(`test-instance-stop-${instance.id}`, `${instance.targetName} can't stop`, error),
   });
+  const removing = useMutation({
+    mutationFn: (instance: TestInstance) => removeTestInstance(instance.id),
+    onSuccess: () => readAgain(),
+    onError: (error, instance) =>
+      refused(
+        `test-instance-remove-${instance.id}`,
+        removeRefusedTitle(instance.targetName),
+        error,
+      ),
+  });
   const linking = useMutation({
     mutationFn: ({ instance, fileName }: { instance: TestInstance; fileName: string }) =>
       linkTestBuildFile(instance.id, fileName),
@@ -94,12 +113,14 @@ export function useTestInstanceActions({
     readOnly,
     launchingKey: launching.isPending ? launching.variables.key : undefined,
     stoppingId: stopping.isPending ? stopping.variables.id : undefined,
+    removingId: removing.isPending ? removing.variables.id : undefined,
     linkingFile: linking.isPending
       ? `${linking.variables.instance.id}/${linking.variables.fileName}`
       : undefined,
     showQrCode: (instance, fileName) => linking.mutate({ instance, fileName }),
     launch: (launch) => launching.mutate(launch),
     stop: (instance) => stopping.mutate(instance),
+    remove: (instance) => removing.mutate(instance),
     open: (instance, hostname) => {
       // Opened on the click itself, so no popup blocker stops it; pointed at the link once answered.
       const tab = window.open("", "_blank");

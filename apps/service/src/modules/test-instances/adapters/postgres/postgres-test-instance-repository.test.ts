@@ -9,6 +9,7 @@ import {
   filesRemoved,
   installed,
   launchedInstance,
+  removed,
   startedInstalling,
   startedRunning,
   stopped,
@@ -186,19 +187,19 @@ describe("PostgresTestInstanceRepository", () => {
       });
     const older = aBuild("android", "2003-02-01T10:00:00Z");
     const newer = aBuild("android", "2003-02-01T11:00:00Z");
-    const removed = aBuild("android", "2003-02-01T12:00:00Z");
+    const withoutFiles = aBuild("android", "2003-02-01T12:00:00Z");
     const otherTarget = aBuild("wear", "2003-02-01T13:00:00Z");
     const building = aBuild("android", "2003-02-01T14:00:00Z");
-    for (const build of [older, newer, removed, otherTarget, building]) {
+    for (const build of [older, newer, withoutFiles, otherTarget, building]) {
       await repository.add(build);
       expect(build.port).toBeUndefined();
     }
-    for (const build of [older, newer, removed, otherTarget]) {
+    for (const build of [older, newer, withoutFiles, otherTarget]) {
       await repository.update(build.id, (kept) =>
         built(kept, BUILT_FILES, new Date("2003-02-02T10:00:00Z")),
       );
     }
-    await repository.update(removed.id, (kept) =>
+    await repository.update(withoutFiles.id, (kept) =>
       filesRemoved(kept, new Date("2003-02-03T10:00:00Z")),
     );
 
@@ -207,7 +208,7 @@ describe("PostgresTestInstanceRepository", () => {
       files: BUILT_FILES,
       filesRemovedAt: undefined,
     });
-    expect(await repository.find(removed.id)).toMatchObject({
+    expect(await repository.find(withoutFiles.id)).toMatchObject({
       files: BUILT_FILES,
       filesRemovedAt: new Date("2003-02-03T10:00:00Z"),
     });
@@ -221,6 +222,36 @@ describe("PostgresTestInstanceRepository", () => {
     );
     expect(everywhere.map(({ id }) => id)).toEqual([otherTarget.id, newer.id, older.id]);
     expect((await repository.active()).map(({ id }) => id)).toContain(building.id);
+  });
+
+  it("leaves a removed instance out of the Initiative's and the Project's lists, finding it still", async () => {
+    const projectId = `project-${randomUUID()}`;
+    const initiativeId = randomUUID();
+    const make = (at: string) =>
+      launchedInstance({
+        id: randomUUID(),
+        initiativeId,
+        projectId,
+        branch: "initiative/checkout",
+        targetKey: "web",
+        targetName: "Web app",
+        kind: "build-to-install",
+        launchedBy: { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } },
+        at: new Date(at),
+      });
+    const ended = make("2003-04-01T10:00:00Z");
+    const listed = make("2003-04-01T11:00:00Z");
+    for (const instance of [ended, listed]) await repository.add(instance);
+    await repository.update(ended.id, (kept) => failed(kept, "It broke.", new Date()));
+
+    await repository.update(ended.id, (kept) => removed(kept, new Date("2003-04-02T10:00:00Z")));
+
+    expect((await repository.listOf(initiativeId)).map(({ id }) => id)).toEqual([listed.id]);
+    expect((await repository.listOfProject(projectId)).map(({ id }) => id)).toEqual([listed.id]);
+    expect(await repository.find(ended.id)).toMatchObject({
+      state: "failed",
+      removedAt: new Date("2003-04-02T10:00:00Z"),
+    });
   });
 
   it("keeps an Install on a device instance's device and build, and the build's Built for", async () => {

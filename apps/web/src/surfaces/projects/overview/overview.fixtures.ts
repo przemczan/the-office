@@ -231,6 +231,7 @@ export function anInstance(id: string, fields: Partial<TestInstance> = {}): Test
     endedAt: null,
     files: [],
     filesRemoved: false,
+    removedAt: null,
     runAs: null,
     device: null,
     buildInstanceId: null,

@@ -193,7 +193,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
   - **Open** opens it at the address the page was opened at; when the port is reached at more than one address ([2.12](../2.12-test-instances.md#reaching-a-hosted-instance)), it is a split button whose arrow, "Open at another address", lists each as "<address>:<port>" under "Open at", opening it there;
   - **Built** (success) with each file's name and size, **Download**, a **QR code** button and **Log**;
   - for an Install on a device target ([2.12](../2.12-test-instances.md#install-on-a-device)): **Installing** (info, spinner) on "<device>" with **Stop** and **Log**, and **Installed** (success) "on <device>" with **Log**; while it builds it shows Building, and its build shows on the Build to install target's row, "Built for <target>";
-  - **Stopped** (neutral) or **Failed** (danger, with why) with **Log**;
+  - **Stopped** (neutral) or **Failed** (danger, with why) with **Log** and **Remove** (trash icon; no confirmation, it leaves the list and its log stays, [2.12](../2.12-test-instances.md#removing-an-instance)); each earlier instance of those states has **Remove** too;
   - with **Launch again** once the newest has ended or is Built, and "<short commit> · <time>" of the instance shown, with "Newer commits on the branch" when the branch has moved past it.
 - **Launch** shows no toast: the row turns Building.
 - A refusal is a toast "<name> can't launch" with the service's reason, and the row stays as it was: over [Test instances at once](../2.12-test-instances.md#test-instances-at-once), Run environment not On, an entry point missing on the branch, no Proxy port free.

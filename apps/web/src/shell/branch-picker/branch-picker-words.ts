@@ -20,6 +20,20 @@ export function taskBranchOf(taskId: string): string {
   return `office/${taskId}`;
 }
 
+/**
+ * The Project's Task whose branch this is, whatever the Task's state while it is on the board;
+ * undefined for any other branch.
+ */
+export function taskOfBranch(
+  branch: string,
+  tasks: readonly TaskSummary[] | undefined,
+  projectId: string,
+): Pick<TaskSummary, "id" | "title"> | undefined {
+  return (tasks ?? []).find(
+    ({ id, projectId: itsProject }) => itsProject === projectId && taskBranchOf(id) === branch,
+  );
+}
+
 /** A branch by its own name: a remote one's without its remote ("origin/feature" as "feature"). */
 function ownNameOf({ name, kind }: ProjectBranches["branches"][number]): string {
   return kind === "remote" ? name.slice(name.indexOf("/") + 1) : name;

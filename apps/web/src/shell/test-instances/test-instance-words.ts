@@ -49,6 +49,11 @@ export function needsRunEnvironment(target: { readonly kind: TestInstanceKind })
   return target.kind === "hosted" || target.kind === "install-on-a-device";
 }
 
+/** Whether the instance can be removed from the lists: it has Stopped or Failed. */
+export function isRemovable(state: TestInstanceState): boolean {
+  return state === "stopped" || state === "failed";
+}
+
 /** The states a badge shows with a spinner: the instance is working toward its next state. */
 export function isWorking(state: TestInstanceState): boolean {
   return state === "building" || state === "installing";
@@ -147,6 +152,14 @@ export function openRefusedTitle(targetName: string): string {
 export function stoppedToast(targetName: string): string {
   return `${targetName} stopped.`;
 }
+
+export function removeRefusedTitle(targetName: string): string {
+  return `${targetName} can't be removed`;
+}
+
+/** Removing one instance from the list. */
+export const REMOVE_TEST_INSTANCE_TITLE =
+  "Remove it from the list; its log stays with any Action run.";
 
 /** Why Launch is disabled, on hover. */
 export function launchDisabledWhy(projectName: string): string {

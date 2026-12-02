@@ -34,6 +34,7 @@ function anInstance(state: TestInstanceState, commit: string | null = null): Tes
     endedAt: null,
     files: [],
     filesRemoved: false,
+    removedAt: null,
     runAs: null,
     device: null,
     buildInstanceId: null,

@@ -5,6 +5,7 @@ import {
   testBuildFileLinkSchema,
   initiativeTestInstancesSchema,
   projectTestInstancesSchema,
+  removedTestInstancesSchema,
   testInstanceAddressesSchema,
   testInstanceLogSchema,
   testInstanceOpeningSchema,
@@ -108,6 +109,22 @@ export function launchOnBranch(
 
 export function stopTestInstance(instanceId: string): Promise<TestInstance> {
   return sendToApi("POST", `/test-instances/${instanceId}/stop`, {}, testInstanceSchema);
+}
+
+/** Takes a Stopped or Failed instance out of the lists; its log stays. */
+export function removeTestInstance(instanceId: string): Promise<TestInstance> {
+  return sendToApi("POST", `/test-instances/${instanceId}/remove`, {}, testInstanceSchema);
+}
+
+/** Takes every Stopped or Failed instance of the Project out of the lists; answers how many. */
+export async function removeEndedTestInstances(projectId: string): Promise<number> {
+  const { removed } = await sendToApi(
+    "POST",
+    `/projects/${projectId}/test-instances/remove-ended`,
+    {},
+    removedTestInstancesSchema,
+  );
+  return removed;
 }
 
 /**

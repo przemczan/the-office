@@ -98,6 +98,7 @@ const BUILDING: TestInstance = {
   endedAt: null,
   files: [],
   filesRemoved: false,
+  removedAt: null,
   runAs: null,
   device: null,
   buildInstanceId: null,

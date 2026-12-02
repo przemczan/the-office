@@ -7,6 +7,8 @@ import {
   LAUNCH_PROJECT_TEST_INSTANCE_ACTION,
   LINK_BUILT_FILE_ACTION,
   OPEN_TEST_INSTANCE_ACTION,
+  REMOVE_ENDED_TEST_INSTANCES_ACTION,
+  REMOVE_TEST_INSTANCE_ACTION,
   SET_TEST_INSTANCE_SETTINGS_ACTION,
   STOP_TEST_INSTANCE_ACTION,
   TEST_INSTANCE_OFFICE_ACTIONS,
@@ -174,6 +176,26 @@ describe("Test instances' Office actions", () => {
 
     expect(stopped.isError).toBe(false);
     expect(stopped.text).toContain('"Web app" on initiative/checkout is');
+  });
+
+  it("remove a Stopped instance and every Stopped one of a Project, in words, refusing a Running one", async () => {
+    await startActions();
+    const first = await testbed.launchAndSettle();
+    await testbed.instances.stop(first.id);
+    const second = await testbed.launchAndSettle();
+    await testbed.instances.stop(second.id);
+    const running = await testbed.launchAndSettle();
+
+    const refused = await call(REMOVE_TEST_INSTANCE_ACTION.name, { instanceId: running.id });
+    const one = await call(REMOVE_TEST_INSTANCE_ACTION.name, { instanceId: first.id });
+    const rest = await call(REMOVE_ENDED_TEST_INSTANCES_ACTION.name, { projectId: "shop" });
+
+    expect(refused).toMatchObject({
+      isError: true,
+      text: "Only a Stopped or Failed test instance can be removed.",
+    });
+    expect(one.isError).toBe(false);
+    expect(rest.text).toContain("Removed 1 Stopped or Failed test instance");
   });
 
   it("answer a refusal in words", async () => {

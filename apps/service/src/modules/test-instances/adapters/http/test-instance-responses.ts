@@ -20,6 +20,7 @@ export function instanceResponse(instance: TestInstanceOnBranch): TestInstanceRe
     endedAt: instance.endedAt?.toISOString() ?? null,
     files: instance.files.map(({ name, size }) => ({ name, size })),
     filesRemoved: instance.filesRemovedAt !== undefined,
+    removedAt: instance.removedAt?.toISOString() ?? null,
     runAs: instance.runAs === undefined ? null : { ...instance.runAs },
     device: instance.device === undefined ? null : { ...instance.device },
     buildInstanceId: instance.buildInstanceId ?? null,

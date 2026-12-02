@@ -476,6 +476,9 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - A Project whose Run environment isn't On says "Needs Run environment On to launch." on a Hosted or Install on a device target, and its **Launch** is disabled.
 - Below, the other branches launched on, under "Other branches", each with its instances, the earlier ones folded.
 - An instance linked to an Initiative shows "in <Initiative>", linking to its page ([2.12](../2.12-test-instances.md#linking-to-an-initiative)).
+- A branch heading, the picked one and each of "Other branches", names the Task whose branch it is (`office/<task id>`) after the branch, linked to its page.
+- Each Stopped or Failed instance, the newest and the earlier ones, has **Remove** (trash icon), which asks nothing and takes it off the list ([2.12](../2.12-test-instances.md#removing-an-instance)).
+- The card's foot has **Remove stopped instances** while the Project has a Stopped or Failed instance, on any branch. It asks "Remove N stopped or failed test instances? Their logs stay with any Action run that launched them.", then toasts "Removed N test instances."
 - A Notification of an instance linked to none opens Test targets with `testInstance=<id>`: its branch is picked, an earlier instance's fold opens, and its row scrolls into view ([2.7](../2.7-notifications.md#test-instance-outcomes)).
 - A refusal is a toast "<name> can't launch" with the service's reason, as on the Initiative page; a branch that isn't in the Project or on its remote is refused naming it, and an Install on a device whose device is in use names its holder.
 - Rules: [2.12](../2.12-test-instances.md#test-instance), [2.12](../2.12-test-instances.md#test-instance-states).
@@ -488,6 +491,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Initiatives**: the active Initiatives with a branch in this Project, by name, meaning their branch;
   - **Tasks**: the Project's Tasks with a branch, not Done or Dropped, by title, meaning their branch.
 - Each choice shows the branch it means in monospace, under an Initiative's name or a Task's title.
+- An `office/<task id>` branch under **Branches** shows its Task's title too, whatever the Task's state while it is on the board, and is found by that title.
 - The base branch is chosen until the user picks another.
 - It is read when it is opened (`GET /projects/:id/branches?fetch=1`), with "Fetching branches…" meanwhile, and a refusal, or a warning that some may be missing when the fetch failed.
 - No match: "No branch, Initiative or Task matches."
@@ -579,7 +583,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - who started it ("you" for yourself) and when;
   - how long it took, or "for <n> min" while running;
   - why, for Failed or Stopped;
-  - a Test target run's "Test instance", linked to it in Test instances (`/projects/$projectId/test-targets?testInstance=<id>`); a Workflow run's "<workflow> #<number>", linked to its page on the code host.
+  - a Test target run's "Test instance", linked to it in Test instances (`/projects/$projectId/test-targets?testInstance=<id>`), plain text once the instance was removed from that list (the run still opens its log); a Workflow run's "<workflow> #<number>", linked to its page on the code host.
 - A press on a row opens its log.
 - With none: "Not run yet. Run it to see its runs here."
 - Foot: "The newest 20 runs are kept with their logs."

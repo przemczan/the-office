@@ -1681,6 +1681,13 @@
       "when": 1796198838591,
       "tag": "0239_pull_request_recommended_merge_method",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1796210748604,
+      "tag": "0240_test_instance_removed",
+      "breakpoints": true
     }
   ]
 }

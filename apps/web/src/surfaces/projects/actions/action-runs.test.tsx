@@ -396,6 +396,46 @@ describe("a run that holds a device over USB", () => {
   });
 });
 
+function testInstancesListing(instanceIds: readonly string[]): Answers {
+  return {
+    "GET /api/projects/admin-panel/test-instances": ok({
+      runEnvironmentOn: true,
+      targets: [],
+      initiatives: [],
+      branches: [
+        {
+          name: "main",
+          branchCommit: null,
+          instances: instanceIds.map((id) => ({
+            id,
+            initiativeId: null,
+            projectId: "admin-panel",
+            branch: "main",
+            targetKey: "install-phone",
+            targetName: "Install",
+            kind: "build-to-install",
+            state: "built",
+            commit: null,
+            port: null,
+            failedReason: null,
+            launchedBy: { kind: "user", user: null },
+            launchedAt: "2026-11-20T14:02:00.000Z",
+            runningAt: null,
+            endedAt: "2026-11-20T14:05:00.000Z",
+            files: [],
+            filesRemoved: false,
+            removedAt: null,
+            runAs: null,
+            device: null,
+            buildInstanceId: null,
+            builtFor: null,
+          })),
+        },
+      ],
+    }),
+  };
+}
+
 describe("an Action's History and a run's log", () => {
   it("lists the runs and opens the one the address names, scrolled into view", async () => {
     const scrolled = vi.fn<() => void>();
@@ -508,25 +548,55 @@ describe("an Action's History and a run's log", () => {
     );
   });
 
-  it("links a Test target run to its test instance", async () => {
+  it("shows a Test target run's removed test instance as plain text", async () => {
     const instanceId = uuid(70);
-    serving([INSTALL], {
-      [INSTALL.key]: [
-        aRun(uuid(1), {
-          actionKey: INSTALL.key,
-          actionName: INSTALL.name,
-          status: { kind: "test-target", state: "built" },
-          testInstanceId: instanceId,
-        }),
-      ],
-    });
+    serving(
+      [INSTALL],
+      {
+        [INSTALL.key]: [
+          aRun(uuid(1), {
+            actionKey: INSTALL.key,
+            actionName: INSTALL.name,
+            status: { kind: "test-target", state: "stopped" },
+            testInstanceId: instanceId,
+          }),
+        ],
+      },
+      testInstancesListing([]),
+    );
     const page = await opened("/projects/admin-panel/actions/install-phone");
 
-    await until(() => expect(page.textContent).toContain("Test instance"));
-    const link = [...page.querySelectorAll("a")].find(
-      (anchor) => shownText(anchor) === "Test instance",
+    await until(() => {
+      expect(page.textContent).toContain("Test instance");
+      const link = [...page.querySelectorAll("a")].find(
+        (anchor) => shownText(anchor) === "Test instance",
+      );
+      expect(link).toBeUndefined();
+    });
+  });
+
+  it("links a Test target run to its test instance", async () => {
+    const instanceId = uuid(70);
+    serving(
+      [INSTALL],
+      {
+        [INSTALL.key]: [
+          aRun(uuid(1), {
+            actionKey: INSTALL.key,
+            actionName: INSTALL.name,
+            status: { kind: "test-target", state: "built" },
+            testInstanceId: instanceId,
+          }),
+        ],
+      },
+      testInstancesListing([instanceId]),
     );
-    expect(link?.getAttribute("href")).toBe(
+    const page = await opened("/projects/admin-panel/actions/install-phone");
+
+    const linkOf = (): HTMLAnchorElement | undefined =>
+      [...page.querySelectorAll("a")].find((anchor) => shownText(anchor) === "Test instance");
+    await until(() => expect(linkOf()).toBeDefined());
+    expect(linkOf()?.getAttribute("href")).toBe(
       `/projects/admin-panel/test-targets?testInstance=${instanceId}`,
     );
   });

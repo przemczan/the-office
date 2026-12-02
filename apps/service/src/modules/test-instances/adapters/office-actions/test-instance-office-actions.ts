@@ -5,6 +5,8 @@ import {
   LAUNCH_PROJECT_TEST_INSTANCE_ACTION,
   LINK_BUILT_FILE_ACTION,
   OPEN_TEST_INSTANCE_ACTION,
+  REMOVE_ENDED_TEST_INSTANCES_ACTION,
+  REMOVE_TEST_INSTANCE_ACTION,
   SET_TEST_INSTANCE_SETTINGS_ACTION,
   STOP_TEST_INSTANCE_ACTION,
   TEST_INSTANCE_OFFICE_ACTIONS,
@@ -94,6 +96,8 @@ export class TestInstanceOfficeActions implements OnModuleInit {
         this.launchOnInitiative(),
         this.launchOnBranch(),
         this.stop(),
+        this.remove(),
+        this.removeEnded(),
         this.open(),
         this.linkBuiltFile(),
         this.setSettings(),
@@ -171,6 +175,26 @@ export class TestInstanceOfficeActions implements OnModuleInit {
       response: instanceResponse,
       words: (instance: TestInstanceOnBranch) =>
         `"${instance.targetName}" on ${instance.branch} is ${instance.state}.`,
+    });
+  }
+
+  private remove(): AnyTestInstanceActionHandler {
+    return handler({
+      action: REMOVE_TEST_INSTANCE_ACTION,
+      handle: ({ instanceId }) => this.instances.remove(instanceId),
+      response: instanceResponse,
+      words: (instance: TestInstanceOnBranch) =>
+        `"${instance.targetName}" on ${instance.branch} is removed from the lists; its log stays.`,
+    });
+  }
+
+  private removeEnded(): AnyTestInstanceActionHandler {
+    return handler({
+      action: REMOVE_ENDED_TEST_INSTANCES_ACTION,
+      handle: async ({ projectId }) => ({ removed: await this.instances.removeEnded(projectId) }),
+      response: (result: { removed: number }) => result,
+      words: ({ removed }: { removed: number }) =>
+        `Removed ${removed} Stopped or Failed test ${removed === 1 ? "instance" : "instances"} from the lists; their logs stay.`,
     });
   }
 
@@ -305,6 +329,9 @@ export class TestInstanceOfficeActions implements OnModuleInit {
         decidedBy: { ...settings },
         values: { ...settings },
       };
+    }
+    if (action.name === REMOVE_ENDED_TEST_INSTANCES_ACTION.name) {
+      return { title: "Stopped test instances", decidedBy: {}, values: {} };
     }
     const { instanceId, targetKey } = input as { instanceId?: string; targetKey?: string };
     const title =

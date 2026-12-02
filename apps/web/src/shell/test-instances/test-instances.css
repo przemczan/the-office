@@ -276,6 +276,16 @@
   color: var(--fg-3);
 }
 
+.test-instances-foot-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.test-instances-task {
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
 /* Spins on transform alone, in its own painted box (apps/web/src/MAP.md, the live dot's trap). */
 .test-instances-spinner {
   display: inline-flex;

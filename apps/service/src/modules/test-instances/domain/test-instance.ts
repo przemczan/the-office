@@ -95,6 +95,8 @@ export interface TestInstance {
   readonly files: readonly { readonly name: string; readonly size: number }[];
   /** When a Built instance's files were removed (spec §2.12, "Kept Build to install files"). */
   readonly filesRemovedAt: Date | undefined;
+  /** When it was removed from the lists (spec §2.12, "Removing an instance"); its row and log stay. */
+  readonly removedAt: Date | undefined;
   /** The Action whose run launched it, shown "Run as <Action>"; undefined when launched by hand. */
   readonly runAs: TestInstanceRunAs | undefined;
   /** An Install on a device instance's device; undefined for every other kind. */
@@ -179,6 +181,7 @@ export function launchedInstance(
     endedAt: undefined,
     files: [],
     filesRemovedAt: undefined,
+    removedAt: undefined,
     runAs: given.runAs,
     device: given.kind === "install-on-a-device" ? given.device : undefined,
     buildInstanceId: undefined,
@@ -233,6 +236,20 @@ export function built(
 export function filesRemoved(instance: TestInstance, at: Date): TestInstanceChange {
   if (instance.state !== "built" || instance.filesRemovedAt !== undefined) return undefined;
   return { instance: { ...instance, filesRemovedAt: at }, event: undefined };
+}
+
+/** The states a test instance can be removed from the lists in (spec §2.12, "Removing an instance"). */
+export function isRemovable(state: TestInstanceState): boolean {
+  return state === "stopped" || state === "failed";
+}
+
+/**
+ * A Stopped or Failed instance removed from the lists; its row and log stay. Undefined when it is
+ * in another state or already removed.
+ */
+export function removed(instance: TestInstance, at: Date): TestInstanceChange {
+  if (!isRemovable(instance.state) || instance.removedAt !== undefined) return undefined;
+  return { instance: { ...instance, removedAt: at }, event: undefined };
 }
 
 /**

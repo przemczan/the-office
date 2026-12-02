@@ -78,6 +78,7 @@ const RUNNING: TestInstance = {
   endedAt: null,
   files: [],
   filesRemoved: false,
+  removedAt: null,
   runAs: null,
   device: null,
   buildInstanceId: null,
@@ -181,6 +182,14 @@ function rowOf(place: HTMLElement, targetName: string): HTMLElement {
 function buttonOf(place: Element, name: string): HTMLButtonElement | undefined {
   return [...place.querySelectorAll("button")].find((found) =>
     found.textContent.trim().startsWith(name),
+  );
+}
+
+/** Remove on a row, or the dialog's: never the card's "Remove stopped instances". */
+function removeButtonOf(place: Element): HTMLButtonElement | undefined {
+  return [...place.querySelectorAll("button")].find(
+    ({ textContent }) =>
+      textContent.trim().startsWith("Remove") && !textContent.startsWith("Remove stopped"),
   );
 }
 
@@ -384,6 +393,81 @@ describe("a Project's Test instances", () => {
       branch: `office/${TASK_ID}`,
       targetKey: "app",
     });
+  });
+
+  it("names the Task on its branch's heading, linking to its page, and on no other", async () => {
+    const task = {
+      id: TASK_ID,
+      title: "Fix the login form",
+      projectId: "website",
+      state: "done",
+    } as unknown as TaskSummary;
+    const onTask = shownWith([
+      { name: `office/${TASK_ID}`, branchCommit: null, instances: [ON_FIX] },
+      { name: "fix-login", branchCommit: null, instances: [ON_FIX] },
+    ]);
+
+    const { page } = await rendered(onTask, notFound, undefined, [task]);
+
+    const link = groupOf(page, `office/${TASK_ID}`).querySelector<HTMLAnchorElement>(
+      ".test-instances-task",
+    );
+    expect(link?.textContent).toBe("Fix the login form");
+    expect(link?.getAttribute("href")).toBe(`/tasks/${TASK_ID}`);
+    expect(groupOf(page, "fix-login").querySelector(".test-instances-task")).toBeNull();
+  });
+
+  it("has Remove on each Stopped instance, the newest and the earlier, and on no running one", async () => {
+    const { page } = await rendered(LAUNCHED, notFound, STOPPED.id);
+
+    const checkout = rowOf(groupOf(page, "initiative/checkout"), "Office");
+    const earlier = checkout.querySelector(`[data-test-instance="${STOPPED.id}"]`);
+    expect(earlier && removeButtonOf(earlier)).toBeDefined();
+    const newest = checkout.querySelector(".test-instances-actions");
+    expect(newest && removeButtonOf(newest)).toBeUndefined();
+    expect(removeButtonOf(rowOf(groupOf(page, "fix-login"), "Office"))).toBeDefined();
+  });
+
+  it("removes one instance by posting to its remove route", async () => {
+    const { page, fetched } = await rendered(LAUNCHED, (_url, method) =>
+      method === "POST"
+        ? Response.json({ ...ON_FIX, removedAt: "2026-11-21T10:00:00.000Z" })
+        : notFound(),
+    );
+
+    act(() => removeButtonOf(rowOf(groupOf(page, "fix-login"), "Office"))?.click());
+    await settled();
+
+    const removal = fetched.mock.calls.find(([, request]) => request?.method === "POST");
+    expect(String(removal?.[0])).toBe(`/api/test-instances/${ON_FIX.id}/remove`);
+  });
+
+  it("asks before removing every stopped instance, counting them, then says how many went", async () => {
+    const { page, fetched } = await rendered(LAUNCHED, (_url, method) =>
+      method === "POST" ? Response.json({ removed: 2 }) : notFound(),
+    );
+
+    act(() => buttonOf(page, "Remove stopped instances")?.click());
+    expect(document.body.textContent).toContain(
+      "Remove 2 stopped or failed test instances? Their logs stay with any Action run that launched them.",
+    );
+    expect(fetched.mock.calls.some(([, request]) => request?.method === "POST")).toBe(false);
+    const dialog = document.querySelector<HTMLElement>("[role=dialog]");
+    act(() => (dialog && removeButtonOf(dialog))?.click());
+    await settled();
+
+    const removal = fetched.mock.calls.find(([, request]) => request?.method === "POST");
+    expect(String(removal?.[0])).toBe("/api/projects/website/test-instances/remove-ended");
+    expect(document.body.textContent).toContain("Removed 2 test instances.");
+  });
+
+  it("has no Remove stopped instances while nothing has stopped", async () => {
+    const { page } = await rendered(
+      shownWith([{ name: "main", branchCommit: null, instances: [RUNNING] }]),
+      notFound,
+    );
+
+    expect(buttonOf(page, "Remove stopped instances")).toBeUndefined();
   });
 
   it("starts on the base branch when nothing was launched", async () => {

@@ -92,7 +92,7 @@
 - `skills-block.tsx`: SkillsBlock
 - `stand-in-changes.ts`: StandInChange, saveStandInChange, standInsAfter
 - `test-instances-block.tsx`: TestInstancesBlock
-- `test-instances-words.ts`: TEST_INSTANCES_NOTE, nothingToLaunchWords, LAUNCH_FOOT, OTHER_BRANCHES
+- `test-instances-words.ts`: TEST_INSTANCES_NOTE, nothingToLaunchWords, LAUNCH_FOOT, OTHER_BRANCHES, REMOVE_STOPPED_INSTANCES, removeStoppedConfirmWords, removedInstancesToast
 - `test-target-words.ts`: setterName, setByWords, targetSetByWords, secretsNeedingValues, needsRunEnvironment, TestTargetDraft, NEW_TEST_TARGET_DRAFT, testTargetDraftOf, RunnableCommand, runnableCommandsOf, unknownCommandKeys, notACommandWords, targetDetailsWords, notABuildTargetWords, movedBy, withNewTargetSecret, editedTestTargetOf, keptTestTarget, testTargetsWith
 - `test-targets-block.tsx`: TEST_TARGETS_ANCHOR, TestTargetsBlock, testTargetsDraftOf
 - `version-tile.tsx`: VersionTile

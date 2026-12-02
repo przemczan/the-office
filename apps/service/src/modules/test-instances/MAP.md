@@ -3,8 +3,9 @@
 ## Owns
 
 - Test instances (`test_instances`): Hosted, Build to install and Install on a device targets launched on an Initiative's branch (`launchOnInitiative`) or any branch of a Project (`launchOnBranch`); the checkout (`<office-data>/test-instances/<id>/`) and log (`<id>.log`, through the target's mask); the limit and Idle time; Built files (`test-builds/`, retention, signed QR links).
+- Removing an instance only hides it (`removed_at`): the lists skip it, `find` still returns it, for logs and Action runs.
 - The Proxy (`TestInstanceProxy`): the Proxy ports, per-instance cookie prefixes, the hand-off (`TestInstanceHandOffs`, `GET /__office/hand-off?t=`), reachable addresses (`reachableHostnames`, `WorkstationAddresses`); `test_instance_settings`.
-- Office actions: `launch_initiative_test_instance`, `launch_project_test_instance`, `stop_test_instance`, `open_test_instance`, `link_built_file` (`TEST_INSTANCE_OFFICE_ACTIONS`).
+- Office actions: `launch_initiative_test_instance`, `launch_project_test_instance`, `stop_test_instance`, `remove_test_instance`, `remove_ended_test_instances`, `open_test_instance`, `link_built_file` (`TEST_INSTANCE_OFFICE_ACTIONS`).
 
 ## Talks to
 
@@ -37,11 +38,11 @@
 
 ## Public entry (`index.ts`)
 
-RunningTestInstances, RunningTestInstance, TestBuildRetention, TestInstanceProxy, TestInstances, LaunchedBy, TestInstance, TestInstanceRunAs, TestInstanceState, TestInstanceOnBranch, TestInstanceCommitRecorded, TestInstanceFilesRemoved, TestInstanceLaunched, TestInstanceSettingsChanged, TestInstanceStateChanged, TestInstancesModule, TestInstancesModuleOptions
+RunningTestInstances, RunningTestInstance, TestBuildRetention, TestInstanceProxy, TestInstances, LaunchedBy, TestInstance, TestInstanceRunAs, TestInstanceState, TestInstanceOnBranch, TestInstanceCommitRecorded, TestInstanceFilesRemoved, TestInstanceLaunched, TestInstanceRemoved, TestInstanceSettingsChanged, TestInstanceStateChanged, TestInstancesModule, TestInstancesModuleOptions
 
 ## Domain events
 
-- `domain/test-instance-events.ts`: TestInstanceLaunched, TestInstanceStateChanged, TestInstanceCommitRecorded, TestInstanceFilesRemoved, TestInstanceSettingsChanged
+- `domain/test-instance-events.ts`: TestInstanceLaunched, TestInstanceStateChanged, TestInstanceCommitRecorded, TestInstanceFilesRemoved, TestInstanceRemoved, TestInstanceSettingsChanged
 
 ## HTTP routes (under `/api`)
 
@@ -135,10 +136,10 @@ RunningTestInstances, RunningTestInstance, TestBuildRetention, TestInstanceProxy
 - `entry-point.ts`: TargetEntryPoint, DEVCONTAINER_SERVICE_BUILDS_NOTHING, WorkstationBuildCommand, workstationBuildCommandOf
 - `stop-reason.ts`: StopReason, BY_USER, BY_RESTART, BY_TEST_TARGETS_OFF, stopWords, RESTARTED_WHILE_BUILDING, RESTARTED_WHILE_INSTALLING, INITIATIVE_NOT_ACTIVE, RUN_ENVIRONMENT_OFF, RUN_ENVIRONMENT_OFF_FOR_INSTALL, noInitiativeBranch, notLaunchable, notRunning, missingCommands, secretsWithoutValue
 - `test-build.ts`: BUILD_TIMEOUT_MINUTES, BUILD_TIMEOUT_MS, TEST_INSTANCE_MARK, KEPT_BUILDS, KEPT_AFTER_INITIATIVE_ENDS_DAYS, KEPT_AFTER_BUILT_DAYS, TEST_BUILD_LINK_MS, BuildEnd, buildFailureOf, commandBeforeFailureOf, outputPatternProblem, noMatch, outsideTheCheckout, keptNamesOf, mediaTypeOf, hasFile, buildsPastTheKept, initiativeEndedLongAgo, builtLongAgo, FILES_REMOVED_FOR_NEWER, filesRemovedAsInitiativeEnded, FILES_REMOVED_AFTER_BUILT
-- `test-instance-events.ts`: TestInstanceLaunched, TestInstanceStateChanged, TestInstanceCommitRecorded, TestInstanceFilesRemoved, TestInstanceSettingsChanged
-- `test-instance-refused.ts`: TestInstanceRefused, TestInstanceNotFound
+- `test-instance-events.ts`: TestInstanceLaunched, TestInstanceStateChanged, TestInstanceCommitRecorded, TestInstanceFilesRemoved, TestInstanceRemoved, TestInstanceSettingsChanged
+- `test-instance-refused.ts`: TestInstanceRefused, NOT_REMOVABLE, TestInstanceNotFound
 - `test-instance-settings.ts`: TestInstanceSettings, DEFAULT_SETTINGS, settingsProblems, freeProxyPort, everyPortInUse, ActiveInstanceName, overTheLimit
-- `test-instance.ts`: TestInstanceKind, TestInstanceState, ACTIVE_STATES, TestInstanceDeviceKind, TestInstanceDevice, BuiltFor, LaunchingUser, LaunchedBy, launchingUserOf, TestInstance, TestInstanceRunAs, TestInstanceChange, isActive, countedTowardTheLimit, launchedInstance, withCommit, withBuild, startedInstalling, installed, startedRunning, built, filesRemoved, stopped, failed
+- `test-instance.ts`: TestInstanceKind, TestInstanceState, ACTIVE_STATES, TestInstanceDeviceKind, TestInstanceDevice, BuiltFor, LaunchingUser, LaunchedBy, launchingUserOf, TestInstance, TestInstanceRunAs, TestInstanceChange, isActive, countedTowardTheLimit, launchedInstance, withCommit, withBuild, startedInstalling, installed, startedRunning, built, filesRemoved, isRemovable, removed, stopped, failed
 - Tests: device-install.test.ts, entry-point.test.ts, test-build.test.ts, test-instance.test.ts
 
 ### ports/

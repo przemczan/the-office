@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { BY_RESTART, BY_USER } from "./stop-reason.js";
-import { built, failed, launchedInstance, startedRunning, stopped } from "./test-instance.js";
+import {
+  built,
+  failed,
+  isRemovable,
+  launchedInstance,
+  removed,
+  startedRunning,
+  stopped,
+} from "./test-instance.js";
 
 const AT = new Date("2026-11-21T10:00:00Z");
 
@@ -68,5 +76,36 @@ describe("a test instance's state change event", () => {
       failedReason: "Stopped by you.",
       stoppedBy: "by-user",
     });
+  });
+});
+
+describe("removing a test instance from the lists", () => {
+  it("removes a Stopped or Failed one, with no state change event", () => {
+    const stoppedInstance = stopped(launched("hosted"), BY_USER, AT)?.instance;
+    const failedInstance = failed(launched("hosted"), "It crashed.", AT)?.instance;
+    for (const instance of [stoppedInstance, failedInstance]) {
+      expect(instance && removed(instance, AT)).toEqual({
+        instance: { ...instance, removedAt: AT },
+        event: undefined,
+      });
+    }
+  });
+
+  it("changes nothing for one in another state or already removed", () => {
+    const running = startedRunning(launched("hosted"), AT)?.instance;
+    const gone = stopped(launched("hosted"), BY_USER, AT)?.instance;
+    expect(running && removed(running, AT)).toBeUndefined();
+    expect(launched("build-to-install")).toMatchObject({ state: "building" });
+    expect(removed(launched("build-to-install"), AT)).toBeUndefined();
+    const again = gone && removed(gone, AT)?.instance;
+    expect(again && removed(again, AT)).toBeUndefined();
+  });
+
+  it("counts Stopped and Failed as removable and no other state", () => {
+    const removable = (["stopped", "failed"] as const).every(isRemovable);
+    const kept = (["building", "running", "built", "installing", "installed"] as const).some(
+      isRemovable,
+    );
+    expect([removable, kept]).toEqual([true, false]);
   });
 });

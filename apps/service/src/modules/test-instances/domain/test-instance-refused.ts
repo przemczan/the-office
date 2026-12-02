@@ -6,6 +6,9 @@ export class TestInstanceRefused extends Error {
   }
 }
 
+/** Why a test instance that isn't Stopped or Failed can't be removed from the lists. */
+export const NOT_REMOVABLE = "Only a Stopped or Failed test instance can be removed.";
+
 /** No Test instance, or no Initiative, by that id. */
 export class TestInstanceNotFound extends Error {
   constructor(message: string) {

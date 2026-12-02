@@ -1,7 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ActionRun } from "@the-office/contracts";
 import { Card, DataTable, Icon, type DataTableColumn } from "@the-office/ui";
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { testInstanceQueries } from "../../../api/test-instances.ts";
 import { shortCommit } from "../../../shell/test-instances/test-instance-words.ts";
 import { momentWords } from "../../../shell/time.ts";
 import { useSignedInUserId } from "../../../shell/use-user-name.ts";
@@ -152,7 +154,8 @@ function RanFrom({ run }: { readonly run: ActionRun }): ReactNode {
 
 /**
  * A Test target run's "Test instance", in Test instances; a Workflow run's "<workflow> #<number>"
- * on the code host, or its Workflow's runs while its CI run didn't show.
+ * on the code host, or its Workflow's runs while its CI run didn't show. A test instance removed
+ * from the lists is plain text: its log stays with the run, but the card no longer shows it.
  */
 function RunLink({
   projectId,
@@ -161,7 +164,18 @@ function RunLink({
   readonly projectId: string;
   readonly run: ActionRun;
 }): ReactNode {
+  const listed = useQuery({
+    ...testInstanceQueries.ofProject(projectId),
+    enabled: run.testInstanceId !== null,
+  });
   if (run.testInstanceId !== null) {
+    // Linked until the list is read, so a listed instance's link doesn't flicker in.
+    const removed =
+      listed.data !== undefined &&
+      !listed.data.branches.some(({ instances }) =>
+        instances.some(({ id }) => id === run.testInstanceId),
+      );
+    if (removed) return <span>Test instance</span>;
     return (
       <Link
         to="/projects/$projectId/test-targets"

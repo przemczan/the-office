@@ -14,10 +14,10 @@ export abstract class TestInstanceRepository {
 
   abstract find(id: string): Promise<TestInstance | undefined>;
 
-  /** The Initiative's instances, newest first. */
+  /** The Initiative's instances not removed, newest first. */
   abstract listOf(initiativeId: string): Promise<readonly TestInstance[]>;
 
-  /** Every instance of the Project, linked to an Initiative or not, newest first. */
+  /** Every instance of the Project not removed, linked to an Initiative or not, newest first. */
   abstract listOfProject(projectId: string): Promise<readonly TestInstance[]>;
 
   /** Every instance Building, Installing or Running, across The Office. */

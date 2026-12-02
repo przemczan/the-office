@@ -613,3 +613,42 @@ describe("the log", () => {
     expect(rest).toEqual({ text: "", nextOffset: log.nextOffset, state: "running" });
   });
 });
+
+describe("removing test instances from the lists", () => {
+  it("removes a Stopped one from the Initiative's and the Project's lists, keeping its row and log", async () => {
+    const instance = await testbed.launchAndSettle();
+    await testbed.instances.stop(instance.id);
+
+    const removed = await testbed.instances.remove(instance.id);
+
+    expect(removed.removedAt).toBeDefined();
+    expect(await testbed.repository.listOf(testbed.initiativeId)).toEqual([]);
+    expect((await testbed.instances.listForProject("shop")).branches).toEqual([]);
+    expect(await testbed.instances.read(instance.id)).toMatchObject({ state: "stopped" });
+    expect(await logOf(instance.id)).not.toBe("");
+  });
+
+  it("refuses a Running instance, naming the reason, and keeps it listed", async () => {
+    const instance = await testbed.launchAndSettle();
+
+    const refused = await refusalOf(testbed.instances.remove(instance.id));
+
+    expect(refused.reasons).toEqual(["Only a Stopped or Failed test instance can be removed."]);
+    expect(await testbed.repository.listOf(testbed.initiativeId)).toHaveLength(1);
+  });
+
+  it("removes every Stopped instance of the Project, answering how many and leaving a Running one", async () => {
+    const first = await testbed.launchAndSettle();
+    await testbed.instances.stop(first.id);
+    const second = await testbed.launchAndSettle();
+    await testbed.instances.stop(second.id);
+    const running = await testbed.launchAndSettle();
+
+    expect(await testbed.instances.removeEnded("shop")).toBe(2);
+    expect(await testbed.instances.removeEnded("shop")).toBe(0);
+
+    expect((await testbed.repository.listOfProject("shop")).map(({ id }) => id)).toEqual([
+      running.id,
+    ]);
+  });
+});

@@ -29,9 +29,14 @@ import {
 import {
   TestInstanceCommitRecorded,
   TestInstanceLaunched,
+  TestInstanceRemoved,
   type TestInstanceStateChanged,
 } from "../domain/test-instance-events.js";
-import { TestInstanceNotFound, TestInstanceRefused } from "../domain/test-instance-refused.js";
+import {
+  NOT_REMOVABLE,
+  TestInstanceNotFound,
+  TestInstanceRefused,
+} from "../domain/test-instance-refused.js";
 import {
   everyPortInUse,
   freeProxyPort,
@@ -68,8 +73,10 @@ import {
   failed,
   installed,
   isActive,
+  isRemovable,
   launchedInstance,
   launchingUserOf,
+  removed,
   startedInstalling,
   startedRunning,
   stopped,
@@ -464,6 +471,38 @@ export class TestInstances implements OnModuleInit {
     await this.ended(change.instance, change.event);
     await this.stopItsBuild(change.instance, reason);
     return { ...change.instance, branch: instance.branch };
+  }
+
+  /**
+   * Removes a Stopped or Failed instance from the lists; its row and log stay. Refused for any
+   * other state; one already removed stays as it is.
+   */
+  async remove(id: string): Promise<TestInstanceOnBranch> {
+    const instance = await this.read(id);
+    if (!isRemovable(instance.state)) throw new TestInstanceRefused([NOT_REMOVABLE]);
+    const change = await this.repository.update(id, (kept) => removed(kept, this.schedule.now()));
+    if (!change) return instance;
+    await this.publishRemoved(change.instance);
+    return { ...change.instance, branch: instance.branch };
+  }
+
+  /** Removes every Stopped or Failed instance of the Project, on all branches; answers how many. */
+  async removeEnded(projectId: string): Promise<number> {
+    let count = 0;
+    for (const instance of await this.repository.listOfProject(projectId)) {
+      if (!isRemovable(instance.state)) continue;
+      const change = await this.repository.update(instance.id, (kept) =>
+        removed(kept, this.schedule.now()),
+      );
+      if (!change) continue;
+      await this.publishRemoved(change.instance);
+      count += 1;
+    }
+    return count;
+  }
+
+  private publishRemoved({ id, projectId, initiativeId }: TestInstance): Promise<void> {
+    return this.events.publish(new TestInstanceRemoved(id, projectId, initiativeId));
   }
 
   /**

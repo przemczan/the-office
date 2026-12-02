@@ -13,3 +13,16 @@ export const LAUNCH_FOOT =
 
 /** Over the groups of the branches other than the one picked. */
 export const OTHER_BRANCHES = "Other branches";
+
+/** The card's foot button, shown while the Project has a Stopped or Failed instance. */
+export const REMOVE_STOPPED_INSTANCES = "Remove stopped instances";
+
+/** Asked before every Stopped or Failed instance of the Project leaves the lists. */
+export function removeStoppedConfirmWords(count: number): string {
+  return `Remove ${count} stopped or failed test ${count === 1 ? "instance" : "instances"}? Their logs stay with any Action run that launched them.`;
+}
+
+/** Said once they are removed. */
+export function removedInstancesToast(count: number): string {
+  return `Removed ${count} test ${count === 1 ? "instance" : "instances"}.`;
+}

@@ -10,6 +10,7 @@ import {
   branchChoicesOf,
   initiativeChoicesOf,
   taskChoicesOf,
+  taskOfBranch,
   TASK_BRANCH_NOTE,
 } from "./branch-picker-words.ts";
 
@@ -211,7 +212,7 @@ describe("the Branch picker", () => {
 
     type("login");
     expect(listed()).toEqual([
-      ["Branches", ["fix-login"]],
+      ["Branches", [`office/${FIX_TASK}`, "fix-login"]],
       ["Tasks", ["Fix the login form"]],
     ]);
 
@@ -357,5 +358,26 @@ describe("the Branch picker's choices", () => {
       { taskId: FIX_TASK, title: "Fix the login form", branch: `office/${FIX_TASK}` },
     ]);
     expect(taskChoicesOf(TASKS, undefined, "website")).toEqual([]);
+  });
+  it("names the Task whose branch it is, whatever its state, in the Project only", () => {
+    expect(taskOfBranch(`office/${DONE_TASK}`, TASKS, "website")).toMatchObject({
+      id: DONE_TASK,
+      title: "Done already",
+    });
+    expect(taskOfBranch(`office/${OTHER_PROJECT_TASK}`, TASKS, "website")).toBeUndefined();
+    expect(taskOfBranch("fix-login", TASKS, "website")).toBeUndefined();
+    expect(taskOfBranch(`office/${FIX_TASK}`, undefined, "website")).toBeUndefined();
+  });
+
+  it("shows a Task's title on its branch under Branches and finds the branch by the title, a Done Task's too", () => {
+    rendered();
+    opened();
+
+    expect(optionNamed(`office/${DONE_TASK}`).textContent).toContain("Done already");
+    expect(optionNamed("fix-login").textContent).not.toContain("Done already");
+
+    type("done already");
+
+    expect(listed()).toEqual([["Branches", [`office/${DONE_TASK}`]]]);
   });
 });

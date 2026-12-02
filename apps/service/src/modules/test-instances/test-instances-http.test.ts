@@ -172,6 +172,43 @@ describe("/api/initiatives/:id/test-instances", () => {
   });
 });
 
+describe("removing test instances", () => {
+  it("removes a Stopped instance from the list, refusing a Running one 409", async () => {
+    const ended = await testbed.launchAndSettle();
+    await testbed.instances.stop(ended.id);
+    const running = await testbed.launchAndSettle();
+
+    const refused = await send("POST", `/test-instances/${running.id}/remove`);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      reasons: ["Only a Stopped or Failed test instance can be removed."],
+    });
+
+    const removed = await send("POST", `/test-instances/${ended.id}/remove`);
+    expect(removed.status).toBe(200);
+    expect(testInstanceSchema.parse(await removed.json())).toMatchObject({
+      id: ended.id,
+      state: "stopped",
+    });
+    const listed = await send("GET", `/initiatives/${testbed.initiativeId}/test-instances`);
+    const text = JSON.stringify(await listed.json());
+    expect(text).not.toContain(ended.id);
+    expect(text).toContain(running.id);
+    expect((await send("POST", `/test-instances/${randomUUID()}/remove`)).status).toBe(404);
+  });
+
+  it("removes every Stopped instance of a Project, answering how many", async () => {
+    const first = await testbed.launchAndSettle();
+    await testbed.instances.stop(first.id);
+    await testbed.launchAndSettle();
+
+    const answer = await send("POST", "/projects/shop/test-instances/remove-ended");
+
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ removed: 1 });
+  });
+});
+
 describe("/api/projects/:id/test-instances", () => {
   it("launches on a branch no Initiative has and lists it under its branch", async () => {
     const launched = await send("POST", "/projects/shop/test-instances", {

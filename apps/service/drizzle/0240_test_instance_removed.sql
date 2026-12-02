@@ -1,0 +1,1 @@
+ALTER TABLE "test_instances" ADD COLUMN "removed_at" timestamp with time zone;

@@ -16,6 +16,7 @@ export {
   TestInstanceCommitRecorded,
   TestInstanceFilesRemoved,
   TestInstanceLaunched,
+  TestInstanceRemoved,
   TestInstanceSettingsChanged,
   TestInstanceStateChanged,
 } from "./domain/test-instance-events.js";
