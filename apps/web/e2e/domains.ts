@@ -11,6 +11,7 @@ export const E2E_DOMAINS = {
     "work.e2e.ts",
     "work-engine.e2e.ts",
     "task-kinds.e2e.ts",
+    "publish-a-branch.e2e.ts",
     "days.e2e.ts",
     "now.phone.e2e.ts",
     "board.phone.e2e.ts",

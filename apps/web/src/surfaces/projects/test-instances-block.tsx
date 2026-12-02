@@ -26,7 +26,7 @@ import {
   type TestInstanceActions,
 } from "../../shell/test-instances/use-test-instance-actions.ts";
 import { useTestInstanceIntoView } from "../../shell/test-instances/use-test-instance-into-view.ts";
-import { BranchPicker, type BranchChoice } from "./branch-picker.tsx";
+import { BranchPicker, type BranchChoice } from "../../shell/branch-picker/branch-picker.tsx";
 import { ProjectBlock } from "./project-block.tsx";
 import { TEST_TARGETS_ANCHOR } from "./test-targets-block.tsx";
 import {

@@ -23,6 +23,7 @@ import {
   PROJECT,
   uuid,
 } from "./overview.fixtures.ts";
+import { CHOICES } from "../../../shell/work/publish-a-branch.fixtures.ts";
 import { OVERVIEW_LANES } from "./overview-lanes.ts";
 import { lanesOf, ProjectOverview } from "./overview-section.tsx";
 
@@ -270,6 +271,13 @@ function hrefOf(scope: HTMLElement, text: string): string | null {
   return link.getAttribute("href");
 }
 
+// jsdom has no layout, so the Publish a branch window's lists never resize.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
 describe("a Project's Overview", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -462,6 +470,37 @@ describe("a Project's Overview", () => {
     const off = { ...PROJECT, features: { ...PROJECT.features, actions: false } };
 
     expect(lanesOf(off, OVERVIEW_LANES[3])[1]).toEqual(["test-instances", "ci", "pull-requests"]);
+  });
+
+  it("opens the Publish a branch window from the Pull requests tile with the Project fixed", async () => {
+    const page = await shown(
+      withData({
+        [`GET /api/projects/${PROJECT.id}/branches?fetch=1`]: () => ({
+          status: 200,
+          body: {
+            baseBranch: { name: "main", kind: "local", commit: "aaaa" },
+            branches: [],
+            fetchProblem: null,
+          },
+        }),
+        [`GET /api/projects/${PROJECT.id}/publish-a-branch?action=merge`]: () => ({
+          status: 200,
+          body: CHOICES,
+        }),
+        "GET /api/projects": () => ({ status: 200, body: [PROJECT] }),
+      }),
+    );
+
+    act(() => buttonNamed(tileNamed(page, "Pull requests"), "Publish a branch…")?.click());
+
+    await until(() => {
+      const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+      expect(dialog?.textContent).toContain("Publish a branch");
+      const project = [...(dialog?.querySelectorAll("input") ?? [])].find(
+        (input) => input.value === PROJECT.name,
+      );
+      expect(project?.disabled).toBe(true);
+    });
   });
 
   it("links each tile to where its details live", async () => {

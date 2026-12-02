@@ -1160,6 +1160,32 @@ describe("StageDecisions", () => {
       { kind: "decision", roleKey: undefined, decisionId: id },
     ]);
   });
+
+  it("opens one on a Task with no Thread, as a Publish a branch Task's, in a new Thread for whoever holds Plans", async () => {
+    await startWith();
+    const ada = aPerson("Ada");
+    app.get(TaskThreadSetups).provide({
+      planner: () => Promise.resolve(ada),
+      readyForPersonsThread: () => Promise.resolve(undefined),
+      planningThreadElsewhere: () => Promise.resolve(undefined),
+      setUp: () => Promise.reject(new Error("No session starts for The Office's Decision.")),
+    });
+    const taskId = randomUUID();
+
+    const { id } = await app.get(StageDecisions).open({ taskId, threadId: undefined, draft });
+
+    const [thread, ...others] = await repository.listIn({ kind: "task", taskId });
+    expect(others).toEqual([]);
+    expect(thread).toMatchObject({
+      roleKey: ada,
+      title: "Asking Ada",
+      stageThread: false,
+      consultation: undefined,
+      state: "waiting",
+    });
+    expect(thread?.openDecisions.map((decision) => decision.id)).toEqual([id]);
+    expect(engine.sessions).toHaveLength(0);
+  });
 });
 
 describe("Office tools on a Stage", () => {

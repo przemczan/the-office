@@ -53,6 +53,26 @@ function rendered(value: string, onChange = vi.fn<(value: string) => void>()) {
   return onChange;
 }
 
+function renderedWithDisabledOption(onChange = vi.fn<(value: string) => void>()) {
+  act(() =>
+    root.render(
+      <SearchableSelect
+        label="Branch"
+        labelHidden
+        value=""
+        options={[
+          { value: "a", label: "Alpha", disabled: true, title: "A Task is working on it." },
+          { value: "b", label: "Beta" },
+          { value: "c", label: "Gamma" },
+        ]}
+        onChange={onChange}
+        noMatches="No branch matches"
+      />,
+    ),
+  );
+  return onChange;
+}
+
 function box(): HTMLInputElement {
   const found = page.querySelector<HTMLInputElement>('input[role="combobox"]');
   if (!found) throw new Error("No box");
@@ -232,5 +252,61 @@ describe("SearchableSelect", () => {
     expect(initiative?.querySelector(".grouped-select-line")?.textContent).toBe(
       "initiative/checkout",
     );
+  });
+
+  describe("disabled", () => {
+    it("lists a disabled option with its reason, which a click doesn't choose", () => {
+      const onChange = renderedWithDisabledOption();
+
+      act(() => box().click());
+      const alpha = document.querySelectorAll<HTMLElement>('[role="option"]')[0];
+      expect(alpha?.getAttribute("aria-disabled")).toBe("true");
+      expect(alpha?.title).toBe("A Task is working on it.");
+      act(() => alpha?.click());
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(box().getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("skips a disabled option by the keyboard", () => {
+      const onChange = renderedWithDisabledOption();
+
+      act(() => box().click());
+      press("Enter");
+
+      expect(onChange).toHaveBeenCalledWith("b");
+    });
+
+    it("moves past a disabled option by the arrows", () => {
+      const onChange = renderedWithDisabledOption();
+
+      act(() => box().click());
+      press("ArrowDown");
+      press("ArrowUp");
+      press("ArrowUp");
+      press("Enter");
+
+      expect(onChange).toHaveBeenCalledWith("b");
+    });
+
+    it("can't be opened when the box is disabled", () => {
+      act(() =>
+        root.render(
+          <SearchableSelect
+            label="Branch"
+            labelHidden
+            value=""
+            options={OPTIONS}
+            onChange={vi.fn<(value: string) => void>()}
+            noMatches="No branch matches"
+            disabled
+          />,
+        ),
+      );
+
+      expect(box().disabled).toBe(true);
+      act(() => box().click());
+      expect(box().getAttribute("aria-expanded")).toBe("false");
+    });
   });
 });

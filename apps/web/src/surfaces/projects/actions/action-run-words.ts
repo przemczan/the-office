@@ -13,7 +13,7 @@ import {
 import { durationWords, momentWords } from "../../../shell/time.ts";
 import type { ToneWords } from "../../../shell/tone-words.ts";
 import { userName } from "../../../shell/use-user-name.ts";
-import type { BranchChoice } from "../branch-picker-words.ts";
+import type { BranchChoice } from "../../../shell/branch-picker/branch-picker-words.ts";
 
 /** An Action's runs, newest first, as the Project's runs list them; none before its first. */
 export function runsOf(

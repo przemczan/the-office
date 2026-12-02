@@ -24,6 +24,12 @@
   padding: 2px 28px 2px 8px;
 }
 
+.searchable-select-box:disabled {
+  color: var(--fg-3);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .searchable-select-box::placeholder {
   color: var(--fg-3);
 }

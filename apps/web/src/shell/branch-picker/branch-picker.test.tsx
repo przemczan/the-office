@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Initiative, Project, ProjectBranches, TaskSummary } from "@the-office/contracts";
-import { act } from "react";
+import { act, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectQueries } from "../../api/projects.ts";
@@ -92,11 +92,13 @@ function rendered({
   seeded = true,
   branches = BRANCHES,
   answer = () => Promise.resolve(new Response(null, { status: 404 })),
+  picker = {},
 }: {
   readonly value?: BranchChoice;
   readonly seeded?: boolean;
   readonly branches?: ProjectBranches;
   readonly answer?: () => Promise<Response>;
+  readonly picker?: Partial<ComponentProps<typeof BranchPicker>>;
 } = {}): { onChange: ReturnType<typeof vi.fn<(choice: BranchChoice) => void>> } {
   vi.stubGlobal("fetch", vi.fn<typeof fetch>(answer));
   const queryClient = new QueryClient({
@@ -116,7 +118,7 @@ function rendered({
   act(() =>
     createRoot(page).render(
       <QueryClientProvider client={queryClient}>
-        <BranchPicker project={PROJECT} value={value} onChange={onChange} />
+        <BranchPicker project={PROJECT} value={value} onChange={onChange} {...picker} />
       </QueryClientProvider>,
     ),
   );
@@ -284,6 +286,36 @@ describe("the Branch picker", () => {
     );
     expect(document.body.textContent).toContain("Fetching branches…");
     expect(box().value).toBe("main");
+  });
+
+  it('lists only the branches with groups "branches"', () => {
+    rendered({ picker: { groups: "branches" } });
+    opened();
+
+    expect(listed().map(([group]) => group)).toEqual(["Branches"]);
+  });
+
+  it("lists a choice disabled with its reason, which can't be picked", () => {
+    const { onChange } = rendered({
+      picker: {
+        disabledReasonOf: (choice) =>
+          choice.branch === "fix-login" ? "A Task is working on it." : undefined,
+      },
+    });
+    opened();
+
+    const option = optionNamed("fix-login");
+    expect(option.getAttribute("aria-disabled")).toBe("true");
+    expect(option.title).toBe("A Task is working on it.");
+    act(() => option.click());
+    expect(onChange).not.toHaveBeenCalled();
+    expect(optionNamed("main").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("can't be opened when disabled", () => {
+    rendered({ picker: { disabled: true } });
+
+    expect(box().disabled).toBe(true);
   });
 
   it("warns that some branches may be missing when the remote couldn't be fetched", () => {

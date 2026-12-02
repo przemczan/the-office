@@ -1236,21 +1236,6 @@ button.github-repository.selected:hover:not(:disabled) {
   margin-top: 12px;
 }
 
-.branch-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 420px;
-}
-
-.branch-picker .project-block-note {
-  margin: 0;
-}
-
-.branch-picker-branch {
-  font-family: var(--font-mono);
-}
-
 .project-test-instances-others {
   display: flex;
   flex-direction: column;

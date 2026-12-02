@@ -63,7 +63,14 @@ export async function openPage(
   path: string,
   pages: Readonly<Record<string, () => ReactNode>>,
 ): Promise<{ readonly page: HTMLElement; readonly router: AnyRouter }> {
-  const rootRoute = createRootRoute({ component: Outlet });
+  // The toasts sit in the router, as the shell's do, so a notice can link to a page.
+  const rootRoute = createRootRoute({
+    component: () => (
+      <ToastProvider>
+        <Outlet />
+      </ToastProvider>
+    ),
+  });
   const routes = Object.entries(pages).map(([pagePath, component]) =>
     createRoute({ getParentRoute: () => rootRoute, path: pagePath, component }),
   );
@@ -78,9 +85,7 @@ export async function openPage(
     root = createRoot(page);
     root.render(
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
+        <RouterProvider router={router} />
       </QueryClientProvider>,
     );
   });

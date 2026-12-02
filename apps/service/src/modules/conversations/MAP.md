@@ -53,7 +53,7 @@
 - `PostgresConversationsSettings.sizeThreshold` goes through platform `readOnce`; writes run through `forgettingReads`.
 - Deleting a chat Thread asks the engine to remove its files (`forgetSession`) before the skills folder goes; Stats and `test_targets_chats` keep rows naming it.
 - The proposal-service test boots the real People module; see the test's setup before changing it.
-- `StageDecisions.open` with an `id` it has already opens nothing: it answers that Decision and starts its Consultation if it hadn't (`walkDecisionId`).
+- `StageDecisions.open` with an `id` it has already opens nothing: it answers that Decision and starts its Consultation if it hadn't (`walkDecisionId`). On a Task with no Thread it opens the Plans holder's (`TaskThreadSetups.planner()`) first.
 - Records naming users are claimed by `ConversationsEarlierRecords` only where JSON null, never a field left out.
 
 ## Spec

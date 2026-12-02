@@ -5,7 +5,7 @@
 - The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
 - A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment, Run environment.
 - More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Recent activity.
-- The Branch picker (`branch-picker.tsx`), run environment words (`run-environment-words.ts`).
+- Run environment words (`run-environment-words.ts`).
 
 ## Talks to
 
@@ -28,7 +28,7 @@
 - `skill.used` refetches that Project's skills by exact key only.
 - The Action editor keeps one draft across kinds and sends only the chosen kind's; Leaves the workstation is kept as sent.
 - Devices: a pairing's end is learned only from `project-device.changed`, never the Pair answer.
-- The Branch picker reads branches, Initiatives and Tasks only once opened.
+- The Pull requests tile's Publish a branch… button opens the shell's window with the Project fixed, held by the Overview like the Run window, as crossing a breakpoint re-parents the tiles; the Branch picker lives in the shell (`shell/branch-picker/`).
 - Recent activity reads `projectQueries.settingChanges` under the Projects' key.
 - On a phone the top bar's Back (the Project page's `parent`) replaces `‹ All Projects`; the Engine and Actions history tables are `narrow="own-box"`.
 
@@ -47,8 +47,6 @@
 - `add-project-source.ts`: WhereItIs, WHERE_IT_IS_OPTIONS, ProjectSource, whereItIsOf, sourceKeyOf, sourceNameOf, NEW_BASE_BRANCH, draftFromSource
 - `appearance-block.tsx`: AppearanceBlock
 - `appearance-preview.tsx`: AppearancePreview
-- `branch-picker-words.ts`: BranchChoice, BranchChoices, taskBranchOf, branchChoicesOf, InitiativeChoice, initiativeChoicesOf, TaskChoice, taskChoicesOf, choiceValueOf, BRANCH_PICKER_GROUPS, FETCHING_BRANCHES, NO_BRANCH_MATCHES, TASK_BRANCH_NOTE, fetchProblemWords
-- `branch-picker.tsx`: BranchPicker, BranchChoice
 - `change-port-window.tsx`: ChangePortWindow
 - `commands-before-field.tsx`: CommandsBeforeField, Marked
 - `commands-block.tsx`: CommandsBlock
@@ -99,7 +97,7 @@
 - `test-targets-block.tsx`: TEST_TARGETS_ANCHOR, TestTargetsBlock, testTargetsDraftOf
 - `version-tile.tsx`: VersionTile
 - `work-block.tsx`: WorkBlock
-- Tests: add-project-dialog.test.tsx, branch-picker.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx
+- Tests: add-project-dialog.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx
 
 ### actions/
 

@@ -20,6 +20,8 @@ import {
   pullRequestProblemWords,
 } from "../../shell/code-host-words.ts";
 import { GitHubPermissionsPrompt } from "../../shell/github-permissions-prompt.tsx";
+import { PublishABranchDialog } from "../../shell/work/publish-a-branch-dialog.tsx";
+import { PUBLISH_A_BRANCH_BUTTON } from "../../shell/work/publish-a-branch-words.ts";
 import { ProjectChip } from "../../shell/project-chip.tsx";
 import { InOtherProjectsNote } from "../../shell/project-filter/in-other-projects-note.tsx";
 import { narrowed } from "../../shell/project-filter/project-filter-choices.ts";
@@ -67,6 +69,7 @@ export function PullRequestsPage(): ReactNode {
   const projectFilter = useProjectFilter();
   const refreshing = useMutation({ mutationFn: refreshPullRequests });
   const [acting, setActing] = useState<Acting | undefined>();
+  const [publishing, setPublishing] = useState(false);
   const resolving = useResolving();
   // The answer's Task shows at once, before the Tasks are read again.
   const known = withTask(tasks.data, resolving.data?.task);
@@ -81,6 +84,14 @@ export function PullRequestsPage(): ReactNode {
       <GitHubPermissionsPrompt />
       <div className="pull-requests-head">
         <span className="pull-requests-hint">{REFRESH_HINT}</span>
+        <Button
+          variant="secondary"
+          size="sm"
+          iconLeft={<Icon name="git-merge" size={14} />}
+          onClick={() => setPublishing(true)}
+        >
+          {PUBLISH_A_BRANCH_BUTTON}
+        </Button>
         <Button
           variant="secondary"
           size="sm"
@@ -117,11 +128,24 @@ export function PullRequestsPage(): ReactNode {
           />
         </>
       )}
+      {publishing && (
+        <PublishABranchDialog
+          presetProjectId={
+            projectFilter.filter === "all" ? undefined : onlyOf(projectFilter.filter)
+          }
+          onClose={() => setPublishing(false)}
+        />
+      )}
       {acting && (
         <ActingDialog acting={acting} shown={shown} onClose={() => setActing(undefined)} />
       )}
     </div>
   );
+}
+
+/** The Project the filter shows when it shows exactly one. */
+function onlyOf(projectIds: readonly string[]): string | undefined {
+  return projectIds.length === 1 ? projectIds[0] : undefined;
 }
 
 /** The window a row's action opened, on the pull request it was opened on. */

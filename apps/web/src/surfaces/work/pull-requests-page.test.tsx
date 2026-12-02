@@ -18,6 +18,7 @@ import {
 } from "../../shell/page.fixtures.tsx";
 import { PROJECT_FILTER_STORAGE_KEY } from "../../shell/project-filter/project-filter-store.ts";
 import { PullRequestsPage } from "./pull-requests-page.tsx";
+import { CHOICES } from "../../shell/work/publish-a-branch.fixtures.ts";
 import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const TASK: Task = {
@@ -301,6 +302,40 @@ describe("Work › Pull requests", () => {
     await until(() =>
       expect(sent.map(({ request }) => request)).toContain("POST /api/pull-requests/refresh"),
     );
+  });
+
+  it("opens the Publish a branch window from its head, with the Project the filter shows when it shows one", async () => {
+    localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["admin-panel"]));
+    const { page } = await openPullRequests({ pullRequests: [], problems: [] }, SIGNED_IN, {
+      "GET /api/projects/admin-panel/branches?fetch=1": () => ({
+        status: 200,
+        body: {
+          baseBranch: { name: "main", kind: "local", commit: "aaaa" },
+          branches: [],
+          fetchProblem: null,
+        },
+      }),
+      "GET /api/projects/admin-panel/publish-a-branch?action=merge": () => ({
+        status: 200,
+        body: CHOICES,
+      }),
+      "GET /api/initiatives": () => ({ status: 200, body: [] }),
+    });
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+    });
+
+    await until(() => expect(buttonNamed(page, "Publish a branch…")).toBeDefined());
+    act(() => buttonNamed(page, "Publish a branch…")?.click());
+
+    await until(() => {
+      const dialog = document.querySelector('[role="dialog"]');
+      expect(dialog?.textContent).toContain("Publish a branch");
+      const project = [...(dialog?.querySelectorAll("input") ?? [])].find(
+        (input) => input.value === "Admin panel",
+      );
+      expect(project).toBeDefined();
+    });
   });
 
   it("offers Merge… and Close… on each row, and a merge reads the list again", async () => {

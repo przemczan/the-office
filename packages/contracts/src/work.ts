@@ -1510,7 +1510,7 @@ export type ConflictResolutionAnswer = z.infer<typeof conflictResolutionAnswerSc
  */
 export const publishBranchInputSchema = z
   .object({
-    projectId: z.uuid().describe("The id of the Project."),
+    projectId: z.string().min(1).describe("The id of the Project."),
     sourceBranch: z.string().min(1).describe("The branch to publish, by its plain name."),
     targetBranch: z.string().min(1).describe("The branch to publish it into, by its plain name."),
     action: publishBranchActionSchema.describe(

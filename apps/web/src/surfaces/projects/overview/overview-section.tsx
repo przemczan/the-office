@@ -1,6 +1,7 @@
 import type { Action, Project, ProjectFeature } from "@the-office/contracts";
 import { useState, type ReactNode } from "react";
 import { OnboardingBlock } from "../onboarding-block.tsx";
+import { PublishABranchDialog } from "../../../shell/work/publish-a-branch-dialog.tsx";
 import { useOpenProject } from "../project-page.tsx";
 import { WorkBlock } from "../work-block.tsx";
 import { RunWindow } from "../actions/run-window.tsx";
@@ -19,6 +20,7 @@ import "./overview.css";
 interface TileProps {
   readonly project: Project;
   readonly onRun: (action: Action) => void;
+  readonly onPublish: () => void;
 }
 
 interface Tile {
@@ -67,8 +69,9 @@ export function ProjectOverviewSection(): ReactNode {
 
 export function ProjectOverview({ project }: { readonly project: Project }): ReactNode {
   const lanes = lanesOf(project, OVERVIEW_LANES[useLaneCount()]);
-  // Held here, above the lanes: crossing a breakpoint re-parents the tiles, which would close it.
+  // Held here, above the lanes: crossing a breakpoint re-parents the tiles, which would close them.
   const [running, setRunning] = useState<Action>();
+  const [publishing, setPublishing] = useState(false);
   return (
     <div className="project-overview">
       <div
@@ -80,13 +83,27 @@ export function ProjectOverview({ project }: { readonly project: Project }): Rea
           <div key={position} className="project-overview-lane">
             {lane.map((key) => {
               const { Tile } = TILES[key];
-              return <Tile key={key} project={project} onRun={setRunning} />;
+              return (
+                <Tile
+                  key={key}
+                  project={project}
+                  onRun={setRunning}
+                  onPublish={() => setPublishing(true)}
+                />
+              );
             })}
           </div>
         ))}
       </div>
       {running && (
         <RunWindow project={project} action={running} onClose={() => setRunning(undefined)} />
+      )}
+      {publishing && (
+        <PublishABranchDialog
+          presetProjectId={project.id}
+          lockedProject
+          onClose={() => setPublishing(false)}
+        />
       )}
     </div>
   );

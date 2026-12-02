@@ -4,7 +4,8 @@ import { Badge, SearchableSelect, type SearchableSelectOption } from "@the-offic
 import { useState, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { initiativeQueries, taskQueries } from "../../api/work.ts";
-import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import "./branch-picker.css";
+import { RefusalAlert } from "../refusal-alert.tsx";
 import {
   BRANCH_PICKER_GROUPS,
   branchChoicesOf,
@@ -37,6 +38,10 @@ export function BranchPicker({
   onChange,
   alsoOffer = [],
   label = "Branch",
+  placeholder,
+  groups = "all",
+  disabled = false,
+  disabledReasonOf,
 }: {
   readonly project: Project;
   /** The choice; none for the base branch, chosen until the user picks another. */
@@ -45,20 +50,30 @@ export function BranchPicker({
   /** Branches to offer before the list is read, such as those launched on. */
   readonly alsoOffer?: readonly string[];
   readonly label?: string;
+  /** Chosen when there is no `value`, instead of the base branch: nothing is chosen until one is. */
+  readonly placeholder?: string;
+  /** Branches alone, or also the Initiatives and Tasks; all three by default. */
+  readonly groups?: "branches" | "all";
+  readonly disabled?: boolean;
+  /** Why a choice can't be picked, shown on hover; it is listed disabled. None for a free one. */
+  readonly disabledReasonOf?: (choice: BranchChoice) => string | null | undefined;
 }): ReactNode {
   const [opened, setOpened] = useState(false);
   const branches = useQuery({
     ...projectQueries.branches(project.id, { fetch: true }),
     enabled: opened,
   });
-  const initiatives = useQuery({ ...initiativeQueries.list(), enabled: opened });
-  const tasks = useQuery({ ...taskQueries.list(), enabled: opened });
+  const withWork = groups === "all";
+  const initiatives = useQuery({ ...initiativeQueries.list(), enabled: opened && withWork });
+  const tasks = useQuery({ ...taskQueries.list(), enabled: opened && withWork });
   const known = branches.data;
   const choices = branchChoicesOf(project.baseBranch, known, [
     ...alsoOffer,
     ...(value?.kind === "branch" ? [value.branch] : []),
   ]);
-  const chosen: BranchChoice = value ?? { kind: "branch", branch: choices.baseBranch };
+  const chosen: BranchChoice | undefined =
+    value ??
+    (placeholder === undefined ? { kind: "branch", branch: choices.baseBranch } : undefined);
   const offered: { readonly choice: BranchChoice; readonly option: SearchableSelectOption }[] = [
     {
       choice: { kind: "branch", branch: choices.baseBranch },
@@ -80,37 +95,49 @@ export function BranchPicker({
         },
       };
     }),
-    ...initiativeChoicesOf(initiatives.data, project.id).map(({ initiativeId, name, branch }) => {
-      const choice: BranchChoice = { kind: "initiative", initiativeId, branch };
-      return {
-        choice,
-        option: {
-          value: choiceValueOf(choice),
-          label: name,
-          alsoMatches: [branch],
-          group: BRANCH_PICKER_GROUPS.initiatives,
-          line: <code className="branch-picker-branch">{branch}</code>,
-        },
-      };
-    }),
-    ...taskChoicesOf(tasks.data, known, project.id).map(({ taskId, title, branch }) => {
-      const choice: BranchChoice = { kind: "task", taskId, branch };
-      return {
-        choice,
-        option: {
-          value: choiceValueOf(choice),
-          label: title,
-          alsoMatches: [branch],
-          group: BRANCH_PICKER_GROUPS.tasks,
-          line: <code className="branch-picker-branch">{branch}</code>,
-          title: TASK_BRANCH_NOTE,
-        },
-      };
-    }),
+    ...initiativeChoicesOf(withWork ? initiatives.data : undefined, project.id).map(
+      ({ initiativeId, name, branch }) => {
+        const choice: BranchChoice = { kind: "initiative", initiativeId, branch };
+        return {
+          choice,
+          option: {
+            value: choiceValueOf(choice),
+            label: name,
+            alsoMatches: [branch],
+            group: BRANCH_PICKER_GROUPS.initiatives,
+            line: <code className="branch-picker-branch">{branch}</code>,
+          },
+        };
+      },
+    ),
+    ...taskChoicesOf(withWork ? tasks.data : undefined, known, project.id).map(
+      ({ taskId, title, branch }) => {
+        const choice: BranchChoice = { kind: "task", taskId, branch };
+        return {
+          choice,
+          option: {
+            value: choiceValueOf(choice),
+            label: title,
+            alsoMatches: [branch],
+            group: BRANCH_PICKER_GROUPS.tasks,
+            line: <code className="branch-picker-branch">{branch}</code>,
+            title: TASK_BRANCH_NOTE,
+          },
+        };
+      },
+    ),
   ];
   // A Task or Initiative chosen stays shown, by its branch, while the lists aren't read.
-  const listed = offered.some(({ option }) => option.value === choiceValueOf(chosen));
-  const all = listed ? offered : [...offered, { choice: chosen, option: unlistedOption(chosen) }];
+  const listed =
+    chosen === undefined || offered.some(({ option }) => option.value === choiceValueOf(chosen));
+  const all =
+    listed || chosen === undefined
+      ? offered
+      : [...offered, { choice: chosen, option: unlistedOption(chosen) }];
+  const options = all.map(({ choice, option }): SearchableSelectOption => {
+    const reason = disabledReasonOf?.(choice);
+    return reason ? { ...option, disabled: true, title: reason } : option;
+  });
   const onPick = (picked: string): void => {
     const found = all.find(({ option }) => option.value === picked);
     if (found) onChange(found.choice);
@@ -125,8 +152,10 @@ export function BranchPicker({
       <SearchableSelect
         label={label}
         size="sm"
-        value={choiceValueOf(chosen)}
-        options={all.map(({ option }) => option)}
+        value={chosen === undefined ? "" : choiceValueOf(chosen)}
+        placeholder={placeholder}
+        options={options}
+        disabled={disabled}
         limit={EVERY_MATCH}
         hint={branches.isFetching ? FETCHING_BRANCHES : undefined}
         noMatches={NO_BRANCH_MATCHES}
@@ -134,7 +163,7 @@ export function BranchPicker({
       />
       {branches.error && <RefusalAlert title="The branches can't be read" error={branches.error} />}
       {known?.fetchProblem != null && (
-        <p className="project-block-note">{fetchProblemWords(known.fetchProblem)}</p>
+        <p className="branch-picker-note">{fetchProblemWords(known.fetchProblem)}</p>
       )}
     </div>
   );

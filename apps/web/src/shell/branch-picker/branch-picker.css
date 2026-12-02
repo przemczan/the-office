@@ -1,0 +1,16 @@
+.branch-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.branch-picker-note {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.branch-picker-branch {
+  font-family: var(--font-mono);
+}

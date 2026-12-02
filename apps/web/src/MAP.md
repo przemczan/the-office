@@ -4,9 +4,9 @@
 
 - The shell (`shell/`): rail (`rail.tsx`, state in `rail-store.ts`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
 - The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
-- Shared kits a surface may draw (a surface never imports another): the Work kit (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
+- Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors installed at page load in `main.tsx`, and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
-- Also shared: conversation views and cards (`shell/conversation/`), Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view and its copy.
+- Also shared: Branch picker (`shell/branch-picker/`), conversation views, cards (`shell/conversation/`), Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view, its copy.
 - Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
 
@@ -113,6 +113,7 @@
 - `pipelines.ts`: pipelineQueries, standInChoiceQueries, projectPipelineQueries, stageTemplateQueries, refreshPipelineList, refreshStageTemplateList, addPipeline, duplicatePipeline, savePipeline, removePipeline, addProjectPipeline, saveProjectPipeline, removeProjectPipeline, addStageTemplate, saveStageTemplate, removeStageTemplate, applyStageTemplateEdit, editTaskStages, continueAtGate, sendBackFromGate, dropAtGate, switchToStandIn, pipelineEventInvalidations
 - `projects.ts`: ISSUE_LINKS, OPEN_ISSUES, REMOTE_NEEDS, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS, projectQueries, taskChangesKey, addProject, startRepositoryClone, changeInstallCommand, changeBeforePublishingCommand, changeAfterPublishingCommand, addCommand, changeCommand, removeCommand, changeInstallInputs, saveEnvironment, startEnvironmentCheck, changePublishingMode, changeDeleteMergedBranches, changeRunEnvironment, setUpRunEnvironment, changeMark, changeProjectLimit, ProjectImageVersion, uploadProjectImage, chooseProjectImage, removeProjectImage, projectImageAddress, changeDefaultPipeline, changePipelineForPublishingABranch, changeKindDefaultPipeline, changeIssueSettings, changeFeatures, importIssues, changeProjectEngine, useProjectStandInEngines, placeProjectStandInEngine, removeProjectStandInEngine, changeUseProjectSkills, changeProjectSkillUse, changeProjectServerValues, saveTestTargets, askTestTargetsChat, projectEventInvalidations, repositoryCloneEventInvalidations, repositoryFileAddress
 - `prompt-templates.ts`: PROMPT_TEMPLATES, promptTemplateQueries, savePromptTemplate, resetPromptTemplate, promptTemplateEventInvalidations
+- `publish-a-branch.ts`: publishBranchQueries, publishBranch
 - `pull-requests.ts`: pullRequestQueries, refreshPullRequests, mergePullRequest, closePullRequest, pullRequestRefusalOf, pullRequestEventInvalidations
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
@@ -275,6 +276,12 @@
 - `use-attachment-content-url.ts`: useAttachmentContentUrl
 - `use-remove-attachments.ts`: removedToast, useRemoveAttachments
 - Tests: attachment-chips-removal.test.tsx, attachment-chips.test.tsx, attachment-gallery.full.test.tsx, attachment-rounds.full.test.ts, attachment-selection.test.ts, attachment-viewer.full.test.tsx, pasted-files.full.test.ts, replaced-attachment.test.tsx
+
+### shell/branch-picker/
+
+- `branch-picker-words.ts`: BranchChoice, BranchChoices, taskBranchOf, branchChoicesOf, InitiativeChoice, initiativeChoicesOf, TaskChoice, taskChoicesOf, choiceValueOf, BRANCH_PICKER_GROUPS, FETCHING_BRANCHES, NO_BRANCH_MATCHES, TASK_BRANCH_NOTE, fetchProblemWords
+- `branch-picker.tsx`: BranchPicker, BranchChoice
+- Tests: branch-picker.test.tsx
 
 ### shell/chat/
 
@@ -596,6 +603,9 @@
 - `needs-you-list.tsx`: NeedsYouList
 - `new-task-dialog.tsx`: NewTaskDraft, EMPTY_TASK_DRAFT, NewTaskForm, useNewTask, NewTaskDialog, NewTaskActions, NewTaskBody
 - `off-board-task-badge.tsx`: OFF_BOARD_TASK, OffBoardTaskBadge
+- `publish-a-branch-dialog.tsx`: PublishABranchDialog
+- `publish-a-branch-words.ts`: PUBLISH_A_BRANCH, PUBLISH_A_BRANCH_BUTTON, PUBLISH_A_BRANCH_TEXT, PUBLISH_REFUSED, BRANCHES_UNREAD, PROJECT_LABEL, CHOOSE_PROJECT, NO_PROJECT_MATCHES, SOURCE_LABEL, TARGET_LABEL, SWAP, WHAT_TO_DO_LABEL, COMMITS_LABEL, COMMIT_MESSAGE_LABEL, STAGES_LABEL, PUBLISH_ALWAYS_RUNS, UNTICKED_STAGES_NOTE, USED_WHEN_MERGED, KEEP_COMMITS_MERGE_NOTE, CHOOSE_A_BRANCH, RETRY, WHAT_TO_DO_OPTIONS, whatToDoHint, COMMITS_OPTIONS, PairFigures, commitsHint, WRITE_A_COMMIT_MESSAGE, FINDING_PROJECT, READING_THE_CHOICES, CHOOSE_A_SOURCE, NO_PROJECT_TO_PUBLISH_IN, pipelineProblemTitle, PIPELINE_SETTING_LINK, publishingNotice, OPEN_THE_TASK, queuedNotice, notStartedNotice, PublishChoice, whyPublishDisabled
+- `publish-a-branch.fixtures.ts`: aProject, PUBLISH_TASK, CHOICES
 - `queue-reasons.ts`: QueueReason, queueReasonsOf, reasonsBesideBlockers, distinctShortReasons
 - `record-tab.ts`: RecordTab, RECORD_ELEMENT_ID, recordTabOf
 - `shape-idea-dialog.tsx`: IdeaShapeChoice, ShapeIdeaDialog
@@ -608,7 +618,7 @@
 - `use-planner.ts`: usePlanner
 - `waiting-on-you.ts`: waitsOnYou, waitsOnYouInItsState, useWaitingOnYou, useWaitingOnYouInItsState
 - `work-words.ts`: TASK_STATE_NAMES, STOPPED, PausedHold, taskStateWords, Archived, isArchived, canBeArchived, NOT_STARTED, TASK_STATE_TONES, PRIORITY_NAMES, PRIORITY_ICONS, KIND_NAMES, KIND_ICONS, KIND_PLURALS, kindDefaultWords, BUG_DESCRIPTION_OUTLINE, BUG_OUTLINE_CURSOR, descriptionForKind, authorName, creatorName, reportedMetCount, projectIdsOfIdea
-- Tests: create-dialog.test.tsx, drop-task-dialog.test.tsx, gate-card-words.full.test.ts, gate-words.full.test.ts, new-task-dialog.test.tsx, queue-reasons.full.test.ts, record-tab.test.ts, tag-words.full.test.ts, usage-estimate-words.full.test.ts, waiting-on-you.full.test.ts, work-words.full.test.ts
+- Tests: create-dialog.test.tsx, drop-task-dialog.test.tsx, gate-card-words.full.test.ts, gate-words.full.test.ts, new-task-dialog.test.tsx, publish-a-branch-dialog.test.tsx, queue-reasons.full.test.ts, record-tab.test.ts, tag-words.full.test.ts, usage-estimate-words.full.test.ts, waiting-on-you.full.test.ts, work-words.full.test.ts
 
 ### shell/workstation/
 

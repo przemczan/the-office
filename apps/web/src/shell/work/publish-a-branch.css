@@ -1,0 +1,50 @@
+.publish-a-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* The source and the target side by side, with Swap between; they stack in a narrow window. */
+.publish-a-branch-branches {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.publish-a-branch-branches .branch-picker {
+  max-width: none;
+}
+
+.publish-a-branch-swap {
+  margin-top: 22px;
+}
+
+@media (max-width: 640px) {
+  .publish-a-branch-branches {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .publish-a-branch-swap {
+    margin-top: 0;
+    justify-self: start;
+  }
+}
+
+.publish-a-branch-refusal {
+  margin: 4px 0 0;
+  font: var(--type-caption);
+  color: var(--danger-fg);
+}
+
+.publish-a-branch-note {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.publish-a-branch-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}

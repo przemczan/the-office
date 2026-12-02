@@ -6,7 +6,7 @@ import {
   type Project,
   type PullRequest,
 } from "@the-office/contracts";
-import { Badge } from "@the-office/ui";
+import { Badge, Button, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { ciRunQueries } from "../../../api/ci-runs.ts";
 import { projectQueries } from "../../../api/projects.ts";
@@ -23,6 +23,7 @@ import {
   shortCommit,
 } from "../../../shell/code-host-words.ts";
 import { ToneBadge } from "../../../shell/tone-badge.tsx";
+import { PUBLISH_A_BRANCH_BUTTON } from "../../../shell/work/publish-a-branch-words.ts";
 import { OverviewTile, TileEmpty, useNarrowToProject } from "./overview-tile.tsx";
 import { newestCiRuns, remoteSignIn } from "./overview-words.ts";
 
@@ -96,7 +97,14 @@ function CiRunRow({ run }: { readonly run: CiRun }): ReactNode {
 }
 
 /** The Project's open pull requests: how many, and the newest with their checks. */
-export function PullRequestsTile({ project }: { readonly project: Project }): ReactNode {
+export function PullRequestsTile({
+  project,
+  onPublish,
+}: {
+  readonly project: Project;
+  /** Opens the Publish a branch window for the Project. */
+  readonly onPublish: () => void;
+}): ReactNode {
   const pullRequests = useQuery(pullRequestQueries.list(project.id));
   const narrow = useNarrowToProject(project.id);
   return (
@@ -104,9 +112,19 @@ export function PullRequestsTile({ project }: { readonly project: Project }): Re
       icon="git-pull-request"
       title="Pull requests"
       link={
-        <Link to="/work/pull-requests" className="project-block-link" onClick={narrow}>
-          Pull requests
-        </Link>
+        <>
+          <Button
+            variant="secondary"
+            size="sm"
+            iconLeft={<Icon name="git-merge" size={14} />}
+            onClick={onPublish}
+          >
+            {PUBLISH_A_BRANCH_BUTTON}
+          </Button>
+          <Link to="/work/pull-requests" className="project-block-link" onClick={narrow}>
+            Pull requests
+          </Link>
+        </>
       }
       readings={[pullRequests]}
     >

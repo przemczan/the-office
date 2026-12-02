@@ -3,7 +3,7 @@
 ## Owns
 
 - The Work board (`board-columns.ts`, `board-card.tsx`, `card-marks.ts`, filters `board-filters.ts`/`filter-bar.tsx`, Saved views, grouping `board-grouping.ts`/`board-groups.ts`, Initiative blocks `board-blocks.ts`).
-- Ideas, the Initiatives tab (`initiatives-board.tsx`), the Archived tab (`archived-page.tsx`), Pull requests, CI, Days, and the Work tabs and counts (`work-tabs.tsx`, `work-tab-counts.ts`).
+- Ideas, the Initiatives tab (`initiatives-board.tsx`), the Archived tab (`archived-page.tsx`), Pull requests (its head's Publish a branch… button opens the shell's window, `shell/work/publish-a-branch-dialog.tsx`), CI, Days, and the Work tabs and counts (`work-tabs.tsx`, `work-tab-counts.ts`).
 - The Task page (`task-page.tsx`): record tabs and folds (`record-fold.tsx`, `record-folds.ts`), Needs you card, Before Ready, planning parts, commit message, Kinds and Bugs, Pipeline rail and Stage history (`pipeline-rail.tsx`, `pipeline-progress.ts`, `stage-history-window.tsx`, `run-details.tsx`).
 - On the Task page too: diagram, "Edit for this Task", Start and the queue (`start-action.tsx`, `queue-parts.tsx`), conversation tabs (`task-conversation.tsx`, `person-tab.tsx`), Devices, Engine fold, History.
 - The Initiative page (`initiative-page.tsx`): Task graph (`task-graph.tsx`, `task-graph-routes.ts`) and, on a phone, the Tasks list (`task-list.tsx`), planning words, Pipelines block and editor, Start Ready Tasks, Pause/Resume, Back to Shaping, membership, test instances, Engine fold, conversation (`initiative-conversation.tsx`).

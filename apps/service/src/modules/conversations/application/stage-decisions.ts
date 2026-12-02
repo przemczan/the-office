@@ -4,9 +4,11 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { RoleCards } from "../../people/index.js";
 import type { Decision, Recommendation } from "../domain/decision.js";
 import { stageAnswerOf, type StageAnswer } from "../domain/stage-answer.js";
-import { openDecision } from "../domain/thread-changes.js";
+import type { Thread } from "../domain/thread.js";
+import { openDecision, startTaskThread } from "../domain/thread-changes.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { Consultations } from "./consultations.js";
+import { TaskThreadSetups } from "./task-thread-setups.js";
 
 /**
  * What a Task's Pipeline asks as The Office: one question, picked from its options, the
@@ -28,7 +30,10 @@ export interface StageDecisionRequest {
    */
   readonly id?: string;
   readonly taskId: string;
-  /** The Stage Thread it is asked in; undefined puts it in the Task's newest Thread. */
+  /**
+   * The Stage Thread it is asked in; undefined puts it in the Task's newest Thread, or in a new one
+   * for whoever holds Plans when the Task has none.
+   */
   readonly threadId: string | undefined;
   /** Asked as a form of one choice (spec §2.3). */
   readonly draft: StageQuestion;
@@ -56,6 +61,7 @@ export class StageDecisions {
     private readonly repository: ThreadRepository,
     private readonly roleCards: RoleCards,
     private readonly consultations: Consultations,
+    private readonly taskThreads: TaskThreadSetups,
     private readonly events: EventBus,
   ) {}
 
@@ -118,7 +124,28 @@ export class StageDecisions {
   private async threadFor(taskId: string, threadId: string | undefined): Promise<string> {
     if (threadId) return threadId;
     const [newest] = await this.repository.listIn({ kind: "task", taskId });
-    if (!newest) throw new Error(`Task ${taskId} has no Thread to ask the user in.`);
-    return newest.id;
+    return newest?.id ?? (await this.plannersThreadOn(taskId)).id;
+  }
+
+  /**
+   * A Thread on a Task that has none, as one whose Stages before an Agent Stage ran no session, such
+   * as a Publish a branch Task's: that of whoever holds Plans, whose tab the Task page always shows.
+   * It waits for the user, as their Thread opened from the tab does.
+   */
+  private async plannersThreadOn(taskId: string): Promise<Thread> {
+    const planner = await this.taskThreads.planner();
+    const person = planner === undefined ? undefined : await this.roleCards.find(planner);
+    if (!planner || !person) {
+      throw new Error(`Task ${taskId} has no Thread to ask the user in, and nobody holds Plans.`);
+    }
+    const title = `Asking ${person.card.name}`;
+    const { thread, event } = startTaskThread(
+      randomUUID(),
+      { taskId, roleKey: planner, title },
+      new Date(),
+    );
+    await this.repository.add(thread);
+    await this.events.publish(event);
+    return thread;
   }
 }

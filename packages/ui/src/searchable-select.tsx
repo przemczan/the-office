@@ -33,6 +33,11 @@ export interface SearchableSelectOption {
   readonly line?: ReactNode;
   /** What marks it at the first line's end, such as a badge. */
   readonly aside?: ReactNode;
+  /**
+   * Listed but not choosable: it can't be picked by click or Enter and the keyboard skips it. Its
+   * `title` is the place to say why.
+   */
+  readonly disabled?: boolean;
   /** A note shown on hover. */
   readonly title?: string;
 }
@@ -63,6 +68,8 @@ export interface SearchableSelectProps {
    * option's, and the box shows it as written.
    */
   readonly ownValue?: { readonly maxLength?: number };
+  /** The box can't be typed in or opened. */
+  readonly disabled?: boolean;
 }
 
 const DEFAULT_LIMIT = 10;
@@ -83,6 +90,7 @@ export function SearchableSelect({
   labelHidden = false,
   size = "md",
   ownValue,
+  disabled = false,
 }: SearchableSelectProps): ReactNode {
   const id = useId();
   const chosen = options.find((option) => option.value === value);
@@ -121,10 +129,11 @@ export function SearchableSelect({
 
   const openList = (shown: readonly SearchableSelectOption[]): void => {
     const chosenShown = shown.find((option) => option.value === value);
-    setActive((chosenShown ?? shown[0])?.value);
+    setActive((chosenShown ?? shown.find(isChoosable))?.value);
     setOpen(true);
   };
   const choose = (option: SearchableSelectOption): void => {
+    if (option.disabled) return;
     onChange(option.value === OWN_VALUE_ROW ? (typed ?? "").trim() : option.value);
     closeQuietly();
   };
@@ -134,9 +143,10 @@ export function SearchableSelect({
     box.current?.focus();
   };
   const moveActive = (step: number): void => {
-    if (matches.length === 0) return;
-    const at = matches.findIndex((option) => option.value === active);
-    const next = matches[Math.min(Math.max(at + step, 0), matches.length - 1)];
+    const choosable = matches.filter(isChoosable);
+    if (choosable.length === 0) return;
+    const at = choosable.findIndex((option) => option.value === active);
+    const next = choosable[Math.min(Math.max(at + step, 0), choosable.length - 1)];
     setActive(next?.value);
     if (next) document.getElementById(optionId(next.value))?.scrollIntoView?.({ block: "nearest" });
   };
@@ -144,7 +154,7 @@ export function SearchableSelect({
   const onType = (event: ChangeEvent<HTMLInputElement>): void => {
     const text = event.target.value;
     setTyped(text);
-    setActive(rowsOf(text)[0]?.value);
+    setActive(rowsOf(text).find(isChoosable)?.value);
     setOpen(true);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -174,6 +184,7 @@ export function SearchableSelect({
         className="searchable-select-box"
         data-control-size={size}
         aria-label={labelHidden ? label : undefined}
+        disabled={disabled}
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={open ? `${id}-list` : undefined}
@@ -257,6 +268,10 @@ export function SearchableSelect({
   );
 }
 
+function isChoosable(option: SearchableSelectOption): boolean {
+  return !option.disabled;
+}
+
 /** The options in their groups' order, each group's in the order found. */
 function inGroups(
   found: readonly SearchableSelectOption[],
@@ -303,11 +318,12 @@ function SearchableSelectRow({
       role="option"
       className={active ? "grouped-select-option active" : "grouped-select-option"}
       aria-selected={selected}
+      aria-disabled={option.disabled ? true : undefined}
       aria-labelledby={`${id}-label`}
       aria-describedby={option.line === undefined ? undefined : `${id}-line`}
       title={option.title}
       onClick={onChoose}
-      onMouseEnter={onHover}
+      onMouseEnter={option.disabled ? undefined : onHover}
     >
       <span className="grouped-select-tick" aria-hidden="true">
         {selected && (

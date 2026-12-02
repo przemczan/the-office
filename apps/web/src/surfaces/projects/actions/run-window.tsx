@@ -8,7 +8,7 @@ import { keepTabOpenWords, useRunRelayStart } from "../../../shell/devices/run-r
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { shortCommit } from "../../../shell/test-instances/test-instance-words.ts";
 import { useToast } from "../../../shell/toasts.tsx";
-import { BranchPicker, type BranchChoice } from "../branch-picker.tsx";
+import { BranchPicker, type BranchChoice } from "../../../shell/branch-picker/branch-picker.tsx";
 import {
   confirmButtonWords,
   confirmWords,
