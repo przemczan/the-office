@@ -3644,29 +3644,38 @@ test(
       // Acting at the Gate cleared its Notification on the desktop too.
       expect((await desktopShown(page)).every(({ closed }) => closed)).toBe(true);
 
-      // Done comes as a toast over the Projects page, and opens the Task, which handles it.
-      const done = page.locator(".toasts").getByRole("button", { name: /I finished the Task\./ });
-      await expect(done).toContainText("Settings keep their changes · Settings");
-      // An Outcome doesn't count in the tab, which counts Needs you alone.
-      const waitingNow = nowSchema.parse(
-        await (await page.request.get("/api/now")).json(),
-      ).needsYou;
-      await expect(page).toHaveTitle(
-        waitingNow.length === 0 ? "The Office" : `(${waitingNow.length}) The Office`,
-      );
-      await done.click();
-      await expect(page).toHaveURL(new RegExp(`/tasks/${taskId}$`));
-      await expect
-        .poll(async () => {
-          const open = notificationListSchema.parse(
-            await (await page.request.get("/api/notifications")).json(),
-          );
-          return open.some(
-            ({ kind, pointsTo }) =>
-              kind === "outcomes.task-done" && "taskId" in pointsTo && pointsTo.taskId === taskId,
-          );
-        })
-        .toBe(false);
+      // Done comes as a toast over the Projects page. Outcomes landing within the batching minutes
+      // collapse into one toast and the other tests finish Tasks meanwhile, so it comes by itself
+      // or as "N Tasks done" (collapsing itself is covered by shell.e2e.ts).
+      const toasts = page.locator(".toasts");
+      const aloneToast = toasts.getByRole("button", { name: /I finished the Task\./ });
+      const collapsedToast = toasts.getByRole("button", { name: /\d+ Tasks done/ });
+      await expect(aloneToast.or(collapsedToast).first()).toBeVisible();
+      if ((await aloneToast.count()) > 0) {
+        await expect(aloneToast).toContainText("Settings keep their changes · Settings");
+        // An Outcome doesn't count in the tab, which counts Needs you alone.
+        const waitingNow = nowSchema.parse(
+          await (await page.request.get("/api/now")).json(),
+        ).needsYou;
+        await expect(page).toHaveTitle(
+          waitingNow.length === 0 ? "The Office" : `(${waitingNow.length}) The Office`,
+        );
+        await aloneToast.click();
+        await expect(page).toHaveURL(new RegExp(`/tasks/${taskId}$`));
+        await expect
+          .poll(async () => {
+            const open = notificationListSchema.parse(
+              await (await page.request.get("/api/notifications")).json(),
+            );
+            return open.some(
+              ({ kind, pointsTo }) =>
+                kind === "outcomes.task-done" && "taskId" in pointsTo && pointsTo.taskId === taskId,
+            );
+          })
+          .toBe(false);
+      } else {
+        await page.goto(`/tasks/${taskId}`);
+      }
       await expect(gate).toHaveCount(0);
       await rail.getByRole("button", { name: "UI acceptance", exact: true }).click();
       const gateHistory = page.getByRole("dialog", { name: /^Stage history: UI acceptance/ });
