@@ -21,8 +21,8 @@ export interface WorkflowStarted {
 
 /**
  * Starting a Workflow by hand on a Project's code host (spec §2.1.6, "The CI tab"): by a user's
- * Start a workflow or an Agent's `start_workflow`, guarded by the Project's Actions, or by an
- * Action's run, which the guard is for. Either way its inputs are those its file declares at the
+ * Start a workflow, by an Agent's `start_workflow`, which the Project's Actions guard, or by an
+ * Action's run. Either way its inputs are those its file declares at the
  * ref, defaults filling the rest, then the Project's runs are listed every round for a while, as
  * the host answers the start with no run.
  */
@@ -36,13 +36,23 @@ export class WorkflowStarts {
     private readonly actions: ActionRepository,
   ) {}
 
+  /** A user's start by hand: the user may start any Workflow that has a workflow_dispatch. */
+  async byUser(
+    projectId: string,
+    workflowId: string,
+    ref: string,
+    given: Readonly<Record<string, string>>,
+  ): Promise<WorkflowStarted> {
+    return this.started(await this.found(projectId), workflowId, ref, given);
+  }
+
   /**
-   * A start by hand, a user's or an Agent's. While the Project's Actions are switched on, refuses,
-   * whatever its inputs, a Workflow that an Action of the Project marked Leaves the workstation
-   * starts, so neither goes around the Action's base branch and confirm step (spec §6, "Actions");
-   * while they are off the guard is lifted.
+   * An Agent's start by hand. While the Project's Actions are switched on, refuses, whatever its
+   * inputs, a Workflow that an Action of the Project marked Leaves the workstation starts, so an
+   * Agent doesn't go around the Action's base branch and confirm step (spec §6, "Actions"); while
+   * they are off the guard is lifted.
    */
-  async byHand(
+  async byAgent(
     projectId: string,
     workflowId: string,
     ref: string,

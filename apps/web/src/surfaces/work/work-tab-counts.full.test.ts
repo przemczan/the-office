@@ -1,6 +1,6 @@
 import type { Idea, Initiative, Task } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { newIdeasCount, openTasksCount, shapingInitiativesCount } from "./work-tab-counts.ts";
+import { newIdeasCount, openTasksCount, openInitiativesCount } from "./work-tab-counts.ts";
 
 const ARCHIVED_AT = "2026-11-01T10:00:00.000Z";
 
@@ -126,8 +126,8 @@ describe("openTasksCount", () => {
   });
 });
 
-describe("shapingInitiativesCount", () => {
-  it("counts the Initiatives in Shaping that aren't archived", () => {
+describe("openInitiativesCount", () => {
+  it("counts the Initiatives in Shaping or Active that aren't archived", () => {
     const initiatives = [
       anInitiative("shaping"),
       anInitiative("active", { state: "active" }),
@@ -135,7 +135,7 @@ describe("shapingInitiativesCount", () => {
       anInitiative("dropped", { state: "dropped" }),
       anInitiative("archived", { archivedAt: ARCHIVED_AT }),
     ];
-    expect(shapingInitiativesCount(initiatives, showsAll)).toBe(1);
+    expect(openInitiativesCount(initiatives, showsAll)).toBe(2);
   });
 
   it("counts one spanning a shown Project, and none spanning only others", () => {
@@ -143,13 +143,11 @@ describe("shapingInitiativesCount", () => {
       anInitiative("both", { projectIds: ["website", "firmware"] }),
       anInitiative("website", { projectIds: ["website"] }),
     ];
-    expect(shapingInitiativesCount(initiatives, showsFirmware)).toBe(1);
+    expect(openInitiativesCount(initiatives, showsFirmware)).toBe(1);
   });
 
-  it("is 0 when none is in Shaping", () => {
-    expect(shapingInitiativesCount([anInitiative("active", { state: "active" })], showsAll)).toBe(
-      0,
-    );
+  it("is 0 when none is in Shaping or Active", () => {
+    expect(openInitiativesCount([anInitiative("done", { state: "done" })], showsAll)).toBe(0);
   });
 });
 

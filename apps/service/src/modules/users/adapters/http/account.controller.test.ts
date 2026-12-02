@@ -11,6 +11,7 @@ import {
   SIGNED_OUT,
 } from "../../../../platform/websocket/event-stream.js";
 import { addUser, type UserForTests } from "../../index.fixtures.js";
+import { UserRepository } from "../../ports/user-repository.js";
 import {
   send,
   setCookieOf,
@@ -245,5 +246,21 @@ describe("the account", () => {
       body: { palette: "neon", density: null },
     });
     expect(unknown.status).toBe(400);
+  });
+
+  it("answers a palette the web no longer knows as none, keeping the density", async () => {
+    const cookie = await signInFrom("Firefox");
+    await office.app.get(UserRepository, { strict: false }).update(user.id, (stored) => ({
+      ...stored,
+      // A palette of an earlier release, such as Citrine, is still what the column holds.
+      appearance: { palette: "citrine" as never, density: "compact" },
+    }));
+
+    const account = await send(office.port, { path: "/api/account", headers: { cookie } });
+
+    expect(accountSchema.parse(account.body).appearance).toEqual({
+      palette: null,
+      density: "compact",
+    });
   });
 });

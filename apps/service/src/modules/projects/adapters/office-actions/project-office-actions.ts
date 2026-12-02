@@ -256,8 +256,10 @@ export class ProjectOfficeActions implements OnModuleInit {
   private startWorkflow(): AnyProjectActionHandler {
     return handler({
       action: START_WORKFLOW_ACTION,
-      handle: ({ projectId, workflow, ref, inputs }) =>
-        this.workflowStarts.byHand(projectId, workflow, ref, inputs),
+      handle: ({ projectId, workflow, ref, inputs }, { asker }) =>
+        asker === "user"
+          ? this.workflowStarts.byUser(projectId, workflow, ref, inputs)
+          : this.workflowStarts.byAgent(projectId, workflow, ref, inputs),
       response: ({ project, workflow, ref }: WorkflowStarted) => ({
         projectId: project.id,
         workflow: workflow.id,

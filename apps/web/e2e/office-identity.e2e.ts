@@ -759,8 +759,12 @@ test.describe.serial("Sign in with GitHub", () => {
         await dialog.getByLabel("Workflow", { exact: true }).selectOption({ label: "Release" });
         await dialog.getByLabel("channel").selectOption("stable");
         await dialog.getByRole("button", { name: "Start", exact: true }).click();
-        await expect(dialog).toContainText("release.yml is started by the Action Release stable");
-        expect((await dispatches()).filter((each) => each.repository === fullName)).toEqual([]);
+        await expect(dialog).toBeHidden();
+        await expect
+          .poll(
+            async () => (await dispatches()).filter((each) => each.repository === fullName).length,
+          )
+          .toBe(1);
       } finally {
         await repository.remove();
       }

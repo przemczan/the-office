@@ -24,7 +24,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - A tab shows a count while it is above 0; **CI**, **Days** and **Archived** have none.
 - Tasks: the Tasks on the board that are neither Done nor Dropped, so never an Off-board Task ([Board columns](#board-columns)).
 - Ideas: the new Ideas ([ideas.md](ideas.md)).
-- Initiatives: the Initiatives in Shaping that aren't archived ([initiatives-tab.md](initiatives-tab.md)).
+- Initiatives: the Initiatives in Shaping or Active that aren't archived ([initiatives-tab.md](initiatives-tab.md)).
 - Pull requests: the open pull requests ([pull-requests.md](pull-requests.md)).
 - Every count covers only the Projects the Project filter shows, and the board's own filters never narrow it.
 - The counts read the same lists as the boards, so their events keep them current.

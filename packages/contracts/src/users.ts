@@ -203,12 +203,8 @@ export const PALETTE_IDS = [
   "mist",
   "mocha",
   "sage",
-  "aubergine",
-  "lavender",
   "lagoon",
   "cobalt",
-  "emerald",
-  "citrine",
   "contrast-light",
   "contrast-dark",
 ] as const;

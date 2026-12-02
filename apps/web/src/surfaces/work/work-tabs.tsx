@@ -9,7 +9,7 @@ import {
   newIdeasCount,
   openPullRequestsCount,
   openTasksCount,
-  shapingInitiativesCount,
+  openInitiativesCount,
 } from "./work-tab-counts.ts";
 import "./work.css";
 
@@ -46,7 +46,7 @@ export function WorkTabs({ shown }: { readonly shown: WorkTab }): ReactNode {
   const counts: Partial<Record<WorkTab, number>> = {
     tasks: openTasksCount(tasks.data ?? [], shows),
     ideas: newIdeasCount(ideas.data ?? [], shows),
-    initiatives: shapingInitiativesCount(initiatives.data ?? [], shows),
+    initiatives: openInitiativesCount(initiatives.data ?? [], shows),
     "pull-requests": openPullRequestsCount(pullRequests.data?.pullRequests ?? [], shows),
   };
   return (

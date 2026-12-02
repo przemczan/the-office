@@ -1905,12 +1905,8 @@ asOwnUser.describe("Account › Appearance", () => {
         ["Mist", "mist", "light"],
         ["Mocha", "mocha", "dark"],
         ["Sage", "sage", "light"],
-        ["Aubergine", "aubergine", "dark"],
-        ["Lavender", "lavender", "light"],
         ["Lagoon", "lagoon", "dark"],
         ["Cobalt", "cobalt", "light"],
-        ["Emerald", "emerald", "dark"],
-        ["Citrine", "citrine", "light"],
         ["Contrast light", "contrast-light", "light"],
         ["Contrast dark", "contrast-dark", "dark"],
       ] as const) {

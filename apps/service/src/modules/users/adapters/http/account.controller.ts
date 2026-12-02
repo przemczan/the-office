@@ -185,10 +185,15 @@ export class AccountController {
   }
 }
 
-/** The appearance as kept; an id the web no longer knows is answered as the default. */
+/**
+ * The appearance as kept; a palette or density the web no longer knows is answered as none, the
+ * other one kept.
+ */
 function appearanceMessageOf({ palette, density }: Appearance): AppearanceMessage {
-  const known = appearanceSchema.safeParse({ palette: palette ?? null, density: density ?? null });
-  return known.success ? known.data : { palette: null, density: null };
+  return {
+    palette: appearanceSchema.shape.palette.catch(null).parse(palette ?? null),
+    density: appearanceSchema.shape.density.catch(null).parse(density ?? null),
+  };
 }
 
 function toMessage(device: SignedInDevice, thisDeviceId: string): SignedInDeviceMessage {

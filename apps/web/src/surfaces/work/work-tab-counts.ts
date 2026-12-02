@@ -20,13 +20,18 @@ export function openTasksCount(tasks: readonly TaskSummary[], shows: ShownByProj
   ).length;
 }
 
-/** The Initiatives tab's count: those in Shaping, not archived, in the Projects the filter shows. */
-export function shapingInitiativesCount(
+/**
+ * The Initiatives tab's count: those in Shaping or Active, not archived, in the Projects the filter
+ * shows.
+ */
+export function openInitiativesCount(
   initiatives: readonly Initiative[],
   shows: ShownByProjectFilter,
 ): number {
   return onTheBoard(initiatives).filter(
-    (initiative) => initiative.state === "shaping" && shows(initiative.projectIds),
+    (initiative) =>
+      (initiative.state === "shaping" || initiative.state === "active") &&
+      shows(initiative.projectIds),
   ).length;
 }
 

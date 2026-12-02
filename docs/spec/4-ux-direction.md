@@ -75,21 +75,21 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ## Palettes
 
 - Colour is muted text, borders and surfaces; status colours, accent, badges and icons at the design system's values; dark mode is dark gray; logos in brand colours.
-- Aubergine, Lavender, Lagoon and Cobalt tint their surfaces and sidebar more strongly and colour their primary buttons, while the text, accent and status rules still hold.
-- Emerald and Citrine each pair tinted surfaces with a contrasting metal or ink: gold buttons and a gold active sidebar item on emerald; indigo buttons on a butter-yellow page with a golden active sidebar item.
+- Lagoon and Cobalt tint their surfaces and sidebar more strongly and colour their primary buttons, while the text, accent and status rules still hold.
 - Three layers: the design system's tokens (ramps, type, motion) are never changed; a **palette** remaps the colour aliases (backgrounds, surfaces, text, borders, status); a **density** remaps the spacing, control and text-size aliases.
 - Components use aliases only, so a palette or a density changes colours and air, never layout.
 - Brand marks use the design system's ramp colours directly, so no palette mutes them.
 - The status colours (badges, edges, dots) and the accent are aliases too, but every palette keeps the design system's values.
-- Palettes are picked in Account › Appearance or from the rail's Theme menu: **Light** (the default, muted), **Dark** (dark gray, not black), **Graphite** (dark, cool), **Paper** (light and warm, a soft beige), **Midnight** (dark, a deep blue-tinted navy, not black), **Mist** (light, a cool soft blue-grey), **Mocha** (dark, a warm brown-grey), **Sage** (light, a soft muted green-grey), **Aubergine** (dark, a deep plum-violet with lavender buttons), **Lavender** (light, a soft violet page with deep violet buttons), **Lagoon** (dark, a deep teal with sea-green buttons), **Cobalt** (light, crisp white on a clearly blue page with cobalt buttons), **Emerald** (dark, a deep emerald green with champagne-gold buttons and a gold active sidebar item), **Citrine** (light, crisp white on a butter-yellow page with deep indigo buttons and a golden active sidebar item), **Contrast light** (light, off-white surfaces with dark text and strong borders) and **Contrast dark** (dark gray surfaces with light text and strong borders); or following the system, which shows Light or Dark.
-- Dark palettes: Dark, Graphite, Midnight, Mocha, Aubergine, Lagoon, Emerald, Contrast dark.
-- Light palettes: Light, Paper, Mist, Sage, Lavender, Cobalt, Citrine, Contrast light.
+- Palettes are picked in Account › Appearance or from the rail's Theme menu: **Light** (the default, muted), **Dark** (dark gray, not black), **Graphite** (dark, cool), **Paper** (light and warm, a soft beige), **Midnight** (dark, a deep blue-tinted navy, not black), **Mist** (light, a cool soft blue-grey), **Mocha** (dark, a warm brown-grey), **Sage** (light, a soft muted green-grey), **Lagoon** (dark, a deep teal with sea-green buttons), **Cobalt** (light, crisp white on a clearly blue page with cobalt buttons), **Contrast light** (light, off-white surfaces with dark text and strong borders) and **Contrast dark** (dark gray surfaces with light text and strong borders); or following the system, which shows Light or Dark.
+- Dark palettes: Dark, Graphite, Midnight, Mocha, Lagoon, Contrast dark.
+- Light palettes: Light, Paper, Mist, Sage, Cobalt, Contrast light.
 - Dark or light decides which version of a Project's Icon and Logo shows, and anything else that follows the palette shown.
 - Contrast light and Contrast dark are the high-contrast palettes: reasonably high contrast, never pure black on pure white. Their `--fg-1`, `--fg-2` and `--fg-3` reach at least 7:1 on `--bg`, `--surface` and `--surface-raised`, and their `--border` at least 3:1.
-- Aubergine, Lavender, Lagoon, Cobalt, Emerald and Citrine keep the Ember tint of `--surface-selected`, each as a step of its own page, so a selected item looks the same in every palette; their sidebar stays the page's lightness.
-- Midnight, Mocha, Mist, Sage, Aubergine, Lavender, Lagoon, Cobalt, Emerald, Citrine, Contrast light and Contrast dark leave `--brand-ink` to their base.
+- Lagoon and Cobalt keep the Ember tint of `--surface-selected`, each as a step of its own page, so a selected item looks the same in every palette; their sidebar stays the page's lightness.
+- Midnight, Mocha, Mist, Sage, Lagoon, Cobalt, Contrast light and Contrast dark leave `--brand-ink` to their base.
 - In every palette that sets them, `--fg-1` and `--fg-2` reach at least 4.5:1 contrast on `--bg`, `--surface` and `--surface-raised`, and `--primary-fg` reaches at least 4.5:1 on `--primary` and `--primary-hover`.
 - The palette and the density are each the signed-in user's own, kept with their account and followed on every device they sign in on ([2.10](2.10-users-and-signing-in.md)).
+- A kept palette The Office no longer offers reads as following the system, and the kept density stays.
 
 ### Graphite
 
@@ -155,28 +155,6 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - `--control-hover: #E5E9E2`, `--control-press: #DBE1D6`;
 - `--neutral-subtle: #E5E9E2`, `--neutral-fg: #5E685A`, `--neutral-border: #D7DDD2`.
 
-### Aubergine
-
-- Aubergine sets every alias Dark sets
-- `--bg: #1C1424`, `--surface: #241A2F`, `--surface-raised: #2C2139`, `--surface-sunken: #160F1C`, `--surface-hover: #2A1F35`, `--surface-selected: #3A1F2B`, `--surface-inverse: #EEE6F7`;
-- `--sidebar-bg: #1C1424`, `--sidebar-fg: #B3A6C6`, `--sidebar-active-bg: #33264A`, `--sidebar-active-fg: #EEE6F7`;
-- `--fg-1: #E6DDF0`, `--fg-2: #A89BBB`, `--fg-3: #7A6D8E`, `--fg-inverse: #1C1424`;
-- `--border: #30243F`, `--border-subtle: #281E34`, `--border-strong: #3F3052`;
-- `--primary: #CDB8F2`, `--primary-fg: #1C1424`, `--primary-hover: #DCCBF7`, `--primary-press: #BBA2EC`;
-- `--control-hover: #30243F`, `--control-press: #3A2C4C`;
-- `--neutral-subtle: #2C2139`, `--neutral-fg: #A89BBB`, `--neutral-border: #3A2C4C`.
-
-### Lavender
-
-- Lavender sets these and keeps Light's values for every other alias, as Paper does, except the primary ones it sets
-- `--bg: #F0ECF8`, `--surface: #F9F7FD`, `--surface-raised: #FFFFFF`, `--surface-sunken: #E7E1F3`, `--surface-hover: #F4F1FB`, `--surface-selected: #F8E9EC`;
-- `--sidebar-bg: #F0ECF8`, `--sidebar-fg: #6B5F82`, `--sidebar-active-bg: #E1D8F2`, `--sidebar-active-fg: #241B33`;
-- `--fg-1: #241B33`, `--fg-2: #5E527A`, `--fg-3: #948AAA`;
-- `--border: #E1DAEE`, `--border-subtle: #E9E4F4`, `--border-strong: #D1C7E6`;
-- `--primary: #5A3D99`, `--primary-fg: #FFFFFF`, `--primary-hover: #6849AB`, `--primary-press: #7455B5`;
-- `--control-hover: #E7E1F3`, `--control-press: #DDD5EF`;
-- `--neutral-subtle: #E7E1F3`, `--neutral-fg: #5E527A`, `--neutral-border: #DAD1EC`.
-
 ### Lagoon
 
 - Lagoon sets every alias Dark sets
@@ -198,28 +176,6 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - `--primary: #2343B0`, `--primary-fg: #FFFFFF`, `--primary-hover: #2D50C4`, `--primary-press: #3A5CCC`;
 - `--control-hover: #DFE6F6`, `--control-press: #D3DCF2`;
 - `--neutral-subtle: #DFE6F6`, `--neutral-fg: #4E5B7D`, `--neutral-border: #CDD7EE`.
-
-### Emerald
-
-- Emerald sets every alias Dark sets
-- `--bg: #0C1A15`, `--surface: #11231C`, `--surface-raised: #172C24`, `--surface-sunken: #08130F`, `--surface-hover: #152A22`, `--surface-selected: #33231A`, `--surface-inverse: #E6F0EA`;
-- `--sidebar-bg: #0C1A15`, `--sidebar-fg: #A3BBAF`, `--sidebar-active-bg: #3A3320`, `--sidebar-active-fg: #F1E2B6`;
-- `--fg-1: #DCEBE2`, `--fg-2: #93AE9F`, `--fg-3: #64806F`, `--fg-inverse: #0C1A15`;
-- `--border: #1D332A`, `--border-subtle: #172B23`, `--border-strong: #29453A`;
-- `--primary: #E2C27D`, `--primary-fg: #0C1A15`, `--primary-hover: #EBD196`, `--primary-press: #D6B163`;
-- `--control-hover: #1D332A`, `--control-press: #254036`;
-- `--neutral-subtle: #172C24`, `--neutral-fg: #93AE9F`, `--neutral-border: #254036`.
-
-### Citrine
-
-- Citrine sets these and keeps Light's values for every other alias, as Paper does, except the primary ones it sets
-- `--bg: #F7F0D4`, `--surface: #FCF9EC`, `--surface-raised: #FFFFFF`, `--surface-sunken: #EFE6C2`, `--surface-hover: #FAF5E0`, `--surface-selected: #FBE5D5`;
-- `--sidebar-bg: #F7F0D4`, `--sidebar-fg: #6E6440`, `--sidebar-active-bg: #EBDFAE`, `--sidebar-active-fg: #26210F`;
-- `--fg-1: #26210F`, `--fg-2: #615838`, `--fg-3: #978D68`;
-- `--border: #E7DDB5`, `--border-subtle: #EEE6C6`, `--border-strong: #D9CC98`;
-- `--primary: #2E3A8C`, `--primary-fg: #FFFFFF`, `--primary-hover: #3A479E`, `--primary-press: #4653AB`;
-- `--control-hover: #EFE6C2`, `--control-press: #E6DBB0`;
-- `--neutral-subtle: #EFE6C2`, `--neutral-fg: #615838`, `--neutral-border: #E0D4A4`.
 
 ### Contrast light
 

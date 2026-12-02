@@ -264,13 +264,11 @@ describe("start_workflow", REAL_GIT_TEST, () => {
       ]);
     });
 
-    it("is refused to the user's Start a workflow, whatever its inputs, asking GitHub nothing", async () => {
-      const reasons = await refusalOf(
-        await start("release.yml", "main", { channel: "beta", "dry-run": "true" }),
-      );
+    it("is started by the user's Start a workflow all the same: the guard is for Agents", async () => {
+      const response = await start("release.yml", "main", { channel: "beta" });
 
-      expect(reasons).toEqual([releaseRefusal()]);
-      expect(github.workflows.dispatches()).toEqual([]);
+      expect(response.status).toBe(200);
+      expect(github.workflows.dispatches()).toMatchObject([{ file: "release.yml", ref: "main" }]);
     });
 
     it("is refused to an Agent's start_workflow, naming the Action", async () => {
@@ -308,14 +306,14 @@ describe("start_workflow", REAL_GIT_TEST, () => {
         testbed.replace(project);
       });
 
-      it("is started by the user's Start a workflow: the guard is lifted", async () => {
+      it("is started by the user's Start a workflow", async () => {
         const response = await start("release.yml", "main", { channel: "beta" });
 
         expect(response.status).toBe(200);
         expect(github.workflows.dispatches()).toMatchObject([{ file: "release.yml", ref: "main" }]);
       });
 
-      it("is started by an Agent's start_workflow too", async () => {
+      it("is started by an Agent's start_workflow: the guard is lifted", async () => {
         const answer = await testbed.tool(START_WORKFLOW_ACTION.name).run(
           {
             projectId: project.id,
@@ -330,12 +328,20 @@ describe("start_workflow", REAL_GIT_TEST, () => {
         expect(github.workflows.dispatches()).toHaveLength(1);
       });
 
-      it("is refused again once they are switched back on", async () => {
+      it("is refused to an Agent again once they are switched back on", async () => {
         testbed.replace({ ...project, features: { actions: true } });
 
-        const reasons = await refusalOf(await start("release.yml", "main", { channel: "beta" }));
+        const answer = await testbed.tool(START_WORKFLOW_ACTION.name).run(
+          {
+            projectId: project.id,
+            workflow: "release.yml",
+            ref: "main",
+            inputs: { channel: "beta" },
+          },
+          anOfficeToolCall("s-1"),
+        );
 
-        expect(reasons).toEqual([releaseRefusal()]);
+        expect(answer).toEqual({ isError: true, text: releaseRefusal() });
       });
     });
 

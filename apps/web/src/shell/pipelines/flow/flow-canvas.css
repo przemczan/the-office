@@ -136,10 +136,13 @@
   border-color: var(--fg-3);
 }
 
+/* Ringed outside the card, so a Task's state edge and the current Stage's ring stay as they are;
+   raised, so a neighbouring card or line doesn't cut it. */
 .flow-canvas-stage--picked,
 .flow-canvas-stage--target {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-subtle);
+  z-index: 2;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .flow-canvas-stage--problem {
@@ -438,8 +441,8 @@
 }
 
 .flow-canvas-end--target {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-subtle);
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .flow-canvas[data-orientation="down"] .flow-canvas-end {

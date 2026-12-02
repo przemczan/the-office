@@ -82,6 +82,7 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
   - A row or line named "Route from <Stage> to <target>" (", at most N times" on one with a limit); pressing picks the route; a route with no row is reached by Tab on its line.
   - A card with only routes that have conditions shows "When none holds, you're asked" (a warning icon; its tooltip the check's warnings).
   - A picked route is highlighted; a route with a problem is red.
+- A picked Stage (and a Stage or End a route being drawn points at) is ringed in the accent all round, outside the card: its state edge and the current Stage's ring stay as they are, and a Stage both current and picked shows both.
 - **Routes back** are drawn as ordinary solid routes, by the same rules as routes on ([Route drawing](#route-drawing)).
 - A press on a route's ≤N× mark on its line picks the route, as its line and its row do.
 - **Keyboard**:

@@ -199,19 +199,19 @@ test("each user sees their own palette and density, which follow them to another
     await elsewhere.goto("/account/appearance");
     await elsewhere
       .getByRole("group", { name: "Palette" })
-      .getByRole("button", { name: "Citrine" })
+      .getByRole("button", { name: "Sage" })
       .click();
     await elsewhere
       .getByRole("group", { name: "Density" })
       .getByRole("button", { name: "Comfortable" })
       .click();
-    await expect(elsewhere.locator("html")).toHaveAttribute("data-palette", "citrine");
+    await expect(elsewhere.locator("html")).toHaveAttribute("data-palette", "sage");
     await expect(elsewhere.locator("html")).toHaveAttribute("data-density", "comfortable");
     await expect
       .poll(async () => (await ada.api.get("/api/account")).json())
-      .toMatchObject({ appearance: { palette: "citrine", density: "comfortable" } });
+      .toMatchObject({ appearance: { palette: "sage", density: "comfortable" } });
     await adas.reload();
-    await expect(adas.locator("html")).toHaveAttribute("data-palette", "citrine");
+    await expect(adas.locator("html")).toHaveAttribute("data-palette", "sage");
     await expect(adas.locator("html")).toHaveAttribute("data-density", "comfortable");
     await graces.reload();
     await expect(graces.locator("html")).toHaveAttribute("data-palette", "paper");

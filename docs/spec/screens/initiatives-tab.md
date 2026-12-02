@@ -5,7 +5,7 @@ Covers: the Work page's Initiatives tab: its board of Shaping, Active and Done, 
 ## Where it is
 
 - Route `/work/initiatives`, the Initiatives tab of [the Work page](work-board.md), reached from the rail's Work item and the Work tab strip.
-- The Work tab strip's "Initiatives" tab counts the Initiatives in Shaping that are not archived, in the Projects the Project filter shows.
+- The Work tab strip's "Initiatives" tab counts the Initiatives in Shaping or Active that are not archived, in the Projects the Project filter shows.
 - A card's title opens the [Initiative page](initiative-page.md) at `/work/initiatives/:id`.
 - The board shows the Projects the Project filter shows; archived Initiatives have left it for the [Archived tab](archived.md).
 

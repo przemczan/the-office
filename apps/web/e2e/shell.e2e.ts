@@ -140,12 +140,8 @@ const CHOSEN_PALETTES = [
   { palette: "mist", base: "light" },
   { palette: "mocha", base: "dark" },
   { palette: "sage", base: "light" },
-  { palette: "aubergine", base: "dark" },
-  { palette: "lavender", base: "light" },
   { palette: "lagoon", base: "dark" },
   { palette: "cobalt", base: "light" },
-  { palette: "emerald", base: "dark" },
-  { palette: "citrine", base: "light" },
   { palette: "contrast-light", base: "light" },
   { palette: "contrast-dark", base: "dark" },
 ] as const;
@@ -261,12 +257,8 @@ asOwnUser.describe("the palette", () => {
         "Mist",
         "Mocha",
         "Sage",
-        "Aubergine",
-        "Lavender",
         "Lagoon",
         "Cobalt",
-        "Emerald",
-        "Citrine",
         "Contrast light",
         "Contrast dark",
         "Compact",
@@ -305,10 +297,7 @@ asOwnUser.describe("the palette", () => {
       await expect(html).toHaveAttribute("data-palette", "sage");
 
       for (const [name, palette, base] of [
-        ["Aubergine", "aubergine", "dark"],
         ["Cobalt", "cobalt", "light"],
-        ["Emerald", "emerald", "dark"],
-        ["Citrine", "citrine", "light"],
         ["Contrast light", "contrast-light", "light"],
         ["Contrast dark", "contrast-dark", "dark"],
       ] as const) {
@@ -334,7 +323,6 @@ asOwnUser.describe("the palette", () => {
       ["Paper", "paper", "light"],
       ["Mocha", "mocha", "dark"],
       ["Lagoon", "lagoon", "dark"],
-      ["Lavender", "lavender", "light"],
     ] as const) {
       await page.getByRole("button", { name: "Theme" }).click();
       await page.getByRole("menu").getByRole("button", { name }).click();

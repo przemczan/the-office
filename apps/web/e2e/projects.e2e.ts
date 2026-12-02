@@ -1425,9 +1425,9 @@ asOwnUser(
     await expect(headLogo).toHaveAttribute("src", darkAddress);
     await expectLoadedImage(headLogo);
 
-    // Graphite, Midnight, Mocha, Aubergine, Lagoon, Emerald and Contrast dark count as dark, and Paper,
-    // Mist, Sage, Lavender, Cobalt, Citrine and Contrast light as light, on the page and in How it
-    // looks, which opens on the version for the palette shown.
+    // Graphite, Midnight, Mocha, Lagoon and Contrast dark count as dark, and Paper, Mist, Sage,
+    // Cobalt and Contrast light as light, on the page and in How it looks, which opens on the
+    // version for the palette shown.
     for (const [name, palette, base, address] of [
       ["Graphite", "graphite", "Dark", darkAddress],
       ["Paper", "paper", "Light", lightAddress],
@@ -1435,12 +1435,8 @@ asOwnUser(
       ["Mist", "mist", "Light", lightAddress],
       ["Mocha", "mocha", "Dark", darkAddress],
       ["Sage", "sage", "Light", lightAddress],
-      ["Aubergine", "aubergine", "Dark", darkAddress],
-      ["Lavender", "lavender", "Light", lightAddress],
       ["Lagoon", "lagoon", "Dark", darkAddress],
       ["Cobalt", "cobalt", "Light", lightAddress],
-      ["Emerald", "emerald", "Dark", darkAddress],
-      ["Citrine", "citrine", "Light", lightAddress],
       ["Contrast light", "contrast-light", "Light", lightAddress],
       ["Contrast dark", "contrast-dark", "Dark", darkAddress],
     ] as const) {
