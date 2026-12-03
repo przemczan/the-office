@@ -26,9 +26,11 @@ services:
       POSTGRES_DB: the_office
     # Every test file creates databases and pools of its own; the data is thrown away with the Task.
     command: ["postgres", "-c", "max_connections=300", "-c", "fsync=off"]
-    volumes:
-      # Postgres 18 images keep PGDATA in /var/lib/postgresql/<major>/, so the volume holds the parent.
-      - postgres-data:/var/lib/postgresql
+    # In memory, not a volume: with fsync off a restart of the workstation leaves a volume's data
+    # directory unusable, and Postgres then exits at start. Postgres 18 images keep PGDATA in
+    # /var/lib/postgresql/<major>/, so the mount holds the parent.
+    tmpfs:
+      - /var/lib/postgresql
     healthcheck:
       # Over TCP: during initialization the temporary server listens on the Unix socket only.
       test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
@@ -37,6 +39,3 @@ services:
       retries: 3
       start_period: 60s
       start_interval: 1s
-
-volumes:
-  postgres-data:

@@ -716,6 +716,7 @@ Where each default lives, by page:
   - [Linux only](5.1-shape.md#linux-only)
   - [Only The Office's own pages reach the service](5.1-shape.md#only-the-offices-own-pages-reach-the-service)
   - [The public address](5.1-shape.md#the-public-address)
+  - [Idle connections](5.1-shape.md#idle-connections)
   - Proxy ports: [2.12](2.12-test-instances.md#proxy-ports)
 - 5.1.1 Releases and installs
   - [Released versions](5.1.1-releases-and-installs.md#released-versions)

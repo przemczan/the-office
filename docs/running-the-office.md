@@ -82,6 +82,7 @@ The Office is used at `localhost`, by IP on a trusted local network over plain H
 - **`X-Forwarded-Proto: https`.** A request at the public address's name counts as HTTPS only with it, and only then does the sign-in cookie get `Secure` (nginx: `proxy_set_header X-Forwarded-Proto $scheme;`; Caddy sets it).
 - **`X-Forwarded-For`.** The Office limits how many sign-ins each browser's address starts, and at the public address it reads that address from the last entry of `X-Forwarded-For`, which the proxy appends (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`; Caddy sets it). Without it every browser there counts as the proxy's one address.
 - **WebSocket upgrades on `/api/events`.** The live updates come over a WebSocket there (nginx: `proxy_http_version 1.1;`, `proxy_set_header Upgrade $http_upgrade;` and `proxy_set_header Connection "upgrade";` in that location; Caddy passes them by default).
+- **An idle timeout under 130 s.** The Office keeps an idle connection open for 130 s, so the proxy's idle timeout on its connections to The Office stays below that, or it can send a request on a connection The Office just closed and answer 502. The common defaults already fit (nginx 60 s, Traefik 90 s, Caddy 2 min).
 
 Then give The Office its public address in its configuration (`office.env` on a direct install, `.env` on a Compose install or in a checkout, [installing.md](installing.md#configuration)) and restart it:
 

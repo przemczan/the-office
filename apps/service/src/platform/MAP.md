@@ -18,6 +18,7 @@
 
 ## Traps
 
+- The real server's idle timeouts (`http/idle-connections.ts`) are set in `office.ts`'s `createApp`; the e2e app's own `createApp` sets its longer one, so never set them in `serve`, which runs after both.
 - `EventBus.publish` waits for async handlers (a failing one stops neither the others nor the publisher): a long reaction runs in the background.
 - `web-app/`'s `PageScriptAllowance` is a port the composition root binds to the page bridge's `SharedTabs`: only an app address of an allowed signed-in device gets `'unsafe-eval'`; the platform never imports the module.
 - A new fan-out over an unbounded collection goes through `readEach`, never a bare `Promise.all`; a fan-out within each item runs one at a time.
@@ -118,6 +119,7 @@
 - `content-disposition.ts`: dispositionOf
 - `contract-pipe.ts`: ContractPipe
 - `fetch-failure.ts`: fetchFailure
+- `idle-connections.ts`: IDLE_CONNECTION_TIMEOUT_MS, HEADERS_TIMEOUT_MS, keepIdleConnectionsOpen
 - `local-requests.ts`: RequestAddressing, AddressKind, RequestAddress, localRequestRefusal, requestAddressOf, addressingOf
 - `office-action-routes.ts`: OfficeActionRoutes, officeActionRoutes
 - `office-addresses.ts`: OfficeAddresses
@@ -132,7 +134,7 @@
 - `signed-in-requests.fixtures.ts`: SIGNED_IN_FOR_TESTS, ANOTHER_SIGNED_IN_FOR_TESTS, signedInAs, EveryoneSignedIn, everyoneSignedIn
 - `signed-in-requests.ts`: SignedInUser, SignedIn, userOf, SignedInRequests, rememberSignedIn, rememberSignInUnchecked, signedInOfRequest, isSignInUnchecked, SIGN_IN_FIRST
 - `upload-body.ts`: uploadBody, uploadedBytes
-- Tests: configure-http.test.ts, content-disposition.full.test.ts, contract-pipe.test.ts, local-requests.test.ts, requests-per-address.test.ts
+- Tests: configure-http.test.ts, content-disposition.full.test.ts, contract-pipe.test.ts, idle-connections.test.ts, local-requests.test.ts, requests-per-address.test.ts
 
 ### images/
 

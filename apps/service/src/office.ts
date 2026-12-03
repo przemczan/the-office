@@ -29,6 +29,7 @@ import { addressToOpen } from "./platform/config/address-to-open.js";
 import { InvalidOfficeConfigError } from "./platform/config/invalid-office-config-error.js";
 import { readOfficeConfig, type OfficeConfig } from "./platform/config/office-config.js";
 import { configureHttp, HTTP_APPLICATION_OPTIONS } from "./platform/http/configure-http.js";
+import { keepIdleConnectionsOpen } from "./platform/http/idle-connections.js";
 import { OwnerOnlyOfficeData } from "./platform/office-data/owner-only-office-data.js";
 import { currentOperatingSystem } from "./platform/os/current-operating-system.js";
 import { BundledGrafanaKeeper } from "./platform/telemetry/bundled-grafana/bundled-grafana-keeper.js";
@@ -52,8 +53,14 @@ const logger = new Logger("Office");
 /** Makes the Nest app of the composition root; the end-to-end tests make it on a scripted engine. */
 export type CreateApp = (appModule: DynamicModule) => Promise<INestApplication>;
 
-const createApp: CreateApp = (appModule) =>
-  NestFactory.create(appModule, { ...HTTP_APPLICATION_OPTIONS, abortOnError: false });
+const createApp: CreateApp = async (appModule) => {
+  const app = await NestFactory.create(appModule, {
+    ...HTTP_APPLICATION_OPTIONS,
+    abortOnError: false,
+  });
+  keepIdleConnectionsOpen(app.getHttpServer());
+  return app;
+};
 
 function readConfig(): OfficeConfig {
   return readOfficeConfig(process.env, {
