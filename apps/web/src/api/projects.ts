@@ -7,6 +7,7 @@ import {
   CHANGE_PROJECT_FEATURES_ACTION,
   CHANGE_PROJECT_LIMIT_ACTION,
   CHANGE_PROJECT_MARK_ACTION,
+  RENAME_PROJECT_ACTION,
   CHANGE_PROJECT_SKILL_USE_ACTION,
   CHANGE_SERVER_VALUES_ACTION,
   CHANGE_USE_PROJECT_SKILLS_ACTION,
@@ -387,6 +388,10 @@ export function setUpRunEnvironment(id: string): Promise<RunEnvironmentSetUpAnsw
   return callOfficeAction(SET_UP_RUN_ENVIRONMENT_ACTION, { projectId: id });
 }
 
+export function renameProject(id: string, name: string): Promise<Project> {
+  return callOfficeAction(RENAME_PROJECT_ACTION, { projectId: id, name });
+}
+
 export function changeMark(id: string, mark: Mark): Promise<Project> {
   return callOfficeAction(CHANGE_PROJECT_MARK_ACTION, { projectId: id, mark });
 }
@@ -600,6 +605,7 @@ export const projectEventInvalidations: Readonly<
   "project.delete-merged-branches-changed": () => [PROJECTS],
   "project.run-environment-changed": () => [PROJECTS, RUN_ENVIRONMENTS],
   "project.project-limit-changed": () => [PROJECTS],
+  "project.renamed": () => [PROJECTS],
   "project.mark-changed": () => [PROJECTS],
   "project.image-changed": () => [PROJECTS],
   "project.default-pipeline-changed": () => [PROJECTS],

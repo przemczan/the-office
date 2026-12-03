@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { projectSchema, taskSchema, type NewProject, type Project } from "@the-office/contracts";
 import {
@@ -7,6 +8,8 @@ import {
   fileOnRemote,
   type TemporaryRepositoryWithRemote,
 } from "./temporary-repository.ts";
+
+const TASK_SCREENSHOTS = path.resolve(import.meta.dirname, "../../../.office/screenshots");
 
 test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 
@@ -70,6 +73,24 @@ function labelled(dialog: Locator, text: string): Locator {
   return dialog.locator("label").filter({ hasText: new RegExp(`^${text}`) });
 }
 
+/** Publish a branch… then Refresh, together at the right edge of the head, the hint at its left. */
+async function expectButtonsAtTheRightOfTheHead(page: Page): Promise<void> {
+  const head = page.locator(".pull-requests-head");
+  const publish = await boxOf(head.getByRole("button", { name: "Publish a branch…" }));
+  const refresh = await boxOf(head.getByRole("button", { name: "Refresh" }));
+  const headBox = await boxOf(head);
+  expect(Math.abs(headBox.x + headBox.width - (refresh.x + refresh.width))).toBeLessThanOrEqual(1);
+  expect(publish.x + publish.width).toBeLessThan(refresh.x);
+  expect(publish.x).toBeGreaterThan(headBox.x + headBox.width / 2);
+  await head.screenshot({ path: path.join(TASK_SCREENSHOTS, "pull-requests-head.png") });
+}
+
+async function boxOf(locator: Locator): Promise<{ x: number; width: number }> {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error("The element isn't shown.");
+  return box;
+}
+
 async function chooseProject(dialog: Locator, name: string): Promise<void> {
   await dialog.getByLabel("Project").click();
   await dialog.page().getByRole("option", { name }).click();
@@ -122,6 +143,7 @@ test("the window lists main as a disabled source with its reason, and refuses a 
   const { own, project, branch } = await publishableProject(page, stamp);
   try {
     await page.goto("/work/pull-requests");
+    await expectButtonsAtTheRightOfTheHead(page);
     await page.getByRole("button", { name: "Publish a branch…" }).click();
     const dialog = windowOf(page);
     await chooseProject(dialog, project.name);

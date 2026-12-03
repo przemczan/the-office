@@ -288,6 +288,11 @@ function howItLooks(page: Page): Locator {
   return page.locator(".appearance-preview");
 }
 
+/** Appearance's Mark card, apart from the Name card, which has a Save and a Discard of its own. */
+function markForm(page: Page): Locator {
+  return page.getByRole("form", { name: "Mark" });
+}
+
 /** The section is open: its tab chosen, its blocks alone showing, under the Project's head. */
 async function expectOpenSection(page: Page, project: Project, section: (typeof SECTIONS)[number]) {
   await expect(projectTabs(page).getByRole("tab", { selected: true })).toHaveText(section.name);
@@ -983,10 +988,10 @@ test("the mark is changed in Appearance: previewed, saved, and shown on the head
   const head = page.locator(".project-head .project-mark");
   const picker = page.locator(".mark-picker");
   const preview = howItLooks(page);
-  const save = page.getByRole("button", { name: "Save" });
+  const save = markForm(page).getByRole("button", { name: "Save" });
   await expect(head).toHaveText("AP");
   await expect(save).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Discard" })).toBeHidden();
+  await expect(markForm(page).getByRole("button", { name: "Discard" })).toBeHidden();
   await expect(preview.getByText("Not saved")).toBeHidden();
 
   await picker.getByLabel("Mark label").fill("NL");
@@ -1025,7 +1030,7 @@ test("Discard shows only while the mark has a draft, and brings back the saved m
   const project = await addedProject(page, "Second thoughts");
   await page.goto(`/projects/${project.id}/appearance`);
   const picker = page.locator(".mark-picker");
-  const discard = page.getByRole("button", { name: "Discard" });
+  const discard = markForm(page).getByRole("button", { name: "Discard" });
   await expect(discard).toBeHidden();
 
   await picker.getByLabel("Mark label").fill("ST");
@@ -1039,7 +1044,7 @@ test("Discard shows only while the mark has a draft, and brings back the saved m
   await expect(howItLooks(page).locator(".project-mark").first()).toHaveText("AP");
   await expect(howItLooks(page).getByText("Not saved")).toBeHidden();
   await expect(discard).toBeHidden();
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+  await expect(markForm(page).getByRole("button", { name: "Save" })).toBeDisabled();
 
   // Typed back to the saved mark, there is nothing to discard either.
   await picker.getByLabel("Mark label").fill("AQ");
@@ -1187,7 +1192,7 @@ test("without a Logo the Icon stands in, with no tile behind it in the dark pale
 
   await page.getByRole("radio", { name: "Custom" }).check();
   await page.getByLabel("Custom colour").fill(DARK_CUSTOM_COLOUR.value);
-  await page.getByRole("button", { name: "Save" }).click();
+  await markForm(page).getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByText("Mark saved for Both images.")).toBeVisible();
   await expect(head).toHaveClass(/colour-custom/);
@@ -1720,7 +1725,7 @@ test("a custom colour is previewed, saved, and shown everywhere until a named on
   await expectCustomMark(preview, LIGHT_CUSTOM_COLOUR);
   await expect(head).toHaveClass(/colour-violet/);
 
-  await page.getByRole("button", { name: "Save" }).click();
+  await markForm(page).getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByText("Mark saved for Custom look.")).toBeVisible();
   await expectCustomMark(head, LIGHT_CUSTOM_COLOUR);
@@ -1739,7 +1744,7 @@ test("a custom colour is previewed, saved, and shown everywhere until a named on
 
   await picker.getByRole("radio", { name: "Teal" }).check();
   await expect(customColour).toHaveCount(0);
-  await page.getByRole("button", { name: "Save" }).click();
+  await markForm(page).getByRole("button", { name: "Save" }).click();
   await expect(head).toHaveClass(/colour-teal/);
   await expect(cardInTheOtherTab).toHaveClass(/colour-teal/);
   await expect(head).not.toHaveClass(/colour-custom/);
@@ -1768,7 +1773,7 @@ test("a custom colour stays the same in both palettes, its tile's edge showing",
   const head = page.locator(".project-head .project-mark");
   await page.getByRole("radio", { name: "Custom" }).check();
   await page.getByLabel("Custom colour").fill(PAGE_LIKE_CUSTOM_COLOUR.value);
-  await page.getByRole("button", { name: "Save" }).click();
+  await markForm(page).getByRole("button", { name: "Save" }).click();
   await expect(head).toHaveClass(/colour-custom/);
 
   for (const palette of ["light", "dark"] as const) {
@@ -1807,7 +1812,7 @@ test("a mark changed in one tab shows in another, on its cards and an untouched 
   await page.goto(`/projects/${project.id}/appearance`);
 
   await page.getByLabel("Mark label").fill("TM");
-  await page.getByRole("button", { name: "Save" }).click();
+  await markForm(page).getByRole("button", { name: "Save" }).click();
 
   await expect(
     projectsTab.getByRole("link", { name: /Two marks/ }).locator(".project-mark"),
@@ -1824,7 +1829,7 @@ test("a label that isn't letters or digits is refused in Appearance, and what wa
   await page.goto(`/projects/${project.id}/appearance`);
 
   await page.getByLabel("Mark label").fill("A-");
-  await page.getByRole("button", { name: "Save" }).click();
+  await markForm(page).getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByRole("alert")).toHaveText("The mark's label is 1 to 3 letters or digits.");
   await expect(page.getByLabel("Mark label")).toHaveValue("A-");
@@ -1832,6 +1837,41 @@ test("a label that isn't letters or digits is refused in Appearance, and what wa
 
   await page.getByLabel("Mark label").fill("AB");
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("a Project is renamed in Appearance: a blank name is refused, and the new one shows on its head and in the list", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Before the rename");
+  await page.goto(`/projects/${project.id}/appearance`);
+  const nameForm = page.getByRole("form", { name: "Name" });
+  const name = nameForm.getByLabel("Name");
+  const save = nameForm.getByRole("button", { name: "Save" });
+  await expect(name).toHaveValue("Before the rename");
+  await expect(save).toBeDisabled();
+
+  await name.fill("   ");
+  await save.click();
+
+  await expect(nameForm.getByRole("alert")).toHaveText("Give the Project a name.");
+  await expect(page.locator(".project-head h2")).toHaveText("Before the rename");
+
+  await name.fill("  After the rename ");
+  await save.click();
+
+  await expect(page.getByText("Renamed to After the rename.")).toBeVisible();
+  await expect(page.locator(".project-head h2")).toHaveText("After the rename");
+  await expect(page.locator(".project-head .project-mark")).toHaveText("AP");
+  await expect(name).toHaveValue("After the rename");
+  await expect(save).toBeDisabled();
+  await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "project-appearance-name.png") });
+
+  await page.reload();
+  await expect(page.getByRole("form", { name: "Name" }).getByLabel("Name")).toHaveValue(
+    "After the rename",
+  );
+  await page.getByRole("link", { name: "Projects", exact: true }).first().click();
+  await expect(page.getByRole("link", { name: /After the rename/ })).toBeVisible();
 });
 
 test("an edit made while Appearance saves stays as the next draft", async ({ page }) => {
@@ -1848,13 +1888,13 @@ test("an edit made while Appearance saves stays as the next draft", async ({ pag
   const label = page.getByLabel("Mark label");
 
   await label.fill("QH");
-  await page.getByRole("button", { name: "Save" }).click();
+  await markForm(page).getByRole("button", { name: "Save" }).click();
   await label.fill("Q2");
   finishSave?.();
 
   await expect(page.locator(".project-head .project-mark")).toHaveText("QH");
   await expect(label).toHaveValue("Q2");
-  await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
+  await expect(markForm(page).getByRole("button", { name: "Save" })).toBeEnabled();
 });
 
 test("the add form's label follows the name until the user writes one, its colour kept", async ({

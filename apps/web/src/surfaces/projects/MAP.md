@@ -23,7 +23,7 @@
 - A `Switch` with a `label` doesn't name it and flips on any click in the label: rows use bare `Switch`es in a `role="group"` named by the row; `design-system/` stays as exported.
 - Commands may be blank ("Not set"); a set one can't be cleared and a key never changes (the pencil never offers it). The before and after publishing lines are the exception: blank clears.
 - The force needs a Project default: going back to "Office's default" sends `default` and `force` null together after asking; a new engine type sends the force fitted (`forceOnType`).
-- `AppearanceBlock` holds a draft only while it differs from the saved mark; How it looks draws `.appearance-sample-item`, never `.project-head` (tests find the real ones). Pass `ProjectMark` the whole record (it shows the Icon only with `id` and `icon`).
+- `NameCard` (in Appearance) and `AppearanceBlock` hold a draft only while it differs from the saved mark; How it looks draws `.appearance-sample-item`, never `.project-head` (tests find the real ones). Pass `ProjectMark` the whole record (it shows the Icon only with `id` and `icon`).
 - No event follows Server values: a save puts the answer in the query, under the Project's key.
 - `skill.used` refetches that Project's skills by exact key only.
 - The Action editor keeps one draft across kinds and sends only the chosen kind's; Leaves the workstation is kept as sent.
@@ -68,6 +68,7 @@
 - `github-repository-picker.tsx`: useGitHubRepositoriesEarly, GitHubRepositoryPicker
 - `github-repository-words.ts`: RepositoryRow, repositoryRowsOf, repositoryKeyOf, repositoryAddressOf, matchIn, pushedWords
 - `mark-picker.tsx`: MarkPicker
+- `name-card.tsx`: NameCard
 - `off-board-task-status.tsx`: OffBoardTaskStatus, StartRefusal
 - `off-board-task-words.ts`: queuePlaceWords, offBoardStartWords
 - `off-board-task.fixtures.tsx`: TASK_ID, DECISION_ID, THREAD_ID, offBoardTask, PROJECT, serving, rendered, pressed, buttonWith, linkWith

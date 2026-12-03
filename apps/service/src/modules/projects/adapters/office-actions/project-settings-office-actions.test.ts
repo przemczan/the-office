@@ -16,6 +16,7 @@ import {
   CHANGE_PROJECT_FEATURES_ACTION,
   CHANGE_PROJECT_LIMIT_ACTION,
   CHANGE_PROJECT_MARK_ACTION,
+  RENAME_PROJECT_ACTION,
   CHANGE_PROJECT_SKILL_USE_ACTION,
   CHANGE_SERVER_VALUES_ACTION,
   CHANGE_USE_PROJECT_SKILLS_ACTION,
@@ -179,6 +180,15 @@ describe("the settings and upkeep actions on the Projects module", () => {
       words: ({ name }) => `"${name}" starts at most 3 Tasks at once now.`,
       changed: ({ projectLimit }) => projectLimit,
       expected: 3,
+    },
+    {
+      action: RENAME_PROJECT_ACTION,
+      method: "PUT",
+      path: "name",
+      body: { name: "Renamed project" },
+      words: () => `The Project is named "Renamed project" now.`,
+      changed: ({ name }) => name,
+      expected: "Renamed project",
     },
     {
       action: CHANGE_PROJECT_MARK_ACTION,

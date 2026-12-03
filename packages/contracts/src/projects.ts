@@ -591,6 +591,10 @@ export const projectLimitSchema = z.object({
 });
 export type ProjectLimitChange = z.infer<typeof projectLimitSchema>;
 
+/** PUT /projects/:id/name */
+export const nameChangeSchema = z.object({ name: z.string() });
+export type NameChange = z.infer<typeof nameChangeSchema>;
+
 /** PUT /projects/:id/mark: the label and colour together. */
 export const markChangeSchema = z.object({ mark: projectMarkSchema });
 export type MarkChange = z.infer<typeof markChangeSchema>;
@@ -847,6 +851,10 @@ export const projectWebEventSchema = z.discriminatedUnion("type", [
     projectId: z.string(),
   }),
   webEventSchema.extend({
+    type: z.literal("project.renamed"),
+    projectId: z.string(),
+  }),
+  webEventSchema.extend({
     type: z.literal("project.mark-changed"),
     projectId: z.string(),
   }),
@@ -1053,6 +1061,20 @@ export const CHANGE_PROJECT_LIMIT_ACTION = officeAction({
   input: projectLimitSchema.extend({ projectId: projectIdInput }),
   answer: projectSchema,
   route: { method: "PUT", path: "/projects/:projectId/project-limit" },
+  area: "projectsAndSettings",
+  group: "projectSettings",
+  subject: ({ projectId }) => ({ kind: "project", id: projectId }),
+});
+
+/** Office action: the Project's name. */
+export const RENAME_PROJECT_ACTION = officeAction({
+  name: "rename_project",
+  title: "Rename a Project",
+  description:
+    "Gives the Project a new name, as the Projects page and every list show it. Its mark and its place in The Office stay as they are.",
+  input: nameChangeSchema.extend({ projectId: projectIdInput }),
+  answer: projectSchema,
+  route: { method: "PUT", path: "/projects/:projectId/name" },
   area: "projectsAndSettings",
   group: "projectSettings",
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
@@ -1375,6 +1397,7 @@ export const CHANGE_ISSUE_SETTINGS_ACTION = officeAction({
 /** Projects' Office actions of the settings and the upkeep, each declared above. */
 export const PROJECT_SETTINGS_OFFICE_ACTIONS = [
   CHANGE_PROJECT_LIMIT_ACTION,
+  RENAME_PROJECT_ACTION,
   CHANGE_PROJECT_MARK_ACTION,
   CHANGE_PROJECT_FEATURES_ACTION,
   CHANGE_USE_PROJECT_SKILLS_ACTION,

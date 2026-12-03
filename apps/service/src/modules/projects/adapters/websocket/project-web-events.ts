@@ -24,6 +24,7 @@ import {
   ProjectInstallInputsChanged,
   ProjectLimitChanged,
   ProjectMarkChanged,
+  ProjectRenamed,
   ProjectPublishingModeChanged,
   ProjectDeleteMergedBranchesChanged,
   ProjectEngineChanged,
@@ -144,6 +145,10 @@ export class ProjectWebEvents implements OnModuleInit {
         projectId: event.projectId,
       }),
     );
+    this.forwarding.forward(ProjectRenamed, (event): WebEventOf<"project.renamed"> => ({
+      type: "project.renamed",
+      projectId: event.projectId,
+    }));
     this.forwarding.forward(ProjectMarkChanged, (event): WebEventOf<"project.mark-changed"> => ({
       type: "project.mark-changed",
       projectId: event.projectId,

@@ -28,7 +28,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - [task-page.md](screens/task-page.md): the Task page: Pipeline rail, record, Stage history, conversation, Browse files, Open in editor.
 - [initiative-page.md](screens/initiative-page.md): the Initiative page and its Pipelines block.
 - [projects.md](screens/projects.md): the Projects list and Add a Project.
-- [project-page.md](screens/project-page.md): a Project's page: Files, commands, Environment, Pipelines, run environment, Engine, skills, MCP servers' values, Appearance (mark, Icon, Logo).
+- [project-page.md](screens/project-page.md): a Project's page: Files, commands, Environment, Pipelines, run environment, Engine, skills, MCP servers' values, Appearance (name, mark, Icon, Logo).
 - [pipeline-flow-editor.md](screens/pipeline-flow-editor.md): the Pipeline flow editor, in Settings › Pipelines and a Project's Pipelines section.
 - [people.md](screens/people.md): a grid of same-size cards; a page per person (Overview, Work, Conversations, Role card, Memory); hiring; duties on screen.
 - [settings.md](screens/settings.md): Pipelines with their Stage templates, Duties, the skill library, MCP servers, Engines (Model prices, Stand-in Engines), the Office identity (Sign in with GitHub, the Office ssh key), Office limits, Office instructions ([2.2](2.2-people.md)), Prompt templates ([2.2](2.2-people.md)), Notifications, Updates, Users, Signing in (where Continue with Google is set up, [2.10](2.10-users-and-signing-in.md)), Telemetry.

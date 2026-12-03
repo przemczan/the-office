@@ -6,6 +6,7 @@ import { changeMark, projectQueries } from "../../api/projects.ts";
 import { IMAGE_LIMIT_IN_MB } from "../../shell/image-row.tsx";
 import { useToast } from "../../shell/toasts.tsx";
 import { AppearancePreview } from "./appearance-preview.tsx";
+import { NameCard } from "./name-card.tsx";
 import { MarkPicker } from "./mark-picker.tsx";
 import { ProjectBlock } from "./project-block.tsx";
 import { ProjectImageVersions } from "./project-image-versions.tsx";
@@ -28,6 +29,7 @@ export function AppearanceBlock({ project }: { readonly project: Project }): Rea
         />
       </div>
       <div className="appearance-edit">
+        <NameCard project={project} />
         <MarkCard project={project} draft={draft} changed={changed} onDraft={setDraft} />
         <ImagesCard project={project} />
       </div>
@@ -61,6 +63,7 @@ function MarkCard({
   return (
     <ProjectBlock icon="palette" title="Mark">
       <form
+        aria-label="Mark"
         onSubmit={(event) => {
           event.preventDefault();
           if (changed && draft !== undefined && !saving.isPending) saving.mutate(draft);

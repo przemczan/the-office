@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Features (the switches, the tabs a switched-off feature hides), Appearance (Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -676,8 +676,10 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 ## Appearance
 
-- At a pane width of 953px and over, two columns: the Mark and Images cards on the left, **How it looks** on the right, staying in view while the cards scroll.
+- At a pane width of 953px and over, two columns: the Name, Mark and Images cards on the left, **How it looks** on the right, staying in view while the cards scroll.
 - Under that, one column with **How it looks** first.
+- **Name** card (pencil icon): the **Name** field, **Save** and, while there is a draft, **Discard**.
+  - Save is disabled until the name changed (tooltip "Change the name to save."); toast "Renamed to <name>."; a blank name or one over 60 characters is refused. The mark and the Project's id stay as they are.
 - **Mark** card (palette icon): the Mark picker, **Save** and, while there is a draft, **Discard**.
   - The Mark picker: a tile with the letters on the colour; the **Mark label** field (3 characters at most); a radio group "Colour" of round swatches **Teal**, **Violet**, **Gray**, **Ink** and **Custom**, shown on hover by name.
   - **Custom** keeps a colour already picked; the first time it starts from `#3366cc`. While the colour is custom, a colour input ("Custom colour") and its value show.

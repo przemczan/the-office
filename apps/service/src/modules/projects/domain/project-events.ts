@@ -137,6 +137,15 @@ export class ProjectLimitChanged extends DomainEvent {
   }
 }
 
+export class ProjectRenamed extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly name: string,
+  ) {
+    super();
+  }
+}
+
 export class ProjectMarkChanged extends DomainEvent {
   constructor(
     readonly projectId: string,

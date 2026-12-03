@@ -11,6 +11,7 @@ import {
   CHANGE_PROJECT_FEATURES_ACTION,
   CHANGE_PROJECT_LIMIT_ACTION,
   CHANGE_PROJECT_MARK_ACTION,
+  RENAME_PROJECT_ACTION,
   CHANGE_PROJECT_SKILL_USE_ACTION,
   CHANGE_SERVER_VALUES_ACTION,
   CHANGE_USE_PROJECT_SKILLS_ACTION,
@@ -138,6 +139,7 @@ export class ProjectOfficeActions implements OnModuleInit {
         this.rerunCiRun(),
         this.startWorkflow(),
         this.changeProjectLimit(),
+        this.renameProject(),
         this.changeProjectMark(),
         this.changeProjectFeatures(),
         this.changeUseProjectSkills(),
@@ -287,6 +289,15 @@ export class ProjectOfficeActions implements OnModuleInit {
       response: (project: Project) => this.respond(project),
       words: (project) =>
         `"${project.name}" starts at most ${project.projectLimit} Tasks at once now.`,
+    });
+  }
+
+  private renameProject(): AnyProjectActionHandler {
+    return handler({
+      action: RENAME_PROJECT_ACTION,
+      handle: ({ projectId, name }) => this.projectService.rename(projectId, name),
+      response: (project: Project) => this.respond(project),
+      words: (project) => `The Project is named "${project.name}" now.`,
     });
   }
 
@@ -641,6 +652,8 @@ function valuesOf(action: OfficeAction, project: Project): Record<string, unknow
   switch (action.name) {
     case CHANGE_PROJECT_LIMIT_ACTION.name:
       return { projectLimit: project.projectLimit };
+    case RENAME_PROJECT_ACTION.name:
+      return { name: project.name };
     case CHANGE_PROJECT_MARK_ACTION.name:
       return { mark: project.mark };
     case CHANGE_USE_PROJECT_SKILLS_ACTION.name:

@@ -174,6 +174,7 @@ export {
   ProjectInstallInputsChanged,
   ProjectLimitChanged,
   ProjectMarkChanged,
+  ProjectRenamed,
   ProjectPipelineForPublishingABranchChanged,
   ProjectPublishingModeChanged,
   ProjectDeleteMergedBranchesChanged,

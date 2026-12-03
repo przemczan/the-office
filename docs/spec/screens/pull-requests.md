@@ -11,7 +11,7 @@ Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, 
 ## Layout
 
 - The GitHub App permissions prompt, only when permissions are missing.
-- The head: a hint line, **Publish a branch…** and **Refresh**.
+- The head: a hint line on the left; **Publish a branch…** and **Refresh** together on the right.
 - The alerts: a refused refresh, a warning per Project with a problem, the outcome of Resolve conflicts, a danger alert when the list can't be read.
 - The note of pull requests in other Projects.
 - The table, with the Merge and Close windows over it.

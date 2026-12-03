@@ -26,6 +26,7 @@ import {
   installInputsProblems,
   NO_PROJECT_ENGINE,
   markProblem,
+  nameProblem,
   newProjectProblems,
   projectLimitProblem,
   publishingLineProblem,
@@ -62,6 +63,7 @@ import {
   ProjectInstallInputsChanged,
   ProjectLimitChanged,
   ProjectMarkChanged,
+  ProjectRenamed,
   ProjectPipelineForPublishingABranchChanged,
   ProjectPublishingModeChanged,
   ProjectDeleteMergedBranchesChanged,
@@ -480,6 +482,18 @@ export function changeProjectLimit(
     project: { ...project, projectLimit },
     event: new ProjectLimitChanged(project.id, projectLimit),
   };
+}
+
+/** Undefined when the Project already has that name. The mark and the id stay as they are. */
+export function renameProject(
+  project: Project,
+  given: string,
+): ProjectChange<ProjectRenamed> | undefined {
+  const problem = nameProblem(given);
+  if (problem) throw new ProjectRefused([problem]);
+  const name = given.trim();
+  if (project.name === name) return undefined;
+  return { project: { ...project, name }, event: new ProjectRenamed(project.id, name) };
 }
 
 /** Undefined when the Project already has that label and colour. */

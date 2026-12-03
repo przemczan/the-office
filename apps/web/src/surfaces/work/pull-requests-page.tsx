@@ -84,23 +84,25 @@ export function PullRequestsPage(): ReactNode {
       <GitHubPermissionsPrompt />
       <div className="pull-requests-head">
         <span className="pull-requests-hint">{REFRESH_HINT}</span>
-        <Button
-          variant="secondary"
-          size="sm"
-          iconLeft={<Icon name="git-merge" size={14} />}
-          onClick={() => setPublishing(true)}
-        >
-          {PUBLISH_A_BRANCH_BUTTON}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          iconLeft={<Icon name="refresh-cw" size={14} />}
-          loading={refreshing.isPending}
-          onClick={() => refreshing.mutate()}
-        >
-          Refresh
-        </Button>
+        <div className="pull-requests-actions">
+          <Button
+            variant="secondary"
+            size="sm"
+            iconLeft={<Icon name="git-merge" size={14} />}
+            onClick={() => setPublishing(true)}
+          >
+            {PUBLISH_A_BRANCH_BUTTON}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            iconLeft={<Icon name="refresh-cw" size={14} />}
+            loading={refreshing.isPending}
+            onClick={() => refreshing.mutate()}
+          >
+            Refresh
+          </Button>
+        </div>
       </div>
       {refreshing.error && (
         <RefusalAlert title="The pull requests weren't refreshed" error={refreshing.error} />

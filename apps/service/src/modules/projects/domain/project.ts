@@ -268,14 +268,20 @@ export function trimmedNewProject(project: NewProject): NewProject {
   };
 }
 
+/** Why a Project can't take this name, without the spaces around it counted. */
+export function nameProblem(given: string): string | undefined {
+  const name = given.trim();
+  if (name === "") return "Give the Project a name.";
+  if (name.length > NAME_LENGTH)
+    return `A Project's name may be at most ${NAME_LENGTH} characters.`;
+  return undefined;
+}
+
 /** Why a new Project's own fields can't be saved; what needs git or the Pipelines is checked apart. */
 export function newProjectProblems(project: NewProject): string[] {
   const problems: string[] = [];
-  const name = project.name.trim();
-  if (name === "") problems.push("Give the Project a name.");
-  else if (name.length > NAME_LENGTH) {
-    problems.push(`A Project's name may be at most ${NAME_LENGTH} characters.`);
-  }
+  const wrongName = nameProblem(project.name);
+  if (wrongName) problems.push(wrongName);
   if (project.path.trim() === "") problems.push("Give the path to the repository.");
   if (project.baseBranch.trim() === "") problems.push("Give the base branch.");
   const wrongMark = markProblem(project.mark);

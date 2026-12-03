@@ -33,6 +33,7 @@ import {
   changeEnvironment,
   changeInstallInputs,
   changeMark,
+  renameProject,
   changePipelineForPublishingABranch,
   changeProjectEngine,
   placeStandIn as placeStandInChange,
@@ -401,6 +402,10 @@ export class ProjectService {
   /** Lowering it stops no started Task: nothing new starts in the Project until enough end. */
   async changeProjectLimit(id: string, projectLimit: number): Promise<Project> {
     return this.update(id, (project) => changeProjectLimit(project, projectLimit));
+  }
+
+  async rename(id: string, name: string): Promise<Project> {
+    return this.update(id, (project) => renameProject(project, name));
   }
 
   async changeMark(id: string, mark: ProjectMark): Promise<Project> {
