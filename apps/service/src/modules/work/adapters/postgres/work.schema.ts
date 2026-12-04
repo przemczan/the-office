@@ -19,7 +19,12 @@ import type { ArchivedBy, Author } from "../../domain/author.js";
 import type { DropReasonKind } from "../../domain/drop-reason.js";
 import type { IdeaState } from "../../domain/idea.js";
 import type { InitiativeState } from "../../domain/initiative.js";
-import type { EditedField, EditedRecordKind } from "../../domain/record-edits.js";
+import type {
+  AutoModeAction,
+  AutoModeActionDetails,
+  EditedField,
+  EditedRecordKind,
+} from "../../domain/record-edits.js";
 import type { EngineStandIn } from "../../domain/stand-ins-at-start.js";
 import type { TaskPersonEngine } from "../../domain/work-engine.js";
 import type { AutoModeStarter, StateChangeCause, UserWayBack } from "../../domain/state-change.js";
@@ -503,6 +508,25 @@ export const autoModeChanges = pgTable(
     changedBy: jsonb("changed_by").$type<StateChangeCauseRow>().notNull(),
   },
   (table) => [index("auto_mode_changes_record").on(table.recordKind, table.recordId)],
+);
+
+/**
+ * What Auto mode did on a Task, kept for its History as made by Auto mode (spec §2.3.4): one row per
+ * action, with what it did in `details`. Generic, so later Auto mode actions use the same table.
+ */
+export const autoModeActions = pgTable(
+  "auto_mode_actions",
+  {
+    /** In the order they were kept. */
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    action: text("action").$type<AutoModeAction["action"]>().notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    details: jsonb("details").$type<AutoModeActionDetails>().notNull(),
+  },
+  (table) => [index("auto_mode_actions_task").on(table.taskId)],
 );
 
 /**

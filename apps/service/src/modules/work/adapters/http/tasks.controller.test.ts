@@ -573,6 +573,34 @@ describe("Auto mode", () => {
     ]);
   });
 
+  it("keeps a merge Publish made in Auto mode in History as made by Auto mode, and announces it", async () => {
+    const task = await create();
+    work.published.length = 0;
+
+    await work.app.get(TaskService).recordAutoModeMerge(task.id, {
+      into: { remote: "origin", branch: "main" },
+      commit: "1a2b3c4d".repeat(5),
+      subject: "Rename a device",
+      overrodePullRequest: true,
+    });
+
+    const history = historySchema.parse(
+      await (await sendJson(work, "GET", `/tasks/${task.id}/history`)).json(),
+    );
+    expect(history.filter(({ kind }) => kind === "auto-mode-action")).toMatchObject([
+      {
+        kind: "auto-mode-action",
+        action: "merged",
+        into: "main",
+        remote: "origin",
+        commit: "1a2b3c4d".repeat(5),
+        subject: "Rename a device",
+        overrodePullRequest: true,
+      },
+    ]);
+    expect(webEventsOf(work)).toContainEqual({ type: "task.auto-mode-merged", taskId: task.id });
+  });
+
   it("is refused, with the reasons, outside Planning or before the parts and a Pipeline are written", async () => {
     const task = await create();
     const planning = work.app.get(PlanningService);

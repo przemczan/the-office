@@ -1,11 +1,13 @@
 import { Injectable, Optional } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
-import type { Project } from "../domain/project.js";
+import type { Project, PublishingMode } from "../domain/project.js";
 import { PullRequestBranchPushed } from "../domain/pull-request-events.js";
 import {
+  autoModePushFailure,
   type BaseTakenIn,
   type CommitMessage,
+  type Landing,
   noRemoteError,
   pullRequestBlockedError,
   pushFailure,
@@ -16,7 +18,12 @@ import {
 } from "../domain/publication.js";
 import { mergedBase, mergeMessage } from "../domain/resolve.js";
 import { TestInstanceRefused } from "../domain/test-instance-refused.js";
-import type { ExistingBranchBase, FreshBase, FreshInitiativeBranch } from "../domain/task-base.js";
+import type {
+  ExistingBranchBase,
+  FreshBase,
+  FreshInitiativeBranch,
+  TaskBase,
+} from "../domain/task-base.js";
 import { Git, GitCommandFailed, type GitVariables } from "../ports/git.js";
 import { CodeHostRefused } from "../ports/code-host.js";
 import { BranchPublishing } from "./branch-publishing.js";
@@ -69,7 +76,9 @@ interface PublishContext {
  * the publishing mode carries a `Fixes #n` line for each issue the Task was imported from, in the
  * commit message and the pull request's body (`IssueFixes`), and a merge keeps the commit it landed
  * as (`Worktrees.landedRefOf`), which the issue's Done comment names. A Publish a branch Task's
- * Publish is `BranchPublishing`'s.
+ * Publish is `BranchPublishing`'s. A Task in Auto mode (`landing` "merge") lands by merge whatever
+ * the publishing mode, never forcing: not for a branch pushed alone, a Conflict resolution Task or
+ * a Task whose pull request is still open, and its result says it was made by Auto mode.
  */
 @Injectable()
 export class Publishing {
@@ -91,25 +100,59 @@ export class Publishing {
     taskId: string,
     given: CommitMessage,
     target: PublishTarget,
+    landing: Landing = "publishing-mode",
   ): Promise<Publication> {
     const taskBase = await this.taskBases.of(project, taskId);
     // A Publish a branch Task lands its source on its target by its own rules, with no issue lines.
     if (taskBase.kind === "publish-branch") {
       return this.branchPublishing.publish(project, taskId, taskBase, given);
     }
+    // Auto mode merges whatever the Project's mode; a Conflict resolution Task, a branch pushed
+    // alone and a Task with a pull request still open publish as they did.
+    const autoModeApplies =
+      landing === "merge" && target === "publishing-mode" && taskBase.kind !== "pull-request";
+    const keepsPullRequest = autoModeApplies && (await this.steps.hasOpenPullRequest(taskId));
+    const inAutoMode = autoModeApplies && !keepsPullRequest;
+    const mode: PublishingMode = inAutoMode ? "merge" : project.publishingMode;
+    const publication = await this.publishByMode(project, taskId, taskBase, given, target, mode);
+    if (!inAutoMode) {
+      return keepsPullRequest && publication.kind === "pull-request-opened"
+        ? { ...publication, keptInAutoMode: true }
+        : publication;
+    }
+    if (publication.kind === "failed") {
+      const targetBranch =
+        taskBase.kind === "existing-branch" ? taskBase.branch : project.baseBranch;
+      return { ...publication, error: autoModePushFailure(publication.error, targetBranch) };
+    }
+    if (publication.kind !== "merged") return publication;
+    const overrodePullRequest =
+      project.publishingMode !== "merge" &&
+      !(taskBase.kind === "existing-branch" && taskBase.origin === "initiative");
+    return { ...publication, inAutoMode: { overrodePullRequest } };
+  }
+
+  private async publishByMode(
+    project: Project,
+    taskId: string,
+    taskBase: Exclude<TaskBase, { kind: "publish-branch" }>,
+    given: CommitMessage,
+    target: PublishTarget,
+    mode: PublishingMode,
+  ): Promise<Publication> {
     // What lands closes the Task's issues (`Fixes #n`); a branch pushed alone lands nothing.
     const message =
       target === "publishing-mode" && taskBase.kind !== "pull-request"
         ? await this.issueFixes.of(project, taskId, taskBase, given)
         : given;
     if (taskBase.kind === "publishing-task") {
-      return this.publishPublishingTask(project, taskId, taskBase.branch, message, target);
+      return this.publishPublishingTask(project, taskId, taskBase.branch, message, target, mode);
     }
-    // An Initiative's Task always lands by a merge; a Task with a Target branch by the Project's mode.
+    // An Initiative's Task always lands by a merge; a Task with a Target branch by the mode.
     if (
       taskBase.kind === "existing-branch" &&
       target === "publishing-mode" &&
-      (taskBase.origin === "initiative" || project.publishingMode === "merge")
+      (taskBase.origin === "initiative" || mode === "merge")
     ) {
       return this.mergeIntoExistingBranch(project, taskId, taskBase, message);
     }
@@ -142,7 +185,7 @@ export class Publishing {
         if (target === "branch-only" || resolvesPullRequest) {
           return this.pushBranchOnly(project, context);
         }
-        return project.publishingMode === "merge"
+        return mode === "merge"
           ? this.merge(project, context, message)
           : this.pushAndOpenPullRequest(project, context, message);
       })
@@ -308,6 +351,7 @@ export class Publishing {
     branch: string,
     message: CommitMessage,
     target: PublishTarget,
+    mode: PublishingMode,
   ): Promise<Publication> {
     const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
     if (!upstream) return { kind: "failed", error: noRemoteError(project.baseBranch) };
@@ -356,7 +400,7 @@ export class Publishing {
           return { kind: "nothing-to-publish", branch, base: upstream };
         }
         if (target === "branch-only") return this.pushBranchOnly(project, context);
-        return project.publishingMode === "merge"
+        return mode === "merge"
           ? this.mergePublishingTask(project, context, worktree.path)
           : this.pushAndOpenPullRequest(project, context, message);
       })

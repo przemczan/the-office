@@ -1,5 +1,5 @@
 import type { CommitMessage, Publication, ResolveEnd, ResolveStart } from "../domain/publish.js";
-import type { PublishTarget } from "../domain/stage.js";
+import type { Landing, PublishTarget } from "../domain/stage.js";
 
 /**
  * Publish by the Project's publishing mode (spec §9), landing the Task as one commit with its commit
@@ -14,6 +14,7 @@ export abstract class TaskPublishing {
     taskId: string,
     message: CommitMessage,
     target: PublishTarget,
+    landing: Landing,
   ): Promise<Publication>;
 
   /**

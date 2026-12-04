@@ -3,6 +3,7 @@ import type {
   Publication,
   PublishingBranchPush,
   PublishTarget,
+  Landing,
   CommitMessage,
 } from "../domain/publication.js";
 import type { ResolveEnd, ResolveStart } from "../domain/resolve.js";
@@ -285,8 +286,15 @@ export class TaskWorktrees {
     taskId: string,
     message: CommitMessage,
     target: PublishTarget,
+    landing: Landing,
   ): Promise<Publication> {
-    return this.publishing.publish(await this.projects.read(projectId), taskId, message, target);
+    return this.publishing.publish(
+      await this.projects.read(projectId),
+      taskId,
+      message,
+      target,
+      landing,
+    );
   }
 
   /**

@@ -402,6 +402,19 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
         : null,
     };
   }
+  if (entry.kind === "auto-mode-action") {
+    const { into, remote, commit, subject, overrode } = entry.details;
+    return {
+      kind: "auto-mode-action",
+      at,
+      action: entry.action,
+      into,
+      remote,
+      commit,
+      subject: subject ?? null,
+      overrodePullRequest: overrode === "pull-request",
+    };
+  }
   const by = stateChangeCauseWords(entry.by);
   switch (entry.kind) {
     case "edit":

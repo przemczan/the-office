@@ -58,7 +58,13 @@ export type BaseTakenIn = "not-needed" | "by-merge";
  * for the Agent who repairs it or the user.
  */
 export type Publication =
-  | { readonly kind: "pull-request-opened"; readonly branch: string; readonly url: string }
+  | {
+      readonly kind: "pull-request-opened";
+      readonly branch: string;
+      readonly url: string;
+      /** Set when the Task is in Auto mode but kept the pull request it had open, so didn't merge. */
+      readonly keptInAutoMode?: true;
+    }
   | {
       readonly kind: "merged";
       readonly branch: string;
@@ -75,6 +81,11 @@ export type Publication =
        * For a Task of an Initiative's branch, the bases that had moved on, in the order taken in.
        */
       readonly basesTakenIn?: readonly string[];
+      /**
+       * Set when the Task is in Auto mode, which merged whatever the Project's publishing mode;
+       * `overrodePullRequest` when the Project publishes by pull request.
+       */
+      readonly inAutoMode?: { readonly overrodePullRequest: boolean };
     }
   | { readonly kind: "branch-pushed"; readonly branch: string; readonly remote: string }
   | { readonly kind: "nothing-to-publish"; readonly branch: string; readonly base: RemoteBranch }
@@ -104,7 +115,27 @@ function mergedWords({
   subject,
   baseTakenIn,
   basesTakenIn,
+  inAutoMode,
 }: Extract<Publication, { kind: "merged" }>): string {
+  const words = landedWords({ branch, into, commit, subject, baseTakenIn, basesTakenIn });
+  if (inAutoMode === undefined) return words;
+  const instead = inAutoMode.overrodePullRequest
+    ? ", which merges instead of opening a pull request"
+    : "";
+  return `${words.replace(/\.$/, "")}, by Auto mode${instead}.`;
+}
+
+function landedWords({
+  branch,
+  into,
+  commit,
+  subject,
+  baseTakenIn,
+  basesTakenIn,
+}: Pick<
+  Extract<Publication, { kind: "merged" }>,
+  "branch" | "into" | "commit" | "subject" | "baseTakenIn" | "basesTakenIn"
+>): string {
   const takenIn =
     baseTakenIn === "by-merge"
       ? `Merged ${(basesTakenIn ?? [into.branch]).join(" and ")}, which had moved on, into ${branch}, then `
@@ -123,7 +154,11 @@ export function publishOutcome(publication: Publication): StageOutcome {
     case "pull-request-opened":
       return {
         status: "done",
-        summary: `Pushed ${publication.branch} and opened the pull request ${publication.url}`,
+        summary: `Pushed ${publication.branch} and opened the pull request ${publication.url}${
+          publication.keptInAutoMode
+            ? ". The Task is in Auto mode, but it had this pull request open from an earlier Publish, so Publish kept it rather than merging"
+            : ""
+        }`,
         pullRequestUrl: publication.url,
         publishResult: "published",
       };

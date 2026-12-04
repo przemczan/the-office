@@ -61,6 +61,7 @@ describe("A Publish Stage", () => {
           written: true,
         },
         target: "publishing-mode",
+        landing: "publishing-mode",
       },
     ]);
     expect(pipelines.tasks.commitMessagesPublished).toEqual([taskId]);
@@ -75,6 +76,73 @@ describe("A Publish Stage", () => {
     expect(pipelines.commands.ran).toEqual([]);
     expect(pipelines.git.removedWorktrees).toEqual([taskId]);
     expect(pipelines.tasks.changes).toEqual([{ taskId, state: "done" }]);
+  });
+
+  it("lands a Task in Auto mode by merge and records the merge as made by Auto mode", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult("Added the dialog."))]);
+    const taskId = randomUUID();
+    pipelines.records.put(taskId, aTaskRecord({ autoMode: true }));
+    const commit = "d".repeat(40);
+    pipelines.publishing.publications.push({
+      kind: "merged",
+      branch: "office/task",
+      into: { remote: "origin", branch: "main" },
+      commit,
+      subject: "Rename a device",
+      head: "e".repeat(40),
+      baseTakenIn: "not-needed",
+      inAutoMode: { overrodePullRequest: true },
+    });
+
+    await walkStages(pipelines, [implement, publish], taskId);
+
+    expect(pipelines.publishing.published.map(({ landing }) => landing)).toEqual(["merge"]);
+    expect(pipelines.tasks.autoModeMerges).toEqual([
+      {
+        taskId,
+        merge: {
+          into: { remote: "origin", branch: "main" },
+          commit,
+          subject: "Rename a device",
+          overrodePullRequest: true,
+        },
+      },
+    ]);
+    const [, published] = await runsOf(pipelines, taskId);
+    expect(published?.outcome).toMatchObject({
+      status: "done",
+      summary: expect.stringContaining(
+        "by Auto mode, which merges instead of opening a pull request",
+      ),
+    });
+  });
+
+  it("records no Auto mode merge for a Task outside Auto mode", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult("Added the dialog."))]);
+
+    await walkStages(pipelines, [implement, publish]);
+
+    expect(pipelines.tasks.autoModeMerges).toEqual([]);
+  });
+
+  it("says why a Task in Auto mode kept the pull request it had open", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult("Added the dialog."))]);
+    const taskId = randomUUID();
+    pipelines.records.put(taskId, aTaskRecord({ autoMode: true }));
+    pipelines.publishing.publications.push({
+      kind: "pull-request-opened",
+      branch: "office/task",
+      url: PULL_REQUEST,
+      keptInAutoMode: true,
+    });
+
+    await walkStages(pipelines, [implement, publish], taskId);
+
+    const [, published] = await runsOf(pipelines, taskId);
+    expect(published?.outcome).toMatchObject({
+      summary: `Pushed office/task and opened the pull request ${PULL_REQUEST}. The Task is in Auto mode, but it had this pull request open from an earlier Publish, so Publish kept it rather than merging`,
+    });
+    expect(pipelines.tasks.autoModeMerges).toEqual([]);
   });
 
   it("removes the Task's folder of its earlier Stage runs with its worktree", async () => {

@@ -1,4 +1,5 @@
 import type {
+  AutoModeAction,
   AttachmentRemoval,
   AutoModeChange,
   EditedRecord,
@@ -24,4 +25,10 @@ export abstract class RecordEdits {
    * them (`autoModeChanges` on the change).
    */
   abstract autoModeChangesOf(record: EditedRecord): Promise<readonly AutoModeChange[]>;
+
+  /** Keeps what Auto mode did on the Task, for its History. */
+  abstract keepAutoModeAction(taskId: string, action: AutoModeAction): Promise<void>;
+
+  /** The Task's Auto mode actions, in the order they were kept. */
+  abstract autoModeActionsOf(taskId: string): Promise<readonly AutoModeAction[]>;
 }

@@ -6,6 +6,7 @@ import {
   pipelinesFoldedLine,
   pipelinesFootWords,
   pipelinesStartOpen,
+  publishedWords,
   shortNameFormProblem,
   shortNameFromTitle,
   trackLayout,
@@ -193,5 +194,18 @@ describe("the branch name the editor fills in and checks", () => {
     for (const outOfForm of ["Usage", "usage exports", "-usage", "usage--exports", "usage-"]) {
       expect(shortNameFormProblem(outOfForm)).toContain("Use only lower-case");
     }
+  });
+});
+
+describe("publishedWords", () => {
+  const project = { baseBranch: "main", publishingMode: "push-and-pull-request" } as const;
+
+  it("follows the Project's publishing mode outside Auto mode", () => {
+    expect(publishedWords(project, false)).toBe("By a pull request into main");
+    expect(publishedWords({ ...project, publishingMode: "merge" }, false)).toBe("Merged into main");
+  });
+
+  it("says it merged, by Auto mode, whatever the publishing mode", () => {
+    expect(publishedWords(project, true)).toBe("Merged into main, by Auto mode");
   });
 });

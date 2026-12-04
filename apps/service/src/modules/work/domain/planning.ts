@@ -171,7 +171,7 @@ export function planningBrief(
     bugDetails: bugDetailsWords(task, links.causedBy),
     ...worktreeValues(worktree),
     startsFrom: targetBranch,
-    landing: landingWords(task, project, startsFrom),
+    landing: landingWords(task, project, startsFrom, taskAutoMode(task, initiative?.initiative).on),
     ...originValues(links.idea, task.description),
     linkedRecords: linkedRecordsSection(links) ?? "",
     initiative: initiative ? initiativeSection(initiative, task.id) : "",
@@ -188,15 +188,18 @@ export function planningBrief(
 
 /**
  * How the Task's Publish lands its branch on the one it started from: one commit onto an
- * Initiative's branch, else by the Project's publishing mode, a pull request or one commit.
+ * Initiative's branch, else by the Project's publishing mode, a pull request or one commit; in Auto
+ * mode always one commit, by merge.
  */
 function landingWords(
   task: Pick<Task, "id" | "targetBranch">,
   project: Pick<PlanningRecord["project"], "baseBranch" | "publishingMode">,
   startsFrom: InitiativeBranchStart | undefined,
+  inAutoMode: boolean,
 ): string {
   if (startsFrom) return `one commit onto ${startsFrom.branch}`;
   const target = task.targetBranch ?? project.baseBranch;
+  if (inAutoMode) return `one commit onto ${target}, by merge (Auto mode)`;
   return project.publishingMode === "push-and-pull-request"
     ? `a pull request from office/${task.id} into ${target}`
     : `one commit onto ${target}`;

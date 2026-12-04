@@ -13,7 +13,9 @@ import { BY_THE_PIPELINE, type PersonAuthor, type StateChange } from "../domain/
 import {
   historyOf,
   withTaskEdits,
+  type AutoModeAction,
   type AutoModeChange,
+  type AutoModeMerge,
   type HistoryEntry,
   type RecordEdit,
 } from "../domain/record-edits.js";
@@ -60,6 +62,7 @@ import {
   type DependencyChanges,
 } from "../domain/task-dependencies.js";
 import {
+  TaskAutoModeMerged,
   TaskResumed,
   type TaskMovedToProject,
   type TaskPaused,
@@ -397,14 +400,41 @@ export class TaskService {
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "task", id } as const;
-    const [stateChanges, edits, removals, autoModeChanges, decisions] = await Promise.all([
+    const [stateChanges, edits, removals, autoModeChanges, decisions, actions] = await Promise.all([
       this.repository.stateChangesOf(id),
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
       this.edits.autoModeChangesOf(record),
       this.decisions.autoModeRecordsOn(id),
+      this.edits.autoModeActionsOf(id),
     ]);
-    return historyOf(stateChanges, edits, removals, autoModeChanges, decisions);
+    return historyOf(stateChanges, edits, removals, autoModeChanges, decisions, actions);
+  }
+
+  /** The Task's Auto mode actions, oldest first, for its record's History. */
+  async autoModeActionsOf(id: string): Promise<readonly AutoModeAction[]> {
+    return this.edits.autoModeActionsOf(id);
+  }
+
+  /**
+   * Publish merged the Task in Auto mode: kept in its History as made by Auto mode, then announced
+   * for the open pages.
+   */
+  async recordAutoModeMerge(id: string, merge: AutoModeMerge): Promise<void> {
+    await this.read(id);
+    const at = new Date();
+    await this.edits.keepAutoModeAction(id, {
+      action: "merged",
+      at,
+      details: {
+        into: merge.into.branch,
+        remote: merge.into.remote,
+        commit: merge.commit,
+        ...(merge.subject !== undefined && { subject: merge.subject }),
+        overrode: merge.overrodePullRequest ? "pull-request" : null,
+      },
+    });
+    await this.events.publish(new TaskAutoModeMerged(id, at));
   }
 
   /** The Task's kept Auto mode changes, oldest first, each with who made it. */

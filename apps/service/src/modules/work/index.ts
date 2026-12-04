@@ -104,6 +104,7 @@ export {
   TaskReopened,
   TaskReordered,
   TaskResumed,
+  TaskAutoModeMerged,
   TaskStarted,
   TaskStartedOver,
   TaskStateChanged,

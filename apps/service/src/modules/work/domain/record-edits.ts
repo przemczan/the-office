@@ -163,18 +163,53 @@ export interface AutoModeDecision {
 }
 
 /**
+ * What Auto mode did on a Task's own (spec §2.3.4, "Publish in Auto mode"), kept in its History as
+ * made by Auto mode: a merge at Publish, with where it landed and the commit.
+ */
+export interface AutoModeAction {
+  readonly action: "merged";
+  readonly at: Date;
+  readonly details: AutoModeActionDetails;
+}
+
+/** What Publish tells of a merge it made in Auto mode, which becomes an `AutoModeAction`. */
+export interface AutoModeMerge {
+  readonly into: { readonly remote: string; readonly branch: string };
+  readonly commit: string;
+  readonly subject?: string | undefined;
+  /** Whether the Project publishes by pull request, which the merge took the place of. */
+  readonly overrodePullRequest: boolean;
+}
+
+/** What an Auto mode action did, as it is kept. */
+export interface AutoModeActionDetails {
+  /** The branch it merged into, on its remote. */
+  readonly into: string;
+  readonly remote: string;
+  readonly commit: string;
+  readonly subject?: string;
+  /** What the merge took the place of: the pull request the Project publishes by; null for none. */
+  readonly overrode: "pull-request" | null;
+}
+
+/**
  * A line of a record's History: a Task's move between states, an edit of one field, the removal
- * of an Attachment, a change of its Auto mode, or a Decision routed in Auto mode.
+ * of an Attachment, a change of its Auto mode, an action of Auto mode, or a Decision routed in Auto
+ * mode.
  */
 export type HistoryEntry =
+  | ({ readonly kind: "auto-mode-action" } & AutoModeAction)
   | ({ readonly kind: "state-change" } & StateChange)
   | ({ readonly kind: "edit" } & RecordEdit)
   | ({ readonly kind: "attachment-removal" } & Omit<AttachmentRemoval, "record">)
   | ({ readonly kind: "auto-mode" } & Omit<AutoModeChange, "record">)
   | ({ readonly kind: "decision" } & AutoModeDecision);
 
-/** Who or what made an entry: a Decision's entry is kept with its own people. */
-function entryCauseWords(entry: Exclude<HistoryEntry, { kind: "decision" }>): string {
+/** An entry kept with its own words of who made it, rather than a cause: Auto mode's or a Decision's. */
+type OwnCauseEntry = Extract<HistoryEntry, { kind: "decision" | "auto-mode-action" }>;
+
+/** Who or what made an entry. */
+function entryCauseWords(entry: Exclude<HistoryEntry, OwnCauseEntry>): string {
   return stateChangeCauseWords(entry.by);
 }
 
@@ -190,6 +225,7 @@ export function historyOf(
   removals: readonly AttachmentRemoval[] = [],
   autoModeChanges: readonly AutoModeChange[] = [],
   decisions: readonly AutoModeDecision[] = [],
+  actions: readonly AutoModeAction[] = [],
 ): HistoryEntry[] {
   const lists: HistoryEntry[][] = [
     stateChanges.map((change) => ({ kind: "state-change", ...change })),
@@ -197,6 +233,7 @@ export function historyOf(
     removals.map(({ name, at, by }) => ({ kind: "attachment-removal", name, at, by })),
     autoModeChanges.map(({ autoMode, at, by }) => ({ kind: "auto-mode", autoMode, at, by })),
     decisions.map((decision) => ({ kind: "decision", ...decision })),
+    actions.map((action) => ({ kind: "auto-mode-action", ...action })),
   ];
   const merged: HistoryEntry[] = [];
   for (;;) {
@@ -229,6 +266,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "edit") return `${FIELD_NAMES[entry.field]} edited`;
   if (entry.kind === "attachment-removal") return `Attachment “${entry.name}” removed`;
   if (entry.kind === "decision") return decisionWords(entry);
+  if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
   if (entry.kind === "auto-mode") {
     if (entry.autoMode === null) return "Auto mode follows the Initiative";
     return `Auto mode turned ${entry.autoMode ? "on" : "off"}`;
@@ -236,6 +274,20 @@ export function historyEntryWords(entry: HistoryEntry): string {
   return entry.from === undefined
     ? `created in ${TASK_STATE_NAMES[entry.to]}`
     : `${TASK_STATE_NAMES[entry.from]} → ${TASK_STATE_NAMES[entry.to]}`;
+}
+
+const SHORT_COMMIT_LENGTH = 8;
+
+/** An Auto mode merge in one line, made by Auto mode, with what it took the place of. */
+function autoModeActionWords({ details }: AutoModeAction): string {
+  const short = details.commit.slice(0, SHORT_COMMIT_LENGTH);
+  const landed =
+    details.subject === undefined
+      ? `Merged into ${details.into} on ${details.remote}, which is now at ${short}`
+      : `Merged into ${details.into} on ${details.remote} as one commit ${short}`;
+  const instead =
+    details.overrode === "pull-request" ? " (the Project publishes by pull request)" : "";
+  return `${landed}, by Auto mode${instead}`;
 }
 
 /**
@@ -270,7 +322,7 @@ export function historyLines(entries: readonly HistoryEntry[], keptFromCreation 
     ...(entries.length === 0
       ? ["None kept yet."]
       : entries.map((entry) =>
-          entry.kind === "decision"
+          entry.kind === "decision" || entry.kind === "auto-mode-action"
             ? `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}`
             : `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}, by ${entryCauseWords(entry)}`,
         )),
@@ -283,11 +335,12 @@ export function taskHistoryLines(
   edits: readonly RecordEdit[],
   autoModeChanges: readonly AutoModeChange[] = [],
   decisions: readonly AutoModeDecision[] = [],
+  actions: readonly AutoModeAction[] = [],
 ): string[] {
   const first = stateChanges[0];
   const keptFromCreation = first !== undefined && first.from === undefined;
   return historyLines(
-    historyOf(stateChanges, edits, [], autoModeChanges, decisions),
+    historyOf(stateChanges, edits, [], autoModeChanges, decisions, actions),
     keptFromCreation,
   );
 }

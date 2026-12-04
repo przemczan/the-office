@@ -470,7 +470,9 @@ function PublishingLabel({
           </Link>
           <TaskStateBadge state={publishingTask.state} />
           {publishingTask.state === "done" && project && (
-            <span className="initiative-pipelines-published">{publishedWords(project)}</span>
+            <span className="initiative-pipelines-published">
+              {publishedWords(project, publishingTask.autoMode)}
+            </span>
           )}
           {edited && (
             <span className="initiative-pipelines-edited">Stages edited for this Task</span>

@@ -26,10 +26,31 @@ export function historyEntryWords(entry: HistoryEntry): string {
     return `Attachment “${entry.name}” removed by ${entry.by}`;
   if (entry.kind === "auto-mode") return autoModeWords.historyLine(entry.autoMode, entry.by);
   if (entry.kind === "decision") return decisionWords(entry);
+  if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`
     : `Moved from ${TASK_STATE_NAMES[entry.from]} to ${to} by ${entry.by}`;
+}
+
+type AutoModeActionEntry = Extract<HistoryEntry, { kind: "auto-mode-action" }>;
+
+const SHORT_COMMIT_LENGTH = 8;
+
+/** A merge Publish made in Auto mode: where it landed, the commit, and what it took the place of. */
+function autoModeActionWords({
+  into,
+  remote,
+  commit,
+  subject,
+  overrodePullRequest,
+}: AutoModeActionEntry): string {
+  const short = commit.slice(0, SHORT_COMMIT_LENGTH);
+  const landed =
+    subject === null
+      ? `Merged into ${into} on ${remote}, which is now at ${short}`
+      : `Merged into ${into} on ${remote} as one commit ${short}`;
+  return `${landed}, by Auto mode${overrodePullRequest ? " (the Project publishes by pull request)" : ""}`;
 }
 
 type DecisionEntry = Extract<HistoryEntry, { kind: "decision" }>;

@@ -16,6 +16,7 @@ import {
   historyLines,
   historyOf,
   taskHistoryLines,
+  type AutoModeAction,
   type AutoModeChange,
   type AutoModeDecision,
   type RecordEdit,
@@ -74,6 +75,8 @@ export interface TaskRecordParts {
   readonly autoModeChanges?: readonly AutoModeChange[];
   /** The Decisions routed in Auto mode, the first asked first; none when left out. */
   readonly autoModeDecisions?: readonly AutoModeDecision[];
+  /** What Auto mode did on the Task, such as its merges at Publish; none when left out. */
+  readonly autoModeActions?: readonly AutoModeAction[];
   readonly decisionsWaiting: readonly DecisionWaitingOnTheUser[];
   /** One line per Connected device that isn't Disconnected; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
@@ -107,6 +110,7 @@ export function taskRecordText(
     edits = [],
     autoModeChanges = [],
     autoModeDecisions = [],
+    autoModeActions = [],
     decisionsWaiting,
     connectedDeviceLines,
     engineNames = new Map(),
@@ -170,7 +174,7 @@ export function taskRecordText(
     ...orNone(stageResults.lines),
     ...handoverNoteLines(stageResults.handoverNotes),
     "",
-    ...taskHistoryLines(stateChanges, edits, autoModeChanges, autoModeDecisions),
+    ...taskHistoryLines(stateChanges, edits, autoModeChanges, autoModeDecisions, autoModeActions),
   ].join("\n");
 }
 
@@ -221,6 +225,15 @@ function publishingTaskLines(task: Task, { initiative }: TaskLinks): string[] {
   ];
 }
 
+/** How Publish lands a Task: by the Project's mode, or by merge when the Task is in Auto mode. */
+function publishedByWords(
+  publishingMode: "push-and-pull-request" | "merge",
+  inAutoMode: boolean,
+): string {
+  if (inAutoMode) return publishingMode === "merge" ? "merge" : "merge (Auto mode)";
+  return publishingMode === "push-and-pull-request" ? "pull request" : "merge";
+}
+
 /**
  * Where the Task starts and its Publish lands it, as it stands in its Brief: its Target branch,
  * else its Initiative's branch (by merge), else the Project's base branch by its publishing mode.
@@ -232,7 +245,7 @@ function publishesIntoLines(
   project: TaskRecordParts["project"],
 ): string[] {
   if (!project || isPublishingTask(task)) return [];
-  const byMode = project.publishingMode === "push-and-pull-request" ? "pull request" : "merge";
+  const byMode = publishedByWords(project.publishingMode, taskAutoMode(task, initiative).on);
   if (task.targetBranch !== undefined) {
     return [`- Target branch: publishes into ${task.targetBranch}, by ${byMode}`];
   }

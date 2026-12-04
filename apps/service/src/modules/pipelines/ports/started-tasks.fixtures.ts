@@ -3,6 +3,7 @@ import { TaskService } from "../../work/index.js";
 import type { GateDropReason } from "../domain/stage-run.js";
 import {
   StartedTasks,
+  type AutoModeMerge,
   type ResumedOrDroppedBy,
   type StandInTakingOver,
   type StartedTask,
@@ -109,6 +110,10 @@ export class OwnProjectsStartedTasks extends StartedTasks {
 
   markCommitMessagePublished(taskId: string): Promise<unknown> {
     return this.tasks.markCommitMessagePublished(taskId);
+  }
+
+  recordAutoModeMerge(taskId: string, merge: AutoModeMerge): Promise<unknown> {
+    return this.tasks.recordAutoModeMerge(taskId, merge);
   }
 }
 

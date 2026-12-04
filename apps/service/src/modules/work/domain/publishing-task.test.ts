@@ -101,6 +101,23 @@ describe("the Publishing Task's words", () => {
     );
   });
 
+  it("names the merge in place of a pull request in Push + PR Project when the Initiative is in Auto mode", () => {
+    const project = { ...ADMIN_PANEL, publishingMode: "push-and-pull-request" } as const;
+    const inAutoMode = { ...grounds, initiative: { ...ACTIVE_ON_FULL, autoMode: true } };
+
+    const plan = publishingTaskPlan(project, inAutoMode);
+    const definitionOfDone = publishingTaskDefinitionOfDone(
+      [],
+      project,
+      "initiative/usage-exports",
+      true,
+    );
+
+    expect(plan).toContain("Auto mode: a merge, whatever the Project's publishing mode");
+    expect(plan).not.toContain("a pull request from");
+    expect(definitionOfDone.at(-1)).toContain("Auto mode: a merge");
+  });
+
   it("keeps every statement of the Done Tasks once, in order, and then the whole change", () => {
     const tasks = [
       aTask({ definitionOfDone: ["The button shows.", "The file downloads."] }),

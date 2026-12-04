@@ -217,8 +217,15 @@ export function branchNoteWords(state: InitiativeState): string | undefined {
 /** Beside an ended Initiative's branch in a Project this repository no longer knows. */
 export const BRANCH_DELETED = "deleted";
 
-/** How a Done Publishing Task published, by its Project's publishing mode. */
-export function publishedWords(project: Pick<Project, "publishingMode" | "baseBranch">): string {
+/**
+ * How a Done Publishing Task published: by its Project's publishing mode, and by merge whatever it
+ * is when the Task was in Auto mode.
+ */
+export function publishedWords(
+  project: Pick<Project, "publishingMode" | "baseBranch">,
+  autoMode: boolean,
+): string {
+  if (autoMode) return `Merged into ${project.baseBranch}, by Auto mode`;
   return project.publishingMode === "merge"
     ? `Merged into ${project.baseBranch}`
     : `By a pull request into ${project.baseBranch}`;

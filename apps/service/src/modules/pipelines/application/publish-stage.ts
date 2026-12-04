@@ -128,6 +128,7 @@ export class PublishStage implements StageRunner<"publish">, OnModuleInit {
         run.taskId,
         publishedMessage(task.commitMessage.text, task.commitMessage.written),
         stage.publishTarget ?? "publishing-mode",
+        task.autoMode ? "merge" : "publishing-mode",
       );
     // A fix Task's Publish into the Initiative's branch waits for a running Publishing Task Stage,
     // whose own Publish holds the branch already as its Stage runs.
@@ -136,6 +137,14 @@ export class PublishStage implements StageRunner<"publish">, OnModuleInit {
       : await this.branchStages.holding(task, publish);
     const outcome = publishOutcome(publication);
     if (landedCommitMessage(publication)) await this.tasks.markCommitMessagePublished(run.taskId);
+    if (publication.kind === "merged" && publication.inAutoMode !== undefined) {
+      await this.tasks.recordAutoModeMerge(run.taskId, {
+        into: publication.into,
+        commit: publication.commit,
+        subject: publication.subject,
+        overrodePullRequest: publication.inAutoMode.overrodePullRequest,
+      });
+    }
     // A merge may have merged a base into the branch, before a conflict with the next base too: the
     // next Stage expects HEAD where Publish left it.
     const left =

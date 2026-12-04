@@ -24,6 +24,7 @@ export function TargetBranchSection({ task }: { readonly task: Task }): ReactNod
   const project = useQuery(projectQueries.list()).data?.find(({ id }) => id === task.projectId);
   const locked = choices.data?.lockedByInitiative === true;
   const shown = task.targetBranch ?? targetBranchWords.defaultBranch(task, initiative, project);
+  const autoModeMergeLine = targetBranchWords.autoModeMerge(task, initiative, project, shown);
   if (task.madeFor !== null) return null;
   return (
     <section className="task-record-section" aria-label="Publishes into">
@@ -41,6 +42,7 @@ export function TargetBranchSection({ task }: { readonly task: Task }): ReactNod
         <>
           <p className="task-plan">{shown}</p>
           {locked && <p className="task-quiet">{targetBranchWords.initiativeDecides}</p>}
+          {autoModeMergeLine && <p className="task-quiet">{autoModeMergeLine}</p>}
         </>
       )}
     </section>

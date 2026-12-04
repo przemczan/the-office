@@ -46,6 +46,12 @@ export function publishesByThePublishingMode(stage: Stage | undefined): stage is
  */
 export type PublishTarget = "publishing-mode" | "branch-only";
 
+/**
+ * How what lands by the publishing mode lands (spec §2.3.4, "Publish in Auto mode"): by the
+ * Project's publishing mode, or by merge whatever it is, as a Task in Auto mode does.
+ */
+export type Landing = "publishing-mode" | "merge";
+
 /** Fresh with a Brief, or continuing the previous Stage's session when the same person worked it. */
 export type StageSession = "fresh" | "continue";
 

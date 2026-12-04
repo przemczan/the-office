@@ -17,6 +17,12 @@ export interface CommitMessage {
  */
 export type PublishTarget = "publishing-mode" | "branch-only";
 
+/**
+ * How what lands by the publishing mode lands (spec §2.3.4, "Publish in Auto mode"): by the
+ * Project's publishing mode, or by merge whatever it is, as a Task in Auto mode does.
+ */
+export type Landing = "publishing-mode" | "merge";
+
 /** A branch on a remote. */
 export interface RemoteBranch {
   readonly remote: string;
@@ -34,7 +40,13 @@ export type BaseTakenIn = "not-needed" | "by-merge";
  * such as a refused push, in words for the Agent who repairs it or the user.
  */
 export type Publication =
-  | { readonly kind: "pull-request-opened"; readonly branch: string; readonly url: string }
+  | {
+      readonly kind: "pull-request-opened";
+      readonly branch: string;
+      readonly url: string;
+      /** Set when the Task is in Auto mode but kept the pull request it had open, so didn't merge. */
+      readonly keptInAutoMode?: true;
+    }
   | {
       readonly kind: "merged";
       readonly branch: string;
@@ -57,6 +69,11 @@ export type Publication =
        * `commit`, for its next Stage's Agent to be told (spec §2.3, "A Publishing Task's Publish").
        */
       readonly movedWorktreeOf?: string;
+      /**
+       * Set when the Task is in Auto mode, which merged whatever the Project's publishing mode;
+       * `overrodePullRequest` when the Project publishes by pull request and Auto mode merged instead.
+       */
+      readonly inAutoMode?: { readonly overrodePullRequest: boolean };
     }
   | { readonly kind: "branch-pushed"; readonly branch: string; readonly remote: string }
   | { readonly kind: "nothing-to-publish"; readonly branch: string; readonly base: RemoteBranch }
@@ -86,6 +103,8 @@ export type PublishingBranchPush =
 /** An OAuth App's token lacks the `workflow` scope, or a GitHub App's the `workflows` permission. */
 const MISSING_WORKFLOW_PERMISSION = /without [`']?workflows?[`']? (scope|permission)/i;
 const NOT_A_FAST_FORWARD = /\[rejected\]|non-fast-forward|fetch first/i;
+const REQUIRES_PULL_REQUEST =
+  /GH006|protected branch hook declined|changes must be made through a pull request|required status check/i;
 
 /** Why a push failed, in words for the user, with what git said (research §5). */
 export function pushFailure(branch: string, target: RemoteBranch, said: string): string {
@@ -97,6 +116,15 @@ export function pushFailure(branch: string, target: RemoteBranch, said: string):
     return `${target.remote} refused the push of ${branch} to ${where}: it has commits the Task's branch doesn't. git said: ${said}`;
   }
   return `Pushing ${branch} to ${where} failed. git said: ${said}`;
+}
+
+/**
+ * A push failure of a Publish in Auto mode, which merges and pushes the target branch itself: when
+ * the host wants a pull request into it, says so and what to do; any other failure as it was.
+ */
+export function autoModePushFailure(error: string, targetBranch: string): string {
+  if (!REQUIRES_PULL_REQUEST.test(error)) return error;
+  return `The host requires a pull request into ${targetBranch}; turn Auto mode off for this Task to publish by pull request, then run Publish again. ${error}`;
 }
 
 /** Why the branch no longer applies cleanly on the base as its remote has it. */

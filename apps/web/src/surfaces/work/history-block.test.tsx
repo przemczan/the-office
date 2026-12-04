@@ -56,10 +56,31 @@ const autoModeEntry = (autoMode: boolean | null) =>
     by: "the user Ann Lee",
   });
 
+const autoModeMerge = (subject: string | null, overrodePullRequest: boolean) =>
+  historyEntryWords({
+    kind: "auto-mode-action",
+    at: "2026-11-21T10:00:00.000Z",
+    action: "merged",
+    into: "main",
+    remote: "origin",
+    commit: "1a2b3c4d5e6f7a8b",
+    subject,
+    overrodePullRequest,
+  });
+
 describe("a record's History", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     document.body.replaceChildren();
+  });
+
+  it("words a merge Publish made in Auto mode, with the commit and what it took the place of", () => {
+    expect(autoModeMerge("Rename a device", true)).toBe(
+      "Merged into main on origin as one commit 1a2b3c4d, by Auto mode (the Project publishes by pull request)",
+    );
+    expect(autoModeMerge(null, false)).toBe(
+      "Merged into main on origin, which is now at 1a2b3c4d, by Auto mode",
+    );
   });
 
   it("words a creation, a move and an edit, with who made each", () => {

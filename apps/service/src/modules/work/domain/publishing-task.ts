@@ -63,11 +63,19 @@ export function publishingTaskTitle(
   return `${name}${ELLIPSIS}${ARROW}${project.name}`;
 }
 
-/** How Publish puts the Initiative's branch into the base branch, in the Project's mode. */
-export function publishingModeWords(project: PublishingProject, branch: string): string {
-  return project.publishingMode === "push-and-pull-request"
+/**
+ * How Publish puts the Initiative's branch into the base branch: by a merge when the Initiative is
+ * in Auto mode, which the Task follows, else in the Project's mode. The words are those of the
+ * switch when the Task is made; Publish reads it live.
+ */
+export function publishingModeWords(
+  project: PublishingProject,
+  branch: string,
+  inAutoMode = false,
+): string {
+  return project.publishingMode === "push-and-pull-request" && !inAutoMode
     ? `a pull request from ${branch} into ${project.baseBranch}`
-    : `the base merged in with one merge commit, then ${project.baseBranch} fast-forwarded`;
+    : `the base merged in with one merge commit, then ${project.baseBranch} fast-forwarded${inAutoMode ? " (Auto mode: a merge, whatever the Project's publishing mode)" : ""}`;
 }
 
 /** The Office's own Plan: the branch, the base branch, the publishing mode, the Done Tasks. */
@@ -78,7 +86,7 @@ export function publishingTaskPlan(
   const branch = branchOf(initiative);
   return [
     `Publish the Initiative "${initiative.name}" in ${project.name}: its branch ${branch} holds the whole change, and this Task's worktree holds that branch itself.`,
-    `The base branch is ${project.baseBranch}. Publish puts the branch into it by ${publishingModeWords(project, branch)}. A conflict goes to Resolve in this worktree, which takes in ${project.baseBranch} only.`,
+    `The base branch is ${project.baseBranch}. Publish puts the branch into it by ${publishingModeWords(project, branch, initiative.autoMode)}. A conflict goes to Resolve in this worktree, which takes in ${project.baseBranch} only.`,
     `The Task follows the Initiative's Pipeline, ${pipelineName}.`,
     [
       `The Initiative's Done Tasks in ${project.name}:`,
@@ -95,11 +103,12 @@ export function publishingTaskDefinitionOfDone(
   doneTasks: readonly Pick<Task, "definitionOfDone">[],
   project: PublishingProject,
   branch: string,
+  inAutoMode = false,
 ): string[] {
   const statements = [...new Set(doneTasks.flatMap(({ definitionOfDone }) => definitionOfDone))];
   return [
     ...statements,
-    `The whole change is in ${project.baseBranch} by ${publishingModeWords(project, branch)}.`,
+    `The whole change is in ${project.baseBranch} by ${publishingModeWords(project, branch, inAutoMode)}.`,
   ];
 }
 
@@ -137,7 +146,12 @@ export function createPublishingTask(
       pipelineId,
       plan: publishingTaskPlan(project, grounds),
       filesToChange: publishingTaskFiles(doneTasks),
-      definitionOfDone: publishingTaskDefinitionOfDone(doneTasks, project, branchOf(initiative)),
+      definitionOfDone: publishingTaskDefinitionOfDone(
+        doneTasks,
+        project,
+        branchOf(initiative),
+        initiative.autoMode,
+      ),
       stateChangeCause: ADDED_BY_THE_OFFICE,
     },
     { order, createdBy: initiative.createdBy, initiativeId: initiative.id },

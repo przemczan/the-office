@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pushFailure } from "./publication.js";
+import { autoModePushFailure, pushFailure } from "./publication.js";
 
 const origin = { remote: "origin", branch: "office/task-1" };
 
@@ -30,6 +30,22 @@ describe("pushFailure", () => {
   it("hands on git's own words otherwise", () => {
     expect(pushFailure("office/task-1", origin, "fatal: Authentication failed")).toBe(
       "Pushing office/task-1 to office/task-1 on origin failed. git said: fatal: Authentication failed",
+    );
+  });
+});
+
+describe("autoModePushFailure", () => {
+  it("says the host requires a pull request, and what to do, when the host refuses the push for it", () => {
+    const error = "remote: error: GH006: Protected branch update failed for refs/heads/main.";
+
+    expect(autoModePushFailure(error, "main")).toContain(
+      "The host requires a pull request into main; turn Auto mode off for this Task to publish by pull request, then run Publish again.",
+    );
+  });
+
+  it("keeps any other failure as it was", () => {
+    expect(autoModePushFailure("remote: Permission denied", "main")).toBe(
+      "remote: Permission denied",
     );
   });
 });

@@ -1702,6 +1702,13 @@
       "when": 1796382583512,
       "tag": "0242_decisions_auto_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1796385184651,
+      "tag": "0243_auto_mode_actions",
+      "breakpoints": true
     }
   ]
 }

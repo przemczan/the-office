@@ -83,6 +83,7 @@ import {
   TaskKindChanged,
   TaskTargetBranchChanged,
   TaskBugDetailsChanged,
+  TaskAutoModeMerged,
   TaskAutoModeSet,
   TaskEngineOverrideSet,
   TaskInitiativeAutoModeChanged,
@@ -306,6 +307,10 @@ export class WorkWebEvents implements OnModuleInit {
     }));
     this.forwarding.forward(TaskStopped, (event): WebEventOf<"task.stopped"> => ({
       type: "task.stopped",
+      taskId: event.taskId,
+    }));
+    this.forwarding.forward(TaskAutoModeMerged, (event): WebEventOf<"task.auto-mode-merged"> => ({
+      type: "task.auto-mode-merged",
       taskId: event.taskId,
     }));
     this.forwarding.forward(TaskResumed, (event): WebEventOf<"task.resumed"> => ({

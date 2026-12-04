@@ -1117,6 +1117,7 @@ export const workEventInvalidations: Readonly<
       : ENGINE_CASCADE,
   ],
   "task.auto-mode-set": () => [TASKS],
+  "task.auto-mode-merged": () => [TASKS],
   "task.plan-confirmed": () => [TASKS],
   "task.definition-of-done-proposed": () => [TASKS],
   "task.definition-of-done-saved": () => [TASKS],

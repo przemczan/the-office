@@ -659,7 +659,8 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         baseBranch: task.targetBranch ?? task.project.baseBranch,
         initiativeBranch: task.initiativeBranch,
         publishingTask: task.publishingTask,
-        publishingMode: task.project.publishingMode,
+        // A Task in Auto mode merges whatever the Project's mode (spec §2.3.4).
+        publishingMode: task.autoMode ? "merge" : task.project.publishingMode,
         publishesBranchOnly:
           stages.some(isPublishStage) && !stages.some(publishesByThePublishingMode),
         worktree: task.worktree,

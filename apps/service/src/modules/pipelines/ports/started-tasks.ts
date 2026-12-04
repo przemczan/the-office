@@ -192,4 +192,19 @@ export abstract class StartedTasks {
    * longer changes (spec §2.3, "The Task's commit message").
    */
   abstract markCommitMessagePublished(taskId: string): Promise<unknown>;
+
+  /**
+   * Publish merged the Task in Auto mode (spec §2.3.4, "Publish in Auto mode"): its History keeps
+   * the merge as made by Auto mode.
+   */
+  abstract recordAutoModeMerge(taskId: string, merge: AutoModeMerge): Promise<unknown>;
+}
+
+/** What an Auto mode merge records: where the Task landed, the commit, and what it merged instead. */
+export interface AutoModeMerge {
+  readonly into: { readonly remote: string; readonly branch: string };
+  readonly commit: string;
+  readonly subject?: string | undefined;
+  /** Whether the Project publishes by pull request, which the merge took the place of. */
+  readonly overrodePullRequest: boolean;
 }

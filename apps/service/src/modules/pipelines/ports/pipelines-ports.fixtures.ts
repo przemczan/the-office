@@ -52,6 +52,7 @@ import { RoleEngineCascade, type TaskSessionPlace } from "./role-engine-cascade.
 import { StageThreadMessages, type StageRunThreadWindow } from "./stage-thread-messages.js";
 import {
   StartedTasks,
+  type AutoModeMerge,
   type ResumedOrDroppedBy,
   type StartedTask,
   type TaskBlocker,
@@ -68,7 +69,7 @@ import type {
   StageCommandRun,
 } from "../domain/stage-command-run.js";
 import type { StagePermissions } from "../domain/stage-permissions.js";
-import type { PublishTarget } from "../domain/stage.js";
+import type { Landing, PublishTarget } from "../domain/stage.js";
 import type { AgentCommand, AgentCommandEnd } from "../domain/agent-command.js";
 import type { StageWorkClosing } from "../domain/stage-interruption.js";
 import type {
@@ -487,6 +488,13 @@ export class StartedTasksForTests extends StartedTasks {
 
   async markCommitMessagePublished(taskId: string): Promise<void> {
     this.commitMessagesPublished.push(taskId);
+  }
+
+  /** The merges Publish made in Auto mode, in order. */
+  readonly autoModeMerges: { readonly taskId: string; readonly merge: AutoModeMerge }[] = [];
+
+  async recordAutoModeMerge(taskId: string, merge: AutoModeMerge): Promise<void> {
+    this.autoModeMerges.push({ taskId, merge });
   }
 }
 
@@ -1420,6 +1428,7 @@ export class TaskPublishingForTests extends TaskPublishing {
     readonly taskId: string;
     readonly message: CommitMessage;
     readonly target: PublishTarget;
+    readonly landing: Landing;
   }[] = [];
 
   publish(
@@ -1427,8 +1436,9 @@ export class TaskPublishingForTests extends TaskPublishing {
     taskId: string,
     message: CommitMessage,
     target: PublishTarget,
+    landing: Landing,
   ): Promise<Publication> {
-    this.published.push({ taskId, message, target });
+    this.published.push({ taskId, message, target, landing });
     const publication = this.publications.shift() ?? {
       kind: "pull-request-opened",
       branch: aTaskRecord().worktree.branch,

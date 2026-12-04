@@ -152,6 +152,16 @@ export class TaskCommitMessageChanged extends DomainEvent {
   }
 }
 
+/** Publish merged the Task in Auto mode, which its History keeps as made by Auto mode. */
+export class TaskAutoModeMerged extends DomainEvent {
+  constructor(
+    readonly taskId: string,
+    occurredAt: Date,
+  ) {
+    super(occurredAt);
+  }
+}
+
 /** The Task's branch was deleted, by hand or by Delete branches once merged (branch-deletion.ts). */
 export class TaskBranchDeleted extends DomainEvent {
   constructor(

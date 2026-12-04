@@ -401,6 +401,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Editable until Start (Backlog, Planning, Ready); after it, read-only.
 - For a Task made in an Initiative with a branch in its Project it is read-only: "The Initiative decides it."
 - A refused change toasts "The Target branch wasn't changed" with the reason (uncommitted changes in the worktree).
+- While the Task is in Auto mode, its Project publishes by pull request and it doesn't land on its Initiative's branch (which merges anyway), a quiet line under the picker: "Auto mode: Publish merges into <branch>, with no pull request" ([2.3.4](../2.3.4-publish.md#publish-in-auto-mode)).
 - Rules: [2.1.3](../2.1.3-tasks.md#target-branch).
 
 ### Origin

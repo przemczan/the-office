@@ -1354,6 +1354,21 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     by: z.string(),
   }),
   /**
+   * A merge Publish made in Auto mode (spec §2.3.4): where the Task landed, on which remote, the
+   * commit it landed as (with its subject when it landed as one commit), and whether the Project
+   * publishes by pull request, which the merge took the place of.
+   */
+  z.object({
+    kind: z.literal("auto-mode-action"),
+    at: z.iso.datetime(),
+    action: z.literal("merged"),
+    into: z.string(),
+    remote: z.string(),
+    commit: z.string(),
+    subject: z.string().nullable(),
+    overrodePullRequest: z.boolean(),
+  }),
+  /**
    * A Decision of the Task routed in Auto mode: `at` is when it was put to `putTo` (a person's name;
    * null when nobody could answer and it waited on the user), `topicWords` what it was about, each
    * pass-on with the critical category's words when it went to the user, and who answered.
@@ -2224,6 +2239,8 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("task.plan-saved"), taskId: z.uuid() }),
   /** Its own Auto mode switch was set, or its Initiative's, which applies while it has none. */
   webEventSchema.extend({ type: z.literal("task.auto-mode-set"), taskId: z.uuid() }),
+  /** Publish merged the Task in Auto mode: its History has a new entry. */
+  webEventSchema.extend({ type: z.literal("task.auto-mode-merged"), taskId: z.uuid() }),
   /** Its own engine override was set, or its Initiative's, which applies while it has none. */
   webEventSchema.extend({ type: z.literal("task.engine-override-set"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.plan-confirmed"), taskId: z.uuid() }),

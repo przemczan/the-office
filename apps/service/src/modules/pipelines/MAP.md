@@ -308,7 +308,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-template-link.ts`: WHO_FIELD, TemplateFields, templateFields, fieldsDiffering, withTemplateFields, unlinkedStage, unlinked, unlinkedFrom, withLiveLinks
 - `stage-template.ts`: StageTemplate, templateStage, storedStageTemplate, storedTemplateStage, stageTemplateProblems, proposedStageProblems, stageTemplateFlags, templateProblem, addedStageTemplate, savedStageTemplate
 - `stage.fixtures.ts`: agentStage, dutyStage, scriptStage, publishStage, keptPublishStage, gate, goingBackOnFailure, straightLine
-- `stage.ts`: Stage, StageKind, STAGE_KIND_NAMES, ScriptStageCommand, PUBLISH_COMMAND, isPublishStage, publishesByThePublishingMode, PublishTarget, StageSession, Effort, AgentStage, ScriptStage, PublishStage, Gate, StageWorker, stageWorker, StageWorkers, agentStageWorkers, sameWorkerNamed, commandKeysOfStage, commandKeysNamedBy, NewlyNamedWorkers, newlyNamedWorkers, mergedWorkers, NO_STAGE_WORKERS, sameAsKept
+- `stage.ts`: Stage, StageKind, STAGE_KIND_NAMES, ScriptStageCommand, PUBLISH_COMMAND, isPublishStage, publishesByThePublishingMode, PublishTarget, Landing, StageSession, Effort, AgentStage, ScriptStage, PublishStage, Gate, StageWorker, stageWorker, StageWorkers, agentStageWorkers, sameWorkerNamed, commandKeysOfStage, commandKeysNamedBy, NewlyNamedWorkers, newlyNamedWorkers, mergedWorkers, NO_STAGE_WORKERS, sameAsKept
 - `stages-edit-refused.ts`: StagesEditRefused
 - `start-over.ts`: runsOfLatestStart, isOfEarlierStart, startOversOf, startedOverRef, workLeftTheWorkstation, startOverRecord
 - `task-stages-events.ts`: TaskStagesMade, TaskStagesEdited, TaskStagesReset
@@ -341,7 +341,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-thread-messages.ts`: StageRunThreadWindow, StageThreadMessages
 - `stage-threads.ts`: StageSessionSettings, StageThreadRequest, StageContextLimits, StageContextLimitPassed, StageTurn, AskedDecision, StageThread, StageSessionAhead, StageThreads
 - `started-tasks.fixtures.ts`: OwnProjectsStartedTasks, ownProjectsStartedTasks
-- `started-tasks.ts`: RestartingPerson, WalkTaskState, StartedTask, UsageWindowRefusal, StandInTakingOver, TaskBlocker, ResumedOrDroppedBy, StartedTasks
+- `started-tasks.ts`: RestartingPerson, WalkTaskState, StartedTask, UsageWindowRefusal, StandInTakingOver, TaskBlocker, ResumedOrDroppedBy, StartedTasks, AutoModeMerge
 - `task-commands.ts`: ScriptCommandKind, ScriptCommandResult, PublishingLine, CommandWait, TaskCommandOptions, AgentCommandOptions, TaskCommands
 - `task-consultations.ts`: TaskConsultation, TaskConsultations
 - `task-git.ts`: WorktreeHead, TaskGit

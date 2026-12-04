@@ -218,6 +218,12 @@ export class PublishSteps {
     }
   }
 
+  /** Whether the Task has a pull request open from an earlier Publish. */
+  async hasOpenPullRequest(taskId: string): Promise<boolean> {
+    const pullRequest = await this.pullRequests.ofTask(taskId);
+    return pullRequest !== undefined && pullRequest.endedAt === null;
+  }
+
   /**
    * Keeps the pull request just opened for the list of them, then announces it. It is already open
    * on the code host, so a failure to keep it is logged and never fails the Publish; the watch
