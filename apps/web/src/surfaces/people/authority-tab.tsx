@@ -40,7 +40,6 @@ import {
   valueCountWords,
   type AuthorityEdits,
 } from "./authority-table.ts";
-import { PeopleTabs } from "./people-tabs.tsx";
 import "./people.css";
 
 /** People › Authority: every Authority row against every person, to compare and change at once. */
@@ -52,7 +51,6 @@ export function AuthorityTab(): ReactNode {
   const error = roles.error ?? options.error;
   return (
     <div className="people-page">
-      <PeopleTabs />
       {error && <Alert tone="danger" title={error.message} />}
       {roles.data && options.data && (
         <AuthorityTable

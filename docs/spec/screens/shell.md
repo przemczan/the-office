@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, Work's sections in the rail, the phone's Tab bar, More sheet, Work sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), Share this tab and the Shared badge, the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, a surface's sections in the rail, the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), Share this tab and the Shared badge, the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -38,29 +38,33 @@ Covers: the rail and its two states, Work's sections in the rail, the phone's Ta
 - The toggle at its foot reads "Expand sidebar" / "Collapse sidebar".
 - The choice is kept in this browser's local storage, never sent to the service; icon-only when none is kept or storage is blocked.
 - The rail sets its own width and the grid follows it.
-- The Needs you count is never a rail badge; the only counts the rail shows are Work's section counts ([Work's sections](#works-sections)).
+- The Needs you count is never a rail badge; the only counts the rail shows are Work's section counts ([A surface's sections](#a-surfaces-sections)).
 - Between the mark and Settings the rail's list scrolls by itself in a short window, with a fade at its foot; Settings, Theme and the toggle stay put.
 
-### Work's sections
+### A surface's sections
 
-- Work's sections, in order: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Pull requests**, **CI runs**, **Days**, **Archived**, each a link to its route and a list named "Work's sections" inside the nav "Surfaces".
-- Counts, which follow the Project filter and read the same lists as the boards, so their events keep them current:
+- A surface with sections lists them under its own item; **Work** (seven), **People** (two) and **Stats** (two) have them, in order:
+  - Work: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Pull requests**, **CI runs**, **Days**, **Archived**;
+  - People: **People** (`/people`; a person's page and `/hire` belong to it) and **Authority** (`/authority`);
+  - Stats: **Tokens and cost** (`/stats`) and **System health** (`/stats/system-health`).
+- Each is a link to its route, in a list named "<Surface>'s sections" ("Work's sections", "Stats' sections") inside the nav "Surfaces".
+- Only Work's sections have counts, which follow the Project filter and read the same lists as the boards, so their events keep them current:
   - Tasks: those neither Done nor Dropped;
   - Ideas: the new ones;
   - Initiatives: those Shaping or Active, not archived;
   - Pull requests: the open ones;
   - CI runs, Days and Archived have none.
-- Each link's accessible name includes its count ("Ideas, 3 new").
-- Exactly one item has `aria-current="page"`: the section shown; Tasks on a Task's page and Initiatives on an Initiative's page.
-- Work stays a link to `/work`; it is lit (fill and ember bar) only while its sections are folded; on a Work page the section shown is lit instead.
+- A link's accessible name includes its count ("Ideas, 3 new").
+- Exactly one item of the list has `aria-current="page"`: the section shown; Tasks on a Task's page, Initiatives on an Initiative's page, People on a person's page and on `/hire`.
+- The surface stays a link to its first section; it is lit (fill and ember bar) only while its sections are folded; on one of its pages the section shown is lit instead.
 - Expanded rail (208px):
-  - the sections are listed under Work on every page, indented on a guide line that starts under Work's icon;
-  - rows are 32px, under Work's 40px, each with a 15px icon, its name and its count at the end while above 0;
+  - the sections are listed under the surface on every page, indented on a guide line that starts under its icon;
+  - rows are 32px, under the surface's 40px, each with a 15px icon, its name and its count at the end while above 0;
   - the section shown has the active fill, its name a step bolder and the ember mark on the guide line beside it;
-  - a chevron at Work's end folds the list, named "Hide Work's sections" / "Show Work's sections";
-  - the fold is kept in this browser's local storage, never sent to the service; the sections are shown when none is kept or storage is blocked.
+  - a chevron at the surface's end folds the list, named "Hide <Surface>'s sections" / "Show <Surface>'s sections" ("Hide Work's sections");
+  - each surface's fold is kept on its own in this browser's local storage, never sent to the service; the sections are shown when none is kept or storage is blocked.
 - Icon rail (56px):
-  - while a Work page shows (a section, a Task's page, an Initiative's page) a tray of seven 32px icons hangs under Work, on the sunken surface with a fine border, in a group named "Work's sections"; elsewhere the tray is gone;
+  - while a page of the surface shows (a section, or a Task's or Initiative's page for Work) a tray of 32px icons, one per section, hangs under it, on the sunken surface with a fine border, in a group named "<Surface>'s sections"; elsewhere the tray is gone;
   - the section shown is raised (raised surface, a hairline, a shadow) with the ember bar at the rail's edge;
   - each icon's tooltip is its name and count ("Ideas · 3 new"); no number is drawn on the icon rail, and never a badge.
 - Every section is a link in Tab order; nothing opens on hover alone.
@@ -93,11 +97,11 @@ Covers: the rail and its two states, Work's sections in the rail, the phone's Ta
 - A nav named "Tab bar" at the foot replaces the rail: 56px high plus the bottom safe area, five equal tabs, each an icon over its label, with no tooltips.
 - In order: **Now**, **Work**, **Chat**, **Needs you**, **More**.
 - The tabs work like radio buttons: one view shows, and exactly one tab is lit (`aria-current="page"`): **Chat** while the chat drawer is open, **Needs you** while its panel is open, **More** while its sheet is open, else the page's tab.
-- **Now** and **Work** are links, lit on their pages; Work is lit on a Task's page too, and while the [Work sheet](#work-sheet) is open. Pressing one closes the chat drawer and the Needs you and Activity panels and shows the page; a panel's history entry is replaced, so Back returns to the page and never reopens what was left.
-- **Work** pressed while a Work section shows opens the Work sheet; pressed elsewhere (a Task's page and an Initiative's page included) it goes to `/work`.
+- **Now** and **Work** are links, lit on their pages; Work is lit on a Task's page too, and while the [section sheet](#section-sheet) is open on a Work section. Pressing one closes the chat drawer and the Needs you and Activity panels and shows the page; a panel's history entry is replaced, so Back returns to the page and never reopens what was left.
+- **Work** pressed while a Work section shows opens the section sheet; pressed elsewhere (a Task's page and an Initiative's page included) it goes to `/work`.
 - **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens the chat drawer; pressed while lit it leaves the drawer open, and the drawer closes by its ×, Back or another tab.
 - **Needs you** shows a badge with the Needs you count, none at 0, and opens the [Needs you panel](#needs-you-panel), closing the chat drawer; pressed while lit it leaves the panel open.
-- **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account while no drawer, panel or sheet covers the page.
+- **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account while no drawer, panel or sheet but the section sheet covers the page. People and Stats have no tab: their section sheet opens from the top bar.
 - The Tab bar is hidden while the on-screen keyboard is open ([On-screen keyboard](#on-screen-keyboard)).
 
 ### More sheet
@@ -108,19 +112,19 @@ Covers: the rail and its two states, Work's sections in the rail, the phone's Ta
 - A surface or Account closes the chat drawer and the panels as it shows its page.
 - A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.
 
-### Work sheet
+### Section sheet
 
-- A [Sheet](../4.1-ui-rules.md#sheets) titled **Work**, opened by the top bar's section switcher ([Top bar on a phone](#top-bar-on-a-phone)) and by the Tab bar's Work pressed on a Work section.
-- Its body lists Work's sections ([Work's sections](#works-sections)): one 48px row each, with its icon, name and count while above 0, and a check on the section shown.
+- A [Sheet](../4.1-ui-rules.md#sheets) titled with the surface's name (**Work**, **People**, **Stats**), opened by the top bar's section switcher ([Top bar on a phone](#top-bar-on-a-phone)) and, for Work, by the Tab bar's Work pressed on a Work section.
+- Its body lists the surface's sections ([A surface's sections](#a-surfaces-sections)): one 48px row each, with its icon, name and count while above 0, and a check on the section shown.
 - A row goes to its section and closes the sheet; Back, × or a press outside closes it.
 - It adds one history entry, as every Sheet does ([Panels, windows and Back](#panels-windows-and-back)).
-- A Task's page and an Initiative's page keep Back and have no switcher.
+- A Task's page, an Initiative's page, a person's page and `/hire` keep Back and have no switcher.
 
 ### Top bar on a phone
 
 - 48px high plus the top safe area.
 - A page without a parent shows its title; a page with a parent shows **Back** (a chevron, named "Back to <label>") and its title becomes the mini title, shown once the page has scrolled.
-- On a Work section the title is a button, the section switcher: a small "Work" over the section's name and a chevron, named "Work: Tasks. Choose a section"; it opens the [Work sheet](#work-sheet).
+- On a section of a surface with sections (Work, People, Stats) the title is a button, the section switcher: the surface's name, small, over the section's name and a chevron, named "Work: Tasks. Choose a section" or "People: Authority. Choose a section"; it opens the [section sheet](#section-sheet).
 - A Settings or Account section has no parent: it shows **Back to Settings** or **Back to Account**, and the section's name is its mini title.
 - The crumb is hidden.
 - Kept: the Project filter, **Search** as an icon button, **Create** and the fire alarm control, each at least 44 by 44px; the fire alarm is always in the bar.

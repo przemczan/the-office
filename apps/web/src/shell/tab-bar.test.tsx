@@ -28,6 +28,8 @@ const ROUTES = {
   "work/ideas": TabBarInChat,
   "work/initiatives/$id": TabBarInChat,
   projects: TabBarInChat,
+  people: TabBarInChat,
+  stats: TabBarInChat,
   account: TabBarInChat,
 };
 
@@ -160,7 +162,7 @@ function sheetRows(): string[] {
   );
 }
 
-describe("the Work sheet on a phone", () => {
+describe("the section sheet on a phone", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("opens from the Work tab on a Work section, listing the sections with a check on the one shown", async () => {
@@ -205,6 +207,16 @@ describe("the Work sheet on a phone", () => {
 
     expect(buttonNamed(page, "Work")).toBeUndefined();
     expect(page.querySelector('a.shell-tab[href="/work"]')).not.toBeNull();
+  });
+
+  it("keeps People and Stats in More, with no tab of their own to open a sheet", async () => {
+    for (const path of ["/people", "/stats"]) {
+      const page = await openOnPhone(path);
+
+      expect(tabs(page)).toEqual(["Now", "Work", "Chat", "Needs you", "More"]);
+      expect(litTabs(page)).toEqual(["More"]);
+      closePage();
+    }
   });
 
   it("offers no sheet on an Initiative's page, which has its own Back", async () => {

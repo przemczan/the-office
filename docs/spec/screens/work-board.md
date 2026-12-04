@@ -20,7 +20,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 
 ## Sections
 
-- Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#works-sections)); on a phone they open from the Work sheet ([shell.md](shell.md#work-sheet)).
+- Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#a-surfaces-sections)); on a phone they open from the section sheet ([shell.md](shell.md#section-sheet)).
 - A section shows a count while it is above 0; **CI runs**, **Days** and **Archived** have none.
 - Tasks: the Tasks on the board that are neither Done nor Dropped, so never an Off-board Task ([Board columns](#board-columns)).
 - Ideas: the new Ideas ([ideas.md](ideas.md)).

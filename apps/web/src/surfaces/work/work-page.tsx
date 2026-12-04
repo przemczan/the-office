@@ -7,7 +7,7 @@ import "./work.css";
 /**
  * Work (prototypes/app/work.js): the Tasks by state on one board for the Projects the Project
  * filter shows, Ideas, Initiatives, and the archived Tasks and Initiatives. Its sections are listed
- * under Work in the rail, and on a phone in the Work sheet.
+ * under Work in the rail, and on a phone in the section sheet.
  */
 export function WorkPage(): ReactNode {
   const matchRoute = useMatchRoute();

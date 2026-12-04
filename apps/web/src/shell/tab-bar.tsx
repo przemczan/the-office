@@ -8,7 +8,7 @@ import { useNeedsYou } from "./notifications/use-needs-you.ts";
 import { useNeedsYouPanel } from "./notifications/use-needs-you-panel.ts";
 import { useShowingPage } from "./showing-page.ts";
 import { ACCOUNT_PATH, isOnSurface, SETTINGS, SURFACES, type Surface } from "./surfaces.ts";
-import { useWorkSectionPage, useWorkSheet, WorkSheet } from "./work-sheet.tsx";
+import { SectionSheet, useSectionPage, useSectionSheet } from "./section-sheet.tsx";
 
 const TAB_ICON_SIZE = 20;
 
@@ -35,7 +35,7 @@ function TabFace({ icon, children }: { readonly icon: ReactNode; readonly childr
 /**
  * The phone's bottom bar, in the rail's place under 600px: Now, Work, Chat, Needs you and More,
  * five equal tabs. Chat and Needs you open their drawer and panel; More opens a sheet, and so does
- * Work while a Work section shows (the Work sheet). They work like radio buttons: one view shows,
+ * Work while a Work section shows (the section sheet). They work like radio buttons: one view shows,
  * and its tab alone is lit.
  */
 export function TabBar(): ReactNode {
@@ -44,29 +44,33 @@ export function TabBar(): ReactNode {
   const chatOpen = useChat().isOpen;
   const needsYouOpen = useNeedsYouPanel().isOpen;
   // A drawer, panel or sheet covers the page, so the page's own tab is not the one lit.
-  const workSheet = useWorkSheet();
-  const pageShown = !chatOpen && !needsYouOpen && !moreOpen && !workSheet.isOpen;
+  const sectionSheet = useSectionSheet();
+  const pageShown = !chatOpen && !needsYouOpen && !moreOpen && !sectionSheet.isOpen;
   return (
     <nav className="shell-tabs" aria-label="Tab bar">
       {SURFACES.filter(({ phone }) => phone === "tab").map((surface) => (
         <SurfaceTab key={surface.to} surface={surface} pathname={pathname} lit={pageShown} />
       ))}
       {/* A sheet opens over the drawer or panel, and is then the view lit alone. */}
-      <ChatTab lit={chatOpen && !moreOpen && !workSheet.isOpen} />
-      <NeedsYouTab lit={needsYouOpen && !moreOpen && !workSheet.isOpen} />
+      <ChatTab lit={chatOpen && !moreOpen && !sectionSheet.isOpen} />
+      <NeedsYouTab lit={needsYouOpen && !moreOpen && !sectionSheet.isOpen} />
       <button
         type="button"
         className="shell-tab"
         aria-haspopup="dialog"
         aria-expanded={moreOpen}
-        aria-current={moreOpen || (pageShown && isOnMore(pathname)) ? "page" : undefined}
+        aria-current={
+          moreOpen || ((pageShown || sectionSheet.isOpen) && isOnMore(pathname))
+            ? "page"
+            : undefined
+        }
         onClick={() => setMoreOpen(true)}
       >
         <TabFace icon={<Icon name="ellipsis" size={TAB_ICON_SIZE} />} />
         More
       </button>
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
-      <WorkSheet />
+      <SectionSheet />
     </nav>
   );
 }
@@ -81,20 +85,20 @@ function SurfaceTab({
   readonly lit: boolean;
 }): ReactNode {
   const showPage = useShowingPage();
-  const workSheet = useWorkSheet();
-  const workSection = useWorkSectionPage();
+  const sectionSheet = useSectionSheet();
+  const sectionPage = useSectionPage();
   // The router's Link lights itself on its own page; this tab is lit only while the page shows.
   const link = useLinkProps({ to: surface.to });
-  const opensSheet = surface.sections !== undefined && workSection !== undefined;
-  if (opensSheet && (lit || workSheet.isOpen)) {
+  const opensSheet = sectionPage?.surface === surface;
+  if (opensSheet && (lit || sectionSheet.isOpen)) {
     return (
       <button
         type="button"
         className="shell-tab"
         aria-haspopup="dialog"
-        aria-expanded={workSheet.isOpen}
+        aria-expanded={sectionSheet.isOpen}
         aria-current="page"
-        onClick={workSheet.open}
+        onClick={sectionSheet.open}
       >
         <TabFace icon={<Icon name={surface.icon} size={TAB_ICON_SIZE} />} />
         {surface.label}

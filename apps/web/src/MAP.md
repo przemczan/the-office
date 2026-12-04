@@ -3,11 +3,11 @@
 ## Owns
 
 - The shell (`shell/`): rail (`rail.tsx`, `rail-store.ts`, `current-link.tsx`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
-- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `work-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
+- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `section-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
 - Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors installed in `main.tsx`, and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
 - Also shared: Branch picker (`shell/branch-picker/`), conversation views and cards (`shell/conversation/`), Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view.
-- Work's sections (`WORK_SECTIONS`, counts in `shell/work/`): one list for the rail, the Work sheet and the Work page.
+- A surface's sections (`WORK_SECTIONS`, `PEOPLE_SECTIONS`, `STATS_SECTIONS`; Work's counts in `shell/work/`): one list each for the rail, the section sheet and the pages.
 - Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
 
@@ -184,7 +184,7 @@
 - `project-mark.tsx`: ProjectMark
 - `project-words.ts`: publishingLabel, INSTALL_LABEL, COMMAND_KINDS, COMMAND_KIND_LABELS, STARTING_COMMANDS, INSTALL_INPUTS_LABEL, installInputsLine
 - `rail-item.tsx`: RailItemFace, RailItemTooltip
-- `rail-store.ts`: RAIL_EXPANDED_STORAGE_KEY, RAIL_SECTIONS_STORAGE_KEY, RailStore, createRailStore, RailSectionsStore, createRailSectionsStore, RailExpansion, useRailExpansion, RailSectionsFold, useRailSectionsFold
+- `rail-store.ts`: RAIL_EXPANDED_STORAGE_KEY, RAIL_SECTIONS_STORAGE_KEY, railSectionsStorageKey, RailStore, createRailStore, RailSectionsStore, createRailSectionsStore, RailExpansion, useRailExpansion, RailSectionsFold, useRailSectionsFold
 - `rail.tsx`: Rail
 - `record-mention.tsx`: OpenMentionedDecisionContext, RecordMention
 - `refusal-alert.tsx`: RefusalAlert
@@ -193,6 +193,7 @@
 - `secret-value-input.tsx`: SecretValueInput
 - `secret-value.ts`: SecretOnSave, secretOnSave, SECRET_ON_SAVE_WORDS
 - `section-layout.tsx`: MenuSection, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection
+- `section-sheet.tsx`: SectionSheetControls, useSectionSheet, SectionPage, useSectionPage, SectionSheet
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `showing-page.ts`: useShowingPage
@@ -208,7 +209,7 @@
 - `status-strip.tsx`: StatusStrip
 - `streamed-log-view.tsx`: LogFollowing, useLogFollowing, StreamingTools, StreamedLogBody
 - `strip-figure.tsx`: StripFigureAction, StripFigure, StripLabel
-- `surfaces.ts`: Section, Surface, WORK_SECTIONS, WorkSectionKey, SURFACES, SETTINGS, ACCOUNT_PATH, isOnSurface, sectionShown, sectionPageShown
+- `surfaces.ts`: Section, Surface, WORK_SECTIONS, WorkSectionKey, PEOPLE_SECTIONS, STATS_SECTIONS, SURFACES, SETTINGS, ACCOUNT_PATH, sectionsName, isOnSurface, sectionShown, sectionPageShown
 - `tab-bar.tsx`: TabBar
 - `test-instance-banner.tsx`: TestInstanceBanner
 - `test-target-words.ts`: TEST_TARGET_KIND_LABELS, BUILT_TEST_TARGET_KINDS, ENTRY_POINT_KIND_LABELS, TEST_TARGET_FIELD_LABELS, entryPointWords, testTargetFieldsOf, testTargetFieldWords, commandsBeforeWords, memoryWords
@@ -241,7 +242,6 @@
 - `user-activity.ts`: pageAt, reportedTimeZone, useReportingActivity
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
-- `work-sheet.tsx`: WorkSheetControls, useWorkSheet, useWorkSectionPage, WorkSheet
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
 - Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, on-screen-keyboard.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, rail.test.tsx, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 

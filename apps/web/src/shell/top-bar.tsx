@@ -13,7 +13,7 @@ import { ProjectFilterMenu } from "./project-filter/project-filter-menu.tsx";
 import { useProjectFilter } from "./project-filter/use-project-filter.ts";
 import { TopBarSearch } from "./search/top-bar-search.tsx";
 import { UserMenu } from "./user-menu.tsx";
-import { useWorkSectionPage, useWorkSheet } from "./work-sheet.tsx";
+import { useSectionPage, useSectionSheet } from "./section-sheet.tsx";
 import { CreateDialog } from "./work/create-dialog.tsx";
 
 /** How far the page scrolls before a Back page's title takes the top bar. */
@@ -40,8 +40,8 @@ function usePageScrolled(): boolean {
  *
  * On a phone (600px or less) the user menu and the Chat button move to More and the Chat tab, the
  * crumb gives way to Back for a page with a parent (its title shown once the page scrolls), and
- * Search is an icon button that shows the field across the bar. On a Work section the title becomes
- * a button that opens the Work sheet.
+ * Search is an icon button that shows the field across the bar. On a surface's section the title
+ * becomes a button that opens that surface's section sheet.
  */
 export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): ReactNode {
   const phone = usePhone();
@@ -51,8 +51,8 @@ export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): Re
   const [reading, setReading] = useState<{ readonly id: string; readonly name: string }>();
   const bar = useRef<HTMLElement>(null);
   const scrolled = usePageScrolled();
-  const workSection = useWorkSectionPage();
-  const workSheet = useWorkSheet();
+  const sectionPage = useSectionPage();
+  const sectionSheet = useSectionSheet();
   // On a Project's or a Task's page what is created starts in that Project, and elsewhere in the
   // one Project the filter shows, unless the user chooses otherwise.
   const { projectId, taskId } = useParams({ strict: false });
@@ -82,18 +82,18 @@ export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): Re
         </Link>
       )}
       <h1>
-        {phone && workSection ? (
+        {phone && sectionPage ? (
           <button
             type="button"
             className="shell-top-switcher"
             aria-haspopup="dialog"
-            aria-expanded={workSheet.isOpen}
-            aria-label={`${title}: ${workSection.label}. Choose a section`}
-            onClick={workSheet.open}
+            aria-expanded={sectionSheet.isOpen}
+            aria-label={`${title}: ${sectionPage.section.label}. Choose a section`}
+            onClick={sectionSheet.open}
           >
             <span className="shell-top-switcher-words">
               <span className="shell-top-switcher-overline">{title}</span>
-              <span className="shell-top-switcher-name">{workSection.label}</span>
+              <span className="shell-top-switcher-name">{sectionPage.section.label}</span>
             </span>
             <Icon name="chevron-down" size={16} />
           </button>

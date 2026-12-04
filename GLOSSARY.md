@@ -440,13 +440,13 @@ _Avoid_: Bottom nav, bottom bar, tab strip
 The Sheet the Tab bar's More tab opens: the surfaces the bar doesn't hold, Settings, Theme, Account and Sign out.
 _Avoid_: More menu (that is a Task's menu), hamburger menu, drawer
 
-**Work's sections**:
-The seven places under Work in the rail, each a link to its route with its count: Tasks, Ideas, Initiatives, Pull requests, CI runs, Days and Archived.
-_Avoid_: Work tabs, views
+**A surface's sections**:
+The places listed under a surface in the rail, each a link to its route: Work's seven (Tasks, Ideas, Initiatives, Pull requests, CI runs, Days and Archived, with their counts), People's two (People and Authority) and Stats' two (Tokens and cost and System health).
+_Avoid_: tabs, views
 
-**Work sheet**:
-The Sheet the Tab bar's Work tab and a Work section's title open on a phone: Work's sections, a check on the one shown.
-_Avoid_: Work menu
+**Section sheet**:
+The Sheet a section's title opens on a phone, and the Tab bar's Work tab on a Work section: the surface's sections, a check on the one shown.
+_Avoid_: Work sheet, Work menu
 
 **Figures sheet**:
 The Sheet a phone's status strip opens, titled "Status strip": every figure of the wide strip, one 48px row each, and the Office Notifications.

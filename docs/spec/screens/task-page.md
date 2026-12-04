@@ -8,7 +8,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Open it from a card on the Work board ([work-board.md](work-board.md)), a link to a Task, or a Notification.
 - The page title and crumb are the Task's title; the parent crumb is "Work", leading to `/work`.
 - Search params: `recordTab` (`changes`, `attachments` or `engine`; none is Overview), `taskThread` (a person's tab by Role key or Thread id, or a Stage run's id to open its Stage history), `decision` (lands on that Decision's card).
-- The rail lights Tasks, and on a phone the top bar keeps Back and has no section switcher ([shell.md](shell.md#works-sections)).
+- The rail lights Tasks, and on a phone the top bar keeps Back and has no section switcher ([shell.md](shell.md#a-surfaces-sections)).
 - A Task that can't be read shows a missing-record view (see States).
 
 ## Layout

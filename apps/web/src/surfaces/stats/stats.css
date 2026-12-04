@@ -1329,42 +1329,6 @@ i.stats-lane-dot {
   }
 }
 
-/* ---- the tabs (stats-tabs.tsx): packages/ui's Tabs, the tab's range at the right of their row */
-.stats-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
-  margin-top: calc(-1 * var(--space-2));
-  border-bottom: 1px solid var(--border);
-}
-
-.stats-tabs > [role="tablist"] {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-bottom: -1px;
-}
-
-.stats-tabs .stats-range {
-  padding-bottom: 6px;
-}
-
-@container page (max-width: 664px) {
-  .stats-tabs {
-    border-bottom: 0;
-  }
-
-  .stats-tabs > [role="tablist"] {
-    flex-basis: 100%;
-    margin-bottom: 0;
-  }
-
-  .stats-tabs .stats-range {
-    padding-bottom: 0;
-  }
-}
-
 /* ---- System health: the source line */
 .stats-source {
   display: flex;

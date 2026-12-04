@@ -219,6 +219,44 @@ test.describe("the More sheet", () => {
   });
 });
 
+test.describe("the section sheet of People and Stats", () => {
+  for (const { path, surface, shown, other, otherPath } of [
+    {
+      path: "/authority",
+      surface: "People",
+      shown: "Authority",
+      other: "People",
+      otherPath: /\/people$/,
+    },
+    {
+      path: "/stats/system-health",
+      surface: "Stats",
+      shown: "System health",
+      other: "Tokens and cost",
+      otherPath: /\/stats$/,
+    },
+  ] as const) {
+    test(`opens from the title on ${path} and goes to the section chosen`, async ({ page }) => {
+      await page.goto(path);
+
+      await page
+        .getByRole("banner")
+        .getByRole("button", { name: `${surface}: ${shown}. Choose a section` })
+        .click();
+
+      const sections = page.getByRole("dialog", { name: surface, exact: true });
+      await expect(sections.getByRole("link", { name: shown, exact: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(more(page)).toHaveAttribute("aria-current", "page");
+      await sections.getByRole("link", { name: other, exact: true }).click();
+      await expect(page).toHaveURL(otherPath);
+      await expect(sections).toHaveCount(0);
+    });
+  }
+});
+
 test.describe("the top bar on a phone", () => {
   test("keeps the alarm, Search, Create and the Project filter, big enough to touch, with no user menu or Chat", async ({
     page,

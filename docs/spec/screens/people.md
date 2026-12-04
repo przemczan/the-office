@@ -1,18 +1,18 @@
 # People
 
-Covers: the People grid, the Authority tab, a person's page (head, Overview, Work, Conversations, Memory, Role card tabs), editing a Role card, hiring (preset, from scratch, from a Proposal), letting a person go and hiring back, the set-up hint while nobody is hired.
+Covers: the People grid, the Authority section, a person's page (head, Overview, Work, Conversations, Memory, Role card tabs), editing a Role card, hiring (preset, from scratch, from a Proposal), letting a person go and hiring back, the set-up hint while nobody is hired.
 
 ## Where it is
 
-- Routes: `/people` (the grid), `/authority` (the Authority tab), `/people/$roleKey` (a person, Overview tab), `/people/$roleKey/work`, `/people/$roleKey/conversations`, `/people/$roleKey/memory`, `/people/$roleKey/role`, `/people/$roleKey/role/edit` ("Edit Role"), `/hire` (hire from scratch), `/hire?proposal=<id>` ("Edit the proposed Role").
-- Open it from the People item in the rail ([shell.md](shell.md)).
+- Routes: `/people` (the grid), `/authority` (the Authority section), `/people/$roleKey` (a person, Overview tab), `/people/$roleKey/work`, `/people/$roleKey/conversations`, `/people/$roleKey/memory`, `/people/$roleKey/role`, `/people/$roleKey/role/edit` ("Edit Role"), `/hire` (hire from scratch), `/hire?proposal=<id>` ("Edit the proposed Role").
+- Open it from the People item in the rail ([shell.md](shell.md)); its sections, **People** and **Authority**, are listed under it ([shell.md](shell.md#a-surfaces-sections)).
 - The page title is "People"; its crumb is "1 person" or "N people". On a person's page the title is the person's name, the parent link is "People" and the crumb is the person's name and title.
 - On `/authority` the title is "People" and the crumb is "Authority".
 - On `/hire` the title is "People" with the parent link "People"; the crumb is "Hire a Role from scratch", or "Edit the proposed Role" with `?proposal=`.
 
 ## Layout
 
-- `/people`: the tab strip (**People**, **Authority**), an error alert (if any), then a grid of same-size tiles: one card per person, the Caretaker first, then the Hire tile (or the set-up hint while nobody is hired).
+- `/people`: an error alert (if any), then a grid of same-size tiles: one card per person, the Caretaker first, then the Hire tile (or the set-up hint while nobody is hired).
 - A person's page: the head, an alert (only for someone let go), the tab strip, then the open tab.
 
 ## Person cards
@@ -101,9 +101,9 @@ Covers: the People grid, the Authority tab, a person's page (head, Overview, Wor
 - **Delete** opens "Delete this note?" with the note text and "Sessions started after this don't read it."; its button is **Delete the note**; the toast is "Note deleted."
 - **Delete memory** opens "Delete the whole memory?" with "All N notes are removed. This can't be undone."; its button is **Delete memory**; the toast is "Memory deleted." A refusal shows as "Nothing was deleted".
 
-## Authority tab
+## Authority section
 
-- `/authority`: the tab strip, an error alert (if any), a toolbar, then one table of every Authority row against every person; outside `/people/` because a Role's key could be any word, `authority` too.
+- `/authority`: an error alert (if any), a toolbar, then one table of every Authority row against every person; outside `/people/` because a Role's key could be any word, `authority` too.
 - Toolbar: the switch **Only rows where people differ** (hides the rows on which every person has the same value, and the areas left empty) and **Edit Authority**.
 - Rows: the rows of the Role card tab's Authority, each area a heading row with its rows under it, in the Role card's order; each area and row carries an info mark with its description, and the values mark sits by the toolbar's switch; each row says its name, "Proposal, Ask me or Never only" when capped and "Followed by the Agent" when followed; "Approve held calls and apply Proposals" comes last, in no area.
 - Columns: one per person not let go, the Caretaker first ("Built in"); each head is the person's Avatar and name, linking to their Role card tab. The last column, **People**, says how many people have each value on the row, the most common first, such as "Never 2 · Allowed 1" (an own-and-others pair counts as its own value).

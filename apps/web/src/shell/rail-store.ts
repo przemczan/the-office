@@ -3,8 +3,17 @@ import { useSyncExternalStore } from "react";
 /** Whether the rail is expanded is this browser's choice, never sent to the service. */
 export const RAIL_EXPANDED_STORAGE_KEY = "the-office.rail-expanded";
 
-/** Whether the expanded rail lists Work's sections is this browser's choice too. */
+/**
+ * Whether the expanded rail lists a surface's sections is this browser's choice too, one per
+ * surface. Work keeps the key it had when it was the only surface with sections.
+ */
 export const RAIL_SECTIONS_STORAGE_KEY = "the-office.rail-sections";
+
+export function railSectionsStorageKey(surfaceLabel: string): string {
+  return surfaceLabel === "Work"
+    ? RAIL_SECTIONS_STORAGE_KEY
+    : `${RAIL_SECTIONS_STORAGE_KEY}.${surfaceLabel.toLowerCase()}`;
+}
 
 /** One yes-or-no choice, in the shape React's `useSyncExternalStore` reads. */
 interface FlagStore {
@@ -74,7 +83,7 @@ export function createRailStore(): RailStore {
   return { expanded: flag.value, choose: flag.choose, subscribe: flag.subscribe };
 }
 
-/** Whether the expanded rail lists Work's sections, in the same shape. */
+/** Whether the expanded rail lists a surface's sections, in the same shape. */
 export interface RailSectionsStore {
   /** True when the expanded rail lists the sections under their surface. */
   shown(): boolean;
@@ -83,13 +92,23 @@ export interface RailSectionsStore {
 }
 
 /** Keeps the choice in local storage; the sections are shown until it is made. */
-export function createRailSectionsStore(): RailSectionsStore {
-  const flag = createFlagStore(RAIL_SECTIONS_STORAGE_KEY, true);
+export function createRailSectionsStore(storageKey: string): RailSectionsStore {
+  const flag = createFlagStore(storageKey, true);
   return { shown: flag.value, choose: flag.choose, subscribe: flag.subscribe };
 }
 
 const store = createRailStore();
-const sectionsStore = createRailSectionsStore();
+const sectionsStores = new Map<string, RailSectionsStore>();
+
+function sectionsStoreOf(surfaceLabel: string): RailSectionsStore {
+  const storageKey = railSectionsStorageKey(surfaceLabel);
+  let kept = sectionsStores.get(storageKey);
+  if (kept === undefined) {
+    kept = createRailSectionsStore(storageKey);
+    sectionsStores.set(storageKey, kept);
+  }
+  return kept;
+}
 
 export interface RailExpansion {
   readonly expanded: boolean;
@@ -107,8 +126,9 @@ export interface RailSectionsFold {
   readonly toggle: () => void;
 }
 
-/** Whether the expanded rail lists Work's sections, as this browser keeps it: shown at first. */
-export function useRailSectionsFold(): RailSectionsFold {
+/** Whether the expanded rail lists a surface's sections, as this browser keeps it: shown at first. */
+export function useRailSectionsFold(surfaceLabel: string): RailSectionsFold {
+  const sectionsStore = sectionsStoreOf(surfaceLabel);
   const shown = useSyncExternalStore(sectionsStore.subscribe, sectionsStore.shown);
   return { shown, toggle: () => sectionsStore.choose(!shown) };
 }

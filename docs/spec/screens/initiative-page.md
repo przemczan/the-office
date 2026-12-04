@@ -8,7 +8,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Open it from an Initiative card on Work › Initiatives ([initiatives-tab.md](initiatives-tab.md)), a block or group head on the Work board ([work-board.md](work-board.md)), a Task page's Initiative section ([task-page.md](task-page.md#initiative)), or a Notification.
 - The page title and crumb are the Initiative's name; the parent crumb is "Initiatives", leading to `/work/initiatives`.
 - Search params: `initiativeThread` (a person's tab by Role key, or a Thread id), `decision` (lands on that Decision's card in a Thread).
-- The rail lights Initiatives, and on a phone the top bar keeps Back and has no section switcher ([shell.md](shell.md#works-sections)).
+- The rail lights Initiatives, and on a phone the top bar keeps Back and has no section switcher ([shell.md](shell.md#a-surfaces-sections)).
 
 ## Layout
 

@@ -77,28 +77,25 @@ test.describe("the Stats", () => {
   );
 
   test(
-    "goes between Tokens and cost and System health, whose last hour needs no Grafana",
+    "goes between Tokens and cost and System health in the rail, whose last hour needs no Grafana",
     { tag: "@smoke" },
     async ({ page }) => {
       await page.goto("/stats");
-      // Stats' own tabs, not a range's segmented control on their row.
-      const tabs = page.locator(".stats-tabs > [role='tablist']");
-      await expect(tabs.getByRole("tab", { name: "Tokens and cost" })).toHaveAttribute(
-        "aria-selected",
-        "true",
+      const sections = page.getByRole("list", { name: "Stats' sections" });
+      await expect(sections.getByRole("link", { name: "Tokens and cost" })).toHaveAttribute(
+        "aria-current",
+        "page",
       );
       await expect(page.locator(".shell-top-crumb")).toHaveText("Tokens and cost");
 
-      await tabs.getByRole("tab", { name: "System health" }).click();
+      await sections.getByRole("link", { name: "System health" }).click();
       await expect(page).toHaveURL(/\/stats\/system-health$/);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stats");
       await expect(page.locator(".shell-top-crumb")).toHaveText("System health");
-      // The rail keeps one Stats item, current on either tab.
-      await expect(
-        page
-          .getByRole("navigation", { name: "Surfaces" })
-          .getByRole("link", { name: "Stats", exact: true }),
-      ).toHaveAttribute("aria-current", "page");
+      await expect(sections.getByRole("link", { name: "System health" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
 
       // Telemetry is Off in the e2e Office, yet the last hour comes from The Office's own readings.
       for (const name of ["Load now", "Responsiveness", "CPU and memory", "Requests", "Database"]) {
@@ -124,7 +121,7 @@ test.describe("the Stats", () => {
       await expect(page).toHaveURL(/\/stats\/system-health$/);
       await expect(page.getByRole("region", { name: "Responsiveness", exact: true })).toBeVisible();
 
-      await tabs.getByRole("tab", { name: "Tokens and cost" }).click();
+      await sections.getByRole("link", { name: "Tokens and cost" }).click();
       await expect(page).toHaveURL(/\/stats$/);
       await expect(page.getByRole("region", { name: "Tokens per day", exact: true })).toBeVisible();
     },

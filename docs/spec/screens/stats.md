@@ -1,22 +1,22 @@
 # Stats
 
-Covers: the Stats page and its two tabs (Tokens and cost, System health), the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables and states.
+Covers: the Stats page and its two sections (Tokens and cost, System health), the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables and states.
 
 ## Where it is
 
 - Routes: `/stats` (**Tokens and cost**) and `/stats/system-health` (**System health**).
 - Open it from the Stats item in the rail (icon `chart-column`), between Projects and the Live view ([shell.md](shell.md)).
-- The page title is "Stats"; its crumb is the open tab's label.
+- The page title is "Stats"; its crumb is the open section's label; its sections are listed under Stats in the rail ([shell.md](shell.md#a-surfaces-sections)).
 - The Project filter in the top bar narrows only the Project-bound blocks; the Office-wide blocks say so ([shell.md](shell.md)).
 
 ## Layout
 
 - The head: the title "Stats" and the line "How The Office performs: what it spends, and how well it runs."
-- The tab strip: **Tokens and cost**, **System health**; the open tab's range picker sits at the right end of the row, wrapping under the tabs on a narrow page.
-- Then the tab's blocks on a 12-column grid.
+- The section's range picker sits at the right end of the head, wrapping under the title on a narrow page.
+- Then the section's blocks on a 12-column grid.
 - Each block is a card named by its heading; until its first answer it shows a loader (rows, bars or lines); a failed read shows an alert in its place.
 - Until the telemetry settings are read, the blocks show their loaders, never the basic stats; the full or basic layout is chosen only once the settings are known.
-- Pressing the other tab goes to its route without keeping the range.
+- Going to the other section goes to its route without keeping the range.
 - On a phone the charts take the page's width, and each table scrolls sideways in its own box with its first column kept in sight.
 
 ## Pickers and charts
@@ -175,7 +175,7 @@ Covers: the Stats page and its two tabs (Tokens and cost, System health), the ba
 
 ## States
 
-- Narrow window: pickers become selects; the tabs' picker wraps under them; the CPU and memory charts stack.
+- Narrow window: pickers become selects; the range picker wraps under the title; the CPU and memory charts stack.
 - Loading, empty and error words are under the blocks above.
 
 ## Domain facts

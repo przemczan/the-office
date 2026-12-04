@@ -188,14 +188,6 @@ function rangeTab(page: HTMLElement, name: string): HTMLButtonElement {
   return found;
 }
 
-function statsTab(page: HTMLElement, name: string): HTMLButtonElement {
-  const found = [...page.querySelectorAll<HTMLButtonElement>("[role='tablist'] [role='tab']")].find(
-    (each) => each.textContent === name,
-  );
-  if (!found) throw new Error(`No tab ${name}.`);
-  return found;
-}
-
 function tipShown(): string {
   return document.querySelector("[role='tooltip']")?.textContent ?? "";
 }
@@ -212,7 +204,13 @@ describe("System health", () => {
     await until(() => expect(page.textContent).toContain("Sessions running"));
 
     expect(heading).toEqual({ title: "Stats", crumb: "System health", parent: undefined });
-    expect(statsTab(page, "System health").getAttribute("aria-selected")).toBe("true");
+    // The sections are the rail's; the page keeps only the range's tabs.
+    expect([...page.querySelectorAll("[role='tab']")].map((tab) => tab.textContent)).toEqual([
+      "1 h",
+      "24 h",
+      "7 d",
+      "30 d",
+    ]);
     expect(sent.map(({ request }) => request)).toContain("GET /api/stats/system-health?range=1h");
     const headings = [...page.querySelectorAll("section[aria-labelledby] h3")].map(
       (each) => each.textContent,
@@ -515,20 +513,6 @@ describe("System health", () => {
     expect(block(page, "Responsiveness").textContent).toContain(
       "Nothing read yet. The first Health reading comes within 5 seconds of The Office starting.",
     );
-  });
-
-  it("goes between the tabs, Tokens and cost at /stats", async () => {
-    const { opened } = openHealth();
-    const { page, router } = await opened;
-    await until(() => expect(page.textContent).toContain("Sessions running"));
-
-    act(() => statsTab(page, "Tokens and cost").click());
-    await until(() => expect(router.state.location.pathname).toBe("/stats"));
-    await until(() => expect(heading?.crumb).toBe("Tokens and cost"));
-
-    act(() => statsTab(page, "System health").click());
-    await until(() => expect(router.state.location.pathname).toBe("/stats/system-health"));
-    await until(() => expect(page.textContent).toContain("Load now"));
   });
 });
 

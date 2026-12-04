@@ -2,7 +2,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonNamed, closePage, openPage, stubService, until } from "./page.fixtures.tsx";
 import { Rail } from "./rail.tsx";
-import { RAIL_SECTIONS_STORAGE_KEY } from "./rail-store.ts";
+import { RAIL_SECTIONS_STORAGE_KEY, railSectionsStorageKey } from "./rail-store.ts";
+import { sectionsName, SURFACES } from "./surfaces.ts";
 
 vi.mock("./work/use-work-section-counts.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./work/use-work-section-counts.ts")>()),
@@ -15,6 +16,12 @@ const ROUTES = {
   "work/ideas": Rail,
   "work/initiatives/$id": Rail,
   "tasks/$id": Rail,
+  people: Rail,
+  "people/$id": Rail,
+  authority: Rail,
+  hire: Rail,
+  stats: Rail,
+  "stats/system-health": Rail,
 };
 
 const SECTION_NAMES = [
@@ -38,12 +45,18 @@ function expand(page: HTMLElement): void {
   act(() => buttonNamed(page, "Expand sidebar")?.click());
 }
 
-function sectionsList(page: HTMLElement): HTMLElement | null {
-  return page.querySelector<HTMLElement>('[aria-label="Work\'s sections"]');
+function sectionsNameOf(label: string): string {
+  const surface = SURFACES.find((each) => each.label === label);
+  if (surface === undefined) throw new Error(`No surface ${label}.`);
+  return sectionsName(surface);
 }
 
-function sectionNames(page: HTMLElement): string[] {
-  return [...(sectionsList(page)?.querySelectorAll("a") ?? [])].map(
+function sectionsList(page: HTMLElement, surface = "Work"): HTMLElement | null {
+  return page.querySelector<HTMLElement>(`[aria-label="${sectionsNameOf(surface)}"]`);
+}
+
+function sectionNames(page: HTMLElement, surface = "Work"): string[] {
+  return [...(sectionsList(page, surface)?.querySelectorAll("a") ?? [])].map(
     (link) => link.getAttribute("aria-label") ?? "",
   );
 }
@@ -57,7 +70,9 @@ function litLabels(page: HTMLElement): string[] {
 // The rail's choices live in module stores: put them back through the controls that made them.
 afterEach(() => {
   const page = document.body;
-  act(() => buttonNamed(page, "Show Work's sections")?.click());
+  for (const surface of ["Work", "People", "Stats"]) {
+    act(() => buttonNamed(page, `Show ${sectionsNameOf(surface)}`)?.click());
+  }
   act(() => buttonNamed(page, "Collapse sidebar")?.click());
   localStorage.clear();
   closePage();
@@ -119,5 +134,53 @@ describe("the icon rail's tray", () => {
     const page = await openRail("/tasks/abc");
 
     expect(litLabels(page)).toEqual(["Tasks, 24 open"]);
+  });
+});
+
+describe("People's and Stats' sections", () => {
+  it("lists People's and Stats' sections with no counts, each surface's under it", async () => {
+    const page = await openRail("/now");
+    expand(page);
+
+    expect(sectionNames(page, "People")).toEqual(["People", "Authority"]);
+    expect(sectionNames(page, "Stats")).toEqual(["Tokens and cost", "System health"]);
+    expect(litLabels(page)).toEqual(["Now"]);
+  });
+
+  it.each([
+    ["/people", "People"],
+    ["/people/jan", "People"],
+    ["/hire", "People"],
+    ["/authority", "Authority"],
+    ["/stats", "Tokens and cost"],
+    ["/stats/system-health", "System health"],
+  ])("lights only the section shown on %s", async (path, shown) => {
+    const page = await openRail(path);
+    expand(page);
+
+    expect(litLabels(page)).toEqual([shown]);
+  });
+
+  it("hangs a tray under the surface on its pages, drawing no label", async () => {
+    const page = await openRail("/authority");
+
+    expect(sectionNames(page, "People")).toEqual(["People", "Authority"]);
+    expect(sectionsList(page, "People")?.textContent).toBe("");
+    expect(sectionsList(page, "Stats")).toBeNull();
+    expect(litLabels(page)).toEqual(["Authority"]);
+  });
+
+  it("keeps each surface's fold on its own, and Work's under the key it had", async () => {
+    const page = await openRail("/stats");
+    expand(page);
+    act(() => buttonNamed(page, "Hide Stats' sections")?.click());
+
+    expect(sectionsList(page, "Stats")).toBeNull();
+    expect(litLabels(page)).toEqual(["Stats"]);
+    expect(sectionNames(page, "Work")).toEqual(SECTION_NAMES);
+    expect(sectionNames(page, "People")).toEqual(["People", "Authority"]);
+    expect(localStorage.getItem(railSectionsStorageKey("Stats"))).toBe("false");
+    expect(localStorage.getItem(RAIL_SECTIONS_STORAGE_KEY)).toBeNull();
+    expect(railSectionsStorageKey("Work")).toBe(RAIL_SECTIONS_STORAGE_KEY);
   });
 });

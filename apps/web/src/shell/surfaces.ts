@@ -26,7 +26,7 @@ export interface Surface {
   readonly sections?: readonly Section[];
 }
 
-/** Work's sections: the rail, the Work sheet and the Work page read this one list. */
+/** Work's sections: the rail, the section sheet and the Work page read this one list. */
 export const WORK_SECTIONS = [
   {
     key: "tasks",
@@ -68,6 +68,43 @@ export const WORK_SECTIONS = [
 
 export type WorkSectionKey = (typeof WORK_SECTIONS)[number]["key"];
 
+/** People's sections: a person's page and the hire page belong to People. */
+export const PEOPLE_SECTIONS = [
+  {
+    key: "people",
+    to: "/people",
+    label: "People",
+    icon: "users",
+    crumb: "People",
+    alsoOn: ["/hire"],
+  },
+  {
+    key: "authority",
+    to: "/authority",
+    label: "Authority",
+    icon: "shield-check",
+    crumb: "Authority",
+  },
+] as const satisfies readonly Section[];
+
+/** Stats' sections. */
+export const STATS_SECTIONS = [
+  {
+    key: "tokens-and-cost",
+    to: "/stats",
+    label: "Tokens and cost",
+    icon: "coins",
+    crumb: "Tokens and cost",
+  },
+  {
+    key: "system-health",
+    to: "/stats/system-health",
+    label: "System health",
+    icon: "activity",
+    crumb: "System health",
+  },
+] as const satisfies readonly Section[];
+
 export const SURFACES: readonly Surface[] = [
   { to: "/now", label: "Now", icon: "inbox", phone: "tab" },
   {
@@ -79,8 +116,21 @@ export const SURFACES: readonly Surface[] = [
     sections: WORK_SECTIONS,
   },
   { to: "/projects", label: "Projects", icon: "folder-git-2", phone: "more" },
-  { to: "/people", label: "People", icon: "users", phone: "more" },
-  { to: "/stats", label: "Stats", icon: "chart-column", phone: "more" },
+  {
+    to: "/people",
+    label: "People",
+    icon: "users",
+    alsoOn: ["/authority", "/hire"],
+    phone: "more",
+    sections: PEOPLE_SECTIONS,
+  },
+  {
+    to: "/stats",
+    label: "Stats",
+    icon: "chart-column",
+    phone: "more",
+    sections: STATS_SECTIONS,
+  },
   { to: "/live-view", label: "Live view", icon: "building-2", phone: "more" },
 ];
 
@@ -93,6 +143,11 @@ export const SETTINGS: Surface = {
 
 /** The pages that light More with Account: it has no item of its own on the rail. */
 export const ACCOUNT_PATH = "/account";
+
+/** What the surface's list of sections is called: "Work's sections", "Stats' sections". */
+export function sectionsName(surface: Surface): string {
+  return `${surface.label}${surface.label.endsWith("s") ? "'" : "'s"} sections`;
+}
 
 /** Whether `pathname` is the surface's page or one that belongs to it. */
 export function isOnSurface(surface: Surface, pathname: string): boolean {
@@ -121,7 +176,7 @@ export function sectionShown(surface: Surface, pathname: string): Section | unde
 
 /**
  * The section whose own page `pathname` is: not a page inside it, such as an Initiative's, which
- * has its own Back. Where the phone's Work sheet is offered.
+ * has its own Back. Where the phone's section sheet is offered.
  */
 export function sectionPageShown(surface: Surface, pathname: string): Section | undefined {
   const page = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;

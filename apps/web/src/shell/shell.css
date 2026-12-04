@@ -2729,12 +2729,12 @@ a.person-tag:hover .person-tag-name {
   margin-top: var(--space-2);
 }
 
-/* ---- Work sheet (phone) */
-.shell-work-sheet-name {
+/* ---- Section sheet (phone) */
+.shell-section-sheet-name {
   flex: 1;
 }
 
-.shell-work-sheet-count {
+.shell-section-sheet-count {
   color: var(--fg-3);
   font: var(--type-caption);
   font-variant-numeric: tabular-nums;

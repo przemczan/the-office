@@ -20,7 +20,7 @@ import {
   type HealthBlockProps,
 } from "./health-blocks.tsx";
 import { OfficeWideBadge, Picker, StatsBlock } from "./stats-parts.tsx";
-import { StatsFrame } from "./stats-tabs.tsx";
+import { StatsFrame } from "./stats-frame.tsx";
 import {
   ENVIRONMENT_STEP,
   MESSAGE_WORDS,
@@ -119,7 +119,7 @@ export function SystemHealthPage(): ReactNode {
     </div>
   );
   return (
-    <StatsFrame shown="health" picker={picker}>
+    <StatsFrame shown="system-health" picker={picker}>
       {drawn && <SourceLine answer={answer} hour={hour} answeredAt={answeredAt} failed={failed} />}
       {failed ? (
         <Alert

@@ -4,14 +4,17 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { CurrentLink } from "./current-link.tsx";
 import { useShowingPage } from "./showing-page.ts";
 import { sectionCountWords, useWorkSectionCounts } from "./work/use-work-section-counts.ts";
-import { sectionPageShown, SURFACES, type Surface } from "./surfaces.ts";
+import {
+  sectionPageShown,
+  sectionsName,
+  SURFACES,
+  type Section,
+  type Surface,
+} from "./surfaces.ts";
 
 const ROW_ICON_SIZE = 18;
 
-/** Work, the surface whose sections the sheet lists. */
-const WORK: Surface = SURFACES.find((surface) => surface.sections !== undefined) ?? SURFACES[0]!;
-
-/** Whether the Work sheet is open: the top bar's title and the Tab bar's Work tab both open it. */
+/** Whether the section sheet is open: the top bar's title and the Tab bar's Work tab both open it. */
 let sheetOpen = false;
 const listeners = new Set<() => void>();
 
@@ -20,13 +23,13 @@ function setSheetOpen(open: boolean): void {
   for (const listener of listeners) listener();
 }
 
-export interface WorkSheetControls {
+export interface SectionSheetControls {
   readonly isOpen: boolean;
   readonly open: () => void;
   readonly close: () => void;
 }
 
-export function useWorkSheet(): WorkSheetControls {
+export function useSectionSheet(): SectionSheetControls {
   const isOpen = useSyncExternalStore(
     (onChange) => {
       listeners.add(onChange);
@@ -37,28 +40,40 @@ export function useWorkSheet(): WorkSheetControls {
   return { isOpen, open: () => setSheetOpen(true), close: () => setSheetOpen(false) };
 }
 
-/** The Work section whose own page shows, which the phone's Work sheet switches. */
-export function useWorkSectionPage(): ReturnType<typeof sectionPageShown> {
+export interface SectionPage {
+  readonly surface: Surface;
+  readonly section: Section;
+}
+
+/** The section whose own page shows, with its surface, which the phone's section sheet switches. */
+export function useSectionPage(): SectionPage | undefined {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  return sectionPageShown(WORK, pathname);
+  for (const surface of SURFACES) {
+    const section = sectionPageShown(surface, pathname);
+    if (section) return { surface, section };
+  }
+  return undefined;
 }
 
 /**
- * The phone's Work sheet, over the page: Work's sections as 48px rows with their counts and a check
- * on the one shown. A row goes to its section and closes the sheet.
+ * The phone's section sheet, over the page: the sections of the surface shown as 48px rows, with
+ * their counts where they have them and a check on the one shown. A row goes to its section and
+ * closes the sheet.
  */
-export function WorkSheet(): ReactNode {
-  const { isOpen, close } = useWorkSheet();
+export function SectionSheet(): ReactNode {
+  const { isOpen, close } = useSectionSheet();
   const counts = useWorkSectionCounts();
-  const shown = useWorkSectionPage();
+  const page = useSectionPage();
   const showPage = useShowingPage();
+  if (page === undefined) return null;
+  const { surface, section: shown } = page;
   return (
-    <Sheet open={isOpen} title={WORK.label} onClose={close}>
-      <nav aria-label={`${WORK.label}'s sections`}>
-        {WORK.sections?.map((section) => {
+    <Sheet open={isOpen} title={surface.label} onClose={close}>
+      <nav aria-label={sectionsName(surface)}>
+        {surface.sections?.map((section) => {
           const count = counts[section.key as keyof typeof counts];
           const words = sectionCountWords(section, count);
-          const isShown = shown?.key === section.key;
+          const isShown = shown.key === section.key;
           return (
             <CurrentLink
               key={section.key}
@@ -72,9 +87,9 @@ export function WorkSheet(): ReactNode {
               }}
             >
               <Icon name={section.icon} size={ROW_ICON_SIZE} />
-              <span className="shell-work-sheet-name">{section.label}</span>
+              <span className="shell-section-sheet-name">{section.label}</span>
               {count !== undefined && (
-                <span className="shell-work-sheet-count" aria-hidden="true">
+                <span className="shell-section-sheet-count" aria-hidden="true">
                   {count}
                 </span>
               )}

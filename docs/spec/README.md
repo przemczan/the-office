@@ -66,7 +66,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Home Screen, Add to Home Screen, web app manifest**: [4 Home Screen](4-ux-direction.md#home-screen); screen: [Shell › Home Screen](screens/shell.md#home-screen)
 - **Sheet**: [4.1 Sheets](4.1-ui-rules.md#sheets); screen: [Shell › More sheet](screens/shell.md#more-sheet)
 - **Figures sheet**, the phone's status strip: [Shell › Figures sheet](screens/shell.md#figures-sheet)
-- **Work's sections, Work sheet**: [Shell › Rail](screens/shell.md#rail); [Shell › Work's sections](screens/shell.md#works-sections); [Shell › Work sheet](screens/shell.md#work-sheet)
+- **A surface's sections, section sheet**: [Shell › Rail](screens/shell.md#rail); [Shell › A surface's sections](screens/shell.md#a-surfaces-sections); [Shell › Section sheet](screens/shell.md#section-sheet)
 - **Chat drawer**: [4.1 The chat drawer](4.1-ui-rules.md#the-chat-drawer); screen: [Shell › The chat drawer](screens/shell.md#the-chat-drawer)
 - **Checks**: [2.3.3 Gates](2.3.3-gates-and-checks.md#gates); [2.3.4 Publish](2.3.4-publish.md#publish); screen: [Pull requests › Table](screens/pull-requests.md#table)
 - **Choice, Choice of several, Question, Open question, Comment, General comment, Submit**: [2.4.2 The Decision form](2.4.2-decisions.md#the-decision-form); screen: [Decision card › Submit](screens/decision-card.md#submit)

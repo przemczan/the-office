@@ -7,7 +7,14 @@ import { OfficeMark } from "./office-mark.tsx";
 import { ThemeMenu } from "./theme-menu.tsx";
 import { RailItemFace, RailItemTooltip } from "./rail-item.tsx";
 import { useRailExpansion, useRailSectionsFold } from "./rail-store.ts";
-import { isOnSurface, sectionShown, SETTINGS, SURFACES, type Surface } from "./surfaces.ts";
+import {
+  isOnSurface,
+  sectionShown,
+  sectionsName,
+  SETTINGS,
+  SURFACES,
+  type Surface,
+} from "./surfaces.ts";
 import { sectionCountWords, useWorkSectionCounts } from "./work/use-work-section-counts.ts";
 
 const RAIL_ID = "shell-rail";
@@ -71,11 +78,11 @@ function RailLink({ surface }: { readonly surface: Surface }): ReactNode {
 function RailGroup({ surface }: { readonly surface: Surface }): ReactNode {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { expanded } = useRailExpansion();
-  const fold = useRailSectionsFold();
+  const fold = useRailSectionsFold(surface.label);
   const onSurface = isOnSurface(surface, pathname);
   const sectionsShown = expanded ? fold.shown : onSurface;
   const lit = onSurface && !sectionsShown;
-  const sectionsName = `${surface.label}'s sections`;
+  const name = sectionsName(surface);
   const listId = `${RAIL_ID}-${surface.label.toLowerCase()}-sections`;
   return (
     <div className="shell-rail-group">
@@ -94,7 +101,7 @@ function RailGroup({ surface }: { readonly surface: Surface }): ReactNode {
           <button
             type="button"
             className="shell-rail-fold"
-            aria-label={fold.shown ? `Hide ${sectionsName}` : `Show ${sectionsName}`}
+            aria-label={fold.shown ? `Hide ${name}` : `Show ${name}`}
             aria-expanded={fold.shown}
             aria-controls={listId}
             onClick={fold.toggle}
@@ -103,7 +110,7 @@ function RailGroup({ surface }: { readonly surface: Surface }): ReactNode {
           </button>
         )}
       </div>
-      {sectionsShown && <RailSections surface={surface} listId={listId} name={sectionsName} />}
+      {sectionsShown && <RailSections surface={surface} listId={listId} name={name} />}
     </div>
   );
 }

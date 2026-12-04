@@ -3,9 +3,6 @@
 import type { SystemHealthRange } from "@the-office/contracts";
 import { plural } from "./stats-words.ts";
 
-export const TOKENS_AND_COST = "Tokens and cost";
-export const SYSTEM_HEALTH = "System health";
-
 export const HEALTH_RANGE_LABELS: Readonly<Record<SystemHealthRange, string>> = {
   "1h": "1 h",
   "24h": "24 h",

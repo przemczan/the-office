@@ -33,7 +33,7 @@ import {
   SettingsLink,
   useStatsRange,
 } from "./full-stats.tsx";
-import { StatsFrame } from "./stats-tabs.tsx";
+import { StatsFrame } from "./stats-frame.tsx";
 import {
   BarsChart,
   OfficeWideBadge,
@@ -136,7 +136,7 @@ export function StatsPage(): ReactNode {
   );
   return (
     <StatsFrame
-      shown="cost"
+      shown="tokens-and-cost"
       picker={showsFull && <RangePicker range={range} onChange={setRange} />}
     >
       {showsFull &&
