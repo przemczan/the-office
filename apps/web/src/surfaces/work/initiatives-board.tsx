@@ -65,7 +65,7 @@ interface BoardReading {
 /**
  * Work › Initiatives (docs/design/initiatives-tab.html, Proposed: Board): Shaping, Active and Done
  * as the Work board's columns, Dropped folded at the foot of Done, for the Projects the Project
- * filter shows. Archived Initiatives have left it, for the Archived tab.
+ * filter shows. Archived Initiatives have left it, for the Archived section.
  */
 export function InitiativesBoard(): ReactNode {
   const initiatives = useQuery(initiativeQueries.list());
@@ -491,7 +491,7 @@ function ArchivedMatchesLine({
   );
 }
 
-/** The tab's filters (made as the Work board's first row): search, Waiting on you, and Clear. */
+/** The section's filters (made as the Work board's first row): search, Waiting on you, and Clear. */
 function InitiativesFilterBar({
   filters,
   waitingCount,

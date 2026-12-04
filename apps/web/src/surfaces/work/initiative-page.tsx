@@ -31,7 +31,6 @@ import { InitiativeTestInstancesBlock } from "./initiative-test-instances-block.
 import { planningProgressWords } from "./initiative-planning-words.ts";
 import { ordinaryTasksOf, tasksFoldSummary, tasksOfInitiative } from "./initiative-words.ts";
 import { MissingRecord } from "./missing-record.tsx";
-import { WorkTabs } from "./work-tabs.tsx";
 import { HistoryBlock } from "./history-block.tsx";
 import { OriginBlock } from "./origin-block.tsx";
 import { OutcomeBlock } from "./outcome-block.tsx";
@@ -70,17 +69,11 @@ export function InitiativePage(): ReactNode {
   if (initiative.error) return <MissingRecord error={initiative.error} kind="Initiative" />;
   const record = initiative.data;
   if (!record || !tasks.data) {
-    return (
-      <div className="task-page initiative-page">
-        <WorkTabs shown="initiatives" />
-      </div>
-    );
+    return <div className="task-page initiative-page" />;
   }
   const initiativeTasks = tasksOfInitiative(record, tasks.data);
   return (
-    // The tabs stay inside the page's first element, which the conversation's fit watches.
     <div className="task-page initiative-page">
-      <WorkTabs shown="initiatives" />
       <InitiativeHead
         initiative={record}
         initiativeTasks={initiativeTasks}

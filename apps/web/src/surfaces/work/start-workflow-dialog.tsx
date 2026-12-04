@@ -29,7 +29,7 @@ import {
 } from "./ci-run-words.ts";
 
 /**
- * Work › CI's Start a workflow: a workflow whose file declares a start by hand starts on a branch
+ * Work › CI runs' Start a workflow: a workflow whose file declares a start by hand starts on a branch
  * or tag of the Project's repository, with one control per input its file there declares.
  */
 export function StartWorkflowDialog({
@@ -37,7 +37,7 @@ export function StartWorkflowDialog({
   presetProjectId,
   onClose,
 }: {
-  /** The Projects it can start in: those Work › CI lists. */
+  /** The Projects it can start in: those Work › CI runs lists. */
   readonly projects: readonly Project[];
   /** The Project it starts in, its choice hidden; undefined to choose one. */
   readonly presetProjectId?: string;

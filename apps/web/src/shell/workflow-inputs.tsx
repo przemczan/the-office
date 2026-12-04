@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 export const CHOOSE_OPTION = "Choose one";
 
 /**
- * One input a workflow's file declares, as Work › CI's Start a workflow and a Workflow Action's
+ * One input a workflow's file declares, as Work › CI runs' Start a workflow and a Workflow Action's
  * editor ask for it: a text field, a switch, a choice of its options or a number field.
  */
 export function WorkflowInputControl({

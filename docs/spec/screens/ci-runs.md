@@ -1,10 +1,10 @@
-# CI tab
+# CI runs section
 
-Covers: the CI tab of Work, the list of recent CI runs, Refresh, per-Project problems, the GitHub App permissions prompt, re-running a failed or cancelled run, Start a workflow.
+Covers: the CI runs section of Work, the list of recent CI runs, Refresh, per-Project problems, the GitHub App permissions prompt, re-running a failed or cancelled run, Start a workflow.
 
 ## Where it is
 
-- Route: `/work/ci`, the fifth tab of the Work page ([work-board.md](work-board.md)); its label is **CI**, with no count.
+- Route: `/work/ci`, a section of Work in the rail ([work-board.md](work-board.md#sections)); its label is **CI runs**, with no count.
 - It lists each Project's recent CI runs, in the Projects the Project filter shows ([shell.md](shell.md)).
 
 ## Layout
@@ -53,7 +53,7 @@ Covers: the CI tab of Work, the list of recent CI runs, Refresh, per-Project pro
 
 - Title **Start a workflow**; size medium, keeps its height as its fields come and go.
 - Text: "Starts a GitHub Actions workflow whose file declares workflow_dispatch, on a branch or tag."
-- **Project** (select, placeholder "Choose a Project"): hidden when the Project filter shows exactly one Project (that Project is used); otherwise it offers the Projects the CI tab lists, with the only one chosen when just one is listed. With none: "No Project lists CI runs yet. A Project whose repository is on GitHub shows here."
+- **Project** (select, placeholder "Choose a Project"): hidden when the Project filter shows exactly one Project (that Project is used); otherwise it offers the Projects the CI runs section lists, with the only one chosen when just one is listed. With none: "No Project lists CI runs yet. A Project whose repository is on GitHub shows here."
 - **Branch or tag** (searchable select; hint "The workflow runs on this ref, with its file as it is there."; placeholder "Find a branch or tag"; clear button "Clear the branch or tag"; "No branch or tag matches"): the branches first, then the tags as "v1.2.0 (tag)". It starts on the Project's base branch; clearing it leaves it empty. A read problem shows as a warning, an error as a danger alert.
 - **Workflow** (select, placeholder "Choose a workflow"): the workflows on that ref whose file declares a start by hand. States: "Reading the workflows…", the read's problem as a warning (said once when the ref list gave the same one), or "No workflow on <ref> can be started by hand. A workflow can once its file there declares workflow_dispatch."
 - One control per input the chosen workflow declares there: a text field for text and environment inputs, a number field, a switch for yes or no (hint as description), a select ("Choose one") for a choice. An input's description is its hint; a required input is marked required; each starts at its default (a yes or no at off).

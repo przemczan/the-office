@@ -1,10 +1,10 @@
-# Days tab
+# Days section
 
-Covers: the Days tab of Work, the day picker, the counts line, the groups (Initiatives done, Tasks done, Pull requests merged, Failed or dropped), the Also that day line, the day's tokens, the empty day, live updates while today is shown.
+Covers: the Days section of Work, the day picker, the counts line, the groups (Initiatives done, Tasks done, Pull requests merged, Failed or dropped), the Also that day line, the day's tokens, the empty day, live updates while today is shown.
 
 ## Where it is
 
-- Route: `/work/days`, the sixth tab of the Work page ([work-board.md](work-board.md)); `?day=YYYY-MM-DD` opens any day up to today, today when left out; its label is **Days**, with no count.
+- Route: `/work/days`, a section of Work in the rail ([work-board.md](work-board.md#sections)); `?day=YYYY-MM-DD` opens any day up to today, today when left out; its label is **Days**, with no count.
 - The crumb is "Days".
 - Now's Since you left has **See today**, which opens it ([now.md](now.md#since-you-left)).
 - It shows what The Office finished on one office day ([2.1.3 Days](../2.1.3-tasks.md#days)); archived Tasks and Initiatives are included.
@@ -65,5 +65,5 @@ Covers: the Days tab of Work, the day picker, the counts line, the groups (Initi
 
 ## Defaults
 
-- The tab opens on today.
+- The section opens on today.
 - The day is the service's office day; the service refuses a later day (400).

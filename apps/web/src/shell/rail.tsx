@@ -1,17 +1,21 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { useBrandTone } from "./brand-tone.ts";
+import { CurrentLink } from "./current-link.tsx";
 import { OfficeMark } from "./office-mark.tsx";
 import { ThemeMenu } from "./theme-menu.tsx";
 import { RailItemFace, RailItemTooltip } from "./rail-item.tsx";
-import { useRailExpansion } from "./rail-store.ts";
-import { SETTINGS, SURFACES, type Surface } from "./surfaces.ts";
+import { useRailExpansion, useRailSectionsFold } from "./rail-store.ts";
+import { isOnSurface, sectionShown, SETTINGS, SURFACES, type Surface } from "./surfaces.ts";
+import { sectionCountWords, useWorkSectionCounts } from "./work/use-work-section-counts.ts";
 
 const RAIL_ID = "shell-rail";
 
 /**
  * The rail: the mark, the surfaces, then Settings, the palette and the toggle at its foot. Icons
- * only until the user expands it to show the labels too.
+ * only until the user expands it to show the labels too. The surfaces scroll by themselves in a short
+ * window; the foot stays put.
  */
 export function Rail(): ReactNode {
   const { expanded } = useRailExpansion();
@@ -25,10 +29,15 @@ export function Rail(): ReactNode {
           </span>
         )}
       </Link>
-      {SURFACES.map((surface) => (
-        <RailLink key={surface.to} surface={surface} />
-      ))}
-      <span className="shell-rail-spacer" />
+      <div className="shell-rail-list">
+        {SURFACES.map((surface) =>
+          surface.sections ? (
+            <RailGroup key={surface.to} surface={surface} />
+          ) : (
+            <RailLink key={surface.to} surface={surface} />
+          ),
+        )}
+      </div>
       <RailLink surface={SETTINGS} />
       <ThemeMenu />
       <RailToggle />
@@ -51,6 +60,95 @@ function RailLink({ surface }: { readonly surface: Surface }): ReactNode {
         <RailItemFace icon={surface.icon} label={surface.label} />
       </Link>
     </RailItemTooltip>
+  );
+}
+
+/**
+ * A surface with sections: its own item, then its sections under it. The expanded rail lists them
+ * on every page until the user folds them; the icon rail hangs a tray of their icons under it on the
+ * surface's pages. The surface is lit only while its sections are out of sight.
+ */
+function RailGroup({ surface }: { readonly surface: Surface }): ReactNode {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { expanded } = useRailExpansion();
+  const fold = useRailSectionsFold();
+  const onSurface = isOnSurface(surface, pathname);
+  const sectionsShown = expanded ? fold.shown : onSurface;
+  const lit = onSurface && !sectionsShown;
+  const sectionsName = `${surface.label}'s sections`;
+  const listId = `${RAIL_ID}-${surface.label.toLowerCase()}-sections`;
+  return (
+    <div className="shell-rail-group">
+      <div className="shell-rail-group-head">
+        <RailItemTooltip label={surface.label}>
+          <CurrentLink
+            to={surface.to}
+            current={lit}
+            className="shell-rail-item"
+            label={surface.label}
+          >
+            <RailItemFace icon={surface.icon} label={surface.label} />
+          </CurrentLink>
+        </RailItemTooltip>
+        {expanded && (
+          <button
+            type="button"
+            className="shell-rail-fold"
+            aria-label={fold.shown ? `Hide ${sectionsName}` : `Show ${sectionsName}`}
+            aria-expanded={fold.shown}
+            aria-controls={listId}
+            onClick={fold.toggle}
+          >
+            <Icon name={fold.shown ? "chevron-down" : "chevron-right"} size={14} />
+          </button>
+        )}
+      </div>
+      {sectionsShown && <RailSections surface={surface} listId={listId} name={sectionsName} />}
+    </div>
+  );
+}
+
+function RailSections({
+  surface,
+  listId,
+  name,
+}: {
+  readonly surface: Surface;
+  readonly listId: string;
+  readonly name: string;
+}): ReactNode {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { expanded } = useRailExpansion();
+  const counts = useWorkSectionCounts();
+  const shown = sectionShown(surface, pathname);
+  return (
+    <ul id={listId} className="shell-rail-sections" aria-label={name} data-tray={!expanded}>
+      {surface.sections?.map((section) => {
+        const count = counts[section.key as keyof typeof counts];
+        const words = sectionCountWords(section, count);
+        const lit = shown?.key === section.key;
+        return (
+          <li key={section.key}>
+            <RailItemTooltip label={words ? `${section.label} · ${words}` : section.label}>
+              <CurrentLink
+                to={section.to}
+                current={lit}
+                className="shell-rail-section"
+                label={words ? `${section.label}, ${words}` : section.label}
+              >
+                <Icon name={section.icon} size={15} strokeWidth={1.6} />
+                {expanded && <span className="shell-rail-label">{section.label}</span>}
+                {expanded && count !== undefined && (
+                  <span className="shell-rail-count" aria-hidden="true">
+                    {count}
+                  </span>
+                )}
+              </CurrentLink>
+            </RailItemTooltip>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

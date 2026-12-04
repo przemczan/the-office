@@ -197,7 +197,7 @@ afterEach(() => {
   closePage();
 });
 
-describe("Work › CI", () => {
+describe("Work › CI runs", () => {
   it("lists each CI run with its status, link, branch, Task, commit and trigger", async () => {
     const { page } = await openCiRuns({
       runs: [FAILED, SUCCEEDED],

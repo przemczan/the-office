@@ -1,13 +1,13 @@
-# Initiatives tab
+# Initiatives section
 
-Covers: the Work page's Initiatives tab: its board of Shaping, Active and Done, its cards, Dropped fold, filters, the archive links and its states.
+Covers: the Work page's Initiatives section: its board of Shaping, Active and Done, its cards, Dropped fold, filters, the archive links and its states.
 
 ## Where it is
 
-- Route `/work/initiatives`, the Initiatives tab of [the Work page](work-board.md), reached from the rail's Work item and the Work tab strip.
-- The Work tab strip's "Initiatives" tab counts the Initiatives in Shaping or Active that are not archived, in the Projects the Project filter shows.
+- Route `/work/initiatives`, the Initiatives section of [Work](work-board.md), reached from the rail's Work item and its section in the rail.
+- Work's Initiatives section counts the Initiatives in Shaping or Active that are not archived, in the Projects the Project filter shows.
 - A card's title opens the [Initiative page](initiative-page.md) at `/work/initiatives/:id`.
-- The board shows the Projects the Project filter shows; archived Initiatives have left it for the [Archived tab](archived.md).
+- The board shows the Projects the Project filter shows; archived Initiatives have left it for the [Archived section](archived.md).
 
 ## Layout
 
@@ -68,7 +68,7 @@ Covers: the Work page's Initiatives tab: its board of Shaping, Active and Done, 
 ## Archive links
 
 - The foot of Done shows, when the Projects shown hold archived Initiatives, a link of "<n> archived Initiatives" ("1 archived Initiative") with "Open the archive", going to `/work/archived?kind=initiatives`.
-- While the search is set and matches archived Initiatives too, a line under the filter bar reads "<n> archived Initiatives match “<query>” too." ("1 archived Initiative matches …") with "Search the archive", which opens the Archived tab's Initiatives with that search.
+- While the search is set and matches archived Initiatives too, a line under the filter bar reads "<n> archived Initiatives match “<query>” too." ("1 archived Initiative matches …") with "Search the archive", which opens the Archived section's Initiatives with that search.
 
 ## States
 

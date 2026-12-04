@@ -1,34 +1,34 @@
 # Work page and board
 
-Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Import issues, Saved views, search, columns, Group by Initiative, Initiative blocks, cards and their marks, dragging), Waiting on you and Needs you, Start Ready Tasks, the queue for Start.
+Covers: the Work page and its sections, the Task board (filters, the Kind filter, Import issues, Saved views, search, columns, Group by Initiative, Initiative blocks, cards and their marks, dragging), Waiting on you and Needs you, Start Ready Tasks, the queue for Start.
 
 ## Where it is
 
-- Route: `/work` (the Tasks tab, the board).
+- Route: `/work` (the Tasks section, the board).
 - Open it from the Work item in the rail ([shell.md](shell.md)).
-- The page title is "Work"; its crumb is the open tab's: "Tasks by state", "Ideas", "Initiatives", "Pull requests", "CI runs", "Days", "Archived".
-- Its tabs are the routes `/work`, `/work/ideas`, `/work/initiatives`, `/work/pull-requests`, `/work/ci`, `/work/days` and `/work/archived`.
-- The Project filter in the top bar narrows every Work tab ([shell.md](shell.md)).
+- The page title is "Work"; its crumb is the open section's: "Tasks by state", "Ideas", "Initiatives", "Pull requests", "CI runs", "Days", "Archived".
+- Its sections are the routes `/work`, `/work/ideas`, `/work/initiatives`, `/work/pull-requests`, `/work/ci`, `/work/days` and `/work/archived`.
+- The Project filter in the top bar narrows every Work section ([shell.md](shell.md)).
 - Work has no "+ Task" button: a Task is made from the top bar's Create ([shell.md](shell.md)), or from GitHub issues with the filter bar's **Import issues…**.
 
 ## Layout
 
-- The tab strip, at the top.
-- The tab's page below it: on `/work`, the filter bar, the note of Tasks in other Projects, any error, the board and a one-line note about dragging (on a phone, about More and Reorder).
-- The strip also shows at the top of the Task page (Tasks chosen) and the Initiative page (Initiatives chosen), whose routes sit beside `/work`; pressing a tab there goes to its list.
+- No tab strip: Work's sections are in the rail ([Sections](#sections)).
+- On `/work`, from the top of the page: the filter bar, the note of Tasks in other Projects, any error, the board and a one-line note about dragging (on a phone, about More and Reorder); each other section's own content starts at the page's top.
+- The Task page and the Initiative page, whose routes sit beside `/work`, have no strip either; the rail lights Tasks or Initiatives.
 - On a phone the board shows one column at a time and the filter bar is the search and a Filters button ([Board columns](#board-columns), [Filter bar](#filter-bar)).
 
-## Tabs
+## Sections
 
-- In order: **Tasks**, **Ideas**, **Initiatives**, **Pull requests**, **CI**, **Days**, **Archived**.
-- A tab shows a count while it is above 0; **CI**, **Days** and **Archived** have none.
+- Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#works-sections)); on a phone they open from the Work sheet ([shell.md](shell.md#work-sheet)).
+- A section shows a count while it is above 0; **CI runs**, **Days** and **Archived** have none.
 - Tasks: the Tasks on the board that are neither Done nor Dropped, so never an Off-board Task ([Board columns](#board-columns)).
 - Ideas: the new Ideas ([ideas.md](ideas.md)).
 - Initiatives: the Initiatives in Shaping or Active that aren't archived ([initiatives-tab.md](initiatives-tab.md)).
 - Pull requests: the open pull requests ([pull-requests.md](pull-requests.md)).
 - Every count covers only the Projects the Project filter shows, and the board's own filters never narrow it.
 - The counts read the same lists as the boards, so their events keep them current.
-- Pressing a tab goes to its route.
+- Pressing a section goes to its route.
 
 ## Filter bar
 
@@ -105,7 +105,7 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 - Every other column keeps the service's order: priority, then manual order.
 - A queued Task stays Ready; the Queued column only shows it apart.
 - A Task in Shaping has no column, and an archived Task has left the board ([archived.md](archived.md)).
-- An Off-board Task is never on the board: no column, card, column or tab count, or search result shows it; its Project page and Now follow it ([2.1.3](../2.1.3-tasks.md#off-board-tasks)). Publishing and Conflict resolution Tasks stay on it.
+- An Off-board Task is never on the board: no column, card, column or section count, or search result shows it; its Project page and Now follow it ([2.1.3](../2.1.3-tasks.md#off-board-tasks)). Publishing and Conflict resolution Tasks stay on it.
 - An empty column (grouping off) shows "Nothing here".
 - The column counts include only the Tasks the filters match.
 - The note in the Project filter area, "<n> more Tasks in other Projects" with **Show all projects**, counts the matching Tasks the Project filter hides.
@@ -228,5 +228,5 @@ Covers: the Work page and its tabs, the Task board (filters, the Kind filter, Im
 ## Related
 
 - [2.1 Work](../2.1-work.md): [Task states](../2.1.3-tasks.md#task-states), [Defaults](../2.1-work.md#defaults).
-- [Ideas](ideas.md), [Archived](archived.md), [Pull requests](pull-requests.md), [CI runs](ci-runs.md), [Days](days.md), [the Initiatives tab](initiatives-tab.md), [the Initiative page](initiative-page.md), [the Task page](task-page.md).
+- [Ideas](ideas.md), [Archived](archived.md), [Pull requests](pull-requests.md), [CI runs](ci-runs.md), [Days](days.md), [the Initiatives section](initiatives-tab.md), [the Initiative page](initiative-page.md), [the Task page](task-page.md).
 - [Shell](shell.md): the Project filter and Create.

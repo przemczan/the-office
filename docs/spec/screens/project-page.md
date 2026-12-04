@@ -119,7 +119,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - One row each:
   - its name, linking to its Initiative page ([initiative-page.md](initiative-page.md));
   - **Shaping** while it is Shaping, **Paused** while it is paused;
-  - a progress bar with "<n> of <m> Tasks done", as on [the Initiatives tab](initiatives-tab.md), once it has Tasks.
+  - a progress bar with "<n> of <m> Tasks done", as on [the Initiatives section](initiatives-tab.md), once it has Tasks.
 - Empty: "No Initiative spans <Project> right now."
 - It follows `initiative.*` and `task.*`.
 
@@ -134,10 +134,10 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ### CI tile
 
 - Card **CI** (activity icon) with the link **CI runs** at its end: it narrows the Project filter to this Project, then goes to `/work/ci`.
-- The newest run on the base branch: its status badge in Work › CI's words, "<workflow> #<n> · <title>" linking to its logs on the code host, then its branch, short commit and age.
+- The newest run on the base branch: its status badge in the words of Work › CI runs, "<workflow> #<n> · <title>" linking to its logs on the code host, then its branch, short commit and age.
 - Under it the newest run on any branch, when that is a newer one.
 - "Out of date" while the listing is stale.
-- The listing's problem, in Work › CI's words, as an error line.
+- The listing's problem, in the words of Work › CI runs, as an error line.
 - Empty: "No CI runs on GitHub yet."
 - With no listing for the Project, as its code host isn't GitHub: "CI runs need a code host The Office reads."
 - It follows `ci-runs.changed`.

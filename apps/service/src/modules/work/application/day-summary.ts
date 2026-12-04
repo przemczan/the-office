@@ -18,7 +18,7 @@ import { IdeaRepository } from "../ports/idea-repository.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
 import { TaskRepository } from "../ports/task-repository.js";
 
-/** One office day as the Days tab shows it. */
+/** One office day as the Days section shows it. */
 export interface DaySummary extends DayGroups {
   readonly day: string;
   /** The office day now by the service's clock. */

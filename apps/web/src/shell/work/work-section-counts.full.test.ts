@@ -1,6 +1,6 @@
 import type { Idea, Initiative, Task } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { newIdeasCount, openTasksCount, openInitiativesCount } from "./work-tab-counts.ts";
+import { newIdeasCount, openTasksCount, openInitiativesCount } from "./work-section-counts.ts";
 
 const ARCHIVED_AT = "2026-11-01T10:00:00.000Z";
 

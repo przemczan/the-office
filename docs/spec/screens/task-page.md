@@ -8,12 +8,12 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Open it from a card on the Work board ([work-board.md](work-board.md)), a link to a Task, or a Notification.
 - The page title and crumb are the Task's title; the parent crumb is "Work", leading to `/work`.
 - Search params: `recordTab` (`changes`, `attachments` or `engine`; none is Overview), `taskThread` (a person's tab by Role key or Thread id, or a Stage run's id to open its Stage history), `decision` (lands on that Decision's card).
-- The Work tab strip shows at the top with Tasks chosen ([work-board.md](work-board.md#tabs)).
+- The rail lights Tasks, and on a phone the top bar keeps Back and has no section switcher ([shell.md](shell.md#works-sections)).
 - A Task that can't be read shows a missing-record view (see States).
 
 ## Layout
 
-- The tab strip, then the head.
+- The head.
 - The Pipeline rail across the page, under the head.
 - Below it two columns: the record on the left, the conversation on the right.
 - The record column holds, top to bottom: the Needs you card, the record's tabs, the tab's content.
@@ -569,7 +569,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ## States
 
-- Loading: only the tab strip shows until the Task and the Pipelines are read.
+- Loading: nothing shows until the Task and the Pipelines are read.
 - Missing: an empty state "Back to Work" with the service's message when the Task is gone (404), or "The Task can't be shown." with its reason.
 - Shaping: Plan, Definition of Done and Pipeline are read-only; the Needs you card and every conversation tab say what they wait for.
 - Archived: the head shows **Archived <day>** and **Restore**.

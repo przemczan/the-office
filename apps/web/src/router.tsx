@@ -381,7 +381,7 @@ function actionRunSearchOf(search: Record<string, unknown>): ActionRunSearch {
   return typeof search["run"] === "string" ? { run: search["run"] } : {};
 }
 
-// An Initiative's page, at the path its links name (`recordPath`), outside Work's tabs as a Task's is.
+// An Initiative's page, at the path its links name (`recordPath`), outside Work's section pages as a Task's is.
 const initiativeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "work/initiatives/$initiativeId",

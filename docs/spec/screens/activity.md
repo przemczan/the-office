@@ -46,7 +46,7 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
   - a stalled Task, an Off-board Task and a Connected device: the Task's page;
   - a test instance: its Initiative's page, or the Project's Test targets when it has none;
   - an Action run: the Action in its Project's Actions;
-  - a CI run: the CI tab, with its run on the code host beside it ("Open on the code host");
+  - a CI run: the CI runs section, with its run on the code host beside it ("Open on the code host");
   - an environment check: the Project's Environment.
 
 ## Project filter

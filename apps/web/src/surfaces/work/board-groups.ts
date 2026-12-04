@@ -4,7 +4,7 @@ import {
   type InitiativeProgress,
 } from "../../shell/work/initiative-progress.ts";
 import { cardsIn, COLUMNS, type Column } from "./board-columns.ts";
-import { isOnBoard } from "./board-filters.ts";
+import { isOnBoard } from "../../shell/work/work-words.ts";
 import { tasksOfInitiative } from "./initiative-words.ts";
 
 /** The key of the group of Tasks that aren't part of an Initiative. */

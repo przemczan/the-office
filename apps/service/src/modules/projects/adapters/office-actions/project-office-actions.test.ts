@@ -223,7 +223,7 @@ describe("start_workflow", REAL_GIT_TEST, () => {
 
     expect(answer).toEqual({
       isError: false,
-      text: `Workflow Release (release.yml) of "${project.name}" starts on main; its run shows in Work › CI once the code host lists it.`,
+      text: `Workflow Release (release.yml) of "${project.name}" starts on main; its run shows in Work › CI runs once the code host lists it.`,
     });
   });
 

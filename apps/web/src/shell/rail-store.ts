@@ -3,34 +3,47 @@ import { useSyncExternalStore } from "react";
 /** Whether the rail is expanded is this browser's choice, never sent to the service. */
 export const RAIL_EXPANDED_STORAGE_KEY = "the-office.rail-expanded";
 
-/** Whether the rail shows its labels, in the shape React's `useSyncExternalStore` reads. */
-export interface RailStore {
-  /** True when the rail shows each item's label beside its icon. */
-  expanded(): boolean;
-  choose(expanded: boolean): void;
+/** Whether the expanded rail lists Work's sections is this browser's choice too. */
+export const RAIL_SECTIONS_STORAGE_KEY = "the-office.rail-sections";
+
+/** One yes-or-no choice, in the shape React's `useSyncExternalStore` reads. */
+interface FlagStore {
+  value(): boolean;
+  choose(value: boolean): void;
   subscribe(onChange: () => void): () => void;
 }
 
-/** Keeps the choice in local storage, or for this page alone where storage is blocked. */
-export function createRailStore(): RailStore {
-  let expanded = storedExpanded();
+/**
+ * Keeps the choice in local storage, or for this page alone where storage is blocked. A kept value
+ * that isn't a yes or a no is read as `fallback`.
+ */
+function createFlagStore(storageKey: string, fallback: boolean): FlagStore {
+  const stored = (): boolean => {
+    try {
+      const kept = localStorage.getItem(storageKey);
+      return kept === "true" ? true : kept === "false" ? false : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  let current = stored();
   const listeners = new Set<() => void>();
 
   const update = (next: boolean): void => {
-    expanded = next;
+    current = next;
     for (const listener of listeners) listener();
   };
-  // Another tab expanded or collapsed its rail.
+  // Another tab made the choice.
   const onStorage = (event: StorageEvent): void => {
-    if (event.key !== null && event.key !== RAIL_EXPANDED_STORAGE_KEY) return;
-    update(storedExpanded());
+    if (event.key !== null && event.key !== storageKey) return;
+    update(stored());
   };
 
   return {
-    expanded: () => expanded,
+    value: () => current,
     choose: (next) => {
       try {
-        localStorage.setItem(RAIL_EXPANDED_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(storageKey, JSON.stringify(next));
       } catch {
         // Storage is blocked: the choice lasts until the page is closed.
       }
@@ -47,15 +60,36 @@ export function createRailStore(): RailStore {
   };
 }
 
-function storedExpanded(): boolean {
-  try {
-    return localStorage.getItem(RAIL_EXPANDED_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
+/** Whether the rail shows its labels, in the shape React's `useSyncExternalStore` reads. */
+export interface RailStore {
+  /** True when the rail shows each item's label beside its icon. */
+  expanded(): boolean;
+  choose(expanded: boolean): void;
+  subscribe(onChange: () => void): () => void;
+}
+
+/** Keeps the choice in local storage, or for this page alone where storage is blocked. */
+export function createRailStore(): RailStore {
+  const flag = createFlagStore(RAIL_EXPANDED_STORAGE_KEY, false);
+  return { expanded: flag.value, choose: flag.choose, subscribe: flag.subscribe };
+}
+
+/** Whether the expanded rail lists Work's sections, in the same shape. */
+export interface RailSectionsStore {
+  /** True when the expanded rail lists the sections under their surface. */
+  shown(): boolean;
+  choose(shown: boolean): void;
+  subscribe(onChange: () => void): () => void;
+}
+
+/** Keeps the choice in local storage; the sections are shown until it is made. */
+export function createRailSectionsStore(): RailSectionsStore {
+  const flag = createFlagStore(RAIL_SECTIONS_STORAGE_KEY, true);
+  return { shown: flag.value, choose: flag.choose, subscribe: flag.subscribe };
 }
 
 const store = createRailStore();
+const sectionsStore = createRailSectionsStore();
 
 export interface RailExpansion {
   readonly expanded: boolean;
@@ -66,4 +100,15 @@ export interface RailExpansion {
 export function useRailExpansion(): RailExpansion {
   const expanded = useSyncExternalStore(store.subscribe, store.expanded);
   return { expanded, toggle: () => store.choose(!expanded) };
+}
+
+export interface RailSectionsFold {
+  readonly shown: boolean;
+  readonly toggle: () => void;
+}
+
+/** Whether the expanded rail lists Work's sections, as this browser keeps it: shown at first. */
+export function useRailSectionsFold(): RailSectionsFold {
+  const shown = useSyncExternalStore(sectionsStore.subscribe, sectionsStore.shown);
+  return { shown, toggle: () => sectionsStore.choose(!shown) };
 }

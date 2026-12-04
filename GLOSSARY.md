@@ -205,11 +205,11 @@ The host's automated results on a pull request's head commit: Passing, Failing, 
 _Avoid_: CI, Build status, Pipeline (a Pipeline is The Office's own)
 
 **CI run**:
-One run of a workflow on a Project's code host, such as a GitHub Actions run, listed on Work › CI with its status: Queued, Waiting, Running, Succeeded, Failed, Cancelled, Skipped or Unknown. A failed or cancelled one can be re-run, all its jobs or only the failed ones. The host keeps it; The Office only lists it.
+One run of a workflow on a Project's code host, such as a GitHub Actions run, listed on Work › CI runs with its status: Queued, Waiting, Running, Succeeded, Failed, Cancelled, Skipped or Unknown. A failed or cancelled one can be re-run, all its jobs or only the failed ones. The host keeps it; The Office only lists it.
 _Avoid_: Build, Workflow run (in the UI), Stage run (a Stage run is a Stage of The Office's own Pipeline running on a Task)
 
 **Workflow**:
-A file of a Project's repository that its code host runs as CI runs, such as a GitHub Actions workflow under `.github/workflows/`. One that declares a start by hand (GitHub's `workflow_dispatch`) can be started from Work › CI, or by an Agent with the `start_workflow` Office action, on a branch or tag, with the inputs its file declares there.
+A file of a Project's repository that its code host runs as CI runs, such as a GitHub Actions workflow under `.github/workflows/`. One that declares a start by hand (GitHub's `workflow_dispatch`) can be started from Work › CI runs, or by an Agent with the `start_workflow` Office action, on a branch or tag, with the inputs its file declares there.
 _Avoid_: Pipeline (a Pipeline is The Office's own Stages a Task runs through), "GitHub Action" and "Action" (an Action is a Project's on-demand run in The Office, which may start a Workflow), Job
 
 **Save** (a Plan or a Definition of Done):
@@ -233,7 +233,7 @@ A free-form word on a Task, set by the user or the Planner, to find Tasks by.
 _Avoid_: Label, category; "tag" for a Mention
 
 **Days**:
-The Work tab that shows what The Office did on one office day: the Initiatives and Tasks done, pull requests merged, Tasks failed or Dropped, Ideas captured, Tasks started and tokens used.
+The Work section that shows what The Office did on one office day: the Initiatives and Tasks done, pull requests merged, Tasks failed or Dropped, Ideas captured, Tasks started and tokens used.
 _Avoid_: Daily summary, end-of-day report, journal
 
 **Office day**:
@@ -241,7 +241,7 @@ A calendar day on the service's clock, from local midnight to the next, which To
 _Avoid_: Today (alone), 24 hours
 
 **Archive** (a Task or Initiative):
-Taking a Done or Dropped Task or Initiative off its board (the Work board, or the Initiatives tab), by the user or automatically once it has been finished for the Archive period.
+Taking a Done or Dropped Task or Initiative off its board (the Work board, or the Initiatives section), by the user or automatically once it has been finished for the Archive period.
 _Avoid_: Hide, delete, clean up
 
 **Archive period**:
@@ -277,7 +277,7 @@ A named set of the Work board's filters (search, priority, Initiative, Blocked),
 _Avoid_: Filter preset, query, perspective
 
 **Project filter**:
-The top bar's choice of which Projects every surface shows; Office-wide numbers, the rail badge, the fire alarm and Notifications ignore it.
+The top bar's choice of which Projects every surface shows; it also narrows the rail's Work section counts; Office-wide numbers, the rail badge, the fire alarm and Notifications ignore it.
 _Avoid_: Scope, workspace switcher, Project picker (for the choice itself)
 
 **Queue**:
@@ -431,6 +431,14 @@ _Avoid_: Bottom nav, bottom bar, tab strip
 **More sheet**:
 The Sheet the Tab bar's More tab opens: the surfaces the bar doesn't hold, Settings, Theme, Account and Sign out.
 _Avoid_: More menu (that is a Task's menu), hamburger menu, drawer
+
+**Work's sections**:
+The seven places under Work in the rail, each a link to its route with its count: Tasks, Ideas, Initiatives, Pull requests, CI runs, Days and Archived.
+_Avoid_: Work tabs, views
+
+**Work sheet**:
+The Sheet the Tab bar's Work tab and a Work section's title open on a phone: Work's sections, a check on the one shown.
+_Avoid_: Work menu
 
 **Figures sheet**:
 The Sheet a phone's status strip opens, titled "Status strip": every figure of the wide strip, one 48px row each, and the Office Notifications.

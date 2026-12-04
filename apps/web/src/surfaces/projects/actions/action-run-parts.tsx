@@ -8,7 +8,7 @@ import { NEEDS_RUN_ENVIRONMENT_TO_RUN, needsRunEnvironmentToRun } from "./action
 /**
  * A run's state badge (screens/project-page.md, "The Actions list"): Running, Succeeded, Failed
  * with why on hover, or Stopped; a Test target run's test instance's state; a Workflow run's
- * Starting, then its CI run's status as Work › CI shows it. "Not run yet" with no run.
+ * Starting, then its CI run's status as Work › CI runs shows it. "Not run yet" with no run.
  */
 export function ActionRunStateBadge({ run }: { readonly run: ActionRun | undefined }): ReactNode {
   if (run === undefined) return <span className="action-not-run">{NOT_RUN_YET}</span>;

@@ -10,7 +10,9 @@ import type {
   TaskHolder,
   TaskKind,
   TaskState,
+  TaskSummary,
 } from "@the-office/contracts";
+import { isOffBoardTask } from "@the-office/contracts";
 import { PAUSED_BY_THE_ALARM } from "../fire-alarm/fire-alarm-words.ts";
 import { userName } from "../use-user-name.ts";
 import { pausedByUsageWindowWords } from "../usage-window-words.ts";
@@ -72,6 +74,15 @@ export function isArchived<Archivable extends Pick<Task, "archivedAt">>(
   task: Archivable,
 ): task is Archivable & Archived {
   return task.archivedAt !== null;
+}
+
+/**
+ * A Task in Shaping joins the board as its Initiative is confirmed; until then it has no column. An
+ * archived Task has left it, until restored. An Off-board Task (Onboard, Set up the run
+ * environment) is never on it: The Office starts it at once and the Project page follows it.
+ */
+export function isOnBoard(task: Pick<TaskSummary, "state" | "archivedAt" | "madeFor">): boolean {
+  return task.state !== "shaping" && !isArchived(task) && !isOffBoardTask(task);
 }
 
 /** Only a Done or Dropped Task or Initiative can be archived. */

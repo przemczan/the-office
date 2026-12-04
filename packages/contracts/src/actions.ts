@@ -43,7 +43,7 @@ export type TestTargetActionSettings = z.infer<typeof testTargetActionSettingsSc
 
 /** A Workflow Action's settings: the Workflow's file and its inputs, fixed with the Action. */
 export const workflowActionSettingsSchema = z.object({
-  /** The Workflow's file name, such as release.yml, as Work › CI's Start a workflow lists it. */
+  /** The Workflow's file name, such as release.yml, as Work › CI runs' Start a workflow lists it. */
   file: z.string(),
   /** Its inputs by name, each as text: true or false for a yes-no. Left out, its default. */
   inputs: z.record(z.string(), z.string()).default({}),

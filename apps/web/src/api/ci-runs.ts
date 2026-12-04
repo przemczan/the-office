@@ -19,7 +19,7 @@ const MANUAL_WORKFLOWS = ["manual-workflows"] as const;
 
 export const ciRunQueries = {
   /**
-   * Work › CI: each Project's recent CI runs, newest first, with where each Project's listing
+   * Work › CI runs: each Project's recent CI runs, newest first, with where each Project's listing
    * stands; every Project's, or only `projectId`'s.
    */
   list: (projectId?: string) =>

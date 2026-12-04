@@ -8,7 +8,7 @@ Covers: the Publish a branch window, where it opens from, its fields (Project, s
   - the head of Work › Pull requests ([pull-requests.md](pull-requests.md#head));
   - the Project page's Pull requests tile ([project-page.md](project-page.md#pull-requests-tile)).
 - It has no route of its own.
-- From the Pull requests tab it opens with the Project filter's Project chosen when the filter shows exactly one; from the Project page with that Project chosen and not changeable.
+- From the Pull requests section it opens with the Project filter's Project chosen when the filter shows exactly one; from the Project page with that Project chosen and not changeable.
 - A person's `publish_branch` call does the same as the window ([6](../6-permissions-and-safety.md#publish-a-branch-by-agents)).
 
 ## Layout
