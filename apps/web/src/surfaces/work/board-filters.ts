@@ -1,11 +1,9 @@
 import {
-  isOffBoardTask,
   prioritySchema,
   taskKindSchema,
   type BoardFilters,
   type TaskSummary,
 } from "@the-office/contracts";
-import { isArchived } from "../../shell/work/work-words.ts";
 import { blockingTasksOf } from "../../shell/work/initiative-progress.ts";
 
 /**
@@ -60,15 +58,6 @@ export function withBoardFilter<Key extends keyof BoardFilters>(
   value: BoardFilters[Key] | undefined,
 ): BoardFilters {
   return boardFiltersOf({ ...filters, [key]: value });
-}
-
-/**
- * A Task in Shaping joins the board as its Initiative is confirmed; until then it has no column. An
- * archived Task has left it, until restored. An Off-board Task (Onboard, Set up the run
- * environment) is never on it: The Office starts it at once and the Project page follows it.
- */
-export function isOnBoard(task: Pick<TaskSummary, "state" | "archivedAt" | "madeFor">): boolean {
-  return task.state !== "shaping" && !isArchived(task) && !isOffBoardTask(task);
 }
 
 /**

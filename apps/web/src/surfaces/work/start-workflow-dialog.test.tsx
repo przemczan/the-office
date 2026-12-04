@@ -165,7 +165,7 @@ const START_PATH = "POST /api/projects/admin-panel/workflows/release.yml/start";
 
 let sent: Sent[] = [];
 
-/** Work › CI with the Project filter on `projectIds` (every Project for none), Start a workflow open. */
+/** Work › CI runs with the Project filter on `projectIds` (every Project for none), Start a workflow open. */
 async function openStartWorkflow(
   answers: Answers = {},
   projectIds: readonly string[] = ["admin-panel"],
@@ -266,7 +266,7 @@ describe("Start a workflow", () => {
     expect(opened.textContent).not.toContain("dry_run");
   });
 
-  it("offers the Projects Work › CI lists when the filter shows every Project, and tags as tags", async () => {
+  it("offers the Projects Work › CI runs lists when the filter shows every Project, and tags as tags", async () => {
     await openStartWorkflow({}, []);
 
     const project = fieldNamed("Project") as HTMLSelectElement;

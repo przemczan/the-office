@@ -37,8 +37,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **All clear**: [2.8 All clear](2.8-fire-alarm.md#all-clear); screen: [Now › The all clear's review](screens/now.md#the-all-clears-review)
 - **Allow changes**: [2.4.1 Allow changes](2.4.1-threads.md#allow-changes); screen: [Thread › Allow changes bar](screens/thread.md#allow-changes-bar)
 - **API endpoint, Search endpoint, Sees images, OpenAI-compatible API**: [5.4.2 The OpenAI-compatible API engine](5.4.2-openai-compatible-api-engine.md#the-openai-compatible-api-engine-is-the-offices-own-agent-loop); [5.4.5 An OpenAI-compatible API engine](5.4.5-engines-and-cascade.md#an-openai-compatible-api-engine)
-- **Days, the office day**: [2.1.3 Days](2.1.3-tasks.md#days); [2.7 Today's figures](2.7-notifications.md#todays-figures); screen: [Days tab](screens/days.md)
-- **Archive, Archived, Archive period, Restore**: [2.1.3 Archive](2.1.3-tasks.md#archive); screen: [Archived tab](screens/archived.md#archived-tab)
+- **Days, the office day**: [2.1.3 Days](2.1.3-tasks.md#days); [2.7 Today's figures](2.7-notifications.md#todays-figures); screen: [Days section](screens/days.md)
+- **Archive, Archived, Archive period, Restore**: [2.1.3 Archive](2.1.3-tasks.md#archive); screen: [Archived section](screens/archived.md#archived-section)
 - **Ask me again, Asked again**: [2.4.2 Sending a Decision](2.4.2-decisions.md#sending-a-decision); screen: [Decision card › Ask me again](screens/decision-card.md#ask-me-again)
 - **Attachment**: [2.1.2 Attachment](2.1.2-ideas-and-attachments.md#attachment); screen: [Task page › Attachments tab](screens/task-page.md#attachments-tab)
 - **Authenticator**: [2.10 The authenticator](2.10-users-and-signing-in.md#the-authenticator); screen: [Account › Authenticator](screens/account.md#authenticator)
@@ -60,11 +60,12 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Caused by, Found in version**: [2.1.3 Bug details](2.1.3-tasks.md#bug-details); screen: [Task page › Bug](screens/task-page.md#bug)
 - **Caretaker**: [2.2 Caretaker](2.2-people.md#caretaker); [6 The Caretaker with Allow changes on](6-permissions-and-safety.md#the-caretaker-with-allow-changes-on)
 - **Change Project settings, Project settings by Agents, `change_project_settings`**: [6 Project settings by Agents](6-permissions-and-safety.md#project-settings-by-agents); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches)
-- **CI run, Workflow**: [2.1.6 The CI tab](2.1.6-board-and-search.md#the-ci-tab); screen: [CI tab › Start a workflow window](screens/ci-runs.md#start-a-workflow-window)
+- **CI run, Workflow**: [2.1.6 The CI runs section](2.1.6-board-and-search.md#the-ci-runs-section); screen: [CI runs section › Start a workflow window](screens/ci-runs.md#start-a-workflow-window)
 - **Phone, Tab bar, More sheet**: [4 Phone](4-ux-direction.md#phone); screen: [Shell › Phone](screens/shell.md#phone)
 - **Home Screen, Add to Home Screen, web app manifest**: [4 Home Screen](4-ux-direction.md#home-screen); screen: [Shell › Home Screen](screens/shell.md#home-screen)
 - **Sheet**: [4.1 Sheets](4.1-ui-rules.md#sheets); screen: [Shell › More sheet](screens/shell.md#more-sheet)
 - **Figures sheet**, the phone's status strip: [Shell › Figures sheet](screens/shell.md#figures-sheet)
+- **Work's sections, Work sheet**: [Shell › Rail](screens/shell.md#rail); [Shell › Work's sections](screens/shell.md#works-sections); [Shell › Work sheet](screens/shell.md#work-sheet)
 - **Chat drawer**: [4.1 The chat drawer](4.1-ui-rules.md#the-chat-drawer); screen: [Shell › The chat drawer](screens/shell.md#the-chat-drawer)
 - **Checks**: [2.3.3 Gates](2.3.3-gates-and-checks.md#gates); [2.3.4 Publish](2.3.4-publish.md#publish); screen: [Pull requests › Table](screens/pull-requests.md#table)
 - **Choice, Choice of several, Question, Open question, Comment, General comment, Submit**: [2.4.2 The Decision form](2.4.2-decisions.md#the-decision-form); screen: [Decision card › Submit](screens/decision-card.md#submit)
@@ -93,7 +94,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Devices section, Connect a device, Pair over wireless debugging**: [2.13 Two ways to connect](2.13-connected-devices.md#two-ways-to-connect); [2.13 Who connects](2.13-connected-devices.md#who-connects); screen: [Task page › Devices](screens/task-page.md#devices)
 - **Drop, who may Drop**: [2.1.3 Dropping](2.1.3-tasks.md#dropping); [2.1.4 An Initiative is done](2.1.4-initiatives.md#an-initiative-is-done)
 - **Saved Drop reasons**: [2.1.3 Saved Drop reasons](2.1.3-tasks.md#saved-drop-reasons); screen: [Settings › Drop reasons](screens/settings.md#drop-reasons)
-- **Drop reason**: [2.1.3 Drop reason](2.1.3-tasks.md#drop-reason); screen: [Task page › Task menu](screens/task-page.md#task-menu); [Archived tab › Archived Tasks](screens/archived.md#archived-tasks)
+- **Drop reason**: [2.1.3 Drop reason](2.1.3-tasks.md#drop-reason); screen: [Task page › Task menu](screens/task-page.md#task-menu); [Archived section › Archived Tasks](screens/archived.md#archived-tasks)
 - **Dismiss, Dismissed**: [2.4.2 Dismiss](2.4.2-decisions.md#sending-a-decision); screen: [Decision card › Dismiss](screens/decision-card.md#dismiss)
 - **Duty, a duty is a job (who does it, who is asked first), not a permission**: [2.2 Duty](2.2-people.md#duty); [2.2 Duties](2.2-people.md#duties); screen: [Settings › Duties](screens/settings.md#duties)
 
@@ -114,7 +115,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Fire alarm, Sound the alarm**: [2.8 The alarm](2.8-fire-alarm.md#the-alarm); screen: [Shell › Fire alarm control](screens/shell.md#fire-alarm-control)
 - **Safe pause ASAP, Safe pause after the current Stages, Safe pause after the current Tasks (the fire alarm's ways)**: [2.8 Safe pause ASAP](2.8-fire-alarm.md#safe-pause-asap); [2.8 Safe pause after the current Stages](2.8-fire-alarm.md#safe-pause-after-the-current-stages); [2.8 Safe pause after the current Tasks](2.8-fire-alarm.md#safe-pause-after-the-current-tasks); [2.8 Making it stricter](2.8-fire-alarm.md#making-it-stricter); screen: [Shell › Fire alarm control](screens/shell.md#fire-alarm-control)
 - **First-run setup**: [2.10 First-run setup](2.10-users-and-signing-in.md#first-run-setup); screen: [Sign in › First user](screens/sign-in.md#first-user)
-- **Found while working on (a Task's, an Idea's), the default link from a Thread on a Task**: [2.1.3 Found while working on](2.1.3-tasks.md#found-while-working-on); [6 A person's Office tools](6-permissions-and-safety.md#a-persons-office-tools); screens: [Task page › Found while working on](screens/task-page.md#found-while-working-on), [Ideas tab › Idea card](screens/ideas.md#idea-card)
+- **Found while working on (a Task's, an Idea's), the default link from a Thread on a Task**: [2.1.3 Found while working on](2.1.3-tasks.md#found-while-working-on); [6 A person's Office tools](6-permissions-and-safety.md#a-persons-office-tools); screens: [Task page › Found while working on](screens/task-page.md#found-while-working-on), [Ideas section › Idea card](screens/ideas.md#idea-card)
 - **Forced model and effort (Force this model and effort for everyone), a Project's setting for a person**: [5.4.5 The model and effort cascade](5.4.5-engines-and-cascade.md#the-model-and-effort-cascade); screen: [Project page › Engine](screens/project-page.md#engine)
 
 - **Feature switch, Connected devices / Test targets / GitHub issues / Run environment switches**: [2.1.1 Feature switches](2.1.1-projects.md#feature-switches); [2.1.1 Onboarding a Project](2.1.1-projects.md#onboarding-a-project); screen: [Project page › Features](screens/project-page.md#features)
@@ -130,12 +131,12 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Handover note**: [2.5 Handover note](2.5-context-policy.md#handover-note); screen: [Thread › Handover note prefilled](screens/thread.md#handover-note-prefilled)
 - **Hard switch (one of four named groups of authority settings)**: [6 Hard switches](6-permissions-and-safety.md#hard-switches); [6 Authority](6-permissions-and-safety.md#authority); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches)
 - **Health reading, Statement shape**: [2.11.3 System health](2.11.3-system-health.md#system-health); [2.11.3 Routes are named by their template, statements by their shape](2.11.3-system-health.md#routes-are-named-by-their-template-statements-by-their-shape)
-- **History (of a Task, an Idea, an Initiative), the user who asked**: [2.1.3 History](2.1.3-tasks.md#history); screens: [Task page › History](screens/task-page.md#history), [Ideas tab › History](screens/ideas.md#history), [Initiative page › History](screens/initiative-page.md#history)
+- **History (of a Task, an Idea, an Initiative), the user who asked**: [2.1.3 History](2.1.3-tasks.md#history); screens: [Task page › History](screens/task-page.md#history), [Ideas section › History](screens/ideas.md#history), [Initiative page › History](screens/initiative-page.md#history)
 
 ### I
 
 - **Icon, Logo**: [2.1.1 Icon and Logo](2.1.1-projects.md#icon-and-logo); screen: [Project page › Appearance](screens/project-page.md#appearance)
-- **Idea**: [2.1.2 Idea](2.1.2-ideas-and-attachments.md#idea); screen: [Ideas tab](screens/ideas.md#ideas-tab)
+- **Idea**: [2.1.2 Idea](2.1.2-ideas-and-attachments.md#idea); screen: [Ideas section](screens/ideas.md#ideas-section)
 - **Initiative, Short name**: [2.1.4 Initiative](2.1.4-initiatives.md#initiative); screen: [Initiative page](screens/initiative-page.md#initiative-page)
 - **Initiative's branch**: [5.5 The Initiative's branch](5.5-git-and-isolation.md#the-initiatives-branch); [2.3.4 Publishing into an Initiative's branch](2.3.4-publish.md#publishing-into-an-initiatives-branch)
 - **Initiative's Pipeline**: [2.1.4 An Initiative's Pipeline](2.1.4-initiatives.md#an-initiatives-pipeline); screen: [Initiative page › Pipelines block](screens/initiative-page.md#pipelines-block)
@@ -236,7 +237,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Publish a branch Pipeline, Review the diff**: [2.3.4 The Publish a branch Pipeline](2.3.4-publish.md#the-publish-a-branch-pipeline); [2.3.5 Built-ins](2.3.5-library.md#built-ins)
 - **Publish Stage, Publish's results (Published, Nothing to publish, Conflict, After publishing failed)**: [2.3.4 Publish](2.3.4-publish.md#publish); [2.3.4 Publish's results](2.3.4-publish.md#publishs-results); screen: [Pipeline flow editor › Routes out](screens/pipeline-flow-editor.md#routes-out)
 - **Publishing Task**: [2.1.4 Publishing Tasks](2.1.4-initiatives.md#publishing-tasks); [2.3.4 A Publishing Task's Publish](2.3.4-publish.md#a-publishing-tasks-publish)
-- **Pull request**: [2.3.4 The Office records the pull requests it opens](2.3.4-publish.md#the-office-records-the-pull-requests-it-opens-and-refreshes-them-every-minute); [2.1.6 The Pull requests tab](2.1.6-board-and-search.md#the-pull-requests-tab); screen: [Pull requests tab](screens/pull-requests.md#pull-requests-tab)
+- **Pull request**: [2.3.4 The Office records the pull requests it opens](2.3.4-publish.md#the-office-records-the-pull-requests-it-opens-and-refreshes-them-every-minute); [2.1.6 The Pull requests section](2.1.6-board-and-search.md#the-pull-requests-section); screen: [Pull requests section](screens/pull-requests.md#pull-requests-section)
 
 ### Q
 
@@ -265,7 +266,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Secret variable, Server value**: [5.5 Secret variables](5.5-git-and-isolation.md#secret-variables); [6 Secret variables](6-permissions-and-safety.md#secret-variables); screen: [Project page › Server values](screens/project-page.md#server-values)
 - **Setting a Project up (who does it, in a Stage, a Consultation or a chat)**: [2.2 Setting a Project up](2.2-people.md#setting-a-project-up); [2.3.1 Stage kinds](2.3.1-stages.md#stage-kinds)
 - **Setup token**: [2.10 The setup token](2.10-users-and-signing-in.md#the-setup-token)
-- **Shaping**: [2.1.4 Shaping without a CTO](2.1.4-initiatives.md#shaping-without-a-cto); [2.1.4 Initiative states](2.1.4-initiatives.md#initiative-states); screen: [Initiatives tab › Shaping card](screens/initiatives-tab.md#shaping-card)
+- **Shaping**: [2.1.4 Shaping without a CTO](2.1.4-initiatives.md#shaping-without-a-cto); [2.1.4 Initiative states](2.1.4-initiatives.md#initiative-states); screen: [Initiatives section › Shaping card](screens/initiatives-tab.md#shaping-card)
 - **Side panels, one at a time**: [4 Side panels](4-ux-direction.md#side-panels); screen: [Shell › Needs you panel](screens/shell.md#needs-you-panel)
 - **Sign out, Signed-in device**: [2.10 Signed-in devices](2.10-users-and-signing-in.md#signed-in-devices); screen: [Account › Signed-in devices](screens/account.md#signed-in-devices)
 - **Sign-in starts per address, request bodies, open routes**: [2.10 What every request needs](2.10-users-and-signing-in.md#what-every-request-needs); [2.10 Sign-in starts](2.10-users-and-signing-in.md#sign-in-starts); [2.10 Request bodies](2.10-users-and-signing-in.md#request-bodies)
@@ -385,7 +386,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.1.3 Tasks](2.1.3-tasks.md): Task, its Kind and bug details, its states, Ready, Description, Commit message, dependencies, Dropping, Drop reason, Reopen, GitHub issue, priority, History, Office actions on a Task, Off-board Tasks, setting up the run environment, archive, moving, Publish a branch Tasks.
   - [2.1.4 Initiatives](2.1.4-initiatives.md): Initiative, its states, shaping, Plan the Initiative, its Pipeline, Back to Shaping, Publishing Tasks, Pause, its test instances.
   - [2.1.5 Planning and Start](2.1.5-planning-and-start.md): Plan and Definition of Done, Planning, Auto mode, the queue for Start, overlaps, Usage estimates.
-  - [2.1.6 Board and search](2.1.6-board-and-search.md): the board, the Kind filter, search, Saved views, Group by Initiative, the Pull requests and CI tabs.
+  - [2.1.6 Board and search](2.1.6-board-and-search.md): the board, the Kind filter, search, Saved views, Group by Initiative, the Pull requests and CI runs sections.
 - [2.2 People](2.2-people.md): Role, Agent, Role card, authority, escalation, setting a Project up, presets, duties, the Office Manager, limits.
 - [2.3 Pipelines](2.3-pipelines.md): index of the pages below.
   - [2.3.1 Stages](2.3.1-stages.md): Stage kinds, what a Stage declares, how it ends, skipping, Review & fix, linked Stages.
@@ -430,8 +431,8 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 
 - [Shell](screens/shell.md): rail, top bar, status strip, chat drawer, Needs you panel.
 - [Now](screens/now.md)
-- [Work board](screens/work-board.md): the Work page and its Tasks tab.
-- [Ideas](screens/ideas.md), [Initiatives tab](screens/initiatives-tab.md), [Pull requests](screens/pull-requests.md), [CI runs](screens/ci-runs.md), [Days](screens/days.md), [Archived](screens/archived.md): the other Work tabs.
+- [Work board](screens/work-board.md): the Work page and its Tasks section.
+- [Ideas](screens/ideas.md), [Initiatives section](screens/initiatives-tab.md), [Pull requests](screens/pull-requests.md), [CI runs](screens/ci-runs.md), [Days](screens/days.md), [Archived](screens/archived.md): Work's other sections.
 - [Publish a branch window](screens/publish-a-branch.md): opened from Work › Pull requests and the Project page.
 - [Task page](screens/task-page.md)
 - [Initiative page](screens/initiative-page.md)
@@ -506,7 +507,7 @@ Where each default lives, by page:
   - [Start Ready Tasks](2.1.4-initiatives.md#start-ready-tasks)
   - [Pause the Initiative](2.1.4-initiatives.md#pause-the-initiative)
   - [Office actions on an Initiative](2.1.4-initiatives.md#office-actions-on-an-initiative)
-  - [The Initiatives tab is a board](2.1.4-initiatives.md#the-initiatives-tab-is-a-board)
+  - [The Initiatives section is a board](2.1.4-initiatives.md#the-initiatives-section-is-a-board)
 - 2.1.5 Planning and Start
   - [Waiting on you while planning](2.1.5-planning-and-start.md#waiting-on-you-while-planning)
   - [The Planner joins on the first message](2.1.5-planning-and-start.md#the-planner-joins-on-the-first-message)
@@ -519,8 +520,8 @@ Where each default lives, by page:
   - [Search](2.1.6-board-and-search.md#search)
   - [Saved views and the Project filter](2.1.6-board-and-search.md#saved-views-and-the-project-filter)
   - [Group by Initiative](2.1.6-board-and-search.md#group-by-initiative)
-  - [The Pull requests tab](2.1.6-board-and-search.md#the-pull-requests-tab)
-  - [The CI tab](2.1.6-board-and-search.md#the-ci-tab)
+  - [The Pull requests section](2.1.6-board-and-search.md#the-pull-requests-section)
+  - [The CI runs section](2.1.6-board-and-search.md#the-ci-runs-section)
 - 2.2 People
   - [A Task waiting on the user or paused still counts](2.2-people.md#a-task-waiting-on-the-user-or-paused-still-counts), a Parked one counts against no limit
   - [The Office-wide limit on running Tasks](2.2-people.md#the-office-wide-limit-on-running-tasks)

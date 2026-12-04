@@ -25,6 +25,8 @@ function TabBarInChat(): ReactNode {
 const ROUTES = {
   now: TabBarInChat,
   work: TabBarInChat,
+  "work/ideas": TabBarInChat,
+  "work/initiatives/$id": TabBarInChat,
   projects: TabBarInChat,
   account: TabBarInChat,
 };
@@ -87,7 +89,7 @@ function litTabs(page: HTMLElement): string[] {
   );
 }
 
-async function openOnPhone(): Promise<HTMLElement> {
+async function openPhonePage(path: string): ReturnType<typeof openPage> {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("max-width"),
     media: query,
@@ -95,9 +97,13 @@ async function openOnPhone(): Promise<HTMLElement> {
     removeEventListener: () => {},
   }));
   stubService({ "GET /api/account": () => ({ status: 200, body: ADA }) });
-  const { page } = await openPage("/work", ROUTES);
-  await until(() => expect(tabs(page)).toHaveLength(5));
-  return page;
+  const opened = await openPage(path, ROUTES);
+  await until(() => expect(tabs(opened.page)).toHaveLength(5));
+  return opened;
+}
+
+async function openOnPhone(path = "/work"): Promise<HTMLElement> {
+  return (await openPhonePage(path)).page;
 }
 
 describe("the tab bar on a phone", () => {
@@ -145,5 +151,66 @@ describe("the tab bar on a phone", () => {
 
     act(() => buttonNamed(page, "Needs you")?.click());
     expect(litTabs(page)).toEqual(["Needs you"]);
+  });
+});
+
+function sheetRows(): string[] {
+  return [...document.querySelectorAll('[role="dialog"] a')].map(
+    (row) => row.textContent?.trim() ?? "",
+  );
+}
+
+describe("the Work sheet on a phone", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens from the Work tab on a Work section, listing the sections with a check on the one shown", async () => {
+    const page = await openOnPhone("/work/ideas");
+    act(() => buttonNamed(page, "Work")?.click());
+
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Work");
+    expect(sheetRows()).toEqual([
+      "Tasks",
+      "Ideas",
+      "Initiatives",
+      "Pull requests",
+      "CI runs",
+      "Days",
+      "Archived",
+    ]);
+    expect(
+      document.querySelector('[role="dialog"] a[aria-current="page"]')?.getAttribute("aria-label"),
+    ).toBe("Ideas");
+    expect(litTabs(page)).toEqual(["Work"]);
+
+    // The sheet's open state outlives the page, so close it as a user does.
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await until(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+  });
+
+  it("goes to the section chosen and closes", async () => {
+    const { page, router } = await openPhonePage("/work");
+    act(() => buttonNamed(page, "Work")?.click());
+    act(() =>
+      document.querySelector<HTMLElement>('[role="dialog"] a[href="/work/ideas"]')?.click(),
+    );
+
+    await until(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+    expect(router.state.location.pathname).toBe("/work/ideas");
+  });
+
+  it("goes to Work, with no sheet, from another page", async () => {
+    const page = await openOnPhone("/now");
+
+    expect(buttonNamed(page, "Work")).toBeUndefined();
+    expect(page.querySelector('a.shell-tab[href="/work"]')).not.toBeNull();
+  });
+
+  it("offers no sheet on an Initiative's page, which has its own Back", async () => {
+    const page = await openOnPhone("/work/initiatives/abc");
+
+    expect(buttonNamed(page, "Work")).toBeUndefined();
+    expect(litTabs(page)).toEqual(["Work"]);
   });
 });

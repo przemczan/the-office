@@ -18,7 +18,7 @@ import { blockDropRefusal, cardsOfBlock, columnBlocks, type ColumnItem } from ".
 import { BoardCard } from "./board-card.tsx";
 import { ColumnChips, useChosenColumn } from "./board-column-chips.tsx";
 import { cardsIn, COLUMNS, queuedResumeOf, type Column } from "./board-columns.ts";
-import { isOnBoard } from "./board-filters.ts";
+import { isOnBoard } from "../../shell/work/work-words.ts";
 import { GroupedBoard, type PhoneColumns } from "./board-group.tsx";
 import { useBoardGroupFolds } from "./board-group-folds.ts";
 import { boardGroups, groupKeyOf, NO_INITIATIVE, type BoardGroup } from "./board-groups.ts";

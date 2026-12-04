@@ -254,7 +254,7 @@ function workflowsProposed(proposed: ProposedActions): WorkflowToCheck[] {
 
 /**
  * Why each Workflow's file doesn't declare a start by hand on the base branch, or its inputs don't
- * fit what it declares there, as Work › CI's Start a workflow checks them (spec §2.15, "Kinds").
+ * fit what it declares there, as Work › CI runs' Start a workflow checks them (spec §2.15, "Kinds").
  */
 function workflowsProblems(
   project: Project,

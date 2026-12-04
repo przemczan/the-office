@@ -726,7 +726,7 @@ async function pullRequestsAndCi(office: SampleOffice): Promise<void> {
 }
 
 /**
- * Work › CI lists the runs of the repository the base branch tracks. Set only once the live
+ * Work › CI runs lists the runs of the repository the base branch tracks. Set only once the live
  * sessions have started, since a Task's start fetches that upstream, and the fake GitHub serves no
  * git.
  */

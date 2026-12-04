@@ -203,8 +203,160 @@ body,
   white-space: nowrap;
 }
 
-.shell-rail-spacer {
+/* The surfaces scroll by themselves in a short window, fading at the foot; the foot of the rail
+   stays put. The side padding keeps the lit item's mark, which sits outside the item, in view. */
+.shell-rail-list {
   flex: 1;
+  min-height: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+}
+
+.shell-rail[data-expanded="true"] .shell-rail-list {
+  align-items: stretch;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+
+.shell-rail-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.shell-rail[data-expanded="true"] .shell-rail-group {
+  align-items: stretch;
+}
+
+.shell-rail-group-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.shell-rail[data-expanded="true"] .shell-rail-group-head {
+  align-items: stretch;
+}
+
+.shell-rail-fold {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+
+.shell-rail-fold:hover {
+  background: var(--control-hover);
+  color: var(--fg-1);
+}
+
+.shell-rail-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Expanded: the list hangs on a guide line that starts under the surface's icon. */
+.shell-rail[data-expanded="true"] .shell-rail-sections {
+  margin-left: 20px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+
+/* The icon rail's tray: seven 32px icons on a sunken ground. */
+.shell-rail-sections[data-tray="true"] {
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.shell-rail-section {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--sidebar-fg);
+  text-decoration: none;
+}
+
+.shell-rail-section:hover {
+  background: var(--control-hover);
+  color: var(--fg-1);
+}
+
+.shell-rail-section.active {
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-active-fg);
+}
+
+.shell-rail[data-expanded="true"] .shell-rail-section {
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 0 8px;
+}
+
+.shell-rail[data-expanded="true"] .shell-rail-section.active {
+  font-weight: 600;
+}
+
+/* The mark of the section shown: on the guide line while expanded, at the rail's edge in the tray. */
+.shell-rail-section.active::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.shell-rail[data-expanded="true"] .shell-rail-section.active::before {
+  left: -9px;
+}
+
+.shell-rail-sections[data-tray="true"] .shell-rail-section.active {
+  background: var(--surface-raised);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow-1);
+}
+
+.shell-rail-sections[data-tray="true"] .shell-rail-section.active::before {
+  left: -13px;
+}
+
+.shell-rail-count {
+  margin-left: auto;
+  color: var(--fg-3);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The Menu wraps its trigger, so its wrappers stretch with the expanded item. */
@@ -2575,4 +2727,52 @@ a.person-tag:hover .person-tag-name {
 
 .shell-figures .shell-office-messages {
   margin-top: var(--space-2);
+}
+
+/* ---- Work sheet (phone) */
+.shell-work-sheet-name {
+  flex: 1;
+}
+
+.shell-work-sheet-count {
+  color: var(--fg-3);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-more-row[aria-current="page"] {
+  font-weight: 600;
+}
+
+/* On a Work section the phone's title is a button: a small "Work" over the section's name. */
+.shell-top-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shell-top-switcher-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shell-top-switcher-overline {
+  color: var(--fg-3);
+  font: var(--type-caption);
+  line-height: 1.1;
+}
+
+.shell-top-switcher-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

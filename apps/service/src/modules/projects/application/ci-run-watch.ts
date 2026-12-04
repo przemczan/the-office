@@ -258,7 +258,7 @@ export class CiRunWatch implements OnApplicationBootstrap {
     }
   }
 
-  /** Keeps the Project's listing; true when what Work › CI shows of it changed. */
+  /** Keeps the Project's listing; true when what Work › CI runs shows of it changed. */
   private keep(projectId: string, held: Listing | undefined, listing: Listing): boolean {
     this.listings.set(projectId, listing);
     if (held === undefined) return true;
@@ -297,7 +297,7 @@ function sameRuns(one: readonly CiRunOnHost[], other: readonly CiRunOnHost[]): b
   return JSON.stringify(one.map(shownOf)) === JSON.stringify(other.map(shownOf));
 }
 
-/** What Work › CI shows of a run, comparable as JSON. */
+/** What Work › CI runs shows of a run, comparable as JSON. */
 function shownOf(run: CiRunOnHost): unknown {
   return {
     ...run,

@@ -53,7 +53,7 @@ function aTask(id: string, archivedAt: string | null): Task {
   };
 }
 
-describe("the Archived tab's address", () => {
+describe("the Archived section's address", () => {
   it("keeps the kind, search, state and page, each only when it isn't its default", () => {
     expect(
       archivedSearchOf({ kind: "initiatives", query: "sync", state: "dropped", page: 3 }),

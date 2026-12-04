@@ -1,10 +1,10 @@
-# Archived tab
+# Archived section
 
-Covers: the Archived tab of Work, archived Tasks (their Kind and Drop reason), archived Initiatives (search, state filter, months, pages), Restore, the Archived badge, the Archive period hint.
+Covers: the Archived section of Work, archived Tasks (their Kind and Drop reason), archived Initiatives (search, state filter, months, pages), Restore, the Archived badge, the Archive period hint.
 
 ## Where it is
 
-- Route: `/work/archived`, the last tab of the Work page ([work-board.md](work-board.md)); its label is **Archived**, with no count.
+- Route: `/work/archived`, a section of Work in the rail ([work-board.md](work-board.md#sections)); its label is **Archived**, with no count.
 - `?kind=initiatives` shows the archived Initiatives; without it the archived Tasks show.
 - The Initiatives archive keeps its own search, state filter and page in the address: `query`, `state` (`done` or `dropped`) and `page` (from 2), each left out at its default.
 - The Project filter narrows both lists ([shell.md](shell.md)).

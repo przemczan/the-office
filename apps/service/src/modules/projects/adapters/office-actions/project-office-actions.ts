@@ -268,7 +268,7 @@ export class ProjectOfficeActions implements OnModuleInit {
         ref,
       }),
       words: ({ project, workflow, ref }) =>
-        `Workflow ${workflow.name} (${workflow.id}) of "${project.name}" starts on ${ref}; its run shows in Work › CI once the code host lists it.`,
+        `Workflow ${workflow.name} (${workflow.id}) of "${project.name}" starts on ${ref}; its run shows in Work › CI runs once the code host lists it.`,
     });
   }
 
@@ -607,7 +607,7 @@ export class ProjectOfficeActions implements OnModuleInit {
 
   /**
    * Re-runs a failed or cancelled run on the Project's code host, then lists its runs again at
-   * once, so Work › CI shows it queued.
+   * once, so Work › CI runs shows it queued.
    */
   private async rerun(projectId: string, runId: number, jobs: CiRunJobs): Promise<Rerun> {
     const project = await this.projects.find(projectId);

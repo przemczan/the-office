@@ -23,7 +23,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - [ideas.md](screens/ideas.md): Work's Ideas.
 - [initiatives-tab.md](screens/initiatives-tab.md): Work's Initiatives with their graph.
 - [pull-requests.md](screens/pull-requests.md): Work's Pull requests.
-- [ci-runs.md](screens/ci-runs.md): Work's CI.
+- [ci-runs.md](screens/ci-runs.md): Work's CI runs.
 - [archived.md](screens/archived.md): Work's Archived.
 - [task-page.md](screens/task-page.md): the Task page: Pipeline rail, record, Stage history, conversation, Browse files, Open in editor.
 - [initiative-page.md](screens/initiative-page.md): the Initiative page and its Pipelines block.
@@ -38,7 +38,8 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ## Shell A3 · Desk
 
 - A 56px icon **rail** with the seven surfaces; a toggle at its foot expands it to show each one's name beside its icon, the choice kept in this browser.
-- On a phone (600px wide or less) a bottom **Tab bar** replaces the rail, and what it doesn't hold is in the More sheet ([Shell › Phone](screens/shell.md#phone)).
+- The rail lists Work's sections under Work: seven links with the counts the Work boards had, a tray of icons on the icon rail while a Work page shows ([Shell › Work's sections](screens/shell.md#works-sections)).
+- On a phone (600px wide or less) a bottom **Tab bar** replaces the rail, and what it doesn't hold is in the More sheet; Work's sections are in the Work sheet ([Shell › Phone](screens/shell.md#phone)).
 - A top bar: the title, the Project filter, search, **Create**, the fire alarm, the user menu and the Chat button.
 - **Create** is one window, Task or Idea chosen at its top, each starting in the Project of the page or the one the filter shows; it is the one place to create either, as Work has no "+ Task".
 - The top bar's user menu holds the signed-in user's name, **Account** and **Sign out**.
@@ -65,7 +66,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 
 - Every item shows its Project mark and name.
 - The mark is chosen when a Project is added and changed at any time in the Project page's Appearance section ([project-page.md](screens/project-page.md)); its colour may be any colour: one of the four offered, or a custom one the user picks, with the label turning dark or white to stay readable.
-- The Project filter narrows every surface, never Office-wide numbers or the rail badge.
+- The Project filter narrows every surface, never Office-wide numbers or the rail badge; it narrows the rail's Work section counts too.
 - An Icon or Logo replaces the mark where set ([2.1.1](2.1.1-projects.md)).
 
 ## Progressive disclosure
@@ -243,6 +244,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ### Rail
 
 - Icons only, 56px; the expanded choice is kept in this browser.
+- Work's sections shown under Work in the expanded rail; the fold is kept in this browser.
 
 ### Phone
 

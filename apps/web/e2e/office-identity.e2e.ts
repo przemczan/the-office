@@ -450,7 +450,11 @@ test.describe.serial("Sign in with GitHub", () => {
           "href",
           `${FAKE_GITHUB_URL}/${fullName}/pull/${number}`,
         );
-        await expect(page.getByRole("tab", { name: /^Pull requests/ })).toBeVisible();
+        await expect(
+          page
+            .getByRole("navigation", { name: "Surfaces" })
+            .getByRole("link", { name: /^Pull requests/ }),
+        ).toBeVisible();
 
         // The App lacks Checks, Commit statuses and Actions on this installation.
         const checked = await page.request.post("/api/github/permissions/check");
@@ -547,7 +551,7 @@ test.describe.serial("Sign in with GitHub", () => {
   // Needs the sign-in (the service lists and re-runs with its token) and the Actions permission
   // the pull request test above granted, so it lives here, between signing in and out.
   test(
-    "Work › CI shows a failed run and re-running its failed jobs queues it",
+    "Work › CI runs shows a failed run and re-running its failed jobs queues it",
     { tag: "@smoke" },
     async ({ page }) => {
       // The watch lists a Project's runs every minute; Refresh may be skipped within 10 s of a listing.
@@ -641,7 +645,7 @@ test.describe.serial("Sign in with GitHub", () => {
   // Needs the sign-in (the service reads the workflow files and starts one with its token) and the
   // Actions permission to write, so it lives here, between signing in and out.
   test(
-    "Work › CI starts a workflow by hand on a tag with its inputs, and its run shows queued",
+    "Work › CI runs starts a workflow by hand on a tag with its inputs, and its run shows queued",
     { tag: "@smoke" },
     async ({ page }) => {
       const repository = await createTemporaryRepositoryWithRemote();

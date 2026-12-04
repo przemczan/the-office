@@ -5,7 +5,7 @@ import {
 } from "@the-office/contracts";
 import { isArchived, type Archived } from "../../shell/work/work-words.ts";
 
-/** The archived Tasks, the newest archived first, as the Archived tab lists them. */
+/** The archived Tasks, the newest archived first, as the Archived section lists them. */
 export function archivedTasks(tasks: readonly TaskSummary[]): (TaskSummary & Archived)[] {
   return tasks
     .filter((task) => isArchived(task))
@@ -13,7 +13,7 @@ export function archivedTasks(tasks: readonly TaskSummary[]): (TaskSummary & Arc
 }
 
 /**
- * The Archived tab's address: which archive it shows (`?kind=initiatives`, Tasks without), and the
+ * The Archived section's address: which archive it shows (`?kind=initiatives`, Tasks without), and the
  * Initiatives archive's search, Done / Dropped filter and page, each left out at its default.
  */
 export interface ArchivedSearch {

@@ -2,11 +2,12 @@
 
 ## Owns
 
-- The shell (`shell/`): rail (`rail.tsx`, state in `rail-store.ts`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
-- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
+- The shell (`shell/`): rail (`rail.tsx`, `rail-store.ts`, `current-link.tsx`), top bar (Create, search, Project filter, fire alarm, user menu, chat button), status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
+- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `work-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
 - Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
-- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors installed at page load in `main.tsx`, and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
-- Also shared: Branch picker (`shell/branch-picker/`), conversation views, cards (`shell/conversation/`), Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view, its copy.
+- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors installed in `main.tsx`, and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
+- Also shared: Branch picker (`shell/branch-picker/`), conversation views and cards (`shell/conversation/`), Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view.
+- Work's sections (`WORK_SECTIONS`, counts in `shell/work/`): one list for the rail, the Work sheet and the Work page.
 - Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
 
@@ -18,6 +19,7 @@
 
 ## Traps
 
+- The router's `Link` sets `aria-current` on every page under its path; lists of sections use `CurrentLink`.
 - `public/` goes to `dist/` as is, served signed out; `npm run app-icons` draws its icons from the mark.
 - Text with a time mark (queue reasons, the start check's waits, refusals and passes, a refused Start's reasons, a run's `outcome.error`, `standInFor.reason`, the stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it); a new place showing such a field must do the same.
 - A new action on a record is called with `callOfficeAction` from its contracts declaration.
@@ -30,14 +32,13 @@
 - Markdown copy reads the rendered DOM: a heading out of the outline carries `data-heading`, a chip `data-markdown-href`, buttons are dropped; a new rendering must carry what the converter needs.
 - The flow canvas is scaled by a transform: a measure or pointer divides by drawn width over `offsetWidth`; anything drawn over the page goes to the body. Full screen moves the element to the body and leaves on Escape first. A pressable ≤N× mark is left out of the pan, or the press pans. Pinch: `useViewGestures`.
 - Anything that animates forever runs on `transform`/`opacity` in a box with `contain: paint`; `.shell-main` stays opaque. Restyle `.live-dot` only through its variables.
-- Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test fails otherwise): `useMotionWhenSeen` pauses them while the tab is hidden or the window unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none. By hand: idle and unfocused, no `document.getAnimations()` is `running`.
-- The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`. The strip keeps hidden words in the DOM: read a figure by accessible name, title or one part.
+- Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test fails otherwise): `useMotionWhenSeen` pauses them while the tab is hidden or the window unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
+- The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`.
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
 - Images pasted in a message box go to the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
 - Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card), so other windows need no ToastProvider.
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
-- Every Notification line with `at` goes through `notificationLineOf`.
 - On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (what the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`.
 - The chat composer isn't autofocused on a phone (the keyboard would jump up); a press on the message box raises it and a press on `.message-list` hides it.
 - `useChat().close` goes back through `useBackCloses`; `closeToShowPage` (links that leave the drawer) doesn't. The conversation drawer's `closeByUser` goes back; `close` is direct.
@@ -54,7 +55,6 @@
 - The phone strip is chosen by `usePhone()` (a hook, not CSS): both rows would duplicate button names, and jsdom applies no CSS.
 - `--shell-tab-bar-height` is the offset for anything fixed above the tab bar.
 - Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is the current one, else replaces (`useShellPanel` in `side-panels.ts`).
-- Use the density aliases (`--pad-card`, `--pad-row`, …) where a part is drawn.
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
 - A `SectionLayout` folds on a phone: give it `showingOpen` and `back`; its Back reaches the top bar through `SectionBackContext` (a page's own `parent` wins).
 - `DataTable`'s `narrow`: `stacked-rows` in Settings and Account, `own-box` elsewhere.
@@ -143,6 +143,7 @@
 - `code-host-words.ts`: ciRunName, shortCommit, ciRunProblemWords, CHECKS_WORDS, MERGEABLE_WORDS, pullRequestName, pullRequestProblemWords, checkedWords
 - `copy-record-link.ts`: useCopyRecordLink
 - `copy-text.ts`: CopyWords, useCopyText
+- `current-link.tsx`: CurrentLink
 - `desk.tsx`: Desk, PanelHeadingProps, Panel, PanelHeading, Feed
 - `device-state-words.ts`: DEVICE_STATE_WORDS, DEVICE_STATE_TONES
 - `duties.fixtures.ts`: aDuty
@@ -183,7 +184,7 @@
 - `project-mark.tsx`: ProjectMark
 - `project-words.ts`: publishingLabel, INSTALL_LABEL, COMMAND_KINDS, COMMAND_KIND_LABELS, STARTING_COMMANDS, INSTALL_INPUTS_LABEL, installInputsLine
 - `rail-item.tsx`: RailItemFace, RailItemTooltip
-- `rail-store.ts`: RAIL_EXPANDED_STORAGE_KEY, RailStore, createRailStore, RailExpansion, useRailExpansion
+- `rail-store.ts`: RAIL_EXPANDED_STORAGE_KEY, RAIL_SECTIONS_STORAGE_KEY, RailStore, createRailStore, RailSectionsStore, createRailSectionsStore, RailExpansion, useRailExpansion, RailSectionsFold, useRailSectionsFold
 - `rail.tsx`: Rail
 - `record-mention.tsx`: OpenMentionedDecisionContext, RecordMention
 - `refusal-alert.tsx`: RefusalAlert
@@ -207,7 +208,7 @@
 - `status-strip.tsx`: StatusStrip
 - `streamed-log-view.tsx`: LogFollowing, useLogFollowing, StreamingTools, StreamedLogBody
 - `strip-figure.tsx`: StripFigureAction, StripFigure, StripLabel
-- `surfaces.ts`: Surface, SURFACES, SETTINGS, ACCOUNT_PATH, isOnSurface
+- `surfaces.ts`: Section, Surface, WORK_SECTIONS, WorkSectionKey, SURFACES, SETTINGS, ACCOUNT_PATH, isOnSurface, sectionShown, sectionPageShown
 - `tab-bar.tsx`: TabBar
 - `test-instance-banner.tsx`: TestInstanceBanner
 - `test-target-words.ts`: TEST_TARGET_KIND_LABELS, BUILT_TEST_TARGET_KINDS, ENTRY_POINT_KIND_LABELS, TEST_TARGET_FIELD_LABELS, entryPointWords, testTargetFieldsOf, testTargetFieldWords, commandsBeforeWords, memoryWords
@@ -240,8 +241,9 @@
 - `user-activity.ts`: pageAt, reportedTimeZone, useReportingActivity
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
+- `work-sheet.tsx`: WorkSheetControls, useWorkSheet, useWorkSectionPage, WorkSheet
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
-- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, on-screen-keyboard.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
+- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, on-screen-keyboard.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, rail.test.tsx, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 
 ### shell/activity/
 
@@ -618,9 +620,11 @@
 - `usage-estimate-words.ts`: MEASURES, MEASURE_LABELS, usageEstimateWords
 - `use-idea-planning.ts`: useIdeaPlanning, useOnPlanned
 - `use-planner.ts`: usePlanner
+- `use-work-section-counts.ts`: WorkSectionCounts, useWorkSectionCounts, sectionCountWords
 - `waiting-on-you.ts`: waitsOnYou, waitsOnYouInItsState, useWaitingOnYou, useWaitingOnYouInItsState
-- `work-words.ts`: TASK_STATE_NAMES, STOPPED, PausedHold, taskStateWords, Archived, isArchived, canBeArchived, NOT_STARTED, TASK_STATE_TONES, PRIORITY_NAMES, PRIORITY_ICONS, KIND_NAMES, KIND_ICONS, KIND_PLURALS, kindDefaultWords, BUG_DESCRIPTION_OUTLINE, BUG_OUTLINE_CURSOR, descriptionForKind, authorName, creatorName, reportedMetCount, projectIdsOfIdea
-- Tests: create-dialog.test.tsx, drop-task-dialog.test.tsx, gate-card-words.full.test.ts, gate-words.full.test.ts, new-task-dialog.test.tsx, publish-a-branch-dialog.test.tsx, queue-reasons.full.test.ts, record-tab.test.ts, tag-words.full.test.ts, usage-estimate-words.full.test.ts, waiting-on-you.full.test.ts, work-words.full.test.ts
+- `work-section-counts.ts`: ShownByProjectFilter, openTasksCount, openInitiativesCount, openPullRequestsCount, newIdeasCount
+- `work-words.ts`: TASK_STATE_NAMES, STOPPED, PausedHold, taskStateWords, Archived, isArchived, isOnBoard, canBeArchived, NOT_STARTED, TASK_STATE_TONES, PRIORITY_NAMES, PRIORITY_ICONS, KIND_NAMES, KIND_ICONS, KIND_PLURALS, kindDefaultWords, BUG_DESCRIPTION_OUTLINE, BUG_OUTLINE_CURSOR, descriptionForKind, authorName, creatorName, reportedMetCount, projectIdsOfIdea
+- Tests: create-dialog.test.tsx, drop-task-dialog.test.tsx, gate-card-words.full.test.ts, gate-words.full.test.ts, new-task-dialog.test.tsx, publish-a-branch-dialog.test.tsx, queue-reasons.full.test.ts, record-tab.test.ts, tag-words.full.test.ts, usage-estimate-words.full.test.ts, waiting-on-you.full.test.ts, work-section-counts.full.test.ts, work-words.full.test.ts
 
 ### shell/workstation/
 

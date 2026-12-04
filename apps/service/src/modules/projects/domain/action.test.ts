@@ -159,7 +159,7 @@ describe("Leaves the workstation", () => {
     ).toBe(true);
   });
 
-  it("keeps a Workflow's file by its name, as Work › CI lists it", () => {
+  it("keeps a Workflow's file by its name, as Work › CI runs lists it", () => {
     const given = {
       ...RELEASE,
       settings: { ...RELEASE.settings, file: ".github/workflows/release.yml" },

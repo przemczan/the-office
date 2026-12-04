@@ -149,7 +149,7 @@ describe("an Action's last run on the Actions list", () => {
     expect(build.querySelector("[title='The command ended with exit code 1.']")).not.toBeNull();
     expect(shownText(build)).toContain("main · f00ba12 · 20 min ago");
     expect(shownText(rowOf(page, "Install on my phone"))).toContain("Not run yet");
-    // A Workflow run's CI run status, as Work › CI shows it.
+    // A Workflow run's CI run status, as Work › CI runs shows it.
     expect(shownText(rowOf(page, "Release"))).toContain("Running");
     expect(buttonNamed(rowOf(page, "Release"), "Run Release")?.disabled).toBe(true);
     expect(

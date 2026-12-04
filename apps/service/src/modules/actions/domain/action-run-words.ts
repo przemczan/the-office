@@ -9,7 +9,7 @@ export const FIRE_ALARM_ON = "The fire alarm is on.";
 
 /** A Workflow run has no Stop (spec §2.15, "When a run stops"). */
 export const WORKFLOW_HAS_NO_STOP =
-  "A Workflow run is the code host's: The Office never cancels it. Use the CI tab's own controls.";
+  "A Workflow run is the code host's: The Office never cancels it. Use the CI runs section's own controls.";
 
 /** "<Action> is running already, started by <user> <when>." */
 export function runningAlready(run: ActionRun, now: Date): string {

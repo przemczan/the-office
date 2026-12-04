@@ -1,7 +1,7 @@
 import { DomainEvent } from "../../../platform/events/domain-event.js";
 
 /**
- * A listing of CI runs changed what Work › CI shows: a run added or moved on, a Project's runs gone
+ * A listing of CI runs changed what Work › CI runs shows: a run added or moved on, a Project's runs gone
  * stale or fresh again, or its problem raised or cleared.
  */
 export class CiRunsChecked extends DomainEvent {

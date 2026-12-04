@@ -39,7 +39,7 @@ import {
 import { StartWorkflowDialog } from "./start-workflow-dialog.tsx";
 
 /**
- * Work › CI: each Project's recent CI runs, in the Projects the Project filter shows, as the
+ * Work › CI runs: each Project's recent CI runs, in the Projects the Project filter shows, as the
  * service last read them from the code host; Refresh asks for a read now, and `ci-runs.changed`
  * brings what it found. A failed or cancelled run can run again, and Start a workflow starts one by
  * hand.

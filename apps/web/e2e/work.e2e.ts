@@ -1000,7 +1000,7 @@ function daysAgo(days: number): string {
 }
 
 test(
-  "the Initiatives tab is a board by state, Dropped folded at the foot of Done and remembered, narrowed by search and Waiting on you",
+  "the Initiatives section is a board by state, Dropped folded at the foot of Done and remembered, narrowed by search and Waiting on you",
   { tag: "@smoke" },
   async ({ page }) => {
     const word = aWordOfItsOwn();
@@ -1137,7 +1137,7 @@ test(
   },
 );
 
-test("an ended Initiative is archived from its card, found from the board's search in the Archived tab, and restored to Done", async ({
+test("an ended Initiative is archived from its card, found from the board's search in the Archived section, and restored to Done", async ({
   page,
 }) => {
   const word = aWordOfItsOwn();
@@ -1667,7 +1667,7 @@ test("a finished Task is archived from its card, found in Archived and by search
   await expect(page.getByText(`${task.title} is archived.`)).toBeVisible();
   await expect(card).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Archived", exact: true }).click();
+  await workTab(page, "Archived").click();
   await expect(page).toHaveURL(/\/work\/archived$/);
   const row = page.getByRole("row", { name: new RegExp(task.title) });
   await expect(row).toContainText("Dropped");
@@ -1693,15 +1693,14 @@ test("a finished Task is archived from its card, found in Archived and by search
   await expect(card.getByRole("img", { name: "Dropped" })).toBeVisible();
 });
 
-/**
- * One of Work's tabs, apart from the Archived tab's own Tasks and Initiatives, whatever count it
- * shows.
- */
+/** One of Work's sections in the rail, whatever count it shows. */
 function workTab(page: Page, name: string): Locator {
-  return page.locator(".work-tabs").getByRole("tab", { name: new RegExp(`^${name}\\s*\\d*$`) });
+  return page
+    .getByRole("navigation", { name: "Surfaces" })
+    .getByRole("link", { name: new RegExp(`^${name}\\b`) });
 }
 
-test("Work's tabs count the open Tasks, the new Ideas and the Initiatives in Shaping in the Projects the filter shows", async ({
+test("Work's sections count the open Tasks, the new Ideas and the Initiatives in Shaping in the Projects the filter shows", async ({
   page,
 }) => {
   const project = await addedProject(page, "Counted tabs", "CT");
@@ -1725,27 +1724,27 @@ test("Work's tabs count the open Tasks, the new Ideas and the Initiatives in Sha
   await page.goto("/work");
   await page.getByRole("button", { name: /^Project filter:/ }).click();
   await page.getByRole("button", { name: `Show only ${project.name}` }).click();
-  await expect(workTab(page, "Tasks")).toHaveText("Tasks2");
+  await expect(workTab(page, "Tasks")).toHaveAccessibleName(/^Tasks, 2 /);
   // An Initiative in Shaping with no Task yet is in no Project, so another file's counts too.
-  await expect(workTab(page, "Initiatives")).toHaveText(/^Initiatives[1-9]\d*$/);
+  await expect(workTab(page, "Initiatives")).toHaveAccessibleName(/^Initiatives, [1-9]\d* /);
   // The seeded Initiative's Idea is Office-wide, so it's counted as well as the Project's.
-  await expect(workTab(page, "Ideas")).toHaveText(/^Ideas\d+$/);
-  await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-work-tab-counts.png") });
+  await expect(workTab(page, "Ideas")).toHaveAccessibleName(/^Ideas, \d+ /);
+  await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-work-section-counts.png") });
 
   // The board's search narrows the cards, not the count; a Task ending lowers it at once.
   await page.goto("/work?query=nothing%20like%20this");
   await expect(page.getByRole("article", { name: "Counted kiwi ready" })).toHaveCount(0);
-  await expect(workTab(page, "Tasks")).toHaveText("Tasks2");
+  await expect(workTab(page, "Tasks")).toHaveAccessibleName(/^Tasks, 2 /);
   expect((await page.request.post(`/api/tasks/${ready.id}/drop`)).ok()).toBe(true);
-  await expect(workTab(page, "Tasks")).toHaveText("Tasks1");
+  await expect(workTab(page, "Tasks")).toHaveAccessibleName(/^Tasks, 1 /);
 
-  // The Task page and the Initiative page keep Work's tabs, their own tab chosen; a press goes
-  // to that tab's list.
+  // The rail's sections stay on the Task page and the Initiative page, their own section lit; a
+  // press goes to that section's list.
   await page.goto(`/tasks/${ready.id}`);
-  await expect(workTab(page, "Tasks")).toHaveAttribute("aria-selected", "true");
-  await expect(workTab(page, "Tasks")).toHaveText("Tasks1");
+  await expect(workTab(page, "Tasks")).toHaveAttribute("aria-current", "page");
+  await expect(workTab(page, "Tasks")).toHaveAccessibleName(/^Tasks, 1 /);
   await page.goto(`/work/initiatives/${shaping}`);
-  await expect(workTab(page, "Initiatives")).toHaveAttribute("aria-selected", "true");
+  await expect(workTab(page, "Initiatives")).toHaveAttribute("aria-current", "page");
   await workTab(page, "Ideas").click();
   await expect(page).toHaveURL(/\/work\/ideas(\?|$)/);
 });

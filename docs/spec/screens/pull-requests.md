@@ -1,11 +1,11 @@
-# Pull requests tab
+# Pull requests section
 
-Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, per-Project problems, the GitHub App permissions prompt, Checks and Mergeable, the Merge window, the Close window, Resolve conflicts, Publish a branch…, the pull request badge on a Task.
+Covers: the Pull requests section of Work, the list of open pull requests, Refresh, per-Project problems, the GitHub App permissions prompt, Checks and Mergeable, the Merge window, the Close window, Resolve conflicts, Publish a branch…, the pull request badge on a Task.
 
 ## Where it is
 
-- Route: `/work/pull-requests`, the fourth tab of the Work page ([work-board.md](work-board.md)).
-- The tab shows a count of the open pull requests while it is above 0 ([work-board.md](work-board.md#tabs)).
+- Route: `/work/pull-requests`, a section of Work in the rail ([work-board.md](work-board.md#sections)).
+- The section shows a count of the open pull requests while it is above 0 ([work-board.md](work-board.md#sections)).
 - It lists the open pull requests The Office opened, in the Projects the Project filter shows ([shell.md](shell.md)).
 
 ## Layout
@@ -28,7 +28,7 @@ Covers: the Pull requests tab of Work, the list of open pull requests, Refresh, 
 - A warning, "The GitHub App needs more permissions", while the GitHub App lacks permissions The Office needs ([2.3.4](../2.3.4-publish.md)); nothing while every installation has them or while signed out.
 - Body: "Without them The Office can't read every pull request's checks or merge state, or import, comment on and close issues. Missing:", the permissions as GitHub's settings name them with their level ("Checks (read)", "Pull requests (write)", "Commit statuses (read)", "Issues (write)"), the link "Add them to the App on GitHub", and "Accept on each installation:" with a link per installation.
 - **Check again** reads the permissions again; a refusal shows as "The permissions weren't checked".
-- The CI tab shows the same prompt ([ci-runs.md](ci-runs.md)); Settings › Office identity does too ([settings.md](settings.md)), and, only while the Issues permission is missing, a Project's GitHub issues card and the Import issues window ([project-page.md](project-page.md#github-issues)).
+- The CI runs section shows the same prompt ([ci-runs.md](ci-runs.md)); Settings › Office identity does too ([settings.md](settings.md)), and, only while the Issues permission is missing, a Project's GitHub issues card and the Import issues window ([project-page.md](project-page.md#github-issues)).
 
 ## Problems
 

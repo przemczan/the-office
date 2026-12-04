@@ -23,7 +23,7 @@ export const CI_RUN_JOBS = ["all", "failed"] as const;
 export const ciRunJobsSchema = z.enum(CI_RUN_JOBS);
 export type CiRunJobs = z.infer<typeof ciRunJobsSchema>;
 
-/** One run of a workflow on a Project's code host, as Work › CI lists it. */
+/** One run of a workflow on a Project's code host, as Work › CI runs lists it. */
 export const ciRunSchema = z.object({
   /** The code host's id of the run. */
   id: z.number().int().positive(),
@@ -106,7 +106,7 @@ export const RERUN_CI_RUN_ACTION = officeAction({
       .number()
       .int()
       .positive()
-      .describe("The code host's id of the run, as Work › CI lists it."),
+      .describe("The code host's id of the run, as Work › CI runs lists it."),
     jobs: ciRunJobsSchema.describe("all re-runs every job; failed only the jobs that failed."),
   }),
   answer: ciRunRerunSchema,
@@ -192,7 +192,7 @@ export const START_WORKFLOW_ACTION = officeAction({
     workflow: z
       .string()
       .min(1)
-      .describe("The Workflow's file name, such as release.yml, as Work › CI lists it."),
+      .describe("The Workflow's file name, such as release.yml, as Work › CI runs lists it."),
     ref: z.string().min(1).describe("The branch or tag to start it on, such as main or v1.2.0."),
     inputs: z
       .record(z.string(), z.string())

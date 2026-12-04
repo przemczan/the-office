@@ -26,7 +26,7 @@ import { ManualWorkflows } from "../../application/manual-workflows.js";
 import { ProjectRefusalsFilter } from "./project-refusals.filter.js";
 
 /**
- * Work › CI: each Project's recent CI runs on its code host, and where each listing stands; and
+ * Work › CI runs: each Project's recent CI runs on its code host, and where each listing stands; and
  * what a start by hand offers, the Workflows that declare it on a ref and the branches and tags,
  * answered empty with the problem in plain words when the code host can't be read.
  */

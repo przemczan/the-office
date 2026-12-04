@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), Share this tab and the Shared badge, the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, Work's sections in the rail, the phone's Tab bar, More sheet, Work sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), Share this tab and the Shared badge, the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -38,7 +38,32 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - The toggle at its foot reads "Expand sidebar" / "Collapse sidebar".
 - The choice is kept in this browser's local storage, never sent to the service; icon-only when none is kept or storage is blocked.
 - The rail sets its own width and the grid follows it.
-- The Needs you count is never a rail badge.
+- The Needs you count is never a rail badge; the only counts the rail shows are Work's section counts ([Work's sections](#works-sections)).
+- Between the mark and Settings the rail's list scrolls by itself in a short window, with a fade at its foot; Settings, Theme and the toggle stay put.
+
+### Work's sections
+
+- Work's sections, in order: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Pull requests**, **CI runs**, **Days**, **Archived**, each a link to its route and a list named "Work's sections" inside the nav "Surfaces".
+- Counts, which follow the Project filter and read the same lists as the boards, so their events keep them current:
+  - Tasks: those neither Done nor Dropped;
+  - Ideas: the new ones;
+  - Initiatives: those Shaping or Active, not archived;
+  - Pull requests: the open ones;
+  - CI runs, Days and Archived have none.
+- Each link's accessible name includes its count ("Ideas, 3 new").
+- Exactly one item has `aria-current="page"`: the section shown; Tasks on a Task's page and Initiatives on an Initiative's page.
+- Work stays a link to `/work`; it is lit (fill and ember bar) only while its sections are folded; on a Work page the section shown is lit instead.
+- Expanded rail (208px):
+  - the sections are listed under Work on every page, indented on a guide line that starts under Work's icon;
+  - rows are 32px, under Work's 40px, each with a 15px icon, its name and its count at the end while above 0;
+  - the section shown has the active fill, its name a step bolder and the ember mark on the guide line beside it;
+  - a chevron at Work's end folds the list, named "Hide Work's sections" / "Show Work's sections";
+  - the fold is kept in this browser's local storage, never sent to the service; the sections are shown when none is kept or storage is blocked.
+- Icon rail (56px):
+  - while a Work page shows (a section, a Task's page, an Initiative's page) a tray of seven 32px icons hangs under Work, on the sunken surface with a fine border, in a group named "Work's sections"; elsewhere the tray is gone;
+  - the section shown is raised (raised surface, a hairline, a shadow) with the ember bar at the rail's edge;
+  - each icon's tooltip is its name and count ("Ideas · 3 new"); no number is drawn on the icon rail, and never a badge.
+- Every section is a link in Tab order; nothing opens on hover alone.
 
 ## Theme menu
 
@@ -68,7 +93,8 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - A nav named "Tab bar" at the foot replaces the rail: 56px high plus the bottom safe area, five equal tabs, each an icon over its label, with no tooltips.
 - In order: **Now**, **Work**, **Chat**, **Needs you**, **More**.
 - The tabs work like radio buttons: one view shows, and exactly one tab is lit (`aria-current="page"`): **Chat** while the chat drawer is open, **Needs you** while its panel is open, **More** while its sheet is open, else the page's tab.
-- **Now** and **Work** are links, lit on their pages; Work is lit on a Task's page too. Pressing one closes the chat drawer and the Needs you and Activity panels and shows the page; a panel's history entry is replaced, so Back returns to the page and never reopens what was left.
+- **Now** and **Work** are links, lit on their pages; Work is lit on a Task's page too, and while the [Work sheet](#work-sheet) is open. Pressing one closes the chat drawer and the Needs you and Activity panels and shows the page; a panel's history entry is replaced, so Back returns to the page and never reopens what was left.
+- **Work** pressed while a Work section shows opens the Work sheet; pressed elsewhere (a Task's page and an Initiative's page included) it goes to `/work`.
 - **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens the chat drawer; pressed while lit it leaves the drawer open, and the drawer closes by its ×, Back or another tab.
 - **Needs you** shows a badge with the Needs you count, none at 0, and opens the [Needs you panel](#needs-you-panel), closing the chat drawer; pressed while lit it leaves the panel open.
 - **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account while no drawer, panel or sheet covers the page.
@@ -82,10 +108,19 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - A surface or Account closes the chat drawer and the panels as it shows its page.
 - A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.
 
+### Work sheet
+
+- A [Sheet](../4.1-ui-rules.md#sheets) titled **Work**, opened by the top bar's section switcher ([Top bar on a phone](#top-bar-on-a-phone)) and by the Tab bar's Work pressed on a Work section.
+- Its body lists Work's sections ([Work's sections](#works-sections)): one 48px row each, with its icon, name and count while above 0, and a check on the section shown.
+- A row goes to its section and closes the sheet; Back, × or a press outside closes it.
+- It adds one history entry, as every Sheet does ([Panels, windows and Back](#panels-windows-and-back)).
+- A Task's page and an Initiative's page keep Back and have no switcher.
+
 ### Top bar on a phone
 
 - 48px high plus the top safe area.
 - A page without a parent shows its title; a page with a parent shows **Back** (a chevron, named "Back to <label>") and its title becomes the mini title, shown once the page has scrolled.
+- On a Work section the title is a button, the section switcher: a small "Work" over the section's name and a chevron, named "Work: Tasks. Choose a section"; it opens the [Work sheet](#work-sheet).
 - A Settings or Account section has no parent: it shows **Back to Settings** or **Back to Account**, and the section's name is its mini title.
 - The crumb is hidden.
 - Kept: the Project filter, **Search** as an icon button, **Create** and the fire alarm control, each at least 44 by 44px; the fire alarm is always in the bar.
@@ -153,7 +188,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - Under 720px the menu is fixed to the window's right, 52px from the top.
 - The choice is kept in this browser's local storage (`the-office.project-filter`), never in the address, so no Saved view holds it; another tab's change is followed.
 - Projects the service no longer has are left out of the filter.
-- The filter narrows Needs you (on Now, in the panel and in the strip), Running, Queue, Shaping, Since you left, and every Work tab; the rail never shows a count ([now.md](now.md), [work-board.md](work-board.md)).
+- The filter narrows Needs you (on Now, in the panel and in the strip), Running, Queue, Shaping, Since you left, and every Work section, with the rail's Work section counts; the rail shows Work's section counts and no other count ([now.md](now.md), [work-board.md](work-board.md)).
 - What it leaves out is counted in a note: "N more <things> in other Projects", with **Show all projects** at its end, which turns the filter back to All projects.
 
 ## Search

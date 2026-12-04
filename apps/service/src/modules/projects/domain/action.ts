@@ -109,7 +109,7 @@ export function workflowFileName(file: string): string {
 
 /**
  * The Action as it is kept: without the spaces around what was typed, and a Workflow's file by its
- * name, as Work › CI lists it.
+ * name, as Work › CI runs lists it.
  */
 export function trimmedAction(action: ActionFields): ActionFields {
   const head = {

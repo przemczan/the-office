@@ -74,7 +74,7 @@ export function actionInputWith<Leaves extends z.ZodType<boolean>>(leavesTheWork
         file: z
           .string()
           .describe(
-            "The Workflow's file by its name, as Work › CI lists it, such as release.yml, which the base branch has under .github/workflows/.",
+            "The Workflow's file by its name, as Work › CI runs lists it, such as release.yml, which the base branch has under .github/workflows/.",
           ),
         inputs: z
           .record(z.string(), z.string())

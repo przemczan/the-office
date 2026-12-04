@@ -8,11 +8,11 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Open it from an Initiative card on Work › Initiatives ([initiatives-tab.md](initiatives-tab.md)), a block or group head on the Work board ([work-board.md](work-board.md)), a Task page's Initiative section ([task-page.md](task-page.md#initiative)), or a Notification.
 - The page title and crumb are the Initiative's name; the parent crumb is "Initiatives", leading to `/work/initiatives`.
 - Search params: `initiativeThread` (a person's tab by Role key, or a Thread id), `decision` (lands on that Decision's card in a Thread).
-- The Work tab strip shows at the top with Initiatives chosen ([work-board.md](work-board.md#tabs)).
+- The rail lights Initiatives, and on a phone the top bar keeps Back and has no section switcher ([shell.md](shell.md#works-sections)).
 
 ## Layout
 
-- The tab strip, then the head.
+- The head.
 - Under the head, once Start Ready Tasks has run: its note.
 - The Tasks block, across the page.
 - Below it two columns: the record on the left, the conversation on the right.
@@ -278,7 +278,7 @@ Phone is 600px and below ([4.1 › Phone](../4.1-ui-rules.md#phone)); from 601px
 
 ## States
 
-- Loading: only the tab strip shows until the Initiative and the Tasks are read.
+- Loading: nothing shows until the Initiative and the Tasks are read.
 - Missing: an empty state with **Back to Work** and the service's message when it is gone (404), or "The Initiative can't be shown." with its reason.
 - Active: **Back to Shaping** while no Task has started; Pipelines editable as above.
 - Shaping: the shaping note; Outcome and Pipelines editable; its Tasks sit in Shaping.

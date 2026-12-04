@@ -1,13 +1,13 @@
-# Ideas tab
+# Ideas section
 
-Covers: the Ideas tab of Work, New Ideas and their cards, shaping an Idea into a Task or an Initiative, planning it at once, editing, attaching, removing Attachments, dropping and restoring, an Idea's History, Shaped and Dropped Ideas, a linked Idea.
+Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea into a Task or an Initiative, planning it at once, editing, attaching, removing Attachments, dropping and restoring, an Idea's History, Shaped and Dropped Ideas, a linked Idea.
 
 ## Where it is
 
-- Route: `/work/ideas`, the second tab of the Work page ([work-board.md](work-board.md)).
+- Route: `/work/ideas`, a section of Work in the rail ([work-board.md](work-board.md#sections)).
 - A link to an Idea, as one mentioned in a chat, is `/work/ideas?idea=<id>`: the page scrolls to that Idea, centred, and marks it (`aria-current`, the `linked-to` outline).
-- An Idea is captured with the top bar's **Idea** ([shell.md](shell.md)); this tab has no capture button.
-- The tab shows a count of the new Ideas while it is above 0 ([work-board.md](work-board.md#tabs)).
+- An Idea is captured with the top bar's **Idea** ([shell.md](shell.md)); this section has no capture button.
+- The section shows a count of the new Ideas while it is above 0 ([work-board.md](work-board.md#sections)).
 
 ## Layout
 

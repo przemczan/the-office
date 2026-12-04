@@ -172,7 +172,7 @@ describe("where an Activity item leads", () => {
     expect(detailWords(actionRunItem())).toBe("main · started by Ann Lee");
   });
 
-  it("is Work › CI with the run's page, and the Project's environment for a check", () => {
+  it("is Work › CI runs with the run's page, and the Project's environment for a check", () => {
     expect(activityPlaceOf(ciRunItem())).toEqual({
       kind: "ci-runs",
       url: "https://github.com/acme/app/actions/runs/118",

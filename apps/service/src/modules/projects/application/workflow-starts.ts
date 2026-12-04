@@ -20,7 +20,7 @@ export interface WorkflowStarted {
 }
 
 /**
- * Starting a Workflow by hand on a Project's code host (spec §2.1.6, "The CI tab"): by a user's
+ * Starting a Workflow by hand on a Project's code host (spec §2.1.6, "The CI runs section"): by a user's
  * Start a workflow, by an Agent's `start_workflow`, which the Project's Actions guard, or by an
  * Action's run. Either way its inputs are those its file declares at the
  * ref, defaults filling the rest, then the Project's runs are listed every round for a while, as

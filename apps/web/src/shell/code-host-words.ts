@@ -9,7 +9,7 @@ import type {
 import { clockOf, durationWords, momentWords } from "./time.ts";
 import type { ToneWords } from "./tone-words.ts";
 
-// What The Office reads from a Project's code host, in the words Work › CI, Work › Pull requests
+// What The Office reads from a Project's code host, in the words Work › CI runs, Work › Pull requests
 // and a Project's Overview share.
 
 /** "CI #118 · Add the sign-in page". */
