@@ -360,6 +360,11 @@ export interface AutoModeRouting {
   readonly duty?: DutyKey | undefined;
   readonly fellBack: boolean;
   readonly passedOver: readonly PassedOverAnswerer[];
+  /**
+   * The Roles that may not decide it nor be passed it on to, by key: those that worked a Stage of
+   * the Task, for a Gate's Decision; undefined for the others.
+   */
+  readonly excluding?: readonly string[] | undefined;
 }
 
 /**

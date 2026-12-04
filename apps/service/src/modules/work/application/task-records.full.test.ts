@@ -65,6 +65,7 @@ describe("TaskRecords", () => {
         written: false,
       },
       attachmentLines: [`- Mockup (link to https://example.com/mockup) · Attachment ${link.id}`],
+      attachmentIds: [link.id],
       linkedRecordsSection: undefined,
       connectedDeviceLines: [],
       autoMode: false,

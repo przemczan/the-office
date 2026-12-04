@@ -1362,6 +1362,7 @@ describe("propose_bug_task on a Stage", () => {
     expect(decision && stageAnswerOf(decision)).toEqual({
       kind: "free-answer",
       text: "Created the Bug Task [Concurrent token refreshes sign The Office out](/tasks/bug-task) (Task bug-task), in Backlog, found while working on this Task.",
+      answeredByUser: { userId: expect.any(String), name: "Ann Lee" },
     });
   });
 
@@ -1396,6 +1397,7 @@ describe("propose_bug_task on a Stage", () => {
     expect(decision && stageAnswerOf(decision)).toEqual({
       kind: "free-answer",
       text: `Didn't create the Bug Task "${PROPOSED.title}".\n\nGeneral comment: It's a Task already.`,
+      answeredByUser: { userId: expect.any(String), name: "Ann Lee" },
     });
   });
 
@@ -1411,6 +1413,7 @@ describe("propose_bug_task on a Stage", () => {
     expect(decision && stageAnswerOf(decision)).toEqual({
       kind: "free-answer",
       text: `Fix now: don't create the Bug Task "${PROPOSED.title}", fix it within this Task now, then go on with your own work.`,
+      answeredByUser: { userId: expect.any(String), name: "Ann Lee" },
     });
   });
 

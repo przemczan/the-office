@@ -1,3 +1,8 @@
+import type {
+  AutoModeAnswerers,
+  DecisionTopicKey,
+  ExcludedAnswerer,
+} from "../../people/index.domain.js";
 import type { RunPermission } from "../domain/allowed-commands.js";
 import type { FollowedHardSwitches } from "../domain/followed-hard-switches.js";
 import type { HardSwitchOnCard, StagePermissions } from "../domain/stage-permissions.js";
@@ -38,6 +43,15 @@ export abstract class KnownPeople {
 
   /** The key of the hired Role holding the duty keyed `duty`; undefined while nobody does. */
   abstract holderOf(duty: string): Promise<string | undefined>;
+
+  /**
+   * Who answers a Decision about `topic` in the user's place in Auto mode (spec §2.1.5), passing
+   * over each person in `excluding`, with the reason given, and whoever can't be consulted.
+   */
+  abstract answererInAutoMode(
+    topic: DecisionTopicKey,
+    excluding: readonly ExcludedAnswerer[],
+  ): Promise<AutoModeAnswerers>;
 
   /** The key of each held duty's holder, by duty key, in one read; a duty nobody holds is left out. */
   abstract dutyHolders(): Promise<ReadonlyMap<string, string>>;

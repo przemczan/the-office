@@ -120,6 +120,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - It is one row of its own, in no area, shown after the areas beside the followed groups ([Tool areas](#tool-areas)).
   - Ask me and Proposal here amount to putting the same thing to the user, so every preset leaves it at Never.
 - **Continue at a Gate on the person's own work:** Continue at a Gate of a Task the person created or worked a Stage of ([own work](#authority)); Send back and Drop at a Gate aren't passing the Gate, so they follow the Gates and runs group.
+- **Gates in Auto mode:** the person who decides at a Gate in the user's place answers in a Consultation, not with `continue_at_gate`, so the cap above doesn't apply to it; The Office never offers the Gate to anyone who worked a Stage of the Task ([2.3.3](2.3.3-gates-and-checks.md#gates-in-auto-mode)).
 - **Secret values:** the values of a Project's Secret variables and of an MCP server's secret Server values, which the card, an approval card and a Proposal show by name only, and which are not kept readable once a Proposal is applied or declined.
   - It rules `change_server_values` given a secret value, and the Secret variables' values of `change_project_settings`, besides the group of the section.
 

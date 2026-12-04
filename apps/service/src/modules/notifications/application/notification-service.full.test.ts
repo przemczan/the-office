@@ -495,6 +495,15 @@ describe("NotificationService", () => {
     expect(cleared).toEqual([raised[0]?.notification.id]);
   });
 
+  it("raises no Gate notification for a Gate whose choice is put to a person or a Decision", async () => {
+    const taskId = randomUUID();
+    app.get(OfficeTasksForTests).people.set(taskId, "developer");
+
+    await events.publish(new GateReached(taskId, randomUUID(), "look", "cto", true));
+
+    expect(raised).toEqual([]);
+  });
+
   it("tells a Stage failing with no retries left, unless it was put to a Consultant first", async () => {
     const [toAConsultant, toTheUser] = [randomUUID(), randomUUID()];
     for (const taskId of [toAConsultant, toTheUser]) {

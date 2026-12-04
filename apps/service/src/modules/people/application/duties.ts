@@ -17,6 +17,7 @@ import {
 import type { Authority } from "../domain/authority.js";
 import {
   autoModeAnswerer,
+  type ExcludedAnswerer,
   type AutoModeAnswerers,
   type DecisionTopicKey,
 } from "../domain/auto-mode-answerers.js";
@@ -145,7 +146,7 @@ export class Duties {
    */
   async answererInAutoMode(
     topic: DecisionTopicKey,
-    excluding: readonly string[],
+    excluding: readonly ExcludedAnswerer[],
   ): Promise<AutoModeAnswerers> {
     const now = await this.now();
     const holders = new Map(

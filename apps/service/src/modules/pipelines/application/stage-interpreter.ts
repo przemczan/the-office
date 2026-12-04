@@ -27,6 +27,7 @@ import {
 import { ConditionCommands, type WeighCommandMove } from "./condition-commands.js";
 import { StaffingHolds } from "./staffing-holds.js";
 import { asFlow } from "../domain/flow.js";
+import { gateActionOfAnswer, gateActionProblems, gateEvent } from "../domain/gate.js";
 import { nextMove, type NextMove } from "../domain/pipeline-walk.js";
 import { STAGE_KIND_NAMES, type Stage } from "../domain/stage.js";
 import { closingOf, interruptedOutcome } from "../domain/stage-interruption.js";
@@ -35,6 +36,8 @@ import type {
   StageOutcome,
   StageRun,
   AskedInterruption,
+  GateAction,
+  StageRunDecision,
   HoldingUser,
 } from "../domain/stage-run.js";
 import {
@@ -43,6 +46,7 @@ import {
   holdStageRun,
   keepAnswers,
   keepDecision,
+  keepGateAction,
   startStageRun,
 } from "../domain/stage-run-changes.js";
 import { startsAtStageBoundary } from "../domain/stage-boundary.js";
@@ -62,6 +66,7 @@ import {
   agentDecision,
   asksAConsultantFirst,
   walkDecision,
+  walkAnswerOf,
   walkDecisionId,
   type DecisionAnswer,
 } from "../domain/walk-decisions.js";
@@ -71,6 +76,7 @@ import { StageRunRepository } from "../ports/stage-run-repository.js";
 import { StageThreads } from "../ports/stage-threads.js";
 import { StartedTasks, type StartedTask } from "../ports/started-tasks.js";
 import { TaskRecords, type TaskRecord } from "../ports/task-records.js";
+import { OpenGateDecisions } from "./open-gate-decisions.js";
 import { InitiativeBranchStages } from "./initiative-branch-stages.js";
 import { RoleFillings } from "./role-fillings.js";
 import { StageGit } from "./stage-git.js";
@@ -169,6 +175,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     private readonly people: KnownPeople,
     private readonly conditionCommands: ConditionCommands,
     private readonly runningNow: StageRunsRunningNow,
+    private readonly openGateDecisions: OpenGateDecisions,
   ) {}
 
   onModuleInit(): void {
@@ -195,6 +202,9 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     this.events.subscribe(TaskStateChanged, async ({ taskId, from, to }) => {
       // A started Task dropped, alone or with its Initiative, has its running Stage stopped.
       if (to === "dropped" && STARTED_STATES.includes(from)) await this.interrupt(taskId, "stop");
+      if (to === "dropped") {
+        await this.openGateDecisions.close(await this.runs.list(taskId), "The Task was dropped");
+      }
       if (to === "done" || to === "dropped") this.walkHeldForBlocker();
     });
     this.events.subscribe(TaskDependencyRemoved, () => this.walkHeldForBlocker());
@@ -216,8 +226,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       const runs = await this.runs.list(taskId);
       const run = runs.find(({ decisions }) => decisions.some(({ id }) => id === decisionId));
       if (!run) return;
-      const answers = new Map([[decisionId, answer]]);
-      if (!(await this.runs.update(run.id, (held) => keepAnswers(held, answers)))) return;
+      if (!(await this.keepAnswersOn(run, new Map([[decisionId, answer]])))) return;
       await this.moveOn(taskId);
     });
   }
@@ -289,7 +298,53 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       if (recorded) answers.set(id, recorded);
     }
     if (answers.size === 0) return false;
-    return (await this.runs.update(run.id, (held) => keepAnswers(held, answers))) !== undefined;
+    return this.keepAnswersOn(run, answers);
+  }
+
+  /**
+   * Keeps the answers on the run's open Decisions. A Gate's Decision answered in Auto mode, by a
+   * person or by the user on its card, is also the Gate's action (spec §2.3.3), kept with it in one
+   * change, so the walk goes on from the Gate as it does from the user's own action. An action the
+   * Gate refuses is left unkept, the answer kept, and the Gate waits on the user; one with the Gate
+   * run still ending isn't kept at all, and is taken up once it has ended.
+   */
+  private async keepAnswersOn(
+    run: StageRun,
+    answers: ReadonlyMap<string, DecisionAnswer>,
+  ): Promise<boolean> {
+    const gate = run.decisions.find(
+      ({ id, kind, answer }) => kind === "gate" && !answer && answers.has(id),
+    );
+    if (gate && !run.outcome) return false;
+    const action = gate && (await this.gateActionOf(run, gate, answers.get(gate.id)));
+    const kept = await this.runs.update(run.id, (held) => {
+      const change = keepAnswers(held, answers);
+      if (!change || !action) return change;
+      return keepGateAction(change.run, action) ?? change;
+    });
+    // Kept only while the Gate took no other action meanwhile, which then stands alone.
+    if (action && kept?.run.gateAction === action) {
+      await this.events.publish(gateEvent(run.taskId, run.stageKey, action));
+    }
+    return kept !== undefined;
+  }
+
+  /** What the answer to a Gate's Decision does at the Gate; undefined when the Gate refuses it. */
+  private async gateActionOf(
+    run: StageRun,
+    decision: StageRunDecision,
+    answer: DecisionAnswer | undefined,
+  ): Promise<GateAction | undefined> {
+    if (!answer) return undefined;
+    const stages = asFlow((await this.taskStages.find(run.taskId))?.stages ?? []);
+    const action = gateActionOfAnswer(stages, run.stageKey, walkAnswerOf(decision, answer), answer);
+    const runs = runsOfLatestStart(await this.runs.list(run.taskId));
+    const problems = action ? gateActionProblems(stages, runs, action) : ["It is no Gate action."];
+    if (action && problems.length === 0) return action;
+    this.logger.warn(
+      `The answer to the Gate Decision ${decision.id} of Task ${run.taskId} is left to the user: ${problems.join(" ")}`,
+    );
+    return undefined;
   }
 
   /**

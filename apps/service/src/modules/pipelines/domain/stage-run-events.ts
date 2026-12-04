@@ -192,12 +192,18 @@ export class DefinitionOfDoneNotMet extends DomainEvent {
   }
 }
 
-/** The Task reached a Gate: it waits for the user to look at the work so far. */
+/**
+ * The Task reached a Gate: it waits for the user to look at the work so far, or, in Auto mode, for
+ * the person the Gate's Decision is put to (`putTo`, by the key of their Role).
+ */
 export class GateReached extends DomainEvent {
   constructor(
     readonly taskId: string,
     readonly runId: string,
     readonly stageKey: string,
+    readonly putTo?: string,
+    /** A Decision was opened for the Gate in Auto mode: it asks, and its notification with it. */
+    readonly decided: boolean = false,
   ) {
     super();
   }

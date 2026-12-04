@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { RoleCards } from "../../people/index.js";
-import type { Decision, Recommendation } from "../domain/decision.js";
+import type { AutoModeRouting, Decision, Recommendation } from "../domain/decision.js";
 import { stageAnswerOf, type StageAnswer } from "../domain/stage-answer.js";
 import type { Thread } from "../domain/thread.js";
-import { openDecision, startTaskThread } from "../domain/thread-changes.js";
+import { closeDecision, openDecision, startTaskThread } from "../domain/thread-changes.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { Consultations } from "./consultations.js";
 import { TaskThreadSetups } from "./task-thread-setups.js";
@@ -20,6 +20,8 @@ export interface StageQuestion {
   readonly context: string;
   readonly options: readonly string[];
   readonly recommendation: Recommendation;
+  /** The Task's Attachments it is about, by their ids; none when it names none. */
+  readonly attachments?: readonly string[];
 }
 
 /** A Decision a Task's Pipeline puts to the user, or first to a Consultant, as The Office. */
@@ -39,6 +41,8 @@ export interface StageDecisionRequest {
   readonly draft: StageQuestion;
   /** The Consultant to put it to before the user, by the key of their Role. */
   readonly putTo?: string;
+  /** How it was routed in Auto mode, kept with the card (spec §2.1.5); none for any other. */
+  readonly autoMode?: AutoModeRouting;
 }
 
 /** The Decision opened, and the Consultant it waits on: undefined when it waits on the user. */
@@ -77,12 +81,13 @@ export class StageDecisions {
     threadId,
     draft,
     putTo,
+    autoMode,
   }: StageDecisionRequest): Promise<OpenedStageDecision> {
     const opened = await this.repository.decision(id);
     if (opened) return this.openedAlready(opened);
     const thread = await this.threadFor(taskId, threadId);
     const consultant = await this.consultantFor(putTo);
-    const { question, context, options, recommendation } = draft;
+    const { question, context, options, recommendation, attachments } = draft;
     const { thread: asking, event } = await this.repository.update(thread, (latest) =>
       openDecision(latest, {
         kind: "form",
@@ -92,6 +97,11 @@ export class StageDecisions {
         askedAt: new Date(),
         byTheOffice: true,
         ...(consultant !== undefined && { putTo: consultant }),
+        ...(autoMode !== undefined && { autoMode }),
+        ...(attachments !== undefined && {
+          attachmentIds: attachments,
+          attachmentsOfTheTask: attachments,
+        }),
       }),
     );
     if (event) await this.events.publish(event);
@@ -107,6 +117,16 @@ export class StageDecisions {
   async answerOf(id: string): Promise<StageAnswer | undefined> {
     const decision = await this.repository.decision(id);
     return decision && stageAnswerOf(decision);
+  }
+
+  /** Closes the Decision unanswered, as the Task's Gate was acted on; nothing once it isn't open. */
+  async close(id: string): Promise<void> {
+    const decision = await this.repository.decision(id);
+    if (!decision) return;
+    const { event } = await this.repository.update(decision.threadId, (latest) =>
+      closeDecision(latest, id, new Date()),
+    );
+    if (event) await this.events.publish(event);
   }
 
   private async openedAlready(decision: Decision): Promise<OpenedStageDecision> {

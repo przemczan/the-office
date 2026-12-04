@@ -160,6 +160,12 @@ export interface AutoModeDecision {
   }[];
   /** Undefined while it waits. */
   readonly answered: { readonly at: Date; readonly by: string } | undefined;
+  /** What it asked. */
+  readonly question?: string | undefined;
+  /** The answer in words: the option chosen, with its comment. */
+  readonly choice?: string | undefined;
+  /** When it was closed unanswered, as someone acted at the Gate it asks about. */
+  readonly closedAt?: Date | undefined;
 }
 
 /**
@@ -306,8 +312,11 @@ function decisionWords(entry: AutoModeDecision): string {
     ...(entry.answered
       ? [`answered by ${entry.answered.by} at ${entry.answered.at.toISOString()}`]
       : []),
+    ...(entry.closedAt ? [`closed unanswered at ${entry.closedAt.toISOString()}`] : []),
   ];
-  return parts.join(", ");
+  const asked = entry.question === undefined ? "" : ` (${entry.question})`;
+  const chose = entry.answered && entry.choice !== undefined ? `: chose ${entry.choice}` : "";
+  return `${parts.join(", ")}${asked}${chose}`;
 }
 
 /**

@@ -32,6 +32,8 @@ import { PipelinesWebEvents } from "./adapters/websocket/pipelines-web-events.js
 import { AgentStageRunner } from "./application/agent-stage-runner.js";
 import { AlarmResumes } from "./application/alarm-resumes.js";
 import { GateService } from "./application/gate-service.js";
+import { OpenGateDecisions } from "./application/open-gate-decisions.js";
+import { AutoModeGates } from "./application/auto-mode-gates.js";
 import { GateStageRunner } from "./application/gate-stage-runner.js";
 import { PipelineLibraryEditor } from "./application/pipeline-library-editor.js";
 import { PublishStage } from "./application/publish-stage.js";
@@ -214,6 +216,8 @@ export class PipelinesModule {
         AlarmResumes,
         ScriptStageRunner,
         PublishStage,
+        AutoModeGates,
+        OpenGateDecisions,
         GateStageRunner,
         GateService,
         TaskRestarts,

@@ -26,6 +26,11 @@ import {
   TaskStartOvers,
   TaskStateChanged,
 } from "../../work/index.js";
+import type {
+  AutoModeAnswerers,
+  DecisionTopicKey,
+  ExcludedAnswerer,
+} from "../../people/index.domain.js";
 import { KnownPeople, type KnownPerson } from "./known-people.js";
 import { PipelineInitiatives, type PipelineInitiative } from "./pipeline-initiatives.js";
 import { ProjectDefaults, type ProjectDefault } from "./project-defaults.js";
@@ -512,6 +517,7 @@ export function aTaskRecord(fields: Partial<TaskRecord> = {}): TaskRecord {
       written: true,
     },
     attachmentLines: ["- mockup.png (image, image/png, 2048 bytes) · Attachment a-1"],
+    attachmentIds: ["a-1"],
     linkedRecordsSection: undefined,
     connectedDeviceLines: [],
     autoMode: false,
@@ -578,6 +584,27 @@ export class KnownPeopleForTests extends KnownPeople {
 
   find(roleKey: string): Promise<KnownPerson | undefined> {
     return Promise.resolve(this.people.get(roleKey));
+  }
+
+  /** Who answers in the user's place in Auto mode, as a test sets it; nobody until then. */
+  autoModeAnswerer: AutoModeAnswerers["answer"] = undefined;
+  /** The `excluding` of every call, in order. */
+  readonly autoModeCalls: (readonly ExcludedAnswerer[])[] = [];
+
+  answererInAutoMode(
+    _topic: DecisionTopicKey,
+    excluding: readonly ExcludedAnswerer[],
+  ): Promise<AutoModeAnswerers> {
+    this.autoModeCalls.push(excluding);
+    const excludedKeys = excluding.map((each) => (typeof each === "string" ? each : each.roleKey));
+    const answer =
+      this.autoModeAnswerer && !excludedKeys.includes(this.autoModeAnswerer.roleKey)
+        ? this.autoModeAnswerer
+        : undefined;
+    const passedOver = excluding.flatMap((each) =>
+      typeof each === "string" ? [] : this.autoModeAnswerer?.roleKey === each.roleKey ? [each] : [],
+    );
+    return Promise.resolve({ answer, passedOver });
   }
 
   /** The names of the people let go, by the key of the Role they filled. */
@@ -936,6 +963,14 @@ export class StageDecisionsForTests extends StageDecisions {
 
   answerOf(decisionId: string): Promise<DecisionAnswer | undefined> {
     return Promise.resolve(this.answers.get(decisionId));
+  }
+
+  /** The Decisions closed unanswered, by id, with the reason given. */
+  readonly closed = new Map<string, string>();
+
+  close(decisionId: string, reason: string): Promise<void> {
+    this.closed.set(decisionId, reason);
+    return Promise.resolve();
   }
 
   /** The Decisions opened on the Task, in order, each with its id. */

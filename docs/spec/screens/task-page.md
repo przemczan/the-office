@@ -303,6 +303,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 ## Gate
 
 - A waiting Gate shows in Needs you as the Gate card ("Gate · <name>"): what it waits for, a line of its facts (files changed, tests, Definition of Done) and the buttons **Continue** (or **Continue and publish anyway** while Definition of Done statements are unmet) and **Show details**.
+- In Auto mode ([2.3.3](../2.3.3-gates-and-checks.md#gates-in-auto-mode)) the Gate card adds lines: "In Auto mode, <Name> decides here in your place"; "<Reviewer> worked a Stage of this Task, so it passed to <Name>" for each person passed over; and "Nobody could decide in your place: <reasons>" when none could, as the Gate then waits on you. Your own Continue or Send back works at any time and closes the Decision. While it is put to a person, Needs you shows no Gate card for it.
 - Show details opens the large Gate window: the four facts (Files changed, Lines, Tests, Definition of Done), unmet statements, the Attachments of this round, and in the bar **Continue**, **Open Changes**, **Continue with notes…** (when an Agent Stage follows), **Send back with notes…** (when targets exist) and **Drop**.
 - Continue with notes and Send back (fields "Send back to", "Your feedback") and Drop's confirmation, which holds the same Reason as the Drop window (see Task menu), are steps over the window; their buttons stay disabled until the notes are written ("Write your notes first", "Write your feedback first").
 - On a phone the Gate window is full screen:

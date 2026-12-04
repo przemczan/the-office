@@ -225,12 +225,14 @@ export type StageRunLiveOutput = z.infer<typeof stageRunLiveOutputSchema>;
 
 /**
  * The person who acted at a Gate by their Office tool: the Role they fill, the user who asked them
- * and, for a call held for approval, the user who allowed it, each by their name then.
+ * and, for a call held for approval, the user who allowed it, each by their name then. A person who
+ * decided in Auto mode, in the user's place, has no `askedBy` and `inAutoMode` set.
  */
 export const gatePersonSchema = z.object({
   roleKey: z.string(),
-  askedBy: z.string(),
+  askedBy: z.string().optional(),
   allowedBy: z.string().optional(),
+  inAutoMode: z.literal(true).optional(),
 });
 export type GatePerson = z.infer<typeof gatePersonSchema>;
 
@@ -499,6 +501,19 @@ export const stageRunSchema = z.object({
   commandRuns: z.array(stageCommandRunSchema),
   /** What the user did at a Gate's run; null while the Gate waits, and for other kinds. */
   gateAction: gateActionSchema.nullable(),
+  /**
+   * A Gate's choice put to a person in the user's place in Auto mode (spec §2.3.3): the Role it was
+   * put to (null when nobody could decide, so it waits on the user), who was passed over and why,
+   * and whether it is answered. Absent for other runs and for a Gate that opened none.
+   */
+  gateDecision: z
+    .object({
+      putTo: z.string().nullable(),
+      passedOver: z.array(z.object({ roleKey: z.string(), why: z.string() })),
+      answered: z.boolean(),
+    })
+    .nullable()
+    .optional(),
   /** Null while the run goes on. */
   outcome: stageRunOutcomeSchema.nullable(),
 });
@@ -1126,6 +1141,8 @@ export const pipelinesWebEventSchema = z.discriminatedUnion("type", [
     type: z.literal("gate.reached"),
     taskId: z.uuid(),
     stageKey: z.string(),
+    /** The Role the Gate's choice is put to in Auto mode, in the user's place; none otherwise. */
+    putTo: z.string().nullable().optional(),
   }),
   webEventSchema.extend({
     type: z.literal("gate.continued"),

@@ -220,7 +220,9 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(DecisionClosed, ({ decision: { id } }) =>
       this.handle({ kind: "decision-closed", decisionId: id }),
     );
-    this.events.subscribe(GateReached, async ({ taskId, stageKey }) => {
+    this.events.subscribe(GateReached, async ({ taskId, stageKey, decided }) => {
+      // In Auto mode the Gate's Decision asks, the person's, then the user's if it waits on them.
+      if (decided) return;
       const [gate, { personRole }] = await Promise.all([
         this.stageOf(taskId, stageKey),
         this.tasks.read(taskId),

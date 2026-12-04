@@ -95,7 +95,14 @@ export interface PassedOverAnswerer {
 }
 
 export const PASSED_OVER_AS_ASKER = "asked it themselves";
+export const PASSED_OVER_AS_WORKER = "worked a Stage of this Task";
 export const PASSED_OVER_AS_NOT_A_CONSULTANT = "can't be consulted";
+
+/**
+ * Someone who can't answer, with why in the card's words; a plain Role key stands for the asker
+ * (`PASSED_OVER_AS_ASKER`).
+ */
+export type ExcludedAnswerer = string | PassedOverAnswerer;
 
 /** The person a Decision goes to in Auto mode, by the duty that named them. */
 export interface AutoModeAnswer {
@@ -126,20 +133,28 @@ export function autoModeAnswerer(
   }: {
     readonly holders: ReadonlyMap<DutyKey, string>;
     readonly consultants: ReadonlySet<string>;
-    readonly excluding: readonly string[];
+    readonly excluding: readonly ExcludedAnswerer[];
   },
 ): AutoModeAnswerers {
   const { duty: topicDuty } = decisionTopicFor(topic);
   const duties: DutyKey[] =
     topicDuty === AUTO_MODE_FALLBACK_DUTY ? [topicDuty] : [topicDuty, AUTO_MODE_FALLBACK_DUTY];
+  const excluded = new Map(
+    excluding.map((each) =>
+      typeof each === "string"
+        ? ([each, PASSED_OVER_AS_ASKER] as const)
+        : ([each.roleKey, each.why] as const),
+    ),
+  );
   const passedOver: PassedOverAnswerer[] = [];
   const seen = new Set<string>();
   for (const [index, duty] of duties.entries()) {
     const roleKey = holders.get(duty);
     if (roleKey === undefined || seen.has(roleKey)) continue;
     seen.add(roleKey);
-    if (excluding.includes(roleKey)) {
-      passedOver.push({ roleKey, why: PASSED_OVER_AS_ASKER });
+    const why = excluded.get(roleKey);
+    if (why !== undefined) {
+      passedOver.push({ roleKey, why });
     } else if (!consultants.has(roleKey)) {
       passedOver.push({ roleKey, why: PASSED_OVER_AS_NOT_A_CONSULTANT });
     } else {

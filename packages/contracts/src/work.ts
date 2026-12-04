@@ -1387,6 +1387,12 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
       }),
     ),
     answered: z.object({ at: z.iso.datetime(), by: z.string() }).nullable(),
+    /** What it asked, when it is a Decision the walk opened, such as a Gate's. */
+    question: z.string().nullable().optional(),
+    /** The answer in words: the option chosen with its comment. */
+    choice: z.string().nullable().optional(),
+    /** When it was closed unanswered, such as once someone acted at the Gate it asks about. */
+    closedAt: z.iso.datetime().nullable().optional(),
   }),
 ]);
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;

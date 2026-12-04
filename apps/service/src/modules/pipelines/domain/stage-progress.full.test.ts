@@ -98,6 +98,22 @@ describe("stagesProgress", () => {
     ]);
   });
 
+  it("is done at a Gate acted on while its Decision in Auto mode was left unanswered", () => {
+    const look: Stage = { kind: "gate", key: "look", name: "Look", optional: false };
+    const gateDecision: StageRunDecision = {
+      id: "gate-decision",
+      kind: "gate",
+      options: [{ kind: "continue-at-gate", guidance: undefined }],
+      answer: undefined,
+    };
+    const reached = { stageKey: "look", outcome: GATE_REACHED, decisions: [gateDecision] };
+
+    expect(statesOf([look], runs(reached))).toEqual(["waiting-on-you"]);
+    expect(statesOf([look], runs({ ...reached, gateAction: { kind: "continue" } }))).toEqual([
+      "done",
+    ]);
+  });
+
   it("shows a Stage Not taken once no path of routes leads to it from the latest run's Stage", () => {
     const flow: Stage[] = [
       {

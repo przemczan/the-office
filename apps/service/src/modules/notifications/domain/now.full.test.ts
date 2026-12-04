@@ -109,6 +109,22 @@ describe("waitingGateOf", () => {
 
     expect(waitingGateOf(TASK, stages)).toBeUndefined();
   });
+
+  it("is undefined while its choice is open as its Decision in Auto mode", () => {
+    const run = { startedAt: at(4), endedAt: at(4) };
+    const open = [
+      stage("look", "gate", "waiting-on-you", [{ ...run, decisions: [{ kind: "gate" }] }]),
+    ];
+    const answered = [
+      stage("look", "gate", "waiting-on-you", [
+        { ...run, decisions: [{ kind: "gate", answer: { kind: "send-back" } }] },
+      ]),
+    ];
+
+    expect(waitingGateOf(TASK, open)).toBeUndefined();
+    // An answer the Gate refused leaves the Gate to the user.
+    expect(waitingGateOf(TASK, answered)).toMatchObject({ kind: "gate", stageKey: "look" });
+  });
 });
 
 describe("nowOf", () => {

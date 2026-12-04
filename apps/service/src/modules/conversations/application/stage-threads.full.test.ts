@@ -1470,6 +1470,7 @@ describe("Office tools on a Stage", () => {
     await expect(app.get(StageDecisions).answerOf(id)).resolves.toEqual({
       kind: "free-answer",
       text: "1. Which page shows the rename?\n   Answer: The list",
+      answeredByUser: { userId: expect.any(String), name: "Ann Lee" },
     });
     await stageThread.end({ handoverNote: undefined, closing: undefined });
   });

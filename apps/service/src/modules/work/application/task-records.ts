@@ -32,6 +32,7 @@ export interface TaskRecord extends Pick<
   readonly descriptionSection: string;
   /** Each of its Attachments, as a line of a Brief; none when it has none. */
   readonly attachmentLines: readonly string[];
+  readonly attachmentIds: readonly string[];
   /**
    * The records it is linked to, as a section of a Brief, the same as the Planner's; none when it is
    * linked to none.
@@ -116,6 +117,7 @@ export class TaskRecords {
       engineStandIns: task.engineStandIns,
       commitMessage: { text: commitMessageOf(task), written: task.commitMessage !== "" },
       attachmentLines: attachments.length === 0 ? [] : attachmentLines(attachments),
+      attachmentIds: attachments.map(({ id }) => id),
       linkedRecordsSection: linkedRecordsSection(links),
       whoAskedSection: taskWhoAskedSection(prompts, task, stateChanges),
       connectedDeviceLines: devices.filter(({ connected }) => connected).map(connectedDeviceLine),

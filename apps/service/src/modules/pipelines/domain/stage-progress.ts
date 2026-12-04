@@ -157,7 +157,11 @@ function stateOf(stage: Stage, { outcome, decisions, gateAction, restart }: Stag
   if (!outcome) return "running";
   // The user's Restart from… ended the held run, its uncommitted edits discarded.
   if (restart) return "stopped";
-  if (decisions.some(({ answer }) => answer === undefined)) return "waiting-on-you";
+  // A Gate's own Decision in Auto mode is left unanswered once the Gate is acted on another way,
+  // so its Gate action alone says whether it waits.
+  if (decisions.some(({ kind, answer }) => kind !== "gate" && answer === undefined)) {
+    return "waiting-on-you";
+  }
   switch (outcome.status) {
     case "done":
       if (outcome.skipped) return "skipped";

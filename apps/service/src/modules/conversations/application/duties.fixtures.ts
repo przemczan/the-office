@@ -1,5 +1,6 @@
 import {
   autoModeAnswerer,
+  type ExcludedAnswerer,
   DUTIES,
   Duties,
   type AutoModeAnswerers,
@@ -39,7 +40,7 @@ export class DutiesStandIn implements Pick<
 
   async answererInAutoMode(
     topic: DecisionTopicKey,
-    excluding: readonly string[],
+    excluding: readonly ExcludedAnswerer[],
   ): Promise<AutoModeAnswerers> {
     const holders = await this.holders();
     const consultants = new Set(

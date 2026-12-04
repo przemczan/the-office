@@ -479,8 +479,12 @@ function gateActionLines(stages: readonly Stage[], action: GateAction | undefine
  */
 function gateActorWords({ byUser, person }: GateAction): string {
   if (!person) return holdingUserWords(byUser);
+  if (person.inAutoMode) {
+    return `the person in the Role ${person.roleKey}, in Auto mode, in the user's place,`;
+  }
   const allowed = person.allowedBy ? `, allowed by ${holdingUserWords(person.allowedBy)}` : "";
-  return `the person in the Role ${person.roleKey}, asked by ${holdingUserWords(person.askedBy)}${allowed},`;
+  const asked = person.askedBy ? `, asked by ${holdingUserWords(person.askedBy)}` : "";
+  return `the person in the Role ${person.roleKey}${asked}${allowed},`;
 }
 
 const WALK_DECISION_WORDS: Readonly<Record<WalkDecisionKind, string>> = {
@@ -494,6 +498,8 @@ const WALK_DECISION_WORDS: Readonly<Record<WalkDecisionKind, string>> = {
   "branch-moved": "The branch moved outside The Office",
   "after-publishing-failed": "Publish shipped the work, but the after publishing line failed",
   "no-route-holds": "None of the Stage's routes held",
+  // Put to the Reviews holder or the CTO, or to nobody: the routing says whom.
+  gate: "In Auto mode, the Gate's choice was asked in the user's place",
 };
 
 function decisionLines(decisions: readonly StageRunDecision[]): string[] {
@@ -533,6 +539,8 @@ function answerWords(answer: WalkAnswer | undefined): string {
       return `Answered: keep the branch as it is${answer.guidance === undefined ? "." : `, with: ${answer.guidance}`}`;
     case "follow-route":
       return `Answered: ${answer.to === null ? "end the Pipeline here" : `go on to the Stage "${answer.to}"`}${answer.guidance === undefined ? "." : `, with: ${answer.guidance}`}`;
+    case "continue-at-gate":
+      return `Answered: continue past the Gate${answer.guidedBy === undefined ? "" : `, chosen by the Role ${answer.guidedBy}`}${answer.guidance === undefined ? "." : `, with notes: ${answer.guidance}`}`;
     case "drop":
       return "Answered: drop the Task.";
   }

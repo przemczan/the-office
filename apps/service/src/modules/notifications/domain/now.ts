@@ -123,7 +123,12 @@ export interface StageOfTask {
   readonly state: string;
   /** For an Agent Stage naming a duty rather than a Role, the Role working it, if anyone does. */
   readonly workedBy?: string;
-  readonly runs: readonly { readonly startedAt: Date; readonly endedAt: Date | undefined }[];
+  readonly runs: readonly {
+    readonly startedAt: Date;
+    readonly endedAt: Date | undefined;
+    /** The Decisions kept on the run, of which a Gate's own in Auto mode (`kind` "gate"). */
+    readonly decisions?: readonly { readonly kind: string; readonly answer?: unknown }[];
+  }[];
 }
 
 /** One of an account's usage windows, from the Engine. */
@@ -629,7 +634,11 @@ function queueOf(queued: readonly QueuedOnNow[], tasks: readonly OfficeTask[]): 
   });
 }
 
-/** The Gate the Task waits at, if it does: since the Gate's run ended as the Task reached it. */
+/**
+ * The Gate the Task waits at, if it does: since the Gate's run ended as the Task reached it. None
+ * while the Gate's choice is open as its Decision in Auto mode (spec §2.3.3): put to a person, it
+ * isn't the user's, and waiting on the user, its Decision card stands for it.
+ */
 export function waitingGateOf(
   task: Pick<OfficeTask, "id" | "projectId">,
   stages: readonly StageOfTask[],
@@ -638,16 +647,17 @@ export function waitingGateOf(
     ({ stage, state }) => stage.kind === "gate" && state === "waiting-on-you",
   );
   const run = gate?.runs.at(-1);
-  return (
-    gate &&
-    run && {
-      kind: "gate",
-      taskId: task.id,
-      projectId: task.projectId,
-      stageKey: gate.stage.key,
-      waitingSince: run.endedAt ?? run.startedAt,
-    }
-  );
+  if (!gate || !run) return undefined;
+  if (run.decisions?.some(({ kind, answer }) => kind === "gate" && answer === undefined)) {
+    return undefined;
+  }
+  return {
+    kind: "gate",
+    taskId: task.id,
+    projectId: task.projectId,
+    stageKey: gate.stage.key,
+    waitingSince: run.endedAt ?? run.startedAt,
+  };
 }
 
 export function currentStageOf(stages: readonly StageOfTask[]): CurrentStage | undefined {

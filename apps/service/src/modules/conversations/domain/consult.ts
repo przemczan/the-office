@@ -190,10 +190,17 @@ export function passedOnTo(
   consultants: readonly ConsultantPerson[],
   chain: CallChain,
 ): PassingOnTo {
+  const named = consultantNamed(person, consultants, decision.putTo ?? "");
+  // Someone who worked a Stage of the Task never decides its Gate, nor is passed it on to (§2.1.5).
+  if (named && decision.autoMode?.excluding?.includes(named.roleKey)) {
+    return {
+      kind: "refused",
+      problems: [`${named.name} worked a Stage of this Task, so can't decide at its Gate.`],
+    };
+  }
   // The Office puts its own Decision to whoever holds Asked first when a Stage runs out of tries,
   // the top of the steps, before the user (spec §2.3).
   if (decision.roleKey === undefined) return { kind: "user" };
-  const named = consultantNamed(person, consultants, decision.putTo ?? "");
   if (!named || !canCall(chain)) return { kind: "user" };
   const problems = callProblems(chain, named);
   return problems.length > 0
@@ -253,10 +260,24 @@ export function consultDecision(
  */
 export function consultantAnswerProblems(decision: Decision, answer: DecisionAnswer): string[] {
   if (!isTheOfficesOwn(decision) || answer.kind !== "submitted") return [];
+  // Routed in Auto mode, its options are the Consultant's to pick (spec §2.1.5).
+  if (decision.autoMode !== undefined) return autoModeAnswerProblems(answer);
   if (answer.answers.every((given) => given.kind === "words")) return [];
   return [
     "Its options are the user's. Answer in your own words to send the Task back for one more round with them as its guidance, or pass it on to the user.",
   ];
+}
+
+/**
+ * A Decision routed in Auto mode, answered by option: Continue is its first option, and any other
+ * is a Send back, which must say what should change.
+ */
+function autoModeAnswerProblems(answer: Extract<DecisionAnswer, { kind: "submitted" }>): string[] {
+  const [given] = answer.answers;
+  if (given?.kind !== "option" || given.option === 0) return [];
+  return (given.comment ?? "").trim() === "" && (answer.generalComment ?? "").trim() === ""
+    ? ["Say what should change: a Send back needs a comment as its feedback."]
+    : [];
 }
 
 /** The title of a Consultation, labelled with both people (spec §2.4). */
@@ -426,6 +447,8 @@ function officeConsultationOpening(decision: Decision): string {
     `Question: ${asked?.question ?? ""}`,
     `What happened: ${decision.context}`,
     `The user's options, which stay theirs:\n${options}`,
-    "Answer with the answer_consultation tool in your own words, as the question's `answer` with no option picked: they send the Task back for one more round, as its guidance. Or pass it on to the user when it isn't yours to decide, saying why.",
+    decision.autoMode === undefined
+      ? "Answer with the answer_consultation tool in your own words, as the question's `answer` with no option picked: they send the Task back for one more round, as its guidance. Or pass it on to the user when it isn't yours to decide, saying why."
+      : "You decide this in the user's place. Read the Task's changes, its Definition of Done and its Attachments as the context says, then answer with the answer_consultation tool: pick an option by its number, with a comment (notes for the later Agent Stages for Continue; what should change for a Send back, which needs one), or answer in your own words to send the work back with them.",
   ].join("\n\n");
 }

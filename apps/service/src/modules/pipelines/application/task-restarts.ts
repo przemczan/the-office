@@ -10,6 +10,7 @@ import { StartedTasks, type RestartingPerson } from "../ports/started-tasks.js";
 import { TaskRecords } from "../ports/task-records.js";
 import { StageGit } from "./stage-git.js";
 import { TaskStagesService } from "./task-stages-service.js";
+import { OpenGateDecisions } from "./open-gate-decisions.js";
 
 /** What the user restarts a Task from: a Stage of its Pipeline, by key, with optional feedback. */
 export interface RestartChoice {
@@ -32,6 +33,7 @@ export class TaskRestarts {
     private readonly records: TaskRecords,
     private readonly stageGit: StageGit,
     private readonly locks: TaskLocks,
+    private readonly openGateDecisions: OpenGateDecisions,
   ) {}
 
   /**
@@ -80,6 +82,7 @@ export class TaskRestarts {
       if (!(await this.runs.update(held.id, (run) => keepRestart(run, restart)))) {
         throw new RestartRefused(["The Task was restarted already."]);
       }
+      await this.openGateDecisions.close(runs, "The user restarted the Task from an earlier Stage");
       // Pause kept the held run's edits; a restart discards them, as Stop does.
       const task = await this.records.read(taskId);
       await this.stageGit.discardHeld({ run: held, earlierRuns: runs.slice(0, -1) }, task);

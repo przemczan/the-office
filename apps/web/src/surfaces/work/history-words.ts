@@ -59,8 +59,16 @@ type DecisionEntry = Extract<HistoryEntry, { kind: "decision" }>;
  * A Decision routed in Auto mode: to whom it was put, each pass-on with its category, and who
  * answered it.
  */
-function decisionWords({ topicWords, putTo, passedOn, answered }: DecisionEntry): string {
-  return [
+function decisionWords({
+  topicWords,
+  putTo,
+  passedOn,
+  answered,
+  question,
+  choice,
+  closedAt,
+}: DecisionEntry): string {
+  const words = [
     putTo === null
       ? `Decision about ${topicWords} waited on you in Auto mode`
       : `Decision about ${topicWords} put to ${putTo} in Auto mode`,
@@ -69,7 +77,11 @@ function decisionWords({ topicWords, putTo, passedOn, answered }: DecisionEntry)
         `passed on by ${name}${criticalWords === null ? "" : ` to you as critical, ${criticalWords}`}`,
     ),
     ...(answered === null ? [] : [`answered by ${answered.by}`]),
+    ...(closedAt ? ["closed unanswered, as the Task went on without it"] : []),
   ].join(", ");
+  const asked = question ? ` (${question})` : "";
+  const chose = answered !== null && choice ? `: chose ${choice}` : "";
+  return `${words}${asked}${chose}`;
 }
 
 /** The folded line: "Nothing yet", or "3 changes · last 14:02". */

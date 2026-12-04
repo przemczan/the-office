@@ -1,6 +1,7 @@
 import type {
   Attachment,
   ChangedFile,
+  Role,
   Stage,
   StageRun,
   TaskStage,
@@ -11,6 +12,7 @@ import { describe, expect, it } from "vitest";
 import { NO_TOKENS } from "../token-words.ts";
 import {
   attachmentsOfThisRound,
+  autoModeGateLines,
   continueAtGateLabel,
   definitionOfDoneFact,
   gateFactsLine,
@@ -257,5 +259,33 @@ describe("attachmentsOfThisRound", () => {
     const ended = stages.map((taskStage) => ({ ...taskStage, runs: taskStage.runs.slice(0, 1) }));
 
     expect(attachmentsOfThisRound(attachments, ended, { gate })).toEqual([]);
+  });
+});
+
+describe("autoModeGateLines", () => {
+  const cto = { key: "cto", card: { name: "Michael" } } as Role;
+  const decision = { putTo: "cto", passedOver: [], answered: false };
+
+  it("says who decides in the user's place, and who was passed over and why", () => {
+    expect(
+      autoModeGateLines(
+        { ...decision, passedOver: [{ roleKey: "reviewer", why: "worked a Stage of this Task" }] },
+        [cto],
+      ),
+    ).toEqual([
+      "In Auto mode, Michael decides here in your place. You can still continue or send the work back yourself.",
+      "reviewer was passed over: worked a Stage of this Task.",
+    ]);
+  });
+
+  it("says nobody could decide when it is put to no one", () => {
+    expect(autoModeGateLines({ ...decision, putTo: null }, [cto])).toEqual([
+      "Nobody could decide in your place, so it waits on you.",
+    ]);
+  });
+
+  it("says nothing without a Decision or once it is answered", () => {
+    expect(autoModeGateLines(undefined, [cto])).toEqual([]);
+    expect(autoModeGateLines({ ...decision, answered: true }, [cto])).toEqual([]);
   });
 });

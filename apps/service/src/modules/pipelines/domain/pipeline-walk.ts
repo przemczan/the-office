@@ -678,6 +678,7 @@ function afterNoRetriesLeft(
     case "mark-done":
     case "raise-budget":
     case "resolved-in-worktree":
+    case "continue-at-gate":
     case "keep-branch":
       throw new Error(`Stage run ${run.id} was answered "${answer.kind}" after a failure.`);
   }
@@ -1358,6 +1359,7 @@ function checkDefinitionOfDone(walk: Walk, run: StageRun): StoppingMove | undefi
     case "accept-issues":
     case "raise-budget":
     case "resolved-in-worktree":
+    case "continue-at-gate":
     case "keep-branch":
     case "follow-route":
     case "send-back":

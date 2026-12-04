@@ -456,6 +456,9 @@ describe("a Decision in a Stage in Auto mode", () => {
         putTo: "Name of devops",
         passedOn: [],
         answered: undefined,
+        question: expect.any(String),
+        choice: undefined,
+        closedAt: undefined,
       },
     ]);
   });

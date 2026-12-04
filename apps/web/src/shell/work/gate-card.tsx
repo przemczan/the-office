@@ -6,6 +6,7 @@ import { projectQueries } from "../../api/projects.ts";
 import { clockOf } from "../time.ts";
 import { ContinueRefused, useContinuingAtGate } from "./gate-actions.tsx";
 import {
+  autoModeGateLines,
   continueAtGateLabel,
   definitionOfDoneFact,
   gateFactsLine,
@@ -43,6 +44,10 @@ export function GateCard({
     .find(({ stage }) => stage.key === waiting.gate.key)
     ?.runs.at(-1)?.startedAt;
   const unmet = unmetAtTheCheck(task, taskStages, waiting);
+  const autoModeLines = autoModeGateLines(
+    stages.find(({ stage }) => stage.key === waiting.gate.key)?.runs.at(-1)?.gateDecision,
+    roles,
+  );
   return (
     <section className="message gate-card" aria-label={`Gate · ${waiting.gate.name}`}>
       <div className="message-by">
@@ -58,6 +63,11 @@ export function GateCard({
           definitionOfDoneFact(task, taskStages.definitionOfDoneMet),
         )}
       </p>
+      {autoModeLines.map((line) => (
+        <p key={line} className="gate-facts-line">
+          {line}
+        </p>
+      ))}
       <GateUnmetStatements unmet={unmet} />
       <div className="gate-actions">
         <Button

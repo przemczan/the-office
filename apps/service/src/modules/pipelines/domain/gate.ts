@@ -1,5 +1,7 @@
+import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { Stage } from "./stage.js";
-import type { GateAction, StageOutcome, StageRun } from "./stage-run.js";
+import type { GateAction, HoldingUser, StageOutcome, StageRun, WalkAnswer } from "./stage-run.js";
+import { GateContinued, GateDropped, SentBackFromGate } from "./stage-run-events.js";
 
 /**
  * How a Gate's run ends as the Task reaches it: at once, so nothing is left running while the Task
@@ -83,4 +85,57 @@ export function gateActionProblems(
     problems.push("Say what should change before sending it back.");
   }
   return problems;
+}
+
+/** The event that tells a Gate's action was taken, which the walk goes on from. */
+export function gateEvent(taskId: string, gateKey: string, action: GateAction): DomainEvent {
+  switch (action.kind) {
+    case "continue":
+      return new GateContinued(taskId, gateKey);
+    case "send-back":
+      return new SentBackFromGate(taskId, gateKey, action.stageKey);
+    case "drop":
+      return new GateDropped(taskId, gateKey);
+  }
+}
+
+/** Who answered a Gate's Decision, as `DecisionAnswer` names them. */
+export interface GateAnswerer {
+  /** The Consultant who answered in the user's place, by the key of their Role. */
+  readonly answeredBy?: string;
+  readonly answeredByUser?: HoldingUser;
+}
+
+/**
+ * What an answer to a Gate's Decision does at the Gate (spec §2.3.3): Continue keeps the comment as
+ * the notes of the later Agent Stages when one follows, and Send back uses it as its feedback. A
+ * Consultant acts in the user's place, so the action names them and no user; the user answering on
+ * the card acts as themselves. Undefined for an answer that is none of the Gate's.
+ */
+export function gateActionOfAnswer(
+  stages: readonly Stage[],
+  gateKey: string,
+  answer: WalkAnswer,
+  { answeredBy, answeredByUser }: GateAnswerer,
+): GateAction | undefined {
+  const actor =
+    answeredBy === undefined
+      ? answeredByUser === undefined
+        ? {}
+        : { byUser: answeredByUser }
+      : { person: { roleKey: answeredBy, inAutoMode: true as const } };
+  if (answer.kind === "continue-at-gate") {
+    const notes = answer.guidance?.trim();
+    const read = notes && agentStageFollowsGate(stages, gateKey);
+    return { kind: "continue", ...(read ? { feedback: notes } : {}), ...actor };
+  }
+  if (answer.kind === "send-back") {
+    return {
+      kind: "send-back",
+      stageKey: answer.to,
+      feedback: answer.guidance?.trim() ?? "",
+      ...actor,
+    };
+  }
+  return undefined;
 }

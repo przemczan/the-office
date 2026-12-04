@@ -14,6 +14,8 @@ export interface StageDecision {
   readonly context: string;
   readonly options: readonly string[];
   readonly recommendation: StageRecommendation;
+  /** The Task's Attachments the Decision is about, by their ids; none when it names none. */
+  readonly attachments?: readonly string[];
 }
 
 /** A Definition of Done statement an Agent can't verify where it works, by its number from 1. */
@@ -304,8 +306,11 @@ export type GateDropReason =
  */
 export interface GatePerson {
   readonly roleKey: string;
-  readonly askedBy: HoldingUser;
+  /** The user who asked them; none for a person who decided in the user's place in Auto mode. */
+  readonly askedBy?: HoldingUser;
   readonly allowedBy?: HoldingUser;
+  /** Set when they decided at the Gate in the user's place, in Auto mode (spec §2.3.3). */
+  readonly inAutoMode?: true;
 }
 
 /**
@@ -382,7 +387,8 @@ export type StageDecisionKind =
   | "base-moved"
   | "branch-moved"
   | "after-publishing-failed"
-  | "no-route-holds";
+  | "no-route-holds"
+  | "gate";
 
 /** What the user's answer to a Decision lets the walk do. */
 export type WalkAnswer =
@@ -413,6 +419,15 @@ export type WalkAnswer =
   | {
       readonly kind: "send-back";
       readonly to: string;
+      readonly guidance: string | undefined;
+      readonly guidedBy?: string;
+    }
+  /**
+   * At a Gate in Auto mode, the person lets the work continue past it, their comment the notes for
+   * the later Agent Stages; `guidedBy` is the Consultant whose words they are.
+   */
+  | {
+      readonly kind: "continue-at-gate";
       readonly guidance: string | undefined;
       readonly guidedBy?: string;
     }
@@ -465,9 +480,22 @@ export interface AgentRunDecision extends RunDecisionFields {
   readonly question: string;
 }
 
+/**
+ * How a Gate's Decision was put to a person in Auto mode (spec §2.3.3): whom, by the key of their
+ * Role (undefined when nobody could decide), and who was passed over, with why.
+ */
+export interface GateDecisionRouting {
+  readonly putTo: string | undefined;
+  /** The Stage words of the person's own send back, the last Agent Stage before the Gate. */
+  readonly wordsGoTo: string | undefined;
+  readonly passedOver: readonly { readonly roleKey: string; readonly why: string }[];
+}
+
 /** A Decision the walk opened (spec §2.3): The Office asks. */
 export interface WalkRunDecision extends RunDecisionFields {
   readonly kind: WalkDecisionKind;
+  /** A Gate's Decision in Auto mode: whom it was put to. Optional, as other Decisions have none. */
+  readonly routing?: GateDecisionRouting;
 }
 
 /** What the walk itself asks about: every Decision kind but the Agent's own. */

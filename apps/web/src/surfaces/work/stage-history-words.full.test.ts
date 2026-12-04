@@ -438,6 +438,20 @@ describe("a run's other words", () => {
     ).toBe("The person in the Role cto, asked by Ann Lee, allowed by Bo Ek, dropped the Task");
   });
 
+  it("names the person who decided at the Gate in Auto mode, with no user who asked", () => {
+    expect(
+      gateChoiceWords(
+        {
+          kind: "send-back",
+          stageKey: "implement",
+          feedback: "Bigger.",
+          person: { roleKey: "cto", inAutoMode: true },
+        },
+        names,
+      ),
+    ).toBe("The person in the Role cto, in Auto mode, in the user's place, sent back to Implement");
+  });
+
   it("says what a command came to, and why it ran when that isn't plain", () => {
     const run = {
       commandLine: "npm test",

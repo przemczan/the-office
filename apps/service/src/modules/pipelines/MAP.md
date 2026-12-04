@@ -25,6 +25,7 @@
 - An edit of a Task's Stages and each run's start take one per-Task lock (`TaskStagesService.holding`); the walk reads Stages afresh each move.
 - The walk is replayed from the runs (`nextMove`): Gate actions, answers, restarts and route counts are data on runs, never stored counters. Read runs through `runsOfLatestStart`.
 - Run fields several hands change go through `StageRunRepository.update(runId, change)` (`FOR UPDATE`, `stage-run-changes.ts`); never write them from an earlier copy.
+- Rollback: a Gate's `"gate"` run Decision (Auto mode) is jsonb with no migration; the release before ignores it, so the Gate waits on the user.
 - An answer is kept before the Task moves; `walkingOn` retries after `WALK_ON_AGAIN_AFTER_MS`, and bootstrap walks every Task Waiting on you.
 - Walk Decision ids come from run and kind (`walkDecisionId`), so a re-ask after a crash opens none twice.
 - Read Stages through `asFlow` wherever runs meet them (converts plain lists, kept `onFailure`, Script `publish` Stages, the conflict chain). `conflictOnlyStages` are passed over by "Continue" checks; the web's copy is `shell/pipelines/flow/conflict-chain.ts`.
@@ -198,6 +199,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 
 - `agent-stage-runner.ts`: AGENT_STAGE_OFFICE_TOOLS, AgentStageRunner
 - `alarm-resumes.ts`: AlarmResumes
+- `auto-mode-gates.ts`: AutoModeGates, OpenedGate
 - `command-set-up-by.ts`: setUpByOf
 - `condition-commands.ts`: WeighCommandMove, ConditionCommands
 - `dropped-task-worktrees.ts`: DroppedTaskWorktrees
@@ -205,6 +207,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `gate-stage-runner.ts`: GateStageRunner
 - `initiative-branch-stages.ts`: InitiativeBranchStages
 - `linked-stages.ts`: LinkedStage, LinkedStageRef, RefusedPipeline, TemplateEditApplied, LinkedStages
+- `open-gate-decisions.ts`: OpenGateDecisions
 - `pipeline-library-editor.ts`: PipelineCheck, PipelineLibraryEditor
 - `pipeline-library.ts`: PipelineCommands, ReadStage, ReadPipeline, PipelineForTask, PipelineLibrary
 - `publish-stage.ts`: PublishStage
@@ -245,7 +248,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `task-stages-service.ts`: TaskStagesService, namedRoles
 - `task-start-over-work.ts`: TaskStartOverWork
 - `usage-history.ts`: UsageHistory
-- Tests: agent-stage-runner-stand-ins.test.ts, agent-stage-runner-usage-window.test.ts, agent-stage-runner.full.test.ts, agent-stage-runner.test.ts, conflict-resolution-stages.full.test.ts, duty-stages.full.test.ts, gate-publish-test-project-check.test.ts, linked-stages.full.test.ts, parallel-work-test-project-check.test.ts, pipeline-library.test.ts, publish-a-branch-stages.test.ts, publish-stage-lines.test.ts, publish-stage.full.test.ts, publish-stage.test.ts, publishing-task-stages.test.ts, resolve-stage-git.test.ts, roles-named-in-stages.full.test.ts, running-task-test-project-check.test.ts, script-stage-runner.full.test.ts, script-stage-runner.test.ts, set-up-test-targets-stages.full.test.ts, staffing-holds.full.test.ts, stage-branch-update.full.test.ts, stage-editor-test-project-check.test.ts, stage-interpreter-alarm.full.test.ts, stage-interpreter-alarm.test.ts, stage-interpreter-decisions.full.test.ts, stage-interpreter-decisions.test.ts, stage-interpreter-edited.full.test.ts, stage-interpreter-flows.full.test.ts, stage-interpreter-gates.test.ts, stage-interpreter-restart.full.test.ts, stage-interpreter-restart.test.ts, stage-interpreter-stop.full.test.ts, stage-interpreter-stop.test.ts, stage-interpreter-telemetry.full.test.ts, stage-interpreter-test-project-check.test.ts, stage-interpreter.test.ts, stage-project-commands.full.test.ts, stage-project-commands.test.ts, stage-result-words.full.test.ts, stage-route-choices.test.ts, stage-run-environment-definitions.test.ts, stage-run-interruption.full.test.ts, stage-run-interruption.test.ts, stage-run-logs.test.ts, stage-runs-files.test.ts, stage-runs-running-now.test.ts, stage-template-library.test.ts, stand-in-choices.test.ts, stand-in-switches.test.ts, task-restarts.test.ts, task-role-engines.full.test.ts, task-stages-service.full.test.ts, task-stages-service.test.ts, usage-estimates-test-project-check.test.ts, usage-history.full.test.ts
+- Tests: agent-stage-runner-stand-ins.test.ts, agent-stage-runner-usage-window.test.ts, agent-stage-runner.full.test.ts, agent-stage-runner.test.ts, conflict-resolution-stages.full.test.ts, duty-stages.full.test.ts, gate-publish-test-project-check.test.ts, linked-stages.full.test.ts, parallel-work-test-project-check.test.ts, pipeline-library.test.ts, publish-a-branch-stages.test.ts, publish-stage-lines.test.ts, publish-stage.full.test.ts, publish-stage.test.ts, publishing-task-stages.test.ts, resolve-stage-git.test.ts, roles-named-in-stages.full.test.ts, running-task-test-project-check.test.ts, script-stage-runner.full.test.ts, script-stage-runner.test.ts, set-up-test-targets-stages.full.test.ts, staffing-holds.full.test.ts, stage-branch-update.full.test.ts, stage-editor-test-project-check.test.ts, stage-interpreter-alarm.full.test.ts, stage-interpreter-alarm.test.ts, stage-interpreter-auto-mode-gates.test.ts, stage-interpreter-decisions.full.test.ts, stage-interpreter-decisions.test.ts, stage-interpreter-edited.full.test.ts, stage-interpreter-flows.full.test.ts, stage-interpreter-gates.test.ts, stage-interpreter-restart.full.test.ts, stage-interpreter-restart.test.ts, stage-interpreter-stop.full.test.ts, stage-interpreter-stop.test.ts, stage-interpreter-telemetry.full.test.ts, stage-interpreter-test-project-check.test.ts, stage-interpreter.test.ts, stage-project-commands.full.test.ts, stage-project-commands.test.ts, stage-result-words.full.test.ts, stage-route-choices.test.ts, stage-run-environment-definitions.test.ts, stage-run-interruption.full.test.ts, stage-run-interruption.test.ts, stage-run-logs.test.ts, stage-runs-files.test.ts, stage-runs-running-now.test.ts, stage-template-library.test.ts, stand-in-choices.test.ts, stand-in-switches.test.ts, task-restarts.test.ts, task-role-engines.full.test.ts, task-stages-service.full.test.ts, task-stages-service.test.ts, usage-estimates-test-project-check.test.ts, usage-history.full.test.ts
 
 ### domain/
 
@@ -264,8 +267,9 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `definition-of-done-reports.ts`: reportedMet, reportedMetIn, reportedOutOfReach, unmetStatements
 - `flow.ts`: FlowStage, GridStage, straightLineFlow, asFlow, GivenStage, withGivenLimits, isRouteBack, namedFlow, withPlacesForThePreviousRelease, withoutLayout, withProposedPositions, proposedEndPosition, isStraightLine, reachableFrom
 - `followed-hard-switches.ts`: FollowedHardSwitchValue, FollowedHardSwitches, HARD_SWITCHES, hardSwitchesSection
+- `gate-decision.ts`: GateDecisionRecord, autoModeGateDecision, lastAgentStageBefore
 - `gate-refused.ts`: GateRefused
-- `gate.ts`: GATE_REACHED, waitingGateRun, lastActedOnGateRun, sendBackTargets, agentStageFollowsGate, gateActionProblems
+- `gate.ts`: GATE_REACHED, waitingGateRun, lastActedOnGateRun, sendBackTargets, agentStageFollowsGate, gateActionProblems, gateEvent, GateAnswerer, gateActionOfAnswer
 - `library-pipeline.ts`: PipelineEdit, TaskOnPipeline, ProjectOnPipeline, InitiativeOnPipeline, PipelineUse, pipelineEditProblems, pipelineEditFlags, proposedStagesProblems, proposedEdit, addedPipeline, savedPipeline, copiedPipeline, pipelineUse, publishStageProblems, missingCommandProblems, removalProblems
 - `merge-base-first.ts`: RESOLVE_BRIEF, MERGE_BASE_CLEAN, RESOLVE_AFTER_TEST, RESOLVE_AFTER_GATE, MERGE_BASE_FIRST_TEMPLATES, resolveBrief, resolvedByTheUser, broughtBackBy
 - `pipeline-library-events.ts`: PipelineAdded, PipelineSaved, PipelineRemoved
@@ -301,7 +305,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-run-changes.ts`: StageRunChange, NewStageRun, startStageRun, heldRunChoice, endStageRun, holdStageRun, keepDecision, keepAnswers, keepGateAction, keepRestart, keepStartedOver, NamedEngine, engineSwitched
 - `stage-run-events.ts`: StageRunStarted, StageRunThreadOpened, StageRunWaiting, StageRunEngineSwitched, StageAwaitsStandInChoice, StandInChoicesChanged, StageRunEnded, StopHeldAsPause, BudgetReached, WentBackToStage, NoRetriesLeft, RouteLimitReached, DefinitionOfDoneNotMet, GateReached, GateContinued, SentBackFromGate, GateDropped, PipelineCompleted
 - `stage-run.fixtures.ts`: aStageRun
-- `stage-run.ts`: StageRecommendation, StageDecision, OutOfReachStatement, StageOutcome, RefusedTurn, StandInChoice, EngineSwitch, StageInterruption, AskedInterruption, PublishedWork, BaseMoved, BudgetReached, StageSessionMove, StageTokens, NO_STAGE_TOKENS, StageRunContext, addTokens, StageOutcomeStatus, HoldingUser, CarriedFailure, GateDropReason, GatePerson, GateAction, SentBack, TaskRestart, Restarted, StartedOver, StageDecisionKind, WalkAnswer, StageRunDecision, StageRunStandIn, AgentRunDecision, WalkRunDecision, WalkDecisionKind, ChosenRoute, StageRun
+- `stage-run.ts`: StageRecommendation, StageDecision, OutOfReachStatement, StageOutcome, RefusedTurn, StandInChoice, EngineSwitch, StageInterruption, AskedInterruption, PublishedWork, BaseMoved, BudgetReached, StageSessionMove, StageTokens, NO_STAGE_TOKENS, StageRunContext, addTokens, StageOutcomeStatus, HoldingUser, CarriedFailure, GateDropReason, GatePerson, GateAction, SentBack, TaskRestart, Restarted, StartedOver, StageDecisionKind, WalkAnswer, StageRunDecision, StageRunStandIn, AgentRunDecision, GateDecisionRouting, WalkRunDecision, WalkDecisionKind, ChosenRoute, StageRun
 - `stage-runs-file.ts`: StageRunsFileOutcome, StageRunsFileStatement, StageRunsFileRun, StageRunsFile, StageRunsFileTask, stageRunsFile
 - `stage-staffing.ts`: RoleFilling, RoleFillingsByWorker, fillingKey, dutyLabel, staffedStages, dutiesToStaff, staffedRole, unstaffedWords, staffingProblems, stageStaffingProblem
 - `stage-template-events.ts`: StageTemplateAdded, StageTemplateSaved, StageTemplateRemoved
@@ -319,7 +323,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `usage-history.ts`: HISTORY_TASKS, StageUsage, StageUsages, PricedTokens, ModelTokens, StageRunUsage, countedTokens, stageUsages, tokensByModel, dollarsPerToken
 - `walk-decisions.fixtures.ts`: implement, tests, usedUpRouteBack, testsWithoutLoop, aRun, failed, sentBack
 - `walk-decisions.ts`: DecisionAnswer, WalkDecision, walkDecision, walkDecisionId, walkAnswerOf, asksAConsultantFirst, agentDecision, AcceptedIssue, acceptedIssues
-- Tests: agent-command.full.test.ts, agent-stage-brief.full.test.ts, agent-stage-brief.test.ts, allowed-commands.test.ts, built-in-pipelines.full.test.ts, built-in-stage-templates.full.test.ts, conditions.test.ts, flow.test.ts, followed-hard-switches.full.test.ts, gate.test.ts, library-pipeline-kind-defaults.test.ts, library-pipeline.full.test.ts, merge-base-first.test.ts, pipeline-walk-restart.test.ts, pipeline-walk.test.ts, pipeline.full.test.ts, pipeline.test.ts, pipelines-prompt-templates.full.test.ts, project-pipeline.full.test.ts, proposed-routes.test.ts, publish-stages.test.ts, publish.full.test.ts, publish.test.ts, route.test.ts, routes-back.test.ts, script-stage-outcome.full.test.ts, stage-boundary.test.ts, stage-budget.full.test.ts, stage-commands.test.ts, stage-commit.full.test.ts, stage-commit.test.ts, stage-context-limits.test.ts, stage-history-words.full.test.ts, stage-history-words.test.ts, stage-progress.full.test.ts, stage-result.full.test.ts, stage-result.test.ts, stage-run-changes.test.ts, stage-runs-file.test.ts, stage-staffing.full.test.ts, stage-template-link.test.ts, stage-template.full.test.ts, task-stages.full.test.ts, task-stages.test.ts, test-results.full.test.ts, usage-history.full.test.ts, walk-decisions.full.test.ts, walk-decisions.test.ts
+- Tests: agent-command.full.test.ts, agent-stage-brief.full.test.ts, agent-stage-brief.test.ts, allowed-commands.test.ts, built-in-pipelines.full.test.ts, built-in-stage-templates.full.test.ts, conditions.test.ts, flow.test.ts, followed-hard-switches.full.test.ts, gate-decision.test.ts, gate.test.ts, library-pipeline-kind-defaults.test.ts, library-pipeline.full.test.ts, merge-base-first.test.ts, pipeline-walk-restart.test.ts, pipeline-walk.test.ts, pipeline.full.test.ts, pipeline.test.ts, pipelines-prompt-templates.full.test.ts, project-pipeline.full.test.ts, proposed-routes.test.ts, publish-stages.test.ts, publish.full.test.ts, publish.test.ts, route.test.ts, routes-back.test.ts, script-stage-outcome.full.test.ts, stage-boundary.test.ts, stage-budget.full.test.ts, stage-commands.test.ts, stage-commit.full.test.ts, stage-commit.test.ts, stage-context-limits.test.ts, stage-history-words.full.test.ts, stage-history-words.test.ts, stage-progress.full.test.ts, stage-result.full.test.ts, stage-result.test.ts, stage-run-changes.test.ts, stage-runs-file.test.ts, stage-staffing.full.test.ts, stage-template-link.test.ts, stage-template.full.test.ts, task-stages.full.test.ts, task-stages.test.ts, test-results.full.test.ts, usage-history.full.test.ts, walk-decisions.full.test.ts, walk-decisions.test.ts
 
 ### ports/
 
@@ -334,7 +338,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `session-people.ts`: SessionPeople
 - `staffing-hold-repository.ts`: StaffingHoldRepository
 - `stage-context-limit-defaults.ts`: StageContextLimitDefaults
-- `stage-decisions.ts`: StageDecisionRequest, OpenedStageDecision, StageDecisions
+- `stage-decisions.ts`: StageDecisionRequest, StageDecisionRouting, OpenedStageDecision, StageDecisions
 - `stage-role-engines.ts`: StageRolesNamed, NewlyNamedStageRoles, TaskStageRolesMove, TaskEnginesChange, StageRoleEngines
 - `stage-run-repository.ts`: StageRunThread, LeftBranch, StartedStageRun, RanAgentStageRun, KeptStageRunEngines, StageRunRepository
 - `stage-template-repository.ts`: StageTemplateRepository

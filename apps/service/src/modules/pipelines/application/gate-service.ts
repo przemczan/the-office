@@ -1,15 +1,14 @@
 import { Injectable } from "@nestjs/common";
-import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { asFlow } from "../domain/flow.js";
-import { gateActionProblems, waitingGateRun } from "../domain/gate.js";
+import { gateActionProblems, gateEvent, waitingGateRun } from "../domain/gate.js";
 import { GateRefused } from "../domain/gate-refused.js";
 import type { TaskProgress } from "../domain/stage-progress.js";
 import type { GateAction, GateDropReason, GatePerson, HoldingUser } from "../domain/stage-run.js";
 import { keepGateAction } from "../domain/stage-run-changes.js";
-import { GateContinued, GateDropped, SentBackFromGate } from "../domain/stage-run-events.js";
 import { StageRunRepository } from "../ports/stage-run-repository.js";
 import { StartedTasks } from "../ports/started-tasks.js";
+import { OpenGateDecisions } from "./open-gate-decisions.js";
 import { StageInterpreter } from "./stage-interpreter.js";
 import { TaskStagesService } from "./task-stages-service.js";
 import { runsOfLatestStart } from "../domain/start-over.js";
@@ -27,6 +26,7 @@ export class GateService {
     private readonly interpreter: StageInterpreter,
     private readonly events: EventBus,
     private readonly tasks: StartedTasks,
+    private readonly openGateDecisions: OpenGateDecisions,
   ) {}
 
   /** Blank notes are plain Continue. */
@@ -95,21 +95,19 @@ export class GateService {
     if (!(await this.runs.update(gate.id, (run) => keepGateAction(run, action)))) {
       throw new GateRefused(["The Gate was already passed: the Task has gone on."]);
     }
+    await this.openGateDecisions.close([gate], `${gateActionWords(action)} at the Gate themselves`);
     await this.events.publish(gateEvent(taskId, gate.stageKey, action));
     await this.interpreter.goOn(taskId);
     return this.taskStages.progress(taskId);
   }
 }
 
-function gateEvent(taskId: string, gateKey: string, action: GateAction): DomainEvent {
-  switch (action.kind) {
-    case "continue":
-      return new GateContinued(taskId, gateKey);
-    case "send-back":
-      return new SentBackFromGate(taskId, gateKey, action.stageKey);
-    case "drop":
-      return new GateDropped(taskId, gateKey);
-  }
+function gateActionWords({ kind }: GateAction): string {
+  return {
+    continue: "The user continued",
+    "send-back": "The user sent the work back",
+    drop: "The user dropped the Task",
+  }[kind];
 }
 
 /** Who acted, as a Gate's action keeps them: the user, and the person who acted for them. */

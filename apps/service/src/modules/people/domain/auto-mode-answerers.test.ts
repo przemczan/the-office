@@ -7,6 +7,8 @@ import {
   DECISION_TOPICS,
   PASSED_OVER_AS_ASKER,
   PASSED_OVER_AS_NOT_A_CONSULTANT,
+  PASSED_OVER_AS_WORKER,
+  type ExcludedAnswerer,
 } from "./auto-mode-answerers.js";
 import { dutyFor, type DutyKey } from "./duties.js";
 
@@ -22,7 +24,7 @@ function answerer(
   options: {
     holders?: ReadonlyMap<DutyKey, string>;
     consultants?: ReadonlySet<string>;
-    excluding?: readonly string[];
+    excluding?: readonly ExcludedAnswerer[];
   } = {},
 ) {
   return autoModeAnswerer(topic, {
@@ -68,6 +70,15 @@ describe("autoModeAnswerer", () => {
 
     expect(result.answer?.roleKey).toBe("cto");
     expect(result.passedOver).toEqual([{ roleKey: "devops", why: PASSED_OVER_AS_ASKER }]);
+  });
+
+  it("passes over each excluded person with the reason given for them", () => {
+    const result = answerer("review-and-quality", {
+      excluding: [{ roleKey: "reviewer", why: PASSED_OVER_AS_WORKER }],
+    });
+
+    expect(result.answer).toEqual({ roleKey: "cto", duty: "answers-in-auto-mode", fellBack: true });
+    expect(result.passedOver).toEqual([{ roleKey: "reviewer", why: PASSED_OVER_AS_WORKER }]);
   });
 
   it("finds nobody when the fallback holder is the asker too, which leaves it to the user", () => {

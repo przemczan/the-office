@@ -1,5 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import type { DutyKey } from "../domain/duties.js";
+import type {
+  AutoModeAnswerers,
+  DecisionTopicKey,
+  ExcludedAnswerer,
+} from "../domain/auto-mode-answerers.js";
 import { authorityInEffect, hardSwitchesOf, type AuthorityInEffect } from "../domain/authority.js";
 import type { HardSwitches, HardSwitchValue } from "../domain/hard-switches.js";
 import {
@@ -121,6 +126,17 @@ export class RoleCards {
   /** The key of the hired Role holding `duty`; undefined while nobody does. */
   holderOf(duty: DutyKey): Promise<string | undefined> {
     return this.duties.holderOf(duty);
+  }
+
+  /**
+   * Who answers a Decision about `topic` in the user's place in Auto mode, passing over everyone in
+   * `excluding` with the reason given, and whoever can't be consulted.
+   */
+  answererInAutoMode(
+    topic: DecisionTopicKey,
+    excluding: readonly ExcludedAnswerer[],
+  ): Promise<AutoModeAnswerers> {
+    return this.duties.answererInAutoMode(topic, excluding);
   }
 
   /** The key of each held duty's holder, by duty, in one read; a duty nobody holds is left out. */

@@ -596,7 +596,7 @@
 - `drop-reason-field.tsx`: DropReasonKind, DropReasonDraft, NO_DROP_REASON, dropReasonOf, dropReasonWords, DropReasonField
 - `drop-task-dialog.tsx`: DropTaskDialog, DropButton, useDroppingTask, WhatDroppingDoes
 - `gate-actions.tsx`: ContinueRefused, SendingBack, useSendingBack, SendBackFields, useContinuingAtGate, ContinuingWithNotes, useContinuingWithNotes, ContinueNotesField
-- `gate-card-words.ts`: gateQuestion, gateHeading, linesChanged, testsBeforeGate, testsFact, definitionOfDoneFact, UnmetStatement, unmetAtTheCheck, continueAtGateLabel, gateFactsLine, attachmentsOfThisRound
+- `gate-card-words.ts`: gateQuestion, gateHeading, linesChanged, testsBeforeGate, testsFact, definitionOfDoneFact, UnmetStatement, unmetAtTheCheck, continueAtGateLabel, gateFactsLine, attachmentsOfThisRound, autoModeGateLines
 - `gate-card.tsx`: GateCard
 - `gate-unmet-statements.tsx`: GateUnmetStatements
 - `gate-window.tsx`: GateWindow

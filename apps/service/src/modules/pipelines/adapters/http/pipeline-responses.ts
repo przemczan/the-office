@@ -288,6 +288,7 @@ function toStageRunResponse(
       }),
     ),
     gateAction: run.gateAction ? toGateActionResponse(run.gateAction) : null,
+    ...gateDecisionResponse(run),
     outcome: run.outcome
       ? toOutcomeResponse(run.outcome, ofPublish ? (publishResultOf(run) ?? null) : null)
       : null,
@@ -316,11 +317,26 @@ function toStageRunEngineResponse({
   };
 }
 
+/** The run's Gate Decision put to a person in Auto mode; nothing for a run that has none. */
+function gateDecisionResponse(run: StageRun): Pick<StageRunResponse, "gateDecision"> {
+  const decision = run.decisions.find(({ kind }) => kind === "gate");
+  if (!decision || !("routing" in decision) || !decision.routing) return {};
+  const { putTo, passedOver } = decision.routing;
+  return {
+    gateDecision: {
+      putTo: putTo ?? null,
+      passedOver: passedOver.map(({ roleKey, why }) => ({ roleKey, why })),
+      answered: decision.answer !== undefined,
+    },
+  };
+}
+
 function toGateActionResponse(action: GateAction): GateActionResponse {
   const person = action.person && {
     person: {
       roleKey: action.person.roleKey,
-      askedBy: action.person.askedBy.name,
+      ...(action.person.askedBy && { askedBy: action.person.askedBy.name }),
+      ...(action.person.inAutoMode && { inAutoMode: true as const }),
       ...(action.person.allowedBy && { allowedBy: action.person.allowedBy.name }),
     },
   };

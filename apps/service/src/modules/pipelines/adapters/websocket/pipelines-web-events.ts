@@ -190,6 +190,7 @@ export class PipelinesWebEvents implements OnModuleInit {
       type: "gate.reached",
       taskId: event.taskId,
       stageKey: event.stageKey,
+      putTo: event.putTo ?? null,
     }));
     this.forwarding.forward(GateContinued, (event): WebEventOf<"gate.continued"> => ({
       type: "gate.continued",

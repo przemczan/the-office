@@ -329,8 +329,12 @@ export const EARLIER_START_WORDS = "Earlier start";
 export function gateChoiceWords(action: GateAction, names: StageNames): string {
   const { person } = action;
   if (!person) return `You ${gateActionWords(action, names)}`;
+  if (person.inAutoMode) {
+    return `The person in the Role ${person.roleKey}, in Auto mode, in the user's place, ${gateActionWords(action, names)}`;
+  }
   const allowed = person.allowedBy ? `, allowed by ${person.allowedBy}` : "";
-  return `The person in the Role ${person.roleKey}, asked by ${person.askedBy}${allowed}, ${gateActionWords(action, names)}`;
+  const asked = person.askedBy ? `, asked by ${person.askedBy}` : "";
+  return `The person in the Role ${person.roleKey}${asked}${allowed}, ${gateActionWords(action, names)}`;
 }
 
 /** How a command came out: "passed", "failed". */

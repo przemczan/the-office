@@ -19,6 +19,7 @@ import {
   isApproval,
   isOnTask,
   type Answerer,
+  formAnswerWords,
   type AutoModeRouting,
   type Decision,
   type DecisionAnswer,
@@ -356,6 +357,9 @@ export class DecisionService {
         readonly criticalWords: string | undefined;
       }[];
       readonly answered: { readonly at: Date; readonly by: string } | undefined;
+      readonly question: string | undefined;
+      readonly choice: string | undefined;
+      readonly closedAt: Date | undefined;
     }[]
   > {
     const [answered, unanswered] = await Promise.all([
@@ -387,6 +391,9 @@ export class DecisionService {
           answered: decision.answer
             ? { at: decision.answer.answeredAt, by: await this.answeredByWords(decision.answer) }
             : undefined,
+          question: decision.questions[0]?.question,
+          choice: decision.answer ? formAnswerWords(decision, decision.answer) : undefined,
+          closedAt: decision.closedAt,
         };
       }),
     );

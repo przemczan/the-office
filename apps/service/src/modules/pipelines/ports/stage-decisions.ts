@@ -1,3 +1,4 @@
+import type { DecisionTopicKey, DutyKey, PassedOverAnswerer } from "../../people/index.domain.js";
 import type { StageDecision } from "../domain/stage-run.js";
 import type { DecisionAnswer } from "../domain/walk-decisions.js";
 
@@ -17,6 +18,22 @@ export interface StageDecisionRequest {
    * when nobody who can be consulted fills that Role.
    */
   readonly putTo?: string;
+  /**
+   * Set when it is put to a person in the user's place in Auto mode (spec §2.1.5): how it was
+   * routed, and everyone who may not decide it, so they can't be passed it on to either.
+   */
+  readonly autoMode?: StageDecisionRouting;
+}
+
+/** How a Decision the walk opens was routed in Auto mode, as Conversations keeps it with the card. */
+export interface StageDecisionRouting {
+  readonly topic: DecisionTopicKey;
+  /** The duty whose holder it was put to; undefined when nobody could decide. */
+  readonly duty?: DutyKey | undefined;
+  readonly fellBack: boolean;
+  readonly passedOver: readonly PassedOverAnswerer[];
+  /** The Roles that worked a Stage of the Task, by key. */
+  readonly excluding: readonly string[];
 }
 
 /** The Decision opened, and the Consultant it waits on: undefined when it waits on the user. */
@@ -38,4 +55,10 @@ export abstract class StageDecisions {
    * answered before a run kept it, whose DecisionAnswered found no run to take it.
    */
   abstract answerOf(decisionId: string): Promise<DecisionAnswer | undefined>;
+
+  /**
+   * Closes the Decision unanswered, as `reason` says (the user acted at the Gate it asks about):
+   * an answer given after is refused. Nothing when it is answered or closed already.
+   */
+  abstract close(decisionId: string, reason: string): Promise<void>;
 }

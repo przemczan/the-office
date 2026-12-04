@@ -1,6 +1,8 @@
 import type {
   Attachment,
   ChangedFile,
+  Role,
+  StageRun,
   Task,
   TaskStage,
   TaskStages,
@@ -128,4 +130,22 @@ export function attachmentsOfThisRound(
   const waitingRun = taskStages.find(({ stage }) => stage.key === gate.key)?.runs.at(-1);
   if (waitingRun === undefined || waitingRun.gateAction !== null) return [];
   return attachmentsOfGateRun(attachments, taskStages, waitingRun);
+}
+
+/** What the Gate card says when its choice was put to a person in Auto mode, or nobody could decide. */
+export function autoModeGateLines(
+  decision: StageRun["gateDecision"],
+  roles: readonly Role[] | undefined,
+): string[] {
+  if (!decision || decision.answered) return [];
+  const nameOf = (roleKey: string): string =>
+    roles?.find(({ key }) => key === roleKey)?.card.name ?? roleKey;
+  const passedOver = decision.passedOver.map(
+    ({ roleKey, why }) => `${nameOf(roleKey)} was passed over: ${why}.`,
+  );
+  const decides =
+    decision.putTo === null
+      ? "Nobody could decide in your place, so it waits on you."
+      : `In Auto mode, ${nameOf(decision.putTo)} decides here in your place. You can still continue or send the work back yourself.`;
+  return [decides, ...passedOver];
 }

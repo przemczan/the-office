@@ -115,6 +115,31 @@ describe("a record's History", () => {
     );
   });
 
+  it("words a Gate's Decision with its question and choice, and one closed unanswered", () => {
+    const entry = {
+      kind: "decision" as const,
+      at: "2026-11-21T10:00:00.000Z",
+      decisionId: "6f1c2f0e-8d57-4d52-9a55-0d4a5f6c9d11",
+      topicWords: "review and quality",
+      putTo: "Michael (CTO)",
+      passedOn: [],
+      answered: { at: "2026-11-21T10:30:00.000Z", by: "the person in the Role cto" },
+      question: 'At the Gate "Review": continue, or send the work back?',
+      choice: 'Send back to "Implement": Fix the tests',
+    };
+    expect(historyEntryWords(entry)).toBe(
+      'Decision about review and quality put to Michael (CTO) in Auto mode, answered by the person in the Role cto (At the Gate "Review": continue, or send the work back?): chose Send back to "Implement": Fix the tests',
+    );
+    expect(
+      historyEntryWords({
+        ...entry,
+        answered: null,
+        choice: null,
+        closedAt: "2026-11-21T11:00:00.000Z",
+      }),
+    ).toContain("closed unanswered, as the Task went on without it");
+  });
+
   it("words an Attachment's removal with its name and who removed it", () => {
     expect(
       historyEntryWords({

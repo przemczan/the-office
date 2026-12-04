@@ -17,6 +17,7 @@ import type {
   StageDecision,
   StageRun,
   StageRunDecision,
+  HoldingUser,
   WalkAnswer,
   WalkDecisionKind,
 } from "./stage-run.js";
@@ -30,7 +31,11 @@ import type {
 export type DecisionAnswer = (
   | { readonly kind: "option"; readonly option: number; readonly guidance?: string }
   | { readonly kind: "free-answer"; readonly text: string }
-) & { readonly answeredBy?: string };
+) & {
+  readonly answeredBy?: string;
+  /** The user who answered a Gate's Decision themselves, as the Gate's action names them. */
+  readonly answeredByUser?: HoldingUser;
+};
 
 /** A Decision the walk opens, worded for the user, with what each of its options does. */
 export interface WalkDecision {
@@ -112,6 +117,7 @@ export function walkAnswerOf(decision: StageRunDecision, answer: DecisionAnswer)
   }
   const words = answer.text.trim();
   if (decision.kind === "agent") return { kind: "answered", answer: words };
+  if (decision.kind === "gate") return gateWordsAnswer(decision, words, answer.answeredBy);
   if (decision.kind === "branch-moved") return { kind: "keep-branch", guidance: words };
   const firstRoute = decision.options[0];
   if (decision.kind === "no-route-holds" && firstRoute?.kind === "follow-route") {
@@ -134,6 +140,25 @@ export function walkAnswerOf(decision: StageRunDecision, answer: DecisionAnswer)
 }
 
 /**
+ * Words of the person's own at a Gate send the work back with them as feedback, to the last Agent
+ * Stage before it; with no Agent Stage there, to the Stage nearest it, and with none, the work
+ * continues with the words as notes.
+ */
+function gateWordsAnswer(
+  decision: StageRunDecision,
+  words: string,
+  answeredBy: string | undefined,
+): WalkAnswer {
+  const guidedBy = answeredBy === undefined ? {} : { guidedBy: answeredBy };
+  const nearest = decision.options.findLast((option) => option.kind === "send-back");
+  const to =
+    ("routing" in decision ? decision.routing?.wordsGoTo : undefined) ??
+    (nearest?.kind === "send-back" ? nearest.to : undefined);
+  if (to !== undefined) return { kind: "send-back", to, guidance: words, ...guidedBy };
+  return { kind: "continue-at-gate", guidance: words, ...guidedBy };
+}
+
+/**
  * The chosen option, guided by the comments given beside it when it takes guidance. One more round
  * and a send-back name the Consultant who chose them even without comments, so `asksAConsultantFirst` puts the next
  * question to the user.
@@ -143,7 +168,11 @@ function withGuidance(
   answer: Extract<DecisionAnswer, { kind: "option" }>,
 ): WalkAnswer {
   const guidance = answer.guidance?.trim();
-  if (chosen.kind === "one-more-round" || chosen.kind === "send-back") {
+  if (
+    chosen.kind === "one-more-round" ||
+    chosen.kind === "send-back" ||
+    chosen.kind === "continue-at-gate"
+  ) {
     return {
       ...chosen,
       ...(guidance && { guidance }),

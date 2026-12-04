@@ -124,6 +124,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### G
 
 - **Gate**: [2.3.3 Gates](2.3.3-gates-and-checks.md#gates); screen: [Task page › Gate](screens/task-page.md#gate)
+- **A Gate in Auto mode, put to the Reviews holder or the CTO**: [2.3.3 Gates in Auto mode](2.3.3-gates-and-checks.md#gates-in-auto-mode); [2.1.5 Gates in Auto mode](2.1.5-planning-and-start.md#gates-in-auto-mode); [2.4.3 In Auto mode](2.4.3-consultations.md#in-auto-mode); screens: [Task page › Gate](screens/task-page.md#gate), [Decision card](screens/decision-card.md)
 - **GitHub issue, Import issues, auto-import**: [2.1.1 GitHub issues](2.1.1-projects.md#github-issues); [2.3.4 The Task's commit message](2.3.4-publish.md#the-tasks-commit-message) (`Fixes #n`); screen: [Project page › GitHub issues](screens/project-page.md#github-issues)
 - **Grafana read address, Read token**: [5.2 Stats reads Grafana](5.2-stack.md#stats-reads-grafana); [5.2 The bundled Grafana](5.2-stack.md#the-bundled-grafana)
 
@@ -392,7 +393,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.3 Pipelines](2.3-pipelines.md): index of the pages below.
   - [2.3.1 Stages](2.3.1-stages.md): Stage kinds, what a Stage declares, how it ends, skipping, Review & fix, linked Stages.
   - [2.3.2 Flows](2.3.2-flows.md): routes, routes back and their limits, the Pipeline's order, a Stage's position, the route forms, an Agent's choice, conditions, the stage runs file, who is asked, validation.
-  - [2.3.3 Gates and checks](2.3.3-gates-and-checks.md): Gates, Send back, Gate notes, Reported met and Out of reach.
+  - [2.3.3 Gates and checks](2.3.3-gates-and-checks.md): Gates, Gates in Auto mode, Send back, Gate notes, Reported met and Out of reach.
   - [2.3.4 Publish](2.3.4-publish.md): the Publish Stage and its results, conflicts in the flow, the commit message, before and after publishing, pull requests, Publish a branch Tasks.
   - [2.3.5 Library and Project Pipelines](2.3.5-library.md): built-in Pipelines, the library, Proposals' positions, Stage templates, Project Pipelines, the move to routes back and Publish Stages, the move to positions.
 - [2.4 Conversations](2.4-conversations.md): index of the pages below.

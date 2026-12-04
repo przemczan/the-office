@@ -2,12 +2,16 @@ import { formAnswerWords, isDismissal, isTheOfficesOwn, type Decision } from "./
 
 /**
  * A Decision's answer as a Task's Pipeline takes it: the option picked, with the comments as a
- * round's guidance, or words; `answeredBy` the Consultant who gave it, by the key of their Role.
+ * round's guidance, or words; `answeredBy` the Consultant who gave it, by the key of their Role,
+ * `answeredByUser` the user who gave it themselves.
  */
 export type StageAnswer = (
   | { readonly kind: "option"; readonly option: number; readonly guidance?: string }
   | { readonly kind: "free-answer"; readonly text: string }
-) & { readonly answeredBy?: string };
+) & {
+  readonly answeredBy?: string;
+  readonly answeredByUser?: { readonly userId: string; readonly name: string };
+};
 
 /**
  * The answer to a Decision opened in a Task's Pipeline, undefined while it waits (spec §2.3). For
@@ -19,7 +23,10 @@ export type StageAnswer = (
 export function stageAnswerOf(decision: Decision): StageAnswer | undefined {
   const { answer } = decision;
   if (!answer || isDismissal(answer)) return undefined;
-  const answeredBy = answer.answeredBy === undefined ? {} : { answeredBy: answer.answeredBy };
+  const answeredBy = {
+    ...(answer.answeredBy !== undefined && { answeredBy: answer.answeredBy }),
+    ...(answer.user && { answeredByUser: { userId: answer.user.userId, name: answer.user.name } }),
+  };
   const [given] = answer.kind === "submitted" ? answer.answers : [];
   // The Office's own forms ask one choice, never a choice of several.
   if (!isTheOfficesOwn(decision) || given === undefined || given.kind === "options") {

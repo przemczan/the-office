@@ -400,6 +400,9 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
       answered: entry.answered
         ? { at: entry.answered.at.toISOString(), by: entry.answered.by }
         : null,
+      question: entry.question ?? null,
+      choice: entry.choice ?? null,
+      closedAt: entry.closedAt?.toISOString() ?? null,
     };
   }
   if (entry.kind === "auto-mode-action") {

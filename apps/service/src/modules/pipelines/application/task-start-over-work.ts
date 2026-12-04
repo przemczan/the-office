@@ -20,6 +20,7 @@ import { StageRunRepository } from "../ports/stage-run-repository.js";
 import { TaskRecords } from "../ports/task-records.js";
 import { StageGit } from "./stage-git.js";
 import { TaskStagesService } from "./task-stages-service.js";
+import { OpenGateDecisions } from "./open-gate-decisions.js";
 
 /**
  * Pipelines' part of the user's Start over, and of Reopen… of a Dropped Task that had started (spec
@@ -37,6 +38,7 @@ export class TaskStartOverWork implements StartOverWork, OnModuleInit {
     private readonly taskStages: TaskStagesService,
     private readonly records: TaskRecords,
     private readonly stageGit: StageGit,
+    private readonly openGateDecisions: OpenGateDecisions,
   ) {}
 
   onModuleInit(): void {
@@ -82,6 +84,7 @@ export class TaskStartOverWork implements StartOverWork, OnModuleInit {
     ];
     if (refused.length > 0) throw new RestartRefused(refused);
     const allRuns = await this.runs.list(taskId);
+    await this.openGateDecisions.close(allRuns, "The user started the Task over");
     const number = startOversOf(allRuns) + 1;
     const reset = resetBranch ? await this.resetBranch(taskId, number) : undefined;
     // A Task with no run since its latest Start over has no walk to leave behind.

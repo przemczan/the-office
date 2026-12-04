@@ -25,6 +25,7 @@ export {
   DECISION_TOPICS,
   OTHER_TOPIC,
   PASSED_OVER_AS_ASKER,
+  PASSED_OVER_AS_WORKER,
   PASSED_OVER_AS_NOT_A_CONSULTANT,
   alwaysTheUsersList,
   autoModeAnswerer,
@@ -38,6 +39,7 @@ export {
   type AutoModeAnswerers,
   type CriticalCategoryKey,
   type DecisionTopicKey,
+  type ExcludedAnswerer,
   type PassedOverAnswerer,
 } from "./domain/auto-mode-answerers.js";
 export { DutyHolderChanged } from "./domain/duty-events.js";
