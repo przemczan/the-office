@@ -1,6 +1,6 @@
 import type { Account } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonNamed, closePage, openPage, stubService, until } from "./page.fixtures.tsx";
 import { ChatProvider } from "./chat/use-chat.tsx";
 import { isOnSurface, SURFACES } from "./surfaces.ts";
@@ -74,5 +74,76 @@ describe("the tab bar", () => {
 
     expect(buttonNamed(page, "More")?.getAttribute("aria-expanded")).toBe("true");
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+});
+
+function chatTab(page: HTMLElement): HTMLElement | null {
+  return page.querySelector<HTMLElement>("[data-chat-opener]");
+}
+
+function litTabs(page: HTMLElement): string[] {
+  return [...page.querySelectorAll('.shell-tab[aria-current="page"]')].map(
+    (tab) => tab.textContent ?? "",
+  );
+}
+
+async function openOnPhone(): Promise<HTMLElement> {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  stubService({ "GET /api/account": () => ({ status: 200, body: ADA }) });
+  const { page } = await openPage("/work", ROUTES);
+  await until(() => expect(tabs(page)).toHaveLength(5));
+  return page;
+}
+
+describe("the tab bar on a phone", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lights the page's tab alone, then Chat alone while the chat is open", async () => {
+    const page = await openOnPhone();
+    expect(litTabs(page)).toEqual(["Work"]);
+
+    act(() => chatTab(page)?.click());
+
+    await until(() => expect(litTabs(page)).toEqual(["Chat"]));
+  });
+
+  it("lights More alone while its sheet is open over the chat", async () => {
+    const page = await openOnPhone();
+    act(() => chatTab(page)?.click());
+    await until(() => expect(litTabs(page)).toEqual(["Chat"]));
+
+    act(() => buttonNamed(page, "More")?.click());
+
+    expect(litTabs(page)).toEqual(["More"]);
+    expect(chatTab(page)?.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("closes the chat as Now or Work is pressed", async () => {
+    const page = await openOnPhone();
+    act(() => chatTab(page)?.click());
+    await until(() => expect(litTabs(page)).toEqual(["Chat"]));
+
+    act(() => page.querySelector<HTMLElement>('a.shell-tab[href="/now"]')?.click());
+
+    await until(() => expect(litTabs(page)).toEqual(["Now"]));
+    expect(chatTab(page)?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("closes the chat as Needs you opens, and leaves it open when pressed again", async () => {
+    const page = await openOnPhone();
+    act(() => chatTab(page)?.click());
+    await until(() => expect(litTabs(page)).toEqual(["Chat"]));
+
+    act(() => buttonNamed(page, "Needs you")?.click());
+    await until(() => expect(litTabs(page)).toEqual(["Needs you"]));
+    expect(chatTab(page)?.getAttribute("aria-expanded")).toBe("false");
+
+    act(() => buttonNamed(page, "Needs you")?.click());
+    expect(litTabs(page)).toEqual(["Needs you"]);
   });
 });

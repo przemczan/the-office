@@ -98,7 +98,9 @@ test.describe("the tab bar", () => {
     await expect(tab.locator(".shell-tab-count")).toHaveCount(0);
   });
 
-  test("Chat opens the chat drawer and closes it again", async ({ page }) => {
+  test("Chat opens the chat drawer, which stays open when pressed again and closes by Back", async ({
+    page,
+  }) => {
     await page.goto("/now");
     const chat = tabBar(page).getByRole("button", { name: /^Chat: / });
 
@@ -107,7 +109,41 @@ test.describe("the tab bar", () => {
     await expect(chat).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByRole("complementary", { name: /^Chat/ })).toBeVisible();
     await chat.click({ timeout: 5_000 });
+    await expect(chat).toHaveAttribute("aria-expanded", "true");
+    await page.goBack();
     await expect(chat).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the tabs work like radio buttons: the view shown has the one lit tab", async ({ page }) => {
+    await page.goto("/now");
+    const chat = tabBar(page).getByRole("button", { name: /^Chat: / });
+    const needsYou = tabBar(page).getByRole("button", { name: /^Needs you/ });
+    const drawer = page.getByRole("complementary", { name: /^Chat/ });
+    const lit = tabBar(page).locator('[aria-current="page"]');
+
+    await chat.click();
+    await expect(drawer).toBeVisible();
+    await expect(lit).toHaveText("Chat");
+
+    await tabBar(page).getByRole("link", { name: "Work", exact: true }).click();
+    await expect(page).toHaveURL(/\/work/);
+    await expect(drawer).toHaveCount(0);
+    await expect(lit).toHaveText("Work");
+
+    await chat.click();
+    await expect(drawer).toBeVisible();
+    await needsYou.click();
+    await expect(drawer).toHaveCount(0);
+    await expect(needsYou).toHaveAttribute("aria-expanded", "true");
+    await expect(lit).toHaveText(/^Needs you/);
+
+    await needsYou.click();
+    await expect(needsYou).toHaveAttribute("aria-expanded", "true");
+
+    await page.goBack();
+    await expect(needsYou).toHaveAttribute("aria-expanded", "false");
+    await expect(drawer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/work/);
   });
 });
 

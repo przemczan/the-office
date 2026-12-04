@@ -1,12 +1,13 @@
 import { useRouter, useSearch } from "@tanstack/react-router";
-import { layerDepthOf } from "@the-office/ui";
+import { layerDepthOf, usePhone } from "@the-office/ui";
 import { useCallback, useEffect } from "react";
 
 /**
  * One side panel over the page at a time (spec §4): the Needs you panel, Activity and the
- * conversation's drawer each close the others as they open, and the chat drawer, which they cover,
- * closes all three as it opens. The shell's two panels live in the address; the page's own, the
- * conversation's drawer, says here how it closes while it is open.
+ * conversation's drawer each close the others as they open, and the chat drawer closes all three as
+ * it opens. On a wide screen the chat drawer stays open under a panel; on a phone it fills the
+ * window, so a panel closes it as it opens. The shell's two panels live in the address; the page's
+ * own, the conversation's drawer, and the phone's chat drawer say here how they close.
  */
 
 /** The address's part that closes the shell's panels over the page. */
@@ -28,6 +29,25 @@ export function usePagePanel(open: boolean, close: () => void): void {
       pagePanelClosers.delete(close);
     };
   }, [open, close]);
+}
+
+const phoneChatClosers = new Set<() => void>();
+
+/** Closes the chat drawer a panel is about to cover, if it is open on a phone. */
+function closePhoneChat(): void {
+  for (const close of phoneChatClosers) close();
+}
+
+/** While `open` on a phone, the chat drawer closes as a shell panel opens over it. */
+export function usePhoneChatPanel(open: boolean, close: () => void): void {
+  const phone = usePhone();
+  useEffect(() => {
+    if (!open || !phone) return;
+    phoneChatClosers.add(close);
+    return () => {
+      phoneChatClosers.delete(close);
+    };
+  }, [open, phone, close]);
 }
 
 /**
@@ -63,8 +83,8 @@ export interface ShellPanelControls {
 }
 
 /**
- * Opening the panel closes its sibling and the page's panel, and adds one history entry, marked as
- * the panel's. Closing goes back when the current entry is that one, or a layer's over it, so Back
+ * Opening the panel closes its sibling, the page's panel and, on a phone, the chat drawer, and adds
+ * one history entry, marked as the panel's. Closing goes back when the current entry is that one, or a layer's over it, so Back
  * after × doesn't open the panel again; when it isn't (the address was opened with the panel), it
  * closes with a replace.
  */
@@ -73,6 +93,7 @@ export function useShellPanel(panel: ShellPanel): ShellPanelControls {
   const isOpen = useSearch({ strict: false, select: (search) => search[panel] === true });
   const open = useCallback(() => {
     closePagePanels();
+    closePhoneChat();
     const otherIsOpen = router.state.location.search[OTHER_PANEL[panel]] === true;
     void router.navigate({
       to: ".",

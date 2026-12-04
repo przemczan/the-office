@@ -1,10 +1,12 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useLinkProps, useRouterState } from "@tanstack/react-router";
 import { Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { ChatMark, useChatToggle } from "./chat/chat-button.tsx";
+import { useChat } from "./chat/use-chat.tsx";
 import { MoreSheet } from "./more-sheet.tsx";
 import { useNeedsYou } from "./notifications/use-needs-you.ts";
 import { useNeedsYouPanel } from "./notifications/use-needs-you-panel.ts";
+import { useShowingPage } from "./showing-page.ts";
 import { ACCOUNT_PATH, isOnSurface, SETTINGS, SURFACES, type Surface } from "./surfaces.ts";
 
 const TAB_ICON_SIZE = 20;
@@ -31,24 +33,30 @@ function TabFace({ icon, children }: { readonly icon: ReactNode; readonly childr
 
 /**
  * The phone's bottom bar, in the rail's place under 600px: Now, Work, Chat, Needs you and More,
- * five equal tabs. Chat and Needs you open their drawer and panel; More opens a sheet.
+ * five equal tabs. Chat and Needs you open their drawer and panel; More opens a sheet. They work
+ * like radio buttons: one view shows, and its tab alone is lit.
  */
 export function TabBar(): ReactNode {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [moreOpen, setMoreOpen] = useState(false);
+  const chatOpen = useChat().isOpen;
+  const needsYouOpen = useNeedsYouPanel().isOpen;
+  // A drawer, panel or sheet covers the page, so the page's own tab is not the one lit.
+  const pageShown = !chatOpen && !needsYouOpen && !moreOpen;
   return (
     <nav className="shell-tabs" aria-label="Tab bar">
       {SURFACES.filter(({ phone }) => phone === "tab").map((surface) => (
-        <SurfaceTab key={surface.to} surface={surface} pathname={pathname} />
+        <SurfaceTab key={surface.to} surface={surface} pathname={pathname} lit={pageShown} />
       ))}
-      <ChatTab />
-      <NeedsYouTab />
+      {/* The More sheet opens over the drawer or panel, and is then the view lit alone. */}
+      <ChatTab lit={chatOpen && !moreOpen} />
+      <NeedsYouTab lit={needsYouOpen && !moreOpen} />
       <button
         type="button"
         className="shell-tab"
         aria-haspopup="dialog"
         aria-expanded={moreOpen}
-        aria-current={!moreOpen && isOnMore(pathname) ? "page" : undefined}
+        aria-current={moreOpen || (pageShown && isOnMore(pathname)) ? "page" : undefined}
         onClick={() => setMoreOpen(true)}
       >
         <TabFace icon={<Icon name="ellipsis" size={TAB_ICON_SIZE} />} />
@@ -62,23 +70,32 @@ export function TabBar(): ReactNode {
 function SurfaceTab({
   surface,
   pathname,
+  lit,
 }: {
   readonly surface: Surface;
   readonly pathname: string;
+  readonly lit: boolean;
 }): ReactNode {
+  const showPage = useShowingPage();
+  // The router's Link lights itself on its own page; this tab is lit only while the page shows.
+  const link = useLinkProps({ to: surface.to });
   return (
-    <Link
-      to={surface.to}
+    <a
+      {...link}
       className="shell-tab"
-      aria-current={isOnSurface(surface, pathname) ? "page" : undefined}
+      aria-current={lit && isOnSurface(surface, pathname) ? "page" : undefined}
+      onClick={(event) => {
+        showPage(surface.to)(event);
+        if (!event.defaultPrevented) link.onClick?.(event);
+      }}
     >
       <TabFace icon={<Icon name={surface.icon} size={TAB_ICON_SIZE} />} />
       {surface.label}
-    </Link>
+    </a>
   );
 }
 
-function ChatTab(): ReactNode {
+function ChatTab({ lit }: { readonly lit: boolean }): ReactNode {
   const { look, words, isOpen, toggle, openerProps } = useChatToggle();
   return (
     <button
@@ -87,7 +104,8 @@ function ChatTab(): ReactNode {
       className="shell-tab"
       aria-label={words}
       aria-expanded={isOpen}
-      onClick={toggle}
+      aria-current={lit ? "page" : undefined}
+      onClick={isOpen ? undefined : toggle}
     >
       <TabFace icon={<ChatMark look={look} />} />
       Chat
@@ -95,7 +113,7 @@ function ChatTab(): ReactNode {
   );
 }
 
-function NeedsYouTab(): ReactNode {
+function NeedsYouTab({ lit }: { readonly lit: boolean }): ReactNode {
   const panel = useNeedsYouPanel();
   const count = useNeedsYou()?.shown.length ?? 0;
   return (
@@ -104,7 +122,8 @@ function NeedsYouTab(): ReactNode {
       className="shell-tab"
       aria-label={count > 0 ? `Needs you: ${count}` : "Needs you"}
       aria-expanded={panel.isOpen}
-      onClick={panel.isOpen ? panel.close : panel.open}
+      aria-current={lit ? "page" : undefined}
+      onClick={panel.isOpen ? undefined : panel.open}
     >
       <TabFace icon={<Icon name="hand" size={TAB_ICON_SIZE} />}>
         {count > 0 && (

@@ -9,7 +9,12 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { closePagePanels, SHELL_PANELS_CLOSED, useClosingShellPanels } from "../side-panels.ts";
+import {
+  closePagePanels,
+  SHELL_PANELS_CLOSED,
+  useClosingShellPanels,
+  usePhoneChatPanel,
+} from "../side-panels.ts";
 import { createChatStore, tabStorage, type ChatPlace, type ChatStore } from "./chat-store.ts";
 
 /** The chat drawer, and opening, closing and moving inside it. */
@@ -33,7 +38,7 @@ const ChatContext = createContext<ShellChatStore | undefined>(undefined);
  * Holds the chat in the shell, out of the address, so no link closes it and Back and Forward leave
  * it be. An address with `?chat=…&thread=…`, such as a Notification's or an old link, is a way in.
  * Every way in closes the side panels over the page first (side-panels.ts), so the chat is never
- * shown under one.
+ * shown under one; on a phone a panel that opens closes the chat in turn.
  */
 export function ChatProvider({ children }: { readonly children: ReactNode }): ReactNode {
   const [store] = useState(() => createChatStore(tabStorage()));
@@ -53,6 +58,8 @@ export function ChatProvider({ children }: { readonly children: ReactNode }): Re
     }),
     [store, closeShellPanels, closeByUser],
   );
+  // A panel closes the drawer on a phone as a navigation does, never back over the page it covers.
+  usePhoneChatPanel(isOpen, store.close);
   useOpeningFromTheAddress(store);
   return <ChatContext value={opening}>{children}</ChatContext>;
 }

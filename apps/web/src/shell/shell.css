@@ -2335,14 +2335,13 @@ a.person-tag:hover .person-tag-name {
     transition: background var(--duration-base) var(--ease-out);
   }
 
-  .shell-tab[aria-current="page"],
-  .shell-tab[aria-expanded="true"] {
+  /* Lit by aria-current alone: an open drawer or panel under the More sheet keeps aria-expanded. */
+  .shell-tab[aria-current="page"] {
     color: var(--fg-1);
     font-weight: 600;
   }
 
-  .shell-tab[aria-current="page"] .shell-tab-icon,
-  .shell-tab[aria-expanded="true"] .shell-tab-icon {
+  .shell-tab[aria-current="page"] .shell-tab-icon {
     background: var(--accent-subtle);
     color: var(--accent-subtle-fg);
   }

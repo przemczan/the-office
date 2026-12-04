@@ -56,7 +56,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 
 - The side panels are the chat drawer, the Needs you panel, the Activity panel and the conversation's drawer on a narrow Task or Initiative page.
 - One of the Needs you panel, the Activity panel and the conversation's drawer is open at a time: opening one closes the others.
-- The chat drawer stays open as one of them opens, and that one covers it.
+- The chat drawer stays open as one of them opens, and that one covers it; on a phone, where the drawer fills the window, it closes instead ([Shell › Panels, windows and Back](screens/shell.md#panels-windows-and-back)).
 - Opening the chat, whatever opens it (the Chat button, a Proposal or a Decision in a chat, a Link card, Ask in chat, an address with `?chat=`), closes the Needs you panel, the Activity panel and the conversation's drawer, so the chat is never shown under one.
 - Esc closes the side panel opened last, then the next ([4.1](4.1-ui-rules.md#closing-a-window)).
 - On a phone the panels run down to the Tab bar, and Back closes the one opened last ([Shell › Panels, windows and Back](screens/shell.md#panels-windows-and-back)).

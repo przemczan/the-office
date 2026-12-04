@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Icon, PaletteSwatch, SegmentedControl, Sheet } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { userQueries } from "../api/users.ts";
+import { useShowingPage } from "./showing-page.ts";
 import { SETTINGS, SURFACES } from "./surfaces.ts";
 import { useThemeChoices } from "./theme-menu.tsx";
 import { useUserMenuItems } from "./user-menu.tsx";
@@ -25,12 +26,21 @@ export function MoreSheet({
   const account = useQuery(userQueries.account()).data;
   const { name, items } = useUserMenuItems();
   const { palettes, densities } = useThemeChoices();
+  const showPage = useShowingPage();
   const surfaces = [...SURFACES.filter(({ phone }) => phone === "more"), SETTINGS];
   return (
     <Sheet open={open} title={name} description={account?.email} onClose={onClose}>
       <nav aria-label="More">
         {surfaces.map((surface) => (
-          <Link key={surface.to} to={surface.to} className="shell-more-row" onClick={onClose}>
+          <Link
+            key={surface.to}
+            to={surface.to}
+            className="shell-more-row"
+            onClick={(event) => {
+              onClose();
+              showPage(surface.to)(event);
+            }}
+          >
             <Icon name={surface.icon} size={ROW_ICON_SIZE} />
             {surface.label}
           </Link>
@@ -71,6 +81,7 @@ export function MoreSheet({
             disabled={disabled}
             onClick={() => {
               onClose();
+              showPage(".")();
               onSelect();
             }}
           >

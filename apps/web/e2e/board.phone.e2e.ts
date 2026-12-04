@@ -277,3 +277,18 @@ test("Work doesn't scroll sideways at a phone's width", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a card's plain marks show no grey button background on a screen without hover", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Phone marks", "PM");
+  const task = await createdTask(page, project, "Phone plain marks");
+  await openBoardOf(page, project);
+
+  const marks = page.getByRole("article", { name: task.title }).locator("button.plain-mark");
+  await expect(marks.first()).toBeVisible();
+  const backgrounds = await marks.evaluateAll((buttons) =>
+    buttons.map((button) => getComputedStyle(button).backgroundColor),
+  );
+  for (const background of backgrounds) expect(background).toBe("rgba(0, 0, 0, 0)");
+});

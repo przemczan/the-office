@@ -1,6 +1,7 @@
 import type { Account } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { ChatProvider } from "./chat/use-chat.tsx";
 import { MoreSheet } from "./more-sheet.tsx";
 import { buttonNamed, closePage, openPage, stubService, until } from "./page.fixtures.tsx";
 
@@ -23,7 +24,11 @@ afterEach(closePage);
 async function openedSheet(onClose = (): void => {}): Promise<void> {
   stubService({ "GET /api/account": () => ({ status: 200, body: ADA }) });
   await openPage("/now", {
-    now: () => <MoreSheet open onClose={onClose} />,
+    now: () => (
+      <ChatProvider>
+        <MoreSheet open onClose={onClose} />
+      </ChatProvider>
+    ),
     projects: () => <p>The Projects</p>,
     account: () => <p>The account</p>,
   });

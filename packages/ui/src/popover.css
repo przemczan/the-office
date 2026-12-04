@@ -3,6 +3,16 @@
   position: relative;
 }
 
+/* A plain mark pressed open is a button, shown as the hover version's span: no browser button look.
+   :where keeps the reset's specificity at zero, so a card mark's own background and border win. */
+:where(.popover-trigger.plain-mark) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
 .popover {
   position: fixed;
   top: 0;

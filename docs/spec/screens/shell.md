@@ -67,10 +67,11 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 
 - A nav named "Tab bar" at the foot replaces the rail: 56px high plus the bottom safe area, five equal tabs, each an icon over its label, with no tooltips.
 - In order: **Now**, **Work**, **Chat**, **Needs you**, **More**.
-- **Now** and **Work** are links, lit (`aria-current="page"`) on their pages; Work is lit on a Task's page too.
-- **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens and closes the chat drawer as it does.
-- **Needs you** shows a badge with the Needs you count, none at 0, and opens and closes the [Needs you panel](#needs-you-panel).
-- **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account.
+- The tabs work like radio buttons: one view shows, and exactly one tab is lit (`aria-current="page"`): **Chat** while the chat drawer is open, **Needs you** while its panel is open, **More** while its sheet is open, else the page's tab.
+- **Now** and **Work** are links, lit on their pages; Work is lit on a Task's page too. Pressing one closes the chat drawer and the Needs you and Activity panels and shows the page; a panel's history entry is replaced, so Back returns to the page and never reopens what was left.
+- **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens the chat drawer; pressed while lit it leaves the drawer open, and the drawer closes by its ×, Back or another tab.
+- **Needs you** shows a badge with the Needs you count, none at 0, and opens the [Needs you panel](#needs-you-panel), closing the chat drawer; pressed while lit it leaves the panel open.
+- **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account while no drawer, panel or sheet covers the page.
 - The Tab bar is hidden while the on-screen keyboard is open ([On-screen keyboard](#on-screen-keyboard)).
 
 ### More sheet
@@ -78,6 +79,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 - A [Sheet](../4.1-ui-rules.md#sheets) whose head shows the user's name and email.
 - Its body lists, in order: Projects, People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
 - Each item does what its rail or menu item does ([Theme menu](#theme-menu), [User menu](#user-menu)).
+- A surface or Account closes the chat drawer and the panels as it shows its page.
 - A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.
 
 ### Top bar on a phone
@@ -128,6 +130,7 @@ Covers: the rail and its two states, the phone's Tab bar, More sheet, top bar an
 ### Panels, windows and Back
 
 - The Needs you panel, the Activity panel and Search run from under the top bar (or the Test instance banner) down to the Tab bar, which stays visible and pressable.
+- On a phone the chat drawer fills the window, so it closes as a panel opens (the Needs you or Activity panel, from any place that opens it), and the panels close as it opens; above 600px it stays open beside the page and the Needs you panel opens over it.
 - Their close buttons are at least 44px; Search has a **Cancel** text button.
 - A window of Medium, Large or Extra large size fills the screen (`100dvh` less the Test instance banner, the safe areas, no radius) and has no Maximize; a Small window is a bottom Sheet ([4.1 Phone](../4.1-ui-rules.md#phone)).
 - Every menu opens as a Sheet, its items 48px high, with no `menu` role.

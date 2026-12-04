@@ -194,9 +194,10 @@
 - `section-layout.tsx`: MenuSection, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
+- `showing-page.ts`: useShowingPage
 - `shown-image.ts`: ShownImage, useShownImage
 - `side-panel-layout.ts`: SidePanelLayout, sidePanelLayout, useSidePanelLayout
-- `side-panels.ts`: SHELL_PANELS_CLOSED, closePagePanels, usePagePanel, useClosingShellPanels, ShellPanel, ShellPanelControls, useShellPanel
+- `side-panels.ts`: SHELL_PANELS_CLOSED, closePagePanels, usePagePanel, usePhoneChatPanel, useClosingShellPanels, ShellPanel, ShellPanelControls, useShellPanel
 - `skill-chip.tsx`: SkillChip
 - `skill-update-diff.tsx`: SkillUpdateDiff
 - `skill-uses.ts`: skillUsesLabel
