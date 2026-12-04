@@ -142,32 +142,61 @@ export interface AutoModeChange {
 }
 
 /**
+ * A Decision of a Task routed in Auto mode (spec §2.1.5), as its History keeps it: when it was put
+ * to someone in the user's place and to whom, each pass-on and the answer, each with who.
+ */
+export interface AutoModeDecision {
+  readonly decisionId: string;
+  /** When it was opened and put to `putTo`. */
+  readonly at: Date;
+  readonly topicWords: string;
+  /** Who it was put to, by name; undefined when nobody could answer and it waited on the user. */
+  readonly putTo: string | undefined;
+  readonly passedOn: readonly {
+    readonly name: string;
+    readonly at: Date;
+    /** The critical category's words when they passed it on to the user; undefined to another person. */
+    readonly criticalWords: string | undefined;
+  }[];
+  /** Undefined while it waits. */
+  readonly answered: { readonly at: Date; readonly by: string } | undefined;
+}
+
+/**
  * A line of a record's History: a Task's move between states, an edit of one field, the removal
- * of an Attachment, or a change of its Auto mode.
+ * of an Attachment, a change of its Auto mode, or a Decision routed in Auto mode.
  */
 export type HistoryEntry =
   | ({ readonly kind: "state-change" } & StateChange)
   | ({ readonly kind: "edit" } & RecordEdit)
   | ({ readonly kind: "attachment-removal" } & Omit<AttachmentRemoval, "record">)
-  | ({ readonly kind: "auto-mode" } & Omit<AutoModeChange, "record">);
+  | ({ readonly kind: "auto-mode" } & Omit<AutoModeChange, "record">)
+  | ({ readonly kind: "decision" } & AutoModeDecision);
+
+/** Who or what made an entry: a Decision's entry is kept with its own people. */
+function entryCauseWords(entry: Exclude<HistoryEntry, { kind: "decision" }>): string {
+  return stateChangeCauseWords(entry.by);
+}
 
 /**
  * A record's History, oldest first: its state changes, its edits, its Attachment removals and its
- * Auto mode changes, each in the order it was saved, merged by their time, a state change first of
- * any made at once, as the creation comes before anything done to the record, then an edit, then a
- * removal, then an Auto mode change.
+ * Auto mode changes and its Decisions routed in Auto mode, each in the order it was saved, merged
+ * by their time, a state change first of any made at once, as the creation comes before anything
+ * done to the record, then an edit, then a removal, then an Auto mode change, then a Decision.
  */
 export function historyOf(
   stateChanges: readonly StateChange[],
   edits: readonly RecordEdit[],
   removals: readonly AttachmentRemoval[] = [],
   autoModeChanges: readonly AutoModeChange[] = [],
+  decisions: readonly AutoModeDecision[] = [],
 ): HistoryEntry[] {
   const lists: HistoryEntry[][] = [
     stateChanges.map((change) => ({ kind: "state-change", ...change })),
     edits.map((edit) => ({ kind: "edit", ...edit })),
     removals.map(({ name, at, by }) => ({ kind: "attachment-removal", name, at, by })),
     autoModeChanges.map(({ autoMode, at, by }) => ({ kind: "auto-mode", autoMode, at, by })),
+    decisions.map((decision) => ({ kind: "decision", ...decision })),
   ];
   const merged: HistoryEntry[] = [];
   for (;;) {
@@ -199,6 +228,7 @@ const FIELD_NAMES: Readonly<Record<EditedField, string>> = {
 export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "edit") return `${FIELD_NAMES[entry.field]} edited`;
   if (entry.kind === "attachment-removal") return `Attachment “${entry.name}” removed`;
+  if (entry.kind === "decision") return decisionWords(entry);
   if (entry.kind === "auto-mode") {
     if (entry.autoMode === null) return "Auto mode follows the Initiative";
     return `Auto mode turned ${entry.autoMode ? "on" : "off"}`;
@@ -206,6 +236,26 @@ export function historyEntryWords(entry: HistoryEntry): string {
   return entry.from === undefined
     ? `created in ${TASK_STATE_NAMES[entry.to]}`
     : `${TASK_STATE_NAMES[entry.from]} → ${TASK_STATE_NAMES[entry.to]}`;
+}
+
+/**
+ * A Decision routed in Auto mode in one line: to whom it was put, each pass-on with its category,
+ * and who answered it and when.
+ */
+function decisionWords(entry: AutoModeDecision): string {
+  const parts = [
+    entry.putTo === undefined
+      ? `Decision about ${entry.topicWords} waited on the user in Auto mode`
+      : `Decision about ${entry.topicWords} put to ${entry.putTo} in Auto mode`,
+    ...entry.passedOn.map(
+      ({ name, at, criticalWords }) =>
+        `passed on by ${name} at ${at.toISOString()}${criticalWords === undefined ? "" : ` to the user as critical, ${criticalWords}`}`,
+    ),
+    ...(entry.answered
+      ? [`answered by ${entry.answered.by} at ${entry.answered.at.toISOString()}`]
+      : []),
+  ];
+  return parts.join(", ");
 }
 
 /**
@@ -219,9 +269,10 @@ export function historyLines(entries: readonly HistoryEntry[], keptFromCreation 
       : "History since The Office began keeping it (earlier changes weren't kept):",
     ...(entries.length === 0
       ? ["None kept yet."]
-      : entries.map(
-          (entry) =>
-            `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}, by ${stateChangeCauseWords(entry.by)}`,
+      : entries.map((entry) =>
+          entry.kind === "decision"
+            ? `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}`
+            : `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}, by ${entryCauseWords(entry)}`,
         )),
   ];
 }
@@ -231,8 +282,12 @@ export function taskHistoryLines(
   stateChanges: readonly StateChange[],
   edits: readonly RecordEdit[],
   autoModeChanges: readonly AutoModeChange[] = [],
+  decisions: readonly AutoModeDecision[] = [],
 ): string[] {
   const first = stateChanges[0];
   const keptFromCreation = first !== undefined && first.from === undefined;
-  return historyLines(historyOf(stateChanges, edits, [], autoModeChanges), keptFromCreation);
+  return historyLines(
+    historyOf(stateChanges, edits, [], autoModeChanges, decisions),
+    keptFromCreation,
+  );
 }

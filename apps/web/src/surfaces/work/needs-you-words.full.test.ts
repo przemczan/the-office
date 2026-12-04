@@ -26,6 +26,7 @@ function decisionPutTo(putTo: string | null): Decision {
     attachmentIds: [],
     putTo,
     passedOn: [],
+    autoMode: null,
     askedAt: "2026-11-04T10:00:00.000Z",
     formAnswer: null,
     answeredAt: null,

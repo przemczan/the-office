@@ -13,7 +13,29 @@ export {
   type AuthoritySetting,
   type AuthorityValue,
 } from "./domain/authority.js";
-export { DUTIES, type DutyKey } from "./domain/duties.js";
+export { DUTIES, dutyFor, type DutyKey } from "./domain/duties.js";
+export {
+  ALWAYS_THE_USERS,
+  AUTO_MODE_FALLBACK_DUTY,
+  CRITICAL_CATEGORIES,
+  DECISION_TOPICS,
+  OTHER_TOPIC,
+  PASSED_OVER_AS_ASKER,
+  PASSED_OVER_AS_NOT_A_CONSULTANT,
+  alwaysTheUsersList,
+  autoModeAnswerer,
+  criticalCategoriesList,
+  criticalCategoryFor,
+  decisionTopicFor,
+  decisionTopicsList,
+  isCriticalCategory,
+  isDecisionTopic,
+  type AutoModeAnswer,
+  type AutoModeAnswerers,
+  type CriticalCategoryKey,
+  type DecisionTopicKey,
+  type PassedOverAnswerer,
+} from "./domain/auto-mode-answerers.js";
 export { ASK_ME, type HardSwitches, type HardSwitchValue } from "./domain/hard-switches.js";
 export { CARETAKER } from "./domain/known-roles.js";
 export type { SetUpDuty, SetUpHire } from "./domain/office-setup.js";

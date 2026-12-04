@@ -393,6 +393,68 @@ describe("a Decision put to a Consultant", () => {
     });
   });
 
+  it("says in Auto mode whom it was put to, why, and whoever was passed over", async () => {
+    const page = await rendered(
+      card(
+        aDecision({
+          putTo: "cto",
+          autoMode: {
+            topic: "review-and-quality",
+            topicWords: "review and quality",
+            duty: "answers-in-auto-mode",
+            fellBack: true,
+            passedOver: [{ roleKey: "reviewer", why: "can't be consulted" }],
+          },
+        }),
+      ),
+    );
+
+    expect(page.querySelector(".decision-passed-on")?.textContent).toBe(
+      "In Auto mode: put to cto for review and quality. Michael can't be consulted",
+    );
+  });
+
+  it("says when nobody could answer in Auto mode and it waits on the user", async () => {
+    const page = await rendered(
+      card(
+        aDecision({
+          autoMode: {
+            topic: "other",
+            topicWords: "anything else",
+            duty: null,
+            fellBack: true,
+            passedOver: [],
+          },
+        }),
+      ),
+    );
+
+    expect(page.querySelector(".decision-passed-on")?.textContent).toBe(
+      "Nobody could answer in Auto mode, so it waits on you (anything else)",
+    );
+  });
+
+  it("says a pass-on to the user was critical, with its category and reason", async () => {
+    const page = await rendered(
+      card(
+        aDecision({
+          passedOn: [
+            {
+              roleKey: "reviewer",
+              reason: "It deletes data.",
+              passedOnAt: "2026-11-10T14:05:00.000Z",
+              critical: { key: "irreversible-action", words: "an irreversible action" },
+            },
+          ],
+        }),
+      ),
+    );
+
+    expect(page.querySelector(".decision-passed-on")?.textContent).toBe(
+      "Michael passed it on to you as critical, an irreversible action: It deletes data.",
+    );
+  });
+
   it("keeps an approval's options locked until taken over", async () => {
     const approval = aDecision({
       kind: "approval",

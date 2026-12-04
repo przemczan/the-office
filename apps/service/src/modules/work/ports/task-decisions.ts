@@ -1,4 +1,5 @@
 import type { OpenTaskDecision } from "../domain/initiative-planning.js";
+import type { AutoModeDecision } from "../domain/record-edits.js";
 import type { DecisionWaitingOnTheUser } from "../domain/record-words.js";
 
 /** The Decisions on Tasks' conversations, which Conversations keeps; the composition root binds it. */
@@ -14,6 +15,11 @@ export abstract class TaskDecisions {
   abstract tasksWithOpenDecisions(): Promise<readonly string[]>;
   /** The Decisions on the Task waiting on the user, in any of its Threads, the first asked first. */
   abstract waitingOnTheUserOn(taskId: string): Promise<readonly DecisionWaitingOnTheUser[]>;
+  /**
+   * The Decisions on the Task routed in Auto mode, in any of its Threads, the first asked first:
+   * to whom each was put, each pass-on with its category, and who answered, for its History.
+   */
+  abstract autoModeRecordsOn(taskId: string): Promise<readonly AutoModeDecision[]>;
   /**
    * Closes every Decision still open on the dropped Task, waiting on the user or put to a
    * Consultant, in any of its Threads; nothing when none is.

@@ -331,6 +331,7 @@ const OUT_OF_TRIES: Decision = {
   askedAt: "2026-11-22T10:00:00.000Z",
   putTo: null,
   passedOn: [],
+  autoMode: null,
   formAnswer: null,
   answeredAt: null,
   closedAt: null,

@@ -37,6 +37,7 @@ import { StageDecisions } from "./stage-decisions.js";
 import { type StageThreadRequest, StageThreads } from "./stage-threads.js";
 import { TaskTokens } from "./task-tokens.js";
 import { ThreadRunner } from "./thread-runner.js";
+import { NO_WORK_RECORDS } from "./work-records.fixtures.js";
 import { WorkRecords } from "./work-records.js";
 import { ThreadService } from "./thread-service.js";
 import { SessionThreads } from "./session-threads.js";
@@ -1101,6 +1102,7 @@ describe("barge-in", () => {
           id === taskId ? "Export CSV (Task) · Plan: write the exporter." : undefined,
         ),
       taskTitle: () => Promise.resolve(undefined),
+      taskAutoMode: () => Promise.resolve(false),
       taskAttachmentIds: () => Promise.resolve([]),
       initiativeTaskAttachmentIds: () => Promise.resolve(undefined),
       isInitiativePlanningThread: () => Promise.resolve(false),
@@ -1407,6 +1409,7 @@ describe("Office tools on a Stage", () => {
       taskSubjects: () => Promise.resolve(new Map()),
       taskRecord: () => Promise.resolve(undefined),
       taskTitle: () => Promise.resolve(undefined),
+      taskAutoMode: () => Promise.resolve(false),
       taskAttachmentIds: (taskId) =>
         Promise.resolve(taskId === request.taskId ? [screenshot, report] : [ofAnotherTask]),
       initiativeTaskAttachmentIds: () => Promise.resolve(undefined),
@@ -1452,6 +1455,7 @@ describe("Office tools on a Stage", () => {
         ...aTurn({ status: "needs_decision", summary: "Asked." }),
       ),
     );
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const stageThread = await stageThreads.open(anAskingStage(aPerson("Ada")));
     await stageThread.nextTurn();
     const id = (await threadOf(stageThread.threadId)).openDecisions[0]?.id ?? "";
@@ -1484,6 +1488,7 @@ describe("Office tools on a Stage", () => {
         ...aTurn({ status: "needs_decision", summary: "Asked again." }, "Going on."),
       ),
     );
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const request = anAskingStage(aPerson("Ada"));
     const first = await stageThreads.open(request);
     await first.nextTurn();
@@ -1514,6 +1519,7 @@ describe("Office tools on a Stage", () => {
         ...aTurn({ status: "needs_decision", summary: "Asked." }),
       ),
     );
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const since = new Date();
     const left = await stageThreads.open(anAskingStage(aPerson("Ada")));
     await left.nextTurn();
@@ -1537,6 +1543,7 @@ describe("Office tools on a Stage", () => {
 
   it("consult a person with a question: the user answers in their place, on a Decision naming them", async () => {
     await startWith(started(...aTurn({ status: "done" })));
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const { stageThread } = await aStageRun(anAskingStage(aPerson("Ada")));
 
     const result = await callInStage(stageThread.threadId, CONSULT_TOOL, {
@@ -1626,6 +1633,7 @@ describe("Office tools on a Stage", () => {
 
   it("refuse a consult with a question of one option, in words the Agent can act on", async () => {
     await startWith(started(...aTurn({ status: "done" })));
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const { stageThread } = await aStageRun(anAskingStage(aPerson("Ada")));
 
     const result = await callInStage(stageThread.threadId, CONSULT_TOOL, {

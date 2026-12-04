@@ -385,6 +385,23 @@ export function toHistoryResponse(entries: readonly HistoryEntry[]): HistoryResp
 
 function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
   const at = entry.at.toISOString();
+  if (entry.kind === "decision") {
+    return {
+      kind: "decision",
+      at,
+      decisionId: entry.decisionId,
+      topicWords: entry.topicWords,
+      putTo: entry.putTo ?? null,
+      passedOn: entry.passedOn.map(({ name, at: passedOnAt, criticalWords }) => ({
+        name,
+        at: passedOnAt.toISOString(),
+        criticalWords: criticalWords ?? null,
+      })),
+      answered: entry.answered
+        ? { at: entry.answered.at.toISOString(), by: entry.answered.by }
+        : null,
+    };
+  }
   const by = stateChangeCauseWords(entry.by);
   switch (entry.kind) {
     case "edit":

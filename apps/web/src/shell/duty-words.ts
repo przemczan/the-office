@@ -9,6 +9,7 @@ export const DUTY_LABELS: Readonly<Record<DutyKey, string>> = {
   "default-person-to-talk-to": "Default person to talk to",
   "shapes-initiatives": "Shapes Initiatives",
   "asked-first-when-out-of-tries": "Asked first when a Stage runs out of tries",
+  "answers-in-auto-mode": "Answers for the user in Auto mode",
   "onboards-projects": "Onboards and repairs Projects",
   "mcp-tool-consultant": "Default Consultant for MCP tool hard switches",
   plans: "Plans",
@@ -49,6 +50,11 @@ const DUTY_WORDS: Readonly<
     description: "Consulted first when a Stage fails after its last try.",
     fallback: "user",
   },
+  "answers-in-auto-mode": {
+    description:
+      "Answers a Decision in a Task in Auto mode for the user, on design and architecture and when the topic's own holder can't, and passes on only what is critical.",
+    fallback: "user",
+  },
   "onboards-projects": {
     description:
       "Onboards and repairs Projects, and owns the Pipeline library, Project commands and Skill installs.",
@@ -78,6 +84,7 @@ const FALLBACK_WORDS: Readonly<Record<DutyFallback, string>> = {
 /** The duties whose holder is passed over while their Consultant is off, so the user is asked. */
 const CONSULTANT_DUTIES: ReadonlySet<DutyKey> = new Set([
   "asked-first-when-out-of-tries",
+  "answers-in-auto-mode",
   "mcp-tool-consultant",
 ]);
 

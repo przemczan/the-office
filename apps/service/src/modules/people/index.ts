@@ -17,7 +17,29 @@ export {
   type DutyChangeCheck,
   type DutyHolderSave,
 } from "./application/duty-change-checks.js";
-export { DUTIES, type DutyHolding, type DutyKey } from "./domain/duties.js";
+export { DUTIES, dutyFor, type DutyHolding, type DutyKey } from "./domain/duties.js";
+export {
+  ALWAYS_THE_USERS,
+  AUTO_MODE_FALLBACK_DUTY,
+  CRITICAL_CATEGORIES,
+  DECISION_TOPICS,
+  OTHER_TOPIC,
+  PASSED_OVER_AS_ASKER,
+  PASSED_OVER_AS_NOT_A_CONSULTANT,
+  alwaysTheUsersList,
+  autoModeAnswerer,
+  criticalCategoriesList,
+  criticalCategoryFor,
+  decisionTopicFor,
+  decisionTopicsList,
+  isCriticalCategory,
+  isDecisionTopic,
+  type AutoModeAnswer,
+  type AutoModeAnswerers,
+  type CriticalCategoryKey,
+  type DecisionTopicKey,
+  type PassedOverAnswerer,
+} from "./domain/auto-mode-answerers.js";
 export { DutyHolderChanged } from "./domain/duty-events.js";
 export {
   EngineCascade,

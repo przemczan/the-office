@@ -1,3 +1,4 @@
+import type { PromptTemplates } from "../../prompt-templates/index.js";
 import type { ApprovalCall } from "../../engine/index.js";
 import {
   sessionRole,
@@ -112,6 +113,7 @@ export function heldCallsWith({
     new FireAlarmInThreads(),
     new CallChains(threads),
     {} as EventBus,
+    {} as PromptTemplates,
   );
   return {
     heldCalls: new HeldCalls(roleCards, threads, consultations, approvalHolds),

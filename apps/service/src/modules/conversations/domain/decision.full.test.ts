@@ -1,3 +1,4 @@
+import { CRITICAL_CATEGORIES } from "../../people/index.domain.js";
 import { describe, expect, it } from "vitest";
 import { APPROVAL_OPTIONS, approvalQuestion } from "./consult.js";
 import { DecisionAnswered, DecisionReopened } from "./conversation-events.js";
@@ -407,5 +408,64 @@ describe("passing an approval on", () => {
     expect(refusalOf(() => passDecisionOn(waiting, { ...passing, by: "cto" }))[0]).toMatch(
       /no longer waits on you/,
     );
+  });
+});
+
+describe("passing a Decision routed in Auto mode on", () => {
+  const routed = aDecision({
+    id: "decision-1",
+    roleKey: "developer",
+    putTo: "cto",
+    autoMode: {
+      topic: "design-and-architecture",
+      duty: "answers-in-auto-mode",
+      fellBack: false,
+      passedOver: [],
+    },
+  });
+  const waiting = aThread({ home: TASK_HOME, openDecisions: [routed] });
+  const passing = {
+    decisionId: "decision-1",
+    by: "cto",
+    to: undefined,
+    reason: "It changes how every Project builds.",
+    passedOnAt: AT,
+  };
+
+  it("is refused to the user without a critical category, listing the categories", () => {
+    const [refusal] = refusalOf(() => passDecisionOn(waiting, passing));
+
+    for (const { key, words } of CRITICAL_CATEGORIES) expect(refusal).toContain(`${key}: ${words}`);
+  });
+
+  it("goes to the user with a critical category, which the Decision keeps", () => {
+    const passed = passDecisionOn(waiting, { ...passing, critical: "architecture-or-settings" });
+
+    expect(passed.decision).toMatchObject({
+      putTo: undefined,
+      passedOn: [{ roleKey: "cto", critical: "architecture-or-settings" }],
+    });
+  });
+
+  it("goes to another person with no category, which isn't kept", () => {
+    const passed = passDecisionOn(waiting, {
+      ...passing,
+      to: "devops",
+      critical: "the-machine",
+    });
+
+    expect(passed.decision?.putTo).toBe("devops");
+    expect(passed.decision?.passedOn[0]).not.toHaveProperty("critical");
+  });
+
+  it("follows the Decision's own record, so an Agent's question without one can't be passed on", () => {
+    const plain = aThread({
+      home: TASK_HOME,
+      openDecisions: [{ ...routed, autoMode: undefined }],
+    });
+
+    expect(
+      refusalOf(() => passDecisionOn(plain, { ...passing, critical: "the-machine" }))[0],
+    ).toMatch(/Only an approval/);
   });
 });

@@ -227,16 +227,60 @@ export function DecisionDetail({ decision }: { readonly decision: Decision }): R
           <MarkdownText text={decision.context} />
         </div>
       )}
-      {decision.passedOn.map(({ roleKey, reason, passedOnAt }) => (
+      <AutoModeNote decision={decision} roles={roles} />
+      {decision.passedOn.map(({ roleKey, reason, passedOnAt, critical }) => (
         <p key={passedOnAt} className="decision-passed-on">
           <Icon name="users" size={12} />
           <span>
-            {consultantName(roleKey, roles)} passed it on: <MarkdownText text={reason} inline />
+            {critical === null
+              ? `${consultantName(roleKey, roles)} passed it on: `
+              : `${consultantName(roleKey, roles)} passed it on to you as critical, ${critical.words}: `}
+            <MarkdownText text={reason} inline />
           </span>
         </p>
       ))}
     </>
   );
+}
+
+/**
+ * In Auto mode, whom the Decision was put to and for which topic, and whoever the rule passed over
+ * on the way (spec §2.1.5); nothing for a Decision that wasn't routed.
+ */
+function AutoModeNote({
+  decision,
+  roles,
+}: {
+  readonly decision: Decision;
+  readonly roles: readonly Role[] | undefined;
+}): ReactNode {
+  const { autoMode } = decision;
+  if (autoMode === null) return null;
+  const passedOver = autoMode.passedOver.map(
+    ({ roleKey, why }) => `${consultantName(roleKey, roles)} ${why}`,
+  );
+  const answerer = autoModeAnswererOf(decision);
+  const lines =
+    answerer === undefined
+      ? [`Nobody could answer in Auto mode, so it waits on you (${autoMode.topicWords})`]
+      : [`In Auto mode: put to ${consultantName(answerer, roles)} for ${autoMode.topicWords}`];
+  return (
+    <p className="decision-passed-on">
+      <Icon name="users" size={12} />
+      <span>{[...lines, ...passedOver].join(". ")}</span>
+    </p>
+  );
+}
+
+/** Whom a Decision routed in Auto mode was put to first; undefined when nobody could answer. */
+function autoModeAnswererOf({
+  passedOn,
+  putTo,
+  answeredBy,
+  autoMode,
+}: Decision): string | undefined {
+  if (autoMode?.duty === null) return undefined;
+  return passedOn[0]?.roleKey ?? putTo ?? answeredBy ?? undefined;
 }
 
 /** The context's first line, for a card that keeps it short. */

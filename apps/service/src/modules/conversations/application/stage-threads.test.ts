@@ -80,6 +80,7 @@ import { TaskThreadSetups } from "./task-thread-setups.js";
 import { LiveSessions } from "./live-sessions.js";
 import { MentionedRecords } from "./mentioned-records.js";
 import { openPageRecordProviders } from "./open-page-records.fixtures.js";
+import { NO_WORK_RECORDS } from "./work-records.fixtures.js";
 import { WorkRecords } from "./work-records.js";
 import { ThreadService } from "./thread-service.js";
 import { ContextPolicySettingsService } from "./context-policy-settings.js";
@@ -1196,6 +1197,7 @@ describe("Office tools on a Stage", () => {
         ...aTurn({ status: "needs_decision", summary: "Asked.", handoverNote: "Waiting." }),
       ),
     );
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const ada = aPerson("Ada");
     const stageThread = await stageThreads.open(anAskingStage(ada));
 

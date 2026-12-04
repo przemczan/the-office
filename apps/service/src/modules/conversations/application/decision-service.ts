@@ -1,23 +1,34 @@
 import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
-import { RoleCards } from "../../people/index.js";
+import {
+  criticalCategoryFor,
+  decisionTopicFor,
+  Duties,
+  OTHER_TOPIC,
+  RoleCards,
+  type DecisionTopicKey,
+} from "../../people/index.js";
 import {
   answerForUserProblems,
   answerGivenBy,
   closedDecisionRefusal,
   decisionSummary,
+  firstPutToInAutoMode,
   hasOptions,
   isApproval,
   isOnTask,
   type Answerer,
+  type AutoModeRouting,
   type Decision,
   type DecisionAnswer,
   type DecisionDraft,
+  type GivenAnswer,
 } from "../domain/decision.js";
 import { DecisionNotFound } from "../domain/decision-not-found.js";
 import { latestWriter } from "../domain/message.js";
 import type { Home, Thread } from "../domain/thread.js";
+import { userWords } from "../domain/user.js";
 import {
   closeDecision,
   dismissDecision,
@@ -58,6 +69,7 @@ export class DecisionService {
     private readonly events: EventBus,
     private readonly work: WorkRecords,
     private readonly roleCards: RoleCards,
+    private readonly duties: Duties,
   ) {}
 
   /**
@@ -68,11 +80,22 @@ export class DecisionService {
    * while the Thread waits on another on the same Task (or on no Task; in a chat, on any), for a
    * Task outside the Initiative, for any Task in the shaping Thread, and with what is asked wrong,
    * such as an Attachment that isn't the Task's, or the Initiative's on no Task.
+   *
+   * A form an Agent opens in a Stage Thread on a Task in Auto mode, put to nobody, is put to the
+   * holder of its `topic`'s duty instead of the user (`routedInAutoMode`, spec §2.1.5).
    */
   async open(
     sessionId: string,
     draft: DecisionDraft,
-    { putTo, taskId }: { readonly putTo?: string; readonly taskId?: string } = {},
+    {
+      putTo,
+      taskId,
+      topic = OTHER_TOPIC,
+    }: {
+      readonly putTo?: string;
+      readonly taskId?: string;
+      readonly topic?: DecisionTopicKey;
+    } = {},
   ): Promise<OpenedDecision> {
     const thread = await this.repository.findBySession(sessionId);
     if (!thread) throw new ThreadRefused(["The Office doesn't know this session's Thread."]);
@@ -82,10 +105,14 @@ export class DecisionService {
     }
     const attachmentsOfTheTask = await this.attachmentsToCheck(thread, draft, taskId);
     const id = randomUUID();
+    const routing =
+      putTo === undefined ? await this.routedInAutoMode(thread, draft, topic) : undefined;
     const { thread: waiting, event } = await this.repository.update(thread.id, (latest) =>
       openDecision(latest, {
         ...draft,
-        putTo,
+        ...(routing === undefined
+          ? { putTo }
+          : { putTo: routing.putTo, autoMode: routing.autoMode }),
         taskId,
         attachmentsOfTheTask,
         initiativeThread,
@@ -97,6 +124,29 @@ export class DecisionService {
     const decision = openDecisionOf(waiting, id);
     if (!decision) throw new Error(`Thread ${thread.id} opened no Decision.`);
     return { decision, home: waiting.home, initiativeThread };
+  }
+
+  /**
+   * Who a form the Thread's Agent opens goes to in the user's place, when it is asked in a Stage
+   * Thread on a Task in Auto mode; undefined for any other Decision. Nobody to answer leaves it
+   * on the user, with the record of why.
+   */
+  private async routedInAutoMode(
+    { stageThread, home, session, roleKey }: Thread,
+    { kind }: DecisionDraft,
+    topic: DecisionTopicKey,
+  ): Promise<
+    { readonly putTo: string | undefined; readonly autoMode: AutoModeRouting } | undefined
+  > {
+    if (!stageThread || home.kind !== "task" || (kind ?? "form") !== "form") return undefined;
+    if (!(await this.work.taskAutoMode(home.taskId))) return undefined;
+    const { answer, passedOver } = await this.duties.answererInAutoMode(topic, [
+      session?.roleKey ?? roleKey,
+    ]);
+    return {
+      putTo: answer?.roleKey,
+      autoMode: { topic, duty: answer?.duty, fellBack: answer?.fellBack ?? false, passedOver },
+    };
   }
 
   /**
@@ -287,6 +337,73 @@ export class DecisionService {
         })),
         approval: isApproval(decision),
       }));
+  }
+
+  /**
+   * The Decisions on the Task routed in Auto mode, answered or not, the first asked first: to whom
+   * each was put, each pass-on with its critical category, and who answered, for the Task's History
+   * (spec §2.1.3).
+   */
+  async autoModeRecordsOn(taskId: string): Promise<
+    readonly {
+      readonly decisionId: string;
+      readonly at: Date;
+      readonly topicWords: string;
+      readonly putTo: string | undefined;
+      readonly passedOn: readonly {
+        readonly name: string;
+        readonly at: Date;
+        readonly criticalWords: string | undefined;
+      }[];
+      readonly answered: { readonly at: Date; readonly by: string } | undefined;
+    }[]
+  > {
+    const [answered, unanswered] = await Promise.all([
+      this.repository.answeredOn(taskId),
+      this.repository.unansweredOn(taskId),
+    ]);
+    const routed = [...answered, ...unanswered]
+      .filter(({ autoMode }) => autoMode !== undefined)
+      .toSorted(
+        (first, second) =>
+          first.askedAt.getTime() - second.askedAt.getTime() || first.id.localeCompare(second.id),
+      );
+    return Promise.all(
+      routed.map(async (decision) => {
+        const firstPutTo = firstPutToInAutoMode(decision);
+        return {
+          decisionId: decision.id,
+          at: decision.askedAt,
+          topicWords: decisionTopicFor(decision.autoMode!.topic).words,
+          putTo: firstPutTo === undefined ? undefined : await this.nameOf(firstPutTo),
+          passedOn: await Promise.all(
+            decision.passedOn.map(async ({ roleKey, passedOnAt, critical }) => ({
+              name: await this.nameOf(roleKey),
+              at: passedOnAt,
+              criticalWords:
+                critical === undefined ? undefined : criticalCategoryFor(critical).words,
+            })),
+          ),
+          answered: decision.answer
+            ? { at: decision.answer.answeredAt, by: await this.answeredByWords(decision.answer) }
+            : undefined,
+        };
+      }),
+    );
+  }
+
+  private async nameOf(roleKey: string): Promise<string> {
+    return (await this.roleCards.find(roleKey))?.card.name ?? roleKey;
+  }
+
+  private async answeredByWords(answer: GivenAnswer): Promise<string> {
+    if (answer.answeredBy !== undefined) return this.nameOf(answer.answeredBy);
+    if (answer.byTheOffice) return "The Office";
+    if (answer.atUsersRequest) {
+      const name = await this.nameOf(answer.atUsersRequest.roleKey);
+      return `${name}, at ${userWords(answer.atUsersRequest.user)}'s request`;
+    }
+    return userWords(answer.user ?? null);
   }
 
   /** The ids of the Tasks a Decision waiting on the user is open on, each once. */

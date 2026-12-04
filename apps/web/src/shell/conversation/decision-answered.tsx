@@ -187,7 +187,7 @@ function Outcome({ decision }: { readonly decision: Decision }): ReactNode {
 function AnsweredBy({ decision }: { readonly decision: Decision }): ReactNode {
   const roles = useQuery(roleQueries.list()).data;
   const signedInUserId = useSignedInUserId();
-  const { atUsersRequest, answeredBy, answeredByUser } = decision;
+  const { atUsersRequest, answeredBy, answeredByUser, autoMode } = decision;
   const consultationId = useConsultationId(decision, answeredBy);
   if (atUsersRequest !== null) {
     return (
@@ -203,6 +203,7 @@ function AnsweredBy({ decision }: { readonly decision: Decision }): ReactNode {
     return (
       <>
         Answered by {consultantName(answeredBy, roles)} in a Consultation
+        {autoMode === null ? "" : ", in Auto mode"}
         {consultationId !== undefined && (
           <>
             {" · "}

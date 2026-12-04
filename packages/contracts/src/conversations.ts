@@ -570,8 +570,28 @@ export const decisionSchema = z.object({
   putTo: z.string().nullable(),
   /** The Consultants who passed an approval on, by the key of their Role, the first one first. */
   passedOn: z.array(
-    z.object({ roleKey: z.string(), reason: z.string(), passedOnAt: z.iso.datetime() }),
+    z.object({
+      roleKey: z.string(),
+      reason: z.string(),
+      passedOnAt: z.iso.datetime(),
+      /** The critical category it was passed on to the user for, in Auto mode; null otherwise. */
+      critical: z.object({ key: z.string(), words: z.string() }).nullable(),
+    }),
   ),
+  /**
+   * How it was routed when its Task was in Auto mode (spec §2.1.5): the topic, whose duty it went
+   * to (absent when nobody could answer, so it waits on the user) and who was passed over, by the
+   * key of their Role; null when it wasn't routed.
+   */
+  autoMode: z
+    .object({
+      topic: z.string(),
+      topicWords: z.string(),
+      duty: z.string().nullable(),
+      fellBack: z.boolean(),
+      passedOver: z.array(z.object({ roleKey: z.string(), why: z.string() })),
+    })
+    .nullable(),
   /** Null while it waits on the user or the Consultant, and once closed unanswered. */
   formAnswer: decisionFormAnswerSchema.nullable(),
   answeredAt: z.iso.datetime().nullable(),

@@ -70,6 +70,30 @@ describe("a record's History", () => {
     ]);
   });
 
+  it("words a Decision routed in Auto mode with who it was put to, passed on to and who answered", () => {
+    const entry = {
+      kind: "decision" as const,
+      at: "2026-11-21T10:00:00.000Z",
+      decisionId: "6f1c2f0e-8d57-4d52-9a55-0d4a5f6c9d11",
+      topicWords: "design and architecture",
+      putTo: "Michael",
+      passedOn: [
+        {
+          name: "Michael",
+          at: "2026-11-21T10:05:00.000Z",
+          criticalWords: "an irreversible action",
+        },
+      ],
+      answered: { at: "2026-11-21T10:30:00.000Z", by: "the user Ann Lee" },
+    };
+    expect(historyEntryWords(entry)).toBe(
+      "Decision about design and architecture put to Michael in Auto mode, passed on by Michael to you as critical, an irreversible action, answered by the user Ann Lee",
+    );
+    expect(historyEntryWords({ ...entry, putTo: null, passedOn: [], answered: null })).toBe(
+      "Decision about design and architecture waited on you in Auto mode",
+    );
+  });
+
   it("words an Attachment's removal with its name and who removed it", () => {
     expect(
       historyEntryWords({

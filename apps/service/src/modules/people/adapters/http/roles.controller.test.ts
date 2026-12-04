@@ -197,7 +197,7 @@ describe("GET /api/presets", () => {
       ["planner", ["plans"]],
       ["developer", ["implements"]],
       ["reviewer", ["reviews"]],
-      ["cto", ["shapes-initiatives", "asked-first-when-out-of-tries"]],
+      ["cto", ["shapes-initiatives", "asked-first-when-out-of-tries", "answers-in-auto-mode"]],
       ["devops", ["onboards-projects", "mcp-tool-consultant"]],
       ["office-manager", ["default-person-to-talk-to"]],
     ]);

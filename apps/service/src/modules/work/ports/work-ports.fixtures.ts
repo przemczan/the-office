@@ -38,6 +38,7 @@ import {
   type FireAlarmSounding,
   type FireAlarmWay,
 } from "../domain/fire-alarm.js";
+import type { AutoModeDecision } from "../domain/record-edits.js";
 import type { AllStageResults, DecisionWaitingOnTheUser } from "../domain/record-words.js";
 import type { TaskKind } from "../domain/task.js";
 import { DEFAULT_ARCHIVE_PERIOD } from "../domain/task-archive.js";
@@ -898,6 +899,8 @@ export class TaskDecisionsForTests extends TaskDecisions {
   readonly open = new Map<string, number>();
   readonly inThread = new Map<string, readonly OpenTaskDecision[]>();
   readonly waiting = new Map<string, readonly DecisionWaitingOnTheUser[]>();
+  /** The Decisions routed in Auto mode on each Task, for its History. */
+  readonly autoMode = new Map<string, readonly AutoModeDecision[]>();
   /** The Tasks whose open Decisions Work closed, in the order it closed them. */
   readonly closedOn: string[] = [];
   /** The ended Initiatives whose open Decisions on no Task Work closed, in that order. */
@@ -917,6 +920,10 @@ export class TaskDecisionsForTests extends TaskDecisions {
 
   async waitingOnTheUserOn(taskId: string): Promise<readonly DecisionWaitingOnTheUser[]> {
     return this.waiting.get(taskId) ?? [];
+  }
+
+  async autoModeRecordsOn(taskId: string): Promise<readonly AutoModeDecision[]> {
+    return this.autoMode.get(taskId) ?? [];
   }
 
   async closeOnDroppedTask(taskId: string): Promise<void> {

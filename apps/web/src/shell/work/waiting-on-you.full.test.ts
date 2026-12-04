@@ -80,6 +80,7 @@ function aDecisionOn(taskId: string): Decision {
     putTo: null,
     attachmentIds: [],
     passedOn: [],
+    autoMode: null,
     answeredByUser: null,
     answeredBy: null,
     atUsersRequest: null,

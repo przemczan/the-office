@@ -495,6 +495,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - A fold "History" (history icon), last, starting folded.
 - Summary: "Nothing yet", or "<n> changes · last <when>".
 - One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Title edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
+- A Decision routed in Auto mode is one entry: when and to whom it was put, each pass-on with its category, and who answered ([2.1.5](../2.1.5-planning-and-start.md#decisions-in-stages)).
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
 - Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
 - Rules: [2.1.3](../2.1.3-tasks.md#history).

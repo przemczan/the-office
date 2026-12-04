@@ -25,10 +25,30 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "attachment-removal")
     return `Attachment “${entry.name}” removed by ${entry.by}`;
   if (entry.kind === "auto-mode") return autoModeWords.historyLine(entry.autoMode, entry.by);
+  if (entry.kind === "decision") return decisionWords(entry);
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`
     : `Moved from ${TASK_STATE_NAMES[entry.from]} to ${to} by ${entry.by}`;
+}
+
+type DecisionEntry = Extract<HistoryEntry, { kind: "decision" }>;
+
+/**
+ * A Decision routed in Auto mode: to whom it was put, each pass-on with its category, and who
+ * answered it.
+ */
+function decisionWords({ topicWords, putTo, passedOn, answered }: DecisionEntry): string {
+  return [
+    putTo === null
+      ? `Decision about ${topicWords} waited on you in Auto mode`
+      : `Decision about ${topicWords} put to ${putTo} in Auto mode`,
+    ...passedOn.map(
+      ({ name, criticalWords }) =>
+        `passed on by ${name}${criticalWords === null ? "" : ` to you as critical, ${criticalWords}`}`,
+    ),
+    ...(answered === null ? [] : [`answered by ${answered.by}`]),
+  ].join(", ");
 }
 
 /** The folded line: "Nothing yet", or "3 changes · last 14:02". */

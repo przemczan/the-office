@@ -7,12 +7,22 @@ import {
 } from "@the-office/contracts";
 import { z } from "zod";
 import { CORE_AREA, OfficeToolRegistry, type OfficeToolResult } from "../../../engine/index.js";
+import {
+  CRITICAL_CATEGORIES,
+  DECISION_TOPICS,
+  RoleCards,
+  decisionTopicsList,
+  dutyFor,
+  type CriticalCategoryKey,
+  type DecisionTopicKey,
+} from "../../../people/index.js";
 import { Consultations } from "../../application/consultations.js";
 import { DecisionService } from "../../application/decision-service.js";
 import { WorkRecords } from "../../application/work-records.js";
 import { APPROVAL_OPTIONS, CALL_STEPS, type Consult } from "../../domain/consult.js";
 import {
   decisionSummary,
+  type Decision,
   formAnswerWords,
   type DecisionAnswer,
   type DecisionDraft,
@@ -42,6 +52,7 @@ export class DecisionOfficeTools implements OnModuleInit {
     private readonly decisions: DecisionService,
     private readonly consultations: Consultations,
     private readonly work: WorkRecords,
+    private readonly roleCards: RoleCards,
   ) {}
 
   onModuleInit(): void {
@@ -74,12 +85,14 @@ export class DecisionOfficeTools implements OnModuleInit {
           .describe(
             "In an Initiative's planning Thread, the Task the Decision is on: one of the Initiative's Tasks, by its id (one open per Task); leave it out for the Initiative as a whole (one at a time). Leave it out in the Initiative's shaping Thread, where a Decision is on the Initiative (one at a time), and in a Thread on a Task, where it is on that Task.",
           ),
+        topic: TOPIC_INPUT,
       }),
-      run: ({ context, questions, attachments, taskId }, { sessionId }) =>
+      run: ({ context, questions, attachments, taskId, topic }, { sessionId }) =>
         this.open(
           sessionId,
           { context, questions: questions.map(questionFromToolInput), attachmentIds: attachments },
           taskId,
+          topic,
         ),
     });
   }
@@ -157,14 +170,27 @@ export class DecisionOfficeTools implements OnModuleInit {
               .optional()
               .describe("Whom you pass it on to, by their Role; none to pass it on to the user."),
             why: z.string().describe("Why the call isn't yours to decide, in a sentence."),
+            critical: z
+              .enum(CRITICAL_CATEGORY_KEYS)
+              .optional()
+              .describe(
+                `For a Decision put to you in Auto mode, in the user's place: passing it on to the user needs the critical category it falls under, one of ${CRITICAL_CATEGORIES.map(({ key, words }) => `${key} (${words})`).join("; ")}. Not needed to pass it on to another person.`,
+              ),
           })
           .optional()
-          .describe("To pass an approval, or The Office's question, on instead of answering it."),
+          .describe(
+            "To pass an approval, The Office's question, or a Decision put to you in Auto mode on instead of answering it.",
+          ),
       }),
       run: async ({ passOn, ...input }, { sessionId }) => {
         try {
           if (passOn) {
-            const next = await this.consultations.passOn(sessionId, passOn.person, passOn.why);
+            const next = await this.consultations.passOn(
+              sessionId,
+              passOn.person,
+              passOn.why,
+              passOn.critical,
+            );
             const to = next ? `${next.name}, in a Consultation of their own` : "the user";
             return { text: `You passed it on to ${to}. End your turn.`, isError: false };
           }
@@ -220,16 +246,30 @@ export class DecisionOfficeTools implements OnModuleInit {
     });
   }
 
+  /** What the Agent is told of a Decision routed in Auto mode: who it was put to, or that the user has it. */
+  private async autoModeWords({ putTo }: Decision): Promise<string> {
+    const person = putTo === undefined ? undefined : await this.roleCards.find(putTo);
+    const where = person
+      ? `put to ${person.card.name} (${person.card.title}) in the user's place, as the Task is in Auto mode, who answers it in a Consultation`
+      : "open on the user, as the Task is in Auto mode but nobody who can be consulted holds its topic's duty";
+    return `The Decision is ${where}. ${END_YOUR_TURN}`;
+  }
+
   private async open(
     sessionId: string,
     draft: DecisionDraft,
     taskId: string | undefined,
+    topic: DecisionTopicKey | undefined,
   ): Promise<OfficeToolResult> {
     try {
       const { decision, home, initiativeThread } = await this.decisions.open(sessionId, draft, {
         taskId,
+        ...(topic === undefined ? {} : { topic }),
       });
       const onTask = decision.taskId;
+      if (decision.autoMode !== undefined) {
+        return { text: await this.autoModeWords(decision), isError: false };
+      }
       if (home.kind === "chat") {
         return {
           text: `The Decision is open inline in this chat, waiting on the user to answer it here. ${END_YOUR_TURN}`,
@@ -262,6 +302,24 @@ export class DecisionOfficeTools implements OnModuleInit {
     }
   }
 }
+
+/** The topics' keys, which `open_decision` takes. */
+const TOPIC_KEYS = DECISION_TOPICS.map(({ key }) => key) as [
+  DecisionTopicKey,
+  ...DecisionTopicKey[],
+];
+
+const CRITICAL_CATEGORY_KEYS = CRITICAL_CATEGORIES.map(({ key }) => key) as [
+  CriticalCategoryKey,
+  ...CriticalCategoryKey[],
+];
+
+const TOPIC_INPUT = z
+  .enum(TOPIC_KEYS)
+  .optional()
+  .describe(
+    `What the Decision is about, which decides who answers it when the Task is in Auto mode, in the user's place; ignored otherwise. ${decisionTopicsList((duty) => dutyFor(duty).label).replace(/\n/g, " ")} Leave it out for anything else.`,
+  );
 
 /** The consult the tool's input asks, by its kind (a form of questions unless it says otherwise), or what's missing. */
 function consultOf(input: {

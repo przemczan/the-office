@@ -55,6 +55,7 @@
 - The proposal-service test boots the real People module; see the test's setup before changing it.
 - `StageDecisions.open` with an `id` it has already opens nothing: it answers that Decision and starts its Consultation if it hadn't (`walkDecisionId`). On a Task with no Thread it opens the Plans holder's (`TaskThreadSetups.planner()`) first.
 - Records naming users are claimed by `ConversationsEarlierRecords` only where JSON null, never a field left out.
+- Pass-on in Auto mode follows `Decision.autoMode`, not the Task's switch.
 
 ## Spec
 
@@ -305,6 +306,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 ### domain/
 
 - `activity-sessions.ts`: ActiveSessionWaitingOn, ActiveSessionSubject, ActiveSession, activeSessionsOf
+- `auto-mode-consultation-template.ts`: AUTO_MODE_CONSULTATION, autoModeConsultationPart
 - `brief-templates.ts`: BRIEF_MEMORY, BRIEF_PROJECTS, BRIEF_LATEST_EXCHANGES, BRIEF_ANSWERED_DECISIONS, BRIEF_OPEN_DECISION, BRIEF_OPEN_DECISION_ON_INITIATIVE, NEW_CHAT_THREAD_BRIEF, FRESH_CHAT_THREAD_BRIEF, FRESH_PERSONS_THREAD_BRIEF, TASK_THREAD_BRIEF, INITIATIVE_THREAD_BRIEF, BRIEF_OFFICE_TOOLS, BRIEF_TEMPLATES
 - `brief.ts`: Brief, BriefProject, CHAT_EXCHANGES_TOKENS, MEMORY_TOKENS, estimatedTokens, BriefMemoryNote, BriefMemory, NO_MEMORY, MemoryReach, selectMemory, newChatThreadBrief, freshChatThreadBrief, freshPersonsThreadBrief, TaskThreadRecord, taskThreadBrief, InitiativeThreadRecord, initiativeThreadBrief, knowledgeBaseLine, withKnowledgeBase, BriefToolArea, BriefOfficeTools, withOfficeToolAreas
 - `canonical-call.ts`: canonicalCall
@@ -320,7 +322,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `conversations-prompts.golden.ts`: GOLDEN_OUTPUTS
 - `decision-not-found.ts`: DecisionNotFound
 - `decision.fixtures.ts`: aDecision, AT, TASK_HOME, SESSION, DRAFT, THREE_QUESTIONS, WARM, refusalOf
-- `decision.ts`: isApproval, Recommendation, isBugTask, DecisionKind, ProposedBugTask, BugTaskFields, BUG_TASK_OPTIONS, CREATE_THE_BUG_TASK, FIX_THE_BUG_NOW, HeldCallCard, heldCallQuestion, ChoiceQuestion, ChoiceOfSeveralQuestion, RecommendationOfSeveral, OpenQuestion, DecisionQuestion, hasOptions, recommendedOptions, DecisionDraft, bugTaskDraft, proposedBugTaskProblems, bugTaskToCreate, QuestionAnswer, DecisionAnswer, isDismissal, oneOptionAnswer, oneWordsAnswer, AtUsersRequest, AnswerGivenBy, GivenAnswer, Answerer, answerGivenBy, PassedOn, Decision, closedDecisionRefusal, isOpen, isTheOfficesOwn, DecisionOnTask, isOnTask, onlyChoice, decisionSummary, decisionProblems, attachmentProblems, answerProblems, createsTheBugTask, fixesTheBugNow, bugTaskAnswerProblems, dismissProblems, answerForUserProblems, questionAnswerWords, formAnswerWords, OneQuestionView, oneQuestionView, OneQuestionKind, formFromOne, oneQuestionKind, OneQuestionAnswer, oneAnswerView, formAnswerFromOne
+- `decision.ts`: isApproval, Recommendation, isBugTask, DecisionKind, ProposedBugTask, BugTaskFields, BUG_TASK_OPTIONS, CREATE_THE_BUG_TASK, FIX_THE_BUG_NOW, HeldCallCard, heldCallQuestion, ChoiceQuestion, ChoiceOfSeveralQuestion, RecommendationOfSeveral, OpenQuestion, DecisionQuestion, hasOptions, recommendedOptions, DecisionDraft, bugTaskDraft, proposedBugTaskProblems, bugTaskToCreate, QuestionAnswer, DecisionAnswer, isDismissal, oneOptionAnswer, oneWordsAnswer, AtUsersRequest, AnswerGivenBy, GivenAnswer, Answerer, answerGivenBy, PassedOn, AutoModeRouting, firstPutToInAutoMode, Decision, closedDecisionRefusal, isOpen, isTheOfficesOwn, DecisionOnTask, isOnTask, onlyChoice, decisionSummary, decisionProblems, attachmentProblems, answerProblems, createsTheBugTask, fixesTheBugNow, bugTaskAnswerProblems, dismissProblems, answerForUserProblems, questionAnswerWords, formAnswerWords, OneQuestionView, oneQuestionView, OneQuestionKind, formFromOne, oneQuestionKind, OneQuestionAnswer, oneAnswerView, formAnswerFromOne
 - `deletion-lock.ts`: DeletionLock, deletionLockOf, deletionLockWords
 - `hand-written-tool-groups.ts`: HAND_WRITTEN_TOOL_GROUPS, handWrittenGroupOf, CARETAKER_NEVER_TOOLS, CARETAKER_ONLY_TOOLS, withoutCaretakerNever, ActionTool, offeredToPerson
 - `held-call.ts`: HeldCallRuling, heldCallRuling

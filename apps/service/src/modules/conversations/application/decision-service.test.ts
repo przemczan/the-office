@@ -1,20 +1,21 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { EventsModule } from "../../../platform/events/events.module.js";
-import { RoleCards } from "../../people/index.js";
+import { DUTIES, RoleCards } from "../../people/index.js";
 import { PostgresThreadRepository } from "../adapters/postgres/postgres-thread-repository.js";
 import { DecisionAnswered, DecisionClosed } from "../domain/conversation-events.js";
 import { oneOptionAnswer } from "../domain/decision.js";
 import { DRAFT, SESSION } from "../domain/decision.fixtures.js";
 import type { Thread } from "../domain/thread.js";
-import { openDecision } from "../domain/thread-changes.js";
+import { openDecision, passDecisionOn } from "../domain/thread-changes.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { DecisionService } from "./decision-service.js";
 import { ThreadRunner } from "./thread-runner.js";
+import { DutiesStandIn, dutiesProvider } from "./duties.fixtures.js";
 import { NO_WORK_RECORDS } from "./work-records.fixtures.js";
 import { WorkRecords, type WorkRecordSource } from "./work-records.js";
 
@@ -27,8 +28,12 @@ const answered: DecisionAnswered[] = [];
 const planningThreads = new Set<string>();
 /** Each Initiative's own Attachments, by its id. */
 const initiativeAttachments = new Map<string, readonly string[]>();
+/** The Tasks in Auto mode. */
+const autoModeTasks = new Set<string>();
+const duties = new DutiesStandIn();
 const work: WorkRecordSource = {
   ...NO_WORK_RECORDS,
+  taskAutoMode: (taskId) => Promise.resolve(autoModeTasks.has(taskId)),
   isInitiativePlanningThread: (_initiativeId, threadId) =>
     Promise.resolve(planningThreads.has(threadId)),
   initiativeAttachmentIds: (initiativeId) =>
@@ -46,7 +51,11 @@ beforeAll(async () => {
       { provide: ThreadRepository, useExisting: PostgresThreadRepository },
       // Opening and closing a Decision needs none of these: it never reaches a session.
       { provide: ThreadRunner, useValue: {} },
-      { provide: RoleCards, useValue: {} },
+      {
+        provide: RoleCards,
+        useValue: { find: (key: string) => Promise.resolve({ card: { name: `Name of ${key}` } }) },
+      },
+      dutiesProvider(duties),
       WorkRecords,
     ],
   }));
@@ -325,6 +334,153 @@ describe("dismissing a Decision", () => {
     await decisions.answer(open, dismissal, user);
     await expect(decisions.answer(open, dismissal, user)).rejects.toMatchObject({
       reasons: ["This Decision is answered already."],
+    });
+  });
+});
+
+/** A Stage Thread of a Developer on the Task, or another kind of Thread. */
+async function stageThreadOn(
+  taskId: string,
+  { stageThread = true }: { stageThread?: boolean } = {},
+): Promise<string> {
+  const sessionId = randomUUID();
+  await repository.add(
+    aThread({
+      id: randomUUID(),
+      home: { kind: "task", taskId },
+      roleKey: "developer",
+      stageThread,
+      session: { ...SESSION, id: sessionId, roleKey: "developer" },
+    }),
+  );
+  return sessionId;
+}
+
+function inAutoMode(): string {
+  const taskId = randomUUID();
+  autoModeTasks.add(taskId);
+  return taskId;
+}
+
+describe("a Decision in a Stage in Auto mode", () => {
+  beforeEach(() => {
+    for (const duty of DUTIES) duties.set(duty.key, duty.defaultRoleKey ?? undefined);
+    duties.notConsultants.clear();
+  });
+
+  it("goes to the holder of its topic's duty, recording the routing", async () => {
+    const taskId = inAutoMode();
+    const sessionId = await stageThreadOn(taskId);
+
+    const { decision } = await decisions.open(sessionId, DRAFT, { topic: "review-and-quality" });
+
+    expect(decision).toMatchObject({
+      putTo: "reviewer",
+      autoMode: {
+        topic: "review-and-quality",
+        duty: "reviews",
+        fellBack: false,
+        passedOver: [],
+      },
+    });
+  });
+
+  it("goes to the CTO with no topic, and to the CTO when the topic's holder can't be consulted", async () => {
+    const withNoTopic = await decisions.open(await stageThreadOn(inAutoMode()), DRAFT);
+    duties.notConsultants.add("reviewer");
+    const passedOver = await decisions.open(await stageThreadOn(inAutoMode()), DRAFT, {
+      topic: "review-and-quality",
+    });
+
+    expect(withNoTopic.decision).toMatchObject({ putTo: "cto", autoMode: { topic: "other" } });
+    expect(passedOver.decision).toMatchObject({
+      putTo: "cto",
+      autoMode: {
+        duty: "answers-in-auto-mode",
+        fellBack: true,
+        passedOver: [{ roleKey: "reviewer", why: "can't be consulted" }],
+      },
+    });
+  });
+
+  it("waits on the user, with the record of why, when nobody can answer", async () => {
+    duties.set("answers-in-auto-mode", undefined);
+    duties.set("reviews", undefined);
+
+    const { decision } = await decisions.open(await stageThreadOn(inAutoMode()), DRAFT, {
+      topic: "review-and-quality",
+    });
+
+    expect(decision.putTo).toBeUndefined();
+    expect(decision.autoMode).toMatchObject({ duty: undefined, passedOver: [] });
+  });
+
+  it("is put to nobody when the Task isn't in Auto mode, or the Thread isn't a Stage's", async () => {
+    const notInAutoMode = await decisions.open(await stageThreadOn(randomUUID()), DRAFT);
+    const notAStage = await decisions.open(
+      await stageThreadOn(inAutoMode(), { stageThread: false }),
+      DRAFT,
+    );
+
+    for (const { decision } of [notInAutoMode, notAStage]) {
+      expect(decision.putTo).toBeUndefined();
+      expect(decision.autoMode).toBeUndefined();
+    }
+  });
+
+  it("keeps a putTo the caller named, and routes no approval or request", async () => {
+    const named = await decisions.open(await stageThreadOn(inAutoMode()), DRAFT, {
+      putTo: "devops",
+    });
+    const request = await decisions.open(await stageThreadOn(inAutoMode()), {
+      ...DRAFT,
+      kind: "request",
+      questions: [{ kind: "open", question: "Install it?", why: "The build needs it." }],
+    });
+
+    expect(named.decision.putTo).toBe("devops");
+    expect(named.decision.autoMode).toBeUndefined();
+    expect(request.decision.putTo).toBeUndefined();
+    expect(request.decision.autoMode).toBeUndefined();
+  });
+
+  it("is kept in the Task's History records, with who it was put to", async () => {
+    const taskId = inAutoMode();
+    await decisions.open(await stageThreadOn(taskId), DRAFT, { topic: "the-machine" });
+
+    await expect(decisions.autoModeRecordsOn(taskId)).resolves.toEqual([
+      {
+        decisionId: expect.any(String),
+        at: expect.any(Date),
+        topicWords: "the machine",
+        putTo: "Name of devops",
+        passedOn: [],
+        answered: undefined,
+      },
+    ]);
+  });
+
+  it("keeps in History whom it was put to after they passed it on to the user", async () => {
+    const taskId = inAutoMode();
+    const { decision } = await decisions.open(await stageThreadOn(taskId), DRAFT, {
+      topic: "the-machine",
+    });
+    await repository.update(decision.threadId, (latest) =>
+      passDecisionOn(latest, {
+        decisionId: decision.id,
+        by: "devops",
+        to: undefined,
+        reason: "It installs a system package.",
+        passedOnAt: new Date(),
+        critical: "the-machine",
+      }),
+    );
+
+    const [record] = await decisions.autoModeRecordsOn(taskId);
+
+    expect(record).toMatchObject({
+      putTo: "Name of devops",
+      passedOn: [{ name: "Name of devops", criticalWords: "anything that changes the machine" }],
     });
   });
 });

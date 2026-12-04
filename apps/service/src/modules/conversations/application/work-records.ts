@@ -11,6 +11,8 @@ export interface WorkRecordSource {
   taskTitle(taskId: string): Promise<string | undefined>;
   /** The title and Project of each of the Tasks there is, by its id, which name a list's Threads. */
   taskSubjects(taskIds: readonly string[]): Promise<ReadonlyMap<string, TaskSubject>>;
+  /** Whether the Task is in Auto mode now (spec §2.1.5); false when there is no such Task. */
+  taskAutoMode(taskId: string): Promise<boolean>;
   /** The ids of the Task's Attachments, which a Decision on it may name. */
   taskAttachmentIds(taskId: string): Promise<readonly string[]>;
   /**
@@ -79,6 +81,10 @@ export class WorkRecords implements WorkRecordSource {
 
   taskSubjects(taskIds: readonly string[]): Promise<ReadonlyMap<string, TaskSubject>> {
     return this.registered().taskSubjects(taskIds);
+  }
+
+  taskAutoMode(taskId: string): Promise<boolean> {
+    return this.registered().taskAutoMode(taskId);
   }
 
   taskAttachmentIds(taskId: string): Promise<readonly string[]> {

@@ -1,4 +1,10 @@
 import type { OfficeToolChangedField } from "../../engine/index.js";
+import type {
+  CriticalCategoryKey,
+  DecisionTopicKey,
+  DutyKey,
+  PassedOverAnswerer,
+} from "../../people/index.domain.js";
 import type { Thread } from "./thread.js";
 import type { UserRef } from "./user.js";
 
@@ -336,6 +342,33 @@ export interface PassedOn {
   readonly roleKey: string;
   readonly reason: string;
   readonly passedOnAt: Date;
+  /**
+   * The critical category a Decision routed in Auto mode was passed on to the user for, by its key
+   * (spec §2.1.5); undefined for every other pass-on.
+   */
+  readonly critical?: CriticalCategoryKey | undefined;
+}
+
+/**
+ * How a Decision in a Stage was routed in Auto mode (spec §2.1.5): its topic, the duty whose holder
+ * it was put to, whether that was the fallback duty's, and those passed over on the way. Kept with
+ * the Decision, so the rule that applies to it holds even if Auto mode is turned off meanwhile.
+ */
+export interface AutoModeRouting {
+  readonly topic: DecisionTopicKey;
+  /** The duty whose holder it was put to; undefined when nobody could answer and it waits on the user. */
+  readonly duty?: DutyKey | undefined;
+  readonly fellBack: boolean;
+  readonly passedOver: readonly PassedOverAnswerer[];
+}
+
+/**
+ * Whom a Decision routed in Auto mode was put to in the user's place, by the key of their Role: the
+ * first who passed it on, else whoever has it now; undefined when nobody could answer.
+ */
+export function firstPutToInAutoMode({ autoMode, passedOn, putTo }: Decision): string | undefined {
+  if (autoMode?.duty === undefined) return undefined;
+  return passedOn[0]?.roleKey ?? putTo;
 }
 
 /**
@@ -363,6 +396,8 @@ export interface Decision extends DecisionDraft {
   readonly putTo?: string | undefined;
   /** The Consultants who passed it on, the first one first (spec §2.2). */
   readonly passedOn: readonly PassedOn[];
+  /** Set when it was routed in Auto mode, whoever it was put to (spec §2.1.5). */
+  readonly autoMode?: AutoModeRouting | undefined;
   /** Undefined while it waits on the user or the Consultant. */
   readonly answer: GivenAnswer | undefined;
   /**

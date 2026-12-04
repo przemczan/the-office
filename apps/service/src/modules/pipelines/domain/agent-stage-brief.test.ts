@@ -9,6 +9,11 @@ import {
   type BriefTask,
   type StagePipeline,
 } from "./agent-stage-brief.js";
+import {
+  ALWAYS_THE_USERS,
+  CRITICAL_CATEGORIES,
+  DECISION_TOPICS,
+} from "../../people/index.domain.js";
 import { allowedCommands } from "./allowed-commands.js";
 import { asFlow } from "./flow.js";
 import { RESOLVE_KEY } from "./publish-stages.js";
@@ -33,6 +38,7 @@ const task: BriefTask = {
   attachmentLines: [],
   linkedRecordsSection: undefined,
   connectedDeviceLines: [],
+  autoMode: false,
   whoAskedSection: WHO_ASKED,
   projectName: "Admin panel",
   baseBranch: "main",
@@ -361,5 +367,35 @@ describe("an Agent Stage's Routes out (spec §2.3, How an Agent chooses its rout
       "- Review (Agent Stage): done. Done.\n  Chose Implement: The dialog loses its focus.\n",
     );
     expect(record).not.toContain("Not counted.");
+  });
+});
+
+function briefInAutoMode(autoMode: boolean): string {
+  return agentStageRecord(prompts, {
+    task: { ...task, autoMode },
+    earlier: [],
+    diffSummary: undefined,
+    commands: allowedCommands(prompts, "read-only-git", [], undefined, ["status"]),
+    hardSwitches: {
+      runInstalls: { kind: "consult", person: "Devops" },
+      publishOutsideThePipeline: { kind: "never" },
+    },
+  });
+}
+
+describe("an Agent Stage's Brief in Auto mode", () => {
+  it("lists the topics, the critical categories and what always reaches the user", () => {
+    const record = briefInAutoMode(true);
+
+    expect(record).toContain("## Auto mode");
+    for (const { key, words } of DECISION_TOPICS) expect(record).toContain(`- ${key}: ${words}`);
+    for (const { key, words } of CRITICAL_CATEGORIES) {
+      expect(record).toContain(`- ${key}: ${words}`);
+    }
+    for (const words of ALWAYS_THE_USERS) expect(record).toContain(`- ${words}`);
+  });
+
+  it("says nothing of it when the Task isn't in Auto mode", () => {
+    expect(briefInAutoMode(false)).not.toContain("Auto mode");
   });
 });

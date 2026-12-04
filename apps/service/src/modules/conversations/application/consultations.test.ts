@@ -378,6 +378,7 @@ async function startWith(...scripts: SessionScript[]): Promise<void> {
     taskSubjects: () => Promise.resolve(new Map()),
     taskRecord: () => Promise.resolve(undefined),
     taskTitle: () => Promise.resolve("Build the export"),
+    taskAutoMode: () => Promise.resolve(false),
     taskAttachmentIds: () => Promise.resolve([]),
     initiativeTaskAttachmentIds: () => Promise.resolve([]),
     isInitiativePlanningThread: () => Promise.resolve(true),

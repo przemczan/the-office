@@ -929,6 +929,7 @@ describe("a Decision", () => {
       askedAt: decision.askedAt.toISOString(),
       putTo: null,
       passedOn: [],
+      autoMode: null,
       formAnswer: null,
       answeredAt: null,
       answeredByUser: null,
@@ -1055,6 +1056,7 @@ describe("a Decision", () => {
   });
 
   it("refuses a dismissal of one in a Stage Thread, and says it is in one", async () => {
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const { decision } = await opened(randomUUID(), true);
 
     const open = decisionListSchema.parse(await (await get("/decisions/open")).json());
@@ -1117,6 +1119,7 @@ describe("what each signed-in user does", () => {
   const BY_BEN = signedInAs(ANOTHER_SIGNED_IN_FOR_TESTS);
 
   it("lets another user answer a Decision opened while the first wrote in its Thread, naming each", async () => {
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     // In a Stage Thread the answer is only recorded, for the Pipeline: no session takes it.
     const taskId = randomUUID();
     const { thread, sessionId } = await withSession(() => ({ kind: "task", taskId }), {

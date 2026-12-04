@@ -216,6 +216,22 @@ export const STAGE_BRIEF = promptTemplate({
     },
     hasAttachments: { kind: "flag", description: "The Task has Attachments." },
     attachments: { kind: "list", description: "The Task's Attachments, one line each." },
+    autoMode: { kind: "flag", description: "The Task is in Auto mode (spec §2.1.5)." },
+    topics: {
+      kind: "text",
+      description:
+        "The topics a Decision can be about, as a list, each with the duty whose holder answers it in Auto mode; from People's definition.",
+    },
+    criticalCategories: {
+      kind: "text",
+      description:
+        "The critical categories a person answering may pass a Decision on to the user for, as a list; from People's definition.",
+    },
+    alwaysTheUsers: {
+      kind: "text",
+      description:
+        "What always reaches the user in Auto mode, as a list; from People's definition.",
+    },
     commands: {
       kind: "text",
       description: "The commands the Agent may run, as the Brief's commands template words them.",
@@ -308,6 +324,24 @@ Read one with read_attachment, by its id: a text file or a PDF's text by its lin
 {{.}}
 {{/attachments}}
 {{/hasAttachments}}
+{{#autoMode}}
+
+## Auto mode
+
+This Task is in Auto mode: a Decision you open in this Stage with open_decision is answered in the user's place by the person who holds the duty of its topic, and not by the user. Name its topic with the \`topic\` input so it goes to the right person:
+
+{{topics}}
+
+That person passes it on to the user only for a critical case:
+
+{{criticalCategories}}
+
+These always reach the user, in Auto mode too:
+
+{{alwaysTheUsers}}
+
+Ask only what you need to go on, and give your recommendation with each question.
+{{/autoMode}}
 
 ## Commands you may run
 

@@ -152,6 +152,36 @@ describe("PostgresThreadRepository", () => {
     ).rejects.toThrow(/"decisions"/);
   });
 
+  it("keeps how a Decision was routed in Auto mode", async () => {
+    const thread = aThreadOfItsOwn(`role-${randomUUID()}`);
+    await repository.add(thread);
+    const { thread: waiting } = await repository.update(thread.id, (latest) =>
+      openDecision(latest, {
+        id: randomUUID(),
+        kind: "form",
+        context: "Which design?",
+        questions: [{ kind: "open", question: "Which design?" }],
+        putTo: "cto",
+        autoMode: {
+          topic: "design-and-architecture",
+          duty: "answers-in-auto-mode",
+          fellBack: false,
+          passedOver: [{ roleKey: "reviewer", why: "can't be consulted" }],
+        },
+        askedAt: AT,
+      }),
+    );
+    const [opened] = waiting.openDecisions;
+    expect(opened?.autoMode).toEqual({
+      topic: "design-and-architecture",
+      duty: "answers-in-auto-mode",
+      fellBack: false,
+      passedOver: [{ roleKey: "reviewer", why: "can't be consulted" }],
+    });
+
+    await expect(repository.decision(opened?.id ?? "")).resolves.toEqual(opened);
+  });
+
   it("reads the Decisions on no Task waiting on the user in Initiatives' Threads, each with its Initiative", async () => {
     const initiativeId = randomUUID();
     const home = { kind: "initiative", initiativeId } as const;

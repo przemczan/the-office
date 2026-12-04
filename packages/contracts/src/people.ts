@@ -179,6 +179,7 @@ export const dutyKeySchema = z.enum([
   "default-person-to-talk-to",
   "shapes-initiatives",
   "asked-first-when-out-of-tries",
+  "answers-in-auto-mode",
   "onboards-projects",
   "mcp-tool-consultant",
   "plans",

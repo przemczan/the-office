@@ -13,6 +13,7 @@ import {
 import type { EngineId } from "../../../engine/index.js";
 import type {
   AnswerGivenBy,
+  AutoModeRouting,
   ChoiceQuestion,
   DecisionAnswer,
   DecisionQuestion,
@@ -219,6 +220,8 @@ export const decisions = pgTable(
     putTo: text("put_to"),
     /** The Consultants who passed it on, the first one first; `passedOnAt` as an ISO time. */
     passedOn: jsonb("passed_on").$type<readonly SavedPassedOn[]>().notNull().default([]),
+    /** How it was routed in Auto mode (spec §2.1.5); null for any other Decision. */
+    autoMode: jsonb("auto_mode").$type<AutoModeRouting>(),
     /** The answer as one, for the release before, with who gave it. */
     answer: jsonb("answer").$type<OneQuestionAnswer & AnswerGivenBy>(),
     /** The form's answer; null while unanswered, and on a Decision answered before the form. */

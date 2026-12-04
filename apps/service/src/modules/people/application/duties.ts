@@ -15,6 +15,11 @@ import {
   type DutyKey,
 } from "../domain/duties.js";
 import type { Authority } from "../domain/authority.js";
+import {
+  autoModeAnswerer,
+  type AutoModeAnswerers,
+  type DecisionTopicKey,
+} from "../domain/auto-mode-answerers.js";
 import { DutyHolderChanged } from "../domain/duty-events.js";
 import { jobSettingsMissingOn } from "../domain/duty-jobs.js";
 import { DutyNotFound, DutyRefused } from "../domain/duty-refused.js";
@@ -131,6 +136,29 @@ export class Duties {
     const { holder } = dutyHolding("mcp-tool-consultant", now.assignments, now.hiredKeys);
     const role = now.roles.find((each) => each.key === holder);
     return role?.card.capabilities.consultant ? role.key : undefined;
+  }
+
+  /**
+   * Who answers a Decision about `topic` in the user's place in Auto mode (spec §2.1.5): the holder
+   * of the topic's duty, else of Answers for the user in Auto mode, else nobody, which is the user.
+   * Anyone in `excluding` or whose Consultant capability is off is passed over (spec §2.2).
+   */
+  async answererInAutoMode(
+    topic: DecisionTopicKey,
+    excluding: readonly string[],
+  ): Promise<AutoModeAnswerers> {
+    const now = await this.now();
+    const holders = new Map(
+      dutyHoldings(now.assignments, now.hiredKeys).flatMap(({ duty, holder }) =>
+        holder === null ? [] : [[duty, holder] as const],
+      ),
+    );
+    const consultants = new Set(
+      now.roles
+        .filter((role) => !role.letGoAt && role.card.capabilities.consultant)
+        .map((role) => role.key),
+    );
+    return autoModeAnswerer(topic, { holders, consultants, excluding });
   }
 
   /** Where an MCP tool stands until the user sets it. */

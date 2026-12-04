@@ -212,6 +212,49 @@ describe("a Decision as the web reads it", () => {
   });
 });
 
+describe("a Decision routed in Auto mode", () => {
+  it("answers how it was routed and each pass-on's critical category in words, null otherwise", () => {
+    const routed = aDecision({
+      putTo: "cto",
+      autoMode: {
+        topic: "review-and-quality",
+        duty: "answers-in-auto-mode",
+        fellBack: true,
+        passedOver: [{ roleKey: "reviewer", why: "can't be consulted" }],
+      },
+      passedOn: [
+        {
+          roleKey: "cto",
+          reason: "It deletes data.",
+          passedOnAt: new Date("2026-11-06T10:00:00.000Z"),
+          critical: "irreversible-action",
+        },
+        {
+          roleKey: "devops",
+          reason: "Not mine.",
+          passedOnAt: new Date("2026-11-06T10:05:00.000Z"),
+        },
+      ],
+    });
+
+    const response = decisionSchema.parse(toDecisionResponse(routed));
+
+    expect(response.autoMode).toEqual({
+      topic: "review-and-quality",
+      topicWords: "review and quality",
+      duty: "answers-in-auto-mode",
+      fellBack: true,
+      passedOver: [{ roleKey: "reviewer", why: "can't be consulted" }],
+    });
+    expect(response.passedOn.map(({ critical }) => critical?.key ?? null)).toEqual([
+      "irreversible-action",
+      null,
+    ]);
+    expect(response.passedOn[0]?.critical?.words).toContain("irreversible");
+    expect(decisionSchema.parse(toDecisionResponse(aDecision())).autoMode).toBeNull();
+  });
+});
+
 describe("the user a record names, as the web reads it", () => {
   const answeredAt = new Date("2026-11-06T11:00:00.000Z");
 

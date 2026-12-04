@@ -6,6 +6,7 @@ import {
   type TaskSubject,
   type WorkRecordSource,
 } from "../../../conversations/index.js";
+import { AutoModes } from "../../application/auto-modes.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaRecords } from "../../application/idea-records.js";
 import { IdeaService } from "../../application/idea-service.js";
@@ -32,6 +33,7 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
   constructor(
     private readonly records: WorkRecords,
     private readonly tasks: TaskService,
+    private readonly autoModes: AutoModes,
     private readonly taskRecords: TaskRecords,
     private readonly initiatives: InitiativeService,
     private readonly ideaRecords: IdeaRecords,
@@ -103,6 +105,15 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
   async taskSubjects(taskIds: readonly string[]): Promise<ReadonlyMap<string, TaskSubject>> {
     const tasks = await this.tasks.findAll(taskIds);
     return new Map(tasks.map(({ id, title, projectId }) => [id, { title, projectId }]));
+  }
+
+  async taskAutoMode(taskId: string): Promise<boolean> {
+    try {
+      return (await this.autoModes.ofTask(taskId)).on;
+    } catch (error) {
+      if (error instanceof TaskNotFound) return false;
+      throw error;
+    }
   }
 
   async taskAttachmentIds(taskId: string): Promise<readonly string[]> {

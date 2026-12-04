@@ -4,6 +4,7 @@ const LABELS: Readonly<Record<DutyKey, string>> = {
   "default-person-to-talk-to": "Default person to talk to",
   "shapes-initiatives": "Shapes Initiatives",
   "asked-first-when-out-of-tries": "Asked first when out of tries",
+  "answers-in-auto-mode": "Answers for the user in Auto mode",
   "onboards-projects": "Onboards and repairs Projects",
   "mcp-tool-consultant": "MCP tool consultant",
   plans: "Plans",

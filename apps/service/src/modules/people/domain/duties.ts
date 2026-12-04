@@ -66,6 +66,13 @@ export const DUTIES = [
     jobSettings: {},
   },
   {
+    key: "answers-in-auto-mode",
+    label: "Answers for the user in Auto mode",
+    defaultRoleKey: CTO,
+    fallback: "user",
+    jobSettings: {},
+  },
+  {
     key: "onboards-projects",
     label: "Onboards and repairs Projects",
     defaultRoleKey: DEVOPS,

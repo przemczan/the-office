@@ -38,6 +38,8 @@ export interface TaskRecord {
    * when it has none.
    */
   readonly connectedDeviceLines: readonly string[];
+  /** Whether the Task is in Auto mode now (spec §2.1.5): its own switch, else its Initiative's. */
+  readonly autoMode: boolean;
   readonly project: {
     readonly id: string;
     readonly name: string;

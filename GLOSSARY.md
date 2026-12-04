@@ -368,6 +368,14 @@ _Avoid_: Plain-text file, source file, text document
 A form an Agent puts to the user, or to a Consultant, and waits on before continuing: one or more questions in order, its context, a general comment, and two ways to send it, Submit or Ask me again; the asking session gets it all back together as its next message. Waiting on the user it shows under Needs you, except in a chat, where it shows inline. Asked in an Initiative's planning Thread, it names one of the Initiative's Tasks or none; asked in its shaping Thread, none. A person the user asks to may answer one waiting on the user for them; it then reads "answered by <person> at your request" (`atUsersRequest` in code). Dropping its Task closes one still open: it leaves Needs you unanswered, and its card says the Task was dropped. Approval of a call past a Hard switch is never one of its questions: it stays a card of its own. The one exception is The Office's own Decision on Stages waiting for a Stand-in Engine: Office-wide, in no Thread, answered Stage by Stage and closed on its own when none is left.
 _Avoid_: Approval (its own card), prompt, questionnaire, survey, question (one part of it)
 
+**Topic** (of a Decision):
+What a Decision an Agent opens in a Stage is about (review and quality, design and architecture, the machine, or anything else), which decides, in a Task in Auto mode, whose duty it goes to in the user's place. See [2.1.5](docs/spec/2.1.5-planning-and-start.md#decisions-in-stages).
+_Avoid_: Category (that is the critical one), tag
+
+**Critical** (category):
+One of the plain choices a person answering a Decision in Auto mode may pass it on to the user by; The Office doesn't judge whether it is truly critical, and the card shows the category and the reason for the user to judge. See [2.1.5](docs/spec/2.1.5-planning-and-start.md#what-always-reaches-the-user).
+_Avoid_: Severity, priority, urgent
+
 **Bug Task Decision**:
 A Decision an Agent opens with `propose_bug_task` on its own Task, for a big issue outside its scope. "Create the Bug Task" makes a Bug Task in Backlog from the form as edited; "Fix now" makes none, and the Agent fixes the issue within its own Task. It isn't a Proposal: it waits on the user as a Decision does.
 _Avoid_: Bug report, Bug Task proposal
@@ -791,7 +799,7 @@ Everything that defines a Role: its person's name and title, responsibilities, i
 _Avoid_: Role config, definition, settings
 
 **Duty**:
-A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Onboards and repairs Projects, Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
+A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Answers for the user in Auto mode, Onboards and repairs Projects, Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
 _Avoid_: Responsibility (the Role card has responsibilities), assignment, function
 
 **Office action**:

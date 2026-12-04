@@ -17,6 +17,7 @@ import {
   historyOf,
   taskHistoryLines,
   type AutoModeChange,
+  type AutoModeDecision,
   type RecordEdit,
 } from "./record-edits.js";
 import { autoModeWords, taskAutoMode } from "./auto-mode.js";
@@ -71,6 +72,8 @@ export interface TaskRecordParts {
   readonly edits?: readonly RecordEdit[];
   /** The changes of its Auto mode switch, oldest first; none when left out. */
   readonly autoModeChanges?: readonly AutoModeChange[];
+  /** The Decisions routed in Auto mode, the first asked first; none when left out. */
+  readonly autoModeDecisions?: readonly AutoModeDecision[];
   readonly decisionsWaiting: readonly DecisionWaitingOnTheUser[];
   /** One line per Connected device that isn't Disconnected; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
@@ -103,6 +106,7 @@ export function taskRecordText(
     stateChanges,
     edits = [],
     autoModeChanges = [],
+    autoModeDecisions = [],
     decisionsWaiting,
     connectedDeviceLines,
     engineNames = new Map(),
@@ -166,7 +170,7 @@ export function taskRecordText(
     ...orNone(stageResults.lines),
     ...handoverNoteLines(stageResults.handoverNotes),
     "",
-    ...taskHistoryLines(stateChanges, edits, autoModeChanges),
+    ...taskHistoryLines(stateChanges, edits, autoModeChanges, autoModeDecisions),
   ].join("\n");
 }
 

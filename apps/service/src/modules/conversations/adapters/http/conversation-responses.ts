@@ -44,6 +44,8 @@ import {
 } from "../../domain/decision.js";
 import {
   cardWithAuthority,
+  criticalCategoryFor,
+  decisionTopicFor,
   hardSwitchesOf,
   hiredKeyOf,
   type IncomingRoleCard,
@@ -684,6 +686,7 @@ export function toDecisionResponse({
   closedAt,
   questions,
   bugTask,
+  autoMode,
   ...decision
 }: Decision): DecisionResponse {
   return {
@@ -709,10 +712,20 @@ export function toDecisionResponse({
     taskId: decision.taskId ?? null,
     roleKey: decision.roleKey ?? null,
     putTo: decision.putTo ?? null,
-    passedOn: decision.passedOn.map(({ passedOnAt, ...passing }) => ({
+    passedOn: decision.passedOn.map(({ passedOnAt, critical, ...passing }) => ({
       ...passing,
       passedOnAt: passedOnAt.toISOString(),
+      critical: critical === undefined ? null : criticalCategoryFor(critical),
     })),
+    autoMode: autoMode
+      ? {
+          topic: autoMode.topic,
+          topicWords: decisionTopicFor(autoMode.topic).words,
+          duty: autoMode.duty ?? null,
+          fellBack: autoMode.fellBack,
+          passedOver: autoMode.passedOver.map(({ roleKey, why }) => ({ roleKey, why })),
+        }
+      : null,
     questions: questions.map(toQuestionResponse),
     attachmentIds: [...decision.attachmentIds],
     askedAt: askedAt.toISOString(),

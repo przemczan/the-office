@@ -13,6 +13,7 @@ import { TASK_WHO_ASKED } from "../domain/work-prompt-templates.js";
 import { KnownProjects, type KnownProject } from "../ports/known-projects.js";
 import { ProjectWorktrees, type TaskWorktree } from "../ports/project-worktrees.js";
 import { StageResults } from "../ports/stage-results.js";
+import { AutoModes } from "./auto-modes.js";
 import { TaskDecisions } from "../ports/task-decisions.js";
 import { AttachmentService } from "./attachment-service.js";
 import { IdeaService } from "./idea-service.js";
@@ -40,6 +41,8 @@ export interface TaskRecord extends Pick<
   readonly whoAskedSection: string;
   /** The Task's Connected devices that are connected now, one line each; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
+  /** Whether it is in Auto mode now (spec 2.1.5). */
+  readonly autoMode: boolean;
   readonly project: Pick<
     KnownProject,
     | "id"
@@ -82,6 +85,7 @@ export class TaskRecords {
     private readonly promptTemplates: PromptTemplates,
     private readonly connectedDevices: TaskConnectedDevices,
     private readonly engineModels: EngineModels,
+    private readonly autoModes: AutoModes,
   ) {}
 
   /**
@@ -92,14 +96,16 @@ export class TaskRecords {
     const task = await this.tasks.read(taskId);
     const project = await this.projects.find(task.projectId);
     if (!project) throw new Error(`The Task ${task.id}'s Project ${task.projectId} is gone.`);
-    const [attachments, links, worktree, stateChanges, prompts, devices] = await Promise.all([
-      this.attachments.listOf({ kind: "task", taskId }),
-      this.linksOf(task),
-      this.worktrees.find(task.projectId, taskId),
-      this.tasks.stateChangesOf(taskId),
-      this.promptTemplates.textsOf([TASK_WHO_ASKED]),
-      this.connectedDevices.of(taskId),
-    ]);
+    const [attachments, links, worktree, stateChanges, prompts, devices, autoMode] =
+      await Promise.all([
+        this.attachments.listOf({ kind: "task", taskId }),
+        this.linksOf(task),
+        this.worktrees.find(task.projectId, taskId),
+        this.tasks.stateChangesOf(taskId),
+        this.promptTemplates.textsOf([TASK_WHO_ASKED]),
+        this.connectedDevices.of(taskId),
+        this.autoModes.ofTask(taskId),
+      ]);
     const base = taskBranchBase(task, links.initiative, project.id, project.name);
     return {
       title: task.title,
@@ -113,6 +119,7 @@ export class TaskRecords {
       linkedRecordsSection: linkedRecordsSection(links),
       whoAskedSection: taskWhoAskedSection(prompts, task, stateChanges),
       connectedDeviceLines: devices.filter(({ connected }) => connected).map(connectedDeviceLine),
+      autoMode: autoMode.on,
       project: {
         id: project.id,
         name: project.name,
@@ -148,6 +155,7 @@ export class TaskRecords {
       stateChanges,
       edits,
       autoModeChanges,
+      autoModeDecisions,
       decisionsWaiting,
       connectedDeviceLines,
       project,
@@ -158,6 +166,7 @@ export class TaskRecords {
       this.tasks.stateChangesOf(taskId),
       this.tasks.editsOf(taskId),
       this.tasks.autoModeChangesOf(taskId),
+      this.decisions.autoModeRecordsOn(taskId),
       this.decisions.waitingOnTheUserOn(taskId),
       this.connectedDevices.linesOf(taskId),
       this.projects.find(task.projectId),
@@ -170,6 +179,7 @@ export class TaskRecords {
       stateChanges,
       edits,
       autoModeChanges,
+      autoModeDecisions,
       decisionsWaiting,
       connectedDeviceLines,
       project,

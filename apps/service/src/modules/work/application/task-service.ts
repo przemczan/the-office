@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { TaskDecisions } from "../ports/task-decisions.js";
 import { SavedDropReasonService } from "./saved-drop-reason-service.js";
 import { TaskLocks } from "./task-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
@@ -145,6 +146,7 @@ export class TaskService {
     private readonly edits: RecordEdits,
     private readonly dropReasons: SavedDropReasonService,
     private readonly heldBranches: HeldBranches,
+    private readonly decisions: TaskDecisions,
   ) {}
 
   /**
@@ -395,13 +397,14 @@ export class TaskService {
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "task", id } as const;
-    const [stateChanges, edits, removals, autoModeChanges] = await Promise.all([
+    const [stateChanges, edits, removals, autoModeChanges, decisions] = await Promise.all([
       this.repository.stateChangesOf(id),
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
       this.edits.autoModeChangesOf(record),
+      this.decisions.autoModeRecordsOn(id),
     ]);
-    return historyOf(stateChanges, edits, removals, autoModeChanges);
+    return historyOf(stateChanges, edits, removals, autoModeChanges, decisions);
   }
 
   /** The Task's kept Auto mode changes, oldest first, each with who made it. */

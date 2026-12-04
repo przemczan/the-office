@@ -1,5 +1,6 @@
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { EngineId } from "../../engine/index.js";
+import { criticalCategoriesList, type CriticalCategoryKey } from "../../people/index.domain.js";
 import type { ContextDecision } from "./context-policy.js";
 import {
   answerProblems,
@@ -8,6 +9,7 @@ import {
   decisionSummary,
   isApproval,
   type AnswerGivenBy,
+  type AutoModeRouting,
   type Decision,
   type DecisionAnswer,
   type DecisionDraft,
@@ -432,6 +434,8 @@ export interface DecisionOpening extends DecisionDraft {
   readonly byTheOffice?: boolean;
   /** The Consultant, by the key of their Role, the Agent's question is put to instead of the user. */
   readonly putTo?: string;
+  /** How it was routed in Auto mode, when it was (spec §2.1.5). */
+  readonly autoMode?: AutoModeRouting;
   /**
    * The ids of the Task's Attachments, which are all a Decision may name; the Initiative's own for
    * one on no Task in an Initiative's Thread.
@@ -466,6 +470,7 @@ export function openDecision(
     askedAt,
     byTheOffice = false,
     putTo,
+    autoMode,
     attachmentsOfTheTask = [],
     attachmentIds = [],
     taskId: named,
@@ -493,6 +498,7 @@ export function openDecision(
     roleKey: byTheOffice ? undefined : (thread.session?.roleKey ?? thread.roleKey),
     askedAt,
     putTo,
+    ...(autoMode === undefined ? {} : { autoMode }),
     passedOn: [],
     answer: undefined,
     inStageThread: thread.stageThread,
@@ -1469,6 +1475,8 @@ export interface PassingOn {
   readonly to: string | undefined;
   readonly reason: string;
   readonly passedOnAt: Date;
+  /** The critical category a pass on to the user names, for a Decision routed in Auto mode. */
+  readonly critical?: CriticalCategoryKey | undefined;
 }
 
 /**
@@ -1479,7 +1487,7 @@ export interface PassingOn {
  */
 export function passDecisionOn(
   thread: Thread,
-  { decisionId, by, to, reason, passedOnAt }: PassingOn,
+  { decisionId, by, to, reason, passedOnAt, critical }: PassingOn,
 ): ThreadChange<DecisionReopened> {
   const open = openDecisionOf(thread, decisionId);
   if (!open || open.putTo !== by) {
@@ -1489,16 +1497,31 @@ export function passDecisionOn(
   }
   // The Office's own Decision is put to whoever is asked first when a Stage runs out of tries, and
   // passed on to the user (spec §2.3).
-  if (!isApproval(open) && open.roleKey !== undefined) {
+  // A Decision routed in Auto mode is an Agent's question put to them in the user's place, which
+  // they pass on to the user only as critical (spec §2.1.5).
+  if (!isApproval(open) && open.roleKey !== undefined && open.autoMode === undefined) {
     throw new ThreadRefused([
       "Only an approval is passed on. Answer its questions, each with one of its options or in your own words, or ask them to ask again.",
     ]);
   }
   if (reason.trim() === "") throw new ThreadRefused(["Say why you pass it on."]);
+  if (open.autoMode !== undefined && to === undefined && critical === undefined) {
+    throw new ThreadRefused([
+      `This Decision was put to you in Auto mode, in the user's place: pass it on to the user only when it is critical, naming its category in critical. The categories:\n${criticalCategoriesList()}\nOtherwise answer it yourself.`,
+    ]);
+  }
   const decision: Decision = {
     ...open,
     putTo: to,
-    passedOn: [...open.passedOn, { roleKey: by, reason: reason.trim(), passedOnAt }],
+    passedOn: [
+      ...open.passedOn,
+      {
+        roleKey: by,
+        reason: reason.trim(),
+        passedOnAt,
+        ...(critical === undefined || to !== undefined ? {} : { critical }),
+      },
+    ],
   };
   const waiting = withDecision(thread, decision);
   return {

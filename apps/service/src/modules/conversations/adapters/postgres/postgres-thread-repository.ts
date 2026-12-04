@@ -226,6 +226,7 @@ export class PostgresThreadRepository extends ThreadRepository {
             set: {
               putTo: decisionRow.putTo,
               passedOn: decisionRow.passedOn,
+              autoMode: decisionRow.autoMode,
               answer: decisionRow.answer,
               formAnswer: decisionRow.formAnswer,
               answeredAt: decisionRow.answeredAt,
@@ -722,6 +723,7 @@ function toDecisionRow({
   roleKey,
   putTo,
   passedOn,
+  autoMode,
   closedAt,
   kind,
   questions,
@@ -739,6 +741,7 @@ function toDecisionRow({
     taskId: taskId ?? null,
     roleKey: roleKey ?? null,
     putTo: putTo ?? null,
+    autoMode: autoMode ?? null,
     passedOn: passedOn.map(({ passedOnAt, ...passing }) => ({
       ...passing,
       passedOnAt: passedOnAt.toISOString(),
@@ -779,6 +782,7 @@ function toDecision({
     roleKey,
     putTo,
     passedOn,
+    autoMode,
     closedAt,
     approvalSpentAt: _approvalSpentAt,
     kind,
@@ -802,6 +806,7 @@ function toDecision({
     taskId: taskId ?? undefined,
     roleKey: roleKey ?? undefined,
     putTo: putTo ?? undefined,
+    ...(autoMode === null ? {} : { autoMode }),
     passedOn: passedOn.map(({ passedOnAt, ...passing }) => ({
       ...passing,
       passedOnAt: new Date(passedOnAt),

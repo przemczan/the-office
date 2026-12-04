@@ -81,6 +81,7 @@ export function aDecision(fields: Partial<Decision> = {}): Decision {
     askedAt: "2026-11-10T14:02:00.000Z",
     putTo: null,
     passedOn: [],
+    autoMode: null,
     formAnswer: null,
     answeredAt: null,
     answeredByUser: null,

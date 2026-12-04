@@ -502,6 +502,7 @@ async function startOn(
     taskSubjects: () => Promise.resolve(new Map()),
     taskRecord: (taskId) => Promise.resolve(workRecords.get(taskId)),
     taskTitle: (taskId) => Promise.resolve(initiativeTasks.get(taskId)?.title),
+    taskAutoMode: () => Promise.resolve(false),
     taskAttachmentIds: () => Promise.resolve([]),
     initiativeTaskAttachmentIds: (initiativeId, taskId) =>
       Promise.resolve(initiativeTasks.get(taskId)?.initiativeId === initiativeId ? [] : undefined),

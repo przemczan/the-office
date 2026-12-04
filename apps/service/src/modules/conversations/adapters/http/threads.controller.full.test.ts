@@ -716,6 +716,7 @@ describe("a Decision", () => {
   });
 
   it("takes the form's answer, and refuses one that doesn't answer every question", async () => {
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const taskId = randomUUID();
     const openedIn = async (asked: DecisionDraft): Promise<Decision> => {
       // In a Stage Thread the answer is only recorded, with no session to take it.

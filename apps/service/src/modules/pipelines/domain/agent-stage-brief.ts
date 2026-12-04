@@ -1,5 +1,10 @@
 import { withTimeMarksWordedInUtc } from "../../engine/index.domain.js";
 import {
+  alwaysTheUsersList,
+  criticalCategoriesList,
+  decisionTopicsList,
+} from "../../people/index.domain.js";
+import {
   flagField,
   promptTemplate,
   renderedPart,
@@ -104,6 +109,8 @@ export interface BriefTask {
   readonly whoAskedSection: string;
   /** The Task's Connected devices that are connected as the Stage starts, one line each. */
   readonly connectedDeviceLines: readonly string[];
+  /** Whether the Task is in Auto mode, so the Brief says who answers its Decisions (spec §2.1.5). */
+  readonly autoMode: boolean;
   readonly projectName: string;
   readonly baseBranch: string;
   /** The Initiative's branch the Task starts from and publishes into, when it has one. */
@@ -203,6 +210,10 @@ export function agentStageRecord(
     connectedDevices: task.connectedDeviceLines,
     hasAttachments: task.attachmentLines.length > 0,
     attachments: task.attachmentLines,
+    autoMode: task.autoMode,
+    topics: decisionTopicsList(dutyLabel),
+    criticalCategories: criticalCategoriesList(),
+    alwaysTheUsers: alwaysTheUsersList(),
     commands: commands.words,
     hardSwitches: hardSwitchesSection(prompts, hardSwitches),
   });

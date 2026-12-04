@@ -86,6 +86,40 @@ describe("a Task's History on its record", () => {
     ]);
   });
 
+  it("lists each Decision routed in Auto mode in time order, with who it went to and who answered", () => {
+    const lines = taskHistoryLines(
+      [CREATED, STARTED],
+      [],
+      [],
+      [
+        {
+          decisionId: "decision-1",
+          at: new Date("2026-10-30T10:30:00.000Z"),
+          topicWords: "design and architecture",
+          putTo: "Michael",
+          passedOn: [
+            {
+              name: "Michael",
+              at: new Date("2026-10-30T10:40:00.000Z"),
+              criticalWords: "an irreversible action",
+            },
+          ],
+          answered: { at: new Date("2026-10-30T11:00:00.000Z"), by: "the user Ann Lee" },
+        },
+      ],
+    );
+
+    const decision = lines.find((line) => line.includes("Decision about"));
+    expect(decision).toContain("2026-10-30T10:30:00.000Z");
+    expect(decision).toContain("put to Michael in Auto mode");
+    expect(decision).toContain("passed on by Michael");
+    expect(decision).toContain("to the user as critical, an irreversible action");
+    expect(decision).toContain("answered by the user Ann Lee");
+    expect(lines.indexOf(decision ?? "")).toBeGreaterThan(
+      lines.findIndex((line) => line.includes("Ready → In progress")),
+    );
+  });
+
   it("says the earlier ones weren't kept for a Task from before they were", () => {
     expect(taskHistoryLines([{ ...STARTED, by: ANN_LEE }], [])).toEqual([
       "History since The Office began keeping it (earlier changes weren't kept):",

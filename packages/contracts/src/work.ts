@@ -1353,6 +1353,26 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     autoMode: z.boolean().nullable(),
     by: z.string(),
   }),
+  /**
+   * A Decision of the Task routed in Auto mode: `at` is when it was put to `putTo` (a person's name;
+   * null when nobody could answer and it waited on the user), `topicWords` what it was about, each
+   * pass-on with the critical category's words when it went to the user, and who answered.
+   */
+  z.object({
+    kind: z.literal("decision"),
+    at: z.iso.datetime(),
+    decisionId: z.uuid(),
+    topicWords: z.string(),
+    putTo: z.string().nullable(),
+    passedOn: z.array(
+      z.object({
+        name: z.string(),
+        at: z.iso.datetime(),
+        criticalWords: z.string().nullable(),
+      }),
+    ),
+    answered: z.object({ at: z.iso.datetime(), by: z.string() }).nullable(),
+  }),
 ]);
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 

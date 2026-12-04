@@ -5,6 +5,7 @@ export const NO_WORK_RECORDS: WorkRecordSource = {
   taskRecord: () => Promise.resolve(undefined),
   taskTitle: () => Promise.resolve(undefined),
   taskSubjects: () => Promise.resolve(new Map()),
+  taskAutoMode: () => Promise.resolve(false),
   taskAttachmentIds: () => Promise.resolve([]),
   initiativeTaskAttachmentIds: () => Promise.resolve(undefined),
   isInitiativePlanningThread: () => Promise.resolve(false),

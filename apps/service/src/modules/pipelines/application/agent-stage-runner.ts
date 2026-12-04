@@ -653,6 +653,7 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         linkedRecordsSection: task.linkedRecordsSection,
         whoAskedSection: task.whoAskedSection,
         connectedDeviceLines: task.connectedDeviceLines,
+        autoMode: task.autoMode,
         projectName: task.project.name,
         // A Target branch takes the base branch's place in the words of where the Task starts and lands.
         baseBranch: task.targetBranch ?? task.project.baseBranch,

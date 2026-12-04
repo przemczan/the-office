@@ -1,0 +1,1 @@
+ALTER TABLE "decisions" ADD COLUMN "auto_mode" jsonb;

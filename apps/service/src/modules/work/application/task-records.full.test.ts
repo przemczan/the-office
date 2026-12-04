@@ -67,6 +67,7 @@ describe("TaskRecords", () => {
       attachmentLines: [`- Mockup (link to https://example.com/mockup) · Attachment ${link.id}`],
       linkedRecordsSection: undefined,
       connectedDeviceLines: [],
+      autoMode: false,
       whoAskedSection: "## Who asked\n\nThe Task was created by the user Ann Lee.",
       project: {
         id: projectId,

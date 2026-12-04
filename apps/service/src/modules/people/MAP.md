@@ -29,6 +29,7 @@
 - `changeCard` and `hireFromScratch` hold `EngineReferenceLock`, publishing after release.
 - An Avatar's file is written before the row names it and removed after; it saves no card version.
 - The MCP tool default follows the duty: with Devops not hired an unset tool reads Ask me.
+- Auto mode's answerers, topics, critical categories and what always reaches the user are defined once in `domain/auto-mode-answerers.ts` (`autoModeAnswerer`, `Duties.answererInAutoMode`); prompts, tool inputs, cards and a spec test read them, so add a topic or category there only.
 - `PostgresRoleRepository`/`PostgresDutyRepository` reads go through platform `readOnce`; writes through `forgettingReads`.
 
 ## Spec
@@ -39,7 +40,7 @@
 
 ## Public entry (`index.ts`)
 
-RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, PersonRecords, Duties, DutyChange, DutyWithHolder, DutyRefused, OfficeSetup, hiredKeyOf, SetUpDuty, SetUpHire, dutiesSuitedTo, DutyChangeChecks, DutyChangeCheck, DutyHolderSave, DUTIES, DutyHolding, DutyKey, DutyHolderChanged, EngineCascade, EngineAtPlace, EngineCascadeLocation, EngineCascadeWork, KnownWorkLevels, TaskOnWorkLevels, WorkLevelsOf, PipelineRoleCapabilityChecks, NewlyNamedRoles, PipelineRoleSources, PipelineRoleSource, TaskRoleSource, PipelineRolesNamed, EngineCascadeLevel, EngineInCascade, WorkCascadeLevel, ProjectCascadeLevels, ProjectStandIns, StandInsApplying, WorkCascadeLevels, MemoryService, AvatarSources, SessionPeople, AvatarSource, SessionPeopleSource, MemoryTaskTitles, MemoryTaskTitleSource, RoleCardChanged, RoleHired, RoleHiredBack, RoleLetGo, ASK_ME, hardSwitchInEffect, HARD_SWITCH_LABELS, HardSwitches, HardSwitchKey, HardSwitchValue, authorityInEffect, authorityRow, authorityWithHardSwitches, hardSwitchesOf, heldToCap, Authority, isAuthorityGroup, AuthorityGroup, AuthorityInEffect, AuthoritySetting, AuthorityValue, CARETAKER, mcpToolSettingsFor, narrowedMcpToolSetting, McpToolSettings, narrowedPermissionProfile, permissionNarrowingProblems, PermissionNarrowing, cardWithAuthority, EngineTypeSetting, IncomingRoleCard, PersonEngineSettings, RoleCard, RoleNotFound, RoleRefused, PeopleModule, EngineCascadeModule
+RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, PersonRecords, Duties, DutyChange, DutyWithHolder, DutyRefused, OfficeSetup, hiredKeyOf, SetUpDuty, SetUpHire, dutiesSuitedTo, DutyChangeChecks, DutyChangeCheck, DutyHolderSave, DUTIES, dutyFor, DutyHolding, DutyKey, ALWAYS_THE_USERS, AUTO_MODE_FALLBACK_DUTY, CRITICAL_CATEGORIES, DECISION_TOPICS, OTHER_TOPIC, PASSED_OVER_AS_ASKER, PASSED_OVER_AS_NOT_A_CONSULTANT, alwaysTheUsersList, autoModeAnswerer, criticalCategoriesList, criticalCategoryFor, decisionTopicFor, decisionTopicsList, isCriticalCategory, isDecisionTopic, AutoModeAnswer, AutoModeAnswerers, CriticalCategoryKey, DecisionTopicKey, PassedOverAnswerer, DutyHolderChanged, EngineCascade, EngineAtPlace, EngineCascadeLocation, EngineCascadeWork, KnownWorkLevels, TaskOnWorkLevels, WorkLevelsOf, PipelineRoleCapabilityChecks, NewlyNamedRoles, PipelineRoleSources, PipelineRoleSource, TaskRoleSource, PipelineRolesNamed, EngineCascadeLevel, EngineInCascade, WorkCascadeLevel, ProjectCascadeLevels, ProjectStandIns, StandInsApplying, WorkCascadeLevels, MemoryService, AvatarSources, SessionPeople, AvatarSource, SessionPeopleSource, MemoryTaskTitles, MemoryTaskTitleSource, RoleCardChanged, RoleHired, RoleHiredBack, RoleLetGo, ASK_ME, hardSwitchInEffect, HARD_SWITCH_LABELS, HardSwitches, HardSwitchKey, HardSwitchValue, authorityInEffect, authorityRow, authorityWithHardSwitches, hardSwitchesOf, heldToCap, Authority, isAuthorityGroup, AuthorityGroup, AuthorityInEffect, AuthoritySetting, AuthorityValue, CARETAKER, mcpToolSettingsFor, narrowedMcpToolSetting, McpToolSettings, narrowedPermissionProfile, permissionNarrowingProblems, PermissionNarrowing, cardWithAuthority, EngineTypeSetting, IncomingRoleCard, PersonEngineSettings, RoleCard, RoleNotFound, RoleRefused, PeopleModule, EngineCascadeModule
 
 ## Domain events
 
@@ -72,7 +73,7 @@ RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, Perso
 ### ./
 
 - `engine-cascade.module.ts`: EngineCascadeModuleOptions, EngineCascadeModule
-- `index.domain.ts`: authorityWithHardSwitches, heldToCap, isAuthorityGroup, Authority, AuthorityGroup, AuthorityInEffect, AuthoritySetting, AuthorityValue, DUTIES, DutyKey, ASK_ME, HardSwitches, HardSwitchValue, CARETAKER, SetUpDuty, SetUpHire, RoleCard
+- `index.domain.ts`: authorityWithHardSwitches, heldToCap, isAuthorityGroup, Authority, AuthorityGroup, AuthorityInEffect, AuthoritySetting, AuthorityValue, DUTIES, dutyFor, DutyKey, ALWAYS_THE_USERS, AUTO_MODE_FALLBACK_DUTY, CRITICAL_CATEGORIES, DECISION_TOPICS, OTHER_TOPIC, PASSED_OVER_AS_ASKER, PASSED_OVER_AS_NOT_A_CONSULTANT, alwaysTheUsersList, autoModeAnswerer, criticalCategoriesList, criticalCategoryFor, decisionTopicFor, decisionTopicsList, isCriticalCategory, isDecisionTopic, AutoModeAnswer, AutoModeAnswerers, CriticalCategoryKey, DecisionTopicKey, PassedOverAnswerer, ASK_ME, HardSwitches, HardSwitchValue, CARETAKER, SetUpDuty, SetUpHire, RoleCard
 - `index.fixtures.ts`: MCP_TOOL_DEFAULT_STAND_IN, StandInWork, EngineCascadeStandIn, DutyRepository, WorkLevelsForTests, WorkLevelsForTestsModule, DutyRepositoryForTests, OfficeSetupRepository, RoleRepository, OfficeSetupRepositoryForTests, aCardSavedBeforeAuthority, aCardToSend, aRole
 - `people.module.ts`: PeopleModule
 
@@ -146,6 +147,7 @@ RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, Perso
 
 - `authority-move-over.ts`: authorityMovedOver, instructionsMovedOver
 - `authority.ts`: AUTHORITY_GROUPS, AuthorityGroup, RETIRED_AUTHORITY_GROUPS, withoutRetiredRows, isAuthorityGroup, AuthorityValue, AuthorityValueKind, OwnAndOthers, AuthoritySetting, Authority, AuthorityInEffect, PROPOSAL, AuthorityCap, AuthorityRow, AuthorityArea, AUTHORITY_AREAS, authorityRow, heldToCap, valuesTakenBy, FROM_SCRATCH_AUTHORITY, CARETAKER_AUTHORITY, presetAuthority, authorityInEffect, valuesOf, sameAuthorityValue, sameAuthoritySetting, keptSetting, keptAuthority, withoutPresetDefaults, authorityProblems, rowsAskingYouUntilHired, hardSwitchesOf, authorityWithHardSwitches
+- `auto-mode-answerers.ts`: AUTO_MODE_FALLBACK_DUTY, DECISION_TOPICS, DecisionTopicKey, OTHER_TOPIC, CRITICAL_CATEGORIES, CriticalCategoryKey, ALWAYS_THE_USERS, isDecisionTopic, decisionTopicFor, isCriticalCategory, criticalCategoryFor, criticalCategoriesList, decisionTopicsList, alwaysTheUsersList, PassedOverAnswerer, PASSED_OVER_AS_ASKER, PASSED_OVER_AS_NOT_A_CONSULTANT, AutoModeAnswer, AutoModeAnswerers, autoModeAnswerer
 - `avatar.ts`: AvatarMediaType, Avatar, AvatarNotFound
 - `caretaker.ts`: CARETAKER_FIXED_PARTS, isBuiltIn, builtInCardProblems
 - `duties.ts`: DutyFallback, Duty, DUTIES, DutyKey, DutyAssignments, DutyHolding, isDutyKey, dutyFor, hiredKeysOf, dutyHolding, dutyHoldings, dutiesHeldBy, mcpToolDefault, dutyChangeProblems
@@ -177,7 +179,7 @@ RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, Perso
 - `task-limit.ts`: TaskLimit, LOWEST_TASK_LIMIT, HIGHEST_TASK_LIMIT, taskLimitProblem
 - `user.fixtures.ts`: ANN_LEE, BEN_ITO
 - `user.ts`: UserRef
-- Tests: authority-move-over.full.test.ts, authority.full.test.ts, authority.test.ts, caretaker.full.test.ts, duties.full.test.ts, duty-jobs.full.test.ts, engine-cascade.full.test.ts, engine-type-offers.test.ts, hard-switches.full.test.ts, mcp-tool-settings.full.test.ts, memory-note.full.test.ts, office-setup.full.test.ts, permission-profile.test.ts, pipeline-role-capabilities.full.test.ts, presets.full.test.ts, role-card-changes.full.test.ts, role-card.full.test.ts, role-changes.full.test.ts, role-key.full.test.ts, task-limit.full.test.ts
+- Tests: authority-move-over.full.test.ts, authority.full.test.ts, authority.test.ts, auto-mode-answerers.test.ts, caretaker.full.test.ts, duties.full.test.ts, duty-jobs.full.test.ts, engine-cascade.full.test.ts, engine-type-offers.test.ts, hard-switches.full.test.ts, mcp-tool-settings.full.test.ts, memory-note.full.test.ts, office-setup.full.test.ts, permission-profile.test.ts, pipeline-role-capabilities.full.test.ts, presets.full.test.ts, role-card-changes.full.test.ts, role-card.full.test.ts, role-changes.full.test.ts, role-key.full.test.ts, task-limit.full.test.ts
 
 ### ports/
 

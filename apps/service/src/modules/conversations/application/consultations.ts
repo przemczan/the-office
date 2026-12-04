@@ -2,7 +2,12 @@ import { randomUUID } from "node:crypto";
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
-import { RoleCards } from "../../people/index.js";
+import { decisionTopicFor, RoleCards, type CriticalCategoryKey } from "../../people/index.js";
+import { PromptTemplates } from "../../prompt-templates/index.js";
+import {
+  AUTO_MODE_CONSULTATION,
+  autoModeConsultationPart,
+} from "../domain/auto-mode-consultation-template.js";
 import {
   backToTheCallerWords,
   callProblems,
@@ -81,6 +86,7 @@ export class Consultations implements OnModuleInit {
     private readonly fireAlarm: FireAlarmInThreads,
     private readonly chains: CallChains,
     private readonly events: EventBus,
+    private readonly promptTemplates: PromptTemplates,
   ) {}
 
   onModuleInit(): void {
@@ -130,8 +136,17 @@ export class Consultations implements OnModuleInit {
       consultant ? { kind: "consultant", roleKey: consultant.roleKey } : { kind: "user" },
       await this.nameOf(askerRoleKey),
     );
-    await this.decisions.open(sessionId, draft, { putTo: consultant?.roleKey, taskId });
-    return consultant;
+    const { decision } = await this.decisions.open(sessionId, draft, {
+      putTo: consultant?.roleKey,
+      taskId,
+    });
+    return consultant ?? (await this.consultantOf(decision));
+  }
+
+  /** The Consultant a Decision was put to in the user's place in Auto mode, if it was (spec §2.1.5). */
+  private async consultantOf({ putTo, autoMode }: Decision): Promise<ConsultantPerson | undefined> {
+    if (autoMode === undefined || putTo === undefined) return undefined;
+    return (await this.roleCards.consultants()).find(({ roleKey }) => roleKey === putTo);
   }
 
   /** Why a request the asker puts to their own Role is refused; undefined for any other consult. */
@@ -172,7 +187,9 @@ export class Consultations implements OnModuleInit {
    * The Consultant passes the approval put to them on (spec §2.2), from the Consultation's session:
    * to the Consultant they name, who answers it in a Consultation of their own, or to the user
    * once the chain of calls has asked `CALL_STEPS` people or they name nobody who can be consulted.
-   * Refused for someone already in the chain. The Office's Decision put to them goes on to the
+   * Refused for someone already in the chain, and, for a Decision routed in Auto mode (its own
+   * record, whatever the Task's switch is now), for a pass on to the user that names no critical
+   * category (spec §2.1.5). The Office's Decision put to them goes on to the
    * user (spec §2.3), inline in the caller's chat for a call from a person's chat; from a
    * Consultation in a chat or an Initiative's Thread on no Task, it goes back to the caller as an
    * answer (`fallsBackToTheCaller`). Returns the next Consultant, undefined when the user is asked.
@@ -181,6 +198,7 @@ export class Consultations implements OnModuleInit {
     sessionId: string,
     person: string | undefined,
     reason: string,
+    critical?: CriticalCategoryKey,
   ): Promise<ConsultantPerson | undefined> {
     const { consultation, askerThreadId, decision } = await this.waitingIn(sessionId);
     const next = passedOnTo(
@@ -198,6 +216,7 @@ export class Consultations implements OnModuleInit {
         to: to?.roleKey,
         reason,
         passedOnAt: new Date(),
+        critical,
       }),
     );
     if (event) await this.events.publish(event);
@@ -381,7 +400,11 @@ export class Consultations implements OnModuleInit {
         })),
       ),
     ]);
-    return consultationOpening(decision, askerName, passers);
+    const opening = consultationOpening(decision, askerName, passers);
+    if (decision.autoMode === undefined) return opening;
+    const prompts = await this.promptTemplates.textsOf([AUTO_MODE_CONSULTATION]);
+    const topicWords = decisionTopicFor(decision.autoMode.topic).words;
+    return `${opening}\n\n${autoModeConsultationPart(prompts, { topicWords, routing: decision.autoMode })}`;
   }
 
   /**
