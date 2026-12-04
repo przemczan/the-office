@@ -19,6 +19,7 @@ import { useShaper } from "./use-shaper.ts";
 import { ArchivedBadge } from "./archive-parts.tsx";
 import { InitiativeAttachments } from "./attachments-block.tsx";
 import { ConversationDrawerProvider } from "./conversation-drawer.tsx";
+import { InitiativeAutoModeSection } from "./auto-mode-section.tsx";
 import { AddTasks } from "./add-tasks.tsx";
 import { InitiativeActions } from "./initiative-actions.tsx";
 import { InitiativeConversation } from "./initiative-conversation.tsx";
@@ -106,6 +107,7 @@ export function InitiativePage(): ReactNode {
               tasks={tasks.data}
               projects={projects.data}
             />
+            <InitiativeAutoModeSection initiative={record} />
             <InitiativeEngineBlock
               initiative={record}
               tasks={initiativeTasks}

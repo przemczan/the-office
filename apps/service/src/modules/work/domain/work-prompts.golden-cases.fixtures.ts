@@ -138,7 +138,7 @@ const ALL_PLANNING: PlanningRecord = {
     definitionOfDoneConfirmed: true,
     pipelineId: "admin-quick",
     proposedPipeline: { pipelineId: "full", reason: "It changes the service and the web." },
-    autoMode: true,
+    ownAutoMode: true,
     initiativeId: "initiative-1",
   }),
   stateChanges: [
@@ -354,7 +354,7 @@ export function goldenCaseOutputs(
     ),
     "planning Brief, a Plan alone, confirmed, auto mode on": planningBrief(prompts, {
       ...FEWEST_PLANNING,
-      task: aTask({ plan: "Keep the path.", planConfirmed: true, autoMode: true }),
+      task: aTask({ plan: "Keep the path.", planConfirmed: true, ownAutoMode: true }),
       stateChanges: [{ from: "ready", to: "planning", at, by: A_PLANNER }],
     }),
     "planning Brief, a Bug with its details and its Kind's Pipeline": planningBrief(prompts, {

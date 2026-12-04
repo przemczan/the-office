@@ -1,6 +1,8 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import {
   CHOOSE_TASK_ENGINE_ACTION,
+  SET_TASK_AUTO_MODE_ACTION,
+  SET_INITIATIVE_AUTO_MODE_ACTION,
   ONBOARD_PROJECT_ACTION,
   CONFIRM_INITIATIVE_ACTION,
   INITIATIVE_BACK_TO_SHAPING_ACTION,
@@ -219,6 +221,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.confirmTaskDefinitionOfDone(),
         this.chooseTaskPipeline(),
         this.chooseTaskEngine(),
+        this.setTaskAutoMode(),
         this.placeTask(),
         this.makeAPlan(),
         this.planWith(),
@@ -255,6 +258,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.pauseInitiative(),
         this.resumeInitiative(),
         this.setInitiativeEngine(),
+        this.setInitiativeAutoMode(),
         this.writeInitiativeShortName(),
         this.soundFireAlarm(),
       ].map((each) => [each.action.name, each]),
@@ -364,6 +368,18 @@ export class WorkOfficeActions implements OnModuleInit {
         this.tasks.setEngine(taskId, engineId, people === undefined ? undefined : (people ?? [])),
       response: (task: Task) => this.responses.task(task),
       words: async (task) => `"${task.title}" has the engine as given now.`,
+    });
+  }
+
+  private setTaskAutoMode(): AnyWorkActionHandler {
+    return handler({
+      action: SET_TASK_AUTO_MODE_ACTION,
+      handle: ({ taskId, autoMode }, by) => this.tasks.setAutoMode(taskId, autoMode, by),
+      response: (task: Task) => this.responses.task(task),
+      words: async (task) =>
+        task.ownAutoMode === null
+          ? `"${task.title}" follows its Initiative's Auto mode now.`
+          : `Auto mode is ${task.ownAutoMode ? "on" : "off"} for "${task.title}" now.`,
     });
   }
 
@@ -1081,6 +1097,17 @@ export class WorkOfficeActions implements OnModuleInit {
         alarm.on
           ? `The fire alarm is on, sounded ${FIRE_ALARM_WAY_WORDS[alarm.way]} since ${alarm.since.toISOString()}.`
           : `The fire alarm sounded ${FIRE_ALARM_WAY_WORDS[way]} is off already.`,
+    });
+  }
+
+  private setInitiativeAutoMode(): AnyWorkActionHandler {
+    return handler({
+      action: SET_INITIATIVE_AUTO_MODE_ACTION,
+      handle: ({ initiativeId, autoMode }, by) =>
+        this.initiatives.setAutoMode(initiativeId, autoMode, by),
+      response: (initiative: Initiative) => initiativeResponse(this.initiatives, initiative),
+      words: async (initiative) =>
+        `Auto mode is ${initiative.autoMode ? "on" : "off"} for the Initiative "${initiative.name}" now.`,
     });
   }
 

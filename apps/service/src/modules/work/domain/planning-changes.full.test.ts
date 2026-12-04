@@ -129,7 +129,7 @@ describe("the Planner's writes on a Ready Task", () => {
   const ready = aPlannedTask({
     state: "ready",
     markedPlanned: true,
-    autoMode: true,
+    ownAutoMode: true,
     initiativePlanningThreadId: "initiative-thread",
   });
 
@@ -142,7 +142,7 @@ describe("the Planner's writes on a Ready Task", () => {
       planConfirmed: false,
       definitionOfDoneConfirmed: true,
       markedPlanned: false,
-      autoMode: true,
+      ownAutoMode: true,
       initiativePlanningThreadId: undefined,
       hasPlanningThread: true,
     });
@@ -279,7 +279,7 @@ describe("savePlan", () => {
     const ready = aPlannedTask({
       state: "ready",
       markedPlanned: true,
-      autoMode: true,
+      ownAutoMode: true,
       initiativePlanningThreadId: "initiative-thread",
     });
 
@@ -291,7 +291,7 @@ describe("savePlan", () => {
       state: "planning",
       definitionOfDoneConfirmed: true,
       markedPlanned: false,
-      autoMode: true,
+      ownAutoMode: true,
       initiativePlanningThreadId: "initiative-thread",
     });
     expect(change?.event.leftReady).toBeInstanceOf(TaskStateChanged);
@@ -551,14 +551,14 @@ describe("confirmPipeline", () => {
 
 describe("acceptInAutoMode", () => {
   const PROPOSED = aPlannedTask({
-    autoMode: true,
+    ownAutoMode: true,
     planConfirmed: false,
     definitionOfDoneConfirmed: false,
     proposedPipeline: { pipelineId: "document", reason: "A report." },
   });
 
   it("confirms every part, the proposed Pipeline among them, and marks the Task Ready by auto mode", () => {
-    const change = acceptInAutoMode(PROPOSED, 0);
+    const change = acceptInAutoMode(PROPOSED, 0, true);
 
     expect(change.task).toMatchObject({
       state: "ready",
@@ -585,8 +585,9 @@ describe("acceptInAutoMode", () => {
 
   it("confirms only what isn't confirmed yet, and keeps the Pipeline the Task follows with none proposed", () => {
     const change = acceptInAutoMode(
-      aPlannedTask({ autoMode: true, definitionOfDoneConfirmed: false }),
+      aPlannedTask({ ownAutoMode: true, definitionOfDoneConfirmed: false }),
       0,
+      true,
     );
 
     expect(change.task).toMatchObject({ state: "ready", pipelineId: "full" });
@@ -598,33 +599,33 @@ describe("acceptInAutoMode", () => {
   });
 
   it("refuses outside Planning, without both parts, outside auto mode and with a Decision open", () => {
-    expect(() => acceptInAutoMode({ ...PROPOSED, state: "backlog" }, 0)).toThrow(
+    expect(() => acceptInAutoMode({ ...PROPOSED, state: "backlog" }, 0, true)).toThrow(
       new TaskRefused([
         "A Task is marked planned while it is in Planning; this one is in Backlog.",
       ]),
     );
-    expect(() => acceptInAutoMode({ ...PROPOSED, plan: "", definitionOfDone: [] }, 0)).toThrow(
+    expect(() =>
+      acceptInAutoMode({ ...PROPOSED, plan: "", definitionOfDone: [] }, 0, true),
+    ).toThrow(
       new TaskRefused([
         "Write the Plan first, with write_plan.",
         "Write the Definition of Done first, with write_definition_of_done.",
       ]),
     );
-    expect(() => acceptInAutoMode({ ...PROPOSED, autoMode: false }, 0)).toThrow(
-      new TaskRefused([
-        "This Task isn't planned in auto mode: the user confirms it and marks it Ready.",
-      ]),
+    expect(() => acceptInAutoMode(PROPOSED, 0, false)).toThrow(
+      new TaskRefused(["This Task isn't in Auto mode: the user confirms it and marks it Ready."]),
     );
-    expect(() => acceptInAutoMode(PROPOSED, 1)).toThrow(TaskRefused);
+    expect(() => acceptInAutoMode(PROPOSED, 1, true)).toThrow(TaskRefused);
   });
 
   it("gives a Task with no Pipeline the proposed one, and refuses it with none proposed", () => {
     const noPipeline = { ...PROPOSED, pipelineId: undefined };
 
-    expect(acceptInAutoMode(noPipeline, 0).task).toMatchObject({
+    expect(acceptInAutoMode(noPipeline, 0, true).task).toMatchObject({
       state: "ready",
       pipelineId: "document",
     });
-    expect(() => acceptInAutoMode({ ...noPipeline, proposedPipeline: undefined }, 0)).toThrow(
+    expect(() => acceptInAutoMode({ ...noPipeline, proposedPipeline: undefined }, 0, true)).toThrow(
       new TaskRefused([
         "The Task has no Pipeline yet: propose a Pipeline with propose_pipeline first.",
       ]),

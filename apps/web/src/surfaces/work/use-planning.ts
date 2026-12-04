@@ -63,6 +63,17 @@ export function useRememberedAutoMode(): boolean {
 }
 
 /**
+ * Where Make a plan's Auto mode switch starts: the Task's effective value when it has a switch of
+ * its own or is in an Initiative, else the remembered default.
+ */
+export function useStartingAutoMode(
+  task: Pick<TaskSummary, "autoMode" | "ownAutoMode" | "initiativeId">,
+): boolean {
+  const remembered = useRememberedAutoMode();
+  return task.ownAutoMode !== null || task.initiativeId !== null ? task.autoMode : remembered;
+}
+
+/**
  * The Task's "Before Ready" checklist, line by line, while it is in Planning or Backlog, where Mark
  * Ready is offered; undefined until it is known.
  */

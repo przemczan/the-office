@@ -3,6 +3,7 @@ import { PromptTemplates } from "../../prompt-templates/index.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import type { Author } from "../domain/author.js";
+import { changeTaskAutoMode, taskAutoMode } from "../domain/auto-mode.js";
 import { taskPipelineProblems } from "../domain/pipeline-commands.js";
 import { pipelineChoiceIn } from "./pipeline-choice.js";
 import { NOBODY_PLANS, PLANS } from "../domain/duties.js";
@@ -52,6 +53,7 @@ import { TaskRepository } from "../ports/task-repository.js";
 import { TaskDecisions } from "../ports/task-decisions.js";
 import { TaskThreads } from "../ports/task-threads.js";
 import { WorkSettings } from "../ports/work-settings.js";
+import { AutoModes } from "./auto-modes.js";
 import { IdeaService } from "./idea-service.js";
 import { pipelineChoiceProblems, TaskEngineChecks } from "./task-engine-checks.js";
 
@@ -105,20 +107,22 @@ export class PlanningService {
     private readonly events: EventBus,
     private readonly promptTemplates: PromptTemplates,
     private readonly engineChecks: TaskEngineChecks,
+    private readonly autoModes: AutoModes,
   ) {}
 
   /**
-   * Plan with…: Backlog → Planning, the Planner waiting for the user's first message, with auto
-   * mode off. A Task in Planning already stays as it is, with its Thread; refused with the reason
-   * from any other state, or while nobody holds Plans.
+   * Plan with…: Backlog → Planning, the Planner waiting for the user's first message, in the
+   * Task's Auto mode. A Task in Planning already stays as it is, with its Thread; refused with the
+   * reason from any other state, or while nobody holds Plans.
    */
   async plan(taskId: string, by: Author): Promise<Task> {
-    return this.startPlanning(taskId, "on-first-message", false, by);
+    return this.startPlanning(taskId, "on-first-message", undefined, by);
   }
 
   /**
    * Make a plan: as Plan with…, but the Planner starts at once from the title and Description, in
-   * auto mode or not as the user chose, which becomes the remembered default.
+   * the Auto mode the user chose, which becomes the Task's own switch (`chooseAutoMode`) and the
+   * remembered default.
    */
   async makeAPlan(taskId: string, autoMode: boolean, by: Author): Promise<Task> {
     const task = await this.startPlanning(taskId, "at-once", autoMode, by);
@@ -126,7 +130,23 @@ export class PlanningService {
     return task;
   }
 
-  /** Whether Make a plan starts in auto mode: the user's last choice, off until first made. */
+  /**
+   * Makes the Task's Auto mode `autoMode` by its own switch, left as it is when the Task is in that
+   * Auto mode already: in an Initiative, following it when it has that value and set otherwise; in
+   * no Initiative, set. Kept in History, by `by`.
+   */
+  private async chooseAutoMode(task: Task, autoMode: boolean, by: Author): Promise<void> {
+    const initiative =
+      task.initiativeId === undefined ? undefined : await this.initiatives.find(task.initiativeId);
+    if (taskAutoMode(task, initiative).on === autoMode) return;
+    const own = initiative?.autoMode === autoMode ? null : autoMode;
+    const { event } = await this.tasks.update(task.id, (latest) =>
+      changeTaskAutoMode(latest, own, by),
+    );
+    if (event) await this.events.publish(event);
+  }
+
+  /** The remembered default: the Auto mode of the user's last Make a plan or Plan the Initiative, Off until first made; it presets Make a plan's switch and decides nothing else. */
   async autoMode(): Promise<boolean> {
     return this.settings.autoMode();
   }
@@ -135,8 +155,9 @@ export class PlanningService {
    * The Planner says the Task is planned (mark_planned), refused with the reasons outside Planning
    * or before the Plan and the Definition of Done are written. While a Decision on it is open it
    * isn't marked planned, so the Tasks waiting for it aren't planned either: the Planner marks it
-   * planned again once the answer comes. With auto mode off it is marked planned and the user
-   * confirms; in auto mode, The Office accepts the Task and marks it Ready.
+   * planned again once the answer comes. While the Task is not in Auto mode it is marked planned and
+   * the user confirms; while it is, The Office accepts it and marks it Ready. Whether it is is read
+   * as it is marked, so a switch turned on after an earlier mark_planned counts at the next one.
    */
   async markPlanned(taskId: string): Promise<MarkedPlanned> {
     const task = await this.tasks.find(taskId);
@@ -144,7 +165,8 @@ export class PlanningService {
     refuseWith(markingPlannedProblems(task));
     const openDecisions = await this.decisions.openOn(taskId);
     if (openDecisions > 0) return { outcome: "waiting-for-a-decision", openDecisions };
-    if (!task.autoMode) {
+    const { on: inAutoMode } = await this.autoModes.ofTask(taskId);
+    if (!inAutoMode) {
       await this.update(taskId, markPlanned);
       return { outcome: "for-the-user" };
     }
@@ -152,7 +174,7 @@ export class PlanningService {
       await this.refusePipelineFor(task, task.proposedPipeline.pipelineId);
     }
     const { task: ready, event } = await this.tasks.update(taskId, (latest) =>
-      acceptInAutoMode(latest, openDecisions),
+      acceptInAutoMode(latest, openDecisions, inAutoMode),
     );
     if (event) {
       await this.events.publish(new TaskMarkedPlanned(taskId));
@@ -164,7 +186,7 @@ export class PlanningService {
 
   /**
    * start_planning in an Initiative's planning Thread: Backlog → Planning for one of its Tasks, in
-   * the Initiative's auto mode, the Task then planned in that Thread, moved `by` its person. No
+   * its Auto mode, the Task then planned in that Thread, moved `by` its person. No
    * worktree is made, as the Thread reads each Project's checkout, at its base branch or at the
    * Initiative's branch once it has one: Start makes it, as for a Task marked Ready from Backlog.
    * Refused with the reasons of `startPlanningInInitiative`.
@@ -188,7 +210,7 @@ export class PlanningService {
   private async startPlanning(
     taskId: string,
     plannerJoins: PlannerJoins,
-    autoMode: boolean,
+    chosenAutoMode: boolean | undefined,
     by: Author,
   ): Promise<Task> {
     const task = await this.tasks.find(taskId);
@@ -203,15 +225,17 @@ export class PlanningService {
       const reason = error instanceof Error ? error.message : String(error);
       throw new TaskRefused([`The Task's worktree couldn't be made: ${reason}`]);
     });
+    if (chosenAutoMode !== undefined) await this.chooseAutoMode(task, chosenAutoMode, by);
+    const { on: inAutoMode } = await this.autoModes.ofTask(taskId);
     const { task: planning, event } = await this.tasks.update(taskId, (latest) => {
       // A Move landed as the worktree was made: it is in the old Project, not the Task's.
       if (latest.projectId !== task.projectId) throw new TaskRefused([MOVED_AS_IT_OPENED]);
-      return startPlanningTask(latest, autoMode, { kind: "own", by });
+      return startPlanningTask(latest, inAutoMode, { kind: "own", by });
     });
     // Another call moved it first, and opened its Thread.
     if (!event) return planning;
     await this.events.publish(event);
-    await this.openPlanningThread(taskId, planner, plannerJoins, autoMode);
+    await this.openPlanningThread(taskId, planner, plannerJoins, inAutoMode);
     return planning;
   }
 

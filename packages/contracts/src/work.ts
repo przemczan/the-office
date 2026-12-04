@@ -183,8 +183,11 @@ export const initiativeSchema = z.object({
    * Threads; null until it is first planned.
    */
   planningThreadId: z.uuid().nullable(),
-  /** Whether its latest planning Thread plans its Tasks in auto mode. */
-  planningAutoMode: z.boolean(),
+  /**
+   * Its Auto mode switch (PUT /initiatives/:id/auto-mode), the default for its Tasks: each one
+   * with no switch of its own is in Auto mode while it is on. A new Initiative starts Off.
+   */
+  autoMode: z.boolean(),
   /** The Initiative's Pipeline in each Project it spans (spec 2.1), in `projectIds`' order. */
   pipelines: z.array(initiativePipelineSchema),
   /** The Short name its branches are named by (spec 5.5); null while no Project has a Pipeline. */
@@ -227,6 +230,17 @@ export const taskEngineChangeSchema = workEngineChangeSchema.extend({
   people: z.array(taskPersonEngineSettingsSchema).nullable().optional(),
 });
 export type TaskEngineChangeRequest = z.infer<typeof taskEngineChangeSchema>;
+
+/**
+ * PUT /tasks/:id/auto-mode: the Task's own Auto mode switch, null to follow its Initiative (Off
+ * in no Initiative); refused once it is Done or Dropped.
+ */
+export const taskAutoModeChangeSchema = z.object({ autoMode: z.boolean().nullable() });
+export type TaskAutoModeChange = z.infer<typeof taskAutoModeChangeSchema>;
+
+/** PUT /initiatives/:id/auto-mode: the Initiative's Auto mode switch; refused once it is Done or Dropped. */
+export const initiativeAutoModeChangeSchema = z.object({ autoMode: z.boolean() });
+export type InitiativeAutoModeChange = z.infer<typeof initiativeAutoModeChangeSchema>;
 
 /**
  * PUT /initiatives/:id/pipeline: the Initiative's Pipeline in one Project it spans, chosen while
@@ -464,6 +478,10 @@ export function isOffBoardTask(task: { readonly madeFor: TaskMadeFor | null }): 
   return (OFF_BOARD_TASK_MADE_FOR as readonly (TaskMadeFor | null)[]).includes(task.madeFor);
 }
 
+/** Where a Task's Auto mode comes from: its own switch, its Initiative's, or neither (Off). */
+export const autoModeSourceSchema = z.enum(["task", "initiative", "none"]);
+export type AutoModeSource = z.infer<typeof autoModeSourceSchema>;
+
 export const taskSchema = newTaskSchema.extend({
   id: z.uuid(),
   state: taskStateSchema,
@@ -509,10 +527,15 @@ export const taskSchema = newTaskSchema.extend({
   /** The Pipeline the Planner proposes, until the user confirms it or chooses another. */
   proposedPipeline: proposedPipelineSchema.nullable(),
   /**
-   * Planned in auto mode, chosen at Make a plan: once the Planner marks it planned with no Decision
-   * open, The Office confirms what is unconfirmed and marks it Ready. Counts only in Planning.
+   * Whether it is in Auto mode now: its own switch, else its Initiative's, else Off
+   * (`autoModeFrom`). While it is, once the Planner marks it planned with no Decision open, The
+   * Office confirms what is unconfirmed and marks it Ready.
    */
   autoMode: z.boolean(),
+  /** Its own Auto mode switch (PUT /tasks/:id/auto-mode); null while it follows its Initiative. */
+  ownAutoMode: z.boolean().nullable(),
+  /** Where `autoMode` comes from: its own switch, its Initiative's, or neither (Off). */
+  autoModeFrom: autoModeSourceSchema,
   /**
    * The Initiative's planning Thread it is planned in, from its move to Planning there; null when
    * it is planned in a Thread of its own, or not at all.
@@ -1323,6 +1346,13 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     name: z.string(),
     by: z.string(),
   }),
+  z.object({
+    kind: z.literal("auto-mode"),
+    at: z.iso.datetime(),
+    /** The new value of the Auto mode switch; null for a Task's, which follows its Initiative now. */
+    autoMode: z.boolean().nullable(),
+    by: z.string(),
+  }),
 ]);
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 
@@ -2071,6 +2101,7 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("initiative.outcome-written"), initiativeId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("initiative.pipeline-chosen"), initiativeId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("initiative.pipelines-set"), initiativeId: z.uuid() }),
+  webEventSchema.extend({ type: z.literal("initiative.auto-mode-set"), initiativeId: z.uuid() }),
   webEventSchema.extend({
     type: z.literal("initiative.engine-override-set"),
     initiativeId: z.uuid(),
@@ -2171,6 +2202,8 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   }),
   webEventSchema.extend({ type: z.literal("task.plan-proposed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.plan-saved"), taskId: z.uuid() }),
+  /** Its own Auto mode switch was set, or its Initiative's, which applies while it has none. */
+  webEventSchema.extend({ type: z.literal("task.auto-mode-set"), taskId: z.uuid() }),
   /** Its own engine override was set, or its Initiative's, which applies while it has none. */
   webEventSchema.extend({ type: z.literal("task.engine-override-set"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.plan-confirmed"), taskId: z.uuid() }),
@@ -2352,6 +2385,34 @@ export const SET_INITIATIVE_ENGINE_ACTION = officeAction({
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
+/** Office action: the Task's own Auto mode switch. */
+export const SET_TASK_AUTO_MODE_ACTION = officeAction({
+  name: "set_task_auto_mode",
+  title: "Set a Task's Auto mode",
+  description:
+    "Sets a Task's own Auto mode switch: true for on, false for off, null to follow its Initiative (Off in no Initiative), in any state but Done and Dropped. The change is kept in its History with who made it. A Task in Planning that is in Auto mode is accepted and marked Ready when the Planner next marks it planned.",
+  input: taskAutoModeChangeSchema.extend({ taskId: taskIdInput }),
+  answer: taskSchema,
+  route: { method: "PUT", path: "/tasks/:taskId/auto-mode" },
+  area: "work",
+  group: "movingWork",
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Office action: the Initiative's Auto mode switch. */
+export const SET_INITIATIVE_AUTO_MODE_ACTION = officeAction({
+  name: "set_initiative_auto_mode",
+  title: "Set an Initiative's Auto mode",
+  description:
+    "Sets an Initiative's Auto mode switch, the default for each of its Tasks with no switch of its own, while it is shaping or active. The change is kept in its History with who made it.",
+  input: initiativeAutoModeChangeSchema.extend({ initiativeId: initiativeIdInput }),
+  answer: initiativeSchema,
+  route: { method: "PUT", path: "/initiatives/:initiativeId/auto-mode" },
+  area: "initiatives",
+  group: "initiativeRecords",
+  subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
+});
+
 /** Office action: the Initiative's Short name. */
 export const WRITE_INITIATIVE_SHORT_NAME_ACTION = officeAction({
   name: "write_initiative_short_name",
@@ -2453,7 +2514,7 @@ export const MAKE_A_PLAN_ACTION = officeAction({
   name: "make_a_plan",
   title: "Make a Plan",
   description:
-    "Make a plan: the Task moves to Planning, in auto mode or not, and the Planner starts at once from its title and Description. The choice becomes the remembered default.",
+    "Make a plan: the Task moves to Planning and the Planner starts at once from its title and Description. A choice of Auto mode that differs from the Task's sets its own switch (in an Initiative, back to following it when that matches the Initiative's), and becomes the remembered default for the next Make a plan.",
   input: makeAPlanSchema.extend({ taskId: taskIdInput }),
   answer: taskSchema,
   route: { method: "POST", path: "/tasks/:taskId/make-a-plan" },
@@ -2815,12 +2876,14 @@ export const WORK_OFFICE_ACTIONS = [
   PAUSE_INITIATIVE_ACTION,
   RESUME_INITIATIVE_ACTION,
   SET_INITIATIVE_ENGINE_ACTION,
+  SET_INITIATIVE_AUTO_MODE_ACTION,
   WRITE_INITIATIVE_SHORT_NAME_ACTION,
   MARK_TASK_READY_ACTION,
   CONFIRM_TASK_PLAN_ACTION,
   CONFIRM_TASK_DEFINITION_OF_DONE_ACTION,
   CHOOSE_TASK_PIPELINE_ACTION,
   CHOOSE_TASK_ENGINE_ACTION,
+  SET_TASK_AUTO_MODE_ACTION,
   PLACE_TASK_ACTION,
   MAKE_A_PLAN_ACTION,
   PLAN_WITH_ACTION,

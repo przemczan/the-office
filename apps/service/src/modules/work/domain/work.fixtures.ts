@@ -47,6 +47,7 @@ export function anInitiative(fields: Partial<Initiative> = {}): Initiative {
     pipelines: [],
     branches: [],
     engineOverride: null,
+    autoMode: false,
     ...fields,
   };
 }
@@ -85,7 +86,8 @@ export function aTask(fields: Partial<Task> = {}): Task {
     commitMessagePublishedAt: undefined,
     pipelineId: "full",
     proposedPipeline: undefined,
-    autoMode: false,
+    ownAutoMode: null,
+    plannedInAutoMode: false,
     initiativePlanningThreadId: undefined,
     markedPlanned: false,
     hasPlanningThread: false,

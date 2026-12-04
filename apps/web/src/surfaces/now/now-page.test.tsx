@@ -539,6 +539,8 @@ function aTask(id: string, fields: Partial<TaskSummary>): TaskSummary {
     engineStandIns: [],
     resumesAt: null,
     autoMode: false,
+    ownAutoMode: null,
+    autoModeFrom: "none",
     initiativePlanningThreadId: null,
     markedPlanned: false,
     hasPlanningThread: false,

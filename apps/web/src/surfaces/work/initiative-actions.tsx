@@ -4,7 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useState, type ReactNode } from "react";
 import { threadQueries } from "../../api/conversations.ts";
-import { autoModeQuery, confirmInitiative, planInitiative, useEveryTask } from "../../api/work.ts";
+import {
+  autoModeQuery,
+  confirmInitiative,
+  planInitiative,
+  taskQueries,
+  useEveryTask,
+} from "../../api/work.ts";
 import { useCopyRecordLink } from "../../shell/copy-record-link.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { usePlanner } from "../../shell/work/use-planner.ts";
@@ -28,7 +34,6 @@ import {
 } from "./record-actions.tsx";
 import { initiativeBarWords } from "./control-bar-words.ts";
 import { useStartReadyTasksAction } from "./start-ready-tasks.tsx";
-import { useRememberedAutoMode } from "./use-planning.ts";
 
 /**
  * The Initiative page's head actions (prototypes/app/work.js `initiativePage`): "Confirm the
@@ -141,8 +146,8 @@ function useConfirmAction(initiative: Initiative): RecordAction | undefined {
 /**
  * Plan the Initiative, a split button whose menu chooses Auto mode, tagged on the button while it
  * is on: one planning Thread with the Planner, who plans its Backlog Tasks in their dependency
- * order. The choice starts at the remembered default, which the choice made becomes, as with Make
- * a plan. Secondary, as Start Ready Tasks is the next step once a Task is Ready. None
+ * order. The choice is the Initiative's Auto mode switch: it starts at it, and planning sets it to
+ * the choice made. Secondary, as Start Ready Tasks is the next step once a Task is Ready. None
  * while nobody is the Planner; disabled, saying why, while the latest planning Thread's person is
  * answering there.
  */
@@ -153,17 +158,19 @@ export function usePlanTheInitiativeAction(
   const planner = usePlanner()?.card.name;
   const showToast = useToast();
   const queryClient = useQueryClient();
-  const remembered = useRememberedAutoMode();
   const [chosen, setChosen] = useState<boolean>();
-  const autoMode = chosen ?? remembered;
+  const autoMode = chosen ?? initiative.autoMode;
   const stillPlanning = useStillPlanningReason(initiative, planner);
   const planning = useInitiativeChange(
     initiative,
+    // The service sets the Initiative's switch to the choice in the same save that opens the Thread.
     (inAutoMode: boolean) => planInitiative(initiative.id, inAutoMode),
     (planned) => {
-      queryClient.setQueryData(autoModeQuery().queryKey, { autoMode: planned.planningAutoMode });
+      // The choice also becomes Make a plan's remembered default.
+      queryClient.setQueryData(autoModeQuery().queryKey, { autoMode: planned.autoMode });
+      void queryClient.invalidateQueries(taskQueries.list());
       void queryClient.invalidateQueries(threadQueries.onInitiative(initiative.id));
-      showToast(plannedWords(planner ?? "Whoever holds Plans", planned.planningAutoMode));
+      showToast(plannedWords(planner ?? "Whoever holds Plans", planned.autoMode));
     },
   );
   if (!planner || !canPlanInitiative(initiative, initiativeTasks)) return undefined;

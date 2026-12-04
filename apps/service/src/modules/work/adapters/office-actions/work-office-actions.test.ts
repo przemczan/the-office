@@ -27,7 +27,9 @@ import {
   RESTORE_INITIATIVE_ACTION,
   RESTORE_TASK_ACTION,
   RESUME_INITIATIVE_ACTION,
+  SET_INITIATIVE_AUTO_MODE_ACTION,
   SET_INITIATIVE_ENGINE_ACTION,
+  SET_TASK_AUTO_MODE_ACTION,
   SHAPE_IDEA_INTO_INITIATIVE_ACTION,
   SHAPE_IDEA_INTO_TASK_ACTION,
   START_READY_TASKS_ACTION,
@@ -1095,6 +1097,101 @@ describe("set_initiative_engine and write_initiative_short_name", () => {
     // With no Pipeline in any Project, the Initiative has no Short name to write.
     expect(refused.status).toBe(422);
     expect(named.isError).toBe(true);
+  });
+});
+
+/** The Auto mode entries of a record's History, with the value each set. */
+async function autoModesOf(path: string) {
+  return (await historyOf(path)).flatMap((entry) =>
+    entry.kind === "auto-mode" ? [{ autoMode: entry.autoMode, by: entry.by }] : [],
+  );
+}
+
+describe("set_task_auto_mode and set_initiative_auto_mode", () => {
+  it("switch a Task's own Auto mode through the route and the tool alike, each kept in its History", async () => {
+    const task = await aTaskInNoInitiative();
+
+    const route = await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: true });
+    const tool = await callTool(SET_TASK_AUTO_MODE_ACTION.name, {
+      taskId: task.id,
+      autoMode: null,
+    });
+    const off = await callTool(SET_TASK_AUTO_MODE_ACTION.name, {
+      taskId: task.id,
+      autoMode: false,
+    });
+
+    expect(taskSchema.parse(await route.json())).toMatchObject({
+      autoMode: true,
+      ownAutoMode: true,
+      autoModeFrom: "task",
+    });
+    expect(tool.text).toBe(`"Offline banner" follows its Initiative's Auto mode now.`);
+    expect(off.text).toBe(`Auto mode is off for "Offline banner" now.`);
+    const changes = await autoModesOf(`/tasks/${task.id}`);
+    expect(changes.map(({ autoMode }) => autoMode)).toEqual([true, null, false]);
+    expect(changes.every(({ by }) => by.length > 0)).toBe(true);
+  });
+
+  it("keep nothing in History when the Task's switch is already so, and refuse a Done or Dropped Task", async () => {
+    const task = await aTaskInNoInitiative();
+    await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: true });
+    await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: true });
+    expect(await autoModesOf(`/tasks/${task.id}`)).toHaveLength(1);
+
+    await sendJson(work, "POST", `/tasks/${task.id}/drop`);
+    const route = await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: false });
+    const tool = await callTool(SET_TASK_AUTO_MODE_ACTION.name, {
+      taskId: task.id,
+      autoMode: false,
+    });
+
+    expect(await refusalOf(route)).toEqual([
+      "A Task keeps its Auto mode once it is Done or Dropped.",
+    ]);
+    expect(tool.isError).toBe(true);
+  });
+
+  it("switch an Initiative's Auto mode, which its Tasks follow, kept in its History", async () => {
+    const initiative = await anActiveInitiative();
+    expect(initiative.autoMode).toBe(false);
+
+    const route = await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, {
+      autoMode: true,
+    });
+    const tool = await callTool(SET_INITIATIVE_AUTO_MODE_ACTION.name, {
+      initiativeId: initiative.id,
+      autoMode: false,
+    });
+    await callTool(SET_INITIATIVE_AUTO_MODE_ACTION.name, {
+      initiativeId: initiative.id,
+      autoMode: false,
+    });
+
+    expect(initiativeSchema.parse(await route.json()).autoMode).toBe(true);
+    expect(tool.text).toBe(`Auto mode is off for the Initiative "${initiative.name}" now.`);
+    expect(
+      (await autoModesOf(`/initiatives/${initiative.id}`)).map(({ autoMode }) => autoMode),
+    ).toEqual([true, false]);
+  });
+
+  it("refuse a Dropped Initiative, by the route and by the tool", async () => {
+    const initiative = await aShapingInitiative();
+    await sendJson(work, "POST", `/initiatives/${initiative.id}/drop`);
+
+    const route = await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, {
+      autoMode: true,
+    });
+    const tool = await callTool(SET_INITIATIVE_AUTO_MODE_ACTION.name, {
+      initiativeId: initiative.id,
+      autoMode: true,
+    });
+
+    expect(route.status).toBe(422);
+    expect(await refusalOf(route)).toEqual([
+      "An Initiative keeps its Auto mode once it is done or dropped.",
+    ]);
+    expect(tool.isError).toBe(true);
   });
 });
 

@@ -36,7 +36,7 @@ const ACTIVE: Initiative = {
   archivedAt: null,
   pausedAt: null,
   planningThreadId: null,
-  planningAutoMode: false,
+  autoMode: false,
   pipelines: [],
   shortName: null,
   engineOverride: null,

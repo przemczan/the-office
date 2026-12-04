@@ -37,6 +37,7 @@ const EARLIER = "thread-0";
 const SHAPING = "shaping-thread";
 const planning = anInitiative({
   state: "active",
+  autoMode: true,
   planningThreads: [
     aPlanningThread({ threadId: EARLIER, autoMode: false }),
     aPlanningThread({
@@ -109,7 +110,7 @@ describe("initiativePlanningProblems", () => {
     const { initiative } = startInitiativePlanning(
       anInitiative({ state: "active", planningThreads: [aPlanningThread()] }),
       [first],
-      { threadId: "thread-2", autoMode: false, withUser: false, by: BEN_ITO, at: AT },
+      { threadId: "thread-2", withUser: false, by: BEN_ITO, at: AT },
     );
 
     expect(initiative.planningThreads.map(({ threadId }) => threadId)).toEqual([
@@ -122,7 +123,6 @@ describe("initiativePlanningProblems", () => {
   it("keeps that Plan with… opened the new Thread, until a later Plan the Initiative", () => {
     const withUser = startInitiativePlanning(anInitiative({ state: "active" }), [first], {
       threadId: "thread-2",
-      autoMode: false,
       withUser: true,
       by: BEN_ITO,
       at: AT,
@@ -131,7 +131,6 @@ describe("initiativePlanningProblems", () => {
 
     const atOnce = startInitiativePlanning(withUser, [first], {
       threadId: "thread-3",
-      autoMode: true,
       withUser: false,
       by: BEN_ITO,
       at: AT,
@@ -142,11 +141,11 @@ describe("initiativePlanningProblems", () => {
 });
 
 describe("startPlanningInInitiative", () => {
-  it("moves a Backlog Task to Planning in the calling Thread and its auto mode, by the Planner", () => {
+  it("moves a Backlog Task to Planning in the calling Thread and the Initiative's auto mode, by the Planner", () => {
     const change = startPlanningInInitiative(planning, first, [first, second], THREAD, THE_PLANNER);
     expect(change?.task).toMatchObject({
       state: "planning",
-      autoMode: true,
+      plannedInAutoMode: true,
       initiativePlanningThreadId: THREAD,
       markedPlanned: false,
     });
@@ -197,7 +196,7 @@ describe("startPlanningInInitiative", () => {
     ).toBe("planning");
   });
 
-  it("moves a Task to Planning from an earlier planning Thread, in that Thread's auto mode", () => {
+  it("moves a Task to Planning from an earlier planning Thread, in the Initiative's auto mode", () => {
     const change = startPlanningInInitiative(
       planning,
       first,
@@ -208,7 +207,7 @@ describe("startPlanningInInitiative", () => {
 
     expect(change?.task).toMatchObject({
       state: "planning",
-      autoMode: false,
+      plannedInAutoMode: true,
       initiativePlanningThreadId: EARLIER,
     });
   });
@@ -338,7 +337,7 @@ describe("the Initiative's planning Thread", () => {
       "- install (Install): `npm ci`\n- test (Test): `npm test`\n- lint (Lint): none",
     );
     expect(brief).toContain("- full: Full (Implement → Review). For most work.");
-    expect(brief).toContain("## Auto mode\n\nOn:");
+    expect(brief).toContain("## Auto mode\n\nThe Initiative's Auto mode is on");
     expect(brief).not.toContain("## Being planned here");
     expect(brief).not.toContain("## Planning with the user");
   });
@@ -522,7 +521,7 @@ describe("the Initiative's planning Thread", () => {
     ).not.toContain("## The other planning Threads");
   });
 
-  it("is briefed with the calling Thread's auto mode and who opened it, not the latest's", () => {
+  it("is briefed with the Initiative's auto mode and who opened the calling Thread, not the latest's", () => {
     const fromTheEarlier = initiativePlanningBrief(prompts, {
       initiative: planning,
       threadId: EARLIER,
@@ -533,7 +532,7 @@ describe("the Initiative's planning Thread", () => {
       pipelines: [],
     });
 
-    expect(fromTheEarlier).toContain("## Auto mode\n\nOff:");
+    expect(fromTheEarlier).toContain("## Auto mode\n\nThe Initiative's Auto mode is on");
     expect(fromTheEarlier).toContain("This planning Thread was opened by the user Ann Lee");
   });
 });
@@ -563,7 +562,7 @@ function rewritten(task: Task) {
 describe("rewriteInInitiative", () => {
   const byThePlanner = { kind: "person", roleKey: "planner" };
 
-  it("takes a Ready Task back to Planning in this Thread in one move, with no stop in Backlog", () => {
+  it("takes a Ready Task back to Planning in this Thread in one move, with no stop in Backlog, keeping its own Off", () => {
     const ready = aTask({
       ...first,
       state: "ready",
@@ -571,7 +570,7 @@ describe("rewriteInInitiative", () => {
       planConfirmed: true,
       definitionOfDoneConfirmed: true,
       markedPlanned: true,
-      autoMode: false,
+      ownAutoMode: false,
     });
 
     const change = rewriteInInitiative(planning, ready, THREAD, THE_PLANNER, rewritten);
@@ -579,7 +578,7 @@ describe("rewriteInInitiative", () => {
     expect(change?.task).toMatchObject({
       state: "planning",
       initiativePlanningThreadId: THREAD,
-      autoMode: true,
+      plannedInAutoMode: false,
       markedPlanned: false,
       plan: "A Plan the answer changed.",
       planConfirmed: false,
@@ -624,13 +623,13 @@ describe("rewriteInInitiative", () => {
     expect(change?.event.moves).toEqual([]);
   });
 
-  it("rewrites from an earlier planning Thread too, which then owns the Task in its auto mode", () => {
+  it("rewrites from an earlier planning Thread too, which then owns the Task, in the Task's own auto mode", () => {
     const markedInTheLatest = aTask({
       ...first,
       state: "planning",
       initiativePlanningThreadId: THREAD,
       markedPlanned: true,
-      autoMode: true,
+      ownAutoMode: true,
     });
 
     const change = rewriteInInitiative(
@@ -643,13 +642,17 @@ describe("rewriteInInitiative", () => {
 
     expect(change?.task).toMatchObject({
       initiativePlanningThreadId: EARLIER,
-      autoMode: false,
+      plannedInAutoMode: true,
       markedPlanned: false,
     });
     const ready = aTask({ ...first, state: "ready", markedPlanned: true });
     expect(
       rewriteInInitiative(planning, ready, EARLIER, THE_PLANNER, rewritten)?.task,
-    ).toMatchObject({ state: "planning", initiativePlanningThreadId: EARLIER, autoMode: false });
+    ).toMatchObject({
+      state: "planning",
+      initiativePlanningThreadId: EARLIER,
+      plannedInAutoMode: true,
+    });
   });
 
   it("refuses a write to a Task another planning Thread is planning, not yet marked planned", () => {

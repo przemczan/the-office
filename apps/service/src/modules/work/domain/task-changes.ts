@@ -31,7 +31,7 @@ import {
   type UsageWindowRefusal,
 } from "./task-events.js";
 import type { EngineStandIn } from "./stand-ins-at-start.js";
-import type { RecordEdit } from "./record-edits.js";
+import type { AutoModeChange, RecordEdit } from "./record-edits.js";
 import {
   BY_THE_FIRE_ALARM,
   BY_THE_PIPELINE,
@@ -78,6 +78,7 @@ export interface TaskChange<Event extends DomainEvent> {
   readonly event: Event;
   readonly stateChange?: StateChange;
   readonly edits?: readonly RecordEdit[];
+  readonly autoModeChanges?: readonly AutoModeChange[];
 }
 
 /**
@@ -156,7 +157,8 @@ export function createTask(
     commitMessagePublishedAt: undefined,
     pipelineId: undefined,
     proposedPipeline: undefined,
-    autoMode: false,
+    ownAutoMode: null,
+    plannedInAutoMode: false,
     initiativePlanningThreadId: undefined,
     markedPlanned: false,
     hasPlanningThread: false,
@@ -235,13 +237,13 @@ export type PlanningThread =
   | { readonly kind: "initiative"; readonly threadId: string; readonly by: Author };
 
 /**
- * Backlog → Planning, in auto mode or not and in the Thread it is planned in, set in the same save
- * so the move and those never drift apart; not marked planned, whatever an earlier planning left.
+ * Backlog → Planning, stamped with whether it is in Auto mode (`inAutoMode`, from `taskAutoMode`)
+ * and with the Thread it is planned in, set in the same save so the move and those never drift apart; not marked planned, whatever an earlier planning left.
  * Undefined when the Task is in Planning already, keeping what it has.
  */
 export function startPlanningTask(
   task: Task,
-  autoMode: boolean,
+  inAutoMode: boolean,
   thread: PlanningThread,
 ): TaskChange<TaskStateChanged> | undefined {
   const by: StateChangeCause = thread.by;
@@ -252,7 +254,7 @@ export function startPlanningTask(
     ...change,
     task: {
       ...change.task,
-      autoMode,
+      plannedInAutoMode: inAutoMode,
       initiativePlanningThreadId,
       markedPlanned: false,
       hasPlanningThread: true,
@@ -335,7 +337,7 @@ function unconfirmedPlanning(task: Task, pipelineReason: string): Partial<Task> 
     definitionOfDoneConfirmed: false,
     pipelineId: undefined,
     proposedPipeline,
-    autoMode: false,
+    plannedInAutoMode: false,
     initiativePlanningThreadId: undefined,
     markedPlanned: false,
     hasPlanningThread: false,
@@ -880,7 +882,7 @@ export function reopenTask(
     state === "ready"
       ? {}
       : {
-          autoMode: false,
+          plannedInAutoMode: false,
           initiativePlanningThreadId: undefined,
           markedPlanned: false,
           hasPlanningThread: false,

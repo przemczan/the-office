@@ -50,7 +50,7 @@ const INITIATIVE: Initiative = {
   archivedAt: null,
   pausedAt: null,
   planningThreadId: null,
-  planningAutoMode: false,
+  autoMode: false,
   pipelines: [],
   shortName: null,
   engineOverride: null,
@@ -73,6 +73,8 @@ function aTask(id: string, fields: Partial<Task> = {}): Task {
     engineStandIns: [],
     resumesAt: null,
     autoMode: false,
+    ownAutoMode: null,
+    autoModeFrom: "none",
     initiativePlanningThreadId: null,
     markedPlanned: false,
     hasPlanningThread: false,
@@ -115,7 +117,7 @@ const PLANNER = { key: "planner", letGoAt: null, card: { name: "Angela" } } as u
 
 function rendered(
   tasks: readonly Task[],
-  rememberedAutoMode: boolean,
+  initiativeAutoMode: boolean,
   initiative: Initiative = INITIATIVE,
   initiativeThreads: readonly Pick<Thread, "id" | "state">[] = [],
 ): HTMLElement {
@@ -127,14 +129,17 @@ function rendered(
   ] as Thread[]);
   queryClient.setQueryData(roleQueries.list().queryKey, [PLANNER]);
   queryClient.setQueryData(dutyQueries.list().queryKey, [aDuty("plans", "planner")]);
-  queryClient.setQueryData(autoModeQuery().queryKey, { autoMode: rememberedAutoMode });
+  queryClient.setQueryData(autoModeQuery().queryKey, { autoMode: !initiativeAutoMode });
   const page = document.createElement("div");
   document.body.append(page);
   act(() =>
     createRoot(page).render(
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          <PlanTheInitiative initiative={initiative} initiativeTasks={tasks} />
+          <PlanTheInitiative
+            initiative={{ ...initiative, autoMode: initiativeAutoMode }}
+            initiativeTasks={tasks}
+          />
         </ToastProvider>
       </QueryClientProvider>,
     ),
@@ -173,7 +178,7 @@ describe("Plan the Initiative", () => {
     document.body.replaceChildren();
   });
 
-  it("starts its Auto mode at the remembered default, tagged Auto while on", async () => {
+  it("starts its Auto mode at the Initiative's switch, not the remembered default, tagged Auto while on", async () => {
     const on = rendered([aTask("a")], true);
     expect(autoTag(on)).toBe("Auto");
     await act(async () => {
@@ -191,7 +196,7 @@ describe("Plan the Initiative", () => {
     expect(autoTag(rendered([aTask("a")], false))).toBeUndefined();
   });
 
-  it("sends the Auto mode choice and shows the service's refusal", async () => {
+  it("sends the Auto mode choice with the planning, which sets the Initiative's switch, and shows the service's refusal", async () => {
     const refusal = "None of the Initiative's Tasks is in Backlog: nothing is left to plan.";
     const fetched = vi.fn<typeof fetch>(() =>
       Promise.resolve(Response.json({ message: refusal }, { status: 409 })),
@@ -205,9 +210,10 @@ describe("Plan the Initiative", () => {
       await new Promise((resolve) => setTimeout(resolve));
     });
 
-    const [url, request] = fetched.mock.calls[0] ?? [];
-    expect(url).toBe(`/api/initiatives/${INITIATIVE.id}/planning`);
-    expect(request?.body).toBe(JSON.stringify({ autoMode: true }));
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([
+      `/api/initiatives/${INITIATIVE.id}/planning`,
+    ]);
+    expect(fetched.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ autoMode: true }));
     expect(document.body.textContent).toContain(refusal);
   });
 

@@ -299,7 +299,7 @@ describe("a planning Brief", () => {
   });
 
   it("says what marking the Task planned does in auto mode", () => {
-    const task = aTask({ state: "planning", autoMode: true });
+    const task = aTask({ state: "planning", ownAutoMode: true });
 
     expect(planningBrief(prompts, { ...RECORD, task })).toContain(
       "## Auto mode\n\nOn: once you mark the Task planned with mark_planned and no Decision on it is open, The Office confirms the Plan, the Definition of Done and the proposed Pipeline and marks the Task Ready.",

@@ -22,6 +22,7 @@ import { useUsageEstimate } from "../../shell/work/usage-estimate-line.tsx";
 import { usageEstimateWords } from "../../shell/work/usage-estimate-words.ts";
 import { NOT_STARTED, TASK_STATE_TONES, taskStateWords } from "../../shell/work/work-words.ts";
 import { useEngineName } from "../../shell/use-engine-name.ts";
+import { autoModeWords } from "./auto-mode-words.ts";
 import { cardMarks, type CardMark } from "./card-marks.ts";
 import { PlanOnCardButton, planningNoteWords } from "./planning-actions.tsx";
 import { QueuedCardMark } from "./queue-parts.tsx";
@@ -107,6 +108,7 @@ export function BoardCard({
     waiting,
     blockers: blockers.length,
     queued: queued !== undefined,
+    autoMode: { on: task.autoMode, from: task.autoModeFrom },
     hasUsageEstimate: usageEstimate !== undefined,
     someoneWorking: peopleWorking.length > 0,
     atStage: stageName !== undefined,
@@ -161,6 +163,8 @@ export function BoardCard({
         );
       case "planning":
         return <StateMark key={mark.kind} words={planningNoteWords(task, planner)} icon="map" />;
+      case "auto-mode":
+        return <StateMark key={mark.kind} words={autoModeWords.cardMark(mark.from)} icon="zap" />;
       case "usage-estimate":
         return usageEstimate && <UsageEstimateMark key={mark.kind} estimate={usageEstimate} />;
       case "working":

@@ -55,6 +55,7 @@ import {
   holdManualOrder,
   holdShortNames,
   insertTask,
+  keepAutoModeChanges,
   keepEdits,
   saveTask,
   takenOrders,
@@ -161,6 +162,7 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
         if (!changed) return { initiative, event: undefined };
         await saveInitiative(transaction, changed.initiative);
         await keepEdits(transaction, { kind: "initiative", id }, changed.edits);
+        await keepAutoModeChanges(transaction, changed.autoModeChanges);
         return changed;
       }),
     );

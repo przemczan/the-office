@@ -20,6 +20,7 @@ import {
   InitiativeBranchDeleted,
   InitiativeBranchMade,
   InitiativeCreated,
+  InitiativeAutoModeSet,
   InitiativeEngineOverrideSet,
   InitiativeOutcomeWritten,
   InitiativePipelineChosen,
@@ -82,7 +83,9 @@ import {
   TaskKindChanged,
   TaskTargetBranchChanged,
   TaskBugDetailsChanged,
+  TaskAutoModeSet,
   TaskEngineOverrideSet,
+  TaskInitiativeAutoModeChanged,
   TaskInitiativeEngineOverrideChanged,
   TaskTagsChanged,
   TaskReordered,
@@ -192,6 +195,13 @@ export class WorkWebEvents implements OnModuleInit {
       InitiativePipelineChosen,
       (event): WebEventOf<"initiative.pipeline-chosen"> => ({
         type: "initiative.pipeline-chosen",
+        initiativeId: event.initiativeId,
+      }),
+    );
+    this.forwarding.forward(
+      InitiativeAutoModeSet,
+      (event): WebEventOf<"initiative.auto-mode-set"> => ({
+        type: "initiative.auto-mode-set",
         initiativeId: event.initiativeId,
       }),
     );
@@ -333,6 +343,17 @@ export class WorkWebEvents implements OnModuleInit {
       TaskEngineOverrideSet,
       (event): WebEventOf<"task.engine-override-set"> => ({
         type: "task.engine-override-set",
+        taskId: event.taskId,
+      }),
+    );
+    this.forwarding.forward(TaskAutoModeSet, (event): WebEventOf<"task.auto-mode-set"> => ({
+      type: "task.auto-mode-set",
+      taskId: event.taskId,
+    }));
+    this.forwarding.forward(
+      TaskInitiativeAutoModeChanged,
+      (event): WebEventOf<"task.auto-mode-set"> => ({
+        type: "task.auto-mode-set",
         taskId: event.taskId,
       }),
     );

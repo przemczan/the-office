@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   autoModeSettingSchema,
   fireAlarmSchema,
+  historySchema,
   queueSchema,
   ideaSchema,
   initiativeSchema,
@@ -21,6 +22,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { EngineModels, FIRST_CLAUDE_CODE_ENGINE, type Engine } from "../../../engine/index.js";
 import { EngineSettingsForTests } from "../../../engine/index.fixtures.js";
 import { projectPipelinesForTests } from "../../../pipelines/index.fixtures.js";
+import { AutoModes } from "../../application/auto-modes.js";
 import { PlanningService } from "../../application/planning-service.js";
 import { TaskStageEdits } from "../../application/task-stage-edits.js";
 import { TaskService } from "../../application/task-service.js";
@@ -104,7 +106,7 @@ const {
   dailyCaps,
   usedToday,
 } = tasksHttp(() => ({ work, projectId }));
-const { shape, addTask } = initiativesHttp(() => work);
+const { shape, addTask, post: postToInitiative, capture } = initiativesHttp(() => work);
 
 beforeAll(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-tasks-http-"));
@@ -327,25 +329,30 @@ describe("POST /api/tasks/:id/planning", () => {
 async function proposedWithMakeAPlan(autoMode: boolean): Promise<Task> {
   const task = await create();
   await sendJson(work, "POST", `/tasks/${task.id}/make-a-plan`, { autoMode });
+  await proposeParts(task.id);
+  return task;
+}
+
+/** What the Planner proposes onto a Task in Planning: its Plan, Definition of Done and Pipeline. */
+async function proposeParts(taskId: string): Promise<void> {
   const planning = work.app.get(PlanningService);
   await planning.writePlan(
-    task.id,
+    taskId,
     { plan: "Keep the requested path through the sign-in." },
     THE_PLANNER,
     {},
   );
   await planning.writeDefinitionOfDone(
-    task.id,
+    taskId,
     ["Signing in returns to the page asked for."],
     THE_PLANNER,
     {},
   );
   await planning.proposePipeline(
-    task.id,
+    taskId,
     { pipelineId: "full", reason: "It changes code." },
     THE_PLANNER,
   );
-  return task;
 }
 
 /** The whole queue, first place first. */
@@ -463,6 +470,101 @@ describe("Auto mode", () => {
     expect(webEventsOf(work)).toEqual([
       { type: "task.marked-planned", taskId: off.id },
       { type: "task.marked-planned", taskId: planWith.id },
+    ]);
+  });
+
+  it("marks a Task Ready by its own switch turned on after an earlier mark_planned left it waiting", async () => {
+    const task = await proposedTask();
+    const planning = work.app.get(PlanningService);
+
+    const waiting = await planning.markPlanned(task.id);
+    await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: true });
+    const stillWaiting = await readTask(task.id);
+    const accepted = await planning.markPlanned(task.id);
+
+    expect(waiting).toEqual({ outcome: "for-the-user" });
+    expect(stillWaiting).toMatchObject({ state: "planning", markedPlanned: true });
+    expect(accepted.outcome).toBe("ready");
+    expect(await readTask(task.id)).toMatchObject({ state: "ready", ownAutoMode: true });
+  });
+
+  it("follows its Initiative's switch, which the Task's own switch overrides", async () => {
+    const initiative = await shape(await capture());
+    const [follows, overrides] = [await addTask(initiative), await addTask(initiative)];
+    await postToInitiative(initiative, "confirm");
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: true });
+    await sendJson(work, "PUT", `/tasks/${overrides.id}/auto-mode`, { autoMode: false });
+    const planning = work.app.get(PlanningService);
+    for (const { id } of [follows, overrides]) {
+      await plan(id);
+      await proposeParts(id);
+    }
+
+    const followed = await planning.markPlanned(follows.id);
+    const overridden = await planning.markPlanned(overrides.id);
+
+    expect(followed.outcome).toBe("ready");
+    expect(overridden).toEqual({ outcome: "for-the-user" });
+    expect(await readTask(follows.id)).toMatchObject({
+      state: "ready",
+      autoMode: true,
+      autoModeFrom: "initiative",
+    });
+    expect(await readTask(overrides.id)).toMatchObject({
+      state: "planning",
+      autoMode: false,
+      autoModeFrom: "task",
+    });
+  });
+
+  it("answers for one Task or many through AutoModes, reading each Initiative once", async () => {
+    const initiative = await shape(await capture());
+    const inInitiative = await addTask(initiative);
+    const alone = await create();
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: true });
+    const autoModes = work.app.get(AutoModes);
+
+    const many = await autoModes.ofTasks([
+      { id: inInitiative.id, ownAutoMode: null, initiativeId: initiative.id },
+      { id: alone.id, ownAutoMode: true, initiativeId: undefined },
+    ]);
+
+    expect(many.get(inInitiative.id)).toEqual({ on: true, from: "initiative" });
+    expect(many.get(alone.id)).toEqual({ on: true, from: "task" });
+    expect(await autoModes.ofTask(inInitiative.id)).toEqual({ on: true, from: "initiative" });
+  });
+
+  it("answers Off, from no switch, for a Task in no Initiative with none of its own", async () => {
+    await work.app.get(WorkSettings).changeAutoMode(true);
+    const task = await create();
+
+    expect(await readTask(task.id)).toMatchObject({
+      autoMode: false,
+      ownAutoMode: null,
+      autoModeFrom: "none",
+    });
+  });
+
+  it("sets the Task's own switch only when the choice changes its Auto mode, keeping the choice in History", async () => {
+    const initiative = await shape(await capture());
+    const follows = await addTask(initiative);
+    await postToInitiative(initiative, "confirm");
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: true });
+    const alone = await create();
+
+    await sendJson(work, "POST", `/tasks/${follows.id}/make-a-plan`, { autoMode: true });
+    await sendJson(work, "POST", `/tasks/${alone.id}/make-a-plan`, { autoMode: true });
+
+    expect(await readTask(follows.id)).toMatchObject({
+      ownAutoMode: null,
+      autoModeFrom: "initiative",
+    });
+    expect(await readTask(alone.id)).toMatchObject({ ownAutoMode: true, autoModeFrom: "task" });
+    const history = historySchema.parse(
+      await (await sendJson(work, "GET", `/tasks/${alone.id}/history`)).json(),
+    );
+    expect(history.filter(({ kind }) => kind === "auto-mode")).toMatchObject([
+      { kind: "auto-mode", autoMode: true },
     ]);
   });
 

@@ -15,6 +15,7 @@ import { ConflictResolutionSection } from "./conflict-resolution-parts.tsx";
 import { DependenciesSection, useDependencies } from "./dependencies-block.tsx";
 import { dependenciesSummary } from "./dependency-words.ts";
 import { TaskInitiativeSection } from "./initiative-membership.tsx";
+import { AutoModeSection } from "./auto-mode-section.tsx";
 import { TargetBranchSection } from "./target-branch-section.tsx";
 import { OriginDetails, useOrigin } from "./origin-block.tsx";
 import { PartEditor } from "./part-editor.tsx";
@@ -92,6 +93,7 @@ export function DescriptionBlock({ task }: { readonly task: Task }): ReactNode {
       <FoundWhileWorkingOnSection task={task} />
       <ConflictResolutionSection task={task} />
       <TaskInitiativeSection task={task} />
+      <AutoModeSection task={task} />
       <TargetBranchSection task={task} />
       {origin && (
         <section className="task-record-section" aria-label="Origin">

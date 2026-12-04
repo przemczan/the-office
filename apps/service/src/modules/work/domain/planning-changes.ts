@@ -257,7 +257,8 @@ export function markPlanned(task: Task): TaskChange<TaskMarkedPlanned> | undefin
 }
 
 /**
- * Auto mode accepts a Task marked planned, in one save: it marks it planned, confirms the Plan and
+ * Auto mode accepts a Task marked planned while it is in Auto mode (`inAutoMode`, from
+ * `taskAutoMode`), in one save: it marks it planned, confirms the Plan and
  * the Definition of Done if they aren't yet, and the proposed Pipeline if there is one (with none,
  * the Task keeps the Pipeline it follows, as only a Task that has one can be marked planned without
  * a proposal; that a proposal is in the library is checked by the caller), then marks it Ready
@@ -267,10 +268,11 @@ export function markPlanned(task: Task): TaskChange<TaskMarkedPlanned> | undefin
 export function acceptInAutoMode(
   task: Task,
   openDecisions: number,
+  inAutoMode: boolean,
 ): TaskChange<TaskAcceptedInAutoMode> {
   const problems = markingPlannedProblems(task);
-  if (problems.length === 0 && !task.autoMode) {
-    problems.push("This Task isn't planned in auto mode: the user confirms it and marks it Ready.");
+  if (problems.length === 0 && !inAutoMode) {
+    problems.push("This Task isn't in Auto mode: the user confirms it and marks it Ready.");
   }
   refuseWith(problems);
   const confirmations: TaskAcceptedInAutoMode["confirmations"][number][] = [];

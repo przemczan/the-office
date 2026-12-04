@@ -48,7 +48,7 @@ import {
 } from "./task-dependencies.js";
 import { changeDescription, changeTitle } from "./task-description.js";
 import { TaskRefused } from "./task-refused.js";
-import type { RecordEdit } from "./record-edits.js";
+import type { AutoModeChange, RecordEdit } from "./record-edits.js";
 import type { StateChangeCause } from "./state-change.js";
 import { NOT_STARTED_STATES } from "./task-states.js";
 import type {
@@ -65,6 +65,7 @@ export interface InitiativeChange<Event extends DomainEvent> {
   readonly initiative: Initiative;
   readonly event: Event;
   readonly edits?: readonly RecordEdit[];
+  readonly autoModeChanges?: readonly AutoModeChange[];
 }
 
 /** An Initiative's change that changes its Tasks too, each by a change of its own. */
@@ -119,6 +120,7 @@ export function createInitiative(
     pipelines: [],
     branches: [],
     engineOverride: null,
+    autoMode: false,
   };
   return { initiative, event: new InitiativeCreated(initiative) };
 }

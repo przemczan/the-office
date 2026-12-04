@@ -33,6 +33,8 @@ const TASK: Task = {
   engineStandIns: [],
   resumesAt: null,
   autoMode: false,
+  ownAutoMode: null,
+  autoModeFrom: "none",
   initiativePlanningThreadId: null,
   markedPlanned: false,
   hasPlanningThread: false,
@@ -122,6 +124,11 @@ function stubMakeAPlan() {
   return fetched;
 }
 
+const start = (task: Task, remembered: boolean) => {
+  document.body.replaceChildren();
+  return autoModeSwitch(rendered(<MakeAPlan task={task} />, remembered))?.ariaChecked;
+};
+
 describe("Make a plan", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -155,9 +162,28 @@ describe("Make a plan", () => {
     );
   });
 
-  it("plans from the board card in the remembered auto mode", async () => {
+  it("starts at the Task's Auto mode when it has its own switch or is in an Initiative, else at the remembered default", () => {
+    expect(start({ ...TASK, ownAutoMode: false, autoMode: false }, true)).toBe("false");
+    expect(start({ ...TASK, ownAutoMode: true, autoMode: true }, false)).toBe("true");
+    expect(
+      start(
+        { ...TASK, initiativeId: "9a1c2b3a-9d8e-4f7a-8b6c-5d4e3f2a1b0c", autoMode: true },
+        false,
+      ),
+    ).toBe("true");
+    expect(
+      start(
+        { ...TASK, initiativeId: "9a1c2b3a-9d8e-4f7a-8b6c-5d4e3f2a1b0c", autoMode: false },
+        true,
+      ),
+    ).toBe("false");
+    expect(start(TASK, true)).toBe("true");
+  });
+
+  it("plans from the board card in the Task's Auto mode, which its tooltip names", async () => {
     const fetched = stubMakeAPlan();
-    const page = rendered(<PlanOnCardButton task={TASK} />, true);
+    const task = { ...TASK, autoMode: true, ownAutoMode: true, autoModeFrom: "task" as const };
+    const page = rendered(<PlanOnCardButton task={task} />, false);
 
     await press(page, "Plan");
 

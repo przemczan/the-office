@@ -1,5 +1,6 @@
 import type { EditedField, History, HistoryEntry } from "@the-office/contracts";
 import { TASK_STATE_NAMES } from "../../shell/work/work-words.ts";
+import { autoModeWords } from "./auto-mode-words.ts";
 import { momentWords } from "../../shell/time.ts";
 
 /** Each field whose edits a History keeps, as the record's blocks name it. */
@@ -23,6 +24,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "edit") return `${EDITED_FIELD_NAMES[entry.field]} edited by ${entry.by}`;
   if (entry.kind === "attachment-removal")
     return `Attachment “${entry.name}” removed by ${entry.by}`;
+  if (entry.kind === "auto-mode") return autoModeWords.historyLine(entry.autoMode, entry.by);
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`

@@ -19,7 +19,8 @@ const READ_ONLY_SHELL_RULE_VARIABLE = {
 const AUTO_MODE_VARIABLE = {
   autoMode: {
     kind: "flag",
-    description: "The Planner marks the Task planned and The Office accepts it, with no user.",
+    description:
+      "The Task is in Auto mode (its own switch, else its Initiative's): The Office accepts it once the Planner marks it planned, with no user.",
   },
 } as const;
 
@@ -636,7 +637,21 @@ export const INITIATIVE_PLANNING_BRIEF = promptTemplate({
     ...PIPELINE_LIBRARY_VARIABLE,
     autoMode: {
       kind: "flag",
-      description: "This Thread plans in auto mode: The Office accepts each planned Task.",
+      description:
+        "The Initiative is in Auto mode: each of its Tasks with no switch of its own is accepted by The Office once planned.",
+    },
+    hasAutoModeOverrides: {
+      kind: "flag",
+      description: "Some of the Initiative's Tasks have an Auto mode switch of their own.",
+    },
+    autoModeOverrides: {
+      kind: "list",
+      description: "The Initiative's Tasks whose own Auto mode switch overrides the Initiative's.",
+      fields: {
+        taskTitle: "The title of the Task.",
+        taskId: "The id of the Task.",
+        value: "On or off.",
+      },
     },
   },
   text: `You are planning an Initiative's Tasks, in its planning Thread.
@@ -724,12 +739,15 @@ A Task has no Pipeline until one is chosen. Propose for each Task the Pipeline i
 
 ## Auto mode
 
-{{#autoMode}}
-On: once you mark a Task planned with mark_planned, The Office confirms its Plan, Definition of Done and proposed Pipeline and marks it Ready.
-{{/autoMode}}
-{{^autoMode}}
-Off: once you mark a Task planned with mark_planned, it waits in Planning for the user to confirm its Plan, Definition of Done and Pipeline and mark it Ready.
-{{/autoMode}}
+The Initiative's Auto mode is {{#autoMode}}on{{/autoMode}}{{^autoMode}}off{{/autoMode}}; each Task follows it unless it has a switch of its own.
+{{#hasAutoModeOverrides}}
+These Tasks have one, which wins:
+{{#autoModeOverrides}}
+- "{{taskTitle}}" (Task {{taskId}}): {{value}}
+{{/autoModeOverrides}}
+{{/hasAutoModeOverrides}}
+
+When a Task is in Auto mode as you mark it planned with mark_planned, The Office confirms its Plan, Definition of Done and proposed Pipeline and marks it Ready. When it isn't, it waits in Planning for the user to confirm its Plan, Definition of Done and Pipeline and mark it Ready.
 `,
 });
 

@@ -183,7 +183,7 @@ describe("Start over", () => {
     const over = { resetBranch: false, resetTo: undefined, keptRef: undefined, user: ANN };
     const planned = {
       ...paused,
-      autoMode: true,
+      plannedInAutoMode: true,
       initiativePlanningThreadId: "thread-1",
       markedPlanned: true,
     };
@@ -259,7 +259,7 @@ describe("Reopen…", () => {
 
   it("takes a Dropped Task to Backlog, unplanned, its drop reason kept only in its History", () => {
     const change = reopenTask(
-      { ...dropped, autoMode: true, markedPlanned: true },
+      { ...dropped, ownAutoMode: null, plannedInAutoMode: true, markedPlanned: true },
       "backlog",
       NO_INITIATIVE,
       reopening,

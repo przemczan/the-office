@@ -1,6 +1,6 @@
 # Initiative page
 
-Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan the Initiative, Plan with…, Start Ready Tasks, Pause, Resume, Add a Task, Drop, Archive), the Tasks block and its graph, membership (Add an existing Task, Take out), the Pipelines block and its editor, the Engine fold, the Test instances block (Launch, states, Open, Download and the QR code, Stop, Log), the record's folds (Outcome, Attachments, Origin, History), and the shaping and planning Threads.
+Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan the Initiative, Plan with…, Start Ready Tasks, Pause, Resume, Add a Task, Drop, Archive), the Tasks block and its graph, membership (Add an existing Task, Take out), the Pipelines block and its editor, the Auto mode switch, the Engine fold, the Test instances block (Launch, states, Open, Download and the QR code, Stop, Log), the record's folds (Outcome, Attachments, Origin, History), and the shaping and planning Threads.
 
 ## Where it is
 
@@ -43,13 +43,13 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - **Confirm the Initiative** (check, primary): while shaping; toast "Initiative confirmed. Its Tasks moved to Backlog, to wait until <Planner> plans them." or "Initiative confirmed, and done: its Tasks are."
 - **Planning Thread**: a Go to icon (messages-square) to the Initiative's latest planning Thread (`?initiativeThread=`), once it has one.
 - **Plan the Initiative** (map, a split button): offered while it is active with a Task in Backlog and someone holds Plans.
-  - Its menu has an **Auto mode** heading with **On** and **Off**, a check on the current one, then **Plan with <Planner>**; while Auto mode is on the button carries a small "Auto" tag.
-  - The choice starts at the remembered default; the choice made becomes it.
+  - Its menu has an **Auto mode** heading with **On** and **Off**, a check on the Initiative's current switch, then **Plan with <Planner>**; while Auto mode is on the button carries a small "Auto" tag.
+  - A choice sets the Initiative's switch, kept in its History, and becomes the remembered default.
   - One planning Thread with the Planner, who plans its Backlog Tasks in their dependency order.
-  - Toast: "<Planner> is planning the Initiative's Tasks in Backlog, in their dependency order, in auto mode: each is marked Ready once planned." or "… . You confirm each one as it is planned."
+  - Toast: "<Planner> is planning the Initiative's Tasks in Backlog, in their dependency order, in Auto mode: each Task in it is marked Ready once planned." or "… . You confirm each one as it is planned."
   - Disabled while the Initiative's latest planning Thread's person is answering there, with the hint "<Planner> is still planning in the planning Thread: write there, or wait until they finish."; **Planning Thread** stays the way in.
   - The service's other refusals show as a toast.
-- **Plan with <Planner>** (message icon, in Plan the Initiative's menu): same offer, disabled with the same hint while the latest planning Thread's person is answering; opens a new planning Thread where the Planner waits for the user's first message on how to plan; auto mode is off; toast "<Planner> waits for your message: say how to plan the Initiative's Tasks in Backlog. Auto mode is off: you confirm each one as it is planned."; the conversation then opens on that Thread.
+- **Plan with <Planner>** (message icon, in Plan the Initiative's menu): same offer, disabled with the same hint while the latest planning Thread's person is answering; opens a new planning Thread where the Planner waits for the user's first message on how to plan; each Task is planned in its own Auto mode; toast "<Planner> waits for your message: say how to plan the Initiative's Tasks in Backlog."; the conversation then opens on that Thread.
 - **Start Ready Tasks** (play, primary): while it is active and a Task of it is Ready; the normal Start on each Ready Task, an Overlap queued behind; toast "<n> started, <n> queued, <n> refused"; a refusal of the whole action shows as a toast.
 - **Back to Shaping** (undo icon): only in More, while it is active; opens the confirm window ([Back to Shaping](#back-to-shaping)).
 - **Pause the Initiative** (pause): while it is active and not paused; holds its running Tasks once each Agent's current turn ends and starts none of its Tasks; hint "Hold its running Tasks once each Agent's current turn ends, and start none of its Tasks"; toast "Initiative paused: <n> Tasks paused. None of its Tasks starts until you resume it." (or "none of its Tasks was running").
@@ -165,9 +165,16 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Save checks before sending: the Short name's form ("Name the branch: the Initiative works on it in each Project switched on." / "Use only lower-case a–z, 0–9 and -, with no - at either end or two in a row.") and a Pipeline for each Project on ("Choose a Pipeline: a Project on an Initiative's branch publishes through one.").
 - **Save** sends it all at once; **Cancel** throws the draft away; a refusal shows as "The Pipelines weren't saved" (a Short name another Initiative holds is refused).
 
+## Auto mode
+
+- A section "Auto mode" in the record, after Pipelines and before the Engine fold, in every state, with a switch, Off for a new Initiative, with the hint "Its Tasks follow it unless a Task has a switch of its own: a Task in Auto mode is marked Ready once planned."
+- It saves at once with a toast ("Auto mode is on for <name>." / "Auto mode is off for <name>."); a refusal shows as "Auto mode wasn't changed" with the reason.
+- It is the one Plan the Initiative's menu shows and sets; read-only while Done or Dropped.
+- Rules: [2.1.4](../2.1.4-initiatives.md#an-initiatives-auto-mode).
+
 ## Engine fold
 
-- A fold "Engine" (cpu icon) right after Pipelines, starting folded; remembered per Initiative.
+- A fold "Engine" (cpu icon) right after Auto mode, starting folded; remembered per Initiative.
 - Summary: the engine it forces, "<engine> · set for this Initiative · no stand-ins", else "<engine> · from the Project" or "<engine> · from the Office default" ("Each Project's engine" across several Projects).
 - A switch **Override the engine**; off, the hint reads "Its Threads and Tasks run on their Project's engine, or the Office default where the Project sets none, with that Project's Stand-in Engines."
 - On, an **Engine** select over the listed engines, grouped by engine type with each type's icon, starting on the first Project's engine; no model: each person works with their own model and effort for its type.
@@ -283,7 +290,7 @@ Phone is 600px and below ([4.1 › Phone](../4.1-ui-rules.md#phone)); from 601px
 - Active: **Back to Shaping** while no Task has started; Pipelines editable as above.
 - Shaping: the shaping note; Outcome and Pipelines editable; its Tasks sit in Shaping.
 - Paused: a **Paused** badge and **Resume the Initiative**; its Tasks show Paused and the queue's reason.
-- Done and Dropped: no Pause, Plan or Add; **Archive** in the menu; Pipelines read-only; Threads read-only.
+- Done and Dropped: no Pause, Plan or Add, and Auto mode read-only; **Archive** in the menu; Pipelines read-only; Threads read-only.
 - Archived: **Archived <day>** and **Restore**.
 - Narrow window (900px and below): the conversation is a drawer.
 - Phone (600px and below): [Phone](#phone).
@@ -291,7 +298,7 @@ Phone is 600px and below ([4.1 › Phone](../4.1-ui-rules.md#phone)); from 601px
 ## Domain facts
 
 - [Initiative](../2.1.4-initiatives.md#initiative), [Initiative states](../2.1.4-initiatives.md#initiative-states)
-- [Plan the Initiative](../2.1.4-initiatives.md#plan-the-initiative), [Plan with…](../2.1.4-initiatives.md#plan-with-on-an-initiative), [Auto mode](../2.1.5-planning-and-start.md#auto-mode)
+- [Plan the Initiative](../2.1.4-initiatives.md#plan-the-initiative), [Plan with…](../2.1.4-initiatives.md#plan-with-on-an-initiative), [Auto mode](../2.1.4-initiatives.md#an-initiatives-auto-mode)
 - [Joining and leaving an Initiative](../2.1.3-tasks.md#joining-and-leaving-an-initiative)
 - [The Initiative's branch](../5.5-git-and-isolation.md#the-initiatives-branch), [Deleting merged branches](../5.5-git-and-isolation.md#deleting-merged-branches), [Publish](../2.3.4-publish.md)
 - [Test instance](../2.12-test-instances.md#test-instance), [its states](../2.12-test-instances.md#test-instance-states), [reaching a Hosted instance](../2.12-test-instances.md#reaching-a-hosted-instance), [Build to install](../2.12-test-instances.md#build-to-install)

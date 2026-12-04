@@ -1,3 +1,5 @@
+export { AutoModes } from "./application/auto-modes.js";
+export { taskAutoMode, type AutoModeSource, type TaskAutoMode } from "./domain/auto-mode.js";
 export { FireAlarmService } from "./application/fire-alarm-service.js";
 export { IdeaService } from "./application/idea-service.js";
 export { InitiativeService } from "./application/initiative-service.js";

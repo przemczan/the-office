@@ -546,6 +546,7 @@ describe("POST /api/tasks/:id/make-a-plan", () => {
       },
     ]);
     expect(threads.opened).toEqual([]);
+    // Off already, its own switch is left as it is: no Auto mode change.
     expect(webEventsOf(work)).toEqual([
       { type: "task.state-changed", taskId: task.id, from: "backlog", to: "planning" },
     ]);

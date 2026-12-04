@@ -155,6 +155,7 @@ export function shapeIdeaIntoInitiative(
     pipelines: [],
     branches: [],
     engineOverride: null,
+    autoMode: false,
   };
   return {
     ideaShaped: {

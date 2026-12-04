@@ -1137,6 +1137,34 @@ test(
   },
 );
 
+test("an Initiative's Auto mode switch saves at once, and its Tasks with no switch of their own show the Auto mode mark", async ({
+  page,
+}) => {
+  const word = aWordOfItsOwn();
+  const name = `Auto sync ${word}`;
+  const project = await addedProject(page, "Initiative auto mode", "IA");
+  const initiativeId = await seedInitiative(page, name, {
+    state: "active",
+    createdAt: daysAgo(2),
+  });
+  await seedTaskOf(page, project, `Sync worker ${word}`, initiativeId);
+
+  await page.goto(`/work/initiatives/${initiativeId}`);
+  const autoMode = page.getByRole("switch", { name: "Auto mode" });
+  await expect(autoMode).toHaveAttribute("aria-checked", "false");
+  await autoMode.click();
+  await expect(autoMode).toHaveAttribute("aria-checked", "true");
+  const saved = initiativeSchema.parse(
+    await (await page.request.get(`/api/initiatives/${initiativeId}`)).json(),
+  );
+  expect(saved.autoMode).toBe(true);
+
+  await page.goto("/work");
+  await page.getByLabel("Search Tasks").fill(word);
+  const card = column(page, "Backlog").getByRole("article", { name: `Sync worker ${word}` });
+  await expect(card.getByRole("img", { name: "Auto mode: from its Initiative" })).toBeVisible();
+});
+
 test("an ended Initiative is archived from its card, found from the board's search in the Archived section, and restored to Done", async ({
   page,
 }) => {

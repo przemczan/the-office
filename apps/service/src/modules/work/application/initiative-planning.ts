@@ -3,8 +3,11 @@ import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { PromptTemplates } from "../../prompt-templates/index.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { changeInitiativeAutoMode } from "../domain/auto-mode.js";
+import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { latestPlanningThread, type Initiative } from "../domain/initiative.js";
 import type { InitiativePlanningStarted } from "../domain/initiative-events.js";
+import { TaskInitiativeAutoModeChanged } from "../domain/task-events.js";
 import {
   INITIATIVE_PLANNING_THREAD_TITLE,
   initiativePlanningOpening,
@@ -24,8 +27,9 @@ import { INITIATIVE_PLANNING_OPENING } from "../domain/work-prompt-templates.js"
 /**
  * Plan the Initiative and Plan with… (spec §2.1): one planning Thread with whoever holds Plans on an
  * active Initiative, which plans its Backlog Tasks in their dependency order. Plan the Initiative
- * starts them at once, in auto mode or not as the user chose, the choice becoming Make a plan's
- * remembered default too; Plan with… has them wait for the user's instructions, with auto mode off.
+ * starts them at once, with the Initiative's Auto mode set to what the user chose, the choice
+ * becoming Make a plan's remembered default too; Plan with… has them wait for the user's
+ * instructions, in the Initiative's Auto mode as it is.
  */
 @Injectable()
 export class InitiativePlanning {
@@ -40,21 +44,33 @@ export class InitiativePlanning {
   ) {}
 
   /**
-   * Opens a new planning Thread on the Initiative, where whoever holds Plans starts at once.
-   * Refused with the reasons while nobody holds Plans, while its latest planning Thread has a turn
+   * Opens a new planning Thread on the Initiative, where whoever holds Plans starts at once, after
+   * the Initiative's Auto mode is set to `autoMode` (kept in its History, by `by`). Refused with the reasons while nobody holds Plans, while its latest planning Thread has a turn
    * running, unless the Initiative is active with a Task in Backlog, and while one of its Tasks is
    * still being planned in an earlier planning Thread.
    */
   async plan(initiativeId: string, autoMode: boolean, by: Author): Promise<Initiative> {
     const planner = await this.plannerOrRefuse(initiativeId);
     const threadId = randomUUID();
-    const { initiative, event } = await this.startPlanning(initiativeId, {
-      threadId,
-      autoMode,
-      withUser: false,
-      by,
-      at: new Date(),
+    const switched: DomainEvent[] = [];
+    const { initiative, event } = await this.initiatives.update(initiativeId, (latest, tasks) => {
+      const switching = changeInitiativeAutoMode(latest, autoMode, by);
+      const started = startInitiativePlanning(switching?.initiative ?? latest, tasks, {
+        threadId,
+        withUser: false,
+        by,
+        at: new Date(),
+      });
+      switched.length = 0;
+      if (switching) {
+        switched.push(
+          switching.event,
+          ...tasks.map(({ id }) => new TaskInitiativeAutoModeChanged(id, autoMode)),
+        );
+      }
+      return { ...started, autoModeChanges: switching?.autoModeChanges };
     });
+    for (const change of switched) await this.events.publish(change);
     await this.settings.changeAutoMode(autoMode);
     const prompts = await this.promptTemplates.textsOf([INITIATIVE_PLANNING_OPENING]);
     await this.threads.startOnInitiative({
@@ -71,15 +87,14 @@ export class InitiativePlanning {
 
   /**
    * Plan with…: opens a new planning Thread on the Initiative where whoever holds Plans waits for
-   * the user's first message on how to plan it, with auto mode off and the remembered default left
-   * as it is. Refused with the same reasons as `plan`.
+   * the user's first message on how to plan it, in the Initiative's Auto mode and with the
+   * remembered default left as it is. Refused with the same reasons as `plan`.
    */
   async planWith(initiativeId: string, by: Author): Promise<Initiative> {
     const planner = await this.plannerOrRefuse(initiativeId);
     const threadId = randomUUID();
     const { initiative, event } = await this.startPlanning(initiativeId, {
       threadId,
-      autoMode: false,
       withUser: true,
       by,
       at: new Date(),

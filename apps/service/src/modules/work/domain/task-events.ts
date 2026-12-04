@@ -98,6 +98,26 @@ export class TaskEngineOverrideSet extends DomainEvent {
   }
 }
 
+/** The Task's own Auto mode switch was set, or cleared with null so it follows its Initiative. */
+export class TaskAutoModeSet extends DomainEvent {
+  constructor(
+    readonly taskId: string,
+    readonly ownAutoMode: boolean | null,
+  ) {
+    super();
+  }
+}
+
+/** The Auto mode switch of the Initiative the Task is in changed, which applies while it has none of its own. */
+export class TaskInitiativeAutoModeChanged extends DomainEvent {
+  constructor(
+    readonly taskId: string,
+    readonly initiativeAutoMode: boolean,
+  ) {
+    super();
+  }
+}
+
 /**
  * The engine override of the Initiative the Task is in changed for it, which applies while it has
  * none of its own: its Initiative's override was set, or it joined or left an Initiative with another.

@@ -1,4 +1,4 @@
-import type { TaskState } from "@the-office/contracts";
+import type { AutoModeSource, TaskState } from "@the-office/contracts";
 
 /**
  * One mark in a board card's row (docs/design/task-card-icons.html, Foot row): what needs the user,
@@ -13,6 +13,7 @@ export type CardMark =
   | { readonly kind: "blocked"; readonly count: number }
   | { readonly kind: "queued" }
   | { readonly kind: "planning" }
+  | { readonly kind: "auto-mode"; readonly from: "task" | "initiative" }
   | { readonly kind: "usage-estimate" }
   | { readonly kind: "working" }
   | { readonly kind: "plan" };
@@ -23,6 +24,8 @@ export interface CardFacts {
   readonly waiting: boolean;
   readonly blockers: number;
   readonly queued: boolean;
+  /** Whether the Task is in Auto mode, and where that comes from. */
+  readonly autoMode: { readonly on: boolean; readonly from: AutoModeSource };
   readonly hasUsageEstimate: boolean;
   readonly someoneWorking: boolean;
   /** Whether the Task's Pipeline has a current Stage, from its latest Stage run. */
@@ -40,6 +43,10 @@ export function cardMarks(facts: CardFacts): readonly CardMark[] {
   if (facts.blockers > 0) marks.push({ kind: "blocked", count: facts.blockers });
   if (facts.queued) marks.push({ kind: "queued" });
   if (facts.state === "planning" && !facts.waiting) marks.push({ kind: "planning" });
+  const { on, from } = facts.autoMode;
+  if (on && from !== "none" && facts.state !== "done" && facts.state !== "dropped") {
+    marks.push({ kind: "auto-mode", from });
+  }
   if (facts.hasUsageEstimate) marks.push({ kind: "usage-estimate" });
   if (facts.someoneWorking || (facts.atStage && STARTED.includes(facts.state))) {
     marks.push({ kind: "working" });

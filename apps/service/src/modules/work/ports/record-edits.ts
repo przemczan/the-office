@@ -1,4 +1,9 @@
-import type { AttachmentRemoval, EditedRecord, RecordEdit } from "../domain/record-edits.js";
+import type {
+  AttachmentRemoval,
+  AutoModeChange,
+  EditedRecord,
+  RecordEdit,
+} from "../domain/record-edits.js";
 
 /**
  * The kept edits of Tasks, Ideas and Initiatives, which their repositories save with each change that
@@ -13,4 +18,10 @@ export abstract class RecordEdits {
    * (`AttachmentRepository.removeAll`), not with a change of the record.
    */
   abstract attachmentRemovalsOf(record: EditedRecord): Promise<readonly AttachmentRemoval[]>;
+
+  /**
+   * The record's Auto mode changes, in the order they were saved; kept with the change that made
+   * them (`autoModeChanges` on the change).
+   */
+  abstract autoModeChangesOf(record: EditedRecord): Promise<readonly AutoModeChange[]>;
 }

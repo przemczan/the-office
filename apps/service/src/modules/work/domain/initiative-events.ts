@@ -97,6 +97,16 @@ export class InitiativeEngineOverrideSet extends DomainEvent {
   }
 }
 
+/** The Initiative's Auto mode switch was set. */
+export class InitiativeAutoModeSet extends DomainEvent {
+  constructor(
+    readonly initiativeId: string,
+    readonly autoMode: boolean,
+  ) {
+    super();
+  }
+}
+
 /** The user's own Short name for the Initiative, written while shaping. */
 export class InitiativeShortNameWritten extends DomainEvent {
   constructor(

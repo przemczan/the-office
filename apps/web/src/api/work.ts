@@ -755,6 +755,16 @@ export function changeTaskEngine(
   return sendToApi("PUT", `${taskPath(id)}/engine`, { engineId, people }, taskSchema);
 }
 
+/** The Task's own Auto mode switch, until Done or Dropped; null follows its Initiative. */
+export function setTaskAutoMode(id: string, autoMode: boolean | null): Promise<Task> {
+  return sendToApi("PUT", `${taskPath(id)}/auto-mode`, { autoMode }, taskSchema);
+}
+
+/** The Initiative's Auto mode switch, the default for its Tasks, until Done or Dropped. */
+export function setInitiativeAutoMode(id: string, autoMode: boolean): Promise<Initiative> {
+  return sendToApi("PUT", `${initiativePath(id)}/auto-mode`, { autoMode }, initiativeSchema);
+}
+
 /** The Initiative's engine override, an engine only, until Done or Dropped; null turns it off. */
 export function changeInitiativeEngine(id: string, engineId: EngineId | null): Promise<Initiative> {
   return sendToApi("PUT", `${initiativePath(id)}/engine`, { engineId }, initiativeSchema);
@@ -1044,6 +1054,8 @@ export const workEventInvalidations: Readonly<
   "initiative.pipelines-set": () => [INITIATIVES],
   // Its Tasks with no override of their own take it, and so does what their Roles run on.
   "initiative.engine-override-set": () => [INITIATIVES, TASKS, ENGINE_CASCADE],
+  // Its Tasks with no switch of their own are in its Auto mode.
+  "initiative.auto-mode-set": () => [INITIATIVES, TASKS],
   "initiative.short-name-written": () => [INITIATIVES],
   "initiative.branch-made": () => [INITIATIVES],
   "initiative.branch-deleted": () => [INITIATIVES],
@@ -1104,6 +1116,7 @@ export const workEventInvalidations: Readonly<
       ? taskEngineCascadeKey(event.taskId)
       : ENGINE_CASCADE,
   ],
+  "task.auto-mode-set": () => [TASKS],
   "task.plan-confirmed": () => [TASKS],
   "task.definition-of-done-proposed": () => [TASKS],
   "task.definition-of-done-saved": () => [TASKS],

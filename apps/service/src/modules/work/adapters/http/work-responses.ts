@@ -1,3 +1,4 @@
+import { taskAutoMode } from "../../domain/auto-mode.js";
 import type {
   ArchivedInitiativesPage as ArchivedInitiativesPageResponse,
   Attachment as AttachmentResponse,
@@ -19,7 +20,6 @@ import type {
   UsageEstimate as UsageEstimateResponse,
   UsageSettings as UsageSettingsResponse,
 } from "@the-office/contracts";
-import type { EngineId } from "../../../engine/index.js";
 import type { SearchResults } from "../../application/search-service.js";
 import type { Attachment, AttachmentOwner } from "../../domain/attachment.js";
 import type { Author } from "../../domain/author.js";
@@ -83,7 +83,7 @@ export function toInitiativeResponse(
     archivedAt: initiative.archivedAt?.toISOString() ?? null,
     pausedAt: initiative.pausedAt?.toISOString() ?? null,
     planningThreadId: latestPlanningThread(initiative)?.threadId ?? null,
-    planningAutoMode: latestPlanningThread(initiative)?.autoMode ?? false,
+    autoMode: initiative.autoMode,
     pipelines: initiativeProjectIds(tasks).map((projectId) => ({
       projectId,
       pipelineId: pipelineIn(initiative, projectId) ?? null,
@@ -126,16 +126,19 @@ export function toArchivedInitiativesPageResponse(
   };
 }
 
+/** The Initiative's settings a Task's answer needs, which `TaskResponses` reads. */
+export type TaskInitiativeSettings = Pick<Initiative, "engineOverride" | "autoMode">;
+
 /**
- * With its Initiative's engine override, which applies while it has none (`TaskResponses` reads
- * it): null for none or no Initiative.
+ * With its Initiative's engine override and Auto mode, which apply while it has none of its own
+ * (`TaskResponses` reads them): undefined for a Task in no Initiative.
  */
 export function toTaskResponse(
   task: Task,
-  initiativeEngineOverride: EngineId | null,
+  initiative: TaskInitiativeSettings | undefined,
 ): TaskResponse {
   return {
-    ...toTaskSummaryResponse(task, initiativeEngineOverride),
+    ...toTaskSummaryResponse(task, initiative),
     description: task.description,
     plan: task.plan,
     definitionOfDone: [...task.definitionOfDone],
@@ -148,8 +151,9 @@ export function toTaskResponse(
 /** What the board and the lists read of a Task, without its long texts, as `toTaskResponse`. */
 export function toTaskSummaryResponse(
   task: TaskSummary,
-  initiativeEngineOverride: EngineId | null,
+  initiative: TaskInitiativeSettings | undefined,
 ): TaskSummaryResponse {
+  const autoMode = taskAutoMode(task, initiative);
   return {
     id: task.id,
     title: task.title,
@@ -166,7 +170,9 @@ export function toTaskSummaryResponse(
     definitionOfDoneConfirmed: task.definitionOfDoneConfirmed,
     commitMessagePublishedAt: task.commitMessagePublishedAt?.toISOString() ?? null,
     pipelineId: task.pipelineId ?? null,
-    autoMode: task.autoMode,
+    autoMode: autoMode.on,
+    ownAutoMode: task.ownAutoMode,
+    autoModeFrom: autoMode.from,
     initiativePlanningThreadId: task.initiativePlanningThreadId ?? null,
     markedPlanned: task.markedPlanned,
     hasPlanningThread: task.hasPlanningThread,
@@ -205,7 +211,7 @@ export function toTaskSummaryResponse(
     foundWhileWorkingOn: task.foundWhileWorkingOn ?? null,
     dropReason: task.dropReason ? { ...task.dropReason } : null,
     engineOverride: task.engineOverride,
-    initiativeEngineOverride,
+    initiativeEngineOverride: initiative?.engineOverride ?? null,
     peopleEngineSettings: task.peopleEngineSettings.map(({ roleKey, engineSettings }) => ({
       roleKey,
       engineSettings: { ...engineSettings },
@@ -385,6 +391,8 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
       return { kind: "edit", at, field: entry.field, by };
     case "attachment-removal":
       return { kind: "attachment-removal", at, name: entry.name, by };
+    case "auto-mode":
+      return { kind: "auto-mode", at, autoMode: entry.autoMode, by };
     case "state-change":
       return { kind: "state-change", at, from: entry.from ?? null, to: entry.to, by };
   }

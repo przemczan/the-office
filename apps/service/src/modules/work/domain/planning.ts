@@ -2,6 +2,7 @@ import { READ_ONLY_SHELL_RULE } from "../../engine/index.domain.js";
 import type { PromptTexts } from "../../prompt-templates/index.js";
 import { attachmentLines, type Attachment } from "./attachment.js";
 import type { Idea } from "./idea.js";
+import { taskAutoMode } from "./auto-mode.js";
 import { initiativeSection } from "./initiative-section.js";
 import { linkedRecordsSection, type TaskLinks } from "./linked-records.js";
 import type { InitiativeRecord } from "./record-words.js";
@@ -180,7 +181,7 @@ export function planningBrief(
     ...attachmentValues(attachments),
     commands: commandLines(project).join("\n"),
     ...pipelineValues(task, project, pipelines),
-    autoMode: task.autoMode,
+    autoMode: taskAutoMode(task, initiative?.initiative).on,
     ...planValues(task),
   });
 }

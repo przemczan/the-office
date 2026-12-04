@@ -7443,12 +7443,9 @@ test("the user has Jan plan the whole Initiative in auto mode, and its Tasks are
     await giveTasksFixedIds([exportApi.id, EXPORT_API_TASK], [exportButton.id, EXPORT_BUTTON_TASK]);
 
     await page.goto(`/work/initiatives/${initiative.id}`);
-    // The choice starts at the remembered default.
-    const remembered = autoModeSettingSchema.parse(
-      await (await page.request.get("/api/settings/auto-mode")).json(),
-    ).autoMode;
-    await expect(page.getByRole("button", { name: /^Plan the Initiative/ })).toContainText(
-      remembered ? "Auto" : "Plan the Initiative",
+    // The choice starts at the Initiative's own Auto mode switch, Off for a new one.
+    await expect(page.getByRole("button", { name: /^Plan the Initiative/ })).not.toContainText(
+      "Auto",
     );
     await chooseInitiativeAutoMode(page);
     await expect(page.getByRole("button", { name: /^Plan the Initiative/ })).toContainText("Auto");

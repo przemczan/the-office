@@ -12,7 +12,14 @@ import {
   type TaskLinks,
   whereOf,
 } from "./linked-records.js";
-import { historyLines, historyOf, taskHistoryLines, type RecordEdit } from "./record-edits.js";
+import {
+  historyLines,
+  historyOf,
+  taskHistoryLines,
+  type AutoModeChange,
+  type RecordEdit,
+} from "./record-edits.js";
+import { autoModeWords, taskAutoMode } from "./auto-mode.js";
 import type { StateChange } from "./state-change.js";
 import { isPublishingTask, type Task } from "./task.js";
 import { commitMessageOf } from "./task-commit-message.js";
@@ -62,6 +69,8 @@ export interface TaskRecordParts {
   readonly stateChanges: readonly StateChange[];
   /** The edits of its fields, oldest first; none when left out. */
   readonly edits?: readonly RecordEdit[];
+  /** The changes of its Auto mode switch, oldest first; none when left out. */
+  readonly autoModeChanges?: readonly AutoModeChange[];
   readonly decisionsWaiting: readonly DecisionWaitingOnTheUser[];
   /** One line per Connected device that isn't Disconnected; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
@@ -93,6 +102,7 @@ export function taskRecordText(
     stageResults,
     stateChanges,
     edits = [],
+    autoModeChanges = [],
     decisionsWaiting,
     connectedDeviceLines,
     engineNames = new Map(),
@@ -104,7 +114,7 @@ export function taskRecordText(
     `- Project ${task.projectId}; ${TASK_STATE_NAMES[task.state]}; ${TASK_KIND_NAMES[task.kind]}; ${task.priority} priority; ${pipelineWords(task)}`,
     ...(task.foundInVersion === undefined ? [] : [`- Found in version ${task.foundInVersion}`]),
     ...taskEngineLines(task, links.initiative?.engineOverride ?? null, engineNames),
-    ...(task.state === "planning" && task.autoMode ? ["- Planning in auto mode"] : []),
+    `- Auto mode: ${autoModeWords(taskAutoMode(task, links.initiative))}`,
     ...publishingTaskLines(task, links),
     ...publishesIntoLines(task, links, project),
     ...(task.tags.length > 0 ? [`- Tags: ${task.tags.join(", ")}`] : []),
@@ -156,7 +166,7 @@ export function taskRecordText(
     ...orNone(stageResults.lines),
     ...handoverNoteLines(stageResults.handoverNotes),
     "",
-    ...taskHistoryLines(stateChanges, edits),
+    ...taskHistoryLines(stateChanges, edits, autoModeChanges),
   ].join("\n");
 }
 
@@ -275,6 +285,8 @@ export interface InitiativeRecord {
   readonly engineNames?: EngineNames;
   /** The edits of its outcome, oldest first; none when left out. */
   readonly edits?: readonly RecordEdit[];
+  /** The changes of its Auto mode switch, oldest first; none when left out. */
+  readonly autoModeChanges?: readonly AutoModeChange[];
 }
 
 /**
@@ -292,6 +304,7 @@ export function initiativeRecordText({
   pipelineNames,
   engineNames = new Map(),
   edits = [],
+  autoModeChanges = [],
 }: InitiativeRecord): string {
   const ordinary = tasks.filter((task) => !isPublishingTask(task));
   const publishing = tasks.filter(isPublishingTask);
@@ -306,6 +319,7 @@ export function initiativeRecordText({
         ]
       : []),
     ...archiveLines(initiative),
+    `- Auto mode: ${initiative.autoMode ? "on" : "off"}`,
     ...initiativeEngineLines(initiative, engineNames),
     ...initiativePipelineLines(initiative, initiativeProjectIds(tasks), pipelineNames),
     "",
@@ -327,7 +341,7 @@ export function initiativeRecordText({
     "Attachments:",
     ...attachmentLines(attachments),
     "",
-    ...historyLines(historyOf([], edits)),
+    ...historyLines(historyOf([], edits, [], autoModeChanges)),
   ].join("\n");
 }
 

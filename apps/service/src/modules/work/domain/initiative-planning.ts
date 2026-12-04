@@ -2,6 +2,7 @@ import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { READ_ONLY_SHELL_RULE } from "../../engine/index.domain.js";
 import type { PromptTexts } from "../../prompt-templates/index.js";
 import type { Author } from "./author.js";
+import { taskAutoMode } from "./auto-mode.js";
 import {
   latestPlanningThread,
   planningThreadOf,
@@ -114,7 +115,6 @@ export function stillPlanningWords(planner: string): string {
 /** How a new planning Thread on an Initiative is started, by whom and when. */
 export interface InitiativePlanningStart {
   readonly threadId: string;
-  readonly autoMode: boolean;
   /** Opened by Plan with…: the planner waits for the user's first message on how to plan it. */
   readonly withUser: boolean;
   readonly by: Author;
@@ -123,17 +123,18 @@ export interface InitiativePlanningStart {
 
 /**
  * Plan the Initiative, or Plan with…: its new planning Thread `threadId` joins its planning Threads
- * as the latest, in auto mode or not, kept before the Thread opens so its first session's Brief and
+ * as the latest, kept before the Thread opens so its first session's Brief and
  * tools find it, with `by`, who asked for it. Refused with the reasons of
  * `initiativePlanningProblems`.
  */
 export function startInitiativePlanning(
   initiative: Initiative,
   tasks: readonly Task[],
-  { threadId, autoMode, withUser, by, at }: InitiativePlanningStart,
+  { threadId, withUser, by, at }: InitiativePlanningStart,
 ): InitiativeChange<InitiativePlanningStarted> {
   const problems = initiativePlanningProblems(initiative, tasks);
   if (problems.length > 0) throw new InitiativeRefused(problems);
+  const { autoMode } = initiative;
   const opened: InitiativePlanningThread = { threadId, autoMode, withUser, by, openedAt: at };
   return {
     initiative: { ...initiative, planningThreads: [...initiative.planningThreads, opened] },
@@ -171,8 +172,8 @@ function isBeingPlannedInItsInitiative(task: Task): boolean {
 
 /**
  * start_planning in one of the Initiative's planning Threads, `threadId`: Backlog → Planning for one
- * of its Tasks whose blockers inside the Initiative are planned, in that Thread's auto mode, the
- * Task then planned in that Thread, which owns it until it is marked planned, moved `by` the person
+ * of its Tasks whose blockers inside the Initiative are planned, stamped with the Task's Auto mode,
+ * the Task then planned in that Thread, which owns it until it is marked planned, moved `by` the person
  * planning it. Refused with every reason, and from a Thread that isn't one of its planning Threads;
  * undefined when it is in Planning there.
  */
@@ -183,7 +184,7 @@ export function startPlanningInInitiative(
   threadId: string,
   by: Author,
 ): TaskChange<TaskStateChanged> | undefined {
-  const thread = callingPlanningThread(initiative, threadId);
+  callingPlanningThread(initiative, threadId);
   if (task.initiativeId !== initiative.id) {
     throw new TaskRefused([`"${task.title}" isn't one of this Initiative's Tasks.`]);
   }
@@ -203,7 +204,11 @@ export function startPlanningInInitiative(
     ),
   ];
   if (problems.length > 0) throw new TaskRefused(problems);
-  return startPlanningTask(task, thread.autoMode, { kind: "initiative", threadId, by });
+  return startPlanningTask(task, taskAutoMode(task, initiative).on, {
+    kind: "initiative",
+    threadId,
+    by,
+  });
 }
 
 /** The Initiative a part is rewritten in, and the planning Thread it is rewritten from. */
@@ -254,7 +259,7 @@ export function rewritingProblems(
  * Threads, `threadId` (spec §2.1), in one save with `write`, the part's own change: a Ready Task
  * goes back to Planning in this Thread, in one move `by` the person planning it; a Task in Planning
  * marked planned in another planning Thread is planned in this one. Either then belongs to this
- * Thread, no longer marked planned, in this Thread's auto mode, so mark_planned accepts it again.
+ * Thread, no longer marked planned, so mark_planned accepts it again when it is in Auto mode.
  * Undefined when `write` changes nothing, which moves nothing. Refused with the reasons of
  * `rewritingProblems`, and from a Thread that isn't one of its planning Threads.
  */
@@ -265,13 +270,13 @@ export function rewriteInInitiative<Event extends DomainEvent>(
   by: Author,
   write: (task: Task) => TaskChange<Event> | undefined,
 ): TaskChange<TaskRewrittenInInitiative> | undefined {
-  const thread = callingPlanningThread(initiative, threadId);
+  callingPlanningThread(initiative, threadId);
   const problems = rewritingProblems(task, { initiativeId: initiative.id, threadId });
   if (problems.length > 0) throw new TaskRefused(problems);
   const replanned: Task = {
     ...task,
     state: "planning",
-    autoMode: thread.autoMode,
+    plannedInAutoMode: taskAutoMode(task, initiative).on,
     initiativePlanningThreadId: threadId,
     markedPlanned: false,
     hasPlanningThread: true,
@@ -393,7 +398,8 @@ export function initiativePlanningBrief(
       projects.map((project) => ({ project, own: project.ownPipelines })),
       pipelines,
     ).join("\n\n"),
-    autoMode: thread?.autoMode ?? false,
+    autoMode: initiative.autoMode,
+    ...autoModeOverrideValues(tasks),
   });
 }
 
@@ -487,6 +493,22 @@ function otherPlanningThreadValues(
 function plannedStateWords(task: Task): string {
   if (task.state === "planning" && task.markedPlanned) return "Planning, marked planned";
   return TASK_STATE_NAMES[task.state];
+}
+
+/**
+ * The Tasks whose own Auto mode switch overrides the Initiative's, with their value, for the
+ * Brief; a Done or Dropped one is left out, as it is planned no more.
+ */
+function autoModeOverrideValues(tasks: readonly Task[]): {
+  hasAutoModeOverrides: boolean;
+  autoModeOverrides: { taskTitle: string; taskId: string; value: string }[];
+} {
+  const autoModeOverrides = tasks.flatMap(({ title, id, ownAutoMode, state }) =>
+    ownAutoMode === null || state === "done" || state === "dropped"
+      ? []
+      : [{ taskTitle: title, taskId: id, value: ownAutoMode ? "on" : "off" }],
+  );
+  return { hasAutoModeOverrides: autoModeOverrides.length > 0, autoModeOverrides };
 }
 
 /**

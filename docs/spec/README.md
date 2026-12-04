@@ -44,7 +44,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Authenticator**: [2.10 The authenticator](2.10-users-and-signing-in.md#the-authenticator); screen: [Account › Authenticator](screens/account.md#authenticator)
 - **Authority, authority setting (Allowed, Consult a person, Ask me, Proposal, Never), one setting per Office tool or group, Own work**: [6 Authority](6-permissions-and-safety.md#authority); [6 Authority by role](6-permissions-and-safety.md#authority-by-role); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches); screen: [People › Role card tab](screens/people.md#role-card-tab); [People › Authority tab](screens/people.md#authority-tab) (everyone's side by side)
 - **Auto-align, its Undo**: screen: [Pipeline flow editor › Auto-align](screens/pipeline-flow-editor.md#auto-align)
-- **Auto mode**: [2.1.5 Auto mode](2.1.5-planning-and-start.md#auto-mode)
+- **Auto mode, its remembered default, effective Auto mode**: [2.1.5 Auto mode](2.1.5-planning-and-start.md#auto-mode); [2.1.3 A Task's Auto mode](2.1.3-tasks.md#a-tasks-auto-mode); [2.1.4 An Initiative's Auto mode](2.1.4-initiatives.md#an-initiatives-auto-mode); screens: [Task page › Auto mode](screens/task-page.md#auto-mode), [Initiative page › Auto mode](screens/initiative-page.md#auto-mode), [Work board › Marks](screens/work-board.md#marks)
 - **Avatar**: [2.2 Avatar](2.2-people.md#avatar)
 
 ### B
@@ -502,6 +502,7 @@ Where each default lives, by page:
   - [An Initiative is done](2.1.4-initiatives.md#an-initiative-is-done)
   - [An Initiative's Pipeline](2.1.4-initiatives.md#an-initiatives-pipeline)
   - [An Initiative's engine](2.1.4-initiatives.md#an-initiatives-engine)
+  - [An Initiative's Auto mode](2.1.4-initiatives.md#an-initiatives-auto-mode)
   - [Back to Shaping](2.1.4-initiatives.md#back-to-shaping)
   - [Publishing Tasks](2.1.4-initiatives.md#publishing-tasks)
   - [Start Ready Tasks](2.1.4-initiatives.md#start-ready-tasks)
@@ -509,6 +510,7 @@ Where each default lives, by page:
   - [Office actions on an Initiative](2.1.4-initiatives.md#office-actions-on-an-initiative)
   - [The Initiatives section is a board](2.1.4-initiatives.md#the-initiatives-section-is-a-board)
 - 2.1.5 Planning and Start
+  - [Auto mode starts Off](2.1.5-planning-and-start.md#auto-mode-starts-off)
   - [Waiting on you while planning](2.1.5-planning-and-start.md#waiting-on-you-while-planning)
   - [The Planner joins on the first message](2.1.5-planning-and-start.md#the-planner-joins-on-the-first-message)
   - [A queue for Start](2.1.5-planning-and-start.md#a-queue-for-start)

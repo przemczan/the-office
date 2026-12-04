@@ -48,6 +48,14 @@ function render(node: React.ReactNode): HTMLElement {
   return page;
 }
 
+const autoModeEntry = (autoMode: boolean | null) =>
+  historyEntryWords({
+    kind: "auto-mode",
+    at: "2026-11-21T10:00:00.000Z",
+    autoMode,
+    by: "the user Ann Lee",
+  });
+
 describe("a record's History", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -71,6 +79,12 @@ describe("a record's History", () => {
         by: "the user Ann Lee",
       }),
     ).toBe("Attachment “notes.md” removed by the user Ann Lee");
+  });
+
+  it("words an Auto mode change: on, off, or following the Initiative", () => {
+    expect(autoModeEntry(true)).toBe("Auto mode turned on by the user Ann Lee");
+    expect(autoModeEntry(false)).toBe("Auto mode turned off by the user Ann Lee");
+    expect(autoModeEntry(null)).toBe("Auto mode follows the Initiative by the user Ann Lee");
   });
 
   it("folds to how many changes there are and when the last was", () => {

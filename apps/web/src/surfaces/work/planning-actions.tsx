@@ -10,7 +10,7 @@ import {
   useMarkingReady,
   usePlanning,
   useReadinessLines,
-  useRememberedAutoMode,
+  useStartingAutoMode,
 } from "./use-planning.ts";
 
 /** What moves a Task along in planning, Plan with and Mark Ready, each while it is offered. */
@@ -40,16 +40,17 @@ function usePlanWithAction(task: TaskSummary): RecordAction | undefined {
 
 /**
  * Make a plan on a Task in Backlog, beside its Auto mode switch: the Planner plans from the title
- * and the Description at once. The switch starts at the remembered default, and the choice made
- * with Make a plan becomes it. Nothing while nobody is the Planner, as planning would be refused.
+ * and the Description at once. The switch starts at the Task's own Auto mode (its own switch, or its
+ * Initiative's), else at the remembered default; the choice made with Make a plan becomes the
+ * Task's own switch and the remembered default. Nothing while nobody is the Planner, as planning would be refused.
  */
 export function MakeAPlan({ task }: { readonly task: TaskSummary }): ReactNode {
   const planner = usePlanner();
   const making = useMakingAPlan();
-  const remembered = useRememberedAutoMode();
+  const starting = useStartingAutoMode(task);
   const [chosen, setChosen] = useState<boolean>();
   if (!planner || task.state !== "backlog") return null;
-  const autoMode = chosen ?? remembered;
+  const autoMode = chosen ?? starting;
   return (
     <div className="make-a-plan">
       <Button
@@ -66,19 +67,19 @@ export function MakeAPlan({ task }: { readonly task: TaskSummary }): ReactNode {
 }
 
 /**
- * The board card's Plan, an icon: as Make a plan, in the remembered auto mode, which its tooltip
- * names, as a card has no room for the switch.
+ * The board card's Plan, an icon: as Make a plan, in the Task's Auto mode, which its tooltip names,
+ * as a card has no room for the switch.
  */
 export function PlanOnCardButton({ task }: { readonly task: TaskSummary }): ReactNode {
   const planner = usePlanner();
   const making = useMakingAPlan();
-  const autoMode = useRememberedAutoMode();
+  const autoMode = task.autoMode;
   if (!planner || task.state !== "backlog") return null;
   return (
     <Tooltip
       content={
         autoMode
-          ? `Plan: ${planner.card.name} makes a plan in auto mode: the Task is marked Ready without your Confirm.`
+          ? `Plan: ${planner.card.name} makes a plan in Auto mode: the Task is marked Ready without your Confirm.`
           : `Plan: ${planner.card.name} makes a plan for you to confirm. Auto mode is off.`
       }
     >

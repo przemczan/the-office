@@ -124,11 +124,15 @@ export interface Task {
   /** The Pipeline the Planner proposes, until the user confirms it or chooses another. */
   readonly proposedPipeline: ProposedPipeline | undefined;
   /**
-   * Whether it is planned in auto mode: chosen at Make a plan, off with Plan with…, and counted only
-   * while it is in Planning. Once the Planner marks it planned with no Decision open, The Office
-   * confirms what is unconfirmed and marks it Ready (`acceptInAutoMode`).
+   * Its own Auto mode switch (spec 2.1.5); null while it follows its Initiative. Whether it is in
+   * Auto mode is `taskAutoMode`'s answer, never this field alone.
    */
-  readonly autoMode: boolean;
+  readonly ownAutoMode: boolean | null;
+  /**
+   * Whether it was in Auto mode when it moved to Planning. Kept for the release before, whose
+   * Planning read it; nothing decides by it now.
+   */
+  readonly plannedInAutoMode: boolean;
   /**
    * The Initiative's planning Thread it is planned in, from its move to Planning there (Plan the
    * Initiative's start_planning); undefined when it is planned in a Thread of its own, or not at all.

@@ -24,7 +24,12 @@ import {
 } from "../../domain/initiative.js";
 import type { Task, TaskState, TaskSummary, TaskTextField } from "../../domain/task.js";
 import type { PullRequestEnd } from "../../domain/task-pull-request.js";
-import type { AttachmentRemoval, EditedRecord, RecordEdit } from "../../domain/record-edits.js";
+import type {
+  AttachmentRemoval,
+  AutoModeChange,
+  EditedRecord,
+  RecordEdit,
+} from "../../domain/record-edits.js";
 import type { StateChange, StateChangeCause } from "../../domain/state-change.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChange, DependencyChanges } from "../../domain/task-dependencies.js";
@@ -39,6 +44,7 @@ import {
   initiatives,
   recordEdits,
   attachmentRemovals,
+  autoModeChanges,
   tasks,
   taskStateChanges,
   type AuthorRow,
@@ -240,9 +246,10 @@ export async function insertTask(
 /** Keeps the change's move between states and its edits with the Task, when it makes them. */
 export async function keepStateChange(
   transaction: Transaction,
-  { task, stateChange, edits }: TaskChange<DomainEvent>,
+  { task, stateChange, edits, autoModeChanges: taskAutoModeChanges }: TaskChange<DomainEvent>,
 ): Promise<void> {
   await keepEdits(transaction, { kind: "task", id: task.id }, edits);
+  await keepAutoModeChanges(transaction, taskAutoModeChanges);
   if (!stateChange) return;
   await transaction.insert(taskStateChanges).values({
     taskId: task.id,
@@ -271,6 +278,44 @@ export async function keepEdits(
       editedBy: by,
     })),
   );
+}
+
+/** Keeps the Auto mode changes a change of a record made, in the change's transaction. */
+export async function keepAutoModeChanges(
+  transaction: Transaction,
+  changes: readonly AutoModeChange[] | undefined,
+): Promise<void> {
+  if (!changes || changes.length === 0) return;
+  await transaction.insert(autoModeChanges).values(
+    changes.map(({ record, autoMode, at, by }) => ({
+      recordKind: record.kind,
+      recordId: record.id,
+      autoMode,
+      changedAt: at,
+      changedBy: by,
+    })),
+  );
+}
+
+/** The record's kept Auto mode changes, in the order they were saved. */
+export async function autoModeChangesOf(
+  database: Database | Transaction,
+  record: EditedRecord,
+): Promise<AutoModeChange[]> {
+  if (!canBeRowId(record.id)) return [];
+  const rows = await database
+    .select()
+    .from(autoModeChanges)
+    .where(
+      and(eq(autoModeChanges.recordKind, record.kind), eq(autoModeChanges.recordId, record.id)),
+    )
+    .orderBy(autoModeChanges.id);
+  return rows.map((row) => ({
+    record,
+    autoMode: row.autoMode,
+    at: row.changedAt,
+    by: causeOf(row.changedBy),
+  }));
 }
 
 /** Keeps the Attachment removals, in the transaction that removed the Attachments. */
@@ -519,7 +564,8 @@ export function toTaskRow(task: Task): WrittenTaskRow {
     commitMessagePublishedAt: task.commitMessagePublishedAt ?? null,
     pipelineId: task.pipelineId ?? null,
     proposedPipeline: task.proposedPipeline ?? null,
-    autoMode: task.autoMode,
+    autoMode: task.plannedInAutoMode,
+    ownAutoMode: task.ownAutoMode,
     initiativePlanningThreadId: task.initiativePlanningThreadId ?? null,
     markedPlanned: task.markedPlanned,
     hasPlanningThread: task.hasPlanningThread,
@@ -725,7 +771,8 @@ export function toTaskSummary(row: TaskSummaryRow): TaskSummary {
     definitionOfDoneConfirmed: row.definitionOfDoneConfirmed,
     commitMessagePublishedAt: row.commitMessagePublishedAt ?? undefined,
     pipelineId: row.pipelineId ?? undefined,
-    autoMode: row.autoMode,
+    plannedInAutoMode: row.autoMode,
+    ownAutoMode: row.ownAutoMode,
     initiativePlanningThreadId: row.initiativePlanningThreadId ?? undefined,
     markedPlanned: row.markedPlanned,
     hasPlanningThread: row.hasPlanningThread,

@@ -79,7 +79,11 @@ import {
 import { isPublishingTask, newTaskProblems, type NewTask, type Task } from "../domain/task.js";
 import type { TaskChange } from "../domain/task-changes.js";
 import { createdWaitingFor } from "../domain/task-dependencies.js";
-import { TaskInitiativeEngineOverrideChanged, TaskStateChanged } from "../domain/task-events.js";
+import {
+  TaskInitiativeAutoModeChanged,
+  TaskInitiativeEngineOverrideChanged,
+  TaskStateChanged,
+} from "../domain/task-events.js";
 import {
   changeInitiativeEngine,
   inheritedEngineMoves,
@@ -101,6 +105,7 @@ import { WorkSearch } from "../ports/work-search.js";
 import { publishDependencyChanges } from "./dependency-events.js";
 import { holdingTheInitiativesTasks } from "./initiative-task-locks.js";
 import { InitiativeBranching } from "./initiative-branching.js";
+import { changeInitiativeAutoMode } from "../domain/auto-mode.js";
 import { engineOverrideProblems } from "./engine-override-choice.js";
 import { pipelineChoiceIn } from "./pipeline-choice.js";
 import { pipelineChoiceProblems, TaskEngineChecks } from "./task-engine-checks.js";
@@ -340,8 +345,22 @@ export class InitiativeService implements OnModuleInit {
             ({ id: engineId, name }) => [engineId, name] as const,
           ),
     );
-    const edits = await this.edits.of({ kind: "initiative", id });
-    return { initiative, idea, tasks, blockers, attachments, pipelineNames, engineNames, edits };
+    const record = { kind: "initiative", id } as const;
+    const [edits, autoModeChanges] = await Promise.all([
+      this.edits.of(record),
+      this.edits.autoModeChangesOf(record),
+    ]);
+    return {
+      initiative,
+      idea,
+      tasks,
+      blockers,
+      attachments,
+      pipelineNames,
+      engineNames,
+      edits,
+      autoModeChanges,
+    };
   }
 
   /** The names of the Pipelines the Initiative has in its Projects, by id, those still known. */
@@ -567,6 +586,22 @@ export class InitiativeService implements OnModuleInit {
     return initiative;
   }
 
+  /**
+   * The Initiative's Auto mode switch, while it is shaping or active, kept in its History by `by`;
+   * each of its Tasks that follows it is in Auto mode or not with it, and its page refreshes.
+   */
+  async setAutoMode(id: string, autoMode: boolean, by: Author): Promise<Initiative> {
+    const { initiative, event } = await this.repository.update(id, (held) =>
+      changeInitiativeAutoMode(held, autoMode, by),
+    );
+    if (!event) return initiative;
+    await this.events.publish(event);
+    for (const task of await this.tasksOf(id)) {
+      await this.events.publish(new TaskInitiativeAutoModeChanged(task.id, initiative.autoMode));
+    }
+    return initiative;
+  }
+
   /** The user's own Short name, while it is being shaped with a Pipeline chosen. */
   async writeShortName(id: string, shortName: string): Promise<Initiative> {
     const { initiative, event } = await this.repository.updateNaming(id, (held, taken) =>
@@ -660,11 +695,12 @@ export class InitiativeService implements OnModuleInit {
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "initiative", id } as const;
-    const [edits, removals] = await Promise.all([
+    const [edits, removals, autoModeChanges] = await Promise.all([
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
+      this.edits.autoModeChangesOf(record),
     ]);
-    return historyOf([], edits, removals);
+    return historyOf([], edits, removals, autoModeChanges);
   }
 
   /**

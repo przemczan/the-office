@@ -426,7 +426,7 @@ describe("on a Ready Task", () => {
       planConfirmed: false,
       definitionOfDoneConfirmed: true,
       markedPlanned: false,
-      autoMode: true,
+      ownAutoMode: true,
     });
     expect((await work.app.get(TaskService).stateChangesOf(task.id)).at(-1)).toMatchObject({
       from: "ready",

@@ -131,9 +131,10 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 - **Plan with <Planner>** (map icon): on a Backlog Task; opens a planning Thread for the user to talk it through first; none while nobody holds Plans.
 - **Make a plan**: in Backlog, in the Planner's conversation tab, with the **Auto mode** switch; the Planner plans from the title and the Description at once.
-- The switch starts at the remembered default; the choice made with Make a plan becomes the default.
-- On a board card the Backlog Task's Plan is an icon button "Plan", in the remembered auto mode its tooltip names ([work-board.md](work-board.md)).
-- A Task planning in auto mode says so above the Planner's Thread: "Planning with <Planner>, in auto mode: once the plan is written, the Task is marked Ready without your Confirm."
+- The switch starts at the Task's effective Auto mode when the Task has its own switch or is in an Initiative, else at the remembered default; the choice made sets the Task's own switch (in an Initiative only when it differs from the Initiative's) and becomes the remembered default ([2.1.5](../2.1.5-planning-and-start.md#auto-mode)).
+- On a board card the Backlog Task's Plan is an icon button "Plan", in the Task's effective Auto mode its tooltip names ([work-board.md](work-board.md)).
+- A Task planning in Auto mode says so above the Planner's Thread: "Planning with <Planner>, in auto mode: once the plan is written, the Task is marked Ready without your Confirm."
+- **Plan with <Planner>** plans in the Task's Auto mode too.
 - **Mark Ready** (check icon, primary): offered in Planning and in Backlog once a Pipeline is chosen and no Decision is open; disabled in Planning until then.
 - With the Plan or the Definition of Done not confirmed, Mark Ready first asks in a small window "Mark <title> Ready?": it names what isn't written or confirmed, says "Marking it Ready confirms the Plan and the Definition of Done as they stand.", and its button is **Mark Ready anyway**.
 - Rules: [2.1.5](../2.1.5-planning-and-start.md), [2.1.3](../2.1.3-tasks.md#mark-ready).
@@ -333,8 +334,18 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - **Edit** until Start: editor labelled "Description" with the hint "What you want, in your own words, in Markdown; type @ to mention a Task, Initiative, Decision or Idea. The title alone is enough to plan from."
 - Empty: "None: the title is all there is."
 - A refusal shows as "The Description wasn't saved".
-- Sections below the text: Bug, GitHub issue, Dependencies, Caused bugs, Duplicates, Found while working on, Conflict resolution, Initiative, Publishes into, Origin.
+- Sections below the text: Bug, GitHub issue, Dependencies, Caused bugs, Duplicates, Found while working on, Conflict resolution, Initiative, Auto mode, Publishes into, Origin.
 - Rules: [2.1.3](../2.1.3-tasks.md#description).
+
+### Auto mode
+
+- Section "Auto mode" in the Description, after Initiative, for every Task, an Off-board Task too.
+- In an Initiative, a choice of three: **Follow the Initiative (On)** or **Follow the Initiative (Off)**, naming its value, **On** and **Off**.
+- In no Initiative, an **On**/**Off** switch.
+- A line names where the value comes from: "On: set on this Task.", "Off: from its Initiative." or "Off: no Initiative and no switch on this Task."
+- Each change saves at once with a toast ("Auto mode is on for <title>." / "Auto mode is off for <title>." / "<title> follows its Initiative's Auto mode."); a refusal shows as "Auto mode wasn't changed" with the reason.
+- Read-only once Done or Dropped; the line stays.
+- Rules: [2.1.3](../2.1.3-tasks.md#a-tasks-auto-mode).
 
 ### Bug
 

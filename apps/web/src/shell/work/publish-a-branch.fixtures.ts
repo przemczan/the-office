@@ -65,6 +65,8 @@ export const PUBLISH_TASK: Task = {
   engineStandIns: [],
   resumesAt: null,
   autoMode: false,
+  ownAutoMode: null,
+  autoModeFrom: "none",
   initiativePlanningThreadId: null,
   markedPlanned: false,
   hasPlanningThread: false,

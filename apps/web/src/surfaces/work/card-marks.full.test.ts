@@ -6,6 +6,7 @@ const READY: CardFacts = {
   waiting: false,
   blockers: 0,
   queued: false,
+  autoMode: { on: false, from: "none" },
   hasUsageEstimate: false,
   someoneWorking: false,
   atStage: false,
@@ -33,6 +34,22 @@ describe("cardMarks", () => {
         someoneWorking: true,
       }),
     ).toEqual(["waiting-on-you", "paused", "blocked", "queued", "usage-estimate", "working"]);
+  });
+
+  it("marks a Task in Auto mode, from its own switch or its Initiative, until it is Done or Dropped", () => {
+    const on = { on: true, from: "task" } as const;
+    expect(kinds({ state: "backlog", autoMode: on, hasPlanner: false })).toEqual(["auto-mode"]);
+    expect(
+      cardMarks({ ...READY, state: "ready", autoMode: { on: true, from: "initiative" } }),
+    ).toEqual([{ kind: "auto-mode", from: "initiative" }]);
+    expect(kinds({ state: "done", autoMode: on })).toEqual([]);
+    expect(kinds({ state: "dropped", autoMode: on })).toEqual(["dropped"]);
+  });
+
+  it("marks no Task that is Off, whether by its own switch, its Initiative's or neither", () => {
+    expect(kinds({ autoMode: { on: false, from: "task" } })).toEqual([]);
+    expect(kinds({ autoMode: { on: false, from: "initiative" } })).toEqual([]);
+    expect(kinds({ autoMode: { on: false, from: "none" } })).toEqual([]);
   });
 
   it("shows the current Stage on a started Task, with nobody working, between runs too", () => {

@@ -160,6 +160,8 @@ export const initiatives = pgTable(
      */
     planningStartedBy: jsonb("planning_started_by").$type<AuthorRow>(),
     planningAutoMode: boolean("planning_auto_mode").notNull().default(false),
+    /** Its Auto mode switch, the default for its Tasks (Initiative.autoMode); Off for a new one. */
+    autoMode: boolean("auto_mode").notNull().default(false),
     /** Whether its latest planning Thread was opened by Plan with…, waiting for the user. */
     planningWithUser: boolean("planning_with_user").notNull().default(false),
     /**
@@ -253,7 +255,13 @@ export const tasks = pgTable(
     pipelineId: text("pipeline_id"),
     /** Null while the Planner proposes none. */
     proposedPipeline: jsonb("proposed_pipeline").$type<ProposedPipeline>(),
+    /**
+     * Whether it was in Auto mode when it moved to Planning (Task.plannedInAutoMode). No longer
+     * read; still written, as the release before reads it.
+     */
     autoMode: boolean("auto_mode").notNull().default(false),
+    /** Its own Auto mode switch (Task.ownAutoMode); null while it follows its Initiative. */
+    ownAutoMode: boolean("own_auto_mode"),
     /** The Initiative's planning Thread it is planned in, kept by Conversations; null otherwise. */
     initiativePlanningThreadId: uuid("initiative_planning_thread_id"),
     markedPlanned: boolean("marked_planned").notNull().default(false),
@@ -469,6 +477,25 @@ export const attachmentRemovals = pgTable(
     removedBy: jsonb("removed_by").$type<StateChangeCauseRow>().notNull(),
   },
   (table) => [index("attachment_removals_record").on(table.recordKind, table.recordId)],
+);
+
+/**
+ * The changes of a Task's or an Initiative's Auto mode switch, kept for its History with who made
+ * them; a table of its own, so the release before still reads `record_edits`. The record is in
+ * one of two tables, as `record_edits`' is. A null value is a Task following its Initiative.
+ */
+export const autoModeChanges = pgTable(
+  "auto_mode_changes",
+  {
+    /** In the order they were saved. */
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    recordKind: text("record_kind").$type<EditedRecordKind>().notNull(),
+    recordId: uuid("record_id").notNull(),
+    autoMode: boolean("auto_mode"),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull(),
+    changedBy: jsonb("changed_by").$type<StateChangeCauseRow>().notNull(),
+  },
+  (table) => [index("auto_mode_changes_record").on(table.recordKind, table.recordId)],
 );
 
 /**

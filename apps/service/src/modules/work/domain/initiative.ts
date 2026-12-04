@@ -69,13 +69,21 @@ export interface Initiative {
    * override of its own, run on this engine, with no Stand-in Engines; null for none.
    */
   readonly engineOverride: EngineId | null;
+  /**
+   * Its Auto mode switch (spec 2.1.5): the default for each of its Tasks with no switch of its own
+   * (`taskAutoMode`). A new Initiative starts Off.
+   */
+  readonly autoMode: boolean;
 }
 
 /** One of an Initiative's planning Threads, as Plan the Initiative or Plan with… opened it. */
 export interface InitiativePlanningThread {
   /** The Thread, kept by Conversations. */
   readonly threadId: string;
-  /** Whether it plans the Tasks it moves to Planning or rewrites in auto mode. */
+  /**
+   * The Initiative's Auto mode when it opened. Kept for the release before, whose planning read
+   * it; nothing decides by it now.
+   */
   readonly autoMode: boolean;
   /**
    * Opened by Plan with…, where the planner waits for the user's first message on how to plan it.

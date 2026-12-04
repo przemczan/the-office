@@ -12,6 +12,7 @@ import { BY_THE_PIPELINE, type PersonAuthor, type StateChange } from "../domain/
 import {
   historyOf,
   withTaskEdits,
+  type AutoModeChange,
   type HistoryEntry,
   type RecordEdit,
 } from "../domain/record-edits.js";
@@ -97,6 +98,7 @@ import { RecordEdits } from "../ports/record-edits.js";
 import { TaskRepository, type NeighbourIds, type TaskUpdate } from "../ports/task-repository.js";
 import { publishDependencyChanges } from "./dependency-events.js";
 import { HeldBranches } from "./held-branches.js";
+import { changeTaskAutoMode } from "../domain/auto-mode.js";
 import { engineOverrideProblems, taskPeopleProblems } from "./engine-override-choice.js";
 import { TaskEngineChecks } from "./task-engine-checks.js";
 import { InitiativeBranching } from "./initiative-branching.js";
@@ -360,6 +362,14 @@ export class TaskService {
   }
 
   /**
+   * The Task's own Auto mode switch, null to follow its Initiative, in any state but Done and
+   * Dropped, kept in its History by `by`.
+   */
+  async setAutoMode(id: string, ownAutoMode: boolean | null, by: Author): Promise<Task> {
+    return this.update(id, (task) => changeTaskAutoMode(task, ownAutoMode, by));
+  }
+
+  /**
    * The Task whose work caused this Bug, another Task in any Project and state, archived ones too,
    * or undefined for none; in any state but Done and Dropped.
    */
@@ -379,18 +389,24 @@ export class TaskService {
   }
 
   /**
-   * The Task's History, oldest first: its kept state changes, the edits of its fields and the removals of its Attachments, each with
+   * The Task's History, oldest first: its kept state changes, the edits of its fields and the removals of its Attachments and the changes of its Auto mode, each with
    * who or what made it. Throws TaskNotFound when there is no such Task.
    */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "task", id } as const;
-    const [stateChanges, edits, removals] = await Promise.all([
+    const [stateChanges, edits, removals, autoModeChanges] = await Promise.all([
       this.repository.stateChangesOf(id),
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
+      this.edits.autoModeChangesOf(record),
     ]);
-    return historyOf(stateChanges, edits, removals);
+    return historyOf(stateChanges, edits, removals, autoModeChanges);
+  }
+
+  /** The Task's kept Auto mode changes, oldest first, each with who made it. */
+  async autoModeChangesOf(id: string): Promise<readonly AutoModeChange[]> {
+    return this.edits.autoModeChangesOf({ kind: "task", id });
   }
 
   /** The Task's kept edits, oldest first, each with who made it. */

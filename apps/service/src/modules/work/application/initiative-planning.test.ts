@@ -177,7 +177,7 @@ function ownWork(roleKey: string, initiativeId: string): Promise<boolean> {
 }
 
 describe("Plan the Initiative", () => {
-  it("opens one planning Thread with the Planner, keeps it and the auto mode, and saves the default", async () => {
+  it("opens one planning Thread with the Planner, keeps it, switches the Initiative to that auto mode and saves the default", async () => {
     const { initiative } = await anActiveInitiative();
 
     const planning = await planned(initiative.id, true);
@@ -190,7 +190,7 @@ describe("Plan the Initiative", () => {
       title: INITIATIVE_PLANNING_THREAD_TITLE,
       opening: INITIATIVE_PLANNING_OPENING,
     });
-    expect(planning.planningAutoMode).toBe(true);
+    expect(planning.autoMode).toBe(true);
     expect(await settings.autoMode()).toBe(true);
   });
 
@@ -273,7 +273,7 @@ async function plannedWithTheUser(initiativeId: string): Promise<Initiative> {
 }
 
 describe("Plan with…", () => {
-  it("opens a planning Thread waiting for the user, with auto mode off, the default left as it was", async () => {
+  it("opens a planning Thread waiting for the user, following the Initiative's auto mode, the default left as it was", async () => {
     await settings.changeAutoMode(true);
     const { initiative } = await anActiveInitiative();
     const threads = work.app.get(InitiativeThreadsForTests);
@@ -290,7 +290,7 @@ describe("Plan with…", () => {
       },
     ]);
     expect(threads.opened).toHaveLength(startedBefore);
-    expect(planning.planningAutoMode).toBe(false);
+    expect(planning.autoMode).toBe(false);
     expect(await settings.autoMode()).toBe(true);
   });
 
@@ -306,7 +306,7 @@ describe("Plan with…", () => {
 
     expect(record).toContain("## Planning with the user");
     expect(record).toContain("with Plan with….");
-    expect(record).toContain("## Auto mode\n\nOff:");
+    expect(record).toContain("## Auto mode\n\nThe Initiative's Auto mode is off");
   });
 
   it("is refused with the same reasons as Plan the Initiative, opening nothing", async () => {
@@ -458,13 +458,13 @@ describe("planning the Initiative's Tasks in its planning Thread", () => {
     const latest = await planned(initiative.id, true);
     expect(latest.planningThreadId).not.toBe(earlier.planningThreadId);
 
-    // The earlier Thread moves a Task to Planning, in its own auto mode, and owns it.
+    // The earlier Thread moves a Task to Planning, in the Initiative's auto mode, and owns it.
     expect(await call(START_PLANNING, { taskId: first.id }, EARLIER_SESSION)).toMatchObject({
       isError: false,
     });
     expect(await read(first.id)).toMatchObject({
       state: "planning",
-      autoMode: false,
+      autoMode: true,
       initiativePlanningThreadId: earlier.planningThreadId,
     });
     const plannedElsewhere = {
@@ -499,7 +499,7 @@ describe("planning the Initiative's Tasks in its planning Thread", () => {
     ).toMatchObject({ isError: false });
     expect(await read(first.id)).toMatchObject({
       state: "planning",
-      autoMode: false,
+      autoMode: true,
       initiativePlanningThreadId: earlier.planningThreadId,
     });
     expect(await call(START_PLANNING, { taskId: second.id }, EARLIER_SESSION)).toMatchObject({
@@ -717,7 +717,7 @@ describe("a Thread on an Initiative's session", () => {
       `- "Export button" (Task ${second.id})`,
       "## The Projects it spans",
       "## The Pipelines",
-      "## Auto mode\n\nOn:",
+      "## Auto mode\n\nThe Initiative's Auto mode is on",
     ]) {
       expect(planningSetup.record).toContain(words);
     }

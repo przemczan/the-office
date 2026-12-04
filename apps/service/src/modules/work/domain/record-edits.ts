@@ -131,28 +131,43 @@ export interface AttachmentRemoval {
 }
 
 /**
- * A line of a record's History: a Task's move between states, an edit of one field, or the removal
- * of an Attachment.
+ * A change of a Task's or an Initiative's Auto mode switch, kept with its new value, who made it
+ * and when; null for a Task that follows its Initiative now. Saved with the change that made it.
+ */
+export interface AutoModeChange {
+  readonly record: EditedRecord;
+  readonly autoMode: boolean | null;
+  readonly at: Date;
+  readonly by: StateChangeCause;
+}
+
+/**
+ * A line of a record's History: a Task's move between states, an edit of one field, the removal
+ * of an Attachment, or a change of its Auto mode.
  */
 export type HistoryEntry =
   | ({ readonly kind: "state-change" } & StateChange)
   | ({ readonly kind: "edit" } & RecordEdit)
-  | ({ readonly kind: "attachment-removal" } & Omit<AttachmentRemoval, "record">);
+  | ({ readonly kind: "attachment-removal" } & Omit<AttachmentRemoval, "record">)
+  | ({ readonly kind: "auto-mode" } & Omit<AutoModeChange, "record">);
 
 /**
- * A record's History, oldest first: its state changes, its edits and its Attachment removals, each
- * in the order it was saved, merged by their time, a state change first of any made at once, as the
- * creation comes before anything done to the record, then an edit, then a removal.
+ * A record's History, oldest first: its state changes, its edits, its Attachment removals and its
+ * Auto mode changes, each in the order it was saved, merged by their time, a state change first of
+ * any made at once, as the creation comes before anything done to the record, then an edit, then a
+ * removal, then an Auto mode change.
  */
 export function historyOf(
   stateChanges: readonly StateChange[],
   edits: readonly RecordEdit[],
   removals: readonly AttachmentRemoval[] = [],
+  autoModeChanges: readonly AutoModeChange[] = [],
 ): HistoryEntry[] {
   const lists: HistoryEntry[][] = [
     stateChanges.map((change) => ({ kind: "state-change", ...change })),
     edits.map((edit) => ({ kind: "edit", ...edit })),
     removals.map(({ name, at, by }) => ({ kind: "attachment-removal", name, at, by })),
+    autoModeChanges.map(({ autoMode, at, by }) => ({ kind: "auto-mode", autoMode, at, by })),
   ];
   const merged: HistoryEntry[] = [];
   for (;;) {
@@ -184,6 +199,10 @@ const FIELD_NAMES: Readonly<Record<EditedField, string>> = {
 export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "edit") return `${FIELD_NAMES[entry.field]} edited`;
   if (entry.kind === "attachment-removal") return `Attachment “${entry.name}” removed`;
+  if (entry.kind === "auto-mode") {
+    if (entry.autoMode === null) return "Auto mode follows the Initiative";
+    return `Auto mode turned ${entry.autoMode ? "on" : "off"}`;
+  }
   return entry.from === undefined
     ? `created in ${TASK_STATE_NAMES[entry.to]}`
     : `${TASK_STATE_NAMES[entry.from]} → ${TASK_STATE_NAMES[entry.to]}`;
@@ -207,12 +226,13 @@ export function historyLines(entries: readonly HistoryEntry[], keptFromCreation 
   ];
 }
 
-/** A Task's History as its record words it, from its kept state changes and edits. */
+/** A Task's History as its record words it, from its kept state changes, edits and Auto mode changes. */
 export function taskHistoryLines(
   stateChanges: readonly StateChange[],
   edits: readonly RecordEdit[],
+  autoModeChanges: readonly AutoModeChange[] = [],
 ): string[] {
   const first = stateChanges[0];
   const keptFromCreation = first !== undefined && first.from === undefined;
-  return historyLines(historyOf(stateChanges, edits), keptFromCreation);
+  return historyLines(historyOf(stateChanges, edits, [], autoModeChanges), keptFromCreation);
 }
