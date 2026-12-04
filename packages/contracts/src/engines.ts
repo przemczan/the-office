@@ -501,8 +501,8 @@ export type EngineRemoval = z.infer<typeof engineRemovalSchema>;
  * the level: a Project for its Project default, none for the Office default; a Task or an
  * Initiative for its engine override, with its Project, Done and Dropped ones too, and its state,
  * which marks those; `standInList` for a Stand-in Engine list, the Office's with no Project, a
- * Project's own (used or not) with it. Every level names an engine, not a model, so people's
- * settings, which name engine types, never move.
+ * Project's own (used or not) with it; `person` for a person's engine on their Role card. Every
+ * level names an engine, not a model, so people's settings, which name engine types, never move.
  */
 export const movedEngineReferenceSchema = z.object({
   project: z.object({ id: z.string(), name: z.string() }).nullable(),
@@ -528,6 +528,8 @@ export const movedEngineReferenceSchema = z.object({
    * already names the replacement; left out for every other level.
    */
   standInList: z.literal(true).optional(),
+  /** Set on a person's engine's move, to none when the only engine goes; left out otherwise. */
+  person: z.object({ roleKey: z.string(), name: z.string() }).optional(),
   from: engineIdSchema,
   to: engineIdSchema.nullable(),
 });

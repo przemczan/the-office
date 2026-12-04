@@ -133,15 +133,17 @@ RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, Perso
 - `memory-task-titles.ts`: MemoryTaskTitleSource, MemoryTaskTitles
 - `office-setup.ts`: OfficeSetup
 - `person-avatars.ts`: OpenedAvatar, PersonAvatars
+- `person-engine-moves.ts`: PersonEngineMoves
 - `person-records.ts`: PersonRecords
 - `pipeline-role-capability-checks.ts`: NewlyNamedRoles, TaskStagesSave, WorkLevelsChange, WorkLevelsMove, PipelineRoleCapabilityChecks
 - `pipeline-role-sources.ts`: PipelineRoleSource, TaskRoleSource, PipelineRoleSources
 - `project-setting-proposals-move-over.ts`: ProjectSettingProposalsMoveOver
+- `role-card-checks.ts`: PersonEngineSave, RoleCardCheck, RoleCardChecks
 - `role-cards.ts`: SessionRole, sessionRole, Consultant, HiredPerson, RoleCards
 - `role-history.ts`: RoleHistoryEntry, roleHistory
 - `role-service.ts`: RoleWithAssignments, RoleCardOptions, RoleService
 - `session-people.ts`: SessionPeople
-- Tests: authority-move-over.full.test.ts, duties.full.test.ts, engine-cascade.full.test.ts, engine-removal-keeps-engine-settings.full.test.ts, engine-settings-move-over.full.test.ts, memory-service.full.test.ts, office-setup.full.test.ts, person-avatars.full.test.ts, person-records.full.test.ts, pipeline-role-capability-checks.full.test.ts, project-setting-proposals-move-over.full.test.ts, role-cards.full.test.ts
+- Tests: authority-move-over.full.test.ts, duties.full.test.ts, engine-cascade.full.test.ts, engine-removal-keeps-engine-settings.full.test.ts, engine-settings-move-over.full.test.ts, memory-service.full.test.ts, office-setup.full.test.ts, person-avatars.full.test.ts, person-engine-moves.full.test.ts, person-records.full.test.ts, pipeline-role-capability-checks.full.test.ts, project-setting-proposals-move-over.full.test.ts, role-cards.full.test.ts
 
 ### domain/
 
@@ -169,7 +171,7 @@ RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, Perso
 - `role-card-changes.ts`: RoleCardField, RoleCardValue, RoleCardFieldChange, roleCardChanges, authorityChanges
 - `role-card-version-not-found.ts`: RoleCardVersionNotFound
 - `role-card.ts`: EFFORTS, Effort, SESSION_DEFAULTS, SessionDefault, Capabilities, RoleCard, IncomingRoleCard, cardWithAuthority, NAME_LENGTH, TITLE_LENGTH, RESPONSIBILITIES_LENGTH, INSTRUCTIONS_LENGTH, trimmedRoleCard, EngineTypeSetting, PersonEngineSettings, EngineTypeOffer, EngineTypesOffered, RoleCardContext, roleCardProblems, engineSettingsProblems, personNameProblems
-- `role-changes.ts`: RoleChange, hire, hireFromScratch, letGo, hireBack, changeRoleCard, EarlierEngineFields, EngineSettingsMove, moveEngineSettingsOver, engineSettingsMovedOver, authorityMovedOverOf, authorityFromDutiesHeldOf, projectSettingProposalsMovedOverOf, changeAvatar
+- `role-changes.ts`: RoleChange, hire, hireFromScratch, letGo, hireBack, changeRoleCard, personEngineMoved, EarlierEngineFields, EngineSettingsMove, moveEngineSettingsOver, engineSettingsMovedOver, authorityMovedOverOf, authorityFromDutiesHeldOf, projectSettingProposalsMovedOverOf, changeAvatar
 - `role-events.ts`: RoleHired, RoleLetGo, RoleHiredBack, RoleMemoryChanged, RoleCardChanged, RoleAvatarChanged
 - `role-key.ts`: roleKeyFor
 - `role-not-found.ts`: RoleNotFound

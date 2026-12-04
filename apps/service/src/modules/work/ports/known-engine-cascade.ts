@@ -18,9 +18,9 @@ export interface StandInsApplying {
 
 /**
  * The level of the engine cascade that gave the engine (spec §5.4.5): the Office default, the
- * Project default, or an engine override, the Initiative's or the Task's.
+ * Project default, the person's own engine, or an engine override, the Initiative's or the Task's.
  */
-export type EngineCascadeLevel = "office" | "project" | "initiative" | "task";
+export type EngineCascadeLevel = "office" | "project" | "person" | "initiative" | "task";
 
 /**
  * The engine and model a Role runs on in a place, the level that gave the engine, and the Stand-in

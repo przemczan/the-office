@@ -31,6 +31,8 @@ export interface HeldForStandInChoice {
   readonly taskId: string;
   readonly runId: string;
   readonly stageKey: string;
+  /** The Role of the person who works the Stage, whose engine the Stand-in Engine list applies to. */
+  readonly roleKey: string | undefined;
   /** The run's Stage Thread, whose session would go on on the Stand-in Engine. */
   readonly threadId: string | undefined;
   /** The engine that refused the turn, by its id and its name at the time, and the model. */
@@ -119,7 +121,12 @@ export class StandInChoices implements OnModuleInit {
   async standInNow(choice: HeldForStandInChoice, projectId: string): Promise<EngineModel | null> {
     const { fromEngineId, model } = choice;
     if (fromEngineId === undefined || model === undefined) return null;
-    const engine = await this.cascade.engineAt({ projectId, taskId: choice.taskId });
+    const place = { projectId, taskId: choice.taskId };
+    // A run kept before its person was recorded counts as one who names no engine.
+    const engine =
+      choice.roleKey === undefined
+        ? await this.cascade.engineOfPeopleNamingNone(place)
+        : await this.cascade.engineFor(choice.roleKey, place);
     const engineId = await this.engineSessions.standInFor(fromEngineId, {
       standIns: engine?.standIns.engineIds ?? [],
       sameEngineType: true,
@@ -195,6 +202,7 @@ export function heldForChoice(run: StageRun | undefined): HeldForStandInChoice |
     taskId: run.taskId,
     runId: run.id,
     stageKey: run.stageKey,
+    roleKey: run.roleKey,
     threadId: run.threadId,
     fromEngineId: run.engineId,
     fromEngineName: refused.engineName,

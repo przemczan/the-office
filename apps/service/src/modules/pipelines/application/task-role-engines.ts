@@ -30,14 +30,16 @@ export type TaskRoleWork = Pick<EngineInCascade, "model" | "effort" | "modelLeve
 export interface TaskRoleEngine {
   readonly roleKey: string;
   readonly roleName: string;
+  /** The engine the person runs on and the level that gave it; none while no engine is listed. */
+  readonly engine: EngineAtPlace | null;
   /** None while no engine is listed. */
   readonly work: TaskRoleWork | null;
   readonly stages: readonly StageOwnEffort[];
 }
 
-/** The one engine a Task's sessions run on (spec §5.4.5), and how each person works there. */
+/** The engine each person runs on a Task (spec §5.4.5), and how they work there. */
 export interface TaskEngines {
-  /** None while no engine is listed. */
+  /** The engine of the people who name none; none while no engine is listed. */
   readonly engine: EngineAtPlace | null;
   readonly people: readonly TaskRoleEngine[];
 }
@@ -117,11 +119,12 @@ export class TaskRoleEngines implements OnModuleInit {
     const filled = await readEach([...working.keys()], async (roleKey) =>
       (await this.people.find(roleKey)) === undefined ? [] : [roleKey],
     );
-    const engine = await this.cascade.engineAt(place);
+    const engine = await this.cascade.engineOfPeopleNamingNone(place);
     const people = await readEach(filled.flat(), async (roleKey) => ({
       roleKey,
       roleName: this.people.roleTitle(roleKey),
-      work: engine && workOf(await this.cascade.applying(roleKey, place)),
+      engine: await this.cascade.engineFor(roleKey, place),
+      work: workOf(await this.cascade.applying(roleKey, place)),
       stages: working.get(roleKey) ?? [],
     }));
     return { engine, people };

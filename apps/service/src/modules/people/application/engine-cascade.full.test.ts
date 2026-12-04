@@ -102,12 +102,20 @@ async function cascadeWith(
   engineSettings: PersonEngineSettings,
   office: EngineModel | null = officeDefault,
   work: KnownWorkLevels = new WorkLevelsForTests(),
+  personEngineId: string | null = null,
 ): Promise<EngineCascade> {
-  const roleCards: Pick<RoleCards, "forNewSession"> = {
-    forNewSession: async (roleKey): Promise<SessionRole> => {
-      if (roleKey !== "developer") throw new RoleNotFound(roleKey);
-      return sessionRole(roleKey, 1, aRoleCard({ engineSettings }), MCP_TOOL_DEFAULT_STAND_IN);
-    },
+  const forNewSession = async (roleKey: string): Promise<SessionRole> => {
+    if (roleKey !== "developer") throw new RoleNotFound(roleKey);
+    return sessionRole(
+      roleKey,
+      1,
+      aRoleCard({ engineSettings, engineId: personEngineId }),
+      MCP_TOOL_DEFAULT_STAND_IN,
+    );
+  };
+  const roleCards: Pick<RoleCards, "forNewSession" | "find"> = {
+    forNewSession,
+    find: async (roleKey) => (roleKey === "developer" ? forNewSession(roleKey) : undefined),
   };
   const forcedProject: ProjectCascadeLevels = {
     default: projectDefault,
@@ -216,17 +224,17 @@ describe("EngineCascade", () => {
     });
   });
 
-  it("resolves the one engine a place runs on, whatever the Role", async () => {
+  it("resolves the engine of the people who name none in a place", async () => {
     const cascade = await cascadeWith({});
 
-    await expect(cascade.engineAt()).resolves.toEqual({
+    await expect(cascade.engineOfPeopleNamingNone()).resolves.toEqual({
       engineId: "claude-code",
       engineType: "claude-code",
       engineName: "Claude Code",
       level: "office",
       standIns: fromOffice,
     });
-    await expect(cascade.engineAt({ projectId: "the-project" })).resolves.toEqual({
+    await expect(cascade.engineOfPeopleNamingNone({ projectId: "the-project" })).resolves.toEqual({
       engineId: "claude-code",
       engineType: "claude-code",
       engineName: "Claude Code",
@@ -234,7 +242,7 @@ describe("EngineCascade", () => {
       standIns: fromOffice,
     });
     await expect(
-      cascade.engineAt({ projectId: "the-project", taskId: "the-task" }),
+      cascade.engineOfPeopleNamingNone({ projectId: "the-project", taskId: "the-task" }),
     ).resolves.toEqual({
       engineId: "codex",
       engineType: "codex",
@@ -242,27 +250,81 @@ describe("EngineCascade", () => {
       level: "task",
       standIns: NO_STAND_INS,
     });
-    await expect(cascade.engineAt({ initiativeId: "the-initiative" })).resolves.toEqual({
+    await expect(
+      cascade.engineOfPeopleNamingNone({ initiativeId: "the-initiative" }),
+    ).resolves.toEqual({
       engineId: "gemini",
       engineType: "gemini-cli",
       engineName: "Gemini",
       level: "initiative",
       standIns: NO_STAND_INS,
     });
-    await expect((await cascadeWith({}, null)).engineAt()).resolves.toBeNull();
+    await expect((await cascadeWith({}, null)).engineOfPeopleNamingNone()).resolves.toBeNull();
+  });
+
+  it("runs a person on the engine their card names, below the overrides and over the Project default", async () => {
+    const cascade = await cascadeWith({}, officeDefault, new WorkLevelsForTests(), "gemini");
+    const onGemini = { engineId: "gemini", engineType: "gemini-cli", level: "person" } as const;
+
+    await expect(cascade.of("developer")).resolves.toMatchObject({
+      ...onGemini,
+      standIns: fromOffice,
+    });
+    // The Project's force names Claude Code's model, so it leaves a person on another type alone.
+    await expect(cascade.of("developer", { projectId: "the-project" })).resolves.toMatchObject({
+      ...onGemini,
+      model: "auto",
+      modelLevel: "engine",
+    });
+    await expect(
+      cascade.engineFor("developer", { projectId: "an-own-list-project" }),
+    ).resolves.toMatchObject({ ...onGemini, standIns: { from: "project", engineIds: ["gemini"] } });
+    // Another person in the same place keeps the place's engine.
+    await expect(cascade.engineOfPeopleNamingNone({})).resolves.toMatchObject({ level: "office" });
+    // A held run's person let go meanwhile names no engine, rather than failing the lookup.
+    await expect(cascade.engineFor("reviewer", {})).resolves.toMatchObject({ level: "office" });
+    await expect(
+      cascade.of("developer", { projectId: "the-project", taskId: "the-task" }),
+    ).resolves.toMatchObject({ engineId: "codex", level: "task", standIns: NO_STAND_INS });
+    await expect(
+      cascade.engineFor("developer", { initiativeId: "the-initiative" }),
+    ).resolves.toMatchObject({ engineId: "gemini", level: "initiative", standIns: NO_STAND_INS });
+  });
+
+  it("takes the place's engine for a person whose engine is no longer listed", async () => {
+    const cascade = await cascadeWith({}, officeDefault, new WorkLevelsForTests(), "removed");
+
+    await expect(cascade.of("developer")).resolves.toMatchObject({
+      engineId: "claude-code",
+      level: "office",
+    });
+  });
+
+  it("applies the Project's force to a person on the Project default's engine type", async () => {
+    const cascade = await cascadeWith({}, officeDefault, new WorkLevelsForTests(), "claude-code");
+
+    await expect(cascade.of("developer", { projectId: "the-project" })).resolves.toMatchObject({
+      level: "person",
+      model: forcedModel,
+      modelLevel: "projectForce",
+    });
   });
 
   it("gives the Stand-in Engine list that applies in a place: a Project's own while it uses it, else the Office's", async () => {
     const cascade = await cascadeWith({});
 
-    await expect(cascade.engineAt({ projectId: "an-own-list-project" })).resolves.toMatchObject({
+    await expect(
+      cascade.engineOfPeopleNamingNone({ projectId: "an-own-list-project" }),
+    ).resolves.toMatchObject({
       standIns: { from: "project", engineIds: ["gemini"] },
     });
     await expect(
       cascade.of("developer", { projectId: "an-own-list-project" }),
     ).resolves.toMatchObject({ standIns: { from: "project", engineIds: ["gemini"] } });
     // Turned off, the Project's list is kept unused.
-    await expect(cascade.engineAt({ projectId: "a-quiet-project" })).resolves.toMatchObject({
+    await expect(
+      cascade.engineOfPeopleNamingNone({ projectId: "a-quiet-project" }),
+    ).resolves.toMatchObject({
       standIns: fromOffice,
     });
     await expect(cascade.applying("developer")).resolves.toMatchObject({ standIns: fromOffice });

@@ -603,13 +603,15 @@ export class KnownEngineCascadeForTests extends KnownEngineCascade {
   readonly inProject = new Map<string, EngineModel>();
   readonly onTask = new Map<string, EngineModel & { readonly level?: "task" | "initiative" }>();
   readonly ownStandIns = new Map<string, readonly EngineId[]>();
+  /** The engine a person names on their Role card, a level above the Project's default. */
+  readonly ofPerson = new Map<string, EngineModel>();
 
   constructor(private readonly engineModels: EngineModels) {
     super();
   }
 
   async applying(
-    _roleKey: string,
+    roleKey: string,
     { projectId, taskId }: EngineCascadePlace,
   ): Promise<EngineInCascade | null> {
     const forced = taskId === undefined ? undefined : this.onTask.get(taskId);
@@ -621,6 +623,8 @@ export class KnownEngineCascadeForTests extends KnownEngineCascade {
     const standIns: StandInsApplying = own
       ? { from: "project", engineIds: own }
       : { from: "office", engineIds: (await this.engineModels.standIns()).standInEngines };
+    const ofPerson = this.ofPerson.get(roleKey);
+    if (ofPerson) return { ...ofPerson, level: "person", standIns };
     const inProject = this.inProject.get(projectId);
     if (inProject) return { ...inProject, level: "project", standIns };
     return {

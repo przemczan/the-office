@@ -369,6 +369,7 @@ const FIELD_LABELS: Readonly<Record<RoleCardField, string>> = {
   responsibilities: "Responsibilities",
   instructions: "Instructions",
   engine: "Engine",
+  engineId: "Engine",
   model: "Model",
   roleOverride: "Engine and model",
   effort: "Effort",
@@ -412,6 +413,9 @@ export interface FieldValueNames {
   readonly engineName: (engineId: EngineId) => string;
 }
 
+/** What a card that names no engine reads as: it runs on the engine of the place (spec §5.4.5). */
+export const PLACES_ENGINE = "Place's engine";
+
 /** What an unset model or effort reads as: the engine's own. */
 export const ENGINES_DEFAULT = "Engine's default";
 
@@ -453,6 +457,7 @@ export function worksWithLines({ engineSettings }: Pick<RoleCard, "engineSetting
 export const ENGINE_CASCADE_LEVEL_WORDS: Readonly<Record<EngineCascadeLevel, string>> = {
   office: "the Office default",
   project: "the Project default",
+  person: "the person's engine",
   initiative: "the Initiative's engine override",
   task: "the Task's engine override",
 };
@@ -728,6 +733,7 @@ export function fieldValueText(
     const lines = engineSettingsLines(settings as PersonEngineSettings);
     return lines.length > 0 ? lines.join("; ") : EACH_ENGINES_DEFAULT;
   }
+  if (value === null && field === "engineId") return PLACES_ENGINE;
   if (value === null) return field.startsWith("authority.") ? PRESET_DEFAULT : "Office default";
   if (typeof value === "object") {
     if ("engineId" in value) return `${engineName(value.engineId)} · ${modelLabel(value.model)}`;
@@ -742,6 +748,7 @@ export function fieldValueText(
   }
   switch (field) {
     case "engine":
+    case "engineId":
       return engineName(value);
     case "model":
       return modelLabel(value);

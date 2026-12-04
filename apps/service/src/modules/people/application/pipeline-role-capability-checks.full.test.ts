@@ -23,6 +23,7 @@ import type { DutyKey } from "../domain/duties.js";
 import type { RolesAndDuties } from "../domain/pipeline-roles-named.js";
 import { Duties } from "./duties.js";
 import { DutyChangeChecks } from "./duty-change-checks.js";
+import { RoleCardChecks } from "./role-card-checks.js";
 
 const officeDefault = { engineId: "claude-code", model: "claude-sonnet-5-5" };
 const local = { engineId: "local", model: "gpt-oss" };
@@ -102,6 +103,9 @@ let rolesNamed: PipelineRolesNamed;
 /** Who holds each duty: the Developer Implements; a test sets others. */
 let dutyHolders: Map<DutyKey, string>;
 let dutyChangeChecks: DutyChangeChecks;
+let roleCardChecks: RoleCardChecks;
+/** The engine each person's card names: none until a test sets it. */
+let personEngines: Map<string, string | null>;
 /** Tasks' and Initiatives' engine overrides: none set until a test sets them. */
 let workLevels: WorkLevelsForTests;
 /** Whom each Task's Agent Stages name, as Pipelines would tell it: none until a test sets them. */
@@ -113,7 +117,8 @@ function ctoNamedByATaskIn(projectId: string): void {
 }
 
 beforeEach(async () => {
-  const roleCards: Pick<RoleCards, "roleTitle"> = {
+  const roleCards: Pick<RoleCards, "roleTitle" | "personEngines"> = {
+    personEngines: async () => personEngines,
     roleTitle: (roleKey) => roleKey.charAt(0).toUpperCase() + roleKey.slice(1),
   };
   const engineModels: Pick<EngineModels, "engines" | "officeDefault" | "standIns"> = {
@@ -136,6 +141,7 @@ beforeEach(async () => {
             : [],
   };
   rolesNamed = { everywhere: new Set(["developer", "reviewer"]), byProject: new Map() };
+  personEngines = new Map();
   dutyHolders = new Map([["implements", "developer"]]);
   moreProjects = [];
   officeStandIns = [];
@@ -163,6 +169,7 @@ beforeEach(async () => {
       EngineSettingsChecks,
       { provide: Duties, useValue: { holders: async () => dutyHolders } },
       DutyChangeChecks,
+      RoleCardChecks,
     ],
   }).compile();
   moduleRef.get(PipelineRoleSources).register(async () => rolesNamed);
@@ -171,6 +178,7 @@ beforeEach(async () => {
   engineSettingsChecks = moduleRef.get(EngineSettingsChecks);
   checks = moduleRef.get(PipelineRoleCapabilityChecks);
   dutyChangeChecks = moduleRef.get(DutyChangeChecks);
+  roleCardChecks = moduleRef.get(RoleCardChecks);
 });
 
 /** The library's Stages name `duty` too, outside any Project and in every one. */
@@ -913,5 +921,75 @@ describe("PipelineRoleCapabilityChecks on Stand-in Engine lists", () => {
         task: save(["developer", "cto"], ["developer"]),
       }),
     ).resolves.toEqual([]);
+  });
+});
+
+describe("PipelineRoleCapabilityChecks on a Role card naming an engine", () => {
+  it("refuses an engine lacking Office tools where the person level is reached", async () => {
+    // The Developer already runs on Local models in Admin panel, whose Project default is Local.
+    await expect(
+      roleCardChecks.problemsOf({ roleKey: "developer", from: null, to: "local" }),
+    ).resolves.toEqual([
+      "Local models can't use Office tools, which the Agent Stages of the Developer need outside any Project.",
+      "Local models can't use Office tools, which the Agent Stages of the Developer need in Billing.",
+    ]);
+  });
+
+  it("lets through a capable engine, a Role no Pipeline names, an unchanged engine and none", async () => {
+    await expect(
+      roleCardChecks.problemsOf({ roleKey: "developer", from: null, to: "codex" }),
+    ).resolves.toEqual([]);
+    await expect(
+      roleCardChecks.problemsOf({ roleKey: "cto", from: null, to: "local" }),
+    ).resolves.toEqual([]);
+    await expect(
+      roleCardChecks.problemsOf({ roleKey: "developer", from: "local", to: "local" }),
+    ).resolves.toEqual([]);
+    await expect(
+      roleCardChecks.problemsOf({ roleKey: "developer", from: "local", to: null }),
+    ).resolves.toEqual([]);
+  });
+
+  it("leaves out of an Office default's save the people who name their own engine", async () => {
+    const settings = { engines, officeDefault, standInEngines: [] };
+    personEngines.set("developer", "claude-code");
+
+    await expect(
+      engineSettingsChecks.problemsOf({
+        before: settings,
+        after: { ...settings, officeDefault: local },
+      }),
+    ).resolves.toEqual([
+      "Local models can't use Office tools, which the Agent Stages of the Reviewer need outside any Project.",
+      "Local models can't use Office tools, which the Agent Stages of the Reviewer need in Billing.",
+    ]);
+  });
+
+  it("weighs a removal that moves a person's engine at the replacement", async () => {
+    const spare: Engine = { ...engines[0]!, id: "spare", name: "Spare" };
+    personEngines.set("reviewer", "spare");
+
+    await expect(
+      engineSettingsChecks.problemsOf({
+        before: { engines: [...engines, spare], officeDefault, standInEngines: [] },
+        after: { engines, officeDefault, standInEngines: [] },
+        removal: { engineId: "spare", replacement: engines[1]! },
+      }),
+    ).resolves.toEqual([
+      "Local models can't use Office tools, which the Agent Stages of the Reviewer need outside any Project.",
+      "Local models can't use Office tools, which the Agent Stages of the Reviewer need in Admin panel.",
+      "Local models can't use Office tools, which the Agent Stages of the Reviewer need in Billing.",
+    ]);
+  });
+
+  it("weighs a duty's new holder against the engine their card names", async () => {
+    dutyNamedByTheLibrary("implements");
+    personEngines.set("cto", "local");
+
+    await expect(
+      dutyChangeChecks.problemsOf({ duty: "implements", from: "developer", to: "cto" }),
+    ).resolves.toEqual(
+      expect.arrayContaining([expect.stringContaining("Local models can't use Office tools")]),
+    );
   });
 });

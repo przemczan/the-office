@@ -21,7 +21,7 @@ import {
   type RoleEngineCascade,
   type WorkCascadeLevels,
 } from "../domain/engine-cascade.js";
-import type { PersonEngineSettings } from "../domain/role-card.js";
+import type { RoleCard } from "../domain/role-card.js";
 import { KnownProjectLevels } from "../ports/known-project-levels.js";
 import { KnownWorkLevels } from "../ports/known-work-levels.js";
 import { RoleCards } from "./role-cards.js";
@@ -41,7 +41,7 @@ export interface EngineCascadeWork {
   readonly stageEffort?: Effort | null;
 }
 
-/** The engine everyone in a place runs on, its type, its name and the level that gave it. */
+/** The engine a person runs on in a place, its type, its name and the level that gave it. */
 export interface EngineAtPlace extends EngineInPlace {
   readonly engineType: EngineKind;
   readonly engineName: string;
@@ -81,7 +81,7 @@ export class EngineCascade {
     const { card } = await this.roleCards.forNewSession(roleKey);
     const project =
       projectId === undefined ? undefined : await this.projects.engineLevelsOf(projectId);
-    return this.resolved(roleKey, card.engineSettings, await this.engineModels.engines(), {
+    return this.resolved(roleKey, card, await this.engineModels.engines(), {
       project,
       work: await this.workLevels(taskId, initiativeId),
       stageEffort,
@@ -105,7 +105,7 @@ export class EngineCascade {
       projectId === undefined ? undefined : await this.projects.engineLevelsOf(projectId);
     const engines = await this.engineModels.engines();
     const work = await this.workLevels(taskId, initiativeId);
-    const found = await this.inPlace(engines, project, work);
+    const found = await this.inPlace(engines, project, work, card.engineId);
     if (found === null) throw new NoEngineListed();
     const engine = engines.find(({ id }) => id === engineId) ?? found.engine;
     return workInCascade({
@@ -120,20 +120,50 @@ export class EngineCascade {
   }
 
   /**
-   * The one engine every session at `location` runs on, whatever its Role, with the level that gave
-   * it and the Stand-in Engine list that applies there; none while no engine is listed.
+   * The engine the Role `roleKey`'s person runs on at `location`, with the level that gave it and
+   * the Stand-in Engine list that applies to them there; none while no engine is listed. A Role
+   * nobody fills now, such as a held run's person let go meanwhile, names no engine.
    */
-  async engineAt({
-    projectId,
+  async engineFor(
+    roleKey: string,
+    { projectId, taskId, initiativeId }: EngineCascadeLocation = {},
+  ): Promise<EngineAtPlace | null> {
+    const filled = await this.roleCards.find(roleKey);
+    return this.engineAtPlace(filled?.card.engineId ?? null, { projectId, taskId, initiativeId });
+  }
+
+  /**
+   * The engine of the people at `location` who name none, with the level that gave it and the
+   * Stand-in Engine list that applies there; none while no engine is listed. For display only: a
+   * session runs on `engineFor` its Role.
+   */
+  engineOfPeopleNamingNone(location: EngineCascadeLocation = {}): Promise<EngineAtPlace | null> {
+    return this.engineAtPlace(null, location);
+  }
+
+  /**
+   * The engine override at `location`, its Task's or else its Initiative's, which everything about
+   * it runs on whoever the person; none when neither is set.
+   */
+  async overrideAt({
     taskId,
     initiativeId,
-  }: EngineCascadeLocation = {}): Promise<EngineAtPlace | null> {
+  }: Pick<EngineCascadeLocation, "taskId" | "initiativeId">): Promise<EngineId | null> {
+    const work = await this.workLevels(taskId, initiativeId);
+    return work?.taskEngineOverride ?? work?.initiativeEngineOverride ?? null;
+  }
+
+  private async engineAtPlace(
+    personEngine: EngineId | null,
+    { projectId, taskId, initiativeId }: EngineCascadeLocation,
+  ): Promise<EngineAtPlace | null> {
     const project =
       projectId === undefined ? undefined : await this.projects.engineLevelsOf(projectId);
     const found = await this.inPlace(
       await this.engineModels.engines(),
       project,
       await this.workLevels(taskId, initiativeId),
+      personEngine,
     );
     return (
       found && { ...found.inPlace, engineType: found.engine.kind, engineName: found.engine.name }
@@ -149,12 +179,12 @@ export class EngineCascade {
     const engines = await this.engineModels.engines();
     const named = (applying: EngineInCascade | null): NamedEngineInCascade | null =>
       applying && { ...applying, engineName: engineNameOf(engines, applying.engineId) };
-    const outsideProjects = named(await this.resolved(roleKey, card.engineSettings, engines, {}));
+    const outsideProjects = named(await this.resolved(roleKey, card, engines, {}));
     const projects = await this.projects.engineLevelsOfEveryProject();
     const inProjects = await Promise.all(
       projects.map(async (project) => ({
         projectId: project.projectId,
-        applying: named(await this.resolved(roleKey, card.engineSettings, engines, { project })),
+        applying: named(await this.resolved(roleKey, card, engines, { project })),
       })),
     );
     return roleEngineCascade(outsideProjects, inProjects);
@@ -162,7 +192,7 @@ export class EngineCascade {
 
   private async resolved(
     roleKey: string,
-    person: PersonEngineSettings,
+    card: Pick<RoleCard, "engineId" | "engineSettings">,
     engines: readonly Engine[],
     place: {
       readonly project?: ProjectCascadeLevels;
@@ -171,32 +201,40 @@ export class EngineCascade {
     },
   ): Promise<EngineInCascade | null> {
     const { project, work, stageEffort } = place;
-    const found = await this.inPlace(engines, project, work);
+    const found = await this.inPlace(engines, project, work, card.engineId);
     if (!found) return null;
     const { inPlace, engine } = found;
     return workInCascade({
       roleKey,
       engine: landed(engine),
       inPlace,
-      person,
+      person: card.engineSettings,
       project,
       work,
       stageEffort,
     });
   }
 
-  /** The engine listed that everyone in the place runs on; none while no engine is listed. */
+  /**
+   * The engine listed that a person runs on in the place; none while no engine is listed. A person's
+   * engine no longer listed counts as none, so they run on the place's engine.
+   */
   private async inPlace(
     engines: readonly Engine[],
     project: ProjectCascadeLevels | undefined,
     work: WorkCascadeLevels | undefined,
+    personEngine: EngineId | null,
   ): Promise<{ readonly inPlace: EngineInPlace; readonly engine: Engine } | null> {
-    const inPlace = engineInCascade({
-      officeDefault: await this.engineModels.officeDefault(),
-      officeStandIns: (await this.engineModels.standIns()).standInEngines,
-      project,
-      work,
-    });
+    const listedPersonEngine = engines.some(({ id }) => id === personEngine) ? personEngine : null;
+    const inPlace = engineInCascade(
+      {
+        officeDefault: await this.engineModels.officeDefault(),
+        officeStandIns: (await this.engineModels.standIns()).standInEngines,
+        project,
+        work,
+      },
+      listedPersonEngine,
+    );
     const engine = inPlace && engines.find(({ id }) => id === inPlace.engineId);
     return inPlace && engine ? { inPlace, engine } : null;
   }

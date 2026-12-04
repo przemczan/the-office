@@ -43,19 +43,22 @@ describe("the engine cascade", () => {
       standIns: fromOffice,
     };
 
-    expect(engineInCascade({ officeDefault, officeStandIns })).toEqual(onOfficeDefault);
-    expect(engineInCascade({ officeDefault, officeStandIns, project: aProject() })).toEqual(
+    expect(engineInCascade({ officeDefault, officeStandIns }, null)).toEqual(onOfficeDefault);
+    expect(engineInCascade({ officeDefault, officeStandIns, project: aProject() }, null)).toEqual(
       onOfficeDefault,
     );
   });
 
   it("takes the Project default's account over the Office default", () => {
     expect(
-      engineInCascade({
-        officeDefault,
-        officeStandIns,
-        project: aProject({ default: projectDefault }),
-      }),
+      engineInCascade(
+        {
+          officeDefault,
+          officeStandIns,
+          project: aProject({ default: projectDefault }),
+        },
+        null,
+      ),
     ).toEqual({ engineId: "second-account", level: "project", standIns: fromOffice });
   });
 
@@ -68,7 +71,7 @@ describe("the engine cascade", () => {
       ],
     });
 
-    expect(engineInCascade({ officeDefault, officeStandIns, project })).toEqual({
+    expect(engineInCascade({ officeDefault, officeStandIns, project }, null)).toEqual({
       engineId: "second-account",
       level: "project",
       standIns: fromOffice,
@@ -79,23 +82,29 @@ describe("the engine cascade", () => {
     const project = aProject({ default: projectDefault });
 
     expect(
-      engineInCascade({
-        officeDefault,
-        officeStandIns,
-        project,
-        work: { taskEngineOverride, initiativeEngineOverride },
-      }),
+      engineInCascade(
+        {
+          officeDefault,
+          officeStandIns,
+          project,
+          work: { taskEngineOverride, initiativeEngineOverride },
+        },
+        null,
+      ),
     ).toMatchObject({ engineId: "codex", level: "task" });
     expect(
-      engineInCascade({
-        officeDefault,
-        officeStandIns,
-        project,
-        work: { taskEngineOverride: null, initiativeEngineOverride },
-      }),
+      engineInCascade(
+        {
+          officeDefault,
+          officeStandIns,
+          project,
+          work: { taskEngineOverride: null, initiativeEngineOverride },
+        },
+        null,
+      ),
     ).toMatchObject({ engineId: "gemini", level: "initiative" });
     expect(
-      engineInCascade({ officeDefault, officeStandIns, project, work: NO_WORK_LEVELS }),
+      engineInCascade({ officeDefault, officeStandIns, project, work: NO_WORK_LEVELS }, null),
     ).toMatchObject({
       level: "project",
     });
@@ -106,26 +115,32 @@ describe("the engine cascade", () => {
     const none = { from: "none", engineIds: [] };
 
     expect(
-      engineInCascade({
-        officeDefault,
-        officeStandIns,
-        project,
-        work: { taskEngineOverride, initiativeEngineOverride: null },
-      })?.standIns,
+      engineInCascade(
+        {
+          officeDefault,
+          officeStandIns,
+          project,
+          work: { taskEngineOverride, initiativeEngineOverride: null },
+        },
+        null,
+      )?.standIns,
     ).toEqual(none);
     expect(
-      engineInCascade({
-        officeDefault,
-        officeStandIns,
-        work: { taskEngineOverride: null, initiativeEngineOverride },
-      })?.standIns,
+      engineInCascade(
+        {
+          officeDefault,
+          officeStandIns,
+          work: { taskEngineOverride: null, initiativeEngineOverride },
+        },
+        null,
+      )?.standIns,
     ).toEqual(none);
   });
 
   it("gives the Project's own Stand-in Engine list while it uses it", () => {
     const project = aProject({ standIns: { useOwnList: true, engineIds: ["gemini"] } });
 
-    expect(engineInCascade({ officeDefault, officeStandIns, project })?.standIns).toEqual({
+    expect(engineInCascade({ officeDefault, officeStandIns, project }, null)?.standIns).toEqual({
       from: "project",
       engineIds: ["gemini"],
     });
@@ -134,14 +149,14 @@ describe("the engine cascade", () => {
   it("gives the Office's list in a Project with its own list turned off, keeping it unused", () => {
     const project = aProject({ standIns: { useOwnList: false, engineIds: ["gemini"] } });
 
-    expect(engineInCascade({ officeDefault, officeStandIns, project })?.standIns).toEqual(
+    expect(engineInCascade({ officeDefault, officeStandIns, project }, null)?.standIns).toEqual(
       fromOffice,
     );
   });
 
   it("gives the Office's list outside any Project, and with an empty one an empty list", () => {
-    expect(engineInCascade({ officeDefault, officeStandIns })?.standIns).toEqual(fromOffice);
-    expect(engineInCascade({ officeDefault, officeStandIns: [] })?.standIns).toEqual({
+    expect(engineInCascade({ officeDefault, officeStandIns }, null)?.standIns).toEqual(fromOffice);
+    expect(engineInCascade({ officeDefault, officeStandIns: [] }, null)?.standIns).toEqual({
       from: "office",
       engineIds: [],
     });
@@ -149,7 +164,7 @@ describe("the engine cascade", () => {
 
   it("gives none when no level is set, as while no engine is listed", () => {
     expect(
-      engineInCascade({ officeDefault: null, officeStandIns, project: aProject() }),
+      engineInCascade({ officeDefault: null, officeStandIns, project: aProject() }, null),
     ).toBeNull();
   });
 });

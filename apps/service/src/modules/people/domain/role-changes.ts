@@ -4,6 +4,7 @@ import type { HardSwitches } from "./hard-switches.js";
 import {
   effortsTakenBy,
   type Engine,
+  type EngineId,
   type EngineKind,
   type EngineModel,
 } from "../../engine/index.domain.js";
@@ -197,6 +198,28 @@ export function changeRoleCard(
     cardSavedBy: savedBy,
   };
   return { role: changed, event: new RoleCardChanged(changed, changes) };
+}
+
+/**
+ * Saves the card as its next version with the person's engine at `engineId`, an engine's removal
+ * moving it to the replacement or to none (spec §5.4.5, "Removing an engine"). The version names no
+ * user and nobody proposed it.
+ */
+export function personEngineMoved(
+  role: Role,
+  engineId: EngineId | null,
+  savedAt: Date,
+): RoleChange<RoleCardChanged> {
+  const changed: Role = {
+    ...role,
+    card: { ...role.card, engineId },
+    cardVersion: role.cardVersion + 1,
+    cardSavedAt: savedAt,
+    cardProposedBy: undefined,
+    cardSavedBy: null,
+  };
+  const change = { field: "engineId", from: role.card.engineId, to: engineId } as const;
+  return { role: changed, event: new RoleCardChanged(changed, [change]) };
 }
 
 /**

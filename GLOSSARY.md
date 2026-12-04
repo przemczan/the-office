@@ -827,7 +827,7 @@ What an Engine runs on: Claude Code, Codex, Copilot CLI, Gemini CLI or the OpenA
 _Avoid_: Engine kind, provider, engine family
 
 **Engine cascade**:
-Where a session runs: an Engine type and one of its accounts, from the most specific level set of the Office default, the Project default, the Initiative's engine override and the Task's engine override. Every person in a place runs on the same Engine there.
+Where a session runs: an Engine type and one of its accounts, from the most specific level set of the Office default, the Project default, the person's engine (on the Role card), the Initiative's engine override and the Task's engine override; the two overrides win over a person's engine.
 _Avoid_: Engine resolution, engine chain
 
 **Model and effort cascade**:

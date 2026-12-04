@@ -5,14 +5,16 @@ import { ENGINE_KIND_LABELS } from "../../../shell/engine-words.ts";
  * The level a removal moves, in the glossary's terms: "The Office default", "The Project default
  * of Shop", "The engine override of the Task “Export Stats as CSV”", "The engine override of the
  * Initiative “Usage reports”", "The Office's Stand-in Engine list", "The Stand-in Engine list of
- * Shop". A person's model and effort name engine types, not engines, so no level of a person's own
- * is among them.
+ * Shop", "The engine of Pam". A person's model and effort name engine types, not engines, so only
+ * a person's engine is a level of theirs.
  */
 export function movedReferencePlace({
   project,
   work,
   standInList,
-}: Pick<MovedEngineReference, "project" | "work" | "standInList">): string {
+  person,
+}: Pick<MovedEngineReference, "project" | "work" | "standInList" | "person">): string {
+  if (person !== undefined) return `The engine of ${person.name}`;
   if (standInList) {
     return project === null
       ? "The Office's Stand-in Engine list"

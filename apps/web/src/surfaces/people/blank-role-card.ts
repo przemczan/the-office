@@ -11,6 +11,7 @@ export function blankRoleCard({ taskLimits }: RoleCardOptions): SavedRoleCard {
     title: "",
     responsibilities: "",
     instructions: "",
+    engineId: null,
     engineSettings: {},
     capabilities: { sharedMemory: false, chat: true, consultant: false, runEnvironment: false },
     permissionProfile: { edit: false, run: "read-only-git", web: false, mcpTools: {} },

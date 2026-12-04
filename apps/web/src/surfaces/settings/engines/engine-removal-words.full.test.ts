@@ -45,6 +45,16 @@ describe("where a removal moves a reference", () => {
     );
   });
 
+  it("names a person's engine by the person", () => {
+    expect(
+      movedReferencePlace({
+        project: null,
+        work: null,
+        person: { roleKey: "developer", name: "Ada" },
+      }),
+    ).toBe("The engine of Ada");
+  });
+
   it("marks a Task or an Initiative Done or Dropped, and no open one", () => {
     const task = { kind: "task" as const, id: "t1", name: "Export Stats as CSV" };
     const initiative = { kind: "initiative" as const, id: "i1", name: "Usage reports" };

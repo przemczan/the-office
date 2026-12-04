@@ -125,6 +125,13 @@ const CASCADE: TaskEngineCascade = {
     {
       roleKey: "planner",
       roleName: "Pam",
+      engine: {
+        engineId: "work",
+        engineType: "claude-code",
+        engineName: "Work account",
+        level: "project",
+      },
+      standIns: { from: "office", engineIds: [] },
       work: {
         model: "claude-sonnet-5-5",
         effort: "high",
@@ -136,6 +143,13 @@ const CASCADE: TaskEngineCascade = {
     {
       roleKey: "developer",
       roleName: "Dwight",
+      engine: {
+        engineId: "work",
+        engineType: "claude-code",
+        engineName: "Work account",
+        level: "project",
+      },
+      standIns: { from: "office", engineIds: [] },
       work: {
         model: "claude-opus-5-5",
         effort: "medium",
@@ -227,10 +241,10 @@ async function rendered(queryClient: QueryClient, shown: () => ReactNode): Promi
   return page;
 }
 
-async function taskPage(task: Task): Promise<HTMLElement> {
+async function taskPage(task: Task, cascade: TaskEngineCascade = CASCADE): Promise<HTMLElement> {
   const queryClient = queryClientWithOptions();
   queryClient.setQueryData(taskQueries.one(task.id).queryKey, task);
-  queryClient.setQueryData(taskQueries.engineCascade(task.id).queryKey, CASCADE);
+  queryClient.setQueryData(taskQueries.engineCascade(task.id).queryKey, cascade);
   return rendered(queryClient, () => <ShownTask taskId={task.id} />);
 }
 
@@ -379,6 +393,32 @@ describe("the Task's Engine fold", () => {
       ],
       ["Dwight", "DwightOpus 5.5 · effort medium", "from Dwight's Role cardMax on Implement"],
     ]);
+  });
+
+  it("says which engine a person on their own runs on, and the level that gave it, and no more for one on the place's", async () => {
+    const [planner, developer] = CASCADE.people;
+    if (!planner || !developer) throw new Error("The cascade has no people.");
+    const page = await taskPage(TASK, {
+      ...CASCADE,
+      people: [
+        planner,
+        {
+          ...developer,
+          engine: {
+            engineId: "other",
+            engineType: "codex",
+            engineName: "Other account",
+            level: "person",
+          },
+        },
+      ],
+    });
+
+    const sources = [...page.querySelectorAll('[aria-label="Runs on"] [role="group"]')].map(
+      (person) => person.querySelector(".work-engine-person-sources")?.textContent,
+    );
+    expect(sources[0]).not.toContain("Other account");
+    expect(sources[1]).toContain("Other account, from the person's engine");
   });
 
   it("turned on, saves the engine it followed at once, an engine only, and toasts it", async () => {

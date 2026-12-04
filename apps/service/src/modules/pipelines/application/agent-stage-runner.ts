@@ -153,6 +153,8 @@ interface RunningEngine {
   engineId: string;
   engineName: string;
   readonly cascade: NamedEngine;
+  /** The Role of the person whose session it is, whose engine the cascade gives the stand-ins of. */
+  readonly roleKey: string;
   /** The Project and the Task the session is about, whose Stand-in Engine list applies. */
   readonly place: TaskSessionPlace;
 }
@@ -329,6 +331,7 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         engineId: engine,
         engineName,
         cascade: cascadeEngineOf(task, thread, engineName),
+        roleKey: workingRole(work.stage),
         place: { projectId: task.project.id, taskId: work.run.taskId },
       };
       const reading = await this.resultOf(work, thread, running, {
@@ -889,7 +892,11 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
     if (work.interruption.requested) return HOLD;
     // No engine listed any more, or an engine override (the cascade's `standIns` from "none"),
     // leaves no list to stand in from: the run holds until the reset, asking no choice.
-    const standIns = (await this.cascade.engineAt(on.running.place))?.standIns.engineIds ?? [];
+    // A person's own engine gives way like a default, but a running Stage still switches only to the
+    // same engine type (`sameEngineType` below).
+    const standIns =
+      (await this.cascade.engineFor(on.running.roleKey, on.running.place))?.standIns.engineIds ??
+      [];
     const standInId = await this.engineSessions.standInFor(thread.engine, {
       standIns,
       sameEngineType: true,

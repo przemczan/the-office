@@ -443,6 +443,7 @@ function cardOf(
 ): RoleCard {
   return {
     ...card,
+    engineId: card.engineId ?? null,
     engineSettings: card.engineSettings ?? {},
     authority: authorityWithHardSwitches(
       roleKey,

@@ -39,7 +39,7 @@ export function standInsInReach(inPlace: EngineInPlace): readonly EngineId[] {
 }
 
 /**
- * The Roles of `roleKeys` whose engine in the cascade, the one everyone in the place runs on, at
+ * The Roles of `roleKeys` whose engine in the cascade, each person's own (`personEngineOf`) or the place's, at
  * `levels` (in a Project or in none, on a Task or an Initiative with an engine override), lacks a
  * capability their Agent Stages need, then the Roles again on each Stand-in Engine in reach there
  * that lacks one (`standInsInReach`: none under an override); a Role on no engine, with none
@@ -49,28 +49,29 @@ export function rolesOnIncapableEngines(
   roleKeys: Iterable<string>,
   levels: EngineCascadeLevels,
   missingCapabilities: (engineId: string) => readonly EngineCapability[],
+  personEngineOf: (roleKey: string) => EngineId | null,
 ): RoleOnIncapableEngine[] {
-  const applying = engineInCascade(levels);
-  if (applying === null) return [];
-  const roles = [...roleKeys];
   const missingOf = (engineId: string) =>
     PIPELINE_ROLE_CAPABILITIES.filter((capability) =>
       missingCapabilities(engineId).includes(capability),
     );
-  const onEngine = (engineId: string, standIn: boolean): RoleOnIncapableEngine[] => {
+  const onEngine = (
+    roleKey: string,
+    engineId: string,
+    standIn: boolean,
+  ): RoleOnIncapableEngine[] => {
     const missing = missingOf(engineId);
     if (missing.length === 0) return [];
-    return roles.map((roleKey) => ({
-      roleKey,
-      engineId,
-      missing,
-      ...(standIn && { standIn: true as const }),
-    }));
+    return [{ roleKey, engineId, missing, ...(standIn && { standIn: true as const }) }];
   };
-  return [
-    ...onEngine(applying.engineId, false),
-    ...standInsInReach(applying).flatMap((engineId) => onEngine(engineId, true)),
-  ];
+  return [...roleKeys].flatMap((roleKey) => {
+    const applying = engineInCascade(levels, personEngineOf(roleKey));
+    if (applying === null) return [];
+    return [
+      ...onEngine(roleKey, applying.engineId, false),
+      ...standInsInReach(applying).flatMap((engineId) => onEngine(roleKey, engineId, true)),
+    ];
+  });
 }
 
 /**

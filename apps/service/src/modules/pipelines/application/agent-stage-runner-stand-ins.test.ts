@@ -407,9 +407,9 @@ describe("AgentStageRunner, the Stand-in Engines a refused turn goes on on (spec
 
     const [run] = await runsOf(pipelines, taskId);
     expect(run).toMatchObject({ engineId: SPARE.id, outcome: { status: "done" } });
-    expect(pipelines.cascade.askedForEngine).toContainEqual({
-      projectId: expect.any(String),
-      taskId,
+    expect(pipelines.cascade.askedForPerson).toContainEqual({
+      roleKey: expect.any(String),
+      place: { projectId: expect.any(String), taskId },
     });
   });
 });

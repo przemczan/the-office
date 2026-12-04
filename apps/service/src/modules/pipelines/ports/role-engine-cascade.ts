@@ -12,10 +12,23 @@ export interface TaskSessionPlace {
  */
 export abstract class RoleEngineCascade {
   /**
-   * The one engine every session about the Task runs on, whatever its Role, with the level that
-   * gave it; none while no engine is listed.
+   * The engine the Role's person runs on about the Task, with the level that gave it and the
+   * Stand-in Engine list that applies to them; none while no engine is listed. For a Role someone
+   * fills.
    */
-  abstract engineAt(place: TaskSessionPlace): Promise<EngineAtPlace | null>;
+  abstract engineFor(roleKey: string, place: TaskSessionPlace): Promise<EngineAtPlace | null>;
+
+  /**
+   * The engine of the people who name none about the Task, with the level that gave it; none while
+   * no engine is listed. For display only: a session runs on `engineFor` its Role.
+   */
+  abstract engineOfPeopleNamingNone(place: TaskSessionPlace): Promise<EngineAtPlace | null>;
+
+  /**
+   * The engine override that applies to the Task, its own or else its Initiative's, which
+   * everything about the Task runs on whoever the person; none when neither is set.
+   */
+  abstract overrideAt(place: Pick<TaskSessionPlace, "taskId">): Promise<string | null>;
 
   /**
    * The engine a session of the Role runs on about the Task, with the level that gave it, and the

@@ -30,9 +30,12 @@ export const roles = pgTable("roles", {
  * version the release before Change Project settings saved after a rollback lacks that switch.
  * `hardSwitches` is written on every save, in step with `authority` (`hardSwitchesOf`), as the
  * release before Authority reads them; a version it saved lacks `authority` until the Authority
- * move-over gives the Role a version with it, and reads its Authority from its Hard switches.
+ * move-over gives the Role a version with it, and reads its Authority from its Hard switches. A
+ * version saved before the person's engine lacks `engineId`, which reads as none; the release
+ * before it ignores the field.
  */
-export type StoredRoleCard = Omit<RoleCard, "engineSettings" | "authority"> & {
+export type StoredRoleCard = Omit<RoleCard, "engineId" | "engineSettings" | "authority"> & {
+  readonly engineId?: RoleCard["engineId"];
   readonly engineSettings?: PersonEngineSettings;
   readonly authority?: Authority;
   readonly hardSwitches: Omit<HardSwitches, "changeProjectSettings"> & {

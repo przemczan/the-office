@@ -224,6 +224,8 @@ export class RoleEngineCascadeForTests extends RoleEngineCascade {
   };
   readonly asked: { readonly roleKey: string; readonly place: TaskSessionPlace }[] = [];
   readonly askedForEngine: TaskSessionPlace[] = [];
+  /** Each person's engine asked for, as a running Stage's or a Start's stand-in choice does. */
+  readonly askedForPerson: { readonly roleKey: string; readonly place: TaskSessionPlace }[] = [];
   private readonly set = new Map<string, EngineInCascade>();
   private readonly engines = new Map<string, EngineAtPlace>();
 
@@ -237,8 +239,22 @@ export class RoleEngineCascadeForTests extends RoleEngineCascade {
     this.engines.set(taskId, engine);
   }
 
-  async engineAt(place: TaskSessionPlace): Promise<EngineAtPlace | null> {
+  async engineFor(roleKey: string, place: TaskSessionPlace): Promise<EngineAtPlace | null> {
+    this.askedForPerson.push({ roleKey, place });
+    return this.resolvedAt(place);
+  }
+
+  async overrideAt({ taskId }: Pick<TaskSessionPlace, "taskId">): Promise<string | null> {
+    const set = this.engines.get(taskId);
+    return set && (set.level === "task" || set.level === "initiative") ? set.engineId : null;
+  }
+
+  async engineOfPeopleNamingNone(place: TaskSessionPlace): Promise<EngineAtPlace | null> {
     this.askedForEngine.push(place);
+    return this.resolvedAt(place);
+  }
+
+  private resolvedAt(place: TaskSessionPlace): EngineAtPlace | null {
     const set = this.engines.get(place.taskId);
     if (set) return set;
     if (this.officeDefault === null) return null;

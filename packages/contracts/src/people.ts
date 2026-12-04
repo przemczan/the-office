@@ -105,6 +105,8 @@ export const roleCardSchema = z.object({
   title: z.string(),
   responsibilities: z.string(),
   instructions: z.string(),
+  /** The engine the person runs on, a level of the engine cascade (spec §5.4.5); null is the place's engine. */
+  engineId: engineIdSchema.nullable().default(null),
   /** The model and effort the person works with on each engine type (spec §5.4.5). */
   engineSettings: personEngineSettingsSchema,
   capabilities: capabilitiesSchema,
@@ -243,7 +245,13 @@ export const roleCardOptionsSchema = z.object({
 export type RoleCardOptions = z.infer<typeof roleCardOptionsSchema>;
 
 /** The levels of the engine cascade, least specific first (spec §5.4.5): where a session runs. */
-export const engineCascadeLevelSchema = z.enum(["office", "project", "initiative", "task"]);
+export const engineCascadeLevelSchema = z.enum([
+  "office",
+  "project",
+  "person",
+  "initiative",
+  "task",
+]);
 export type EngineCascadeLevel = z.infer<typeof engineCascadeLevelSchema>;
 
 /**
@@ -305,18 +313,23 @@ export const standInsApplyingSchema = z.object({
 export type StandInsApplying = z.infer<typeof standInsApplyingSchema>;
 
 /**
- * GET /tasks/:id/engine-cascade: the one engine the Task's sessions run on, and the model and effort
- * the Planner and each Role the Task's Stages name work with there, with the level that gave each;
- * `engine` and each `work` null while no engine is listed. Planner first, then in the Stages' order,
- * each Role once, with each of its Stages that sets its own effort.
+ * GET /tasks/:id/engine-cascade: the engine of the people who name none, and for each person the
+ * engine they run on with the level that gave it, and the model and effort they work with there,
+ * with the level that gave each; `engine`, each person's `engine` and `work` null while no engine is
+ * listed. Planner first, then in the Stages' order, each Role once, with each of its Stages that
+ * sets its own effort.
  */
 export const taskEngineCascadeSchema = z.object({
+  /** The engine of people who name none: the Project default, else the Office default, or an override. */
   engine: placeEngineInCascadeSchema.nullable(),
   standIns: standInsApplyingSchema,
   people: z.array(
     z.object({
       roleKey: z.string(),
       roleName: z.string(),
+      /** The engine the person runs on, with its level and the Stand-in list that applies to them. */
+      engine: placeEngineInCascadeSchema.nullable(),
+      standIns: standInsApplyingSchema,
       work: workInCascadeSchema.nullable(),
       stages: z.array(z.object({ stageName: z.string(), effort: effortSchema })),
     }),
@@ -356,6 +369,7 @@ export const roleCardFieldSchema = z.enum([
   "model",
   "roleOverride",
   "effort",
+  "engineId",
   "engineSettings",
   "engineSettingsMovedOver",
   "taskLimit",

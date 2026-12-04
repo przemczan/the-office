@@ -27,11 +27,13 @@ import { AuthorityMoveOver } from "./application/authority-move-over.js";
 import { ProjectSettingProposalsMoveOver } from "./application/project-setting-proposals-move-over.js";
 import { Duties } from "./application/duties.js";
 import { DutyChangeChecks } from "./application/duty-change-checks.js";
+import { RoleCardChecks } from "./application/role-card-checks.js";
 import { EngineSettingsMoveOver } from "./application/engine-settings-move-over.js";
 import { MemoryService } from "./application/memory-service.js";
 import { MemoryTaskTitles } from "./application/memory-task-titles.js";
 import { OfficeSetup } from "./application/office-setup.js";
 import { PersonAvatars } from "./application/person-avatars.js";
+import { PersonEngineMoves } from "./application/person-engine-moves.js";
 import { RoleCards } from "./application/role-cards.js";
 import { PersonRecords } from "./application/person-records.js";
 import { RoleService } from "./application/role-service.js";
@@ -67,6 +69,7 @@ import { RoleRepository } from "./ports/role-repository.js";
     RoleService,
     Duties,
     DutyChangeChecks,
+    RoleCardChecks,
     OfficeSetup,
     PersonAvatars,
     MemoryService,
@@ -81,6 +84,7 @@ import { RoleRepository } from "./ports/role-repository.js";
     PersonRecords,
     PeopleEarlierRecords,
     EngineSettingsMoveOver,
+    PersonEngineMoves,
     AuthorityMoveOver,
     ProjectSettingProposalsMoveOver,
   ],
@@ -95,6 +99,7 @@ import { RoleRepository } from "./ports/role-repository.js";
     Duties,
     DutyRepository,
     DutyChangeChecks,
+    RoleCardChecks,
     OfficeSetup,
     OfficeSetupRepository,
   ],

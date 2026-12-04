@@ -163,6 +163,27 @@ describe("StandInChoices, the Stand-in Engine a held Stage would move to now (sp
     expect(await choices().waiting()).toMatchObject([{ taskId, standInNow: null }]);
   });
 
+  it("offers a Stand-in Engine to a person on their own engine, which gives way as a default does", async () => {
+    await start([A_REFUSED_SESSION], { engines: "as listed" });
+    projectStandIns([HOME.id]);
+    const taskId = await walkStages(pipelines, [implement]);
+    pipelines.cascade.setEngineFor(taskId, {
+      engineId: FIRST_CLAUDE_CODE_ENGINE.id,
+      engineType: "claude-code",
+      engineName: FIRST_CLAUDE_CODE_ENGINE.name,
+      level: "person",
+      standIns: { from: "office", engineIds: [HOME.id] },
+    });
+
+    expect(await choices().waiting()).toMatchObject([
+      { taskId, standInNow: { engineId: HOME.id, engineName: "Home" } },
+    ]);
+    expect(pipelines.cascade.askedForPerson).toContainEqual({
+      roleKey: expect.any(String),
+      place: { projectId: expect.any(String), taskId },
+    });
+  });
+
   it("offers none once an engine override is turned on for the Task while it waits", async () => {
     await start([A_REFUSED_SESSION], { engines: "as listed" });
     projectStandIns([HOME.id]);

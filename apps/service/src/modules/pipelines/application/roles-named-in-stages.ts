@@ -58,13 +58,10 @@ export class RolesNamedInStages implements OnModuleInit {
 
   /** The Tasks under no engine override, whose sessions run on their Project's levels. */
   private async onProjectLevels(tasks: readonly StartedTask[]): Promise<StartedTask[]> {
-    const engines = await Promise.all(
-      tasks.map(({ id, projectId }) => this.cascade.engineAt({ projectId, taskId: id })),
+    const overrides = await Promise.all(
+      tasks.map(({ id }) => this.cascade.overrideAt({ taskId: id })),
     );
-    return tasks.filter((_, index) => {
-      const level = engines[index]?.level;
-      return level !== "task" && level !== "initiative";
-    });
+    return tasks.filter((_, index) => overrides[index] === null);
   }
 
   async rolesNamedByProjectPipelines(): Promise<PipelineRolesNamed> {

@@ -43,6 +43,7 @@ import {
   roleCardQueries,
   roleQueries,
 } from "../../api/people.ts";
+import { engineSettingsQuery } from "../../api/engine.ts";
 import { skillQueries } from "../../api/skills.ts";
 import { SkillCommandClash } from "../../shell/commands/command-notes.tsx";
 import {
@@ -68,6 +69,7 @@ import {
 import {
   CAPABILITIES,
   ENGINES_DEFAULT,
+  PLACES_ENGINE,
   RUN_LABELS,
   SESSION_DEFAULTS,
 } from "../../shell/role-card-words.ts";
@@ -487,6 +489,11 @@ function WorkFields({
   );
 }
 
+/** What the Engine field means, and what still wins over it or changes with it. */
+function personEngineHint(name: string): string {
+  return `Where ${name} runs: the place's engine, or this one. An Initiative's or a Task's engine override still wins. A Project's forced model and effort apply only on the Project default's engine type. A Task whose Stages use people on different engines starts each handoff between them fresh, without the earlier Stage's session.`;
+}
+
 /** The Engine choices' "Engine's default": nothing set at the person's level. */
 const ENGINES_DEFAULT_CHOICE = "";
 
@@ -502,9 +509,22 @@ export function EngineFields({
       engineSettings: Object.fromEntries(unset ? others : [...others, [type, setting]]),
     });
   };
+  const engines = useQuery(engineSettingsQuery()).data?.engines ?? [];
   const name = draft.name.trim() === "" ? "them" : draft.name;
   return (
     <RoleCardGroup group="engine">
+      <Select
+        label="Engine"
+        hint={personEngineHint(name)}
+        value={draft.engineId ? draft.engineId : ENGINES_DEFAULT_CHOICE}
+        options={[
+          { value: ENGINES_DEFAULT_CHOICE, label: PLACES_ENGINE },
+          ...engines.map(({ id, name: engineName }) => ({ value: id, label: engineName })),
+        ]}
+        onChange={(engineId) =>
+          change({ engineId: engineId === ENGINES_DEFAULT_CHOICE ? null : engineId })
+        }
+      />
       <Field
         label="Model and effort for each engine type"
         hint={`Used on whichever account of the type a session lands on, and on a Stand-in Engine of that type. A Project can set its own for ${name}.`}

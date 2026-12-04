@@ -57,6 +57,7 @@ import { HIGHEST_TASK_LIMIT, LOWEST_TASK_LIMIT } from "../domain/task-limit.js";
 import type { UserRef } from "../domain/user.js";
 import { RoleRepository, type RoleUpdate } from "../ports/role-repository.js";
 import { Duties } from "./duties.js";
+import { RoleCardChecks } from "./role-card-checks.js";
 import { roleHistory, type RoleHistoryEntry } from "./role-history.js";
 
 /**
@@ -139,6 +140,7 @@ export class RoleService {
     private readonly events: EventBus,
     private readonly engineReferences: EngineReferenceLock,
     private readonly duties: Duties,
+    private readonly roleCardChecks: RoleCardChecks,
     @Optional() private readonly modelLists?: EngineModelLists,
   ) {}
 
@@ -175,7 +177,7 @@ export class RoleService {
     return refusalReasons(() => this.hiringFromPreset(roleKey, name, new Date(), null));
   }
 
-  /** A person names no engine, so the hire isn't weighed against the engines (spec §5.4.5). */
+  /** A preset names no engine, so the hire isn't weighed against the engines (spec §5.4.5). */
   private async hiringFromPreset(
     roleKey: string,
     name: string,
@@ -239,7 +241,10 @@ export class RoleService {
     const roleKey = roleKeyFor(card.title);
     const context = await this.cardContext();
     const filledBy = await this.repository.find(roleKey);
-    const problems = await this.roleSkills.problemsWith(skills);
+    const problems = [
+      ...(await this.roleSkills.problemsWith(skills)),
+      ...(await this.engineProblems(roleKey, card.engineId, null)),
+    ];
     // A hire's Hard switches, as an earlier draft gives them, set what differs from the defaults.
     const hired = cardWithAuthority(roleKey, card, {});
     return refusingAlso(problems, () =>
@@ -359,6 +364,7 @@ export class RoleService {
         withStored(context, filledBy),
       ),
       ...(await this.roleSkills.problemsWith(skills)),
+      ...(await this.engineProblems(key, edit.engineId, filledBy?.card.engineId ?? null)),
     ];
     if (problems.length > 0) throw new RoleRefused(problems);
     // Hard switches without an Authority, as an earlier draft gives them, go over the stored card's.
@@ -402,7 +408,25 @@ export class RoleService {
     const reasons = await refusalReasons(() =>
       Promise.resolve(changeRoleCard(role, card, withStored(context, role), new Date(), null)),
     );
-    return [...new Set(reasons)];
+    const engine = await this.engineProblems(key, edit.engineId, role.card.engineId);
+    return [...new Set([...reasons, ...engine])];
+  }
+
+  /**
+   * Why the engine a card names is refused: one Settings › Engines doesn't list, or one that lacks
+   * what the Agent Stages of the Role need where the person level is reached (spec §5.4.5).
+   */
+  private async engineProblems(
+    roleKey: string,
+    to: EngineId | null,
+    from: EngineId | null,
+  ): Promise<readonly string[]> {
+    if (to === null || to === from) return [];
+    const engines = await this.engineModels.engines();
+    if (!engines.some(({ id }) => id === to)) {
+      return [`There is no engine "${to}".`];
+    }
+    return this.roleCardChecks.problemsOf({ roleKey, from, to });
   }
 
   /**
@@ -436,7 +460,7 @@ export class RoleService {
 
   /**
    * Hires the person let go back into their Role, with their card, Memory and chats as they were.
-   * A person names no engine, so it isn't weighed against the engines (spec §5.4.5).
+   * The engine their card names was weighed when it was saved (spec §5.4.5).
    */
   async hireBack(key: string): Promise<RoleWithAssignments> {
     const { role, event } = await this.repository.changeStanding(key, (stored) =>

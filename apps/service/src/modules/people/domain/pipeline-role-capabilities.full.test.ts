@@ -29,6 +29,19 @@ function aProject(levels: Partial<ProjectCascadeLevels> = {}): ProjectCascadeLev
 }
 
 describe("rolesOnIncapableEngines", () => {
+  it("weighs a person on the engine their card names, whatever the place's engine", () => {
+    const project = aProject({ default: onLocal });
+
+    expect(
+      rolesOnIncapableEngines(
+        ["developer", "reviewer"],
+        { officeDefault, officeStandIns: [], project },
+        missingCapabilities,
+        (roleKey) => (roleKey === "reviewer" ? "other" : null),
+      ),
+    ).toEqual([{ roleKey: "developer", engineId: "local", missing: ["outputSchema"] }]);
+  });
+
   it("finds the Roles the cascade puts on an engine lacking what Agent Stages need", () => {
     const project = aProject({ default: onLocal });
 
@@ -37,6 +50,7 @@ describe("rolesOnIncapableEngines", () => {
         ["developer", "reviewer"],
         { officeDefault, officeStandIns: [], project },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([
       { roleKey: "developer", engineId: "local", missing: ["outputSchema"] },
@@ -58,6 +72,7 @@ describe("rolesOnIncapableEngines", () => {
         ["developer", "reviewer"],
         { officeDefault: local, officeStandIns: [], project },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([]);
   });
@@ -68,6 +83,7 @@ describe("rolesOnIncapableEngines", () => {
         ["developer"],
         { officeDefault: local, officeStandIns: [] },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([{ roleKey: "developer", engineId: "local", missing: ["outputSchema"] }]);
     expect(
@@ -75,6 +91,7 @@ describe("rolesOnIncapableEngines", () => {
         ["developer"],
         { officeDefault, officeStandIns: [] },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([]);
   });
@@ -92,6 +109,7 @@ describe("rolesOnIncapableEngines", () => {
           work: { taskEngineOverride: local.engineId, initiativeEngineOverride: null },
         },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([{ roleKey: "developer", engineId: "local", missing: ["outputSchema"] }]);
   });
@@ -102,6 +120,7 @@ describe("rolesOnIncapableEngines", () => {
         ["developer"],
         { officeDefault, officeStandIns: ["claude-code-2", "local"] },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([
       { roleKey: "developer", engineId: "local", missing: ["outputSchema"], standIn: true },
@@ -116,6 +135,7 @@ describe("rolesOnIncapableEngines", () => {
         ["developer"],
         { officeDefault, officeStandIns: [], project: aProject({ standIns: ownList }) },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([
       { roleKey: "developer", engineId: "local", missing: ["outputSchema"], standIn: true },
@@ -129,6 +149,7 @@ describe("rolesOnIncapableEngines", () => {
           project: aProject({ standIns: { ...ownList, useOwnList: false } }),
         },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([]);
   });
@@ -139,6 +160,7 @@ describe("rolesOnIncapableEngines", () => {
         ["developer"],
         { officeDefault: local, officeStandIns: ["local"] },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([{ roleKey: "developer", engineId: "local", missing: ["outputSchema"] }]);
   });
@@ -156,6 +178,7 @@ describe("rolesOnIncapableEngines", () => {
           work: { taskEngineOverride: "claude-code", initiativeEngineOverride: null },
         },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([]);
     expect(
@@ -167,6 +190,7 @@ describe("rolesOnIncapableEngines", () => {
           work: { taskEngineOverride: null, initiativeEngineOverride: "claude-code" },
         },
         missingCapabilities,
+        () => null,
       ),
     ).toEqual([]);
   });

@@ -39,6 +39,7 @@ const planner: Preset = {
     instructions: [
       "Plan in conversation: ask what is unclear, propose a Plan and a Definition of Done, and keep them short. Propose the smallest Pipeline that fits. A Task is Ready only when the user agrees.",
     ].join("\n\n"),
+    engineId: null,
     engineSettings: workingWith("high"),
     capabilities: { sharedMemory: true, chat: true, consultant: true, runEnvironment: false },
     permissionProfile: { edit: false, run: "read-only-git", web: true, mcpTools: {} },
@@ -59,6 +60,7 @@ const developer: Preset = {
       "Work from the Plan and the Definition of Done. Keep the change small and the tests green. End every Stage with a Handover note.",
       "When a check cannot run because the machine or the Project's setup lacks something (a command that isn't set, no run environment, a database that refuses its login, a missing service or tool), hand the setup to Devops with what you know: the stack, its versions and the commands you would run. Do not ask the user to supply it or work around it yourself.",
     ].join("\n\n"),
+    engineId: null,
     engineSettings: workingWith("high"),
     capabilities: { sharedMemory: false, chat: false, consultant: false, runEnvironment: true },
     permissionProfile: { edit: true, run: "anything", web: true, mcpTools: {} },
@@ -78,6 +80,7 @@ const reviewer: Preset = {
     instructions: [
       "Read the Plan, the Definition of Done and the diff, in that order. Run the tests. Pass the change, or send it back with concrete notes. Never fix the code yourself.",
     ].join("\n\n"),
+    engineId: null,
     engineSettings: workingWith("high"),
     capabilities: { sharedMemory: false, chat: false, consultant: false, runEnvironment: false },
     permissionProfile: { edit: false, run: "project-commands", web: true, mcpTools: {} },
@@ -98,6 +101,7 @@ const cto: Preset = {
     instructions: [
       "Keep the architecture of every Project coherent and boring. When an Agent consults you, answer from the Task's record and your memory, briefly, with the reason. Shape Initiatives with the user: the outcome first, then the Tasks ordered by what must be Done first.",
     ].join("\n\n"),
+    engineId: null,
     engineSettings: workingWith("high"),
     capabilities: { sharedMemory: true, chat: true, consultant: true, runEnvironment: false },
     permissionProfile: { edit: true, run: "anything", web: true, mcpTools: {} },
@@ -117,6 +121,7 @@ const devops: Preset = {
     instructions: [
       "Keep every Project buildable and testable in a fresh worktree. Diagnose before you change anything, and prefer the Project's pinned versions. Change a Project's commands, test targets, Actions, environment variables and Run environment yourself with change_project_settings, write its run environment definition with write_run_environment_definition, and run run_environment_check until it passes, saying why. When someone asks you to set a Project up, do it yourself and answer with what changed; never hand the steps to the user. Publishing, Secret variables' values, Actions that leave the workstation and Pipelines stay the user's: change them only by a Proposal the user applies; never apply one yourself.",
     ].join("\n\n"),
+    engineId: null,
     engineSettings: workingWith("high"),
     capabilities: { sharedMemory: true, chat: true, consultant: true, runEnvironment: true },
     // Onboarding makes a Project build and test in its worktree, so Devops edits and runs there.
@@ -137,6 +142,7 @@ const officeManager: Preset = {
     instructions: [
       "Draft Roles and Office settings as Proposals and never apply one yourself: the user confirms each with a click. Point the user to whoever is responsible with a Link card and a one-line Handover note; never relay a message or answer for someone else. Capture loose thoughts as Ideas; the CTO shapes Initiatives and the Planner plans Tasks.",
     ].join("\n\n"),
+    engineId: null,
     engineSettings: workingWith("medium"),
     capabilities: { sharedMemory: true, chat: true, consultant: false, runEnvironment: false },
     // A chat only reads (spec §6), and the Office Manager never works a Stage.

@@ -588,6 +588,7 @@ describe("ProposalCard on the set-up of The Office", () => {
           title: "Data Analyst",
           responsibilities: "Reads the numbers.",
           instructions: "Say where each number comes from.",
+          engineId: null,
           engineSettings: {},
           capabilities: {
             sharedMemory: false,

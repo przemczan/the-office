@@ -13,8 +13,8 @@ import { TaskRoleEngines } from "../../application/task-role-engines.js";
 const NO_STAND_INS: StandInsApplying = { from: "office", engineIds: [] };
 
 /**
- * What the Task page's Engine block lists: the one engine the Task's sessions run on, whose
- * Stand-in Engine list applies there, the model and effort each person working on it works with
+ * What the Task page's Engine block lists: the engine of the people who name none and each person's
+ * own engine, whose Stand-in Engine list applies there, the model and effort each person works with
  * there, and the Stages that set their own effort.
  */
 @Controller("tasks")
@@ -29,7 +29,10 @@ export class TaskEngineCascadeController {
     return taskEngineCascadeSchema.parse({
       engine,
       standIns: engine?.standIns ?? NO_STAND_INS,
-      people,
+      people: people.map((person) => ({
+        ...person,
+        standIns: person.engine?.standIns ?? NO_STAND_INS,
+      })),
     });
   }
 }

@@ -108,6 +108,7 @@ function roleOf(person: OfficePerson): Role {
       title: person.title,
       responsibilities: "",
       instructions: "",
+      engineId: null,
       engineSettings: {},
       capabilities: {
         sharedMemory: false,

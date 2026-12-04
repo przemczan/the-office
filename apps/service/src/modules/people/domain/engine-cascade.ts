@@ -2,7 +2,7 @@ import type { Effort, EngineId, EngineKind, EngineModel } from "../../engine/ind
 import type { PersonEngineSettings } from "./role-card.js";
 
 /** The levels of the engine cascade, least specific first (spec §5.4.5): where a session runs. */
-export const ENGINE_CASCADE_LEVELS = ["office", "project", "initiative", "task"] as const;
+export const ENGINE_CASCADE_LEVELS = ["office", "project", "person", "initiative", "task"] as const;
 export type EngineCascadeLevel = (typeof ENGINE_CASCADE_LEVELS)[number];
 
 /**
@@ -19,7 +19,7 @@ export const WORK_CASCADE_LEVELS = [
 ] as const;
 export type WorkCascadeLevel = (typeof WORK_CASCADE_LEVELS)[number];
 
-/** The engine everyone in a place runs on, the level that gave it, and the stand-ins there. */
+/** The engine a person runs on in a place, the level that gave it, and the stand-ins there. */
 export interface EngineInPlace {
   readonly engineId: EngineId;
   readonly level: EngineCascadeLevel;
@@ -161,21 +161,20 @@ export interface EngineCascadeLevels {
 }
 
 /**
- * Where every session in a place runs, whatever its Role: the most specific level set wins, a
- * Task's engine override over its Initiative's over the Project default over the Office default;
- * none when no level is, which happens only while no engine is listed, as the Office default is set
- * whenever one is.
+ * Where a session of one person runs in a place: the most specific level set wins, a Task's engine
+ * override over its Initiative's over the person's engine (`personEngine`, null for "the place's
+ * engine") over the Project default over the Office default; none when no level is, which happens
+ * only while no engine is listed, as the Office default is set whenever one is.
  */
-export function engineInCascade({
-  officeDefault,
-  officeStandIns,
-  project,
-  work,
-}: EngineCascadeLevels): EngineInPlace | null {
+export function engineInCascade(
+  { officeDefault, officeStandIns, project, work }: EngineCascadeLevels,
+  personEngine: EngineId | null,
+): EngineInPlace | null {
   const standIns = standInsApplying(officeStandIns, project, work);
   const at = (level: EngineCascadeLevel, engineId: EngineId) => ({ engineId, level, standIns });
   if (work?.taskEngineOverride) return at("task", work.taskEngineOverride);
   if (work?.initiativeEngineOverride) return at("initiative", work.initiativeEngineOverride);
+  if (personEngine) return at("person", personEngine);
   if (project?.default) return at("project", project.default.engineId);
   return officeDefault && at("office", officeDefault.engineId);
 }

@@ -9,16 +9,18 @@ import { EventsModule } from "../../../platform/events/events.module.js";
 import { OfficeDataModule } from "../../../platform/office-data/office-data.module.js";
 import { TelemetryModule } from "../../../platform/telemetry/telemetry.module.js";
 import { EventStreamModule } from "../../../platform/websocket/event-stream.module.js";
-import { EngineModule } from "../../engine/index.js";
+import { EngineModels, EngineModule } from "../../engine/index.js";
 import { McpServersModule } from "../../mcp-servers/index.js";
 import { SkillsModule } from "../../skills/index.js";
 import { PostgresRoleRepository } from "../adapters/postgres/postgres-role-repository.js";
 import { aRole, aRoleCard } from "../domain/role.fixtures.js";
 import { RoleCardVersionNotFound } from "../domain/role-card-version-not-found.js";
 import { RoleNotFound } from "../domain/role-not-found.js";
+import { RoleRefused } from "../domain/role-refused.js";
 import { RoleRepository } from "../ports/role-repository.js";
 import { Duties } from "./duties.js";
 import { DutyChangeChecks } from "./duty-change-checks.js";
+import { RoleCardChecks } from "./role-card-checks.js";
 import { DutyRepository } from "../ports/duty-repository.js";
 import { DutyRepositoryForTests } from "../ports/duty-repository.fixtures.js";
 import { ANN_LEE } from "../domain/user.fixtures.js";
@@ -51,6 +53,7 @@ beforeAll(async () => {
       RoleCards,
       Duties,
       DutyChangeChecks,
+      RoleCardChecks,
     ],
   }));
   roleCards = app.get(RoleCards);
@@ -173,6 +176,34 @@ describe("RoleCards", () => {
         hiredAt: second.hiredAt,
       },
     ]);
+  });
+
+  it("saves the engine a card names as a new version, weighed by the card checks, and refuses one not listed", async () => {
+    const role = aRole({ key: `role-${randomUUID()}` });
+    await repository.add(role);
+    const [listed] = await app.get(EngineModels).engines();
+    if (!listed) throw new Error("No engine is listed.");
+    const refusing = `role-${randomUUID()}`;
+    app
+      .get(RoleCardChecks)
+      .register(async ({ roleKey }) =>
+        roleKey === refusing ? [`${listed.name} can't use Office tools.`] : [],
+      );
+    const refusedRole = aRole({ key: refusing });
+    await repository.add(refusedRole);
+
+    await expect(
+      roles.changeCard(role.key, aRoleCard({ engineId: "gone" }), [], ANN_LEE),
+    ).rejects.toThrow(new RoleRefused(['There is no engine "gone".']));
+    await expect(
+      roles.changeCard(refusing, aRoleCard({ engineId: listed.id }), [], ANN_LEE),
+    ).rejects.toThrow(new RoleRefused([`${listed.name} can't use Office tools.`]));
+    await roles.changeCard(role.key, aRoleCard({ engineId: listed.id }), [], ANN_LEE);
+
+    await expect(roleCards.forNewSession(role.key)).resolves.toMatchObject({
+      cardVersion: 2,
+      card: { engineId: listed.id },
+    });
   });
 
   it("refuses to resume with a card version the Role doesn't have", async () => {

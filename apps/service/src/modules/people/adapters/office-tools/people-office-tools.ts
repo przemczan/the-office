@@ -100,6 +100,7 @@ function wholeCard(
     `responsibilities: ${card.responsibilities}`,
     `instructions:\n${card.instructions}`,
     [
+      `engineId: ${card.engineId ?? "none, so the place's engine"}`,
       `engineSettings: ${engineSettingsInWords(card.engineSettings)}`,
       `capabilities: ${JSON.stringify(card.capabilities)}`,
       `permissionProfile: ${JSON.stringify(card.permissionProfile)}`,

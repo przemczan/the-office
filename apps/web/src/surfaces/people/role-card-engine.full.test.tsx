@@ -205,6 +205,34 @@ function optionLabels(control: HTMLSelectElement | undefined): string[] {
   return [...(control?.options ?? [])].map(({ textContent }) => textContent);
 }
 
+describe("the Role card's own engine", () => {
+  it("offers the place's engine and each listed engine, and says what still wins and what is lost", async () => {
+    const { page, saved } = await engineForm(CARD);
+
+    const engine = selectIn(page, "Engine");
+    expect(optionLabels(engine)).toEqual(["Place's engine", "Work account"]);
+    expect(engine?.value).toBe("");
+    expect(page.textContent).toContain("An Initiative's or a Task's engine override still wins.");
+    expect(page.textContent).toContain("apply only on the Project default's engine type");
+    expect(page.textContent).toContain("starts each handoff between them fresh");
+
+    await pick(engine, "work");
+    expect(saved().engineId).toBe("work");
+    await pick(selectIn(page, "Engine"), "");
+    expect(saved().engineId).toBeNull();
+  });
+
+  it("shows the engine the card names, on the card", async () => {
+    const named = { ...ROLE, card: { ...CARD, engineId: "work" } } as Role;
+    const page = await rendered(aQueryClient(), () => (
+      <RoleCardView role={named} options={OPTIONS} library={[]} />
+    ));
+
+    expect(page.textContent).toContain("Work account");
+    expect(page.textContent).toContain("An Initiative's or a Task's engine override still wins.");
+  });
+});
+
 describe("the Role card form's model and effort for each engine type", () => {
   it("has a row per type listed, in Settings › Engines' order, then each type set with none", async () => {
     const { page } = await engineForm(CARD);

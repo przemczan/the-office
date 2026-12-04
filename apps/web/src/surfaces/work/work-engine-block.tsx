@@ -36,7 +36,11 @@ import {
 import { PersonAvatar } from "../../shell/person-avatar.tsx";
 import { roleName } from "../../shell/person-name.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
-import { modelAndEffortText, workSourceText } from "../../shell/role-card-words.ts";
+import {
+  ENGINE_CASCADE_LEVEL_WORDS,
+  modelAndEffortText,
+  workSourceText,
+} from "../../shell/role-card-words.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { useEngineName } from "../../shell/use-engine-name.ts";
 import { ENGINES_DEFAULT_CHOICE, modelChoices, typeOfferOf } from "../../shell/engine-offers.ts";
@@ -259,7 +263,12 @@ function TaskRunsOn({
           const filled = roles?.find(({ key }) => key === person.roleKey);
           const name = filled ? roleName(person.roleKey, roles) : person.roleName;
           const firstName = filled?.card.name ?? person.roleName;
-          const work = cascade.engine ? person.work : null;
+          const work = person.engine ? person.work : null;
+          // Only a person on another engine than the place's own needs it said.
+          const ownEngine =
+            person.engine && person.engine.engineId !== cascade.engine?.engineId
+              ? person.engine
+              : null;
           return (
             <li key={person.roleKey}>
               <div className="work-engine-person" role="group" aria-label={name}>
@@ -275,6 +284,11 @@ function TaskRunsOn({
                 {work && (
                   <div className="work-engine-person-rest">
                     <div className="work-engine-person-sources">
+                      {ownEngine && (
+                        <span className="work-engine-row-source here">
+                          {ownEngine.engineName}, from {ENGINE_CASCADE_LEVEL_WORDS[ownEngine.level]}
+                        </span>
+                      )}
                       <span className="work-engine-row-source">
                         {workSourceText(work, firstName)}
                       </span>
@@ -284,10 +298,10 @@ function TaskRunsOn({
                         </span>
                       ))}
                     </div>
-                    {models && cascade.engine && (
+                    {models && person.engine && (
                       <PersonSelects
                         person={person}
-                        type={cascade.engine.engineType}
+                        type={person.engine.engineType}
                         editor={models}
                       />
                     )}

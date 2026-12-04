@@ -29,6 +29,7 @@ import { OfficeSetupRepositoryForTests } from "../ports/office-setup-repository.
 import { RoleRepository } from "../ports/role-repository.js";
 import { Duties } from "./duties.js";
 import { DutyChangeChecks } from "./duty-change-checks.js";
+import { RoleCardChecks } from "./role-card-checks.js";
 import { OfficeSetup } from "./office-setup.js";
 import { RoleService } from "./role-service.js";
 
@@ -138,6 +139,7 @@ beforeAll(async () => {
       RoleService,
       Duties,
       DutyChangeChecks,
+      RoleCardChecks,
       OfficeSetup,
     ],
   }));

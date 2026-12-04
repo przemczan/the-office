@@ -1,4 +1,4 @@
-import { ENGINE_TYPE_NAMES, type EngineKind } from "../../engine/index.domain.js";
+import { ENGINE_TYPE_NAMES, type EngineId, type EngineKind } from "../../engine/index.domain.js";
 import { builtInCardProblems } from "./caretaker.js";
 import {
   authorityProblems,
@@ -53,6 +53,8 @@ export interface RoleCard {
   readonly responsibilities: string;
   /** What the Agent works from. */
   readonly instructions: string;
+  /** The engine the person runs on, a level of the engine cascade (spec §5.4.5); null is the place's engine. */
+  readonly engineId: EngineId | null;
   /** How the person works on each engine type they set; any other works with the engine's default. */
   readonly engineSettings: PersonEngineSettings;
   readonly capabilities: Capabilities;

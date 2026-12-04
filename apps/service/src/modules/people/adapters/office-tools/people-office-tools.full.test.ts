@@ -84,6 +84,7 @@ describe("read_role", () => {
         `responsibilities: ${ada.card.responsibilities}`,
         `instructions:\n${instructions}`,
         [
+          "engineId: none, so the place's engine",
           "engineSettings: Claude Code: claude-sonnet-5-5 · high; Codex: Engine's default · low",
           'capabilities: {"sharedMemory":true,"chat":false,"consultant":true,"runEnvironment":false}',
           'permissionProfile: {"edit":true,"run":"project-commands","web":false,"mcpTools":{"github/create_issue":{"kind":"allowed"}}}',

@@ -15,6 +15,7 @@ import { projectQueries } from "../../api/projects.ts";
 import { dutiesHeldBy } from "../../shell/duty-words.ts";
 import { EFFORT_LABELS, ENGINE_KIND_ICONS, modelLabel } from "../../shell/engine-words.ts";
 import { SkillChip } from "../../shell/skill-chip.tsx";
+import { useEngineName } from "../../shell/use-engine-name.ts";
 import { engineTypeRows, noEngineListedWords } from "./engine-type-rows.ts";
 import { AuthorityView } from "./role-card-authority.tsx";
 import { FixedForTheCaretaker, RoleCardGroup, RoleCardValue } from "./role-card-layout.tsx";
@@ -25,6 +26,7 @@ import {
   engineInCascadeText,
   hardSwitchValueLabel,
   missingCapabilitiesWords,
+  PLACES_ENGINE,
   permissionProfileLines,
   roleTitlesOf,
   SESSION_DEFAULTS,
@@ -44,6 +46,7 @@ export function RoleCardView({
   readonly library: readonly Skill[];
 }): ReactNode {
   const { card } = role;
+  const engineName = useEngineName();
   const roleTitles = roleTitlesOf(options);
   const skills = sessionSkillsOf(role, library);
   return (
@@ -73,6 +76,15 @@ export function RoleCardView({
         </RoleCardValue>
       </RoleCardGroup>
       <RoleCardGroup group="engine">
+        <RoleCardValue label="Engine">
+          {card.engineId ? engineName(card.engineId) : PLACES_ENGINE}
+          <span className="role-card-note">
+            An Initiative's or a Task's engine override still wins. A Project's forced model and
+            effort apply only on the Project default's engine type. A Task whose Stages use people
+            on different engines starts each handoff between them fresh, without the earlier Stage's
+            session.
+          </span>
+        </RoleCardValue>
         <RoleCardValue label="Works with">
           <WorksWith role={role} options={options} />
         </RoleCardValue>

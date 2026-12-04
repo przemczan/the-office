@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import type { EngineId } from "../../engine/index.js";
 import type { DutyKey } from "../domain/duties.js";
 import type {
   AutoModeAnswerers,
@@ -94,6 +95,12 @@ export class RoleCards {
   async hiredKeys(): Promise<ReadonlySet<string>> {
     const roles = await this.repository.list();
     return new Set(roles.filter((role) => !role.letGoAt).map((role) => role.key));
+  }
+
+  /** The engine each Role's card names, none for the place's engine (spec §5.4.5). */
+  async personEngines(): Promise<ReadonlyMap<string, EngineId | null>> {
+    const roles = await this.repository.list();
+    return new Map(roles.map((role) => [role.key, role.card.engineId]));
   }
 
   /** Everyone filling a Role now, the Caretaker included, the oldest hire first. */

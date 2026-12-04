@@ -4,6 +4,7 @@ import {
   EngineModels,
   EngineSessions,
   EngineSettingsChecks,
+  movedEngineId,
   standInListWithout,
   type Engine,
   type EngineCapability,
@@ -41,6 +42,7 @@ import { KnownProjectLevels } from "../ports/known-project-levels.js";
 import { KnownWorkLevels, type TaskOnWorkLevels } from "../ports/known-work-levels.js";
 import { ProjectLevelsSaves, type ProjectLevelsSave } from "../ports/project-levels-saves.js";
 import { DutyChangeChecks, type DutyHolderSave } from "./duty-change-checks.js";
+import { RoleCardChecks, type PersonEngineSave } from "./role-card-checks.js";
 import { Duties } from "./duties.js";
 import { PipelineRoleSources } from "./pipeline-role-sources.js";
 import { RoleCards } from "./role-cards.js";
@@ -56,6 +58,8 @@ interface OfficeCascade {
   readonly officeDefault: EngineModel | null;
   readonly officeStandIns: readonly EngineId[];
   readonly engines: readonly Engine[];
+  /** The engine each person names on their card; none for the place's engine. */
+  readonly personEngines: ReadonlyMap<string, EngineId | null>;
 }
 
 /**
@@ -144,8 +148,9 @@ const OUTSIDE_ANY_PROJECT: Place = {
  * change, which moves the Stages naming the duty to its new holder. The other way round,
  * Pipelines asks it about the Roles and duties a save of Stages newly names. A Stage naming a duty
  * counts as naming its holder's Role (`withDutiesResolved`). Each save is also weighed at every open
- * Task with an engine override, or whose Initiative has one (`workLevelsProblems`). A person names no
- * engine, so no save of a Role card nor a hire is weighed.
+ * Task with an engine override, or whose Initiative has one (`workLevelsProblems`). A Role card save
+ * that newly names an engine is weighed too (`personEngineProblems`); the Office and Project
+ * default saves leave out the people who name their own.
  */
 @Injectable()
 export class PipelineRoleCapabilityChecks implements OnModuleInit {
@@ -160,12 +165,29 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
     private readonly engineSettingsChecks: EngineSettingsChecks,
     private readonly duties: Duties,
     private readonly dutyChangeChecks: DutyChangeChecks,
+    private readonly roleCardChecks: RoleCardChecks,
   ) {}
 
   onModuleInit(): void {
     this.projectLevelsSaves.register((save) => this.projectLevelsSaveProblems(save));
     this.engineSettingsChecks.register((save) => this.engineSettingsSaveProblems(save));
     this.dutyChangeChecks.register((save) => this.dutyChangeProblems(save));
+    this.roleCardChecks.register((save) => this.personEngineProblems(save));
+  }
+
+  /**
+   * A person newly naming an engine: weighed wherever the person level is reached, outside any
+   * Project, in each Project and at each open Task with an override of its own, for the Role alone,
+   * as every other Role stays where it was.
+   */
+  async personEngineProblems({ roleKey, from, to }: PersonEngineSave): Promise<readonly string[]> {
+    if (to === null || to === from) return [];
+    const office = await this.officeCascadeNow();
+    const withEngine = (engineId: EngineId | null): OfficeCascade => ({
+      ...office,
+      personEngines: new Map([...office.personEngines, [roleKey, engineId]]),
+    });
+    return this.newlyIncapableProblems(withEngine(from), withEngine(to), await this.everyPlace());
   }
 
   /**
@@ -210,7 +232,8 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
    * The Office default and the engines change every Role's sessions everywhere, and the Office's
    * Stand-in Engine list those outside any Project and in every Project not using its own; each
    * side is weighed on its own engines, so a rename or a switch saved with it counts. A removal also
-   * moves the Projects' levels and own lists naming the engine, weighed as moved; the
+   * moves the Projects' levels and own lists and people's engines naming the engine, weighed as
+   * moved; the
    * Tasks' and Initiatives' engines it moves are weighed by Work's own check of the removal, so
    * here a Task stays at the levels it has, which name no listed engine once moved.
    */
@@ -229,15 +252,27 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
       removal &&
       ((standIns: readonly EngineId[]) =>
         standInListWithout(standIns, removal.engineId, removal.replacement?.id ?? null));
-    const sideOf = (settings: EngineCascadeSettings): OfficeCascade => ({
+    const sideOf = (
+      settings: EngineCascadeSettings,
+      personEngines = office.personEngines,
+    ): OfficeCascade => ({
       ...office,
       officeDefault: settings.officeDefault,
       officeStandIns: settings.standInEngines,
       engines: settings.engines,
+      personEngines,
     });
+    const movedPersonEngines =
+      removal &&
+      new Map(
+        [...office.personEngines].map(([roleKey, engineId]) => [
+          roleKey,
+          engineId && movedEngineId(engineId, removal),
+        ]),
+      );
     return this.newlyIncapableProblems(
       sideOf(before),
-      sideOf(after),
+      sideOf(after, movedPersonEngines),
       (await this.everyPlace()).map((place) => ({
         ...place,
         after: place.after && movedProjectLevels(place.after, move, moveStandIns),
@@ -344,11 +379,13 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
     const officeStandIns = (await this.engineModels.standIns()).standInEngines;
     const engines = await this.engineModels.engines();
     const projects = await this.projects.engineLevelsOfEveryProject();
+    const personEngines = await this.roleCards.personEngines();
     const onIncapableEngines = (side: TaskSide, project: ProjectCascadeLevels | undefined) =>
       rolesOnIncapableEngines(
         side.roleKeys,
         { officeDefault, officeStandIns, project, work: side.work },
         (engineId) => this.missingCapabilitiesAmong(engines, engineId),
+        (roleKey) => personEngines.get(roleKey) ?? null,
       );
     const found = tasks.map(({ projectId, taskTitle, before, after }) => {
       const project = projects.find((each) => each.projectId === projectId);
@@ -414,6 +451,7 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
         rolesNamedIn(office.rolesNamed, projectId),
         { officeDefault: office.officeDefault, officeStandIns: office.officeStandIns, project },
         (engineId) => this.missingCapabilitiesAmong(office.engines, engineId),
+        personEngineOf(office),
       );
     return places.flatMap((place) =>
       incapableEngineProblems(
@@ -464,6 +502,7 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
             work: task.work,
           },
           (engineId) => this.missingCapabilitiesAmong(office.engines, engineId),
+          personEngineOf(office),
         );
       return incapableEngineProblems(
         newlyOnIncapableEngines(
@@ -511,6 +550,7 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
       officeDefault: await this.engineModels.officeDefault(),
       officeStandIns: (await this.engineModels.standIns()).standInEngines,
       engines: await this.engineModels.engines(),
+      personEngines: await this.roleCards.personEngines(),
     };
   }
 
@@ -519,6 +559,11 @@ export class PipelineRoleCapabilityChecks implements OnModuleInit {
     const projects = await this.projects.engineLevelsOfEveryProject();
     return [OUTSIDE_ANY_PROJECT, ...projects.map(unchangedPlace)];
   }
+}
+
+/** Each person's own engine in `office`; none for the place's engine. */
+function personEngineOf(office: OfficeCascade): (roleKey: string) => EngineId | null {
+  return (roleKey) => office.personEngines.get(roleKey) ?? null;
 }
 
 /** The Roles a Task names among those the save weighs where its sessions run. */

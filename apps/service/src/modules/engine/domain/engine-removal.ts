@@ -26,6 +26,8 @@ export interface MovedEngineReference {
    * replacement, or the engine dropped (`standInListWithout`); left out for every other level.
    */
   readonly standInList?: true;
+  /** Set on a person's engine's move, with their name; left out for every other level. */
+  readonly person?: { readonly roleKey: string; readonly name: string };
   readonly from: EngineId;
   readonly to: EngineId | null;
 }

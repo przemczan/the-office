@@ -8,6 +8,7 @@ export function aProposedCard(fields: Partial<RoleCard> = {}): RoleCard {
     title: "Tester",
     responsibilities: "Tests each change before it is published.",
     instructions: "Run the tests and try the change as the user would.",
+    engineId: null,
     engineSettings: {},
     capabilities: { sharedMemory: false, chat: true, consultant: false, runEnvironment: false },
     permissionProfile: { edit: false, run: "read-only-git", web: false, mcpTools: {} },

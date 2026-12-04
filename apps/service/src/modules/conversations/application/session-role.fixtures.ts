@@ -7,6 +7,7 @@ export function aPlannerCard(fields: Partial<SessionRole["card"]> = {}): Session
     title: "Planner",
     responsibilities: "Writes each Task's Plan and Definition of Done with you.",
     instructions: "Plan in conversation: ask what is unclear.",
+    engineId: null,
     engineSettings: {},
     capabilities: { sharedMemory: false, chat: true, consultant: true, runEnvironment: false },
     permissionProfile: { edit: false, run: "read-only-git", web: true, mcpTools: {} },

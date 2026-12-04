@@ -1,3 +1,4 @@
+import { FIRST_CLAUDE_CODE_ENGINE } from "../../../engine/index.js";
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -1560,6 +1561,27 @@ describe("Usage estimates", () => {
       ]);
     } finally {
       cascade.inProject.delete(task.projectId);
+    }
+  });
+
+  it("estimates a Stage on the engine its person names, whatever the Project's", async () => {
+    const task = await estimatedTask(90_000);
+    const cascade = work.app.get(KnownEngineCascadeForTests);
+    cascade.inProject.set(task.projectId, { engineId: "lab", model: "llama" });
+    cascade.ofPerson.set("developer", {
+      engineId: FIRST_CLAUDE_CODE_ENGINE.id,
+      model: "claude-haiku-5-5",
+    });
+
+    try {
+      const { usageEstimate } = await work.app.get(StartService).check(task.id);
+
+      expect(usageEstimate?.engines.map(({ engineId }) => engineId)).toContain(
+        FIRST_CLAUDE_CODE_ENGINE.id,
+      );
+    } finally {
+      cascade.inProject.delete(task.projectId);
+      cascade.ofPerson.delete("developer");
     }
   });
 

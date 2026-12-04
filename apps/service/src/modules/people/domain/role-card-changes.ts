@@ -50,6 +50,7 @@ export type RoleCardField =
   | "model"
   | "roleOverride"
   | "effort"
+  | "engineId"
   | "engineSettings"
   | "engineSettingsMovedOver"
   | `capabilities.${keyof Capabilities}`
@@ -93,6 +94,9 @@ export function roleCardChanges(
     if (before[field] !== after[field]) {
       changes.push({ field, from: before[field], to: after[field] });
     }
+  }
+  if (before.engineId !== after.engineId) {
+    changes.push({ field: "engineId", from: before.engineId, to: after.engineId });
   }
   if (!sameEngineSettings(before.engineSettings, after.engineSettings)) {
     changes.push({

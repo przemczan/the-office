@@ -320,7 +320,10 @@ export interface TaskCascade {
   readonly forcedBy?: EngineForcedBy;
 }
 
-/** Whose engine override gave the cascade's engine; none when the Project or the Office did. */
+/**
+ * Whose engine override gave the cascade's engine; none when the Office, the Project or the
+ * person's engine did, which may give way to a Stand-in Engine.
+ */
 function forcedByOf({ level }: Pick<EngineInCascade, "level">): EngineForcedBy | undefined {
   return level === "task" || level === "initiative" ? level : undefined;
 }

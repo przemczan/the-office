@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   ideaSchema,
   projectSchema,
+  roleSchema,
   taskEngineCascadeSchema,
   taskSchema,
   type NewProject,
@@ -396,6 +397,46 @@ test.describe("a Task's and an Initiative's engine override", () => {
     } finally {
       await setTaskEngine(page, open, null);
       await setInitiativeEngine(page, initiativeId, null);
+    }
+  });
+});
+
+test.describe("a person's own engine", () => {
+  test("the user names an engine on a person's Role card, and the Task's Engine tab says it comes from the person", async ({
+    page,
+  }) => {
+    const word = aWordOfItsOwn();
+    const project = await addedProject(page, `Person engine shop ${word}`, "PE");
+    const task = await createdTask(page, project, `Person engine export ${word}`);
+    const cascadeOf = async (): Promise<ReturnType<typeof taskEngineCascadeSchema.parse>> =>
+      taskEngineCascadeSchema.parse(
+        await (await page.request.get(`/api/tasks/${task.id}/engine-cascade`)).json(),
+      );
+    const person = (await cascadeOf()).people[0];
+    // Hiring is people.e2e.ts's: a file run alone has nobody to name an engine for.
+    test.skip(person === undefined, "Nobody is hired.");
+    if (!person) return;
+    const roleUrl = `/api/roles/${person.roleKey}`;
+    const role = roleSchema.parse(await (await page.request.get(roleUrl)).json());
+    const saveEngine = async (engineId: string | null): Promise<void> => {
+      const saved = await page.request.put(`${roleUrl}/card`, {
+        data: { ...role.card, engineId },
+      });
+      expect(saved.ok()).toBe(true);
+    };
+
+    await saveEngine(CLAUDE_CODE);
+    try {
+      expect((await cascadeOf()).people[0]?.engine?.level).toBe("person");
+      await page.goto(`/tasks/${task.id}`);
+      const fold = await openEngineFold(page);
+      await expect(fold.getByRole("list", { name: "Runs on" })).toContainText(person.roleName);
+      // The Task override still wins over the person's engine.
+      await setTaskEngine(page, task, CLAUDE_CODE);
+      expect((await cascadeOf()).people[0]?.engine?.level).toBe("task");
+    } finally {
+      await setTaskEngine(page, task, null);
+      await saveEngine(null);
     }
   });
 });

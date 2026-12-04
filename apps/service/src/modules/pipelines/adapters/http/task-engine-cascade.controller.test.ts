@@ -61,6 +61,13 @@ const officeDefaultWork = {
   effortLevel: "engine",
 } as const;
 
+const onOfficeDefault = {
+  engineId: "claude-code",
+  engineType: "claude-code",
+  engineName: "Claude Code",
+  level: "office",
+} as const;
+
 describe("GET /api/tasks/:id/engine-cascade", () => {
   it("gives the one engine the Task's sessions run on, resolved once", async () => {
     pipelines.people.people.set("planner", aPerson("Pat"));
@@ -132,19 +139,30 @@ describe("GET /api/tasks/:id/engine-cascade", () => {
     pipelines.cascade.setFor("developer", onTheTask, taskId);
 
     expect(await cascadeOf(taskId)).toEqual({
-      engine: {
-        engineId: "claude-code",
-        engineType: "claude-code",
-        engineName: "Claude Code",
-        level: "office",
-      },
+      engine: onOfficeDefault,
       standIns: { from: "office", engineIds: [] },
       people: [
-        { roleKey: "planner", roleName: "Planner", work: officeDefaultWork, stages: [] },
-        { roleKey: "reviewer", roleName: "Reviewer", work: officeDefaultWork, stages: [] },
+        {
+          roleKey: "planner",
+          roleName: "Planner",
+          engine: onOfficeDefault,
+          standIns: { from: "office", engineIds: [] },
+          work: officeDefaultWork,
+          stages: [],
+        },
+        {
+          roleKey: "reviewer",
+          roleName: "Reviewer",
+          engine: onOfficeDefault,
+          standIns: { from: "office", engineIds: [] },
+          work: officeDefaultWork,
+          stages: [],
+        },
         {
           roleKey: "developer",
           roleName: "Developer",
+          engine: onOfficeDefault,
+          standIns: { from: "office", engineIds: [] },
           work: {
             model: "gpt-6",
             effort: "medium",
@@ -158,6 +176,24 @@ describe("GET /api/tasks/:id/engine-cascade", () => {
     expect(pipelines.cascade.asked.map(({ place }) => place)).toEqual(
       Array.from({ length: 3 }, () => ({ projectId: "billing", taskId })),
     );
+  });
+
+  it("gives each person their own engine and the Stand-in Engines that apply to it", async () => {
+    const taskId = await aTaskWith([anAgentStage("implement")]);
+    pipelines.cascade.setEngineFor(taskId, {
+      engineId: "codex",
+      engineType: "codex",
+      engineName: "Codex",
+      level: "person",
+      standIns: { from: "office", engineIds: ["claude-code"] },
+    });
+
+    const [developer] = (await cascadeOf(taskId)).people;
+    expect(developer).toMatchObject({
+      roleKey: "developer",
+      engine: { engineId: "codex", level: "person" },
+      standIns: { from: "office", engineIds: ["claude-code"] },
+    });
   });
 
   it("gives each person the Stages they work that set their own effort, in the Stages' order", async () => {
@@ -197,7 +233,16 @@ describe("GET /api/tasks/:id/engine-cascade", () => {
     expect(await cascadeOf(taskId)).toEqual({
       engine: null,
       standIns: { from: "office", engineIds: [] },
-      people: [{ roleKey: "developer", roleName: "developer", work: null, stages: [] }],
+      people: [
+        {
+          roleKey: "developer",
+          roleName: "developer",
+          engine: null,
+          standIns: { from: "office", engineIds: [] },
+          work: null,
+          stages: [],
+        },
+      ],
     });
   });
 
