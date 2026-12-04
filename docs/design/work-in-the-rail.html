@@ -1,0 +1,2790 @@
+<!doctype html>
+<html lang="en" data-palette="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Work in the rail · The Office design</title>
+    <style>
+      /* ---------- Tokens: design-system/tokens, as project-overview.html draws them ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-600: #d4300a;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-850: #1f1f1d;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: #fff6f2;
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --control-hover: var(--gray-50);
+        --sidebar-bg: var(--white);
+        --sidebar-fg: var(--gray-600);
+        --sidebar-active-bg: var(--gray-50);
+        --sidebar-active-fg: var(--gray-950);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --mark-body: var(--gray-950);
+        --mark-openings: var(--gray-50);
+        --tip-bg: var(--gray-950);
+        --tip-fg: var(--gray-50);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --type-body: 400 14px / 1.5 var(--font-sans);
+        --type-body-sm: 400 13px / 1.45 var(--font-sans);
+        --type-caption: 400 12px / 1.4 var(--font-sans);
+        --type-label: 500 13px / 1.3 var(--font-sans);
+        --type-overline: 500 11px / 1.2 var(--font-mono);
+        --tracking-caps: 0.06em;
+        --tracking-tight: -0.01em;
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-card: 10px;
+        --radius-full: 999px;
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.06);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 18px 40px -12px rgba(16, 16, 15, 0.22), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --duration-base: 180ms;
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      :root[data-palette="dark"],
+      [data-thumb-palette="dark"] {
+        --bg: var(--gray-950);
+        --surface: var(--gray-900);
+        --surface-raised: var(--gray-850);
+        --surface-sunken: var(--gray-950);
+        --surface-hover: var(--gray-850);
+        --surface-selected: #2a2420;
+        --fg-1: var(--gray-50);
+        --fg-2: var(--gray-300);
+        --fg-3: var(--gray-400);
+        --border: var(--gray-800);
+        --border-subtle: var(--gray-850);
+        --border-strong: var(--gray-700);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --control-hover: #262624;
+        --sidebar-bg: #161615;
+        --sidebar-fg: var(--gray-300);
+        --sidebar-active-bg: #242422;
+        --sidebar-active-fg: #e6e6e2;
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --neutral-subtle: var(--gray-850);
+        --neutral-fg: var(--gray-300);
+        --mark-body: var(--gray-50);
+        --mark-openings: var(--gray-950);
+        --tip-bg: var(--gray-100);
+        --tip-fg: var(--gray-950);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 18px 40px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.07);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: var(--accent-subtle-fg);
+        text-decoration: none;
+      }
+      code {
+        font: 400 12px/1.4 var(--font-mono);
+        padding: 1px 5px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        color: var(--fg-1);
+      }
+      svg.i {
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ---------- The design page's own chrome ---------- */
+      .doc {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 36px 28px 80px;
+      }
+      .doc-head .overline {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--accent-subtle-fg);
+      }
+      .doc-head h1 {
+        margin: 8px 0 8px;
+        font: 600 28px/1.2 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+      }
+      .doc-head .lede {
+        max-width: 880px;
+        margin: 0;
+        color: var(--fg-2);
+        font: 400 15px/1.6 var(--font-sans);
+      }
+      .doc-head .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin-top: 14px;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 20px;
+        align-items: center;
+        margin: 26px -28px 0;
+        padding: 12px 28px;
+        background: color-mix(in oklab, var(--bg) 88%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+      }
+      .control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .control-label {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      .seg button {
+        height: 26px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .seg button:hover {
+        color: var(--fg-1);
+        background: var(--control-hover);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--fg-1);
+        color: var(--bg);
+      }
+      .seg button:disabled {
+        opacity: 0.4;
+        cursor: default;
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .control select {
+        height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--fg-1);
+        font: var(--type-label);
+      }
+      button:focus-visible,
+      a:focus-visible,
+      select:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+
+      .stage-wrap {
+        margin-top: 22px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background:
+          radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--fg-3) 22%, transparent) 1px, transparent 0) 0 0 / 18px 18px,
+          var(--surface-sunken);
+        overflow: auto;
+      }
+      .stage {
+        display: flex;
+        justify-content: center;
+        min-width: min-content;
+        padding: 28px;
+      }
+      .stage-note {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        max-width: 980px;
+        margin: 14px auto 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .stage-note .tag {
+        flex: none;
+        padding: 2px 8px;
+        border-radius: var(--radius-full);
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+        font: 500 11px/1.6 var(--font-mono);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+      }
+
+      .doc h2 {
+        margin: 56px 0 6px;
+        font: 600 20px/1.3 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+      }
+      .doc h2 + .sub {
+        margin: 0 0 18px;
+        max-width: 860px;
+        color: var(--fg-2);
+      }
+      .doc h3 {
+        margin: 0 0 8px;
+        font: 600 14px/1.4 var(--font-sans);
+      }
+      .doc ul.rules {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .doc ul.rules li {
+        margin: 5px 0;
+      }
+      .doc ul.rules li strong {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .grid-2,
+      .grid-3 {
+        display: grid;
+        gap: 16px;
+      }
+      .grid-2 {
+        grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+      }
+      .grid-3 {
+        grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      }
+      .panel {
+        padding: 18px 20px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .panel.recommended {
+        border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 10%, transparent);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: var(--radius-full);
+        font: 500 11px/1 var(--font-sans);
+        vertical-align: 2px;
+        margin-left: 6px;
+      }
+      .pill.rec {
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+      }
+      .pill.neutral {
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+      }
+      .proscons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-top: 12px;
+      }
+      .proscons h4 {
+        margin: 0 0 4px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .proscons ul {
+        margin: 0;
+        padding-left: 16px;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .proscons li {
+        margin: 3px 0;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+        gap: 18px;
+      }
+      .thumb {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        cursor: pointer;
+        text-align: left;
+        font: inherit;
+        color: inherit;
+        transition: border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+      }
+      .thumb:hover {
+        border-color: var(--border-strong);
+        box-shadow: var(--shadow-2);
+      }
+      .thumb-view {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 300px;
+        border-radius: 8px;
+        background: var(--surface-sunken);
+        overflow: hidden;
+      }
+      .thumb-scale {
+        flex: none;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .thumb-scale > div {
+        transform-origin: 0 0;
+      }
+      .thumb-cap strong {
+        display: block;
+        font: 600 13px/1.4 var(--font-sans);
+      }
+      .thumb-cap span {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+
+      table.spec {
+        width: 100%;
+        border-collapse: collapse;
+        font: var(--type-body-sm);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      table.spec th,
+      table.spec td {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+        vertical-align: top;
+      }
+      table.spec th {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+        background: var(--surface-sunken);
+      }
+      table.spec tr:last-child td {
+        border-bottom: 0;
+      }
+      table.spec td:first-child {
+        white-space: nowrap;
+        font-weight: 500;
+      }
+      table.spec td {
+        color: var(--fg-2);
+      }
+      .q {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        gap: 4px 12px;
+        padding: 16px 18px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .q + .q {
+        margin-top: 10px;
+      }
+      .q .num {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--neutral-subtle);
+        font: 600 12px/1 var(--font-sans);
+        color: var(--fg-2);
+      }
+      .q p {
+        margin: 2px 0 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .q .ask {
+        color: var(--fg-1);
+        font: 600 14px/1.45 var(--font-sans);
+        margin: 0;
+      }
+      .q .rec-line {
+        margin-top: 8px;
+        color: var(--fg-1);
+      }
+
+      /* ======================================================================
+         The mock-up: the shell as shell.css draws it, plus Work's sections.
+         ====================================================================== */
+      .shell {
+        position: relative;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: 56px 52px minmax(0, 1fr);
+        flex: none;
+        background: var(--bg);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: var(--shadow-3);
+        font: var(--type-body-sm);
+        color: var(--fg-1);
+      }
+      :where(.shell) a {
+        color: inherit;
+      }
+
+      /* ---- rail */
+      .rail {
+        grid-row: 1 / 4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 56px;
+        min-height: 0;
+        padding: 12px 0;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--border);
+      }
+      .rail.is-expanded {
+        width: 208px;
+        align-items: stretch;
+        padding: 12px 8px;
+      }
+      .rail-mark {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 30px;
+        margin-bottom: 14px;
+        color: var(--fg-1);
+      }
+      .rail.is-expanded .rail-mark {
+        padding-left: 6px;
+      }
+      .rail-name {
+        font: 700 19px/1 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+        white-space: nowrap;
+      }
+      .rail-name .the {
+        font-weight: 300;
+        color: var(--fg-3);
+      }
+      /* The list between the mark and the foot scrolls by itself in a short window; the foot stays. */
+      .rail-list {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        min-height: 0;
+        width: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: none;
+        /* Room for the active bar, which sits on the rail's edge. */
+        padding: 0 0 6px;
+      }
+      .rail.is-expanded .rail-list {
+        align-items: stretch;
+        margin: 0 -8px;
+        padding: 0 8px 6px;
+        width: auto;
+      }
+      /* Room under the last item, clear of the fade; later than the expanded rail's padding, so it wins. */
+      .rail-list.is-scrolling {
+        padding-bottom: 28px;
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+      }
+      .rail-foot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding-top: 8px;
+      }
+      .rail.is-expanded .rail-foot {
+        align-items: stretch;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .rail-item {
+        position: relative;
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--sidebar-fg);
+        cursor: pointer;
+        font: inherit;
+      }
+      .rail-item:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .rail-item.active {
+        background: var(--sidebar-active-bg);
+        color: var(--sidebar-active-fg);
+      }
+      .rail-item.active::before {
+        content: "";
+        position: absolute;
+        left: -8px;
+        top: 12px;
+        width: 3px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .rail.is-expanded .rail-item {
+        justify-content: flex-start;
+        gap: 12px;
+        width: 100%;
+        padding: 0 11px;
+      }
+      .rail-label {
+        overflow: hidden;
+        font: 500 13px/1.45 var(--font-sans);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* Work holds the page while one of its sections is it: bold, no fill, no bar. */
+      .rail-item.holds {
+        color: var(--sidebar-active-fg);
+      }
+      .rail-item.holds .rail-label {
+        font-weight: 600;
+      }
+
+      /* ---- Work's group in the expanded rail */
+      .rail-group {
+        display: flex;
+        flex-direction: column;
+      }
+      .rail-row {
+        position: relative;
+      }
+      .rail.is-expanded .rail-row .rail-item {
+        padding-right: 36px;
+      }
+      .rail-fold {
+        position: absolute;
+        top: 8px;
+        right: 6px;
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--fg-3);
+        cursor: pointer;
+      }
+      .rail-fold:hover {
+        background: var(--sidebar-active-bg);
+        color: var(--fg-1);
+      }
+      .rail-fold svg {
+        transition: transform var(--duration-base) var(--ease-out);
+      }
+      .rail-fold[aria-expanded="false"] svg {
+        transform: rotate(-90deg);
+      }
+      .rail-sections {
+        position: relative;
+        margin: 2px 0 4px 19px;
+        padding: 0;
+        list-style: none;
+        border-left: 1px solid var(--border);
+      }
+      .rail-section {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 32px;
+        margin: 0 0 2px 7px;
+        padding: 0 8px 0 9px;
+        border-radius: 8px;
+        color: var(--sidebar-fg);
+        cursor: pointer;
+      }
+      .rail-section:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .rail-section .rail-label {
+        flex: 1;
+        font-weight: 450;
+      }
+      .rail-section.active {
+        background: var(--sidebar-active-bg);
+        color: var(--sidebar-active-fg);
+      }
+      .rail-section.active .rail-label {
+        font-weight: 550;
+      }
+      /* The current section marks the guide line itself, so the tree reads as one piece. */
+      .rail-section.active::before {
+        content: "";
+        position: absolute;
+        left: -9px;
+        top: 8px;
+        width: 3px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .rail-count {
+        flex: none;
+        min-width: 18px;
+        font: 500 11.5px/1 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: var(--fg-3);
+      }
+      .rail-section.active .rail-count {
+        color: var(--fg-2);
+      }
+
+      /* ---- Work's tray in the icon rail (option A) */
+      .rail-tray {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        width: 40px;
+        margin-top: -2px;
+        padding: 4px 0;
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        background: var(--surface-sunken);
+      }
+      .rail-tray-item {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        color: var(--sidebar-fg);
+        cursor: pointer;
+      }
+      .rail-tray-item:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .rail-tray-item.active {
+        background: var(--surface-raised);
+        color: var(--sidebar-active-fg);
+        box-shadow: var(--shadow-1), 0 0 0 1px var(--border);
+      }
+      .rail-tray-item.active::before {
+        content: "";
+        position: absolute;
+        left: -12px;
+        top: 8px;
+        width: 3px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+
+      /* ---- Work's flyout from the icon rail (option B) */
+      .flyout {
+        position: absolute;
+        z-index: 6;
+        width: 236px;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        opacity: 0;
+        transform: translateX(-4px);
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out), visibility 0s linear 120ms;
+      }
+      .flyout.open {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        visibility: visible;
+        transition-delay: 0s;
+      }
+      .flyout-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 8px 8px 10px;
+        font: 600 13px/1.3 var(--font-sans);
+      }
+      .flyout-head small {
+        margin-left: auto;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .flyout-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 34px;
+        padding: 0 10px;
+        border-radius: 8px;
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .flyout-item:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .flyout-item.active {
+        background: var(--surface-selected);
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+      .flyout-item .rail-label {
+        flex: 1;
+        font-weight: inherit;
+      }
+      .flyout-item .tick {
+        color: var(--accent);
+      }
+
+      /* ---- tooltip beside the icon rail */
+      .tip {
+        position: absolute;
+        z-index: 8;
+        padding: 5px 9px;
+        border-radius: 6px;
+        background: var(--tip-bg);
+        color: var(--tip-fg);
+        font: 500 12px/1.3 var(--font-sans);
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: var(--shadow-2);
+      }
+      .tip small {
+        margin-left: 6px;
+        opacity: 0.7;
+        font-weight: 400;
+      }
+
+      /* ---- top bar */
+      .top {
+        grid-column: 2;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 0 16px 0 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .top h1 {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin: 0;
+        font: 600 16px/1.2 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+        white-space: nowrap;
+      }
+      .top .crumb {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--fg-3);
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .top .crumb a {
+        color: var(--fg-2);
+      }
+      .top .grow {
+        flex: 1;
+      }
+      .tb {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--fg-1);
+        font: var(--type-label);
+        white-space: nowrap;
+      }
+      .tb.ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .tb.danger {
+        border-color: transparent;
+        color: var(--danger-fg);
+      }
+      .tb.search {
+        width: 240px;
+        color: var(--fg-3);
+        font-weight: 400;
+        background: var(--surface-sunken);
+      }
+      .tb.search kbd {
+        margin-left: auto;
+        padding: 1px 5px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        font: 500 10.5px/1.3 var(--font-mono);
+        color: var(--fg-3);
+        background: var(--surface);
+      }
+      .shell.narrow .tb .w,
+      .shell.narrow .tb.search {
+        display: none;
+      }
+      .shell.narrow .tb {
+        padding: 0 7px;
+      }
+
+      /* ---- status strip */
+      .strip {
+        grid-column: 2;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        min-width: 0;
+        padding: 0 20px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .fig {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .fig .lab {
+        font: 500 10.5px/1.2 var(--font-sans);
+        color: var(--fg-3);
+        white-space: nowrap;
+      }
+      .fig .val {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 600 13px/1.2 var(--font-sans);
+        white-space: nowrap;
+      }
+      .fig.alert {
+        padding: 3px 10px;
+        margin: 0 -4px;
+        border-radius: 8px;
+        background: var(--danger-subtle);
+      }
+      .fig.alert .val {
+        color: var(--danger-fg);
+      }
+      .sep {
+        flex: none;
+        width: 1px;
+        height: 26px;
+        background: var(--border);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--success);
+        flex: none;
+      }
+      .dot.red {
+        background: var(--danger);
+      }
+      .meter {
+        position: relative;
+        width: 46px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--border);
+        overflow: hidden;
+      }
+      .meter i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 3px;
+        background: var(--fg-2);
+      }
+      .shell.narrow .fig .wide-only {
+        display: none;
+      }
+
+      /* ---- the page */
+      .page {
+        grid-column: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+        min-height: 0;
+        padding: 24px;
+        overflow: auto;
+      }
+      .shell.narrow .page {
+        padding: 16px;
+        gap: 16px;
+      }
+
+      /* Work's tab strip as it is today, drawn only in the Today version. */
+      .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--border);
+        flex: none;
+        overflow: hidden;
+      }
+      .tab {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 10px;
+        color: var(--fg-2);
+        font: var(--type-label);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .tab:hover {
+        color: var(--fg-1);
+      }
+      .tab.active {
+        color: var(--fg-1);
+      }
+      .tab.active::after {
+        content: "";
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .tab .n {
+        padding: 1px 6px;
+        border-radius: var(--radius-full);
+        background: var(--neutral-subtle);
+        color: var(--fg-2);
+        font: 500 11px/1.4 var(--font-sans);
+      }
+      .today-flag {
+        outline: 2px dashed color-mix(in oklab, var(--accent) 55%, transparent);
+        outline-offset: 4px;
+        border-radius: 4px;
+      }
+
+      /* Shared page bits */
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .grow {
+        flex: 1;
+      }
+      .input {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 30px;
+        min-width: 220px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--fg-3);
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        color: var(--fg-2);
+        font: var(--type-label);
+        white-space: nowrap;
+      }
+      .chip-group {
+        display: inline-flex;
+        gap: 4px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--fg-1);
+        font: var(--type-label);
+        white-space: nowrap;
+      }
+      .btn.primary {
+        border-color: var(--fg-1);
+        background: var(--fg-1);
+        color: var(--bg);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: var(--radius-full);
+        font: 500 11px/1 var(--font-sans);
+        white-space: nowrap;
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+      }
+      .badge.accent {
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+      }
+      .badge.success {
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .badge.warning {
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .badge.danger {
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .badge.info {
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .pm {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        color: #fff;
+        font: 700 9px/1 var(--font-sans);
+      }
+      .muted {
+        color: var(--fg-3);
+      }
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px 12px 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+      }
+      .card::before {
+        content: "";
+        position: absolute;
+        left: -1px;
+        top: 10px;
+        bottom: 10px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--edge, var(--border-strong));
+      }
+      .card .t {
+        display: flex;
+        gap: 7px;
+        align-items: flex-start;
+        font: 500 13px/1.4 var(--font-sans);
+        color: var(--fg-1);
+      }
+      .card .t svg {
+        margin-top: 2px;
+        color: var(--fg-3);
+      }
+      .card .foot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .card.link {
+        cursor: pointer;
+      }
+      .card.link:hover {
+        border-color: var(--border-strong);
+      }
+      .av {
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        font: 600 9px/1 var(--font-sans);
+        color: #fff;
+        flex: none;
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(190px, 1fr));
+        gap: 14px;
+        min-height: 0;
+        /* The board scrolls sideways in its own box, never the page. */
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .col h3 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font: 600 13px/1.3 var(--font-sans);
+      }
+      .col h3 .n {
+        color: var(--fg-3);
+        font-weight: 500;
+      }
+      .col .hint {
+        margin: 2px 0 10px;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .col .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .board-note {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .lanes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(220px, 1fr));
+        gap: 16px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+      .list {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .list-row {
+        display: grid;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .list-row:last-child {
+        border-bottom: 0;
+      }
+      .list-row.head {
+        padding: 8px 14px;
+        background: var(--surface-sunken);
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .list-row .title {
+        font-weight: 500;
+        color: var(--fg-1);
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .tile {
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .tile .lab {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .tile .big {
+        font: 600 20px/1.3 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+      }
+      .page-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .page-head h2 {
+        margin: 0;
+        font: 600 20px/1.3 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+      }
+      .page-head .sub {
+        margin-top: 4px;
+        color: var(--fg-3);
+        font: var(--type-caption);
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .steps {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .step {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: var(--radius-full);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .step.done {
+        color: var(--success-fg);
+        border-color: transparent;
+        background: var(--success-subtle);
+      }
+      .step.now {
+        color: var(--accent-subtle-fg);
+        border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+        background: var(--accent-subtle);
+        font-weight: 600;
+      }
+      .two-col {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 20px;
+        min-height: 0;
+      }
+      .shell.narrow .two-col {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .rtabs {
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 8px;
+        background: var(--neutral-subtle);
+        width: max-content;
+      }
+      .rtabs span {
+        padding: 4px 10px;
+        border-radius: 6px;
+        font: var(--type-label);
+        color: var(--fg-2);
+      }
+      .rtabs span.on {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .prose {
+        color: var(--fg-2);
+        line-height: 1.6;
+      }
+      .prose p {
+        margin: 0 0 8px;
+      }
+      .msg {
+        display: grid;
+        grid-template-columns: 28px 1fr;
+        gap: 10px;
+      }
+      .msg .who {
+        font: 600 12.5px/1.4 var(--font-sans);
+      }
+      .msg .who span {
+        font-weight: 400;
+        color: var(--fg-3);
+        margin-left: 6px;
+      }
+      .msg .what {
+        color: var(--fg-2);
+      }
+      .conv {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      /* ======================================================================
+         The phone frame (390px), as mobile-view.html draws it.
+         ====================================================================== */
+      .phone {
+        position: relative;
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        border: 9px solid #1b1b1a;
+        border-radius: 46px;
+        background: var(--bg);
+        overflow: hidden;
+        box-shadow: var(--shadow-3);
+        font: var(--type-body-sm);
+        color: var(--fg-1);
+      }
+      :where(.phone) a {
+        color: inherit;
+      }
+      .ph-os {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 34px;
+        padding: 6px 26px 0;
+        background: var(--surface);
+        font: 600 13px/1 var(--font-sans);
+      }
+      .ph-top {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 48px;
+        padding: 0 6px 0 10px;
+        background: var(--surface);
+      }
+      .ph-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 44px;
+        min-width: 0;
+        padding: 0 8px 0 6px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--fg-1);
+        font: 600 17px/1.2 var(--font-sans);
+        letter-spacing: var(--tracking-tight);
+        cursor: pointer;
+      }
+      .ph-title:hover {
+        background: var(--control-hover);
+      }
+      .ph-title .over {
+        display: block;
+        font: 500 10.5px/1.1 var(--font-sans);
+        letter-spacing: 0;
+        color: var(--fg-3);
+        text-align: left;
+      }
+      .ph-title svg {
+        color: var(--fg-3);
+      }
+      .ph-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: var(--fg-2);
+        font: inherit;
+      }
+      button.ph-icon {
+        cursor: pointer;
+      }
+      .ph-icon.danger {
+        color: var(--danger-fg);
+      }
+      .ph-back {
+        display: inline-flex;
+        align-items: center;
+        height: 44px;
+        padding: 0 8px 0 2px;
+        color: var(--fg-1);
+        font: 500 15px/1 var(--font-sans);
+      }
+      .ph-strip {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 40px;
+        padding: 0 14px;
+        background: var(--surface);
+        border-top: 1px solid var(--border-subtle);
+        border-bottom: 1px solid var(--border);
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .ph-strip b {
+        color: var(--fg-1);
+      }
+      .ph-tabrow {
+        display: flex;
+        gap: 2px;
+        padding: 0 8px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        overflow-x: auto;
+        scrollbar-width: none;
+        flex: none;
+      }
+      .ph-page {
+        flex: 1;
+        min-height: 0;
+        padding: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .ph-colchips {
+        display: flex;
+        gap: 6px;
+        overflow: hidden;
+        flex: none;
+      }
+      .ph-colchips .chip.on {
+        background: var(--fg-1);
+        color: var(--bg);
+        border-color: var(--fg-1);
+      }
+      .ph-tabs {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        height: 78px;
+        padding-bottom: 22px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        flex: none;
+        position: relative;
+        z-index: 4;
+      }
+      .ph-tab {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        color: var(--fg-3);
+        font: 500 10.5px/1 var(--font-sans);
+        cursor: pointer;
+      }
+      .ph-tab.lit {
+        color: var(--accent);
+      }
+      .ph-tab .bdg {
+        position: absolute;
+        top: 8px;
+        left: calc(50% + 6px);
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 8px;
+        background: var(--danger);
+        color: #fff;
+        font: 600 10px/16px var(--font-sans);
+        text-align: center;
+      }
+      .ph-backdrop {
+        position: absolute;
+        inset: 0 0 78px 0;
+        z-index: 3;
+        background: rgba(15, 15, 14, 0.38);
+      }
+      .ph-sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 78px;
+        z-index: 3;
+        padding: 6px 0 10px;
+        border-radius: 18px 18px 0 0;
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+      }
+      .ph-sheet .handle {
+        width: 36px;
+        height: 4px;
+        margin: 4px auto 6px;
+        border-radius: 2px;
+        background: var(--border-strong);
+      }
+      .ph-sheet .sh-head {
+        display: flex;
+        align-items: center;
+        padding: 4px 8px 8px 18px;
+        font: 600 16px/1.3 var(--font-sans);
+      }
+      .ph-sheet .sh-head .grow {
+        flex: 1;
+      }
+      .sh-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 48px;
+        padding: 0 18px;
+        color: var(--fg-1);
+        font: 500 15px/1 var(--font-sans);
+        cursor: pointer;
+      }
+      .sh-row svg.lead {
+        color: var(--fg-2);
+      }
+      .sh-row .rail-label {
+        flex: 1;
+        font: inherit;
+      }
+      .sh-row .rail-count {
+        font-size: 13px;
+      }
+      .sh-row.active {
+        background: var(--surface-selected);
+      }
+      .sh-row.active svg.lead {
+        color: var(--accent);
+      }
+      .sh-row .tick {
+        color: var(--accent);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .flyout,
+        .rail-fold svg,
+        .thumb {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="doc">
+      <header class="doc-head">
+        <div class="overline">Design · Shell and Work</div>
+        <h1>Work in the rail</h1>
+        <p class="lede">
+          Work&#39;s seven tabs leave the page and become <strong>sections</strong> listed under Work in the
+          rail, the way a file tree shows a folder&#39;s contents. The board gets the room the tab strip took,
+          the Task page and the Initiative page lose the strip they carried, and where you are in Work shows
+          in the same place as where you are in The Office.
+        </p>
+        <div class="meta">
+          <span>Task: Work Redesign</span>
+          <span>Screen pages: <a href="../spec/screens/shell.md">Shell</a>, <a href="../spec/screens/work-board.md">Work board</a></span>
+          <span>Rules: <a href="../spec/4-ux-direction.md">4</a>, <a href="../spec/4.1-ui-rules.md">4.1</a></span>
+          <span>Routes don&#39;t change</span>
+        </div>
+      </header>
+
+      <div class="controls" role="group" aria-label="What the mock-up shows">
+        <div class="control">
+          <span class="control-label">Version</span>
+          <div class="seg" data-control="version">
+            <button type="button" data-value="today">Today · tabs</button>
+            <button type="button" data-value="proposed">Proposed · rail</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Rail</span>
+          <div class="seg" data-control="rail">
+            <button type="button" data-value="expanded">Expanded</button>
+            <button type="button" data-value="icons">Icons</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Icon rail</span>
+          <div class="seg" data-control="iconOption">
+            <button type="button" data-value="a">A · Tray</button>
+            <button type="button" data-value="b">B · Flyout</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Width</span>
+          <div class="seg" data-control="width">
+            <button type="button" data-value="wide">Wide</button>
+            <button type="button" data-value="narrow">860px</button>
+            <button type="button" data-value="phone">Phone</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Height</span>
+          <div class="seg" data-control="height">
+            <button type="button" data-value="tall">820px</button>
+            <button type="button" data-value="short">560px</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Palette</span>
+          <div class="seg" data-control="palette">
+            <button type="button" data-value="light">Light</button>
+            <button type="button" data-value="dark">Dark</button>
+          </div>
+        </div>
+        <div class="control">
+          <span class="control-label">Page</span>
+          <select id="page-select" aria-label="Page">
+            <optgroup label="Work">
+              <option value="tasks">Tasks</option>
+              <option value="ideas">Ideas</option>
+              <option value="initiatives">Initiatives</option>
+              <option value="pull-requests">Pull requests</option>
+              <option value="ci">CI runs</option>
+              <option value="days">Days</option>
+              <option value="archived">Archived</option>
+              <option value="task">A Task&#39;s page</option>
+              <option value="initiative">An Initiative&#39;s page</option>
+            </optgroup>
+            <optgroup label="Elsewhere">
+              <option value="now">Now</option>
+              <option value="projects">Projects</option>
+              <option value="people">People</option>
+              <option value="stats">Stats</option>
+              <option value="live-view">Live view</option>
+              <option value="settings">Settings</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <div class="stage-wrap"><div class="stage" id="stage"></div></div>
+      <p class="stage-note" id="stage-note"></p>
+
+      <h2>At a glance</h2>
+      <p class="sub">Press one to open it above. Every frame is drawn by the same code as the mock-up, so they stay in step.</p>
+      <div class="gallery" id="gallery"></div>
+
+      <h2>What changes</h2>
+      <p class="sub">Nothing moves in the service: the seven routes, their counts and the Project filter stay as they are. Only where you choose them moves.</p>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Today</h3>
+          <ul class="rules">
+            <li>The rail lights <strong>Work</strong>; the page opens with a tab strip of seven tabs, four with a count.</li>
+            <li>The same strip sits at the top of the Task page (Tasks chosen) and the Initiative page (Initiatives chosen), above their own head, so the Task page alone carries two rows of tabs: the strip and its record tabs under the head.</li>
+            <li>Where you are in The Office is on the left; where you are in Work is across the top. Two places to look, two ways of moving.</li>
+            <li>The strip costs about 56px of height on every Work page, the board&#39;s columns included.</li>
+          </ul>
+        </div>
+        <div class="panel recommended">
+          <h3>Proposed</h3>
+          <ul class="rules">
+            <li>Under <strong>Work</strong> in the rail, its sections: <strong>Tasks</strong>, <strong>Ideas</strong>, <strong>Initiatives</strong>, <strong>Pull requests</strong>, <strong>CI runs</strong>, <strong>Days</strong>, <strong>Archived</strong>, each a link to its route, with the counts the tabs had.</li>
+            <li>The section shown is the rail&#39;s lit item; Work above it is bold, as the surface that holds it.</li>
+            <li>The Task page lights <strong>Tasks</strong> and the Initiative page lights <strong>Initiatives</strong>; neither has a tab strip any more, so their head starts at the page&#39;s top.</li>
+            <li>The top bar keeps saying where you are: "Work › Ideas", "Work › <em>the Task&#39;s title</em>".</li>
+            <li>On a phone, where there is no rail, the page title and the Work tab open a <strong>Work</strong> sheet of the sections.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>The rail with Work&#39;s sections</h2>
+      <p class="sub">The rail keeps its two states. Each state shows the sections in the way its width allows.</p>
+      <div class="grid-3">
+        <div class="panel">
+          <h3>Expanded rail (208px)</h3>
+          <ul class="rules">
+            <li>The sections are listed under Work on every page, indented on a guide line that starts under Work&#39;s icon.</li>
+            <li>Each row: a 15px icon, the name, and its count at the end while above 0: Tasks (neither Done nor Dropped), Ideas (new), Initiatives (Shaping or Active, not archived), Pull requests (open). CI runs, Days and Archived have none.</li>
+            <li>Rows are 32px, under Work&#39;s 40px, so the list reads as one level down.</li>
+            <li>The section shown: <code>--sidebar-active-bg</code>, its name a step bolder, and the ember mark on the guide line beside it.</li>
+            <li>A chevron at Work&#39;s end folds the list: <strong>Hide Work&#39;s sections</strong> / <strong>Show Work&#39;s sections</strong>. Folded, Work is lit as it is today while a Work page shows. The choice is kept in this browser, shown at first.</li>
+          </ul>
+        </div>
+        <div class="panel recommended">
+          <h3>Icon rail (56px) · A, the tray <span class="pill rec">Recommended</span></h3>
+          <ul class="rules">
+            <li>While a Work page shows (a section, a Task&#39;s page, an Initiative&#39;s page), a tray of seven 32px icons hangs under Work, on <code>--surface-sunken</code> with a fine border.</li>
+            <li>Elsewhere the tray is gone and the rail is today&#39;s seven icons.</li>
+            <li>Each icon&#39;s tooltip is its name and its count: "Ideas · 3 new". No number is drawn on the icon rail.</li>
+            <li>The section shown is raised (<code>--surface-raised</code>, a hairline and <code>--shadow-1</code>) with the ember bar at the rail&#39;s edge, where every lit item has it.</li>
+            <li>Switching section stays one press, as it is with tabs.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Icon rail (56px) · B, the flyout</h3>
+          <ul class="rules">
+            <li>Work alone in the rail, lit as today on any Work page.</li>
+            <li>Hovering or focusing Work opens a flyout beside it, titled Work, listing the sections with their counts and a check on the one shown. Arrow Right opens it from the keyboard; Esc closes it.</li>
+            <li>Pressing Work still goes to <code>/work</code>.</li>
+            <li>Nothing on the page or the rail says which section is shown but the crumb.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 16px">
+        <div class="panel">
+          <h3>Both states</h3>
+          <ul class="rules">
+            <li><strong>Work</strong> stays a link to <code>/work</code> (Tasks). It is lit (fill and ember bar) only while its sections are hidden: folded, or option B.</li>
+            <li>Exactly one item carries <code>aria-current="page"</code>: the section shown; Tasks on a Task&#39;s page, Initiatives on an Initiative&#39;s page.</li>
+            <li>The sections are a list named "Work&#39;s sections" inside the nav "Surfaces" (the tray a group of that name; B&#39;s flyout one beside the nav); each link&#39;s name carries its count ("Ideas, 3 new").</li>
+            <li>Every section is a link in Tab order; nothing opens on hover alone except B&#39;s flyout, which focus also opens.</li>
+            <li>The counts follow the Project filter, as the tabs&#39; did, and read the same lists as the boards, so their events keep them current.</li>
+            <li>The list between the mark and Settings scrolls by itself in a short window, fading at its foot; Settings, Theme and the toggle stay put. Try Height 560px.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>The page</h3>
+          <ul class="rules">
+            <li>The Work page loses its tab strip: on <code>/work</code> the filter bar is first, and each other section&#39;s own content starts at the page&#39;s top.</li>
+            <li>The Task page and the Initiative page lose the strip too; their head starts at the top, the Task page&#39;s record tabs under it.</li>
+            <li>The top bar is unchanged: title "Work" and the section&#39;s crumb ("Tasks by state", "Ideas", "Initiatives", "Pull requests", "CI runs", "Days", "Archived"); a Task and an Initiative keep their own title and parent crumb.</li>
+            <li>The rail names CI&#39;s section <strong>CI runs</strong>, as its crumb does: the tab&#39;s short "CI" was for the strip&#39;s width.</li>
+            <li>At 601–900px the rail is the same, icons or expanded as the user chose.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>On a phone</h2>
+      <p class="sub">The Tab bar replaces the rail at 600px and under, so the sections need a home of their own. Choose Width › Phone above.</p>
+      <div class="grid-2">
+        <div class="panel recommended">
+          <h3>The Work sheet <span class="pill rec">Recommended</span></h3>
+          <ul class="rules">
+            <li>On a Work section the top bar&#39;s title is a button: a small "Work" over the section&#39;s name and a chevron, named "Work: Tasks. Choose a section".</li>
+            <li>It opens a <a href="../spec/4.1-ui-rules.md#sheets">Sheet</a> titled <strong>Work</strong>: one 48px row per section, its icon, name and count, a check on the one shown.</li>
+            <li>The <strong>Work</strong> tab pressed while a Work section shows opens the same sheet; pressed elsewhere it goes to <code>/work</code>, as today.</li>
+            <li>A row goes to its section and closes the sheet; Back, × or a press outside closes it. It adds one history entry, as every Sheet does.</li>
+            <li>The Task page and the Initiative page keep Back ("Back to Work", "Back to Initiatives") and have no switcher.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Rejected: keep the tab row on a phone</h3>
+          <ul class="rules">
+            <li>A row of seven tabs scrolls sideways under the strip, as today.</li>
+            <li>It keeps two ways of moving between sections across sizes, takes about 44px of a phone&#39;s height on every Work page, and hides most tabs past the edge.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>A or B for the icon rail</h2>
+      <p class="sub">The expanded rail has the room to list the sections; the 56px rail doesn&#39;t. The choice is how much of the icon rail Work may take.</p>
+      <div class="grid-2">
+        <div class="panel recommended">
+          <h3>A · The tray on Work pages <span class="pill rec">Recommended</span></h3>
+          <div class="proscons">
+            <div>
+              <h4>For</h4>
+              <ul>
+                <li>One press to change section, as tabs are today: switching between Tasks, Ideas and Initiatives is a many-times-a-day move (<a href="../spec/4-ux-direction.md#progressive-disclosure">4 Progressive disclosure</a>).</li>
+                <li>The section shown is visible at a glance.</li>
+                <li>The same layout as the expanded rail, only without words.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Against</h4>
+              <ul>
+                <li>Seven new icons to learn, with tooltips to name them.</li>
+                <li>The rail grows by about 250px on Work pages: in a short window its list scrolls.</li>
+                <li>The rail changes length as you go in and out of Work.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>B · The flyout</h3>
+          <div class="proscons">
+            <div>
+              <h4>For</h4>
+              <ul>
+                <li>The icon rail stays as it is, the same length everywhere.</li>
+                <li>Names and counts are always readable in the flyout.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Against</h4>
+              <ul>
+                <li>Two moves to change section, and a hover that opens over the page.</li>
+                <li>The section shown is hidden until you open it; only the crumb tells.</li>
+                <li>A flyout is a new kind of menu for the rail, which today has only Theme&#39;s.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2>For the user to decide at the Gate</h2>
+      <p class="sub">Each has the recommendation the drawing follows.</p>
+      <div class="q">
+        <span class="num">1</span>
+        <div>
+          <p class="ask">The icon rail: A (a tray of section icons under Work while a Work page shows) or B (a flyout from Work)?</p>
+          <p class="rec-line"><strong>Recommended: A.</strong> Changing section stays one press and the section shown stays visible.</p>
+        </div>
+      </div>
+      <div class="q">
+        <span class="num">2</span>
+        <div>
+          <p class="ask">May the rail show Work&#39;s counts?</p>
+          <p>The Shell page says "the rail never shows a count" and "the Needs you count is never a rail badge". The tabs&#39; four counts need a place once the tabs go.</p>
+          <p class="rec-line"><strong>Recommended:</strong> yes, as quiet numbers at the end of the expanded rail&#39;s section rows and in the icon rail&#39;s tooltips; still no badge on an icon, and still never the Needs you count. The rule becomes "the rail shows Work&#39;s section counts and no other count".</p>
+        </div>
+      </div>
+      <div class="q">
+        <span class="num">3</span>
+        <div>
+          <p class="ask">Does the expanded rail list the sections on every page, or only while a Work page shows?</p>
+          <p class="rec-line"><strong>Recommended: on every page, foldable.</strong> The words are there to read, the counts are useful from Now, and it never jumps. The chevron folds it for anyone who wants the short rail.</p>
+        </div>
+      </div>
+      <div class="q">
+        <span class="num">4</span>
+        <div>
+          <p class="ask">What are they called: Work&#39;s <strong>sections</strong>?</p>
+          <p>"Tab" no longer fits, and "view" is taken by the board&#39;s Saved views. Settings and a Project&#39;s page already call the places listed inside them sections ("Settings › Pipelines").</p>
+          <p class="rec-line"><strong>Recommended: sections</strong>, written "Work › Ideas" as the spec already does.</p>
+        </div>
+      </div>
+      <div class="q">
+        <span class="num">5</span>
+        <div>
+          <p class="ask">On a phone: the Work sheet, or keep the tab row?</p>
+          <p>The sheet departs from <a href="../spec/4.1-ui-rules.md#list-and-details">4.1 List and details</a>, where a phone shows a list of sections alone as rows with a chevron, then each section as its own page with Back.</p>
+          <p class="rec-line"><strong>Recommended: the Work sheet</strong>, opened from the title and the Work tab, so Work moves the same way at every size.</p>
+        </div>
+      </div>
+      <div class="q">
+        <span class="num">6</span>
+        <div>
+          <p class="ask">Should other surfaces with tabs follow later (Stats&#39; two tabs, a person&#39;s page)?</p>
+          <p class="rec-line"><strong>Recommended: not now.</strong> Work is the one surface with many sibling lists used all day; Stats has two tabs and a person&#39;s tabs are one record&#39;s parts, which stay on its page like a Task&#39;s record tabs.</p>
+        </div>
+      </div>
+
+      <h2>Spec changes once chosen</h2>
+      <p class="sub">The screen pages change with the build, in their fixed form.</p>
+      <table class="spec">
+        <thead>
+          <tr><th>Page</th><th>Change</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><a href="../spec/screens/shell.md#rail">shell.md › Rail</a></td><td>Work&#39;s sections under Work in both states (the list, the guide line, the fold and where it is kept, the tray or the flyout), which item is lit and <code>aria-current</code>, and the rail&#39;s list scrolling in a short window. New <strong>Work sheet</strong> under Phone; the Tab bar&#39;s Work pressed on a Work section opens it; Top bar on a phone gets the section switcher. Under Phone, the Tab bar&#39;s Work is lit while the Work sheet is open. The Covers line adds Work&#39;s sections and the Work sheet.</td></tr>
+          <tr><td><a href="../spec/screens/shell.md#project-filter">shell.md › Project filter</a></td><td>"the rail never shows a count" becomes "the rail shows Work&#39;s section counts and no other"; the filter narrows them, and "every Work tab" becomes "every Work section".</td></tr>
+          <tr><td><a href="../spec/4-ux-direction.md#shell-a3--desk">4 › Shell A3 · Desk</a></td><td>The rail lists Work&#39;s sections under Work.</td></tr>
+          <tr><td><a href="../spec/4-ux-direction.md#project-mark">4 › Project mark</a></td><td>"never Office-wide numbers or the rail badge" gains that it narrows the rail&#39;s Work section counts.</td></tr>
+          <tr><td><a href="../spec/4-ux-direction.md#rail">4 › Defaults › Rail</a></td><td>New default, which the README&#39;s Defaults already links: Work&#39;s sections shown at first, the fold kept in this browser.</td></tr>
+          <tr><td><a href="../spec/4.1-ui-rules.md#list-and-details">4.1 › List and details</a></td><td>On a phone every list of sections or records shows alone as rows with a chevron, "except Work&#39;s sections, which open from the Work sheet".</td></tr>
+          <tr><td><a href="../spec/screens/work-board.md">work-board.md</a></td><td>Where it is and Layout: no tab strip; "Tabs" becomes "Sections": in the rail under Work, in order, with their counts. "every Work tab" becomes "every Work section"; "column or tab count" becomes "column or section count". Covers line.</td></tr>
+          <tr><td>ideas.md, pull-requests.md, ci-runs.md, days.md, archived.md</td><td>"the second (fourth, fifth, sixth, last) tab of the Work page" becomes "a section of Work in the rail"; "The tab shows a count" becomes "The section shows a count"; each title and Covers line says section. ci-runs.md&#39;s label becomes <strong>CI runs</strong>; pull-requests.md&#39;s "The CI tab" becomes "The CI runs section".</td></tr>
+          <tr><td>initiatives-tab.md</td><td>"the Initiatives tab of the Work page, reached from the rail&#39;s Work item and the Work tab strip" becomes "the Initiatives section of Work, reached from the rail&#39;s Work item and its section in the rail"; "The Work tab strip&#39;s "Initiatives" tab counts" becomes "Work&#39;s Initiatives section counts". It keeps its file name; its title becomes "Initiatives section".</td></tr>
+          <tr><td>task-page.md, initiative-page.md</td><td>Drop "The Work tab strip shows at the top"; the rail lights Tasks or Initiatives. "The tab strip, then the head." becomes "The head."; Loading&#39;s "only the tab strip shows until…" becomes "nothing shows until…".</td></tr>
+          <tr><td><a href="../spec/2.11.1-the-stats-page.md">2.11.1</a></td><td>"packages/ui&#39;s Tabs sit under the page&#39;s head, as Work&#39;s do" loses "as Work&#39;s do".</td></tr>
+          <tr><td>2.1.6, 2.1-work.md, 2.3.4-publish.md, 2.15-actions.md, publish-a-branch.md</td><td>The headings "The Pull requests tab" and "The CI tab" become "The Pull requests section" and "The CI runs section", with their anchors and every link to them (2.1-work.md, 2.14-activity.md, 2.15-actions.md, 6-permissions-and-safety.md, the README&#39;s topic map); the other mentions of the Pull requests tab and the CI tab say section.</td></tr>
+          <tr><td>"Work › CI" everywhere</td><td>Becomes "Work › CI runs": GLOSSARY.md › CI run and Workflow, 2.15-actions.md, 6-permissions-and-safety.md, project-page.md; 4 › Screens "Work&#39;s CI" becomes "Work&#39;s CI runs". In the code, the Office tools&#39; and Office actions&#39; descriptions ("as Work › CI lists it") and the web&#39;s words follow.</td></tr>
+          <tr><td>docs/spec/README.md</td><td>The Screens list&#39;s "the Work page and its Tasks tab" becomes "…its Tasks section" and "the other Work tabs" becomes "Work&#39;s other sections". The topic map gains "Work&#39;s sections, Work sheet: Shell › Rail, Shell › Work sheet".</td></tr>
+          <tr><td>GLOSSARY.md</td><td>Next to More sheet: <strong>Work&#39;s sections</strong> (the seven places under Work in the rail; Avoid: Work tabs, views) and <strong>Work sheet</strong> (the Sheet the Tab bar&#39;s Work tab and a Work section&#39;s title open on a phone; Avoid: Work menu). Project filter: it also narrows the rail&#39;s Work section counts. Days: "The Work tab" becomes "The Work section".</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Build notes</h2>
+      <p class="sub">For whoever builds it; what to read first is in each MAP.md.</p>
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Web</h3>
+          <ul class="rules">
+            <li><code>shell/surfaces.ts</code>: a <code>Surface</code> may have <code>sections</code>; Work&#39;s list (route, name, icon, crumb) moves here from <code>WORK_TABS</code>, so the rail and the Work page read one list.</li>
+            <li>The counts (<code>work-tab-counts.ts</code> and its four queries) move to <code>shell/work/</code> as one hook, used by the rail, the Work sheet and the Work page&#39;s crumb; the shell never imports a surface.</li>
+            <li><code>shell/rail.tsx</code>: a <code>RailGroup</code> for a surface with sections (the row, the fold button, the list or the tray); <code>rail-store.ts</code> keeps the fold in local storage beside the expansion.</li>
+            <li><code>shell/tab-bar.tsx</code> and the phone top bar: the Work sheet and the title switcher.</li>
+            <li>Remove <code>WorkTabs</code> from <code>work-page.tsx</code>, <code>task-page.tsx</code> and <code>initiative-page.tsx</code>; delete <code>work-tabs.tsx</code>, its test and <code>.work-tabs</code> in <code>work.css</code>; reword the comment on <code>.task-page</code>&#39;s top padding.</li>
+            <li>The icons are packages/ui&#39;s Lucide set: <code>square-check-big</code>, <code>lightbulb</code>, <code>flag</code> (as a Mention draws Task, Idea and Initiative), <code>git-pull-request</code>, <code>workflow</code> (as Activity draws CI runs), <code>calendar</code>, <code>archive</code>.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Tests</h3>
+          <ul class="rules">
+            <li>Rail: the sections in order with counts, the lit section on each route and on <code>/tasks/…</code> and an Initiative&#39;s page, the fold and its storage, the tray only on Work pages (A).</li>
+            <li>Tab bar: Work on a Work section opens the sheet, elsewhere it navigates.</li>
+            <li>E2E: tests that press a Work tab by role <code>tab</code> press the rail&#39;s link in the nav "Surfaces" instead (or the Work sheet on a phone).</li>
+            <li>The record tabs on the Task page (its own <code>tablist</code>) are untouched.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* ---------- Icons (Lucide, as packages/ui's Icon draws them) ---------- */
+      const PATHS = {
+        inbox: `<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>`,
+        kanban: `<path d="M6 5v11"/><path d="M12 5v6"/><path d="M18 5v14"/>`,
+        folderGit: `<path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"/><circle cx="13" cy="12" r="2"/><path d="M18 19c-2.8 0-5-2.2-5-5v8"/><circle cx="20" cy="19" r="2"/>`,
+        users: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`,
+        chartColumn: `<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>`,
+        building: `<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>`,
+        settings: `<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>`,
+        palette: `<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>`,
+        panelOpen: `<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>`,
+        panelClose: `<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>`,
+        task: `<path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5"/><path d="m9 11 3 3L22 4"/>`,
+        idea: `<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>`,
+        flag: `<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>`,
+        pr: `<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/>`,
+        workflow: `<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>`,
+        calendar: `<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>`,
+        archive: `<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>`,
+        chevronDown: `<path d="m6 9 6 6 6-6"/>`,
+        chevronRight: `<path d="m9 18 6-6-6-6"/>`,
+        chevronLeft: `<path d="m15 18-6-6 6-6"/>`,
+        search: `<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>`,
+        plus: `<path d="M5 12h14"/><path d="M12 5v14"/>`,
+        x: `<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`,
+        check: `<path d="M20 6 9 17l-5-5"/>`,
+        siren: `<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/>`,
+        chat: `<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>`,
+        layers: `<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>`,
+        user: `<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>`,
+        share: `<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>`,
+        lock: `<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>`,
+        github: `<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>`,
+        sliders: `<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>`,
+        bell: `<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>`,
+        menu: `<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>`,
+        cpu: `<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>`,
+        play: `<polygon points="6 3 20 12 6 21 6 3"/>`,
+        sparkles: `<path d="M9.94 14.06 12 21l2.06-6.94L21 12l-6.94-2.06L12 3l-2.06 6.94L3 12z"/>`,
+        bug: `<path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M9 7.13v-1a3 3 0 1 1 6 0v1"/><path d="M6 13H2"/><path d="M22 13h-4"/>`,
+        wrench: `<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>`,
+      };
+      function icon(name, size = 18, extra = "") {
+        return `<svg class="i ${extra}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name]}</svg>`;
+      }
+      function officeMark(height) {
+        const width = Math.round((height * 798) / 874);
+        const win = (x, y, fill) => `<rect x="${x}" y="${y}" width="152" height="114" rx="28" fill="${fill}"/>`;
+        return `<svg width="${width}" height="${height}" viewBox="0 0 798 874" aria-hidden="true" style="display:block;flex:none">
+          <rect width="798" height="874" rx="95" fill="var(--mark-body)"/>
+          ${win(114, 114, "var(--mark-openings)")}${win(532, 114, "var(--mark-openings)")}${win(114, 285, "var(--mark-openings)")}
+          ${win(323, 285, "var(--mark-openings)")}${win(114, 456, "var(--mark-openings)")}${win(323, 114, "var(--ember-500)")}
+          <rect x="323" y="664" width="152" height="210" rx="28" fill="var(--mark-openings)"/></svg>`;
+      }
+
+      /* ---------- What the mock-up knows ---------- */
+      const SURFACES = [
+        { key: "now", label: "Now", icon: "inbox" },
+        { key: "work", label: "Work", icon: "kanban" },
+        { key: "projects", label: "Projects", icon: "folderGit" },
+        { key: "people", label: "People", icon: "users" },
+        { key: "stats", label: "Stats", icon: "chartColumn" },
+        { key: "live-view", label: "Live view", icon: "building" },
+      ];
+      /* Work's sections: the tabs' routes and counts, named as the rail names them. */
+      const SECTIONS = [
+        { key: "tasks", label: "Tasks", tab: "Tasks", icon: "task", crumb: "Tasks by state", count: 24, countWords: "24 neither Done nor Dropped" },
+        { key: "ideas", label: "Ideas", tab: "Ideas", icon: "idea", crumb: "Ideas", count: 3, countWords: "3 new" },
+        { key: "initiatives", label: "Initiatives", tab: "Initiatives", icon: "flag", crumb: "Initiatives", count: 5, countWords: "5 in Shaping or Active" },
+        { key: "pull-requests", label: "Pull requests", tab: "Pull requests", icon: "pr", crumb: "Pull requests", count: 2, countWords: "2 open" },
+        { key: "ci", label: "CI runs", tab: "CI", icon: "workflow", crumb: "CI runs" },
+        { key: "days", label: "Days", tab: "Days", icon: "calendar", crumb: "Days" },
+        { key: "archived", label: "Archived", tab: "Archived", icon: "archive", crumb: "Archived" },
+      ];
+      const PROJECTS = {
+        office: { name: "the-office", short: "TO", color: "#f23d0f" },
+        astray: { name: "not-astray", short: "NA", color: "#2f6bdb" },
+        nns: { name: "notnullsoft", short: "NN", color: "#1e9e57" },
+      };
+      const PEOPLE = {
+        jim: { name: "Jim", color: "#2f6bdb" },
+        pam: { name: "Pam", color: "#c0399b" },
+        dwight: { name: "Dwight", color: "#865b05" },
+        stanley: { name: "Stanley", color: "#106a3b" },
+      };
+      const TASK_TITLE = "Retry a failed Script Stage from its run details";
+      const INITIATIVE_NAME = "The Office on a phone";
+
+      const sectionKeys = SECTIONS.map((section) => section.key);
+      const isWork = (page) => sectionKeys.includes(page) || page === "task" || page === "initiative";
+      const sectionOf = (page) => (page === "task" ? "tasks" : page === "initiative" ? "initiatives" : sectionKeys.includes(page) ? page : null);
+      const sectionByKey = (key) => SECTIONS.find((section) => section.key === key);
+
+      const state = {
+        version: "proposed",
+        rail: "expanded",
+        iconOption: "a",
+        width: "wide",
+        height: "tall",
+        palette: "light",
+        page: "tasks",
+        workFolded: false,
+        sheet: false,
+      };
+      const SIZES = { wide: 1280, narrow: 860 };
+      const HEIGHTS = { tall: 820, short: 560 };
+
+      /* ---------- Small parts ---------- */
+      const pm = (key) => `<span class="pm" style="background:${PROJECTS[key].color}" title="${PROJECTS[key].name}">${PROJECTS[key].short}</span>`;
+      const av = (key) => `<span class="av" style="background:${PEOPLE[key].color}" title="${PEOPLE[key].name}">${PEOPLE[key].name[0]}</span>`;
+      const kindIcon = { feature: "sparkles", bug: "bug", chore: "wrench" };
+      function taskCard(title, project, kind, edge, extra = "", who = "") {
+        return `<article class="card link" style="--edge:${edge}" data-go="task">
+          <div class="t">${icon(kindIcon[kind], 13)}<span>${title}</span></div>
+          <div class="foot">${pm(project)}<span>${PROJECTS[project].name}</span><span class="grow"></span>${extra}${who ? av(who) : ""}</div>
+        </article>`;
+      }
+
+      /* ---------- The rail ---------- */
+      function railItem(surface, { active = false, holds = false, expanded, tip = surface.label, go = surface.key } = {}) {
+        const classes = ["rail-item", active ? "active" : "", holds ? "holds" : ""].join(" ").trim();
+        const current = active ? ` aria-current="page"` : "";
+        return `<a href="#" class="${classes}" data-go="${go}" aria-label="${surface.label}"${current}${expanded ? "" : ` data-tip="${tip}"`}>
+          ${icon(surface.icon, 18)}${expanded ? `<span class="rail-label">${surface.label}</span>` : ""}</a>`;
+      }
+
+      function workGroup(s) {
+        const expanded = s.rail === "expanded";
+        const work = SURFACES[1];
+        const onWork = isWork(s.page);
+        const shown = sectionOf(s.page);
+        if (s.version === "today") return railItem(work, { active: onWork, expanded });
+
+        if (expanded) {
+          const folded = s.workFolded;
+          const row = `<div class="rail-row">${railItem(work, { active: onWork && folded, holds: onWork && !folded, expanded })}
+            <button type="button" class="rail-fold" data-fold aria-expanded="${!folded}" aria-controls="rail-work-sections"
+              aria-label="${folded ? "Show" : "Hide"} Work&#39;s sections" title="${folded ? "Show" : "Hide"} Work&#39;s sections">${icon("chevronDown", 14)}</button></div>`;
+          if (folded) return `<div class="rail-group">${row}</div>`;
+          const items = SECTIONS.map((section) => {
+            const active = section.key === shown;
+            const name = section.count ? `${section.label}, ${section.countWords}` : section.label;
+            return `<li><a href="#" class="rail-section${active ? " active" : ""}" data-go="${section.key}" aria-label="${name}"${active ? ` aria-current="page"` : ""}>
+              ${icon(section.icon, 15)}<span class="rail-label">${section.label}</span>${section.count ? `<span class="rail-count">${section.count}</span>` : ""}</a></li>`;
+          }).join("");
+          return `<div class="rail-group">${row}<ul class="rail-sections" id="rail-work-sections" aria-label="Work&#39;s sections">${items}</ul></div>`;
+        }
+
+        if (s.iconOption === "b") {
+          return railItem(work, { active: onWork, expanded, tip: "" }).replace(`class="rail-item`, `data-flyout-anchor class="rail-item`);
+        }
+        const item = railItem(work, { holds: onWork, expanded });
+        if (!onWork) return item;
+        const tray = SECTIONS.map((section) => {
+          const active = section.key === shown;
+          const tip = section.count ? `${section.label}<small>${section.countWords}</small>` : section.label;
+          const name = section.count ? `${section.label}, ${section.countWords}` : section.label;
+          return `<a href="#" class="rail-tray-item${active ? " active" : ""}" data-go="${section.key}" data-tip="${tip}" aria-label="${name}"${active ? ` aria-current="page"` : ""}>${icon(section.icon, 16)}</a>`;
+        }).join("");
+        return `${item}<div class="rail-tray" role="group" aria-label="Work&#39;s sections">${tray}</div>`;
+      }
+
+      function railHTML(s) {
+        const expanded = s.rail === "expanded";
+        const items = SURFACES.map((surface) =>
+          surface.key === "work" ? workGroup(s) : railItem(surface, { active: s.page === surface.key, expanded }),
+        ).join("");
+        const toggleLabel = expanded ? "Collapse sidebar" : "Expand sidebar";
+        return `<nav class="rail${expanded ? " is-expanded" : ""}" aria-label="Surfaces">
+          <a href="#" class="rail-mark" data-go="now" aria-label="The Office">${officeMark(30)}${expanded ? `<span class="rail-name" aria-hidden="true"><span class="the">the</span> office</span>` : ""}</a>
+          <div class="rail-list">${items}</div>
+          <div class="rail-foot">
+            ${railItem({ key: "settings", label: "Settings", icon: "settings" }, { expanded })}
+            ${railItem({ key: "theme", label: "Theme", icon: "palette" }, { expanded, go: "" })}
+            <button type="button" class="rail-item" data-toggle-rail aria-label="${toggleLabel}" aria-expanded="${expanded}"${expanded ? "" : ` data-tip="${toggleLabel}"`}>
+              ${icon(expanded ? "panelClose" : "panelOpen", 18)}${expanded ? `<span class="rail-label">${toggleLabel}</span>` : ""}</button>
+          </div>
+        </nav>`;
+      }
+
+      function flyoutHTML(s, open) {
+        const shown = sectionOf(s.page);
+        const rows = SECTIONS.map((section) => {
+          const active = section.key === shown;
+          return `<a href="#" class="flyout-item${active ? " active" : ""}" data-go="${section.key}"${active ? ` aria-current="page"` : ""}>
+            ${icon(section.icon, 15)}<span class="rail-label">${section.label}</span>
+            ${section.count ? `<span class="rail-count">${section.count}</span>` : ""}${active ? icon("check", 14, "tick") : `<span style="width:14px"></span>`}</a>`;
+        }).join("");
+        return `<div class="flyout${open ? " open" : ""}" role="group" aria-label="Work&#39;s sections" style="left:64px;top:94px">
+          <div class="flyout-head">${icon("kanban", 15)}Work<small>Go to a section</small></div>${rows}</div>`;
+      }
+
+      /* ---------- Top bar and strip ---------- */
+      function heading(s) {
+        if (s.page === "task") return { title: TASK_TITLE, parent: "Work", crumb: TASK_TITLE, short: true };
+        if (s.page === "initiative") return { title: INITIATIVE_NAME, parent: "Initiatives", crumb: INITIATIVE_NAME, short: true };
+        const section = sectionByKey(s.page);
+        if (section) return { title: "Work", crumb: section.crumb };
+        const surface = SURFACES.find((candidate) => candidate.key === s.page);
+        return { title: surface ? surface.label : s.page === "settings" ? "Settings" : "Now" };
+      }
+
+      function topHTML(s) {
+        const h = heading(s);
+        const crumb = h.crumb ? `<span class="crumb">› ${h.crumb}</span>` : "";
+        const titled = h.short
+          ? `<span class="crumb" style="flex:none"><a href="#" data-go="${h.parent === "Work" ? "tasks" : "initiatives"}">${h.parent}</a> ›</span><h1>${h.title}</h1>`
+          : `<h1>${h.title}</h1>${crumb}`;
+        return `${titled}<span class="grow"></span>
+          <span class="tb ghost">${icon("layers", 15)}<span class="w">All projects</span></span>
+          <span class="tb search">${icon("search", 14)}Find a Task, person, Idea…<kbd>Ctrl K</kbd></span>
+          <span class="tb">${icon("plus", 15)}<span class="w">Create</span></span>
+          <span class="tb ghost">${icon("share", 15)}</span>
+          <span class="tb danger">${icon("siren", 15)}<span class="w">Sound the alarm</span></span>
+          <span class="tb ghost">${icon("user", 15)}<span class="w">Przemysław</span></span>
+          <span class="tb ghost">${icon("chat", 15)}<span class="w">Chat</span></span>`;
+      }
+
+      function stripHTML() {
+        return `<div class="fig alert"><span class="lab">Needs you</span><span class="val"><span class="dot red"></span>2<span class="muted wide-only" style="font-weight:400">· 1 waiting</span></span></div>
+          <span class="sep"></span>
+          <div class="fig"><span class="lab">Activity</span><span class="val"><span class="dot"></span>3</span></div>
+          <span class="sep"></span>
+          <div class="fig"><span class="lab">Usage windows</span><span class="val"><span class="meter"><i style="width:42%"></i></span>42%<span class="muted wide-only" style="font-weight:400">resets 14:20</span></span></div>
+          <span class="sep"></span>
+          <div class="fig"><span class="lab">Desks in use</span><span class="val"><span class="dot"></span>2<span class="muted" style="font-weight:400">/ 4</span></span></div>
+          <span class="sep"></span>
+          <div class="fig"><span class="lab">Tokens today</span><span class="val">1.24M</span></div>
+          <span class="grow"></span>
+          <div class="fig"><span class="lab">Workstation</span><span class="val">${icon("cpu", 14)}23%<span class="muted wide-only" style="font-weight:400">· 16 cores</span></span></div>`;
+      }
+
+      /* ---------- Pages ---------- */
+      function tabsHTML(s) {
+        const shown = sectionOf(s.page);
+        return `<div class="tabs today-flag" role="tablist">${SECTIONS.map((section) =>
+          `<span class="tab${section.key === shown ? " active" : ""}" role="tab" aria-selected="${section.key === shown}" data-go="${section.key}">${section.tab}${section.count ? `<span class="n">${section.count}</span>` : ""}</span>`,
+        ).join("")}</div>`;
+      }
+
+      const PAGES = {
+        tasks: () => `
+          <div class="row" role="search" aria-label="Filter the board">
+            <span class="input">${icon("search", 14)}Search Tasks, Plans and Definitions of Done</span>
+            <span class="chip-group"><span class="chip">High</span><span class="chip">Normal</span><span class="chip">Low</span></span>
+            <span class="chip-group"><span class="chip">${icon("sparkles", 12)}Feature</span><span class="chip">${icon("bug", 12)}Bug</span><span class="chip">${icon("wrench", 12)}Chore</span></span>
+            <span class="chip">Any Initiative ${icon("chevronDown", 12)}</span>
+            <span class="chip">${icon("lock", 12)}Blocked</span>
+            <span class="grow"></span>
+            <span class="btn">${icon("github", 14)}Import issues…</span>
+          </div>
+          <div class="board">
+            ${column("Backlog", "Not planned yet", [
+              taskCard("Saved views on the Initiatives board", "office", "feature", "var(--border-strong)"),
+              taskCard("Offline tiles for the trail map", "astray", "feature", "var(--border-strong)"),
+              taskCard("Pricing page reads 0 for a free plan", "nns", "bug", "var(--border-strong)"),
+            ])}
+            ${column("Planning", "Plan and Definition of Done with Jim", [
+              taskCard("Work Redesign", "office", "feature", "var(--info)", `<span class="badge info">Planning</span>`, "jim"),
+            ])}
+            ${column("Ready", "Starting is your call", [
+              taskCard("Bump the engine SDK", "office", "chore", "var(--success)"),
+              taskCard("GPX export keeps waypoints", "astray", "bug", "var(--success)"),
+            ])}
+            ${column("Queued", "They start by themselves when their turn comes", [
+              taskCard("Contact form spam filter", "nns", "feature", "var(--info)", `<span class="badge">1st</span>`),
+            ])}
+            ${column("In progress", "Agents work its Pipeline", [
+              taskCard(TASK_TITLE, "office", "feature", "var(--accent)", `<span class="badge accent">Review &amp; fix</span>`, "stanley"),
+              taskCard("Battery saver for live tracking", "astray", "feature", "var(--warning)", `<span class="badge warning">Waiting on you</span>`, "dwight"),
+            ])}
+            ${column("Done", "Done and dropped", [
+              taskCard("Drop reasons", "office", "feature", "var(--success)", `<span class="badge success">Done</span>`),
+            ])}
+          </div>
+          <div class="board-note">Drag a card to change its priority or order within its column.</div>`,
+        ideas: () => `
+          <div class="row"><span class="input">${icon("search", 14)}Search Ideas</span><span class="chip">New</span><span class="chip">Shaped</span><span class="chip">Dropped</span></div>
+          <div class="cards-grid">
+            ${ideaCard("A weekly digest of what The Office did", "Every Monday, one message: Tasks done, tokens, what waits on me.", "office", "pam", true)}
+            ${ideaCard("Share a trail as a link", "A read-only page with the map and the elevation profile.", "astray", "dwight", true)}
+            ${ideaCard("Case studies section", "Two or three short stories from clients, with numbers.", "nns", "jim", true)}
+            ${ideaCard("Keyboard shortcuts sheet", "Press ? anywhere to see them.", "office", "stanley", false)}
+          </div>`,
+        initiatives: () => `
+          <div class="row"><span class="input">${icon("search", 14)}Search Initiatives</span><span class="grow"></span><span class="muted">Archived Initiatives are under Archived</span></div>
+          <div class="lanes">
+            ${lane("Shaping", [initiativeCard("Release notes in the app", "office", "Shaping with Michael", "var(--info)")])}
+            ${lane("Active", [
+              initiativeCard(INITIATIVE_NAME, "office", "6 of 9 Tasks done", "var(--accent)"),
+              initiativeCard("Routes you can follow offline", "astray", "2 of 5 Tasks done", "var(--accent)"),
+              initiativeCard("New landing page", "nns", "4 of 4 Tasks done · Gate", "var(--warning)"),
+            ])}
+            ${lane("Done", [initiativeCard("Project Actions", "office", "Done Tue 1 Dec", "var(--success)")])}
+          </div>`,
+        "pull-requests": () => `
+          <div class="list">
+            <div class="list-row head" style="grid-template-columns: 1fr 150px 120px 110px">${["Pull request", "Project", "Checks", "Task"].map((h) => `<span>${h}</span>`).join("")}</div>
+            ${prRow("#214 feat(pipelines): follow a running Script Stage live", "office", `<span class="badge success">Passing</span>`, "Done")}
+            ${prRow("#88 fix: GPX export keeps waypoints", "astray", `<span class="badge warning">Running</span>`, "Ready")}
+          </div>`,
+        ci: () => `
+          <div class="row"><span class="input">${icon("search", 14)}Search runs</span><span class="chip">Failed</span><span class="grow"></span><span class="btn">${icon("play", 13)}Start a workflow…</span></div>
+          <div class="list">
+            ${ciRow("Release", "main", "office", "success", "Passed · 12 min ago")}
+            ${ciRow("Conventional Commits", "office/10eefd05", "office", "success", "Passed · 40 min ago")}
+            ${ciRow("Build and test", "main", "astray", "danger", "Failed · 1 h ago")}
+            ${ciRow("Deploy preview", "landing-v2", "nns", "warning", "Running · started 3 min ago")}
+          </div>`,
+        days: () => `
+          <div class="row"><span class="btn">${icon("chevronLeft", 14)}</span><strong style="font-size:15px">Thursday 3 December</strong><span class="btn">${icon("chevronRight", 14)}</span><span class="grow"></span><span class="btn">Today</span></div>
+          <div class="tiles">
+            ${tile("Tasks done", "4")}${tile("Tasks started", "6")}${tile("Decisions answered", "9")}${tile("Tokens", "2.1M")}
+          </div>
+          <div class="list">
+            ${dayRow("17:42", "Drop reasons", "Done", "success")}
+            ${dayRow("15:10", "Usage windows per engine", "Published: pull request #212 merged", "info")}
+            ${dayRow("11:03", "Battery saver for live tracking", "Waiting on you", "warning")}
+          </div>`,
+        archived: () => `
+          <div class="row"><span class="input">${icon("search", 14)}Search the archive</span><span class="seg" style="pointer-events:none"><button aria-pressed="true">Tasks</button><button>Initiatives</button></span></div>
+          <div class="list">
+            ${archivedRow("Sound settings for the fire alarm", "office", "Done", "success", "Mon 30 Nov")}
+            ${archivedRow("Old map style switcher", "astray", "Dropped", "neutral", "Fri 27 Nov")}
+            ${archivedRow("Newsletter sign-up", "nns", "Done", "success", "Wed 25 Nov")}
+          </div>`,
+        task: () => `
+          <div class="page-head">
+            <div class="grow">
+              <h2>${TASK_TITLE}</h2>
+              <div class="sub">${pm("office")} the-office ${icon("sparkles", 12)} Feature <span class="badge accent">In progress</span></div>
+            </div>
+            <span class="btn">Pause</span><span class="btn primary">Open Changes</span>
+          </div>
+          <div class="steps"><span class="step done">${icon("check", 12)}Plan</span><span class="step done">${icon("check", 12)}Implement</span><span class="step now">Review &amp; fix</span><span class="step">Gate</span><span class="step">Publish</span></div>
+          <div class="two-col">
+            <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+              <div class="rtabs" role="tablist" aria-label="The record"><span class="on">Overview</span><span>Plan</span><span>Definition of Done</span><span>History</span><span>Attachments</span></div>
+              <div class="card"><div class="prose"><p><strong style="color:var(--fg-1)">Description.</strong> A Script Stage that failed can be run again from its run details, keeping the Task where it is.</p><p>Retry shows only on the last run of a failed Script Stage, and asks no confirmation.</p></div></div>
+              <div class="card"><div class="prose"><p><strong style="color:var(--fg-1)">Definition of Done.</strong> 1. Retry starts the same commands on the same commit. 2. Its run is a new run in the Stage history.</p></div></div>
+            </div>
+            <div class="card conv">
+              <div class="msg">${av("stanley")}<div><div class="who">Stanley<span>14:02</span></div><div class="what">Reviewing the run details against the Plan. The Retry button sits on the run&#39;s head, beside Copy log.</div></div></div>
+              <div class="msg">${av("jim")}<div><div class="who">Jim<span>14:09</span></div><div class="what">Implemented. Tests for the run details pass.</div></div></div>
+            </div>
+          </div>`,
+        initiative: () => `
+          <div class="page-head">
+            <div class="grow"><h2>${INITIATIVE_NAME}</h2><div class="sub">${pm("office")} the-office <span class="badge accent">Active</span> 6 of 9 Tasks done</div></div>
+            <span class="btn">Pause</span><span class="btn primary">Plan with Jim</span>
+          </div>
+          <div class="two-col">
+            <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+              <div class="card"><div class="t">Outcome</div><div class="prose">Everything The Office does can be done from a phone, one hand, in a minute.</div></div>
+              <div class="card"><div class="t">Tasks</div>
+                ${["Tab bar and More sheet", "Top bar on a phone", "Work board one column at a time"].map((t, i) => `<div class="foot" style="font-size:13px;color:var(--fg-2)">${icon(i < 2 ? "check" : "task", 14)}${t}</div>`).join("")}
+              </div>
+            </div>
+            <div class="card conv"><div class="msg">${av("jim")}<div><div class="who">Jim<span>Yesterday</span></div><div class="what">The last three Tasks wait for the Tab bar to land.</div></div></div></div>
+          </div>`,
+        now: () => genericPage("Needs you", ["Decision · Battery saver for live tracking", "Gate · New landing page", "Proposal · Add a Stage template"], "Running", ["Retry a failed Script Stage", "Work Redesign"]),
+        projects: () => genericPage("Projects", ["the-office", "not-astray", "notnullsoft", "NotNullSoft Admin", "lightnet-firmware", "Crypto Bot"]),
+        people: () => genericPage("People", ["Jim · Developer", "Pam · Caretaker", "Dwight · Devops", "Stanley · UI/UX Designer", "Michael · Product", "Angela · CTO"]),
+        stats: () => genericPage("Tokens and cost", ["Tokens today · 1.24M", "This week · 8.9M", "Cost this month"]),
+        "live-view": () => genericPage("Live view", ["Jim at his desk", "Pam at reception", "Stanley at his desk"]),
+        settings: () => genericPage("Settings", ["Pipelines", "Duties", "Engines", "Office limits", "Notifications", "Updates"]),
+      };
+      function column(name, hint, cards) {
+        return `<section class="col" aria-label="${name}"><h3>${name}<span class="n">${cards.length}</span></h3><p class="hint">${hint}</p><div class="stack">${cards.join("")}</div></section>`;
+      }
+      function ideaCard(title, notes, project, who, isNew) {
+        return `<article class="card" style="--edge:${isNew ? "var(--accent)" : "var(--border-strong)"}">
+          <div class="t">${icon("idea", 14)}<span>${title}</span><span class="grow"></span>${isNew ? `<span class="badge accent">New</span>` : `<span class="badge">Shaped</span>`}</div>
+          <div class="prose" style="font-size:12.5px">${notes}</div>
+          <div class="foot">${pm(project)}<span>${PROJECTS[project].name}</span><span class="grow"></span>${av(who)}<span>${PEOPLE[who].name}</span></div></article>`;
+      }
+      function lane(name, cards) {
+        return `<section class="col" aria-label="${name}"><h3>${name}<span class="n">${cards.length}</span></h3><p class="hint"></p><div class="stack">${cards.join("")}</div></section>`;
+      }
+      function initiativeCard(name, project, line, edge) {
+        return `<article class="card link" style="--edge:${edge}" data-go="initiative"><div class="t">${icon("flag", 14)}<span>${name}</span></div>
+          <div class="foot">${pm(project)}<span>${PROJECTS[project].name}</span><span class="grow"></span><span>${line}</span></div></article>`;
+      }
+      function prRow(title, project, checks, task) {
+        return `<div class="list-row" style="grid-template-columns: 1fr 150px 120px 110px"><span class="title">${icon("pr", 14)} ${title}</span>
+          <span class="row" style="flex-wrap:nowrap">${pm(project)}${PROJECTS[project].name}</span><span>${checks}</span><span class="muted">${task}</span></div>`;
+      }
+      function ciRow(workflow, branch, project, tone, when) {
+        return `<div class="list-row" style="grid-template-columns: 14px 1fr 160px 210px"><span class="dot" style="background:var(--${tone})"></span>
+          <span class="title">${workflow} <span class="muted" style="font-weight:400">on ${branch}</span></span><span class="row" style="flex-wrap:nowrap">${pm(project)}${PROJECTS[project].name}</span><span class="muted">${when}</span></div>`;
+      }
+      function tile(label, value) {
+        return `<div class="tile"><div class="lab">${label}</div><div class="big">${value}</div></div>`;
+      }
+      function dayRow(time, title, what, tone) {
+        return `<div class="list-row" style="grid-template-columns: 52px 1fr auto"><span class="muted">${time}</span><span class="title">${title}</span><span class="badge ${tone}">${what}</span></div>`;
+      }
+      function archivedRow(title, project, state, tone, when) {
+        return `<div class="list-row" style="grid-template-columns: 1fr 150px 90px 100px"><span class="title">${title}</span>
+          <span class="row" style="flex-wrap:nowrap">${pm(project)}${PROJECTS[project].name}</span><span class="badge ${tone}">${state}</span><span class="muted">${when}</span></div>`;
+      }
+      function genericPage(title, items, second, secondItems) {
+        const block = (heading, list) => `<section><h3 style="margin:0 0 10px;font:600 14px/1.3 var(--font-sans)">${heading}</h3>
+          <div class="cards-grid">${list.map((item) => `<article class="card"><div class="t">${item}</div><div class="foot">Card with air around it</div></article>`).join("")}</div></section>`;
+        return block(title, items) + (second ? block(second, secondItems) : "");
+      }
+
+      function pageHTML(s) {
+        const tabs = s.version === "today" && isWork(s.page) ? tabsHTML(s) : "";
+        return tabs + PAGES[s.page]();
+      }
+
+      /* ---------- The phone ---------- */
+      function phoneHTML(s) {
+        const shown = sectionOf(s.page);
+        const section = sectionByKey(s.page);
+        const proposed = s.version === "proposed";
+        let top;
+        if (s.page === "task" || s.page === "initiative") {
+          const back = s.page === "task" ? "Work" : "Initiatives";
+          top = `<a href="#" class="ph-back" data-go="${s.page === "task" ? "tasks" : "initiatives"}" aria-label="Back to ${back}">${icon("chevronLeft", 22)}${back}</a><span class="grow"></span>`;
+        } else if (section && proposed) {
+          top = `<button type="button" class="ph-title" data-sheet aria-haspopup="dialog" aria-label="Work: ${section.label}. Choose a section">
+            <span><span class="over">Work</span>${section.label}</span>${icon("chevronDown", 18)}</button><span class="grow"></span>`;
+        } else {
+          const surface = SURFACES.find((candidate) => candidate.key === s.page);
+          top = `<span class="ph-title" style="cursor:default">${section ? "Work" : surface ? surface.label : "Now"}</span><span class="grow"></span>`;
+        }
+        top += `<span class="ph-icon">${icon("layers", 19)}</span><span class="ph-icon">${icon("search", 19)}</span><span class="ph-icon">${icon("plus", 20)}</span><span class="ph-icon danger">${icon("siren", 19)}</span>`;
+
+        const tabRow = !proposed && isWork(s.page)
+          ? `<div class="ph-tabrow today-flag">${SECTIONS.map((item) => `<span class="tab${item.key === shown ? " active" : ""}" data-go="${item.key}">${item.tab}${item.count ? `<span class="n">${item.count}</span>` : ""}</span>`).join("")}</div>`
+          : "";
+
+        const tabs = [
+          { key: "now", label: "Now", icon: "inbox", lit: s.page === "now" && !s.sheet },
+          { key: "work", label: "Work", icon: "kanban", lit: isWork(s.page) || s.sheet },
+          { key: "chat", label: "Chat", icon: "chat" },
+          { key: "needs", label: "Needs you", icon: "bell", badge: 2 },
+          { key: "more", label: "More", icon: "menu", lit: s.page === "projects" || s.page === "people" },
+        ].map((tab) => {
+          const go = tab.key === "now" ? ` data-go="now"` : tab.key === "work" ? (proposed && section ? " data-sheet" : ` data-go="tasks"`) : "";
+          return `<a href="#" class="ph-tab${tab.lit ? " lit" : ""}"${go}${tab.lit ? ` aria-current="page"` : ""}>${icon(tab.icon, 22)}${tab.label}${tab.badge ? `<span class="bdg">${tab.badge}</span>` : ""}</a>`;
+        }).join("");
+
+        const sheet = s.sheet && proposed
+          ? `<div class="ph-backdrop" data-close-sheet></div>
+             <div class="ph-sheet" role="dialog" aria-label="Work"><div class="handle"></div>
+               <div class="sh-head">Work<span class="grow"></span><button type="button" class="ph-icon" data-close-sheet aria-label="Close">${icon("x", 20)}</button></div>
+               ${SECTIONS.map((item) => {
+                 const active = item.key === shown;
+                 return `<a href="#" class="sh-row${active ? " active" : ""}" data-go="${item.key}"${active ? ` aria-current="page"` : ""}>${icon(item.icon, 20, "lead")}<span class="rail-label">${item.label}</span>${item.count ? `<span class="rail-count">${item.count}</span>` : ""}${active ? icon("check", 18, "tick") : `<span style="width:18px"></span>`}</a>`;
+               }).join("")}
+             </div>`
+          : "";
+
+        return `<div class="phone" style="width:390px;height:800px">
+          <div class="ph-os"><span>9:41</span><span style="letter-spacing:2px">▪▪▪ ▮</span></div>
+          <header class="ph-top">${top}</header>
+          <div class="ph-strip"><span><b>Activity</b> 3</span><span><b>5h</b> 42%</span><span class="grow"></span>${icon("chevronDown", 16)}</div>
+          ${tabRow}
+          <main class="ph-page">${phonePage(s)}</main>
+          <nav class="ph-tabs" aria-label="Tab bar">${tabs}</nav>
+          ${sheet}
+        </div>`;
+      }
+
+      function phonePage(s) {
+        const goes = s.page === "tasks" ? "task" : s.page === "initiatives" ? "initiative" : "";
+        const card = (title, project, edge, extra = "") =>
+          `<article class="card${goes ? " link" : ""}" style="--edge:${edge}"${goes ? ` data-go="${goes}"` : ""}><div class="t">${title}</div><div class="foot">${pm(project)}<span>${PROJECTS[project].name}</span><span class="grow"></span>${extra}</div></article>`;
+        switch (s.page) {
+          case "tasks":
+            return `<div class="row" style="flex-wrap:nowrap"><span class="input" style="min-width:0;flex:1">${icon("search", 14)}Search Tasks</span><span class="btn">${icon("sliders", 14)}Filters</span></div>
+              <div class="ph-colchips"><span class="chip">Backlog 3</span><span class="chip">Planning 1</span><span class="chip">Ready 2</span><span class="chip on">In progress 2</span><span class="chip">Queued 1</span></div>
+              ${card(TASK_TITLE, "office", "var(--accent)", `<span class="badge accent">Review &amp; fix</span>`)}
+              ${card("Battery saver for live tracking", "astray", "var(--warning)", `<span class="badge warning">Waiting on you</span>`)}`;
+          case "ideas":
+            return `${card("A weekly digest of what The Office did", "office", "var(--accent)", `<span class="badge accent">New</span>`)}${card("Share a trail as a link", "astray", "var(--accent)", `<span class="badge accent">New</span>`)}${card("Case studies section", "nns", "var(--accent)", `<span class="badge accent">New</span>`)}`;
+          case "initiatives":
+            return `<h3 style="margin:0;font:600 13px/1.3 var(--font-sans)">Active · 3</h3>${card(INITIATIVE_NAME, "office", "var(--accent)", "6 of 9")}${card("Routes you can follow offline", "astray", "var(--accent)", "2 of 5")}${card("New landing page", "nns", "var(--warning)", "Gate")}`;
+          case "task":
+            return `<h2 style="margin:0;font:600 18px/1.3 var(--font-sans)">${TASK_TITLE}</h2><div class="row">${pm("office")}<span class="badge accent">In progress</span></div>
+              <div class="steps"><span class="step done">Plan</span><span class="step done">Implement</span><span class="step now">Review &amp; fix</span></div>
+              <div class="card"><div class="prose">A Script Stage that failed can be run again from its run details.</div></div>`;
+          case "initiative":
+            return `<h2 style="margin:0;font:600 18px/1.3 var(--font-sans)">${INITIATIVE_NAME}</h2><div class="row">${pm("office")}<span class="badge accent">Active</span><span class="muted">6 of 9 Tasks done</span></div>
+              <div class="card"><div class="prose">Everything The Office does can be done from a phone, one hand, in a minute.</div></div>`;
+          default: {
+            const section = sectionByKey(s.page);
+            const label = section ? section.crumb : (SURFACES.find((candidate) => candidate.key === s.page) || { label: "Now" }).label;
+            return [1, 2, 3].map((n) => `<article class="card"><div class="t">${label} · item ${n}</div><div class="foot">A row of the list</div></article>`).join("");
+          }
+        }
+      }
+
+      /* ---------- The whole frame ---------- */
+      function frameHTML(s) {
+        if (s.width === "phone") return phoneHTML(s);
+        const width = SIZES[s.width];
+        const height = HEIGHTS[s.height];
+        const flyout = s.version === "proposed" && s.rail === "icons" && s.iconOption === "b" ? flyoutHTML(s, s.flyoutOpen) : "";
+        return `<div class="shell${s.width === "narrow" ? " narrow" : ""}" style="width:${width}px;height:${height}px">
+          ${railHTML(s)}
+          <header class="top">${topHTML(s)}</header>
+          <div class="strip" role="status" aria-label="Status strip">${stripHTML()}</div>
+          <main class="page">${pageHTML(s)}</main>
+          ${flyout}
+        </div>`;
+      }
+
+      function describe(s) {
+        if (s.version === "today") return ["Today", "Work&#39;s tabs sit on the page (outlined), and on the Task and Initiative pages too. Press Proposed above to compare."];
+        if (s.width === "phone") {
+          if (sectionByKey(s.page)) return ["Phone", "Press the title or the Work tab to open the Work sheet; a row goes to its section."];
+          if (isWork(s.page)) return ["Phone", "A Task&#39;s and an Initiative&#39;s page keep Back; the switcher shows on Work&#39;s sections only."];
+          return ["Phone", "Outside Work the title is the surface&#39;s name; the Work tab goes to Tasks."];
+        }
+        if (s.rail === "expanded") {
+          return ["Expanded rail", s.workFolded
+            ? "Folded: Work is lit as today. Press the chevron to show its sections again."
+            : "Work&#39;s sections under Work, with their counts. Press a section, a card (opens a Task or an Initiative), or the chevron to fold."];
+        }
+        if (s.iconOption === "a") {
+          return ["Icon rail · A", isWork(s.page)
+            ? "The tray of Work&#39;s sections shows while a Work page is open; hover an icon for its name and count."
+            : "Outside Work the rail is today&#39;s seven icons. Press Work to see the tray."];
+        }
+        return ["Icon rail · B", "Hover or focus Work to open the flyout of its sections."];
+      }
+
+      /* ---------- Rendering and the stage's interactions ---------- */
+      const stage = document.getElementById("stage");
+      let tipElement = null;
+      let flyoutTimer = 0;
+
+      function render() {
+        document.documentElement.dataset.palette = state.palette;
+        stage.innerHTML = frameHTML(state);
+        const [tag, words] = describe(state);
+        document.getElementById("stage-note").innerHTML = `<span class="tag">${tag}</span><span>${words}</span>`;
+        syncControls();
+        markScrollingRail(stage);
+      }
+
+      function markScrollingRail(root) {
+        root.querySelectorAll(".rail-list").forEach((list) => {
+          list.classList.toggle("is-scrolling", list.scrollHeight > list.clientHeight + 1);
+        });
+      }
+
+      function syncControls() {
+        document.querySelectorAll("[data-control]").forEach((group) => {
+          const key = group.dataset.control;
+          group.querySelectorAll("button").forEach((button) => {
+            button.setAttribute("aria-pressed", String(state[key] === button.dataset.value));
+          });
+        });
+        const today = state.version === "today";
+        const phone = state.width === "phone";
+        document.querySelectorAll('[data-control="iconOption"] button').forEach((button) => {
+          button.disabled = today || phone || state.rail !== "icons";
+        });
+        document.querySelectorAll('[data-control="rail"] button, [data-control="height"] button').forEach((button) => {
+          button.disabled = phone;
+        });
+        document.getElementById("page-select").value = state.page;
+      }
+
+      document.querySelectorAll("[data-control]").forEach((group) => {
+        group.addEventListener("click", (event) => {
+          const button = event.target.closest("button");
+          if (!button || button.disabled) return;
+          state[group.dataset.control] = button.dataset.value;
+          state.sheet = false;
+          clearTimeout(flyoutTimer);
+          state.flyoutOpen = group.dataset.control === "iconOption" && state.iconOption === "b" && state.rail === "icons";
+          render();
+        });
+      });
+      document.getElementById("page-select").addEventListener("change", (event) => {
+        state.page = event.target.value;
+        state.sheet = false;
+        render();
+      });
+
+      stage.addEventListener("click", (event) => {
+        const target = event.target.closest("[data-go], [data-fold], [data-toggle-rail], [data-sheet], [data-close-sheet]");
+        if (!target) return;
+        event.preventDefault();
+        if (target.hasAttribute("data-fold")) state.workFolded = !state.workFolded;
+        else if (target.hasAttribute("data-toggle-rail")) state.rail = state.rail === "expanded" ? "icons" : "expanded";
+        else if (target.hasAttribute("data-sheet")) state.sheet = true;
+        else if (target.hasAttribute("data-close-sheet")) state.sheet = false;
+        else {
+          const go = target.dataset.go === "work" ? "tasks" : target.dataset.go;
+          if (!go || !(go in PAGES)) return;
+          state.page = go;
+          state.sheet = false;
+          state.flyoutOpen = false;
+        }
+        hideTip();
+        render();
+      });
+
+      function showTip(anchor) {
+        const shell = anchor.closest(".shell");
+        if (!shell) return;
+        hideTip();
+        const a = anchor.getBoundingClientRect();
+        const s = shell.getBoundingClientRect();
+        tipElement = document.createElement("div");
+        tipElement.className = "tip";
+        tipElement.innerHTML = anchor.dataset.tip;
+        shell.appendChild(tipElement);
+        tipElement.style.left = `${a.right - s.left + 10}px`;
+        tipElement.style.top = `${a.top - s.top + a.height / 2 - tipElement.offsetHeight / 2}px`;
+      }
+      function hideTip() {
+        if (tipElement) tipElement.remove();
+        tipElement = null;
+      }
+      function setFlyout(open) {
+        clearTimeout(flyoutTimer);
+        const apply = () => {
+          state.flyoutOpen = open;
+          const flyout = stage.querySelector(".flyout");
+          if (flyout) flyout.classList.toggle("open", open);
+        };
+        if (open) apply();
+        else flyoutTimer = setTimeout(apply, 180);
+      }
+      stage.addEventListener("mouseover", (event) => {
+        const tipAnchor = event.target.closest("[data-tip]");
+        if (tipAnchor && tipAnchor.dataset.tip) showTip(tipAnchor);
+        if (event.target.closest("[data-flyout-anchor], .flyout")) setFlyout(true);
+      });
+      stage.addEventListener("mouseout", (event) => {
+        const tipAnchor = event.target.closest("[data-tip]");
+        if (tipAnchor && !tipAnchor.contains(event.relatedTarget)) hideTip();
+        const fromFlyout = event.target.closest("[data-flyout-anchor], .flyout");
+        const toFlyout = event.relatedTarget && event.relatedTarget.closest && event.relatedTarget.closest("[data-flyout-anchor], .flyout");
+        if (fromFlyout && !toFlyout) setFlyout(false);
+      });
+      stage.addEventListener("focusin", (event) => {
+        if (event.target.closest("[data-flyout-anchor], .flyout")) setFlyout(true);
+        const tipAnchor = event.target.closest("[data-tip]");
+        if (tipAnchor && tipAnchor.dataset.tip) showTip(tipAnchor);
+      });
+      stage.addEventListener("focusout", (event) => {
+        hideTip();
+        const toFlyout = event.relatedTarget && event.relatedTarget.closest && event.relatedTarget.closest("[data-flyout-anchor], .flyout");
+        if (!toFlyout) setFlyout(false);
+      });
+      stage.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight" && event.target.closest("[data-flyout-anchor]")) {
+          setFlyout(true);
+          const first = stage.querySelector(".flyout .flyout-item");
+          if (first) first.focus();
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          setFlyout(false);
+          if (state.sheet) {
+            state.sheet = false;
+            render();
+          }
+        }
+      });
+      document.addEventListener("click", (event) => {
+        if (!state.flyoutOpen) return;
+        if (event.target.closest("[data-flyout-anchor], .flyout, .controls, [data-thumb]")) return;
+        setFlyout(false);
+      });
+
+      /* ---------- The gallery: the same frames, scaled ---------- */
+      const GALLERY = [
+        { title: "Today · tabs on the page", note: "Icon rail, Work lit; seven tabs across the top.", s: { version: "today", rail: "icons", page: "tasks" } },
+        { title: "Expanded rail · the board", note: "Sections under Work with counts; Tasks lit.", s: { rail: "expanded", page: "tasks" } },
+        { title: "Expanded rail · a Task&#39;s page", note: "Tasks lit; no tab strip above the Task.", s: { rail: "expanded", page: "task" } },
+        { title: "Icon rail · A, the tray", note: "Seven section icons under Work on Work pages.", s: { rail: "icons", iconOption: "a", page: "ideas" } },
+        { title: "Icon rail · B, the flyout", note: "Work alone; its sections in a flyout.", s: { rail: "icons", iconOption: "b", page: "ideas", flyoutOpen: true } },
+        { title: "Expanded rail · Dark, short window", note: "The rail&#39;s list scrolls; its foot stays.", s: { rail: "expanded", page: "pull-requests", height: "short", palette: "dark" } },
+        { title: "Phone · the Work sheet", note: "From the title or the Work tab.", s: { width: "phone", page: "ideas", sheet: true } },
+        { title: "Phone · Today", note: "The tab row scrolls sideways under the strip.", s: { version: "today", width: "phone", page: "ideas" } },
+      ];
+
+      function renderGallery() {
+        const gallery = document.getElementById("gallery");
+        gallery.innerHTML = GALLERY.map((item, index) => {
+          const s = { ...state, version: "proposed", width: "wide", height: "tall", workFolded: false, sheet: false, flyoutOpen: false, ...item.s };
+          const phone = s.width === "phone";
+          const width = phone ? 390 : SIZES[s.width];
+          const height = phone ? 800 : HEIGHTS[s.height];
+          const scale = Math.min(412 / width, 284 / height);
+          const palette = item.s.palette ? ` data-thumb-palette="${item.s.palette}"` : "";
+          /* A div, not a button: the frames hold buttons of their own, which can't nest. */
+          return `<div role="button" tabindex="0" class="thumb" data-thumb="${index}" aria-label="Open in the mock-up: ${item.title}">
+            <div class="thumb-view" inert aria-hidden="true"${palette}><div class="thumb-scale" style="width:${Math.round(width * scale)}px;height:${Math.round(height * scale)}px">
+              <div style="transform:scale(${scale})">${frameHTML(s).replace(/ (id|aria-controls)="[^"]*"/g, "")}</div></div></div>
+            <div class="thumb-cap"><strong>${item.title}</strong><span>${item.note}</span></div></div>`;
+        }).join("");
+        markScrollingRail(gallery);
+      }
+      function openThumb(thumb) {
+        const item = GALLERY[Number(thumb.dataset.thumb)];
+        Object.assign(state, { version: "proposed", width: "wide", height: "tall", palette: state.palette, workFolded: false, sheet: false, flyoutOpen: false }, item.s);
+        render();
+        document.querySelector(".controls").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      document.getElementById("gallery").addEventListener("click", (event) => {
+        const thumb = event.target.closest("[data-thumb]");
+        if (thumb) openThumb(thumb);
+      });
+      document.getElementById("gallery").addEventListener("keydown", (event) => {
+        const thumb = event.target.closest("[data-thumb]");
+        if (!thumb || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        openThumb(thumb);
+      });
+
+      render();
+      renderGallery();
+    </script>
+  </body>
+</html>
