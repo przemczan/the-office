@@ -2641,10 +2641,27 @@ test(
       await (await page.request.get(`/api/tasks/${signIn.taskUrl?.split("/").at(-1)}`)).json(),
     );
     const title = "Lists keep their filters in the address";
+    // Auto mode starts a Ready Task by itself, which would open a session on the next test's
+    // script; a Task that waits for another one is queued instead and stays Ready.
+    const blocker = taskSchema.parse(
+      await (
+        await page.request.post("/api/tasks", {
+          data: {
+            title: "Lists have filters",
+            projectId: signInTask.projectId,
+            priority: "normal",
+          },
+        })
+      ).json(),
+    );
     const created = await page.request.post("/api/tasks", {
       data: { title, projectId: signInTask.projectId, priority: "normal" },
     });
     const task = taskSchema.parse(await created.json());
+    const waits = await page.request.post(`/api/tasks/${task.id}/dependencies`, {
+      data: { blockerId: blocker.id },
+    });
+    expect(waits.status()).toBe(200);
     await page.goto(`/tasks/${task.id}`);
 
     const conversation = page.getByRole("complementary", { name: "Conversation" });
@@ -2678,6 +2695,7 @@ test(
 
     // Nothing of it is left to weigh on the next tests' Start.
     expect((await page.request.post(`/api/tasks/${task.id}/drop`)).status()).toBe(200);
+    expect((await page.request.post(`/api/tasks/${blocker.id}/drop`)).status()).toBe(200);
   },
 );
 

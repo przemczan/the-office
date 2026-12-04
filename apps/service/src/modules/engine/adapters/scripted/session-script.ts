@@ -9,7 +9,16 @@ import type { SessionEvent } from "../../ports/session-events.js";
  * interrupt, read the usage windows, end) and what the session reported (an event).
  */
 export type ScriptStep =
-  | ({ readonly step: "start"; readonly brief: RecordedMessage } & SkillListing)
+  | ({
+      readonly step: "start";
+      readonly brief: RecordedMessage;
+      /**
+       * Hands the script only to the session whose Brief holds this text, such as its Task's
+       * title, so the order sessions open in doesn't decide which script a test gets. Never
+       * recorded: a test writes it.
+       */
+      readonly briefIncludes?: string;
+    } & SkillListing)
   | ({ readonly step: "resume" } & SkillListing)
   | { readonly step: "send"; readonly message: RecordedMessage; readonly priority: MessagePriority }
   | { readonly step: "interrupt" }
@@ -253,6 +262,7 @@ const scriptStep = z.discriminatedUnion("step", [
   z.object({
     step: z.literal("start"),
     brief: userMessage,
+    briefIncludes: z.string().optional(),
     listedSkills: z.array(z.string()).optional(),
   }),
   z.object({ step: z.literal("resume"), listedSkills: z.array(z.string()).optional() }),

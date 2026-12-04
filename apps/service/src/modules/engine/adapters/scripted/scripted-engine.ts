@@ -102,7 +102,7 @@ interface RunningEngineProcess {
 
 /**
  * Replays sessions from scripts, written by hand or recorded by `RecordingEngine`, so tests run
- * without model calls. Each start or resume takes the next script.
+ * without model calls. Each start or resume takes the next script, or the one naming its Brief.
  */
 export class ScriptedEngine extends AgentEngine {
   readonly capabilities: EngineCapabilities;
@@ -284,15 +284,39 @@ export class ScriptedEngine extends AgentEngine {
     return this.open(sessionId, options, { step: "resume" });
   }
 
+  /**
+   * The script for a session opening: the first one naming a Brief the session's holds
+   * (`briefIncludes`), else the first of those that name none, in the order queued. A script
+   * naming a Brief is never handed to a session without it.
+   */
+  private takeScript(
+    id: string,
+    opening: Extract<CallerRequest, { step: "start" | "resume" }>,
+  ): SessionScript {
+    const named = this.scripts.findIndex((script) => {
+      const text = briefIncludes(script);
+      return text !== undefined && opening.step === "start" && opening.brief.text.includes(text);
+    });
+    const index =
+      named >= 0 ? named : this.scripts.findIndex((script) => briefIncludes(script) === undefined);
+    const [script] = index >= 0 ? this.scripts.splice(index, 1) : [];
+    if (script === undefined) {
+      const waiting = this.scripts.flatMap((queued) => briefIncludes(queued) ?? []);
+      const reason =
+        waiting.length === 0
+          ? ""
+          : ` The ${waiting.length} left wait for a Brief holding ${waiting.map((text) => `"${text}"`).join(", ")}.`;
+      throw new ScriptMismatch(`No script is left for session ${id} to ${opening.step}.${reason}`);
+    }
+    return script;
+  }
+
   private open(
     id: string,
     options: SessionOptions,
     opening: Extract<CallerRequest, { step: "start" | "resume" }>,
   ): ScriptedSession {
-    const script = this.scripts.shift();
-    if (script === undefined) {
-      throw new ScriptMismatch(`No script is left for session ${id} to ${opening.step}.`);
-    }
+    const script = this.takeScript(id, opening);
     refuseWithoutItsSkills(id, options, script);
     const session = new ScriptedSession(
       id,
@@ -306,6 +330,11 @@ export class ScriptedEngine extends AgentEngine {
     session.open(opening);
     return session;
   }
+}
+
+function briefIncludes(script: SessionScript): string | undefined {
+  const first = script[0];
+  return first?.step === "start" ? first.briefIncludes : undefined;
 }
 
 function startEngineProcess({
@@ -414,7 +443,7 @@ export class ScriptedSession implements EngineSession {
   /** The Brief the session started with, whose ids a script's `<brief:Kind>` names. */
   private brief: string | undefined;
   private readonly played: Promise<void>;
-  /** Which recorded script it replays, in the words of an error: scripts are handed out in the order sessions open. */
+  /** Which recorded script it replays, in the words of an error: scripts are handed out in the order sessions open, but by Brief where a script names one. */
   private readonly replaying: string;
 
   constructor(

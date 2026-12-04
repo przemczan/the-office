@@ -249,6 +249,11 @@ const CALLS_MCP_TOOLS: SessionScript = [
   { step: "end" },
 ];
 
+const scriptNamingBrief = (briefIncludes: string, text: string): SessionScript => [
+  { step: "start", brief: { id: "brief", text }, briefIncludes },
+  { step: "end" },
+];
+
 describe("ScriptedEngine", () => {
   it("runs an allowed MCP call on the session's server, holds one on approval, and ends the server with the session", async () => {
     const engine = new ScriptedEngine([CALLS_MCP_TOOLS]);
@@ -638,6 +643,24 @@ describe("ScriptedEngine", () => {
         brief: { id: randomUUID(), text: "Again." },
       }),
     ).rejects.toThrow("No script is left");
+  });
+
+  it("hands a script naming a Brief to the session whose Brief holds it, whatever the order sessions open in", async () => {
+    const engine = new ScriptedEngine([
+      scriptNamingBrief("Sort order", "first"),
+      scriptNamingBrief("Filters", "second"),
+    ]);
+    const start = (text: string) =>
+      engine.start({ id: randomUUID(), options: options(), brief: { id: randomUUID(), text } });
+
+    await expect(start("Implement the Task")).rejects.toThrow(
+      'The 2 left wait for a Brief holding "Sort order", "Filters".',
+    );
+    await start("Make a plan for Lists keep their Filters");
+    await start("Make a plan for Lists keep their Sort order");
+
+    expect(engine.sessions).toHaveLength(2);
+    await expect(start("Make a plan for Sort order")).rejects.toThrow("No script is left");
   });
 
   describe("the start check", () => {

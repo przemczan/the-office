@@ -31,7 +31,7 @@
 {"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["answer-1"],"usage":{"input":2,"output":30,"cacheRead":34000,"cacheCreation":60},"sessionCostUsd":0.01,"output":null,"errors":[]}}
 {"step":"read-context-usage","usage":{"tokens":34100,"window":1000000}}
 {"step":"end"}
-{"step":"start","brief":{"id":"brief-make-a-plan","text":"Make a plan from the title and the Description"}}
+{"step":"start","brief":{"id":"brief-make-a-plan","text":"Make a plan from the title and the Description"},"briefIncludes":"Lists keep their sort order"}
 {"step":"event","event":{"kind":"tool-call","callId":"make-a-plan-1","tool":"write_plan","officeTool":true,"input":{"plan":"Remember the sort column and its direction per list, and apply them when the list opens."},"withinToolCall":null}}
 {"step":"event","event":{"kind":"tool-result","callId":"make-a-plan-1","text":"","isError":false}}
 {"step":"event","event":{"kind":"tool-call","callId":"make-a-plan-2","tool":"write_definition_of_done","officeTool":true,"input":{"statements":["A list opens sorted as it was left.","The tests pass."]},"withinToolCall":null}}
@@ -44,7 +44,7 @@
 {"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-make-a-plan"],"usage":{"input":3,"output":300,"cacheRead":0,"cacheCreation":33000},"sessionCostUsd":0.02,"output":null,"errors":[]}}
 {"step":"read-context-usage","usage":{"tokens":33300,"window":1000000}}
 {"step":"end"}
-{"step":"start","brief":{"id":"brief-auto-mode","text":"Make a plan in auto mode"}}
+{"step":"start","brief":{"id":"brief-auto-mode","text":"Make a plan in auto mode"},"briefIncludes":"Lists keep their filters in the address"}
 {"step":"event","event":{"kind":"tool-call","callId":"auto-mode-1","tool":"write_plan","officeTool":true,"input":{"plan":"Keep each list's filters in the address, so a shared link opens the same list."},"withinToolCall":null}}
 {"step":"event","event":{"kind":"tool-result","callId":"auto-mode-1","text":"","isError":false}}
 {"step":"event","event":{"kind":"tool-call","callId":"auto-mode-2","tool":"write_definition_of_done","officeTool":true,"input":{"statements":["A shared link opens the list with its filters.","The tests pass."]},"withinToolCall":null}}
@@ -57,7 +57,7 @@
 {"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-auto-mode"],"usage":{"input":3,"output":320,"cacheRead":0,"cacheCreation":33000},"sessionCostUsd":0.02,"output":null,"errors":[]}}
 {"step":"read-context-usage","usage":{"tokens":33400,"window":1000000}}
 {"step":"end"}
-{"step":"start","brief":{"id":"brief-pasted-image","text":"The message with a pasted screenshot"}}
+{"step":"start","brief":{"id":"brief-pasted-image","text":"The message with a pasted screenshot"},"briefIncludes":"The settings page is cut off on the right"}
 {"step":"event","event":{"kind":"text","text":"The screenshot shows the page cut off on the right.","withinToolCall":null}}
 {"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-pasted-image"],"usage":{"input":3,"output":40,"cacheRead":0,"cacheCreation":31000},"sessionCostUsd":0.01,"output":null,"errors":[]}}
 {"step":"read-context-usage","usage":{"tokens":31100,"window":1000000}}

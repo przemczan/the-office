@@ -91,8 +91,12 @@ async function boxOf(locator: Locator): Promise<{ x: number; width: number }> {
   return box;
 }
 
+/**
+ * The Project select lists only its first 10 Projects until text is typed, and the Office has more
+ * by now, so the name is typed to find the Project among them.
+ */
 async function chooseProject(dialog: Locator, name: string): Promise<void> {
-  await dialog.getByLabel("Project").click();
+  await dialog.getByLabel("Project").fill(name);
   await dialog.page().getByRole("option", { name }).click();
 }
 
