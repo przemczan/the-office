@@ -38,6 +38,8 @@ describe("a Task's History on its record", () => {
           { ...HELD, by: BEN_ITO },
           { ...STARTED, by: { kind: "user", user: null } },
           { ...STARTED, by: { kind: "queue", queuedBy: null } },
+          { ...STARTED, by: { kind: "queue", queuedBy: { kind: "auto-mode" } } },
+          { ...STARTED, by: { kind: "auto-mode", confirmed: [] } },
         ],
         [],
       ).slice(1),
@@ -46,6 +48,8 @@ describe("a Task's History on its record", () => {
       "- 2026-10-30T11:00:00.000Z: In progress → Paused, by the user Ben Ito",
       "- 2026-10-30T10:00:00.000Z: Ready → In progress, by the user",
       "- 2026-10-30T10:00:00.000Z: Ready → In progress, by the queue, as its turn came",
+      "- 2026-10-30T10:00:00.000Z: Ready → In progress, by the queue, as its turn came (queued by auto mode)",
+      "- 2026-10-30T10:00:00.000Z: Ready → In progress, by auto mode",
     ]);
   });
 

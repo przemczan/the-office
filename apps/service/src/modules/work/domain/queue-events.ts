@@ -26,6 +26,19 @@ export class TaskLeftQueue extends DomainEvent {
   }
 }
 
+/**
+ * Start refused a Ready Task in Auto mode, at once or when its turn came, for the reasons in
+ * `reasons`: the Task stays Ready, for the user to look at.
+ */
+export class TaskNotStartedInAutoMode extends DomainEvent {
+  constructor(
+    readonly taskId: string,
+    readonly reasons: readonly string[],
+  ) {
+    super();
+  }
+}
+
 /** A release found the queued Task held by other reasons than the ones shown. */
 export class TaskQueueReasonsChanged extends DomainEvent {
   constructor(readonly taskId: string) {

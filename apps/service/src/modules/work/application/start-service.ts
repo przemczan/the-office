@@ -1,4 +1,5 @@
 import type { Author } from "../domain/author.js";
+import type { Starter } from "../domain/state-change.js";
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
@@ -78,7 +79,7 @@ export class StartService {
   async start(
     id: string,
     { onOverlap, usageCaps, limits }: StartChoices,
-    by: Author,
+    by: Starter,
   ): Promise<Starting> {
     const conditions = await this.conditions.of(await this.read(id));
     const starting = await this.queue.start(id, (task, held, queue) =>

@@ -1,5 +1,6 @@
 import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
+import { BY_AUTO_MODE } from "./state-change.js";
 import type { Task } from "./task.js";
 import { TaskQueued } from "./queue-events.js";
 import { releaseQueue, startOrQueue, type QueuedTask } from "./queue.js";
@@ -78,6 +79,43 @@ describe("startOrQueue", () => {
 
     expect(starting.kind).toBe("started");
     expect(starting.kind === "started" && starting.change.stateChange?.by).toEqual(BEN_ITO);
+  });
+
+  it("starts a Task by Auto mode, which History names as the one who started it", () => {
+    const starting = startOrQueue(
+      ready("a"),
+      developer,
+      { startedTasks: [], blockers: [], fireAlarmOn: false, initiativePaused: false },
+      [],
+      { ...NO_CHOICE, by: BY_AUTO_MODE },
+    );
+
+    expect(starting.kind === "started" && starting.change.stateChange?.by).toEqual({
+      kind: "auto-mode",
+      confirmed: [],
+    });
+  });
+
+  it("queues a Task by Auto mode, keeping Auto mode as who queued it, and starts it as its turn comes", () => {
+    const held = {
+      startedTasks: [started("x", "developer")],
+      blockers: [],
+      fireAlarmOn: false,
+      initiativePaused: false,
+    };
+
+    const starting = startOrQueue(ready("a"), developer, held, [], {
+      ...NO_CHOICE,
+      by: BY_AUTO_MODE,
+    });
+
+    expect(starting.kind === "queued" && starting.queued.queuedBy).toEqual(BY_AUTO_MODE);
+    const release = releaseQueue(
+      [{ ...queued("a", 1), queuedBy: BY_AUTO_MODE }],
+      { tasks: [ready("a")], fireAlarmOn: false, pausedInitiativeIds: new Set() },
+      () => developer,
+    );
+    expect(release.started[0]?.stateChange?.by).toEqual({ kind: "queue", queuedBy: BY_AUTO_MODE });
   });
 
   it("queues a Task only waits hold, last in the queue, and announces it", () => {

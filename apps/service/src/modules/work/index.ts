@@ -78,6 +78,7 @@ export { OfficeWideLimitChanged, UsageSettingsChanged } from "./domain/office-li
 export {
   TaskLeftQueue,
   TaskMovedUpInQueue,
+  TaskNotStartedInAutoMode,
   TaskQueued,
   TaskQueueReasonsChanged,
 } from "./domain/queue-events.js";

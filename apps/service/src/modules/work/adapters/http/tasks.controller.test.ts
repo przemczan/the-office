@@ -400,13 +400,13 @@ describe("Auto mode", () => {
 
     expect(marked.outcome).toBe("ready");
     expect(await readTask(task.id)).toMatchObject({
-      state: "ready",
+      state: "in-progress",
       planConfirmed: true,
       definitionOfDoneConfirmed: true,
       pipelineId: "full",
       proposedPipeline: null,
     });
-    expect(webEventsOf(work)).toEqual([
+    expect(webEventsOf(work).slice(0, 5)).toEqual([
       { type: "task.marked-planned", taskId: task.id },
       { type: "task.plan-confirmed", taskId: task.id },
       { type: "task.definition-of-done-confirmed", taskId: task.id },
@@ -414,7 +414,7 @@ describe("Auto mode", () => {
       { type: "task.state-changed", taskId: task.id, from: "planning", to: "ready" },
     ]);
     const changes = await work.app.get(TaskRepository).stateChangesOf(task.id);
-    expect(changes.at(-1)).toMatchObject({
+    expect(changes.find(({ to }) => to === "ready")).toMatchObject({
       from: "planning",
       to: "ready",
       by: {
@@ -425,6 +425,11 @@ describe("Auto mode", () => {
           { part: "pipeline", pipelineId: "full" },
         ],
       },
+    });
+    expect(changes.at(-1)).toMatchObject({
+      from: "ready",
+      to: "in-progress",
+      by: { kind: "auto-mode", confirmed: [] },
     });
   });
 
@@ -442,7 +447,7 @@ describe("Auto mode", () => {
     expect(waiting).toEqual({ outcome: "waiting-for-a-decision", openDecisions: 1 });
     expect(whileOpen).toMatchObject({ state: "planning", planConfirmed: false });
     expect(answered.outcome).toBe("ready");
-    expect((await readTask(task.id)).state).toBe("ready");
+    expect((await readTask(task.id)).state).toBe("in-progress");
   });
 
   it("only marks the Task planned when off, or with Plan with…, leaving the user to confirm", async () => {
@@ -485,7 +490,7 @@ describe("Auto mode", () => {
     expect(waiting).toEqual({ outcome: "for-the-user" });
     expect(stillWaiting).toMatchObject({ state: "planning", markedPlanned: true });
     expect(accepted.outcome).toBe("ready");
-    expect(await readTask(task.id)).toMatchObject({ state: "ready", ownAutoMode: true });
+    expect(await readTask(task.id)).toMatchObject({ state: "in-progress", ownAutoMode: true });
   });
 
   it("follows its Initiative's switch, which the Task's own switch overrides", async () => {
@@ -506,7 +511,7 @@ describe("Auto mode", () => {
     expect(followed.outcome).toBe("ready");
     expect(overridden).toEqual({ outcome: "for-the-user" });
     expect(await readTask(follows.id)).toMatchObject({
-      state: "ready",
+      state: "in-progress",
       autoMode: true,
       autoModeFrom: "initiative",
     });

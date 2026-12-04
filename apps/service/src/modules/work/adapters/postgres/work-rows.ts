@@ -30,7 +30,7 @@ import type {
   EditedRecord,
   RecordEdit,
 } from "../../domain/record-edits.js";
-import type { StateChange, StateChangeCause } from "../../domain/state-change.js";
+import type { StateChange, StateChangeCause, Starter } from "../../domain/state-change.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChange, DependencyChanges } from "../../domain/task-dependencies.js";
 import type { TaskCreated } from "../../domain/task-events.js";
@@ -48,6 +48,7 @@ import {
   tasks,
   taskStateChanges,
   type AuthorRow,
+  type StarterRow,
   type PullRequestEndRow,
   type BranchDeletionRow,
   type StateChangeCauseRow,
@@ -398,6 +399,11 @@ export function authorOf(row: AuthorRow): Author {
   return { kind: "user", user: row.user ?? null, ...(proposedBy !== undefined && { proposedBy }) };
 }
 
+/** Who asked for a Start, from its row: Auto mode as is, an Author through `authorOf`. */
+export function starterOf(row: StarterRow): Starter {
+  return row.kind === "auto-mode" ? row : authorOf(row);
+}
+
 function causeOf(row: StateChangeCauseRow): StateChangeCause {
   switch (row.kind) {
     case "user":
@@ -407,7 +413,7 @@ function causeOf(row: StateChangeCauseRow): StateChangeCause {
     case "queue":
       return {
         kind: "queue",
-        queuedBy: row.queuedBy ? authorOf(row.queuedBy) : null,
+        queuedBy: row.queuedBy ? starterOf(row.queuedBy) : null,
         ...(row.rejoinedAfter !== undefined && { rejoinedAfter: row.rejoinedAfter }),
       };
     default:

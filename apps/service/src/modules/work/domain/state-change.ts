@@ -62,6 +62,16 @@ export function byWayBack(
   return person ? { ...person, wayBack } : { kind: "user", user, wayBack };
 }
 
+/** Auto mode as the one who asked for a Start of a Ready Task, which queued or started it by itself. */
+export interface AutoModeStarter {
+  readonly kind: "auto-mode";
+}
+
+export const BY_AUTO_MODE: AutoModeStarter = { kind: "auto-mode" };
+
+/** Who asked for a Start: the user or a person, or Auto mode on its own. */
+export type Starter = Author | AutoModeStarter;
+
 /**
  * Who or what moved a Task between states: the user, or a person, as an Author, either by a way
  * back with its step; its Pipeline, as a
@@ -77,7 +87,7 @@ export type StateChangeCause =
   | { readonly kind: "fire-alarm" }
   | {
       readonly kind: "queue";
-      readonly queuedBy: Author | null;
+      readonly queuedBy: Starter | null;
       /** The title of the last Task a Parked Task waited for, which was Done as it rejoined. */
       readonly rejoinedAfter?: string;
     }
@@ -122,7 +132,7 @@ export function stateChangeCauseWords(cause: StateChangeCause): string {
         return `rejoining the queue: "${cause.rejoinedAfter}" is Done`;
       }
       return cause.queuedBy
-        ? `the queue, as its turn came (queued by ${authorWords(cause.queuedBy)})`
+        ? `the queue, as its turn came (queued by ${starterWords(cause.queuedBy)})`
         : "the queue, as its turn came";
     case "usage-window":
       return "its engine's usage window";
@@ -131,6 +141,11 @@ export function stateChangeCauseWords(cause: StateChangeCause): string {
     case "office":
       return `The Office: ${cause.reason}`;
   }
+}
+
+/** Who asked for a Start, as a record names them. */
+export function starterWords(starter: Starter): string {
+  return starter.kind === "auto-mode" ? autoModeWords([]) : authorWords(starter);
 }
 
 /** What the way back did, as the History names it after who did it. */

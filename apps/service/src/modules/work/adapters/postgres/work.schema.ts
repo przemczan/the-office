@@ -22,7 +22,7 @@ import type { InitiativeState } from "../../domain/initiative.js";
 import type { EditedField, EditedRecordKind } from "../../domain/record-edits.js";
 import type { EngineStandIn } from "../../domain/stand-ins-at-start.js";
 import type { TaskPersonEngine } from "../../domain/work-engine.js";
-import type { StateChangeCause, UserWayBack } from "../../domain/state-change.js";
+import type { AutoModeStarter, StateChangeCause, UserWayBack } from "../../domain/state-change.js";
 import type {
   Priority,
   ProposedPipeline,
@@ -45,6 +45,13 @@ import { searchVectorOf, taskSearchVector } from "./search-vector.js";
 export type AuthorRow = Author | { readonly kind: "user"; readonly user?: undefined };
 
 /**
+ * Who asked for a Start as jsonb keeps it: an `AuthorRow`, or Auto mode on its own. The release
+ * before knows no Auto mode here: its `authorOf` passes the row through and `authorWords` names it
+ * "the user", so a rollback never crashes on it.
+ */
+export type StarterRow = AuthorRow | AutoModeStarter;
+
+/**
  * A state change's cause as jsonb keeps it: an Author's as `AuthorRow`, a way back's with its step,
  * and a start by the queue kept before who queued it was has no `queuedBy` (`causeOf`).
  */
@@ -54,7 +61,7 @@ export type StateChangeCauseRow =
   | UserWayBack
   | {
       readonly kind: "queue";
-      readonly queuedBy?: AuthorRow | null;
+      readonly queuedBy?: StarterRow | null;
       readonly rejoinedAfter?: string;
     };
 

@@ -281,7 +281,7 @@ export class PlanningOfficeTools implements OnModuleInit {
       name: MARK_PLANNED,
       area: CORE_AREA,
       description:
-        "Says the Task is planned: call it once the Plan, the Definition of Done and the Pipeline are written and nothing is left to ask the user. In auto mode, The Office then confirms them and marks the Task Ready; otherwise the user does. Refused outside Planning, or before the Plan and the Definition of Done are written; while a Decision on the Task is open it isn't marked planned.",
+        "Says the Task is planned: call it once the Plan, the Definition of Done and the Pipeline are written and nothing is left to ask the user. In auto mode, The Office then confirms them and marks the Task Ready, and Auto mode starts it or queues it; otherwise the user does. Refused outside Planning, or before the Plan and the Definition of Done are written; while a Decision on the Task is open it isn't marked planned.",
       input: z.object({ taskId: TASK_ID }),
       run: ({ taskId }, { sessionId }) =>
         answered(async () => {

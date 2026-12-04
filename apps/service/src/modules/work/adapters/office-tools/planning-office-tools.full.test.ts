@@ -50,9 +50,10 @@ afterAll(async () => {
 
 beforeEach(async () => {
   // Its own settings: Make a plan saves the auto mode default every file would read.
-  work = await startWorkApplication(officeData, [
-    { provide: WorkSettings, useValue: new WorkSettingsForTests() },
-  ]);
+  const settings = new WorkSettingsForTests();
+  // No desk is free, so a Task auto mode marks Ready queues and stays Ready instead of starting.
+  await settings.changeOfficeWideLimit(0);
+  work = await startWorkApplication(officeData, [{ provide: WorkSettings, useValue: settings }]);
   task = await aTaskInPlanning();
   work.app.get(SessionTasksForTests).tasks.set(SESSION, task.id);
 });

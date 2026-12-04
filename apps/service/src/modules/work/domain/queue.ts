@@ -1,5 +1,4 @@
-import type { Author } from "./author.js";
-import { byWayBack, type StateChangeCause } from "./state-change.js";
+import { byWayBack, type StateChangeCause, type Starter } from "./state-change.js";
 import type { Task, TaskSummary } from "./task.js";
 import { wayBackTakenBy, type TaskChange } from "./task-changes.js";
 import type { TaskResumed, TaskStarted } from "./task-events.js";
@@ -31,7 +30,7 @@ export interface QueuedTask {
   readonly place: number;
   readonly queuedAt: Date;
   /** Who asked for the Start that queued it, whom the start its turn makes names. */
-  readonly queuedBy: Author;
+  readonly queuedBy: Starter;
   /** The waits that held it at its last turn, in full, as the Task page and Now show them. */
   readonly reasons: readonly string[];
   /** The short reason of each of `reasons`, in the same order, as the board card shows them. */
@@ -76,7 +75,7 @@ export function startOrQueue(
     readonly onOverlap: OverlapChoice;
     readonly usageCaps?: UsageCapsChoice;
     readonly limits?: LimitsChoice;
-    readonly by: Author;
+    readonly by: Starter;
   },
 ): Starting {
   const { refusals, waits } = startReasons(task, conditions, held, usageCaps, limits);
@@ -112,7 +111,8 @@ export function startOrQueue(
 }
 
 /** Who a Start by hand names: the user as is, and for a Parked Task's resume, as Unparking it. */
-function startedBy(task: Task, by: Author): StateChangeCause {
+function startedBy(task: Task, by: Starter): StateChangeCause {
+  if (by.kind === "auto-mode") return { kind: "auto-mode", confirmed: [] };
   if (task.state !== "parked") return by;
   const { user, person } = wayBackTakenBy(by);
   return byWayBack(user, { kind: "unpark" }, person);
@@ -122,7 +122,11 @@ function startedBy(task: Task, by: Author): StateChangeCause {
  * The cause of a queued Task's start as its turn came; for a Parked Task that waited for others,
  * the one Done last, whose end let it rejoin the queue.
  */
-function startedByQueue(task: Task, blockers: readonly Task[], queuedBy: Author): StateChangeCause {
+function startedByQueue(
+  task: Task,
+  blockers: readonly Task[],
+  queuedBy: Starter,
+): StateChangeCause {
   const last = blockers
     .filter(({ state }) => state === "done")
     .toSorted((one, other) => (other.endedAt?.getTime() ?? 0) - (one.endedAt?.getTime() ?? 0))[0];

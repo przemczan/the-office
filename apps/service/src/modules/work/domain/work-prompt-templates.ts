@@ -20,7 +20,7 @@ const AUTO_MODE_VARIABLE = {
   autoMode: {
     kind: "flag",
     description:
-      "The Task is in Auto mode (its own switch, else its Initiative's): The Office accepts it once the Planner marks it planned, with no user.",
+      "The Task is in Auto mode (its own switch, else its Initiative's): The Office accepts it once the Planner marks it planned, with no user, and starts it or queues it once it is Ready.",
   },
 } as const;
 
@@ -409,7 +409,7 @@ You proposed {{proposedPipeline}}: {{proposalReason}} It waits for the user to c
 ## Auto mode
 
 {{#autoMode}}
-On: once you mark the Task planned with mark_planned and no Decision on it is open, The Office confirms the Plan, the Definition of Done and the proposed Pipeline and marks the Task Ready.
+On: once you mark the Task planned with mark_planned and no Decision on it is open, The Office confirms the Plan, the Definition of Done and the proposed Pipeline and marks the Task Ready, and Auto mode starts it or queues it.
 {{/autoMode}}
 {{^autoMode}}
 Off: the user confirms the Plan, the Definition of Done and the Pipeline, and marks the Task Ready.
@@ -638,7 +638,7 @@ export const INITIATIVE_PLANNING_BRIEF = promptTemplate({
     autoMode: {
       kind: "flag",
       description:
-        "The Initiative is in Auto mode: each of its Tasks with no switch of its own is accepted by The Office once planned.",
+        "The Initiative is in Auto mode: each of its Tasks with no switch of its own is accepted by The Office once planned, then started or queued.",
     },
     hasAutoModeOverrides: {
       kind: "flag",
@@ -747,7 +747,7 @@ These Tasks have one, which wins:
 {{/autoModeOverrides}}
 {{/hasAutoModeOverrides}}
 
-When a Task is in Auto mode as you mark it planned with mark_planned, The Office confirms its Plan, Definition of Done and proposed Pipeline and marks it Ready. When it isn't, it waits in Planning for the user to confirm its Plan, Definition of Done and Pipeline and mark it Ready.
+When a Task is in Auto mode as you mark it planned with mark_planned, The Office confirms its Plan, Definition of Done and proposed Pipeline and marks it Ready, and Auto mode starts it or queues it. When it isn't, it waits in Planning for the user to confirm its Plan, Definition of Done and Pipeline and mark it Ready.
 `,
 });
 

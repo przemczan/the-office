@@ -3,7 +3,7 @@ import { byTheUser, type Author } from "./author.js";
 import { initiativePlanningBrief } from "./initiative-planning.js";
 import { planningBrief } from "./planning.js";
 import { shapingBrief } from "./shaping.js";
-import type { StateChange } from "./state-change.js";
+import { BY_AUTO_MODE, type StateChange } from "./state-change.js";
 import { taskWhoAskedSection } from "./who-asked.js";
 import { ANN_LEE, anInitiative, aPlanningThread, aTask, BEN_ITO } from "./work.fixtures.js";
 import { defaultWorkPrompts } from "./work-prompt-templates.fixtures.js";
@@ -97,6 +97,12 @@ describe("Briefs say which user asked", () => {
     );
     expect(startedBy({ kind: "queue", queuedBy: BEN_ITO })).toBe(
       "## Who asked\n\nThe Task was created by the user Ann Lee and started by the queue, as its turn came (queued by the user Ben Ito).",
+    );
+    expect(startedBy({ kind: "auto-mode", confirmed: [] })).toBe(
+      "## Who asked\n\nThe Task was created by the user Ann Lee and started by auto mode.",
+    );
+    expect(startedBy({ kind: "queue", queuedBy: BY_AUTO_MODE })).toBe(
+      "## Who asked\n\nThe Task was created by the user Ann Lee and started by the queue, as its turn came (queued by auto mode).",
     );
   });
 

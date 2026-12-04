@@ -286,6 +286,20 @@ export function taskPaused(
 }
 
 /**
+ * Start refused a Ready Task in Auto mode (spec §2.7): `reasons` say why, and the Task stays Ready
+ * for the user to start by hand or to put right what holds it.
+ */
+export function taskNotStarted(taskId: string, reasons: readonly string[]): NotificationDraft {
+  return taskOutcome(
+    "outcomes.task-not-started",
+    taskId,
+    undefined,
+    "",
+    `Auto mode couldn't start it: ${reasons.join(" ")}`,
+  );
+}
+
+/**
  * Paused by The Office as its engine refused a turn for a used-up usage window (spec 2.1): why,
  * and when it resumes by itself. `window` is the usage window as the user reads it.
  */
@@ -730,6 +744,8 @@ export type Handling =
   | { readonly kind: "decision-closed"; readonly decisionId: string }
   | { readonly kind: "gate-acted"; readonly taskId: string }
   | { readonly kind: "task-resumed"; readonly taskId: string }
+  /** The Task left Ready (started, dropped or moved), so Auto mode has nothing left to start. */
+  | { readonly kind: "task-left-ready"; readonly taskId: string }
   /** The user opened the Task, which is where its outcome is looked at. */
   | { readonly kind: "task-opened"; readonly taskId: string }
   /** The user opened the Initiative, where it shows as done, with its test instances. */
@@ -776,6 +792,8 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
       return pointsTo.kind === "gate" && pointsTo.taskId === handling.taskId;
     case "task-resumed":
       return kind === "outcomes.task-paused" && pointsAt(pointsTo, handling.taskId);
+    case "task-left-ready":
+      return kind === "outcomes.task-not-started" && pointsAt(pointsTo, handling.taskId);
     case "task-opened":
       return pointsTo.kind === "task" && pointsTo.taskId === handling.taskId;
     case "initiative-opened":

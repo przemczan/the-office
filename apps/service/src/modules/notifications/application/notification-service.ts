@@ -39,6 +39,7 @@ import {
 } from "../../pipelines/index.js";
 import {
   InitiativeStateChanged,
+  TaskNotStartedInAutoMode,
   TaskPaused,
   TaskResumed,
   TaskStateChanged,
@@ -58,6 +59,7 @@ import {
   standInChoiceWaiting,
   taskDone,
   taskFailed,
+  taskNotStarted,
   taskPaused,
   taskPausedByUsageWindow,
   actionRunFailed,
@@ -250,7 +252,11 @@ export class NotificationService implements OnModuleInit {
   }
 
   private subscribeToOutcomes(): void {
-    this.events.subscribe(TaskStateChanged, async ({ taskId, to }) => {
+    this.events.subscribe(TaskNotStartedInAutoMode, ({ taskId, reasons }) =>
+      this.raise(taskNotStarted(taskId, reasons)),
+    );
+    this.events.subscribe(TaskStateChanged, async ({ taskId, from, to }) => {
+      if (from === "ready") await this.handle({ kind: "task-left-ready", taskId });
       if (to !== "done") return;
       await this.raise(taskDone(taskId, (await this.tasks.read(taskId)).personRole));
     });

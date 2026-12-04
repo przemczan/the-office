@@ -100,6 +100,10 @@ async function reasonsOf(response: Response): Promise<readonly string[]> {
   return workRefusalSchema.parse(await response.json()).reasons;
 }
 
+async function stateOf(taskId: string): Promise<string> {
+  return taskSchema.parse(await (await sendJson(work, "GET", `/tasks/${taskId}`)).json()).state;
+}
+
 async function historyOf(taskId: string): Promise<string[]> {
   const history = historySchema.parse(
     await (await sendJson(work, "GET", `/tasks/${taskId}/history`)).json(),
@@ -328,6 +332,22 @@ describe("POST /api/tasks/:id/reopen", () => {
         }),
       ),
     ).toEqual([LEFT_THE_WORKSTATION]);
+  });
+
+  it("leaves a Task in Auto mode Ready after Start over and Reopen to Ready, for the user to start", async () => {
+    const paused = await pausedTask();
+    await sendJson(work, "PUT", `/tasks/${paused}/auto-mode`, { autoMode: true });
+    pipelinesSaying({ hadStarted: async () => true });
+
+    await sendJson(work, "POST", `/tasks/${paused}/start-over`, {
+      to: "ready",
+      resetBranch: false,
+    });
+    expect(await stateOf(paused)).toBe("ready");
+
+    await sendJson(work, "POST", `/tasks/${paused}/drop`);
+    await sendJson(work, "POST", `/tasks/${paused}/reopen`, { to: "ready", resetBranch: false });
+    expect(await stateOf(paused)).toBe("ready");
   });
 
   it("refuses Ready for a Task whose parts and Pipeline aren't confirmed, and a Task not Dropped", async () => {

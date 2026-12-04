@@ -42,6 +42,7 @@ import {
 } from "../../pipelines/index.js";
 import {
   InitiativeStateChanged,
+  TaskNotStartedInAutoMode,
   TaskPaused,
   TaskResumed,
   TaskStateChanged,
@@ -662,6 +663,26 @@ describe("NotificationService", () => {
     expect(cleared).toEqual([]);
 
     await reportActivity({ kind: "task", taskId });
+
+    expect(cleared).toEqual([raised[0]?.notification.id]);
+  });
+
+  it("tells the user when Auto mode couldn't start a Ready Task, and clears it once the Task leaves Ready", async () => {
+    const taskId = randomUUID();
+
+    await events.publish(new TaskNotStartedInAutoMode(taskId, ["Office-wide limit reached (3)."]));
+
+    expect(raised.map(({ notification }) => notification)).toEqual([
+      expect.objectContaining({
+        kind: "outcomes.task-not-started",
+        line: "Auto mode couldn't start it: Office-wide limit reached (3).",
+        pointsTo: { kind: "task", taskId },
+        channels: ["in-app", "desktop"],
+      }),
+    ]);
+    expect(cleared).toEqual([]);
+
+    await events.publish(new TaskStateChanged(taskId, "ready", "in-progress"));
 
     expect(cleared).toEqual([raised[0]?.notification.id]);
   });

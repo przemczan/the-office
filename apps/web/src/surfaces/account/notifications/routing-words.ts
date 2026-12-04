@@ -38,6 +38,7 @@ export const ROUTING_GROUPS: readonly RoutingGroup[] = [
       { level: "outcomes.task-done", label: "Task done" },
       { level: "outcomes.task-failed", label: "Task failed" },
       { level: "outcomes.task-paused", label: "Task paused" },
+      { level: "outcomes.task-not-started", label: "Auto mode couldn't start a Task" },
       { level: "outcomes.initiative-done", label: "Initiative done" },
       { level: "outcomes.test-instance", label: "A test instance Running, Built or Failed" },
       { level: "outcomes.action-run", label: "An Action run Succeeded or Failed" },

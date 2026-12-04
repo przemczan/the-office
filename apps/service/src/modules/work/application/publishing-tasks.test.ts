@@ -152,6 +152,20 @@ describe("Publishing Tasks", () => {
     expect((await read(initiative)).state).toBe("done");
   });
 
+  it("starts on its own as it is added in Auto mode, History naming Auto mode", async () => {
+    const { initiative, tasks } = await activeOnQuickFix([projectId]);
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: true });
+
+    await end(tasks[0]!, "done");
+    const [publishing] = await publishingTasksOf(initiative);
+
+    expect(publishing).toMatchObject({ state: "in-progress" });
+    expect((await work.app.get(TaskRepository).stateChangesOf(publishing!.id)).at(-1)?.by).toEqual({
+      kind: "auto-mode",
+      confirmed: [],
+    });
+  });
+
   it("adds none for a Project whose branch holds nothing unpublished, nor after a Publishing Task's Drop", async () => {
     const { initiative, tasks } = await activeOnQuickFix([projectId, otherProjectId]);
     branches().published.add(otherProjectId);

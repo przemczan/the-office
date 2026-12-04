@@ -2334,7 +2334,7 @@ export const START_READY_TASKS_ACTION = officeAction({
   name: "start_ready_tasks",
   title: "Start an Initiative's Ready Tasks",
   description:
-    "Starts every Ready Task of an active Initiative as Start does, an Overlap queued behind; answers what started, what was queued and what was refused, each with its reasons.",
+    "Starts every Ready Task of an active Initiative as Start does, an Overlap queued behind; Tasks in Auto mode start or queue by themselves once Ready; answers what started, what was queued and what was refused, each with its reasons.",
   input: z.object({ initiativeId: initiativeIdInput }),
   answer: readyTasksStartedSchema,
   route: { method: "POST", path: "/initiatives/:initiativeId/start" },
@@ -2514,7 +2514,7 @@ export const MAKE_A_PLAN_ACTION = officeAction({
   name: "make_a_plan",
   title: "Make a Plan",
   description:
-    "Make a plan: the Task moves to Planning and the Planner starts at once from its title and Description. A choice of Auto mode that differs from the Task's sets its own switch (in an Initiative, back to following it when that matches the Initiative's), and becomes the remembered default for the next Make a plan.",
+    "Make a plan: the Task moves to Planning and the Planner starts at once from its title and Description. A choice of Auto mode that differs from the Task's sets its own switch (in an Initiative, back to following it when that matches the Initiative's), and becomes the remembered default for the next Make a plan. In Auto mode the Task is accepted once planned and then started or queued by itself.",
   input: makeAPlanSchema.extend({ taskId: taskIdInput }),
   answer: taskSchema,
   route: { method: "POST", path: "/tasks/:taskId/make-a-plan" },
@@ -2542,7 +2542,7 @@ export const START_TASK_ACTION = officeAction({
   name: "start_task",
   title: "Start a Task",
   description:
-    "Starts a Ready Task: In progress, or into the queue when only a blocker or a limit holds it, or when onOverlap queues it behind an Overlap; refused with the reasons when anything else does, or an Overlap not answered. With onUsageCaps start-anyway it starts past its usage caps, with onLimits start-anyway past the Office-wide and Project limits, and never queues.",
+    "Starts a Ready Task: In progress, or into the queue when only a blocker or a limit holds it, or when onOverlap queues it behind an Overlap; refused with the reasons when anything else does, or an Overlap not answered. With onUsageCaps start-anyway it starts past its usage caps, with onLimits start-anyway past the Office-wide and Project limits, and never queues. A Ready Task in Auto mode starts or queues by itself, never past usage caps or limits.",
   input: startRequestFieldsSchema.extend({ taskId: taskIdInput }),
   answer: startAnswerSchema,
   route: { method: "POST", path: "/tasks/:taskId/start" },

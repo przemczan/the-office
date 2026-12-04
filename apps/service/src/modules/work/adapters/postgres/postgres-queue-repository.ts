@@ -14,7 +14,7 @@ import { heldFireAlarm } from "./postgres-fire-alarm-repository.js";
 import { queue } from "./queue.schema.js";
 import { initiatives, tasks } from "./work.schema.js";
 import {
-  authorOf,
+  starterOf,
   heldTask,
   inTaskStates,
   holdStarts,
@@ -231,5 +231,5 @@ function toQueuedTask({
   shortReasons,
   behind,
 }: QueueRow): QueuedTask {
-  return { taskId, place, queuedAt, queuedBy: authorOf(queuedBy), reasons, shortReasons, behind };
+  return { taskId, place, queuedAt, queuedBy: starterOf(queuedBy), reasons, shortReasons, behind };
 }

@@ -10,6 +10,7 @@ export const NOTIFICATION_KINDS = [
   "outcomes.task-done",
   "outcomes.task-failed",
   "outcomes.task-paused",
+  "outcomes.task-not-started",
   "outcomes.initiative-done",
   "outcomes.test-instance.running",
   "outcomes.test-instance.built",
