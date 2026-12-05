@@ -28,6 +28,7 @@ import {
   projectListSchema,
   projectRemoteNeedsSchema,
   projectRunEnvironmentSchema,
+  workstationCommandRunsSchema,
   projectSchema,
   projectSettingChangesSchema,
   projectSkillListSchema,
@@ -162,6 +163,14 @@ export const projectQueries = {
       queryFn: ({ signal }) =>
         getFromApi(`${projectPath(id)}/environment-check`, latestEnvironmentCheckSchema, signal),
       select: ({ check }) => check,
+    }),
+  /** The Project's newest Workstation command runs, newest first. */
+  workstationCommands: (id: string) =>
+    queryOptions({
+      queryKey: [...PROJECTS, id, "workstation-commands"],
+      queryFn: ({ signal }) =>
+        getFromApi(`${projectPath(id)}/workstation-commands`, workstationCommandRunsSchema, signal),
+      select: ({ runs }) => runs,
     }),
   /** The Project's test targets, in the order added, each Secret variable by name alone. */
   testTargets: (id: string) =>
@@ -600,6 +609,7 @@ export const projectEventInvalidations: Readonly<
   "project.command-removed": () => [PROJECTS],
   "project.environment-changed": () => [PROJECTS],
   "project.environment-check-changed": () => [PROJECTS],
+  "project.workstation-command-finished": () => [PROJECTS],
   "project.install-inputs-changed": () => [PROJECTS],
   "project.publishing-mode-changed": () => [PROJECTS],
   "project.delete-merged-branches-changed": () => [PROJECTS],

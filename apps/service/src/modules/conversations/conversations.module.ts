@@ -33,6 +33,7 @@ import { DecisionOfficeTools } from "./adapters/office-tools/decision-office-too
 import { LinkCardOfficeTools } from "./adapters/office-tools/link-card-office-tools.js";
 import { ProjectSettingOfficeTools } from "./adapters/office-tools/project-setting-office-tools.js";
 import { EnvironmentCheckOfficeTools } from "./adapters/office-tools/environment-check-office-tools.js";
+import { WorkstationCommandOfficeTools } from "./adapters/office-tools/workstation-command-office-tools.js";
 import { ProjectsTestTargetsChatRegistration } from "./adapters/projects/projects-test-targets-chat-registration.js";
 import { PromptTemplateOfficeTools } from "./adapters/office-tools/prompt-template-office-tools.js";
 import { ConversationsSettingsOfficeActions } from "./adapters/office-actions/conversations-settings-office-actions.js";
@@ -250,6 +251,7 @@ export class ConversationsModule implements NestModule {
         SessionPeopleForModules,
         ProjectSettingOfficeTools,
         EnvironmentCheckOfficeTools,
+        WorkstationCommandOfficeTools,
         ProposalOfficeTools,
         ConversationsSettingsOfficeActions,
         PromptTemplateOfficeTools,

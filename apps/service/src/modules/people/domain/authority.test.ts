@@ -112,7 +112,8 @@ describe("authorityProblems", () => {
 });
 
 describe("the Caretaker's Authority", () => {
-  // Spec §2.2 › Caretaker: its reach before Authority, each drafting row Proposal.
+  // Spec §2.2 › Caretaker: its reach before Authority, each drafting row Proposal,
+  // Workstation commands at Ask me.
   it("is its fixed Authority whatever the card sets", () => {
     const proposals: AuthorityGroup[] = [
       "changeRoles",
@@ -125,6 +126,7 @@ describe("the Caretaker's Authority", () => {
     const expected = Object.fromEntries(
       AUTHORITY_GROUPS.map((group): [AuthorityGroup, AuthoritySetting] => {
         if (group === "taskRecords" || group === "ideas") return [group, ownAllowedOthersAskMe];
+        if (group === "workstationCommands") return [group, ASK_ME];
         if (
           [
             "captureIdea",

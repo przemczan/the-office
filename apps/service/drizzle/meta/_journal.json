@@ -1709,6 +1709,13 @@
       "when": 1796385184651,
       "tag": "0243_auto_mode_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1796495346934,
+      "tag": "0244_workstation_command_runs",
+      "breakpoints": true
     }
   ]
 }

@@ -272,6 +272,9 @@ describe("the Caretaker's tools", () => {
       "scroll",
       "go_to_route",
       "run_script",
+      // The Caretaker's one exception: it repairs and re-checks a Project's environment.
+      "run_environment_check",
+      "run_workstation_command",
     ]);
 
     expect(new Set(handWritten)).toEqual(expected);
@@ -359,7 +362,6 @@ describe("the Caretaker's tools", () => {
       "show_office_status",
       "create_initiative",
       "propose_project",
-      "run_environment_check",
       // The retired propose tools, which no tool of any group stands for now.
       "propose_skill",
       "propose_skill_install",

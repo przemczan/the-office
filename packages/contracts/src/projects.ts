@@ -782,6 +782,41 @@ export type EnvironmentCheckStart = z.infer<typeof environmentCheckStartSchema>;
 export const latestEnvironmentCheckSchema = z.object({ check: environmentCheckSchema.nullable() });
 export type LatestEnvironmentCheck = z.infer<typeof latestEnvironmentCheckSchema>;
 
+/**
+ * A Workstation command: a shell command an Agent ran on the workstation through The Office to
+ * repair a Project's environment (spec §5.5), as it is recorded. The output is masked and the last
+ * 64 KB of it.
+ */
+export const workstationCommandRunSchema = z.object({
+  id: z.uuid(),
+  projectId: z.string(),
+  commandLine: z.string(),
+  why: z.string(),
+  /** The person who asked for it, by their Role's key and name. */
+  askedBy: z.object({ roleKey: z.string(), name: z.string() }),
+  /** Who approved it: the user or the Consultant, by name; absent when it was Allowed. */
+  approvedBy: z.string().optional(),
+  threadId: z.string(),
+  /** The Task the Thread is on; absent in a chat. */
+  taskId: z.uuid().optional(),
+  startedAt: z.iso.datetime(),
+  durationMs: z.number().int(),
+  outcome: commandOutcomeSchema,
+  /** Absent when it never exited by itself. */
+  exitCode: z.number().int().optional(),
+  output: z.string(),
+});
+export type WorkstationCommandRun = z.infer<typeof workstationCommandRunSchema>;
+
+/** GET /projects/:id/workstation-commands: the Project's newest runs, newest first. */
+export const workstationCommandRunsSchema = z.object({
+  runs: z.array(workstationCommandRunSchema),
+});
+export type WorkstationCommandRuns = z.infer<typeof workstationCommandRunsSchema>;
+
+/** How many Workstation command runs the route lists. */
+export const WORKSTATION_COMMAND_RUNS_LISTED = 20;
+
 /** What a refused change answers: every reason, also joined into Nest's `message`. */
 export const projectRefusalSchema = z.object({
   statusCode: z.literal(422),
@@ -827,6 +862,11 @@ export const projectWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({
     /** A check started, one of its checks moved on, or it finished. */
     type: z.literal("project.environment-check-changed"),
+    projectId: z.string(),
+  }),
+  webEventSchema.extend({
+    /** A Workstation command ran and ended. */
+    type: z.literal("project.workstation-command-finished"),
     projectId: z.string(),
   }),
   webEventSchema.extend({

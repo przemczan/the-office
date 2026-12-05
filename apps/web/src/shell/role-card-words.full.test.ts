@@ -152,6 +152,7 @@ describe("the Role card's words", () => {
     ).toEqual(pair);
     expect(authoritySummaryLines(AUTHORITY_AREAS.slice(1), NEVER_EVERYWHERE, roleTitles)).toEqual([
       "People and Roles: Never",
+      "Operations: Never",
       "Run installs: Never",
       "Publish outside the Pipeline: Never",
       "Approve held calls and apply Proposals: Never",

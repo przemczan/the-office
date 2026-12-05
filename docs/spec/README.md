@@ -107,6 +107,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Engine cascade, Office default, Project default**: [5.4.5 Two cascades](5.4.5-engines-and-cascade.md#two-cascades); [5.4.5 The engine cascade](5.4.5-engines-and-cascade.md#the-engine-cascade); screens: [Settings › Engines](screens/settings.md#engines), [Project page › Engine](screens/project-page.md#engine)
 - **Engine override (a Task's, an Initiative's), a forced engine with no stand-ins**: [5.4.5 The engine cascade](5.4.5-engines-and-cascade.md#the-engine-cascade); [2.1.3 A Task's engine](2.1.3-tasks.md#a-tasks-engine); [2.1.4 An Initiative's engine](2.1.4-initiatives.md#an-initiatives-engine); [5.4.6 A forced engine has no stand-ins](5.4.6-stand-in-engines-and-usage-windows.md#a-forced-engine-has-no-stand-ins); screens: [Task page › Engine tab](screens/task-page.md#engine-tab), [Initiative page › Engine fold](screens/initiative-page.md#engine-fold)
 - **Engine settings moved over (Role override, Project's Role overrides, Use for every Role)**: [5.4.5 Moving the earlier engine settings over](5.4.5-engines-and-cascade.md#moving-the-earlier-engine-settings-over)
+- **Workstation command, `run_workstation_command`**: [5.5 The workstation command tool](5.5-git-and-isolation.md#the-workstation-command-tool); [6 Workstation commands](6-permissions-and-safety.md#workstation-commands); screen: [Project page › Workstation commands](screens/project-page.md#workstation-commands)
 - **Environment check (of the base branch or a Task), `run_environment_check`**: [5.5 The environment check](5.5-git-and-isolation.md#the-environment-check); [5.5 The environment check tool](5.5-git-and-isolation.md#the-environment-check-tool); screen: [Project page › Environment check](screens/project-page.md#environment-check)
 - **Models an engine lists, Refresh models, No longer offered**: [5.4.5 Models an engine lists](5.4.5-engines-and-cascade.md#models-an-engine-lists); screen: [Settings › Engines](screens/settings.md#engines)
 
@@ -845,6 +846,7 @@ Where each default lives, by page:
   - [The compose CLI's environment](5.5-git-and-isolation.md#the-compose-clis-environment)
   - [Writing the run environment definition](5.5-git-and-isolation.md#writing-the-run-environment-definition)
   - [The environment check tool](5.5-git-and-isolation.md#the-environment-check-tool)
+  - [The workstation command tool](5.5-git-and-isolation.md#the-workstation-command-tool)
 - 6 Permissions and safety
   - [Authority by role](6-permissions-and-safety.md#authority-by-role)
   - [A missing authority value](6-permissions-and-safety.md#a-missing-authority-value)

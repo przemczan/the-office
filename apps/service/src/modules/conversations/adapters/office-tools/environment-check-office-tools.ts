@@ -13,6 +13,7 @@ import { SessionStops } from "../../application/session-stops.js";
 import { WorkRecords } from "../../application/work-records.js";
 import { RUN_ENVIRONMENT_CHECK_TOOL } from "../../domain/session-instructions.js";
 import { ThreadRepository } from "../../ports/thread-repository.js";
+import { fenced, refusal, tailOf } from "./command-output-words.js";
 
 type Project = Awaited<ReturnType<ProjectService["read"]>>;
 type Check = EnvironmentCheck["checks"][number];
@@ -24,9 +25,6 @@ type Check = EnvironmentCheck["checks"][number];
  * for longer than a whole check of a large Project takes.
  */
 export const ENVIRONMENT_CHECK_TOOL_TIMEOUT_MS = 60 * 60_000;
-
-/** How many of a step's last output lines the answer gives. */
-const OUTPUT_TAIL_LINES = 40;
 
 const DESCRIPTION = `Runs the environment check of a Project and answers when it ends: a fresh worktree, then the install command, then each of the Project's commands in its order, with the Project's saved environment. Given a Task, from any Thread, it checks the head of that Task's branch as committed; given none, in a Thread on a Task it checks that Task's branch, and anywhere else the freshly fetched base branch. A Task's branch is checked in the Task's run environment, built from the .devcontainer/ on that branch, while the Project's Run environment is On, else on the host (in a Stage, first commit your work so far with update_branch); the base branch always on the host. It changes no setting and no file of yours. It answers each step: its state, its command line, its exit code and the last lines of its output, then whether the check passed. A check of the same branch already running is waited for rather than started again. It installs, so your Run installs Hard switch decides the call: Allowed runs it at once; Ask me or Consult holds it as an approval card, so end your turn: the answer comes as your next message, and after "Allow once" you repeat the same call, word for word, which then runs once; Never refuses it.`;
 
@@ -183,10 +181,6 @@ export class EnvironmentCheckOfficeTools implements OnModuleInit {
   }
 }
 
-function refusal(text: string): OfficeToolResult {
-  return { text, isError: true };
-}
-
 /** One step as the answer gives it: its state, command line, exit code and its output's tail. */
 function stepWords(check: Check): string {
   if (check.step === "worktree") {
@@ -210,18 +204,6 @@ function stepWords(check: Check): string {
     if (tail !== "") lines.push(fenced(tail));
   }
   return lines.join("\n");
-}
-
-/** The last lines of the output, as Projects stored it, masked. */
-function tailOf(output: string): string {
-  return output.trimEnd().split(/\r?\n/).slice(-OUTPUT_TAIL_LINES).join("\n");
-}
-
-/** The text in a code block whose fence no line of it closes. */
-function fenced(text: string): string {
-  const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map(([run]) => run.length));
-  const fence = "`".repeat(longest + 1);
-  return `${fence}\n${text}\n${fence}`;
 }
 
 /** "Passed.", or which steps failed, in one line. */

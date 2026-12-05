@@ -164,6 +164,7 @@ export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   fireAlarm: "Fire alarm",
   checks: "Checks",
   updatesAndRestarts: "Updates and restarts",
+  workstationCommands: "Workstation commands",
   runInstalls: "Run installs",
   publishOutsideThePipeline: "Publish outside the Pipeline",
   approveHeldCallsAndApplyProposals: "Approve held calls and apply Proposals",

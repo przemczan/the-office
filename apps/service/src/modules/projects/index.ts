@@ -154,6 +154,12 @@ export type { IssueDropReason } from "./domain/issue-link.js";
 export type { IssueUser } from "./domain/issue-settings.js";
 export type { TaskBase } from "./domain/task-base.js";
 export type { PublishingBranchPush } from "./domain/publication.js";
+export { WorkstationCommandFinished } from "./domain/workstation-command-events.js";
+export type { WorkstationCommandRunRecord } from "./domain/workstation-command-run.js";
+export {
+  WorkstationCommands,
+  type WorkstationCommandRequest,
+} from "./application/workstation-commands.js";
 export {
   EnvironmentCheckFinished,
   EnvironmentCheckProgressed,

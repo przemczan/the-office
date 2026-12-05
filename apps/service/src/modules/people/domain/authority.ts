@@ -51,6 +51,7 @@ export const AUTHORITY_GROUPS = [
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
+  "workstationCommands",
   "runInstalls",
   "publishOutsideThePipeline",
   "approveHeldCallsAndApplyProposals",
@@ -345,6 +346,10 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("updatesAndRestarts", "Updates and restarts", {
         description: "Scheduling or cancelling an Office update or restart.",
       }),
+      row("workstationCommands", "Workstation commands", {
+        description:
+          "Installs outside the worktree done through The Office: run_workstation_command runs one shell command on the workstation to repair a Project's environment. Run installs rules the Agent's own shell.",
+      }),
     ],
   },
   {
@@ -440,6 +445,7 @@ function neverBut(set: Authority): AuthorityInEffect {
     ideas: own(ALLOWED, ASK_ME),
     captureIdea: ALLOWED,
     skills: PROPOSAL,
+    workstationCommands: ASK_ME,
     ...set,
   };
 }

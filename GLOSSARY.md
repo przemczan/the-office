@@ -344,6 +344,10 @@ _Avoid_: Rate, pricing, price table
 Where a reading of the usage windows came from: the account's usage endpoint, or the rate-limit headers of the engine's last model reply. The two round differently, so the window % per token a Usage estimate uses is learnt only from successive readings of one source; a reading whose source is unknown is paired with none.
 _Avoid_: Full answer, short answer, kind
 
+**Workstation command**:
+One shell command an Agent runs on the workstation through The Office to repair a Project's environment, such as installing a missing toolchain, with the Office tool `run_workstation_command`. The Workstation commands row of Authority rules it; each run is recorded with its output on the Project page's Environment tab. It never needs root: sudo and system package managers are refused.
+_Avoid_: Install command (the Project's install is a Project command), shell command, host command
+
 **Workstation figure**:
 The status strip's CPU and memory figures for the computer The Office runs on: the CPU use now and its logical cores, opening a panel with the CPU, the memory, The Office's own memory and the uptime; refreshed every 2 s while the tab is visible.
 _Avoid_: System monitor, host stats, machine load

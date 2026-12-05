@@ -24,6 +24,7 @@ export const HAND_WRITTEN_TOOL_GROUPS: Readonly<Record<string, AuthorityGroup>> 
   capture_idea: "captureIdea",
   propose_project: "projectSettings",
   run_environment_check: "runInstalls",
+  run_workstation_command: "workstationCommands",
   post_link_card: "postLinkCard",
   show_office_status: "showOfficeStatus",
   ...Object.fromEntries(READ_THE_PAGE_TOOL_NAMES.map((tool) => [tool, "readThePage"])),
@@ -38,14 +39,15 @@ export function handWrittenGroupOf(tool: string): AuthorityGroup | undefined {
 /**
  * The Office tools the Caretaker's fixed Authority would offer by its groups but its job never uses
  * (spec 2.2 › Caretaker): it hires and changes Roles as Proposals, but never lets a person go or
- * hires them back; it onboards no Project, installs no skill from a Source and checks no
- * environment. Applied by the offering, in one place, since the groups are shared with people who do.
+ * hires them back; it onboards no Project and installs no skill from a Source. It does repair a
+ * Project's environment, with `run_workstation_command` and `run_environment_check`, whose Authority
+ * rows its fixed Authority sets. Applied by the offering, in one place, since the groups are shared
+ * with people who do.
  */
 export const CARETAKER_NEVER_TOOLS: ReadonlySet<string> = new Set([
   "let_go_role",
   "hire_back_role",
   "propose_project",
-  "run_environment_check",
 ]);
 
 /**

@@ -173,13 +173,14 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
   | Test instances and devices | Test instances; Project devices |
   | Page bridge | Read the page; Operate the page |
-  | Operations | Fire alarm; Checks; Updates and restarts |
+  | Operations | Fire alarm; Checks; Updates and restarts; Workstation commands |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
 
 - **Where each hand-written tool belongs:** a tool no Office action declares is offered unless its group is Never; one that drafts its own Proposal is ruled no further, so its group decides only whether it is offered:
   - Project settings: `propose_project`;
   - Initiative records: `create_initiative`; Task records: `create_task`;
+  - Operations › Workstation commands: `run_workstation_command`;
   - Run installs: `run_environment_check`; Ideas › `capture_idea`; `post_link_card` and `show_office_status` in their own rows.
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
   - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them;
@@ -191,6 +192,19 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Reading and `consult` are always on; the rest of Core follows the settings above, or comes with its Thread or Stage.
 - **Loading:** a session loads Core and its home's areas from the start, and each other area its Authority allows when the Agent loads it, on each engine as [5.4.1 Loading by area](5.4.1-engine-kinds.md#loading-by-area) says; a tool at Never is never offered.
 - The Brief names each loaded area, and lists each other area with its allowed tools' names ([2.5](2.5-context-policy.md#the-brief)).
+
+### Workstation commands
+
+- The Operations row Workstation commands rules `run_workstation_command` ([5.5](5.5-git-and-isolation.md#the-workstation-command-tool)): Allowed, Consult _person_, Ask me or Never; no Proposal, as the tool runs.
+- It covers installs outside the worktree done through The Office; Run installs ([Hard switches](#hard-switches)) is the Agent's own shell.
+- Ask me and Consult hold the call on an approval card showing the Project, the exact command and why.
+- **Domain rules, the floor no value lifts, answered with every reason before any approval is asked:**
+  - root: `sudo`, `su`, `doas`, `pkexec` and `run0` as a command word anywhere in the line; anything needing root stays a command for the user to run;
+  - system package managers: `apt`, `apt-get`, `aptitude`, `dpkg`, `yum`, `dnf`, `rpm`, `zypper`, `pacman`, `apk`, `snap` and `flatpak --system`;
+  - `git push`;
+  - a secret path, The Office's data folder, a Project's folder or The Office's `.env`, when the command names it.
+- Download-and-run commands such as `curl … | sh` are allowed; the approval shows the exact text.
+- **Accepted limit, as for the [no-bypass hook](#no-bypass):** the rules read the command's text, not what a script it downloads does; the user's approval of the exact text, Ask me by default, is the guard.
 
 ## Project settings by Agents
 
@@ -304,6 +318,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The holder of Default person to talk to points to whoever plans rather than creating a Task, and redirects with a Link card ([2.2](2.2-people.md#office-manager)).
 - The Caretaker has a fixed Authority of its own ([2.2](2.2-people.md#caretaker)).
 - None of these changes a file: a record and a Proposal aren't file changes, so a read-only Thread stays read-only with them.
+- The one tool that changes the workstation is `run_workstation_command`: The Office runs the command and records it, never the Thread's own shell ([Workstation commands](#workstation-commands)).
 - No Thread gains file edits or changing commands from them; the Caretaker's [Allow changes](#the-caretaker-with-allow-changes-on) stays the one exception.
 - A card the tools post (an Idea's card, a Link card, the Office status) is logged in whichever Thread the user talks in, never in a Stage's Thread.
 - A Task created or an Idea captured in a person's Thread on a Task is found while working on that Task, unless the person or the user says otherwise ([2.1.3](2.1.3-tasks.md#found-while-working-on); [Defaults](#what-a-record-made-in-a-thread-links-to)).
@@ -318,6 +333,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - A call it holds is still put, as [2.4.3 The callee's own permissions](2.4.3-consultations.md#the-callees-own-permissions) says.
 - It only reads, as its home does (a Task's worktree and the other Projects' base branches on a Task, every Project's base branch in a chat), with no `change_role_card`, no Allow changes and no write access, so all a call can set up is a record, a Proposal the user applies, a Project setting the Consultant's Change Project settings allows ([Project settings by Agents](#project-settings-by-agents)), or the one exception below.
 - A Stage that can write lends none of it to its callee.
+- A Consultant's `run_workstation_command` is not a write of the Thread: The Office runs the command and records it, as their Workstation commands authority rules it.
 
 ### The one exception: the run environment definition
 
@@ -336,6 +352,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - A Thread on an Initiative with a Pipeline reads its Initiative's branch in the Projects it spans instead ([2.4.1](2.4.1-threads.md)).
 - No edits, read-only commands only, though a language server its LSP calls start may run Project code.
 - The one exception is a Caretaker Thread with Allow changes on ([2.4.1](2.4.1-threads.md)).
+- A chat still changes the workstation through `run_workstation_command`, which The Office runs and records ([Workstation commands](#workstation-commands)).
 - The Caretaker's chat drafts Proposals of the Office settings, Role cards, Prompt templates, Pipelines and Stage templates with Allow changes on or off, since a Proposal changes nothing until the user applies it ([2.2](2.2-people.md#caretaker)).
 
 ## The Caretaker with Allow changes on
@@ -507,6 +524,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | **Operations** › Fire alarm | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Checks | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Updates and restarts | Never | Never | Never | Never | Ask me | Ask me | Ask me |
+| Operations › Workstation commands | Ask me | Ask me | Ask me | Ask me | Ask me | Ask me | Ask me |
 | **Followed** › Run installs | Consult Devops | Consult Devops | Consult Devops | Consult Devops | Allowed | Never | Ask me |
 | Followed › Publish outside the Pipeline | Never | Consult CTO | Never | Ask me | Consult CTO | Never | Ask me |
 | **No area** › Approve held calls and apply Proposals (capped) | Never | Never | Never | Never | Never | Never | Never |

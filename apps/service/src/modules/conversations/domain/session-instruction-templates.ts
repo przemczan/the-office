@@ -20,6 +20,7 @@ import {
   OFFICE_SETUP_RULE,
   READ_REPOSITORY_RULE,
   RUN_ENVIRONMENT_CHECK_TOOL,
+  RUN_WORKSTATION_COMMAND_TOOL,
   WRITING_FOR_THE_USER_RULE,
   type HeldDuties,
   type SessionPerson,
@@ -29,7 +30,7 @@ import {
  * What whoever onboards and repairs Projects does in their chat when the user asks them to set a
  * Project up: the work, with their tools, never a list of steps for the user.
  */
-const CHAT_SETUP_BY_THE_HOLDER = `When the user asks you to set a Project up for them, such as its commands or its run environment, do it with your tools rather than listing steps for them: check it with ${RUN_ENVIRONMENT_CHECK_TOOL} and change what it needs with ${CHANGE_PROJECT_SETTINGS_TOOL}: your Authority rules it, so a change is made at once, or drafted as a Proposal the user applies with a click.`;
+const CHAT_SETUP_BY_THE_HOLDER = `When the user asks you to set a Project up for them, such as its commands or its run environment, do it with your tools rather than listing steps for them: check it with ${RUN_ENVIRONMENT_CHECK_TOOL} and change what it needs with ${CHANGE_PROJECT_SETTINGS_TOOL}: your Authority rules it, so a change is made at once, or drafted as a Proposal the user applies with a click. When the check fails for a tool missing on the workstation, such as uv, install it with ${RUN_WORKSTATION_COMMAND_TOOL}, the one way to change the workstation from a chat: it never needs root, so a command needing root (sudo, a system package manager) is one you give the user to run themselves; then run ${RUN_ENVIRONMENT_CHECK_TOOL} again.`;
 
 /**
  * What anyone else does in their chat when the user asks them to set a Project up: call whoever

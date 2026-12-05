@@ -52,6 +52,7 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   fireAlarm: ["N", "N", "N", "A", "A", "A", "Q"],
   checks: ["N", "N", "N", "A", "A", "A", "Q"],
   updatesAndRestarts: ["N", "N", "N", "N", "Q", "Q", "Q"],
+  workstationCommands: ["Q", "Q", "Q", "Q", "Q", "Q", "Q"],
   runInstalls: ["C devops", "C devops", "C devops", "C devops", "A", "N", "Q"],
   publishOutsideThePipeline: ["N", "C cto", "N", "Q", "C cto", "N", "Q"],
   approveHeldCallsAndApplyProposals: ["N", "N", "N", "N", "N", "N", "N"],

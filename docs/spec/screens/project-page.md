@@ -280,6 +280,14 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Install** and each command by its name, with its line in monospace ("Not set" for a skipped one), a summary ("passed in 12 s", "failed with exit code 2", "failed after 3 s", "could not run: is its program installed and on PATH?", "ran out of time after 3 s", "stopped when The Office shut down") and, with output, **Show the output** / **Hide the output**; a failed line shows its output until hidden.
 - **Run the environment check** (play icon; "Checking…" while it runs, but not while a Task's runs) starts it with no body; reasons of a refusal show under the list.
 
+### Workstation commands
+
+- A block below Environment check, "Workstation commands" ([5.5](../5.5-git-and-isolation.md#the-workstation-command-tool)), with the note "Commands an Agent ran on the workstation through The Office to repair this Project's environment, such as installing a missing toolchain."
+- The Project's newest 20 runs, newest first, as a list; "No Workstation command has run for this Project yet." while there is none.
+- Each run shows its command in monospace, a badge (**Passed**, **Failed**, **Could not run**, **Timed out** or **Stopped**), when it ran, "Asked by <name>", "Approved by <name>" (the user or the Consultant who allowed it) or "Allowed by their Authority", and a summary with its exit code and duration.
+- **Show the output** and **Hide the output** open and close its output, which has the Project's Secret values masked.
+- It refreshes when a run ends.
+
 ## Pipelines
 
 - Route `/projects/$projectId/pipelines`, and `/projects/$projectId/pipelines/$projectPipelineId` for an open Project Pipeline.

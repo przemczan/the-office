@@ -6,6 +6,7 @@ import { DevicesBlock } from "./devices-block.tsx";
 import { EngineBlock } from "./engine-block.tsx";
 import { EnvironmentCheckBlock } from "./environment-check-block.tsx";
 import { EnvironmentVariablesBlock } from "./environment-variables-block.tsx";
+import { WorkstationCommandsBlock } from "./workstation-commands-block.tsx";
 import { FeaturesBlock } from "./features-block.tsx";
 import { GitHubIssuesBlock } from "./issues/github-issues-block.tsx";
 import { useOpenProject } from "./project-page.tsx";
@@ -26,6 +27,7 @@ export function ProjectEnvironmentSection(): ReactNode {
     <>
       <EnvironmentVariablesBlock project={project} />
       <EnvironmentCheckBlock project={project} />
+      <WorkstationCommandsBlock project={project} />
     </>
   );
 }

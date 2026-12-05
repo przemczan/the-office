@@ -81,11 +81,22 @@ describe("the Role card's Authority", () => {
       "Task recordsPreset default (Own: Allowed · Others': Ask me)",
       "Continue at a Gate on own workPreset default (Never)Proposal, Ask me or Never only: the trust anchor",
     ]);
-    expect(linesOf(page.querySelectorAll(".role-card-authority")[2] ?? null)).toEqual([
+    expect(linesOf(page.querySelectorAll(".role-card-authority")[3] ?? null)).toEqual([
       "Run installsPreset default (Consult Devops)Asks you until the Role is hiredFollowed by the Agentenforced on run_environment_check",
       "Publish outside the PipelinePreset default (Never)Followed by the Agent",
       "Approve held calls and apply ProposalsPreset default (Never)Proposal, Ask me or Never only: the trust anchor",
     ]);
+  });
+
+  it("lists the Workstation commands row in Operations, reading Ask me", () => {
+    const role = roleWith({
+      card: { ...CARD, authority: { workstationCommands: { kind: "ask-me" } } },
+    });
+    const page = rendered(<AuthorityView role={role} options={OPTIONS} />);
+
+    expect(linesOf(page.querySelector('[aria-label="Operations"]'))).toContain(
+      "Workstation commandsAsk me",
+    );
   });
 
   it("explains each area and row with an info mark named by its description", () => {

@@ -27,6 +27,7 @@ import { RepositoryFilesController } from "./adapters/http/repository-files.cont
 import { CiRunsController } from "./adapters/http/ci-runs.controller.js";
 import { IssuesController } from "./adapters/http/issues.controller.js";
 import { EnvironmentChecksController } from "./adapters/http/environment-checks.controller.js";
+import { WorkstationCommandsController } from "./adapters/http/workstation-commands.controller.js";
 import { ProjectImagesController } from "./adapters/http/project-images.controller.js";
 import { ProjectOfficeActionsController } from "./adapters/http/project-office-actions.controller.js";
 import { ProjectServerValuesController } from "./adapters/http/project-server-values.controller.js";
@@ -39,6 +40,7 @@ import { RepositoryClonesController } from "./adapters/http/repository-clones.co
 import { TaskChangesController } from "./adapters/http/task-changes.controller.js";
 import { PostgresIssueLinkRepository } from "./adapters/postgres/postgres-issue-link-repository.js";
 import { PostgresEnvironmentCheckRepository } from "./adapters/postgres/postgres-environment-check-repository.js";
+import { PostgresWorkstationCommandRunRepository } from "./adapters/postgres/postgres-workstation-command-run-repository.js";
 import { PostgresProjectRepository } from "./adapters/postgres/postgres-project-repository.js";
 import { PostgresPullRequestRepository } from "./adapters/postgres/postgres-pull-request-repository.js";
 import { PostgresTestTargetRepository } from "./adapters/postgres/postgres-test-target-repository.js";
@@ -81,6 +83,7 @@ import { ProjectSettingChanges } from "./application/project-setting-changes.js"
 import { TaskCommandRunner } from "./application/task-command-runner.js";
 import { TaskRunEnvironments } from "./application/task-run-environments.js";
 import { EnvironmentChecks } from "./application/environment-checks.js";
+import { WorkstationCommands } from "./application/workstation-commands.js";
 import { InitiativeBranches } from "./application/initiative-branches.js";
 import { BranchPublicationChecks } from "./application/branch-publication-checks.js";
 import { BranchDeletions } from "./application/branch-deletions.js";
@@ -121,6 +124,7 @@ import { TaskWorktrees } from "./application/task-worktrees.js";
 import { Worktrees } from "./application/worktrees.js";
 import { CommandRunner } from "./ports/command-runner.js";
 import { EnvironmentCheckRepository } from "./ports/environment-check-repository.js";
+import { WorkstationCommandRunRepository } from "./ports/workstation-command-run-repository.js";
 import { IssueLinkRepository } from "./ports/issue-link-repository.js";
 import { Git } from "./ports/git.js";
 import { KnownPipelines } from "./ports/known-pipelines.js";
@@ -169,6 +173,7 @@ export class ProjectsModule implements NestModule {
         ProjectSettingChangesController,
         TestTargetsChatsController,
         EnvironmentChecksController,
+        WorkstationCommandsController,
         TaskChangesController,
         RepositoryFilesController,
         RepositoryClonesController,
@@ -180,6 +185,10 @@ export class ProjectsModule implements NestModule {
       providers: [
         { provide: ProjectRepository, useClass: PostgresProjectRepository },
         { provide: EnvironmentCheckRepository, useClass: PostgresEnvironmentCheckRepository },
+        {
+          provide: WorkstationCommandRunRepository,
+          useClass: PostgresWorkstationCommandRunRepository,
+        },
         {
           provide: ProjectImageFiles,
           inject: [OfficeDataDirectory],
@@ -221,6 +230,7 @@ export class ProjectsModule implements NestModule {
         TaskCommandRunner,
         { provide: KnownPipelines, useExisting: knownPipelines },
         EnvironmentChecks,
+        WorkstationCommands,
         RepositoryClones,
         ProjectChecks,
         FirstCommits,
@@ -311,6 +321,7 @@ export class ProjectsModule implements NestModule {
         IssueTasks,
         IssueWriteBack,
         EnvironmentChecks,
+        WorkstationCommands,
         CiRunWatch,
         PullRequestWatch,
       ],

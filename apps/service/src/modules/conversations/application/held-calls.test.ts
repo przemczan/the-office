@@ -53,6 +53,19 @@ describe("a call behind Change Project settings", () => {
     expect(opened).toHaveLength(1);
   });
 
+  it("names the Consultant whose approval the call used up", async () => {
+    const { heldCalls } = heldCallsWith({
+      setting: { kind: "ask-me" },
+      answered: [anApproval(0, CALL, { answeredBy: "cto" })],
+    });
+
+    await expect(heldCalls.hold(request)).resolves.toEqual({
+      kind: "proceed",
+      roleKey: "planner",
+      allowedByConsultant: "cto",
+    });
+  });
+
   it("finds an approval asked in plain words by its call's key, once", async () => {
     const { heldCalls, opened } = heldCallsWith({
       setting: { kind: "ask-me" },

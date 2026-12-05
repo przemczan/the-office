@@ -47,6 +47,14 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
     rows: [row("changeRoles", { cap: "trust-anchor" }), row("memoryAndAvatar")],
   },
   {
+    label: "Operations",
+    description: "The fire alarm, checks, and updates and restarts of The Office.",
+    rows: [
+      row("updatesAndRestarts"),
+      row("workstationCommands", { values: ["allowed", "consult", "ask-me", "never"] }),
+    ],
+  },
+  {
     label: null,
     description: "The followed groups.",
     rows: [

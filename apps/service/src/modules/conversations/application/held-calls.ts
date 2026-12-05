@@ -4,6 +4,8 @@ import {
   hardSwitchInEffect,
   HARD_SWITCH_LABELS,
   RoleCards,
+  type AuthorityGroup,
+  type AuthoritySetting,
   type HardSwitchKey,
   type HardSwitchValue,
 } from "../../people/index.js";
@@ -20,10 +22,16 @@ import { Consultations } from "./consultations.js";
 
 /**
  * What becomes of a call behind a Hard switch: it runs now, as made by the person filling `roleKey`
- * and allowed by `allowedBy` when it used up a user's approval, is refused, or waits on approval.
+ * and allowed by `allowedBy` when it used up a user's approval, or by the Consultant whose Role is
+ * `allowedByConsultant` when it used up theirs, is refused, or waits on approval.
  */
 export type HeldCallOutcome =
-  | { readonly kind: "proceed"; readonly roleKey: string; readonly allowedBy?: UserRef }
+  | {
+      readonly kind: "proceed";
+      readonly roleKey: string;
+      readonly allowedBy?: UserRef;
+      readonly allowedByConsultant?: string;
+    }
   | { readonly kind: "refused"; readonly reason: string }
   | { readonly kind: "held"; readonly waitingOn: string };
 
@@ -78,6 +86,23 @@ export class HeldCalls implements OnModuleInit {
       HARD_SWITCH_LABELS[request.switchKey],
       session.hardSwitches[request.switchKey],
     );
+  }
+
+  /**
+   * A call behind an Authority group that is no Hard switch, such as Workstation commands, ruled
+   * the same way: the group's value in the calling person's Authority as it is now, Proposal read
+   * as Never. `label` names the group in what the Agent reads.
+   */
+  async holdForGroup(
+    group: AuthorityGroup,
+    label: string,
+    request: HeldCall,
+  ): Promise<HeldCallOutcome> {
+    const thread = await this.threads.findBySession(request.sessionId);
+    if (!thread) return refused("The Office doesn't know this session's Thread.");
+    const session = await this.roleCards.find(thread.roleKey);
+    if (!session) return refused("Nobody fills your Role now.");
+    return this.holdBehind(thread, request, label, valueOf(session.authority[group]));
   }
 
   /**
@@ -142,7 +167,13 @@ export class HeldCalls implements OnModuleInit {
     if (ruling.kind === "proceed") return proceed;
     if (ruling.kind === "refuse") return refused(ruling.reason);
     const spent = await this.spentApprovalIn(thread.id, request.call);
-    if (spent) return spent.allowedBy ? { ...proceed, allowedBy: spent.allowedBy } : proceed;
+    if (spent) {
+      return {
+        ...proceed,
+        ...(spent.allowedBy && { allowedBy: spent.allowedBy }),
+        ...(spent.consultant !== undefined && { allowedByConsultant: spent.consultant }),
+      };
+    }
     try {
       const consultant = await this.consultations.put(request.sessionId, {
         kind: "approval",
@@ -180,7 +211,10 @@ export class HeldCalls implements OnModuleInit {
         : choice?.question === question;
       if (isApproval(decision) && asksForCall && chosen === APPROVAL_OPTIONS[0]) {
         if (await this.threads.spendApproval(decision.id)) {
-          return { allowedBy: userWhoAllowed(decision) };
+          return {
+            allowedBy: userWhoAllowed(decision),
+            consultant: decision.answer?.answeredBy ?? undefined,
+          };
         }
       }
     }
@@ -188,9 +222,19 @@ export class HeldCalls implements OnModuleInit {
   }
 }
 
-/** An approval a call used up, with the user who gave it, if a user did. */
+/** A group's setting as a held call reads it: one value, Proposal as Never. */
+function valueOf(setting: AuthoritySetting): HardSwitchValue {
+  const value = setting.kind === "own-and-others" ? setting.others : setting;
+  return value.kind === "proposal" ? { kind: "never" } : value;
+}
+
+/**
+ * An approval a call used up, with the user who gave it, if a user did, or the Role key of the
+ * Consultant who did.
+ */
 interface SpentApproval {
   readonly allowedBy: UserRef | undefined;
+  readonly consultant: string | undefined;
 }
 
 /** The user who gave an approval: themselves, or by a person they asked; none for a Consultant. */

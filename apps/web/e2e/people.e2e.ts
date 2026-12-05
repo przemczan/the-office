@@ -464,7 +464,7 @@ test(
     await form.getByText("Chat", { exact: true }).click();
     await form.getByText("Consultant", { exact: true }).click();
     await form.getByText("Run environment", { exact: true }).click();
-    await form.getByLabel("Run installs").selectOption("ask-me");
+    await form.getByLabel("Run installs", { exact: true }).selectOption("ask-me");
     await form.getByLabel("Publish outside the Pipeline").selectOption("never");
     await form.getByLabel("Change Project settings").selectOption("ask-me");
     await form.getByLabel("Runs", { exact: true }).selectOption("project-commands");

@@ -428,7 +428,7 @@ describe("the whole app, signed out", () => {
       ],
       initiatives: ["create_initiative"],
       officeSettings: ["post_link_card", "propose_office_setup", "show_office_status"],
-      operations: ["run_environment_check"],
+      operations: ["run_environment_check", "run_workstation_command"],
       pageBridge: [
         "click",
         "go_to_route",

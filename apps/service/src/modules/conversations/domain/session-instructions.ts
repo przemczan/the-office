@@ -229,6 +229,13 @@ export const READ_SKILL_UPDATE_TOOL = "read_skill_update";
 export const RUN_ENVIRONMENT_CHECK_TOOL = "run_environment_check";
 
 /**
+ * The Office tool that runs one shell command on the workstation to repair a Project's environment
+ * (a missing toolchain, a PATH), which The Office runs and records; the Workstation commands
+ * Authority row rules it (spec §5.5, §6).
+ */
+export const RUN_WORKSTATION_COMMAND_TOOL = "run_workstation_command";
+
+/**
  * The Office tool that reads a repository before it is a Project, on the workstation by its path or
  * on a host by its Repository URL, which Projects registers: its branches, and the names and
  * manifest files of one folder at a time.
@@ -269,6 +276,7 @@ const AUTHORITY_FOLLOWING_OFFICE_TOOLS = [
   CREATE_INITIATIVE_TOOL,
   PROPOSE_PROJECT_TOOL,
   RUN_ENVIRONMENT_CHECK_TOOL,
+  RUN_WORKSTATION_COMMAND_TOOL,
   POST_LINK_CARD_TOOL,
   SHOW_OFFICE_STATUS_TOOL,
   ...READ_THE_PAGE_TOOL_NAMES,

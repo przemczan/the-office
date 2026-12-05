@@ -6,6 +6,7 @@ import {
   EnvironmentCheckProgressed,
   EnvironmentCheckStarted,
 } from "../../domain/environment-check-events.js";
+import { WorkstationCommandFinished } from "../../domain/workstation-command-events.js";
 import {
   ProjectAdded,
   ProjectAfterPublishingCommandChanged,
@@ -110,6 +111,13 @@ export class ProjectWebEvents implements OnModuleInit {
     this.forwarding.forward(EnvironmentCheckStarted, (event) => checkChanged(event.projectId));
     this.forwarding.forward(EnvironmentCheckProgressed, (event) => checkChanged(event.projectId));
     this.forwarding.forward(EnvironmentCheckFinished, (event) => checkChanged(event.projectId));
+    this.forwarding.forward(
+      WorkstationCommandFinished,
+      (event): WebEventOf<"project.workstation-command-finished"> => ({
+        type: "project.workstation-command-finished",
+        projectId: event.projectId,
+      }),
+    );
     this.forwarding.forward(
       ProjectInstallInputsChanged,
       (event): WebEventOf<"project.install-inputs-changed"> => ({
