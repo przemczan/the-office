@@ -121,6 +121,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FireAlarmService, IdeaSer
 - `GET /search`: SearchController.everything
 - `POST /tasks`: TasksController.create
 - `GET /tasks`: TasksController.list
+- `GET /tasks/archived`: TasksController.archived
 - `GET /tasks/:id`: TasksController.read
 - `GET /tasks/:id/history`: TasksController.history
 - `PUT /tasks/:id/caused-by`: TasksController.changeCausedBy
@@ -433,7 +434,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FireAlarmService, IdeaSer
 - `start-past-limits.ts`: StartPastLimits, startPastLimits
 - `start-past-usage-caps.ts`: EngineToRunOn, StartPastUsageCaps, startPastUsageCaps
 - `state-change.ts`: AutoModeConfirmation, BranchReset, WayBackStep, UserWayBack, PersonAuthor, PersonWayBack, byWayBack, AutoModeStarter, BY_AUTO_MODE, Starter, StateChangeCause, BY_THE_PIPELINE, BY_THE_FIRE_ALARM, BY_THE_USAGE_WINDOW, userBehind, StateChange, stateChangeCauseWords, starterWords, wayBackWords
-- `task-archive.ts`: DEFAULT_ARCHIVE_PERIOD, isArchived, archiveTask, restoreTask, archiveCutoff, archivePeriodStart, archiveIfDue, isFinishedOnTheBoard
+- `task-archive.ts`: DEFAULT_ARCHIVE_PERIOD, ArchivedTasksSearch, ArchivedTasksPage, isArchived, archiveTask, restoreTask, archiveCutoff, archivePeriodStart, archiveIfDue, isFinishedOnTheBoard
 - `task-branch-base.ts`: TaskBranchBase, taskBranchBase, targetBranchGoneRefusal, initiativeBranchGoneRefusal, initiativeDecidesBranch
 - `task-changes.ts`: TaskChange, withStateChange, NewTaskOrigin, NewTaskSetting, createTask, changeTaskState, PlanningThread, startPlanningTask, undoPlanningMove, moveToBacklogOnConfirm, moveToShapingOnBackToShaping, MarkReadyChoice, markTaskReady, changeStartedTaskState, pauseTask, ParkedWait, parkProblems, parkTask, pauseTaskForAlarm, pauseTaskForUsageWindow, taskWentOnOnStandIn, resumeTaskAtReset, resumeTaskFreedByUsageWindow, stopTask, pauseTaskForInitiative, resumeTaskForInitiative, resumeTask, restartTask, wayBackTakenBy, StartingOver, startTaskOver, Reopening, reopenTask, AllClearChoice, giveTaskAllClear, dropTask, DropAnswer, dropTaskAsAnswered, startedTaskDropWords, changeKind, changeCausedBy, MAX_FOUND_IN_VERSION, changeFoundInVersion, changePriority, reorderTask, INITIATIVE_PAUSED_RESUME
 - `task-commit-message.ts`: changeCommitMessage, publishCommitMessage, defaultCommitMessage, commitMessageOf

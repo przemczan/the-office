@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import type { CiRun, CiRunJobs, CiRunListing, Project } from "@the-office/contracts";
 import {
   Alert,
@@ -23,6 +23,7 @@ import { InOtherProjectsNote } from "../../shell/project-filter/in-other-project
 import { narrowed } from "../../shell/project-filter/project-filter-choices.ts";
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { pageCountOf, pageOf } from "./archive-words.ts";
 import {
   canRerun,
   IN_OTHER_PROJECTS,
@@ -36,7 +37,11 @@ import {
   START_A_WORKFLOW,
   startedWords,
 } from "./ci-run-words.ts";
+import { PageBar } from "./page-bar.tsx";
 import { StartWorkflowDialog } from "./start-workflow-dialog.tsx";
+
+/** How many runs a page of CI runs holds, read from the runs the service keeps (at most 30 a Project). */
+const CI_RUNS_PAGE_SIZE = 25;
 
 /**
  * Work › CI runs: each Project's recent CI runs, in the Projects the Project filter shows, as the
@@ -59,6 +64,10 @@ export function CiRunsPage(): ReactNode {
   const startable = (projects.data ?? []).filter((project) =>
     listings.some((listing) => listing.projectId === project.id),
   );
+  const navigate = useNavigate();
+  const page = pageOf(useSearch({ from: "/work/ci" })) ?? 1;
+  // A page past the last, after the Project filter narrows the runs, stands for the last.
+  const shownPage = Math.min(page, pageCountOf(shown.length, CI_RUNS_PAGE_SIZE));
   const { filter } = projectFilter;
   const staleProjects = new Set(
     listings.filter((listing) => listing.stale).map((listing) => listing.projectId),
@@ -108,8 +117,20 @@ export function CiRunsPage(): ReactNode {
           <DataTable
             narrow="own-box"
             columns={columnsFor(projects.data, staleProjects)}
-            rows={[...shown]}
+            rows={shown.slice((shownPage - 1) * CI_RUNS_PAGE_SIZE, shownPage * CI_RUNS_PAGE_SIZE)}
             empty={NO_CI_RUNS}
+          />
+          <PageBar
+            page={page}
+            total={shown.length}
+            pageSize={CI_RUNS_PAGE_SIZE}
+            onPageChange={(next) =>
+              void navigate({
+                to: "/work/ci",
+                search: next > 1 ? { page: next } : {},
+                replace: true,
+              })
+            }
           />
         </>
       )}

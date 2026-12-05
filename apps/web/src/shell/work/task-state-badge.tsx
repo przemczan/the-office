@@ -18,16 +18,18 @@ export function TaskStateBadge({
   resumesAt = null,
   stopped = false,
   tone = TASK_STATE_TONES[state],
+  size,
 }: PausedHold & {
   readonly state: TaskState;
   readonly stopped?: boolean;
   /** Where a page's design draws it otherwise. */
   readonly tone?: NonNullable<BadgeProps["tone"]>;
+  readonly size?: BadgeProps["size"];
 }): ReactNode {
   if (state === "parked") {
     return (
       <span className="parked-badge">
-        <Badge tone={tone}>
+        <Badge tone={tone} size={size}>
           <Icon name="square-parking" size={12} />
           {taskStateWords(state)}
         </Badge>
@@ -35,7 +37,7 @@ export function TaskStateBadge({
     );
   }
   return (
-    <Badge tone={tone} dot>
+    <Badge tone={tone} size={size} dot>
       {taskStateWords(state, { pausedBy, resumesAt, stopped })}
     </Badge>
   );

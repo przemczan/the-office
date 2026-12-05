@@ -168,6 +168,7 @@ function openCiRuns(
     status: 200,
     body: { projectId: "admin-panel", runId: 9001, jobs: "all" },
   }),
+  path = "/work/ci",
 ): Promise<{ readonly page: HTMLElement }> {
   sent = stubService({
     "GET /api/ci-runs": () => ({ status: 200, body: list }),
@@ -177,7 +178,7 @@ function openCiRuns(
     "GET /api/projects": () => ({ status: 200, body: PROJECTS }),
     "GET /api/github": () => ({ status: 200, body: SIGNED_IN }),
   });
-  return openPage("/work/ci", { "/work/ci": CiRunsPage });
+  return openPage(path, { "/work/ci": CiRunsPage });
 }
 
 function rowOf(page: HTMLElement, text: string): HTMLTableRowElement {
@@ -343,5 +344,51 @@ describe("Work › CI runs", () => {
     await until(() =>
       expect(rowOf(page, "#18").textContent).toContain("GitHub didn't let The Office re-run it."),
     );
+  });
+
+  describe("pages", () => {
+    const MANY: CiRun[] = Array.from({ length: 26 }, (_, index) => ({
+      ...FAILED,
+      id: 8000 + index,
+      number: 100 + index,
+      title: `Run ${100 + index}`,
+      status: "succeeded",
+    }));
+    const LISTINGS = [{ projectId: "admin-panel", ...LISTED }];
+
+    it("shows no pager while the runs fit on one page", async () => {
+      const { page } = await openCiRuns({ runs: MANY.slice(0, 25), projects: LISTINGS }, undefined);
+
+      await until(() => expect(page.textContent).toContain("Run 124"));
+      expect(page.textContent).not.toContain("Run 125");
+      expect(page.querySelector('button[aria-label="Next page"]')).toBeNull();
+    });
+
+    it("shows 25 runs to a page, and the second page from the address", async () => {
+      const { page } = await openCiRuns(
+        { runs: MANY, projects: LISTINGS },
+        undefined,
+        "/work/ci?page=2",
+      );
+
+      await until(() => expect(page.textContent).toContain("Run 125"));
+      expect(page.textContent).not.toContain("Run 124");
+      expect(page.querySelector('button[aria-label="Next page"]')).not.toBeNull();
+    });
+
+    it("shows the last page when the Project filter narrows the runs below the page asked", async () => {
+      localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["billing"]));
+      const { page } = await openCiRuns(
+        { runs: [...MANY, SUCCEEDED], projects: LISTINGS },
+        undefined,
+        "/work/ci?page=2",
+      );
+      act(() => {
+        window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+      });
+
+      await until(() => expect(page.textContent).toContain("Invoices in euros"));
+      expect(page.querySelector('button[aria-label="Next page"]')).toBeNull();
+    });
   });
 });

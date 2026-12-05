@@ -52,7 +52,13 @@ import {
   type TaskChange,
 } from "../domain/task-changes.js";
 import type { EngineStandIn } from "../domain/stand-ins-at-start.js";
-import { archiveTask, restoreTask } from "../domain/task-archive.js";
+import { taskMatchOf } from "../domain/search.js";
+import {
+  archiveTask,
+  restoreTask,
+  type ArchivedTasksPage,
+  type ArchivedTasksSearch,
+} from "../domain/task-archive.js";
 import { unfinishedPublishingTask } from "../domain/publishing-task.js";
 import {
   blockingTasks,
@@ -204,6 +210,14 @@ export class TaskService {
   /** The archived Tasks without their long texts, the one archived last first. */
   archived(): Promise<readonly TaskSummary[]> {
     return this.repository.archived();
+  }
+
+  /** A page of the archived Tasks, searched, filtered and counted in the store. */
+  archivedPage(
+    query: string,
+    filters: Omit<ArchivedTasksSearch, "match">,
+  ): Promise<ArchivedTasksPage> {
+    return this.repository.archivedPage({ ...filters, match: taskMatchOf(query) });
   }
 
   /** The Project's Tasks, archived ones too, without their long texts, in no particular order. */

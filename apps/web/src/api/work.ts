@@ -32,6 +32,7 @@ import {
   historySchema,
   type History,
   archivedInitiativesPageSchema,
+  archivedTasksPageSchema,
   autoModeSettingSchema,
   attachmentListSchema,
   attachmentSchema,
@@ -177,13 +178,20 @@ export const ideaQueries = {
     }),
 };
 
-/** What a page of the Archive of Initiatives is asked for. */
-export interface ArchivedInitiativesAsked {
+/** What a page of the archived Initiatives or Tasks is asked for. */
+export interface ArchiveAsked {
   readonly query: string;
   readonly state: ArchiveStateFilter;
   /** Counting from 1. */
   readonly page: number;
   readonly projects: ProjectFilter;
+}
+
+/** The query string of GET /initiatives/archived and GET /tasks/archived. */
+function archiveQueryString({ query, state, page, projects }: ArchiveAsked): string {
+  const search = new URLSearchParams({ query, state, page: String(page) });
+  if (projects !== "all") for (const id of projects) search.append("project", id);
+  return search.toString();
 }
 
 export const initiativeQueries = {
@@ -204,18 +212,15 @@ export const initiativeQueries = {
         getFromApi(`/initiatives?query=${encodeURIComponent(query)}`, initiativeListSchema, signal),
     }),
   /** A page of the Archive, searched, filtered and counted by the service. */
-  archived: ({ query, state, page, projects }: ArchivedInitiativesAsked) =>
+  archived: (asked: ArchiveAsked) =>
     queryOptions({
-      queryKey: [...INITIATIVES, "archived", { query, state, page, projects }],
-      queryFn: ({ signal }) => {
-        const search = new URLSearchParams({ query, state, page: String(page) });
-        if (projects !== "all") for (const id of projects) search.append("project", id);
-        return getFromApi(
-          `/initiatives/archived?${search.toString()}`,
+      queryKey: [...INITIATIVES, "archived", asked],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/initiatives/archived?${archiveQueryString(asked)}`,
           archivedInitiativesPageSchema,
           signal,
-        );
-      },
+        ),
     }),
   one: (id: string) =>
     queryOptions({
@@ -378,6 +383,13 @@ export const taskQueries = {
     queryOptions({
       queryKey: [...TASKS, "archived"],
       queryFn: ({ signal }) => getFromApi("/tasks?archived=true", taskListSchema, signal),
+    }),
+  /** A page of the archived Tasks, searched, filtered and counted by the service; under the Tasks' key. */
+  archivedPage: (asked: ArchiveAsked) =>
+    queryOptions({
+      queryKey: [...TASKS, "archived", "page", asked],
+      queryFn: ({ signal }) =>
+        getFromApi(`/tasks/archived?${archiveQueryString(asked)}`, archivedTasksPageSchema, signal),
     }),
   /**
    * The Tasks the board's search matches, by the service's full-text search; under the Tasks' key.

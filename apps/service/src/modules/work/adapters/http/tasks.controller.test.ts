@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  archivedTasksPageSchema,
   autoModeSettingSchema,
   fireAlarmSchema,
   historySchema,
@@ -14,6 +15,7 @@ import {
   taskListSchema,
   taskSchema,
   workRefusalSchema,
+  type ArchivedTasksPage,
   type PlanChange,
   type QueuedTask,
   type Task,
@@ -201,6 +203,61 @@ describe("GET /api/tasks", () => {
     expect(board.map(({ id }) => id)).not.toContain(archived.id);
     expect(archive.map(({ id }) => id)).toContain(archived.id);
     expect(archive.map(({ id }) => id)).not.toContain(onTheBoard.id);
+  });
+});
+
+describe("GET /api/tasks/archived", () => {
+  async function archivedPage(query: string): Promise<ArchivedTasksPage> {
+    const response = await sendJson(work, "GET", `/tasks/archived?${query}`);
+    expect(response.status).toBe(200);
+    return archivedTasksPageSchema.parse(await response.json());
+  }
+
+  async function archiveDropped(title: string): Promise<Task> {
+    const task = await create({ title });
+    await sendJson(work, "POST", `/tasks/${task.id}/drop`);
+    await sendJson(work, "POST", `/tasks/${task.id}/archive`);
+    return task;
+  }
+
+  it("answers only archived Tasks matching the search, the one that ended last on top", async () => {
+    const word = `archive${randomUUID().replaceAll("-", "")}`;
+    const first = await archiveDropped(`First ${word}`);
+    const second = await archiveDropped(`Second ${word}`);
+    await create({ title: `On the board ${word}` });
+    await archiveDropped("Another, not matching");
+
+    const page = await archivedPage(`query=${word}`);
+
+    expect(page.tasks.map(({ id }) => id)).toEqual([second.id, first.id]);
+    expect(page).toMatchObject({
+      page: 1,
+      pageSize: 25,
+      total: 2,
+      counts: { done: 0, dropped: 2 },
+    });
+  });
+
+  it("gives 25 to a page, filters by state with counts of each, and narrows by Project", async () => {
+    const word = `archive${randomUUID().replaceAll("-", "")}`;
+    for (let index = 0; index < 26; index += 1) await archiveDropped(`Task ${index} ${word}`);
+
+    const firstPage = await archivedPage(`query=${word}`);
+    const secondPage = await archivedPage(`query=${word}&page=2`);
+    const doneOnly = await archivedPage(`query=${word}&state=done`);
+    const inProject = await archivedPage(`query=${word}&project=${projectId}`);
+    const inAnotherProject = await archivedPage(`query=${word}&project=${randomUUID()}`);
+
+    expect(firstPage.tasks).toHaveLength(25);
+    expect(firstPage).toMatchObject({ total: 26, counts: { done: 0, dropped: 26 } });
+    expect(secondPage.tasks).toHaveLength(1);
+    expect(doneOnly).toMatchObject({ total: 0, counts: { done: 0, dropped: 26 } });
+    expect(inProject.total).toBe(26);
+    expect(inAnotherProject).toMatchObject({ total: 0, counts: { done: 0, dropped: 0 } });
+  });
+
+  it("refuses a page that isn't a whole number from 1", async () => {
+    expect((await sendJson(work, "GET", "/tasks/archived?page=0")).status).toBe(400);
   });
 });
 

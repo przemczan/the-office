@@ -3684,7 +3684,7 @@
 
 /* ---- Archived: Tasks or Initiatives */
 .archived-page,
-.archived-initiatives {
+.archived-list {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -3703,30 +3703,36 @@
   color: var(--fg-3);
 }
 
-.archived-initiatives-table {
+.archived-table {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
 
-.archived-initiative-name {
+.archived-name {
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
 }
 
-.archived-initiative-name > a {
+.archived-name-title {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.archived-name-title a {
   overflow-wrap: anywhere;
   font-weight: 500;
 }
 
-.archived-initiative-name > a:hover {
+.archived-name-title a:hover {
   text-decoration: underline;
 }
 
-.archived-initiative-sub {
+.archived-name-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3735,7 +3741,17 @@
   color: var(--fg-2);
 }
 
-.archived-initiatives-note {
+.archived-name-initiative {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.archived-name-initiative svg {
+  color: var(--fg-3);
+}
+
+.archived-note {
   display: flex;
   align-items: flex-start;
   gap: 6px;
@@ -3744,7 +3760,7 @@
   color: var(--fg-3);
 }
 
-.archived-initiatives-note svg {
+.archived-note svg {
   flex: none;
   margin-top: 1px;
 }
@@ -3761,7 +3777,7 @@
   }
 
   .initiatives-board-page .board-filters-search,
-  .archived-initiatives .board-filters-search {
+  .archived-list .board-filters-search {
     min-width: 100%;
   }
 }
@@ -4611,12 +4627,6 @@ button.initiative-track-body:hover .stage-mark {
 .github-issue-closed {
   display: inline-grid;
   color: var(--fg-3);
-}
-
-.archived-task {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
 }
 
 /* The State cell: the badge, and a Dropped Task's reason under it. */
@@ -5742,7 +5752,7 @@ button.initiative-track-body:hover .stage-mark {
   .ideas-page,
   .pull-requests-page,
   .archived-page,
-  .archived-initiatives {
+  .archived-list {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }

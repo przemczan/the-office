@@ -12,12 +12,12 @@ import {
   UseFilters,
 } from "@nestjs/common";
 import {
-  archivedInitiativesQuerySchema,
+  archivedQuerySchema,
   initiativePipelinesChangeSchema,
   initiativePlanningSchema,
   searchQuerySchema,
   type ArchivedInitiativesPage,
-  type ArchivedInitiativesQuery,
+  type ArchivedQuery,
   type History,
   type Initiative as InitiativeResponse,
   type InitiativePipelinesChange,
@@ -67,8 +67,8 @@ export class InitiativesController {
   /** A page of the Archive, searched, filtered and counted in the store. */
   @Get("archived")
   async archived(
-    @Query(new ContractPipe(archivedInitiativesQuerySchema))
-    { query, state, page, project }: ArchivedInitiativesQuery,
+    @Query(new ContractPipe(archivedQuerySchema))
+    { query, state, page, project }: ArchivedQuery,
   ): Promise<ArchivedInitiativesPage> {
     const search = { state, page, projects: project };
     return toArchivedInitiativesPageResponse(

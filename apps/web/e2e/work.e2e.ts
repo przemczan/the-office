@@ -19,6 +19,7 @@ import {
   taskListSchema,
   taskSchema,
   type Attachment,
+  type CiRunList,
   type DecisionFormAnswer,
   type DecisionQuestion,
   type Idea,
@@ -1719,6 +1720,80 @@ test("a finished Task is archived from its card, found in Archived and by search
   await expect(row).toHaveCount(0);
   await workTab(page, "Tasks").click();
   await expect(card.getByRole("img", { name: "Dropped" })).toBeVisible();
+});
+
+test("archived Tasks read 25 to a page under a line per month, filtered by state, and CI runs page by 25", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Paged archive", "PA");
+  const word = `paged${crypto.randomUUID().replaceAll("-", "").slice(0, 10)}`;
+  const tasks: Task[] = [];
+  for (let index = 1; index <= 27; index += 1) {
+    const task = await createdTask(page, project, `Archived ${word} ${index}`);
+    expect((await page.request.post(`/api/tasks/${task.id}/drop`)).ok()).toBe(true);
+    expect((await page.request.post(`/api/tasks/${task.id}/archive`)).ok()).toBe(true);
+    tasks.push(task);
+  }
+  const idsOf = (from: number, to: number) => tasks.slice(from, to).map(({ id }) => id);
+  // Some ended a month earlier and are Done, one before its end was kept.
+  await queryOfficeDatabase(
+    `update tasks set state = 'done', ended_at = ended_at - interval '35 days' where id = any($1)`,
+    [idsOf(0, 6)],
+  );
+  await queryOfficeDatabase(`update tasks set ended_at = null where id = any($1)`, [idsOf(6, 7)]);
+
+  await page.goto(`/work/archived?query=${word}`);
+  const filters = page.getByRole("search", { name: "Filter the archived Tasks" });
+  await expect(filters.getByRole("button", { name: /^All/ })).toContainText("27");
+  await expect(filters.getByRole("button", { name: /^Done/ })).toContainText("6");
+  await expect(page.getByText("1–25 of 27")).toBeVisible();
+  await screenshotScenario(page, "archived-tasks", { fullPage: true });
+
+  await page.getByRole("button", { name: "2", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`query=${word}.*page=2|page=2.*query=${word}`));
+  await expect(page.getByText("Ended before its end was kept")).toBeVisible();
+  await screenshotScenario(page, "archived-tasks-page-2");
+
+  await filters.getByRole("button", { name: /^Done/ }).click();
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(page.getByRole("row", { name: new RegExp(word) })).toHaveCount(6);
+
+  const now = Date.now();
+  const runs: CiRunList = {
+    runs: Array.from({ length: 30 }, (_, index) => ({
+      id: 8000 + index,
+      projectId: project.id,
+      number: 300 - index,
+      attempt: 1,
+      workflow: "CI",
+      title: `Run ${300 - index} of ${word}`,
+      trigger: "push",
+      branch: "main",
+      commit: "0123456789abcdef0123456789abcdef01234567",
+      status: index % 7 === 0 ? "failed" : "succeeded",
+      startedAt: new Date(now - index * 3_600_000).toISOString(),
+      updatedAt: new Date(now - index * 3_600_000).toISOString(),
+      url: `https://git.example.test/paged/actions/runs/${8000 + index}`,
+      taskId: null,
+    })),
+    projects: [
+      {
+        projectId: project.id,
+        checkedAt: new Date(now).toISOString(),
+        stale: false,
+        problem: null,
+      },
+    ],
+  };
+  await page.route(/\/api\/ci-runs(\?.*)?$/, (route) => route.fulfill({ json: runs }));
+  await page.goto("/work/ci");
+  await expect(page.getByText("1–25 of 30")).toBeVisible();
+  await screenshotScenario(page, "ci-runs", { fullPage: true });
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page).toHaveURL(/\/work\/ci\?page=2$/);
+  await expect(page.getByText("26–30 of 30")).toBeVisible();
+  await expect(page.getByText(`Run 271 of ${word}`)).toBeVisible();
+  await screenshotScenario(page, "ci-runs-page-2");
 });
 
 /** One of Work's sections in the rail, whatever count it shows. */

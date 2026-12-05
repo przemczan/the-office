@@ -1,9 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import type {
+  ArchivedTasksPage as ArchivedTasksPageResponse,
   Task as TaskResponse,
   TaskSummary as TaskSummaryResponse,
 } from "@the-office/contracts";
+import { ARCHIVE_PAGE_SIZE } from "../../domain/initiative-archive.js";
 import type { Task, TaskSummary } from "../../domain/task.js";
+import type { ArchivedTasksPage, ArchivedTasksSearch } from "../../domain/task-archive.js";
 import { InitiativeRepository } from "../../ports/initiative-repository.js";
 import {
   toTaskResponse,
@@ -33,6 +36,20 @@ export class TaskResponses {
   async summaries(tasks: readonly TaskSummary[]): Promise<TaskSummaryResponse[]> {
     const settings = await this.initiativeSettings(tasks);
     return tasks.map((task) => toTaskSummaryResponse(task, settings.get(task.id)));
+  }
+
+  /** A page of the archived Tasks, each answered as `summaries` does. */
+  async archivedPage(
+    { tasks, counts }: ArchivedTasksPage,
+    { state, page }: Pick<ArchivedTasksSearch, "state" | "page">,
+  ): Promise<ArchivedTasksPageResponse> {
+    return {
+      tasks: await this.summaries(tasks),
+      page,
+      pageSize: ARCHIVE_PAGE_SIZE,
+      total: state === "all" ? counts.done + counts.dropped : counts[state],
+      counts: { ...counts },
+    };
   }
 
   /** Each Task's Initiative's settings, by the Task's id; none for a Task in no Initiative. */

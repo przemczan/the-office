@@ -1,11 +1,12 @@
 # CI runs section
 
-Covers: the CI runs section of Work, the list of recent CI runs, Refresh, per-Project problems, the GitHub App permissions prompt, re-running a failed or cancelled run, Start a workflow.
+Covers: the CI runs section of Work, the list of recent CI runs and its pages, Refresh, per-Project problems, the GitHub App permissions prompt, re-running a failed or cancelled run, Start a workflow.
 
 ## Where it is
 
 - Route: `/work/ci`, a section of Work in the rail ([work-board.md](work-board.md#sections)); its label is **CI runs**, with no count.
 - It lists each Project's recent CI runs, in the Projects the Project filter shows ([shell.md](shell.md)).
+- The page is in the address as `page` (from 2), left out on the first.
 
 ## Layout
 
@@ -14,6 +15,7 @@ Covers: the CI runs section of Work, the list of recent CI runs, Refresh, per-Pr
 - The alerts: a refused refresh, a warning per Project with a problem, a danger alert when the list can't be read.
 - The note of CI runs in other Projects.
 - The table.
+- The pager.
 
 ## Head
 
@@ -48,6 +50,13 @@ Covers: the CI runs section of Work, the list of recent CI runs, Refresh, per-Pr
 - **Started**: "18 min ago", "<1 min ago" within the day, "9 Nov, 10:05" before, or "Not started yet".
 - Actions: on a **Failed** or **Cancelled** run only, a More menu (label "More for <run>") with **Re-run all jobs** and **Re-run failed jobs**. While it runs again the button shows a loader and "Re-running…" shows beside it; a refusal shows beside it as an alert line. Any other status has no actions.
 - The note "<n> more CI runs in other Projects" with **Show all projects** counts the runs the Project filter hides.
+
+## Pages
+
+- 25 runs to a page, the newest first across the Projects shown.
+- The pager sits under the table once there is a second page, with the range and the total ("26–50 of 74").
+- A page past the last, after the Project filter narrows or older runs drop off, shows the last page.
+- A refresh, by hand or by itself, keeps the page: newer runs push older ones onto later pages, and nothing jumps back to page 1.
 
 ## Start a workflow window
 

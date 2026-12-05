@@ -1,0 +1,2056 @@
+<!doctype html>
+<html lang="en" data-palette="light" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Archived Tasks like Initiatives, and pages for CI runs · design proposal · The Office</title>
+    <style>
+      /* ---------- Tokens (design-system/tokens/ and packages/ui palettes, as in drop-reasons.html) ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--gray-100);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-400);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --primary: var(--gray-900);
+        --primary-hover: var(--gray-700);
+        --primary-fg: var(--white);
+        --control-hover: var(--gray-50);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --text-body: 13px;
+        --type-body: 400 var(--text-body) / 1.5 var(--font-sans);
+        --type-body-sm: 400 var(--text-xs) / 1.45 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-control: 6px;
+        --radius-card: 10px;
+        --radius-full: 999px;
+        --control-h: 28px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.05);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+      }
+      :root[data-palette="light"] {
+        --fg-1: var(--gray-800);
+        --fg-2: var(--gray-500);
+        --fg-3: var(--gray-400);
+        --border: var(--gray-100);
+        --border-subtle: #efefec;
+        --border-strong: var(--gray-150);
+        --neutral-fg: var(--gray-500);
+        --neutral-border: var(--gray-100);
+      }
+      :root[data-palette="dark"] {
+        --bg: #161615;
+        --surface: #1d1d1b;
+        --surface-raised: #242422;
+        --surface-sunken: #131312;
+        --surface-hover: #222220;
+        --surface-selected: #2a2a27;
+        --fg-1: #d9d9d5;
+        --fg-2: #9a9a94;
+        --fg-3: #6f6f69;
+        --fg-disabled: var(--gray-600);
+        --border: #262624;
+        --border-subtle: #222220;
+        --border-strong: #33332f;
+        --primary: #d9d9d5;
+        --primary-fg: #161615;
+        --primary-hover: #e6e6e2;
+        --control-hover: #262624;
+        --neutral-subtle: #242422;
+        --neutral-fg: #9a9a94;
+        --neutral-border: #2e2e2b;
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+
+      /* ---------- Base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+      }
+      svg.i {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      svg.i.s14 {
+        width: 14px;
+        height: 14px;
+      }
+      svg.i.s13 {
+        width: 13px;
+        height: 13px;
+      }
+      svg.i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+        padding: 1px 4px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        border: 1px solid var(--border-subtle);
+      }
+
+      /* ---------- The document around the frames ---------- */
+      .doc {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 32px 28px 80px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 16px 32px;
+        margin-bottom: 28px;
+      }
+      .doc-head-text {
+        flex: 1 1 560px;
+      }
+      .overline {
+        margin: 0 0 6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .doc h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .doc h2 {
+        margin: 0 0 6px;
+        font: var(--type-section-title);
+        font-size: 18px;
+      }
+      .doc h3 {
+        margin: 18px 0 6px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .doc-lede {
+        margin: 0;
+        max-width: 82ch;
+        color: var(--fg-2);
+      }
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        align-items: center;
+      }
+      .control-label {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+        margin-right: 6px;
+      }
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+        background: var(--surface-sunken);
+      }
+      .seg button {
+        height: 24px;
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--fg-2);
+        font: 500 12px/1 var(--font-sans);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .seg button:hover {
+        color: var(--fg-1);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .doc-section {
+        margin-top: 44px;
+      }
+      .doc-section > p,
+      .doc-section li {
+        max-width: 88ch;
+        color: var(--fg-2);
+      }
+      .doc-section ul {
+        margin: 6px 0;
+        padding-left: 20px;
+      }
+      .doc-section li {
+        margin: 3px 0;
+      }
+      .doc-section li b,
+      .doc-section p b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .scenario-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 18px;
+        margin: 14px 0 12px;
+      }
+      .scenario-bar > span {
+        display: inline-flex;
+        align-items: center;
+      }
+      .frame-caption {
+        margin: 10px 0 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .callouts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+        margin-top: 16px;
+      }
+      .callout {
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .callout h4 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 4px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .callout p {
+        margin: 0;
+        font: var(--type-caption);
+        font-size: 12.5px;
+        color: var(--fg-2);
+      }
+      .num {
+        display: inline-grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        font: 600 11px/1 var(--font-sans);
+      }
+      .compare {
+        width: 100%;
+        margin-top: 12px;
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        overflow: hidden;
+        background: var(--surface);
+        font-size: 13px;
+      }
+      .compare th,
+      .compare td {
+        padding: 9px 14px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .compare th {
+        background: var(--surface-sunken);
+        color: var(--fg-2);
+        font: 500 12px/1.2 var(--font-sans);
+      }
+      .compare tr:last-child td {
+        border-bottom: 0;
+      }
+      .compare td:first-child {
+        color: var(--fg-1);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .compare td {
+        color: var(--fg-2);
+      }
+      .compare .same {
+        color: var(--success-fg);
+      }
+      .compare .changed {
+        color: var(--accent-subtle-fg);
+        font-weight: 500;
+      }
+      .spec-block {
+        margin: 10px 0 0;
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        font: 400 12.5px/1.6 var(--font-mono);
+        color: var(--fg-1);
+        white-space: pre-wrap;
+        overflow-x: auto;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        height: 18px;
+        padding: 0 6px;
+        margin-right: 6px;
+        border-radius: var(--radius-full);
+        font: 500 10.5px/1 var(--font-sans);
+        vertical-align: 1px;
+      }
+      .tag-new {
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+      }
+      .tag-changed {
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .tag-same {
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+        border: 1px solid var(--neutral-border);
+      }
+
+      /* ---------- The app frame ---------- */
+      .stage {
+        display: flex;
+        justify-content: center;
+        padding: 22px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: repeating-linear-gradient(
+            135deg,
+            transparent 0 10px,
+            color-mix(in oklab, var(--fg-3) 5%, transparent) 10px 11px
+          ),
+          var(--surface-sunken);
+      }
+      .app {
+        container: app / inline-size;
+        width: 100%;
+        max-width: 1180px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--bg);
+        box-shadow: var(--shadow-3);
+        overflow: hidden;
+        transition: max-width 200ms ease;
+      }
+      .stage[data-width="phone"] .app {
+        max-width: 390px;
+      }
+      .app-top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 48px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .crumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .crumb .muted {
+        color: var(--fg-3);
+        font-weight: 500;
+      }
+      .crumb svg {
+        color: var(--fg-3);
+      }
+      .address {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 400 11.5px/1 var(--font-mono);
+        color: var(--fg-3);
+      }
+      .pf-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        color: var(--fg-1);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .pf-trigger svg {
+        color: var(--fg-3);
+      }
+      .app-body {
+        padding: 20px 24px 26px;
+        min-height: 420px;
+      }
+      @container app (max-width: 639px) {
+        .app-body {
+          padding: 14px 12px 20px;
+        }
+        .address,
+        .pf-label {
+          display: none;
+        }
+      }
+
+      /* ---------- Controls drawn after packages/ui ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-h);
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: 500 12.5px/1 var(--font-sans);
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: var(--shadow-1);
+      }
+      .btn:hover {
+        background: var(--control-hover);
+      }
+      .btn svg {
+        color: var(--fg-2);
+      }
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-fg);
+      }
+      .btn-primary svg {
+        color: currentColor;
+      }
+      .btn-primary:hover {
+        background: var(--primary-hover);
+      }
+      .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        box-shadow: none;
+        color: var(--fg-2);
+      }
+      .btn-ghost:hover {
+        color: var(--fg-1);
+      }
+      .btn-sm {
+        height: 26px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+      .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .icon-btn:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .ds-seg {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: var(--radius-control);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+      }
+      .ds-seg button {
+        height: 24px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--fg-2);
+        font: 500 12.5px/1 var(--font-sans);
+        cursor: pointer;
+      }
+      .ds-seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1), 0 0 0 1px var(--border-strong);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 20px;
+        padding: 0 7px;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-full);
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+        font: 500 11.5px/1 var(--font-sans);
+        white-space: nowrap;
+      }
+      .badge.sm {
+        height: 18px;
+        padding: 0 6px;
+        font-size: 11px;
+      }
+      .badge.md {
+        height: 22px;
+        padding: 0 8px;
+        font-size: 12px;
+      }
+      .badge .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .badge.success {
+        background: var(--success-subtle);
+        border-color: var(--success-border);
+        color: var(--success-fg);
+      }
+      .badge.danger {
+        background: var(--danger-subtle);
+        border-color: var(--danger-border);
+        color: var(--danger-fg);
+      }
+      .badge.warning {
+        background: var(--warning-subtle);
+        border-color: var(--warning-border);
+        color: var(--warning-fg);
+      }
+      .badge.info {
+        background: var(--info-subtle);
+        border-color: var(--info-border);
+        color: var(--info-fg);
+      }
+
+      /* ---------- Work › Archived (work.css, as it would read) ---------- */
+      .archived-page,
+      .archived-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .archived-kind {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+      }
+      .archived-kind-hint {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .board-filters {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .board-filters-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .board-filters-search {
+        position: relative;
+        flex: 1;
+        min-width: 220px;
+        max-width: 420px;
+      }
+      .board-filters-search svg {
+        position: absolute;
+        left: 9px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--fg-3);
+        pointer-events: none;
+      }
+      .board-filters-search input {
+        width: 100%;
+        height: var(--control-h);
+        padding: 0 10px 0 30px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        font-size: 13px;
+      }
+      .board-filters-search input::placeholder {
+        color: var(--fg-3);
+      }
+      .board-filters-search input:focus {
+        outline: none;
+        box-shadow: var(--focus-ring);
+        border-color: var(--ember-300);
+      }
+      .board-filters-group {
+        display: inline-flex;
+        gap: 4px;
+      }
+      .board-filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: var(--control-h);
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        color: var(--fg-2);
+        font: var(--type-caption);
+        cursor: pointer;
+      }
+      .board-filter-chip:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .board-filter-chip[aria-pressed="true"] {
+        border-color: var(--border-strong);
+        background: var(--surface-selected);
+        color: var(--fg-1);
+      }
+      .board-filter-chip-count {
+        font: var(--type-overline);
+        color: var(--fg-3);
+      }
+      @container app (max-width: 639px) {
+        .board-filters-search {
+          min-width: 100%;
+        }
+      }
+      .in-other-projects-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 14px;
+        background: var(--surface);
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-card);
+        color: var(--fg-2);
+        font: 400 13px/1.45 var(--font-sans);
+        text-align: left;
+        cursor: pointer;
+      }
+      .in-other-projects-note:hover {
+        background: var(--surface-hover);
+        color: var(--fg-1);
+      }
+      .in-other-projects-note .grow {
+        flex: 1;
+      }
+      .in-other-projects-show {
+        color: var(--fg-3);
+      }
+
+      /* The archive's table card: one class for both kinds (was .archived-initiatives-table). */
+      .archived-table {
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .data-table-box {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      .dt {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      .dt th {
+        height: 36px;
+        padding: 0 16px;
+        background: var(--surface-sunken);
+        border-bottom: 1px solid var(--border);
+        font: 500 12px/1 var(--font-sans);
+        color: var(--fg-2);
+        text-align: left;
+        white-space: nowrap;
+      }
+      .dt td {
+        height: 44px;
+        padding: 8px 16px;
+        border-bottom: 1px solid var(--border-subtle);
+        font: var(--type-body);
+        color: var(--fg-1);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        vertical-align: middle;
+      }
+      .dt tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      .dt td.wrap {
+        white-space: normal;
+      }
+      .dt td.muted {
+        color: var(--fg-2);
+      }
+      .dt td.mono {
+        font: 400 12px/1.4 var(--font-mono);
+      }
+      .dt td.right,
+      .dt th.right {
+        text-align: right;
+      }
+      .dt td.group {
+        height: auto;
+        padding: 14px 16px 6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .dt td.empty {
+        padding: 48px 16px;
+        text-align: center;
+        color: var(--fg-3);
+        white-space: normal;
+      }
+      /* own-box on a phone: the box scrolls sideways, its first column held in place. */
+      @container app (max-width: 639px) {
+        .dt {
+          min-width: 600px;
+        }
+        .dt.ci {
+          min-width: 900px;
+        }
+        .dt th:first-child,
+        .dt td:first-child:not(.group):not(.empty) {
+          position: sticky;
+          left: 0;
+          z-index: 1;
+          background: var(--surface);
+          box-shadow: 1px 0 0 var(--border-subtle);
+        }
+        .dt th:first-child {
+          z-index: 2;
+          background: var(--surface-sunken);
+        }
+        /* An empty table reads in the box's own width; nothing to scroll. */
+        .dt:has(td.empty) {
+          min-width: 0;
+        }
+        .dt td.group .group-label {
+          position: sticky;
+          left: 16px;
+        }
+        .archived-table .dt td:first-child:not(.group):not(.empty) {
+          min-width: 220px;
+          max-width: 240px;
+        }
+        /* CI runs has no card: its pinned column takes the page's colour. */
+        .ci-table .dt td:first-child:not(.empty) {
+          background: var(--bg);
+        }
+      }
+
+      .archived-record-name {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .archived-record-title {
+        display: inline-flex;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .archived-record-title > a {
+        overflow-wrap: anywhere;
+        font-weight: 500;
+      }
+      .archived-record-title > a:hover {
+        text-decoration: underline;
+      }
+      .kind-mark {
+        display: inline-grid;
+        margin-top: 2px;
+        color: var(--fg-3);
+      }
+      .kind-mark.kind-bug {
+        color: var(--danger);
+      }
+      .archived-record-sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 10px;
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .archived-record-sub .initiative {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .archived-record-sub .initiative svg {
+        color: var(--fg-3);
+      }
+      .project-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: var(--type-caption);
+        color: var(--fg-2);
+        white-space: nowrap;
+      }
+      .project-mark {
+        display: inline-grid;
+        place-items: center;
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        color: #fff;
+        font: 700 7.5px/1 var(--font-sans);
+        letter-spacing: 0.02em;
+      }
+      .archived-task-state {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 3px;
+        align-items: flex-start;
+      }
+      .archived-drop-reason {
+        max-width: 26ch;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--fg-2);
+        white-space: normal;
+      }
+      .pager {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .pager-range {
+        font: var(--type-body-sm);
+        color: var(--fg-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .pager-pages {
+        display: flex;
+        gap: 2px;
+        align-items: center;
+      }
+      .pager-pages button {
+        min-width: 28px;
+        height: 28px;
+        padding: 0 6px;
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--fg-2);
+        font: 500 13px/1 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+      }
+      .pager-pages button:hover:not(:disabled):not([aria-current]) {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .pager-pages button[aria-current="page"] {
+        border-color: var(--border-strong);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .pager-pages button:disabled {
+        color: var(--fg-disabled);
+        cursor: not-allowed;
+      }
+      .pager-gap {
+        width: 20px;
+        text-align: center;
+        color: var(--fg-3);
+      }
+      .archived-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin: 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .archived-note svg {
+        flex: none;
+        margin-top: 1px;
+      }
+
+      /* ---------- Work › CI runs (as today, plus the pager) ---------- */
+      .ci-page {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      .ci-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+      }
+      .ci-hint {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .ci-head-actions {
+        display: inline-flex;
+        gap: 8px;
+      }
+      .ci-table .dt th {
+        background: var(--surface-sunken);
+      }
+      .ci-run-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 500;
+      }
+      .ci-run-link svg {
+        color: var(--fg-3);
+      }
+      .ci-run-link:hover {
+        text-decoration: underline;
+      }
+      .ci-run-attempt {
+        margin-left: 8px;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .ci-run-branch {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+      }
+      .ci-run-branch a {
+        font-family: var(--font-sans);
+        font-weight: 500;
+        color: var(--fg-1);
+        text-decoration: underline;
+        text-decoration-color: var(--border-strong);
+        text-underline-offset: 2px;
+      }
+      .new-mark {
+        outline: 2px dashed color-mix(in oklab, var(--accent) 55%, transparent);
+        outline-offset: 5px;
+      }
+
+      /* ---------- Toast ---------- */
+      .toast-host {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        z-index: 10;
+      }
+      .toast {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        font-size: 13px;
+      }
+      .toast svg {
+        color: var(--success);
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+      <symbol id="i-restore" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h2" /><path d="M20 8v11a2 2 0 0 1-2 2h-2" /><path d="m9 15 3-3 3 3" /><path d="M12 12v9" /></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-feature" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /></symbol>
+      <symbol id="i-bug" viewBox="0 0 24 24"><path d="m8 2 1.88 1.88" /><path d="M14.12 3.88 16 2" /><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1" /><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6" /><path d="M12 20v-9" /><path d="M6.53 9C4.6 8.8 3 7.1 3 5" /><path d="M6 13H2" /><path d="M3 21c0-2.1 1.7-3.9 3.8-4" /><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4" /><path d="M22 13h-4" /><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4" /></symbol>
+      <symbol id="i-chore" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><path d="M4 22v-7" /></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><path d="M2 2l20 20" /></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+      <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+    </svg>
+
+    <main class="doc">
+      <header class="doc-head">
+        <div class="doc-head-text">
+          <p class="overline">Design proposal · Work › Archived and Work › CI runs</p>
+          <h1>Archived Tasks read like archived Initiatives, and long lists get pages</h1>
+          <p class="doc-lede">
+            Archived › Tasks takes the Initiatives archive’s shape as it is built today: the same
+            filter bar, the same table card with a line per month, the same pager and note. CI runs
+            keeps its look and gains the same pager. Nothing new is invented: every piece is one the
+            Initiatives archive already uses, shared rather than copied.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <span><span class="control-label">Theme</span>
+            <span class="seg" role="group" aria-label="Theme">
+              <button type="button" data-action="palette" data-value="light" aria-pressed="true">Light</button>
+              <button type="button" data-action="palette" data-value="dark" aria-pressed="false">Dark</button>
+            </span>
+          </span>
+          <span><span class="control-label">Width</span>
+            <span class="seg" role="group" aria-label="Width">
+              <button type="button" data-action="width" data-value="wide" aria-pressed="true">Wide</button>
+              <button type="button" data-action="width" data-value="phone" aria-pressed="false">Phone 390</button>
+            </span>
+          </span>
+        </div>
+      </header>
+
+      <!-- ======================= 1. Archived › Tasks ======================= -->
+      <section class="doc-section" style="margin-top: 8px" aria-labelledby="s1">
+        <h2 id="s1">1 · Work › Archived › Tasks, proposed</h2>
+        <p>
+          Everything in the frame works: search, the state chips, Clear, the pages, Restore and the
+          Project filter. Switch to <b>Initiatives</b> in the frame to see the archive it is aligned
+          with, as it is built today.
+        </p>
+        <div class="scenario-bar">
+          <span><span class="control-label">Archived Tasks</span>
+            <span class="seg" role="group" aria-label="How many archived Tasks">
+              <button type="button" data-action="arch-scenario" data-value="many" aria-pressed="true">56, three pages</button>
+              <button type="button" data-action="arch-scenario" data-value="one" aria-pressed="false">9, one page</button>
+              <button type="button" data-action="arch-scenario" data-value="none" aria-pressed="false">None yet</button>
+            </span>
+          </span>
+          <span><span class="control-label">Project filter</span>
+            <span class="seg" role="group" aria-label="Project filter of the Archived frame">
+              <button type="button" data-action="arch-filter" data-value="all" aria-pressed="true">All projects</button>
+              <button type="button" data-action="arch-filter" data-value="the-office" aria-pressed="false">The Office only</button>
+            </span>
+          </span>
+        </div>
+        <div class="stage" data-width="wide">
+          <div class="app">
+            <div class="app-top">
+              <div class="crumb"><span class="muted">Work</span><svg class="i s14"><use href="#i-right" /></svg><span>Archived</span></div>
+              <span class="address" id="arch-address"></span>
+              <span class="pf-trigger" id="arch-pf"></span>
+            </div>
+            <div class="app-body" id="arch-body"></div>
+          </div>
+        </div>
+        <p class="frame-caption">
+          The dashed outline marks what is new on this page. Sample data; the Archive period is 7 days.
+        </p>
+        <div class="callouts">
+          <div class="callout">
+            <h4><span class="num">1</span>Filter bar</h4>
+            <p>The Initiatives archive’s own: a search of titles, Descriptions, Plans and Definitions of Done, as the board’s search reads a Task, and <b>All · Done · Dropped</b> with counts. <b>Clear</b> shows while either is set.</p>
+          </div>
+          <div class="callout">
+            <h4><span class="num">2</span>Table card, by month</h4>
+            <p>The same bordered card and month lines. The one that ended last is on top, so the order and the <b>Ended</b> column match the Initiatives table.</p>
+          </div>
+          <div class="callout">
+            <h4><span class="num">3</span>Two lines per row</h4>
+            <p>The title, with its Kind mark, on top; under it its Project and its Initiative, where an Initiative’s row shows its Projects and final count. The Project column goes.</p>
+          </div>
+          <div class="callout">
+            <h4><span class="num">4</span>Pages and note</h4>
+            <p>25 to a page, read a page at a time from the service. The pager shows once there is a second page; a note under the table says how the list is ordered and what Restore does.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="s2">
+        <h2 id="s2">2 · What changes on Archived › Tasks</h2>
+        <table class="compare">
+          <thead>
+            <tr><th>Part</th><th>Archived › Initiatives (today, the model)</th><th>Archived › Tasks today</th><th>Archived › Tasks proposed</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Filter bar</td><td>Search, All · Done · Dropped with counts, Clear</td><td>None</td><td class="changed">The same, with Tasks’ words</td></tr>
+            <tr><td>Table frame</td><td>Bordered card, surface background</td><td>Bare table on the page background</td><td class="changed">The same card</td></tr>
+            <tr><td>Order</td><td>Ended last on top; undated last</td><td>Archived last on top</td><td class="changed">Ended last on top; undated last</td></tr>
+            <tr><td>Month lines</td><td>“November 2026” above each run</td><td>None</td><td class="changed">The same, by the month it ended</td></tr>
+            <tr><td>First column</td><td>Name; under it Projects and final count</td><td>Kind mark and title</td><td class="changed">Kind mark and title; under it Project and Initiative</td></tr>
+            <tr><td>Project column</td><td>None (under the name)</td><td>Project chip column</td><td class="changed">None (under the title)</td></tr>
+            <tr><td>State</td><td>Small badge with a dot</td><td>Medium badge with a dot; Drop reason under</td><td class="changed">Small badge with a dot; Drop reason under</td></tr>
+            <tr><td>Date column</td><td><b>Ended</b>, “—” when none</td><td><b>Archived</b></td><td class="changed"><b>Ended</b>, “—” when none</td></tr>
+            <tr><td>Restore</td><td>Secondary, small, at the right</td><td>The same</td><td class="same">Unchanged</td></tr>
+            <tr><td>Pages</td><td>25 to a page, from the service, pager from page 2</td><td>Every archived Task at once</td><td class="changed">The same</td></tr>
+            <tr><td>Note under the table</td><td>Order and what Restore does</td><td>None</td><td class="changed">The same, with Tasks’ words</td></tr>
+            <tr><td>Address</td><td><code>?kind=initiatives&amp;query=&amp;state=&amp;page=</code></td><td>Nothing</td><td class="changed"><code>?query=&amp;state=&amp;page=</code>, each left out at its default</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- ======================= 3. CI runs ======================= -->
+      <section class="doc-section" aria-labelledby="s3">
+        <h2 id="s3">3 · Work › CI runs, with pages</h2>
+        <p>
+          The section keeps its look; only the pager is new, the same component and rule as the
+          archive’s. Runs are the code host’s, kept in memory, up to 30 per Project, so the web pages
+          the list it already reads; the service doesn’t change. Try the Project filter on page 3:
+          the page past the last shows the last page.
+        </p>
+        <div class="scenario-bar">
+          <span><span class="control-label">CI runs</span>
+            <span class="seg" role="group" aria-label="How many CI runs">
+              <button type="button" data-action="ci-scenario" data-value="many" aria-pressed="true">74, three Projects</button>
+              <button type="button" data-action="ci-scenario" data-value="few" aria-pressed="false">18, one page</button>
+            </span>
+          </span>
+          <span><span class="control-label">Project filter</span>
+            <span class="seg" role="group" aria-label="Project filter of the CI runs frame">
+              <button type="button" data-action="ci-filter" data-value="all" aria-pressed="true">All projects</button>
+              <button type="button" data-action="ci-filter" data-value="the-office" aria-pressed="false">The Office only</button>
+            </span>
+          </span>
+        </div>
+        <div class="stage" data-width="wide">
+          <div class="app">
+            <div class="app-top">
+              <div class="crumb"><span class="muted">Work</span><svg class="i s14"><use href="#i-right" /></svg><span>CI runs</span></div>
+              <span class="address" id="ci-address"></span>
+              <span class="pf-trigger" id="ci-pf"></span>
+            </div>
+            <div class="app-body" id="ci-body"></div>
+          </div>
+        </div>
+        <p class="frame-caption">The GitHub App permissions prompt and the per-Project alerts sit above the table as today; none is drawn here.</p>
+      </section>
+
+      <!-- ======================= 4. Rules ======================= -->
+      <section class="doc-section" aria-labelledby="s4">
+        <h2 id="s4">4 · Rules</h2>
+        <h3>Both archives</h3>
+        <ul>
+          <li><span class="tag tag-changed">Changed</span>Each kind keeps its own search, state and page in the address: <code>query</code>, <code>state</code> (<code>done</code> or <code>dropped</code>) and <code>page</code> (from 2), each left out at its default. Switching the kind drops all three.</li>
+          <li><span class="tag tag-same">Same</span>Changing the search or the state returns to page 1 and replaces the address entry; a page change replaces it too.</li>
+          <li><span class="tag tag-same">Same</span>The counts on the chips count what the search and the Project filter leave, whatever state is pressed.</li>
+          <li><span class="tag tag-same">Same</span>The note on records in other Projects counts those the Project filter hides, for the same search and state.</li>
+          <li><span class="tag tag-same">Same</span>A Restore that empties the last page shows the one before it.</li>
+        </ul>
+        <h3>Archived Tasks</h3>
+        <ul>
+          <li><span class="tag tag-new">New</span>Search: label “Search archived Tasks”, placeholder “Search archived Tasks, Plans and Definitions of Done”; it matches what the board’s search matches in a Task (title, Description, Plan, Definition of Done, Tags and Kind).</li>
+          <li><span class="tag tag-new">New</span>The search landmark is named “Filter the archived Tasks”.</li>
+          <li><span class="tag tag-changed">Changed</span>Columns: <b>Task</b> (Kind mark and title linking to the Task page; under it its Project chip and, when it has one, its Initiative’s name with the Initiatives icon), <b>State</b> (small badge with a dot; a Dropped Task’s Drop reason under it, as today), <b>Ended</b> (the day, “—” when none), <b>Restore</b> at the right.</li>
+          <li><span class="tag tag-changed">Changed</span>The one that ended last is on top, under a line per month it ended in; those nothing dates come last, under “Ended before its end was kept”.</li>
+          <li><span class="tag tag-new">New</span>Note under the table: “The one that ended last on top, by month. Restore puts a Task back on the board, in Done or Dropped, for another Archive period; its page and Threads stay readable while it is archived.”</li>
+          <li><span class="tag tag-changed">Changed</span>Empty, with a search: “No archived Task matches “&lt;query&gt;”.” With archived Tasks but none matching: “None matches the filters.” Narrowed by the Project filter: “None in the Projects shown.” Otherwise: “No archived Tasks. A Done or Dropped Task comes here &lt;n&gt; day(s) after it ended, or by Archive in its More menu.”</li>
+        </ul>
+        <h3>CI runs</h3>
+        <ul>
+          <li><span class="tag tag-new">New</span>25 runs to a page, the newest first across the Projects shown; the page is in the address as <code>page</code>, from 2.</li>
+          <li><span class="tag tag-new">New</span>The pager sits under the table once there is a second page, with the range and the total (“26–50 of 74”).</li>
+          <li><span class="tag tag-new">New</span>A page past the last, after the Project filter narrows or older runs drop off, shows the last page.</li>
+          <li><span class="tag tag-new">New</span>A refresh, by hand or by itself, keeps the page: newer runs push older ones onto later pages, and nothing jumps back to page 1.</li>
+          <li><span class="tag tag-same">Same</span>Everything else in the section: head, alerts, columns, Out of date, re-run menu, Start a workflow.</li>
+        </ul>
+        <h3>Phone</h3>
+        <ul>
+          <li><span class="tag tag-same">Same</span>Each table scrolls sideways in its own box with its first column held in place (spec 4.1). The search takes the full width; the chips wrap under it; the pager wraps its range above its buttons.</li>
+        </ul>
+      </section>
+
+      <!-- ======================= 5. Spec words ======================= -->
+      <section class="doc-section" aria-labelledby="s5">
+        <h2 id="s5">5 · Spec pages to update with the change</h2>
+        <p>
+          <code>docs/spec/screens/archived.md</code>: the Initiatives archive’s Filter bar, Table,
+          Pages, Note and Empty become the shape of both kinds. Proposed text for its Archived Tasks
+          section:
+        </p>
+        <pre class="spec-block">## Archived Tasks
+
+### Filter bar
+
+- A search landmark named "Filter the archived Tasks".
+- The search box: label "Search archived Tasks", placeholder "Search archived Tasks, Plans and Definitions of Done"; it matches what the board's search matches in a Task ([2.1.6](../2.1.6-board-and-search.md)).
+- A group named "State": the chips **All**, **Done**, **Dropped**, each with its count (thousands separated); the pressed chip is the filter.
+- **Clear** (ghost) while a search or state is set.
+- Changing the search or state returns to page 1 and replaces the address entry.
+
+### Table
+
+- Columns: **Task** (its Kind mark, [work-board.md](work-board.md#marks), and its title, linking to the Task page, [task-page.md](task-page.md); under it its Project chip and its Initiative's name, when it has one), **State** (badge with a dot, Done or Dropped), **Ended** (the day, "—" when none) and **Restore** at the right.
+- A Dropped Task's State cell shows its Drop reason under the badge, muted: the reason's words as written (an older "Won't fix" or "Can't reproduce" reads as it did), or "Duplicate of &lt;Task&gt;" ([2.1.3](../2.1.3-tasks.md#drop-reason)); none with no reason.
+- On a phone the table scrolls sideways in its own box, with the **Task** column kept in sight.
+- A line per month the Task ended in sits above its run, "November 2026"; "Ended before its end was kept" where nothing dates the end.
+- The one that ended last is on top.
+- 25 to a page, read a page at a time from the service.
+- The note "&lt;n&gt; more archived Tasks in other Projects" with **Show all projects** counts those the filter hides.
+
+### Pages, Note, Empty
+
+- Pages: as the Initiatives archive's.
+- Note, under the table, with an info icon: "The one that ended last on top, by month. Restore puts a Task back on the board, in Done or Dropped, for another Archive period; its page and Threads stay readable while it is archived."
+- With a search: "No archived Task matches “&lt;query&gt;”."
+- With archived Tasks but none matching: "None matches the filters."
+- With the Project filter narrowing and none in it: "None in the Projects shown."
+- Otherwise: "No archived Tasks. A Done or Dropped Task comes here &lt;n&gt; day(s) after it ended, or by Archive in its More menu." ("once its Archive period has passed" until the period is read).</pre>
+        <ul>
+          <li><code>archived.md</code> › Where it is: “Each kind keeps its own search, state filter and page in the address: <code>query</code>, <code>state</code> and <code>page</code> (from 2), each left out at its default; switching the kind drops them.” Covers line: add the Tasks’ search, filter, months and pages.</li>
+          <li><code>docs/spec/screens/ci-runs.md</code>: Layout adds “The pager.” after the table; a new <b>Pages</b> heading with the four CI runs rules above; Where it is adds the <code>page</code> address parameter.</li>
+          <li><code>docs/spec/2.1.6-board-and-search.md</code> › The CI runs section: “… newest first, 25 to a page.”</li>
+          <li><code>docs/spec/2.1.4-initiatives.md</code> line 289 already describes the Initiatives archive; reword it to say both kinds have the search, filter, months and pages.</li>
+        </ul>
+      </section>
+
+      <!-- ======================= 6. Build notes ======================= -->
+      <section class="doc-section" aria-labelledby="s6">
+        <h2 id="s6">6 · Notes for the Implement Stage</h2>
+        <h3>Service and contract (Work module)</h3>
+        <ul>
+          <li><b>New read:</b> <code>GET /tasks/archived?query=&amp;state=&amp;page=&amp;project=</code>, the twin of <code>GET /initiatives/archived</code>: answers <code>{ tasks, page, pageSize, total, counts: { done, dropped } }</code>, 25 to a page (<code>ARCHIVE_PAGE_SIZE</code>), ordered <code>ended_at DESC NULLS LAST</code>, then <code>archived_at DESC</code>, then id. The search uses the Task search vector the board’s search uses.</li>
+          <li>Share the query schema: turn <code>archivedInitiativesQuerySchema</code> into one archive query schema both reads use, rather than a copy.</li>
+          <li><b>Keep</b> <code>GET /tasks?archived=true</code>: <code>useEveryTask()</code> reads it to look up any Task by id (a Duplicate of names one), and that need doesn’t change.</li>
+          <li>A read route: no Office action or write-route entry is needed.</li>
+        </ul>
+        <h3>Web (surfaces/work)</h3>
+        <ul>
+          <li>Pull what both archives share out of <code>archived-initiatives.tsx</code> instead of copying it: the filter bar (search, state chips with counts, Clear), the address handling (<code>change</code>, <code>filtersOf</code>), the “page past the last shows the last” effect, and the pager shown only from a second page on.</li>
+          <li>The pager piece (Pagination when there is more than one page, and the last-page rule) is used by CI runs too; keep it in the Work surface beside <code>pageCountOf</code>, where both pages live.</li>
+          <li>CSS: <code>.archived-initiatives-table</code> becomes <code>.archived-table</code>, <code>.archived-initiatives-note</code> becomes <code>.archived-note</code>, and the name cell’s classes (<code>.archived-initiative-name</code>, <code>-sub</code>) serve both kinds under one name. Remove the old <code>.archived-task</code> rules they replace.</li>
+          <li><code>archivedSearchOf</code> keeps <code>query</code>, <code>state</code> and <code>page</code> without <code>kind</code> too; the kind switch already drops them.</li>
+          <li><code>TaskStateBadge</code> needs a <code>size="sm"</code> pass-through for the State cell to match the Initiatives badge.</li>
+          <li>CI runs: slice the shown runs 25 to a page, <code>page</code> in <code>/work/ci</code>’s address search; the route gets a search validator like <code>/work/archived</code>’s.</li>
+        </ul>
+        <h3>Tests that cover it</h3>
+        <ul>
+          <li>The service read: order (ended last, undated last), search, state filter, counts, Project filter, page 2.</li>
+          <li>The web: the archived Tasks table (search, chips, pager, Restore emptying the last page, empty words) and CI runs’ pager (no pager on one page, page past the last after the filter narrows).</li>
+        </ul>
+      </section>
+
+      <!-- ======================= 7. Choices ======================= -->
+      <section class="doc-section" aria-labelledby="s7">
+        <h2 id="s7">7 · Choices made, and the other way</h2>
+        <ul>
+          <li><b>Ended, not Archived, as the date and the order.</b> Aligning means the same order and month lines as Initiatives, and a Task is archived a fixed period after it ended, so Ended is the date people remember. The day it was archived stays on the Task page’s Archived badge. The other way: keep “Archived” and order by it, which breaks the alignment the Task asks for.</li>
+          <li><b>Project moves under the title.</b> The Initiatives table carries its Projects under the name; doing the same frees a column and keeps the two tables’ columns the same. The Task’s Initiative joins it there, as the one thing an archived Task is most often found by besides its title.</li>
+          <li><b>Pages from the service for Tasks, in the web for CI runs.</b> Archived Tasks only grow, so they are read a page at a time as Initiatives are. CI runs are capped at 30 per Project and already read whole for the alerts and the note, so the web pages them.</li>
+          <li><b>CI runs keeps its bare table.</b> The Task asks only for its pager. Framing CI runs and Pull requests in the archive’s card would be a separate, small change if wanted.</li>
+          <li><b>No new component in packages/ui.</b> The design system’s <code>Pagination</code> and <code>DataTable</code> do all of it; the shared pieces are the Work surface’s own.</li>
+        </ul>
+      </section>
+
+      <!-- ======================= 8. Definition of Done ======================= -->
+      <section class="doc-section" aria-labelledby="s8">
+        <h2 id="s8">8 · Proposed Definition of Done</h2>
+        <ul>
+          <li>1. Archived › Tasks shows the filter bar, table card, month lines, pager and note as the Initiatives archive does, with the columns Task, State, Ended and Restore described above.</li>
+          <li>2. Archived Tasks are read 25 to a page from a new <code>GET /tasks/archived</code>, with search, Done / Dropped filter, counts and the Project filter; their search, state and page are kept in the address.</li>
+          <li>3. Work › CI runs shows 25 runs to a page with the same pager, its page in the address, and a page past the last shows the last.</li>
+          <li>4. Both archives use one shared filter bar and pager; no copy of the Initiatives code remains.</li>
+          <li>5. <code>archived.md</code>, <code>ci-runs.md</code>, <code>2.1.6</code> and <code>2.1.4</code> say what the screens now do.</li>
+          <li>6. Each table still scrolls sideways in its own box on a phone, its first column held in place.</li>
+        </ul>
+      </section>
+    </main>
+
+    <div class="toast-host" id="toasts" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var PAGE_SIZE = 25;
+        var ARCHIVE_PERIOD = 7;
+        var PROJECTS = {
+          "the-office": { name: "The Office", mark: "TO", color: "#f23d0f" },
+          "not-astray": { name: "not-astray", mark: "NA", color: "#2f6bdb" },
+          "crypto-bot": { name: "Crypto Bot", mark: "CB", color: "#1e9e57" }
+        };
+
+        // ---------- Sample data ----------
+        var TITLES = [
+          "Align table views, pagination",
+          "Activity drawer groups sessions By person or By subject",
+          "Times on screen show in the user’s own time",
+          "Phone notifications show times in the user’s own time",
+          "Web dashboard: login, security, overview and kill switch",
+          "Make voice commands experimental",
+          "Keep idle connections open longer than a reverse proxy does",
+          "Stop the pulsing live dots from making other windows lag",
+          "Page bridge: let an agent operate the shared tab",
+          "Agents follow the Task’s Target branch",
+          "Settings pipelines error",
+          "Reset Task",
+          "Strategy framework, backtester and baseline strategies",
+          "Two people changing Usage caps no longer undo each other",
+          "Gate e2e test no longer fails when toasts collapse",
+          "A web app manifest, so Add to Home Screen opens The Office",
+          "Feature guides still send people to Settings › Experimental",
+          "Engines window limits bar",
+          "Remove attachment(s)",
+          "Let a Task’s Target branch be a branch that exists only on the remote",
+          "Fix the Samba readiness wait in the Install workflow",
+          "Exchanges in the dashboard: Revolut X key pair, connection test",
+          "Store the dashboard’s TOTP secrets encrypted",
+          "Mobile view: design the phone layout",
+          "The Work board works on a phone",
+          "The Initiative page works on a phone",
+          "Projects, People and Settings work on a phone",
+          "No other screen scrolls sideways at phone width",
+          "Authorities tips",
+          "Thread details",
+          "Built-in “Publish a branch” Pipeline and its Project settings",
+          "Publish by merge or pull request, with squash or keep the commits",
+          "Make the nightly Install workflow pass",
+          "AI engines: swappable providers with per-job choice",
+          "News and sentiment ingestion",
+          "Show what each strategy is doing and waiting for right now",
+          "Clone strategies and explain each in plain words",
+          "Info tool tips",
+          "Main menu subitems",
+          "New Work tabs",
+          "In Auto mode, Ready Tasks start by themselves",
+          "In Auto mode, Publish merges without the user’s review",
+          "Ultra wide screens",
+          "Live output",
+          "Dark mode screenshot",
+          "Logo",
+          "Park tasks",
+          "Human friendly messages",
+          "Sample office and screenshots for notnullsoft.com",
+          "Let Agents read other Projects’ repositories, read-only",
+          "End-to-end tests depend only on their own records",
+          "Test instances",
+          "Release automatically on every merge to main",
+          "Help",
+          "Old import: tidy the board’s first columns",
+          "Old import: rename the Settings tabs"
+        ];
+        var INITIATIVES = {
+          "the-office": ["Mobile view", "Auto mode", "Work Redesign"],
+          "crypto-bot": ["Configure everything from the web dashboard"],
+          "not-astray": []
+        };
+        var DROP_REASONS = ["Not needed any more", "Duplicate of Engines window limits bar", null, "Won’t fix"];
+        var DAY = 86400000;
+        var NOW = Date.UTC(2026, 11, 5, 9, 0);
+
+        function projectOf(i) {
+          var m = i % 5;
+          return m < 3 ? "the-office" : m === 3 ? "not-astray" : "crypto-bot";
+        }
+
+        var ALL_TASKS = TITLES.map(function (title, i) {
+          var project = projectOf(i);
+          var kind = i % 7 === 2 || i % 7 === 5 ? "bug" : i % 9 === 4 ? "chore" : "feature";
+          var dropped = i % 3 === 1;
+          var list = INITIATIVES[project];
+          var initiative = i % 4 === 0 || list.length === 0 ? null : list[i % list.length];
+          var undated = i >= TITLES.length - 2;
+          return {
+            id: "t" + i,
+            title: title,
+            project: project,
+            kind: kind,
+            state: dropped ? "dropped" : "done",
+            dropReason: dropped ? DROP_REASONS[i % DROP_REASONS.length] : null,
+            initiative: initiative,
+            endedAt: undated ? null : NOW - DAY * (1 + Math.round(i * 2.35))
+          };
+        });
+
+        var CI_WORKFLOWS = {
+          "the-office": ["Verify", "Conventional Commits", "Release"],
+          "crypto-bot": ["CI", "Release"],
+          "not-astray": ["Android build", "Lint"]
+        };
+        var CI_TITLES = [
+          "feat(work): archived Tasks read like archived Initiatives",
+          "fix(pipelines): a Stage stopped by the fire alarm starts again",
+          "Merge main into office/9f827ea9",
+          "feat(people): a person can name their own engine",
+          "test(e2e): the auto-mode plan smoke test passes every run",
+          "chore: bump the Claude Agent SDK",
+          "fix(shell): the rail keeps its sections folded",
+          "docs: the install guide names the Compose assets"
+        ];
+        var CI_TRIGGERS = ["push", "pull_request", "push", "workflow_dispatch", "push", "schedule"];
+        function hex(n) {
+          var s = "";
+          var x = (n * 2654435761) >>> 0;
+          for (var k = 0; k < 7; k++) {
+            s += "0123456789abcdef".charAt((x >>> (k * 4)) & 15);
+          }
+          return s;
+        }
+        function statusOf(i) {
+          if (i === 0) return "running";
+          if (i === 1) return "queued";
+          if (i % 11 === 3) return "failed";
+          if (i % 17 === 8) return "cancelled";
+          if (i % 23 === 5) return "skipped";
+          return "succeeded";
+        }
+        function buildRuns(counts) {
+          var runs = [];
+          var order = ["the-office", "crypto-bot", "not-astray"];
+          var left = { "the-office": counts[0], "crypto-bot": counts[1], "not-astray": counts[2] };
+          var total = counts[0] + counts[1] + counts[2];
+          var p = 0;
+          for (var i = 0; i < total; i++) {
+            while (left[order[p % 3]] === 0) p++;
+            var project = order[p % 3];
+            left[project]--;
+            p++;
+            var flows = CI_WORKFLOWS[project];
+            var flow = flows[i % flows.length];
+            var task = i % 4 === 1;
+            runs.push({
+              id: "r" + i,
+              project: project,
+              workflow: flow,
+              number: 812 - i,
+              title: CI_TITLES[i % CI_TITLES.length],
+              attempt: i % 13 === 6 ? 2 : 1,
+              branch: task ? "office/" + hex(i + 40) + "-" + hex(i + 90).slice(0, 4) : i % 9 === 7 ? null : "main",
+              task: task,
+              commit: hex(i + 7),
+              trigger: CI_TRIGGERS[i % CI_TRIGGERS.length],
+              status: statusOf(i),
+              startedAt: i === 1 ? null : NOW - (i < 6 ? (i * 7 + 1) * 60000 : i * 3.1 * 3600000)
+            });
+          }
+          return runs;
+        }
+        var CI_SETS = { many: buildRuns([30, 30, 14]), few: buildRuns([8, 6, 4]) };
+
+        var CI_STATUS = {
+          queued: ["Queued", "", "It is waiting for a runner to pick it up."],
+          waiting: ["Waiting", "warning", "It is waiting, such as for an approval or another run."],
+          running: ["Running", "info", "It is running now."],
+          succeeded: ["Succeeded", "success", "Every job passed."],
+          failed: ["Failed", "danger", "At least one job failed."],
+          cancelled: ["Cancelled", "", "It was cancelled before it ended."],
+          skipped: ["Skipped", "", "It was skipped and didn’t run."]
+        };
+
+        // ---------- State ----------
+        var S = {
+          arch: { kind: "tasks", scenario: "many", filter: "all", query: "", state: "all", page: 1, restored: {} },
+          ci: { scenario: "many", filter: "all", page: 1 }
+        };
+
+        // ---------- Helpers ----------
+        function esc(text) {
+          return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+        function icon(name, size) {
+          return '<svg class="i s' + (size || 16) + '" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+        }
+        var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        var SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        function monthLine(time) {
+          if (time === null) return "Ended before its end was kept";
+          var d = new Date(time);
+          return MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
+        }
+        function dayOf(time) {
+          var d = new Date(time);
+          return d.getUTCDate() + " " + SHORT[d.getUTCMonth()];
+        }
+        function startedWords(time) {
+          if (time === null) return "Not started yet";
+          var minutes = Math.round((NOW - time) / 60000);
+          if (minutes < 1) return "&lt;1 min ago";
+          if (minutes < 60) return minutes + " min ago";
+          if (NOW - time < DAY / 2) return Math.round(minutes / 60) + " h ago";
+          var d = new Date(time);
+          var hh = String(d.getUTCHours()).padStart(2, "0");
+          var mm = String(d.getUTCMinutes()).padStart(2, "0");
+          return dayOf(time) + ", " + hh + ":" + mm;
+        }
+        function fmt(n) {
+          return n.toLocaleString("en-US");
+        }
+        function projectChip(id) {
+          var p = PROJECTS[id];
+          return (
+            '<span class="project-chip"><span class="project-mark" style="background:' + p.color + '">' +
+            p.mark + "</span>" + esc(p.name) + "</span>"
+          );
+        }
+        function pfTrigger(filter) {
+          return icon("layers", 14) + '<span class="pf-label">' + (filter === "all" ? "All projects" : "The Office") + "</span>" + icon("down", 14);
+        }
+        function pager(page, pageCount, total, action) {
+          if (pageCount <= 1) return "";
+          var from = (page - 1) * PAGE_SIZE + 1;
+          var to = Math.min(page * PAGE_SIZE, total);
+          var items = [];
+          for (var p = 1; p <= pageCount; p++) {
+            if (p === 1 || p === pageCount || Math.abs(p - page) <= 1) items.push(p);
+            else if (items[items.length - 1] !== "gap") items.push("gap");
+          }
+          var html = '<nav class="pager new-mark" aria-label="Pages"><span class="pager-range">' + fmt(from) + "–" + fmt(to) + " of " + fmt(total) + '</span><span class="pager-pages">';
+          html += '<button type="button" aria-label="Previous page" data-action="' + action + '" data-value="' + (page - 1) + '"' + (page <= 1 ? " disabled" : "") + ">" + icon("left", 14) + "</button>";
+          items.forEach(function (p) {
+            if (p === "gap") html += '<span class="pager-gap">…</span>';
+            else html += '<button type="button" data-action="' + action + '" data-value="' + p + '"' + (p === page ? ' aria-current="page"' : "") + ">" + p + "</button>";
+          });
+          html += '<button type="button" aria-label="Next page" data-action="' + action + '" data-value="' + (page + 1) + '"' + (page >= pageCount ? " disabled" : "") + ">" + icon("right", 14) + "</button>";
+          return html + "</span></nav>";
+        }
+        function toast(words) {
+          var host = document.getElementById("toasts");
+          var el = document.createElement("div");
+          el.className = "toast";
+          el.setAttribute("role", "status");
+          el.innerHTML = icon("check", 16) + "<span>" + esc(words) + "</span>";
+          host.appendChild(el);
+          setTimeout(function () {
+            el.remove();
+          }, 3200);
+        }
+        function address(path, params) {
+          var parts = [];
+          Object.keys(params).forEach(function (key) {
+            if (params[key] !== undefined) parts.push(key + "=" + encodeURIComponent(params[key]));
+          });
+          return path + (parts.length ? "?" + parts.join("&") : "");
+        }
+
+        // ---------- Archived ----------
+        function archivedTasksOf(a) {
+          var base = a.scenario === "none" ? [] : a.scenario === "one" ? ALL_TASKS.slice(0, 9) : ALL_TASKS;
+          return base.filter(function (t) {
+            return !a.restored[t.id];
+          });
+        }
+        function matchesQuery(t, query) {
+          var q = query.trim().toLowerCase();
+          return q === "" || t.title.toLowerCase().indexOf(q) !== -1 || t.kind.indexOf(q) !== -1;
+        }
+        function readArchive(a) {
+          var all = archivedTasksOf(a);
+          var inProjects = all.filter(function (t) {
+            return a.filter === "all" || t.project === a.filter;
+          });
+          var matches = inProjects.filter(function (t) {
+            return matchesQuery(t, a.query);
+          });
+          var counts = {
+            done: matches.filter(function (t) { return t.state === "done"; }).length,
+            dropped: matches.filter(function (t) { return t.state === "dropped"; }).length
+          };
+          function inState(t) {
+            return a.state === "all" || t.state === a.state;
+          }
+          var shown = matches.filter(inState);
+          var everywhere = all.filter(function (t) {
+            return matchesQuery(t, a.query) && inState(t);
+          }).length;
+          return {
+            shown: shown,
+            counts: counts,
+            elsewhere: a.filter === "all" ? 0 : everywhere - shown.length
+          };
+        }
+        function tasksEmptyWords(a, read) {
+          if (a.query.trim() !== "") return "No archived Task matches “" + esc(a.query.trim()) + "”.";
+          if (read.counts.done + read.counts.dropped > 0) return "None matches the filters.";
+          if (a.filter !== "all" && archivedTasksOf(a).length > 0) return "None in the Projects shown.";
+          return "No archived Tasks. A Done or Dropped Task comes here " + ARCHIVE_PERIOD + " days after it ended, or by Archive in its More menu.";
+        }
+        function filterBar(kindWords, query, placeholder, counts, stateNow, hasFilters, interactive) {
+          var chips = [["all", "All", counts.done + counts.dropped], ["done", "Done", counts.done], ["dropped", "Dropped", counts.dropped]]
+            .map(function (c) {
+              return (
+                '<button type="button" class="board-filter-chip" aria-pressed="' + (stateNow === c[0]) + '"' +
+                (interactive ? ' data-action="arch-state" data-value="' + c[0] + '"' : "") + ">" + c[1] +
+                '<span class="board-filter-chip-count">' + fmt(c[2]) + "</span></button>"
+              );
+            })
+            .join("");
+          return (
+            '<div class="board-filters' + (interactive ? " new-mark" : "") + '" role="search" aria-label="Filter the archived ' + kindWords + '"><div class="board-filters-row">' +
+            '<label class="board-filters-search">' + icon("search", 14) +
+            '<input type="search" aria-label="Search archived ' + kindWords + '" placeholder="' + placeholder + '" value="' + esc(query) + '"' +
+            (interactive ? ' id="arch-search"' : " readonly") + "/></label>" +
+            '<div class="board-filters-group" role="group" aria-label="State">' + chips + "</div>" +
+            (hasFilters ? '<button type="button" class="btn btn-ghost btn-sm"' + (interactive ? ' data-action="arch-clear"' : "") + ">Clear</button>" : "") +
+            "</div></div>"
+          );
+        }
+        function restoreButton(id, name) {
+          return (
+            '<button type="button" class="btn btn-sm" title="Return it to the board in the state it had" aria-label="Restore ' + esc(name) + '"' +
+            (id ? ' data-action="arch-restore" data-value="' + id + '"' : "") + ">" + icon("restore", 14) + "Restore</button>"
+          );
+        }
+        function badge(tone, words) {
+          return '<span class="badge sm ' + tone + '"><span class="dot"></span>' + words + "</span>";
+        }
+        function groupedRows(rows, groupOf, rowHtml, span) {
+          var html = "";
+          var last = null;
+          rows.forEach(function (row, i) {
+            var g = groupOf(row);
+            if (i === 0 || g !== last) html += '<tr><td class="group" colspan="' + span + '"><span class="group-label">' + esc(g) + "</span></td></tr>";
+            last = g;
+            html += rowHtml(row);
+          });
+          return html;
+        }
+        function taskRow(t) {
+          var sub = projectChip(t.project);
+          if (t.initiative) sub += '<span class="initiative">' + icon("flag", 12) + esc(t.initiative) + "</span>";
+          var state = '<span class="archived-task-state">' + badge(t.state === "done" ? "success" : "danger", t.state === "done" ? "Done" : "Dropped");
+          if (t.dropReason) state += '<span class="archived-drop-reason">' + esc(t.dropReason) + "</span>";
+          state += "</span>";
+          var kindWords = t.kind === "bug" ? "Bug" : t.kind === "chore" ? "Chore" : "Feature";
+          return (
+            "<tr>" +
+            '<td class="wrap"><span class="archived-record-name"><span class="archived-record-title"><span class="kind-mark kind-' + t.kind + '" title="' + kindWords + '" aria-label="' + kindWords + '">' + icon(t.kind, 13) + "</span>" +
+            '<a href="#" data-action="noop">' + esc(t.title) + '</a></span><span class="archived-record-sub">' + sub + "</span></span></td>" +
+            "<td>" + state + "</td>" +
+            '<td class="muted">' + (t.endedAt === null ? "—" : dayOf(t.endedAt)) + "</td>" +
+            '<td class="right">' + restoreButton(t.id, t.title) + "</td>" +
+            "</tr>"
+          );
+        }
+        function tableCard(head, body, extraClass) {
+          return (
+            '<div class="archived-table' + (extraClass || "") + '"><div class="data-table-box"><table class="dt"><thead><tr>' + head +
+            "</tr></thead><tbody>" + body + "</tbody></table></div></div>"
+          );
+        }
+        function note(words) {
+          return '<p class="archived-note new-mark">' + icon("info", 13) + "<span>" + words + "</span></p>";
+        }
+        function otherProjectsNote(count, one, many) {
+          if (count === 0) return "";
+          return (
+            '<button type="button" class="in-other-projects-note" data-action="arch-show-all">' + icon("eye-off", 14) +
+            "<span>" + fmt(count) + " more " + (count === 1 ? one : many) + ' in other Projects</span><span class="grow"></span><span class="in-other-projects-show">Show all projects</span></button>'
+          );
+        }
+
+        function renderArchivedTasks(a) {
+          var read = readArchive(a);
+          var pageCount = Math.max(1, Math.ceil(read.shown.length / PAGE_SIZE));
+          if (a.page > pageCount) a.page = pageCount;
+          var rows = read.shown.slice((a.page - 1) * PAGE_SIZE, a.page * PAGE_SIZE);
+          var hasFilters = a.query.trim() !== "" || a.state !== "all";
+          var head = '<th>Task</th><th>State</th><th>Ended</th><th class="right"><span hidden>Restore</span></th>';
+          var body = rows.length
+            ? groupedRows(rows, function (t) { return monthLine(t.endedAt); }, taskRow, 4)
+            : '<tr><td class="empty" colspan="4">' + tasksEmptyWords(a, read) + "</td></tr>";
+          return (
+            '<div class="archived-list">' +
+            filterBar("Tasks", a.query, "Search archived Tasks, Plans and Definitions of Done", read.counts, a.state, hasFilters, true) +
+            otherProjectsNote(read.elsewhere, "archived Task", "archived Tasks") +
+            tableCard(head, body, " new-mark") +
+            pager(a.page, pageCount, read.shown.length, "arch-page") +
+            note("The one that ended last on top, by month. Restore puts a Task back on the board, in Done or Dropped, for another Archive period; its page and Threads stay readable while it is archived.") +
+            "</div>"
+          );
+        }
+
+        var SAMPLE_INITIATIVES = [
+          { name: "Auto mode", projects: ["the-office"], count: "5 of 5 Tasks done", state: "done", ended: NOW - DAY * 2 },
+          { name: "Work Redesign", projects: ["the-office"], count: "3 of 3 Tasks done", state: "done", ended: NOW - DAY * 4 },
+          { name: "Configure everything from the web dashboard", projects: ["crypto-bot"], count: "9 of 9 Tasks done", state: "done", ended: NOW - DAY * 9 },
+          { name: "Mobile view", projects: ["the-office"], count: "8 of 8 Tasks done", state: "done", ended: NOW - DAY * 13 },
+          { name: "Creating PR’s, Merging Branches", projects: ["the-office", "not-astray"], count: "2 of 3 Tasks done", state: "dropped", ended: NOW - DAY * 33 }
+        ];
+        function renderArchivedInitiatives(a) {
+          var shown = SAMPLE_INITIATIVES.filter(function (i) {
+            return a.filter === "all" || i.projects.indexOf(a.filter) !== -1;
+          });
+          var counts = {
+            done: shown.filter(function (i) { return i.state === "done"; }).length,
+            dropped: shown.filter(function (i) { return i.state === "dropped"; }).length
+          };
+          var head = '<th>Initiative</th><th>State</th><th>Ended</th><th class="right"><span hidden>Restore</span></th>';
+          var body = groupedRows(
+            shown,
+            function (i) { return monthLine(i.ended); },
+            function (i) {
+              return (
+                '<tr><td class="wrap"><span class="archived-record-name"><span class="archived-record-title"><a href="#" data-action="noop">' + esc(i.name) +
+                '</a></span><span class="archived-record-sub">' + i.projects.map(projectChip).join("") + "<span>" + i.count + "</span></span></span></td>" +
+                "<td>" + badge(i.state === "done" ? "success" : "danger", i.state === "done" ? "Done" : "Dropped") + "</td>" +
+                '<td class="muted">' + dayOf(i.ended) + "</td>" +
+                '<td class="right">' + restoreButton(null, i.name) + "</td></tr>"
+              );
+            },
+            4
+          );
+          return (
+            '<div class="archived-list">' +
+            filterBar("Initiatives", "", "Search archived Initiatives and their outcomes", counts, "all", false, false) +
+            otherProjectsNote(SAMPLE_INITIATIVES.length - shown.length, "archived Initiative", "archived Initiatives") +
+            tableCard(head, body, "") +
+            '<p class="archived-note">' + icon("info", 13) +
+            "<span>The one that ended last on top, by month. Restore puts an Initiative back on the board, in Done or Dropped, for another Archive period; its page and Threads stay readable while it is archived.</span></p>" +
+            "</div>"
+          );
+        }
+
+        function renderArch() {
+          var a = S.arch;
+          var hadFocus = document.activeElement && document.activeElement.id === "arch-search";
+          var html =
+            '<div class="archived-page"><div class="archived-kind" role="group" aria-label="What is archived"><span class="ds-seg">' +
+            '<button type="button" data-action="arch-kind" data-value="tasks" aria-pressed="' + (a.kind === "tasks") + '">Tasks</button>' +
+            '<button type="button" data-action="arch-kind" data-value="initiatives" aria-pressed="' + (a.kind === "initiatives") + '">Initiatives</button>' +
+            '</span><span class="archived-kind-hint">Done and Dropped ones leave the board ' + ARCHIVE_PERIOD + " days after they ended, or by Archive.</span></div>" +
+            (a.kind === "tasks" ? renderArchivedTasks(a) : renderArchivedInitiatives(a)) +
+            "</div>";
+          document.getElementById("arch-body").innerHTML = html;
+          document.getElementById("arch-pf").innerHTML = pfTrigger(a.filter);
+          document.getElementById("arch-address").textContent =
+            a.kind === "initiatives"
+              ? "/work/archived?kind=initiatives"
+              : address("/work/archived", {
+                  query: a.query.trim() === "" ? undefined : a.query,
+                  state: a.state === "all" ? undefined : a.state,
+                  page: a.page > 1 ? a.page : undefined
+                });
+          if (hadFocus) {
+            var input = document.getElementById("arch-search");
+            if (input) {
+              input.focus();
+              input.setSelectionRange(input.value.length, input.value.length);
+            }
+          }
+        }
+
+        // ---------- CI runs ----------
+        function ciRow(run) {
+          var s = CI_STATUS[run.status];
+          var canRerun = run.status === "failed" || run.status === "cancelled";
+          return (
+            "<tr>" +
+            '<td><span title="' + s[2] + '">' + badge(s[1], s[0]) + "</span></td>" +
+            '<td class="wrap"><a class="ci-run-link" href="#" data-action="noop">' + esc(run.workflow) + " #" + run.number + " · " + esc(run.title) + icon("external", 12) + "</a>" +
+            (run.attempt > 1 ? '<span class="ci-run-attempt">attempt ' + run.attempt + "</span>" : "") + "</td>" +
+            "<td>" + projectChip(run.project) + "</td>" +
+            '<td class="mono wrap"><span class="ci-run-branch"><span>' + (run.branch === null ? "—" : esc(run.branch)) + "</span>" +
+            (run.task ? '<a href="#" data-action="noop">Task</a>' : "") + "</span></td>" +
+            '<td class="mono">' + run.commit + "</td>" +
+            "<td>" + run.trigger + "</td>" +
+            '<td class="muted">' + startedWords(run.startedAt) + "</td>" +
+            '<td class="right">' + (canRerun ? '<button type="button" class="icon-btn" aria-label="More for ' + esc(run.workflow) + " #" + run.number + '">' + icon("ellipsis", 14) + "</button>" : "") + "</td>" +
+            "</tr>"
+          );
+        }
+        function renderCi() {
+          var c = S.ci;
+          var all = CI_SETS[c.scenario];
+          var shown = all.filter(function (r) {
+            return c.filter === "all" || r.project === c.filter;
+          });
+          var elsewhere = all.length - shown.length;
+          var pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+          if (c.page > pageCount) c.page = pageCount;
+          var rows = shown.slice((c.page - 1) * PAGE_SIZE, c.page * PAGE_SIZE);
+          var head =
+            "<th>Status</th><th>Run</th><th>Project</th><th>Branch</th><th>Commit</th><th>Trigger</th><th>Started</th><th class=\"right\"><span hidden>Actions</span></th>";
+          var html =
+            '<div class="ci-page"><div class="ci-head"><span class="ci-hint">Read from the code host every minute, and on Refresh.</span>' +
+            '<span class="ci-head-actions"><button type="button" class="btn btn-sm">' + icon("refresh", 14) + "Refresh</button>" +
+            '<button type="button" class="btn btn-sm btn-primary">' + icon("play", 14) + "Start a workflow</button></span></div>" +
+            (elsewhere > 0
+              ? '<button type="button" class="in-other-projects-note" data-action="ci-show-all">' + icon("eye-off", 14) + "<span>" + fmt(elsewhere) +
+                ' more CI runs in other Projects</span><span class="grow"></span><span class="in-other-projects-show">Show all projects</span></button>'
+              : "") +
+            '<div class="ci-table"><div class="data-table-box"><table class="dt ci"><thead><tr>' + head + "</tr></thead><tbody>" +
+            rows.map(ciRow).join("") +
+            "</tbody></table></div></div>" +
+            pager(c.page, pageCount, shown.length, "ci-page") +
+            "</div>";
+          document.getElementById("ci-body").innerHTML = html;
+          document.getElementById("ci-pf").innerHTML = pfTrigger(c.filter);
+          document.getElementById("ci-address").textContent = address("/work/ci", { page: c.page > 1 ? c.page : undefined });
+        }
+
+        // ---------- Events ----------
+        function press(group, value) {
+          document.querySelectorAll('[data-action="' + group + '"]').forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-value") === value));
+          });
+        }
+        document.addEventListener("click", function (event) {
+          var target = event.target.closest("[data-action]");
+          if (!target || target.disabled) return;
+          var action = target.getAttribute("data-action");
+          var value = target.getAttribute("data-value");
+          var a = S.arch;
+          var c = S.ci;
+          switch (action) {
+            case "noop":
+              event.preventDefault();
+              return;
+            case "palette":
+              document.documentElement.setAttribute("data-palette", value);
+              press(action, value);
+              return;
+            case "width":
+              document.querySelectorAll(".stage").forEach(function (s) {
+                s.setAttribute("data-width", value);
+              });
+              press(action, value);
+              return;
+            case "arch-scenario":
+              a.scenario = value;
+              a.page = 1;
+              a.restored = {};
+              press(action, value);
+              break;
+            case "arch-filter":
+              a.filter = value;
+              press(action, value);
+              break;
+            case "arch-show-all":
+              a.filter = "all";
+              press("arch-filter", "all");
+              break;
+            case "arch-kind":
+              a.kind = value;
+              a.query = "";
+              a.state = "all";
+              a.page = 1;
+              break;
+            case "arch-state":
+              a.state = value;
+              a.page = 1;
+              break;
+            case "arch-clear":
+              a.query = "";
+              a.state = "all";
+              a.page = 1;
+              break;
+            case "arch-page":
+              a.page = Number(value);
+              break;
+            case "arch-restore":
+              a.restored[value] = true;
+              var restored = ALL_TASKS.filter(function (t) { return t.id === value; })[0];
+              toast(restored.title + " is back on the board.");
+              break;
+            case "ci-scenario":
+              c.scenario = value;
+              c.page = 1;
+              press(action, value);
+              break;
+            case "ci-filter":
+              c.filter = value;
+              press(action, value);
+              renderCi();
+              return;
+            case "ci-show-all":
+              c.filter = "all";
+              press("ci-filter", "all");
+              renderCi();
+              return;
+            case "ci-page":
+              c.page = Number(value);
+              renderCi();
+              return;
+            default:
+              return;
+          }
+          if (action.indexOf("ci-") === 0) renderCi();
+          else renderArch();
+        });
+        document.addEventListener("input", function (event) {
+          if (event.target.id !== "arch-search") return;
+          S.arch.query = event.target.value;
+          S.arch.page = 1;
+          renderArch();
+        });
+
+        renderArch();
+        renderCi();
+      })();
+    </script>
+  </body>
+</html>

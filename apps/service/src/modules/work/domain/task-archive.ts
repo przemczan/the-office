@@ -1,5 +1,8 @@
 import { BY_THE_DAILY_RUN, type ArchivedBy, type Author } from "./author.js";
-import type { Task } from "./task.js";
+import type { ArchiveStateFilter } from "./initiative-archive.js";
+import type { ProjectFilter } from "./project-filter.js";
+import type { TaskMatch } from "./search.js";
+import type { Task, TaskSummary } from "./task.js";
 import type { TaskChange } from "./task-changes.js";
 import { TaskArchived, TaskRestored } from "./task-events.js";
 import { TaskRefused } from "./task-refused.js";
@@ -7,6 +10,22 @@ import { TASK_STATE_NAMES } from "./task-states.js";
 
 /** The Archive period until Settings saves one, in days (spec §2.1). */
 export const DEFAULT_ARCHIVE_PERIOD = 30;
+
+/** What a page of archived Tasks is asked for: every filter is applied in the search, never after. */
+export interface ArchivedTasksSearch {
+  /** What the board's search matches; undefined for every archived Task. */
+  readonly match: TaskMatch | undefined;
+  readonly state: ArchiveStateFilter;
+  /** Counting from 1. */
+  readonly page: number;
+  readonly projects: ProjectFilter;
+}
+
+/** One page, the one that ended last on top, and how many match each state with the other filters. */
+export interface ArchivedTasksPage {
+  readonly tasks: readonly TaskSummary[];
+  readonly counts: { readonly done: number; readonly dropped: number };
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

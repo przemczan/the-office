@@ -236,6 +236,28 @@ describe("PostgresTaskRepository", () => {
     expect(archived[0]).not.toHaveProperty("description");
     expect((await repository().onTheBoard()).map(({ id }) => id)).toContain(onTheBoard.id);
   });
+
+  it("reads a page of archived Tasks, the one that ended last on top and those nothing dates last, counting each state", async () => {
+    const projectId = `project-${randomUUID()}`;
+    const earlier = await aTask(projectId, "Ended earlier");
+    const later = await aTask(projectId, "Ended later");
+    const undated = await aTask(projectId, "Ended before its end was kept");
+    await archivedAt(earlier.id, new Date("2003-01-01T00:00:00Z"));
+    await archivedAt(later.id, new Date("2003-02-01T00:00:00Z"));
+    await withColumns(later.id, { state: "done" });
+    await archivedAt(undated.id, new Date("2003-03-01T00:00:00Z"));
+    await withColumns(undated.id, { endedAt: null });
+    const search = { match: undefined, page: 1, projects: [projectId] } as const;
+
+    const every = await repository().archivedPage({ ...search, state: "all" });
+    const done = await repository().archivedPage({ ...search, state: "done" });
+
+    expect(idsOf(every.tasks)).toEqual([later.id, earlier.id, undated.id]);
+    expect(every.counts).toEqual({ done: 1, dropped: 2 });
+    expect(idsOf(done.tasks)).toEqual([later.id]);
+    expect(done.counts).toEqual({ done: 1, dropped: 2 });
+  });
+
   it("lists a Project's Tasks on the board in its order, none archived nor of another Project", async () => {
     const projectId = `project-${randomUUID()}`;
     const low = await aTask(projectId, "Low", "low");

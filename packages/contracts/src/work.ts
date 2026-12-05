@@ -293,24 +293,25 @@ export type InitiativePlanningRequest = z.infer<typeof initiativePlanningSchema>
  */
 export const initiativeListSchema = z.array(initiativeSchema);
 
-/** How many archived Initiatives a page of GET /initiatives/archived holds. */
+/** How many archived Initiatives or Tasks a page of GET /initiatives/archived or /tasks/archived holds. */
 export const ARCHIVE_PAGE_SIZE = 25;
 
 export const archiveStateFilterSchema = z.enum(["all", "done", "dropped"]);
 export type ArchiveStateFilter = z.infer<typeof archiveStateFilterSchema>;
 
 /**
- * The query of GET /initiatives/archived: the words of a search of names and outcomes, the Done /
- * Dropped / All filter, the page counting from 1, and the Projects the Project filter shows as one
- * `project` each, every Project when none is named.
+ * The query of GET /initiatives/archived and GET /tasks/archived: the words of a search (names and
+ * outcomes, or what the board's search matches in a Task), the Done / Dropped / All filter, the
+ * page counting from 1, and the Projects the Project filter shows as one `project` each, every
+ * Project when none is named.
  */
-export const archivedInitiativesQuerySchema = z.object({
+export const archivedQuerySchema = z.object({
   query: z.string().default(""),
   state: archiveStateFilterSchema.default("all"),
   page: z.coerce.number().int().min(1).default(1),
   project: projectFilterParamSchema(),
 });
-export type ArchivedInitiativesQuery = z.infer<typeof archivedInitiativesQuerySchema>;
+export type ArchivedQuery = z.infer<typeof archivedQuerySchema>;
 
 /** An archived Initiative with its final count: its Tasks done of those it kept (not Dropped). */
 export const archivedInitiativeSchema = initiativeSchema.extend({
@@ -627,6 +628,20 @@ export const taskSummarySchema = taskSchema.omit({
   proposedPipeline: true,
 });
 export type TaskSummary = z.infer<typeof taskSummarySchema>;
+
+/**
+ * A page of the archived Tasks (GET /tasks/archived), the one that ended last on top; `counts` are
+ * how many match each state with the search and the Project filter, `total` how many the state
+ * filter leaves of them.
+ */
+export const archivedTasksPageSchema = z.object({
+  tasks: z.array(taskSummarySchema),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  total: z.number().int().min(0),
+  counts: z.object({ done: z.number().int().min(0), dropped: z.number().int().min(0) }),
+});
+export type ArchivedTasksPage = z.infer<typeof archivedTasksPageSchema>;
 
 /**
  * The Tasks GET /tasks answers: those on the board (never an archived one) in the board's order,

@@ -10,6 +10,7 @@ import {
   UseFilters,
 } from "@nestjs/common";
 import {
+  archivedQuerySchema,
   causedByChangeSchema,
   foundInVersionChangeSchema,
   newTaskSchema,
@@ -17,6 +18,8 @@ import {
   type TargetBranchChoices as TargetBranchChoicesResponse,
   tagsChangeSchema,
   taskMoveCheckQuerySchema,
+  type ArchivedQuery,
+  type ArchivedTasksPage,
   type CausedByChange,
   type History,
   type FoundInVersionChange,
@@ -79,6 +82,19 @@ export class TasksController {
       ? await this.tasks.archived()
       : await this.search.tasksMatching(searchedQuery(query));
     return this.responses.summaries(listed);
+  }
+
+  /** A page of the archived Tasks, searched, filtered and counted in the store. */
+  @Get("archived")
+  async archived(
+    @Query(new ContractPipe(archivedQuerySchema))
+    { query, state, page, project }: ArchivedQuery,
+  ): Promise<ArchivedTasksPage> {
+    const filters = { state, page, projects: project };
+    return this.responses.archivedPage(
+      await this.tasks.archivedPage(searchedQuery(query), filters),
+      filters,
+    );
   }
 
   @Get(":id")

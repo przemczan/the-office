@@ -5,6 +5,7 @@ import type { ProjectFilter } from "../domain/project-filter.js";
 import type { TaskMatch } from "../domain/search.js";
 import type { StateChange } from "../domain/state-change.js";
 import type { Task, TaskMadeFor, TaskState, TaskSummary } from "../domain/task.js";
+import type { ArchivedTasksPage, ArchivedTasksSearch } from "../domain/task-archive.js";
 import type { TaskChange } from "../domain/task-changes.js";
 import type { DependencyChanges } from "../domain/task-dependencies.js";
 import type { TaskCreated, TaskReordered } from "../domain/task-events.js";
@@ -82,6 +83,12 @@ export abstract class TaskRepository {
 
   /** The archived Tasks without their long texts, the one archived last first. */
   abstract archived(): Promise<readonly TaskSummary[]>;
+
+  /**
+   * One page of the archived Tasks without their long texts, the one that ended last on top (those
+   * nothing dates last), searched, filtered and counted in the query.
+   */
+  abstract archivedPage(search: ArchivedTasksSearch): Promise<ArchivedTasksPage>;
 
   /** The Done and Dropped Tasks not yet archived, without their long texts, in no order. */
   abstract finishedOnTheBoard(): Promise<readonly TaskSummary[]>;

@@ -87,7 +87,7 @@ import { proposalSearchOf } from "./shell/conversation/proposal-search.ts";
 import { pipelineSearchOf } from "./shell/pipelines/pipeline-search.ts";
 import { SkillsSection } from "./surfaces/settings/skills/skills-section.tsx";
 import { ArchivedPage } from "./surfaces/work/archived-page.tsx";
-import { archivedSearchOf, type ArchivedSearch } from "./surfaces/work/archive-words.ts";
+import { archivedSearchOf, pageOf, type ArchivedSearch } from "./surfaces/work/archive-words.ts";
 import { Board } from "./surfaces/work/board.tsx";
 import { boardFiltersOf } from "./surfaces/work/board-filters.ts";
 import { boardGroupingOf, type BoardGrouping } from "./surfaces/work/board-grouping.ts";
@@ -330,10 +330,19 @@ const pullRequestsRoute = createRoute({
   staticData: { title: "Work" },
 });
 
+/** Work › CI runs' address: the page, from 2, left out for the first. */
+interface CiRunsSearch {
+  readonly page?: number;
+}
+
 const ciRunsRoute = createRoute({
   getParentRoute: () => workRoute,
   path: "ci",
   component: CiRunsPage,
+  validateSearch: (search: Record<string, unknown>): CiRunsSearch => {
+    const page = pageOf(search);
+    return page === undefined ? {} : { page };
+  },
   staticData: { title: "Work" },
 });
 

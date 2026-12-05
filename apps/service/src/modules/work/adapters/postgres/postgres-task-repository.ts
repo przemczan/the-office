@@ -3,6 +3,7 @@ import {
   and,
   arrayContains,
   asc,
+  count,
   desc,
   eq,
   gte,
@@ -26,10 +27,12 @@ import {
   WORK_FILTERS,
   type WorkFilter,
 } from "../../domain/person-tasks.js";
+import { ARCHIVE_PAGE_SIZE } from "../../domain/initiative-archive.js";
 import type { ProjectFilter } from "../../domain/project-filter.js";
 import type { TaskMatch } from "../../domain/search.js";
 import type { StateChange } from "../../domain/state-change.js";
 import type { Task, TaskMadeFor, TaskState, TaskSummary } from "../../domain/task.js";
+import type { ArchivedTasksPage, ArchivedTasksSearch } from "../../domain/task-archive.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChanges } from "../../domain/task-dependencies.js";
 import type { TaskCreated, TaskReordered } from "../../domain/task-events.js";
@@ -201,6 +204,40 @@ export class PostgresTaskRepository extends TaskRepository {
       .where(isNotNull(tasks.archivedAt))
       .orderBy(desc(tasks.archivedAt), asc(tasks.id));
     return rows.map(toTaskSummary);
+  }
+
+  async archivedPage({
+    match,
+    state,
+    page,
+    projects,
+  }: ArchivedTasksSearch): Promise<ArchivedTasksPage> {
+    const matches = and(
+      isNotNull(tasks.archivedAt),
+      match && matchingTask(match),
+      inProjects(projects),
+    );
+    const [countRows, pageRows] = await Promise.all([
+      this.database
+        .select({ state: tasks.state, count: count() })
+        .from(tasks)
+        .where(matches)
+        .groupBy(tasks.state),
+      this.database
+        .select(TASK_SUMMARY_COLUMNS)
+        .from(tasks)
+        .where(and(matches, state === "all" ? undefined : eq(tasks.state, state)))
+        // The one that ended last on top; one nothing dates sinks below every dated one.
+        .orderBy(sql`${tasks.endedAt} DESC NULLS LAST`, desc(tasks.archivedAt), asc(tasks.id))
+        .limit(ARCHIVE_PAGE_SIZE)
+        .offset((page - 1) * ARCHIVE_PAGE_SIZE),
+    ]);
+    const countOf = (wanted: TaskState) =>
+      countRows.find((row) => row.state === wanted)?.count ?? 0;
+    return {
+      tasks: pageRows.map(toTaskSummary),
+      counts: { done: countOf("done"), dropped: countOf("dropped") },
+    };
   }
 
   madeFor(madeFor: TaskMadeFor, projectId?: string): Promise<readonly Task[]> {
