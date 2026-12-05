@@ -3,6 +3,7 @@ import { BackClosesProvider, browserHistoryLayers } from "@the-office/ui";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { AccountAppearance } from "./account-appearance.tsx";
 import { ActivityPanel } from "./activity/activity-panel.tsx";
+import { useSharedTabConnection } from "./page-bridge/use-shared-tab.ts";
 import { ChatDrawer } from "./chat/chat-drawer.tsx";
 import { useChatDrawerLayout } from "./chat/chat-drawer-width.ts";
 import { ChatProvider, useChat } from "./chat/use-chat.tsx";
@@ -57,6 +58,8 @@ export function Shell(): ReactNode {
 
 function ShellFrame(): ReactNode {
   useRunRelays();
+  // Always mounted, so a share stays connected while the chat drawer is closed (spec 2.16).
+  useSharedTabConnection();
   const routeTitle = useMatches({ select: (matches) => matches.at(-1)?.staticData.title });
   const [pageHeading, setPageHeading] = usePageHeadingState();
   const page = usePageScrollReset();

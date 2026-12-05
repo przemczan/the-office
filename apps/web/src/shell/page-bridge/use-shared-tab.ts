@@ -6,7 +6,9 @@ import {
   forgetThisTabsShare,
   sharedTabQueries,
   subscribeToThisTabsShare,
+  thisTabsConnectionState,
   thisTabsShareId,
+  type ThisTabsConnectionState,
 } from "../../api/page-bridge.ts";
 import { collectPageResult } from "./collectors.ts";
 import { redactedRoute } from "./redaction.ts";
@@ -16,11 +18,28 @@ export function useThisTabsShareId(): string | undefined {
   return useSyncExternalStore(subscribeToThisTabsShare, thisTabsShareId);
 }
 
+/** How this tab's own socket stands, undefined while it holds no share. */
+export function useThisTabsConnectionState(): ThisTabsConnectionState | undefined {
+  return useSyncExternalStore(subscribeToThisTabsShare, thisTabsConnectionState);
+}
+
 /** This tab's share as the service lists it, undefined while there is none. */
 export function useThisTabsShare() {
   const id = useThisTabsShareId();
   const shares = useQuery(sharedTabQueries.list());
   return shares.data?.sharedTabs.find((share) => share.id === id);
+}
+
+/**
+ * Whether any of the user's tabs is shared with the Thread: this one or another, since every tab
+ * follows the service's list of the user's shares.
+ */
+export function useTabIsSharedWith(threadId: string): boolean {
+  const shared = useQuery({
+    ...sharedTabQueries.list(),
+    select: (list) => list.sharedTabs.some((share) => share.thread.id === threadId),
+  });
+  return shared.data === true;
 }
 
 function pageNow(): { route: string; title: string } {

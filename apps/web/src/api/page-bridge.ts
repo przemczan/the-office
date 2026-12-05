@@ -4,8 +4,6 @@
 // its requests over. What answers a request is the shell's collectors, given here as `collect`.
 import { queryOptions } from "@tanstack/react-query";
 import {
-  chatThreadPageSchema,
-  taskThreadPageSchema,
   PAGE_BRIDGE_ENDED_CLOSE_CODE,
   PAGE_BRIDGE_TAKEN_CLOSE_CODE,
   SHARED_TABS_PATH,
@@ -80,6 +78,22 @@ function reloadThisTab(): void {
   window.location.reload();
 }
 
+/** How this tab's own socket for its share stands, as the tab itself knows it. */
+export type ThisTabsConnectionState = "connecting" | "connected" | "reconnecting";
+
+let connectionState: ThisTabsConnectionState | undefined;
+
+/** The state of this tab's socket; undefined while it holds no share. */
+export function thisTabsConnectionState(): ThisTabsConnectionState | undefined {
+  return connectionState;
+}
+
+function setConnectionState(next: ThisTabsConnectionState | undefined): void {
+  if (connectionState === next) return;
+  connectionState = next;
+  for (const listener of listeners) listener();
+}
+
 /** For `useSyncExternalStore`: hears this tab's share starting and ending. */
 export function subscribeToThisTabsShare(listener: () => void): () => void {
   listeners.add(listener);
@@ -140,17 +154,20 @@ export class PageBridgeConnection {
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private droppedAt: number | undefined;
   private attempts = 0;
+  private everOpen = false;
 
   constructor(private readonly options: PageBridgeOptions) {}
 
   start(): void {
     this.stopped = false;
+    setConnectionState("connecting");
     this.open();
   }
 
   stop(): void {
     this.stopped = true;
     clearTimeout(this.retryTimer);
+    setConnectionState(undefined);
     const socket = this.socket;
     this.socket = undefined;
     socket?.close();
@@ -171,6 +188,8 @@ export class PageBridgeConnection {
     socket.addEventListener("open", () => {
       this.attempts = 0;
       this.droppedAt = undefined;
+      this.everOpen = true;
+      setConnectionState("connected");
       const { route, title } = this.options.describePage();
       this.send({
         type: "hello",
@@ -204,6 +223,8 @@ export class PageBridgeConnection {
       this.end();
       return;
     }
+    // A socket that never opened is still connecting; only one that was open and dropped is lost.
+    if (this.everOpen) setConnectionState("reconnecting");
     const delay = RETRY_DELAYS_MS[Math.min(this.attempts, RETRY_DELAYS_MS.length - 1)]!;
     this.attempts += 1;
     this.retryTimer = setTimeout(() => this.open(), delay);
@@ -211,6 +232,7 @@ export class PageBridgeConnection {
 
   private end(): void {
     this.stopped = true;
+    setConnectionState(undefined);
     this.options.onEnded();
   }
 
@@ -241,62 +263,3 @@ export class PageBridgeConnection {
     }
   }
 }
-
-// --- The Threads a tab can be shared with -------------------------------------------------------
-
-/** A person's chat Thread or their Thread on a Task, as the picker lists it. */
-export interface ShareableThread {
-  readonly id: string;
-  readonly kind: "chat" | "task";
-  readonly roleKey: string;
-  /** Undefined before the Thread's first message. */
-  readonly title: string | undefined;
-  /** The Task's title, for a Thread on a Task. */
-  readonly taskTitle: string | undefined;
-  readonly lastMovedAt: string;
-}
-
-export const sharedTabThreadQueries = {
-  /**
-   * The newest page of each person's chat and of their Threads on Tasks, newest moved first; a
-   * Consultation isn't offered. Under the shared tabs' key.
-   */
-  shareable: (roleKeys: readonly string[]) =>
-    queryOptions({
-      queryKey: [...SHARED_TABS, "threads", roleKeys],
-      queryFn: async ({ signal }): Promise<readonly ShareableThread[]> => {
-        const perRole = await Promise.all(
-          roleKeys.map(async (roleKey) => {
-            const role = encodeURIComponent(roleKey);
-            const [chat, tasks] = await Promise.all([
-              getFromApi(`/chats/${role}/threads`, chatThreadPageSchema, signal),
-              getFromApi(`/roles/${role}/task-threads`, taskThreadPageSchema, signal),
-            ]);
-            return [
-              ...chat.rows
-                .filter((thread) => thread.consultation === null)
-                .map((thread): ShareableThread => ({
-                  id: thread.id,
-                  kind: "chat",
-                  roleKey,
-                  title: thread.title ?? undefined,
-                  taskTitle: undefined,
-                  lastMovedAt: thread.lastMovedAt ?? thread.startedAt,
-                })),
-              ...tasks.rows
-                .filter((thread) => thread.consultation === null)
-                .map((thread): ShareableThread => ({
-                  id: thread.id,
-                  kind: "task",
-                  roleKey,
-                  title: thread.title ?? undefined,
-                  taskTitle: thread.task.title,
-                  lastMovedAt: thread.lastMovedAt ?? thread.startedAt,
-                })),
-            ];
-          }),
-        );
-        return perRole.flat().toSorted((a, b) => b.lastMovedAt.localeCompare(a.lastMovedAt));
-      },
-    }),
-};

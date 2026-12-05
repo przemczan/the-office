@@ -1,72 +1,240 @@
-/* A phone-wide top bar has no room for one more action: sharing a tab is for a desktop browser. */
-@media (max-width: 520px) {
-  .shell-top .share-tab-button {
-    display: none !important;
+/* "Share this tab" in the chat's input row: a ghost icon button a little taller than its neighbours,
+   with the share's state at its corner (spec 2.16). */
+.share-tab-button {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--control-h) + 4px);
+  height: calc(var(--control-h) + 4px);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+.share-tab-button:hover {
+  background: var(--control-hover);
+  color: var(--fg-1);
+}
+
+.share-tab-button[aria-expanded="true"] {
+  background: var(--control-press);
+}
+
+.share-tab-button:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.share-tab-button.on {
+  border-color: var(--success-border);
+  background: var(--success-subtle);
+  color: var(--success-fg);
+}
+
+.share-tab-button.waiting {
+  border-color: var(--warning-border);
+  background: var(--warning-subtle);
+  color: var(--warning-fg);
+}
+
+.share-tab-mark {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--surface);
+  border-radius: var(--radius-full);
+  background: var(--success);
+}
+
+.waiting .share-tab-mark {
+  background: var(--warning);
+}
+
+.waiting .share-tab-mark,
+.connecting .share-tab-mark {
+  animation: share-tab-pulse 1.4s ease-in-out infinite;
+  animation-play-state: var(--endless-play-state);
+}
+
+.share-tab-mark.operate {
+  top: -5px;
+  right: -5px;
+  width: 15px;
+  height: 15px;
+  color: var(--white);
+}
+
+.share-tab-mark.elsewhere {
+  top: -4px;
+  right: -4px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--fg-3);
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+@keyframes share-tab-pulse {
+  50% {
+    opacity: 0.35;
   }
 }
 
-.shared-tab-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+@media (prefers-reduced-motion: reduce) {
+  .waiting .share-tab-mark,
+  .connecting .share-tab-mark,
+  .share-tab-dot.connecting,
+  .share-tab-dot.reconnecting {
+    animation-duration: 3s;
+  }
+}
+
+/* ---- the popup, in a popover or a phone's sheet */
+.share-tab-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
-  max-width: 280px;
-  padding: 0 4px 0 8px;
-  border: 1px solid var(--border-1);
-  border-radius: var(--radius-md);
-  background: var(--bg-2);
   font: var(--type-body-sm);
   color: var(--fg-2);
 }
 
-.shared-tab-badge a {
-  overflow: hidden;
-  color: inherit;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.shared-tab-badge a:hover {
-  color: var(--fg-1);
-}
-
-.share-tab-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.share-tab-rows {
-  display: flex;
-  flex-direction: column;
-  max-height: 340px;
+.share-tab-popup p {
   margin: 0;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
 }
 
-.share-tab-row {
+.share-tab-head {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  padding: var(--pad-row);
-  border: 0;
-  border-bottom: 1px solid var(--border-1);
-  background: none;
-  font: var(--type-body);
+  align-items: center;
+  gap: 6px;
   color: var(--fg-1);
+}
+
+.share-tab-sub {
+  color: var(--fg-3);
+}
+
+.share-tab-note {
+  display: flex;
+  gap: 6px;
+}
+
+.share-tab-note > svg {
+  margin-top: 2px;
+}
+
+.share-tab-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: var(--radius-full);
+  background: var(--success);
+}
+
+.share-tab-head .share-tab-dot {
+  margin-right: 0;
+}
+
+.share-tab-dot.reconnecting {
+  background: var(--warning);
+}
+
+.share-tab-dot.connecting,
+.share-tab-dot.reconnecting {
+  animation: share-tab-pulse 1.4s ease-in-out infinite;
+  animation-play-state: var(--endless-play-state);
+}
+
+.share-tab-dot.elsewhere {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--fg-3);
+}
+
+.share-tab-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.share-tab-facts dt {
+  color: var(--fg-3);
+}
+
+.share-tab-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.share-tab-facts small {
+  display: block;
+  color: var(--fg-3);
+}
+
+.share-tab-pill {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--success-subtle);
+  color: var(--success-fg);
+  font: var(--type-caption);
+}
+
+.share-tab-thread-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--fg-1);
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.share-tab-row:hover {
-  background: var(--bg-2);
+.share-tab-thread-link b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.share-tab-row-sub {
-  font: var(--type-body-sm);
+.share-tab-thread-link:hover {
+  background: var(--control-hover);
+}
+
+.share-tab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-tab-actions small {
   color: var(--fg-3);
+}
+
+/* On a phone the popup is a sheet: its words line up with the sheet's title, and the action is a
+   44px target (the Button sets its height inline, which min-height outgrows). */
+.sheet-body > .share-tab-popup {
+  padding: 0 10px 8px;
+}
+
+.sheet-body .share-tab-actions > button {
+  min-height: 44px;
 }

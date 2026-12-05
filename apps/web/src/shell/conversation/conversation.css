@@ -812,15 +812,58 @@
 /* ---- the composer */
 .composer {
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--border-subtle);
 }
 
-.composer > .message-field {
-  flex: 1;
+/* The tools sit in a strip inside the box, so the words keep the row's whole width. */
+.composer-box {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.composer-box:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+/* !important: the design system's Textarea styles itself inline; the box draws the border. */
+.composer-box textarea {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  resize: none !important;
+}
+
+/* It grows from two lines to ten, or 40% of the window's height, then scrolls. */
+.message-field[data-growing] textarea {
+  max-height: min(214px, 40vh);
+  overflow-y: auto;
+}
+
+.composer-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 4px;
+}
+
+.composer-tools > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.composer-tools-end {
+  gap: 6px !important;
 }
 
 /* Files dragged over the box: the whole box is where they drop. */

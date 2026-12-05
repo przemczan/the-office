@@ -18,6 +18,7 @@ import { useDetails } from "./details-store.ts";
 import { DetailsSwitch } from "./details-switch.tsx";
 import type { LogLine } from "./message-groups.ts";
 import { MessageList, type HandoverNoteReader, type SendAgain } from "./message-list.tsx";
+import { ShareThisTabButton } from "../page-bridge/share-tab.tsx";
 import { ThreadComposer } from "./thread-composer.tsx";
 import type { UserMessage } from "./stopped-messages.ts";
 import { threadTitle } from "./thread-title.ts";
@@ -44,6 +45,7 @@ export function ThreadView({
   openPage,
   headActions,
   phoneMore,
+  sharesTab = false,
 }: {
   readonly threadId: string;
   readonly personName: string;
@@ -60,6 +62,8 @@ export function ThreadView({
    * holds them. Without it the head is the wide one.
    */
   readonly phoneMore?: PhoneMore;
+  /** The input row offers Share this tab for this Thread: the chat drawer's (spec 2.16). */
+  readonly sharesTab?: boolean;
 }): ReactNode {
   const thread = useQuery(threadQueries.one(threadId));
   const phone = usePhone();
@@ -125,6 +129,9 @@ export function ThreadView({
         readOnlyReason={readOnlyReason}
         keepsDraft
         openPage={openPage}
+        extraActions={
+          sharesTab && <ShareThisTabButton thread={thread.data} personName={personName} />
+        }
       />
     </section>
   );

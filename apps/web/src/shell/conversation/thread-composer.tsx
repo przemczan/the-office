@@ -45,6 +45,7 @@ export function ThreadComposer({
   onDrafting,
   onSent,
   onShowSubAgentsAndProcesses,
+  extraActions,
 }: {
   readonly thread: Thread;
   readonly personName: string;
@@ -62,6 +63,8 @@ export function ThreadComposer({
   readonly onSent?: (threadId: string) => void;
   /** What the Sub-agents and processes line does instead of opening its window. */
   readonly onShowSubAgentsAndProcesses?: (() => void) | undefined;
+  /** Icon buttons beside Mention in the input row, such as the chat's Share this tab. */
+  readonly extraActions?: ReactNode;
 }): ReactNode {
   const threadId = thread.id;
   // A phone's keyboard would jump up over the Thread as it opens; a press on the box raises it.
@@ -130,6 +133,7 @@ export function ThreadComposer({
           startingDraft={startingDraft}
           autoFocus={focusOnOpening}
           openPage={openPage}
+          extraActions={extraActions}
           onDrafting={onDrafting}
           onDraftChange={keepsDraft ? leaveDraft : undefined}
           onSend={(text, fromNote, uploadImages) =>

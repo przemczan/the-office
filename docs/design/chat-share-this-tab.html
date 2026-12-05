@@ -1,0 +1,2445 @@
+<!doctype html>
+<html lang="en" data-palette="light" data-theme="light" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Share this tab in the chat&#39;s input row · design proposal · The Office</title>
+    <style>
+      /* ---------- Tokens (design-system/tokens/ and packages/ui palettes, as in chat-stop-and-delete.html) ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+        --violet-500: #7c5cd6;
+        --teal-500: #14a38b;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--ember-50);
+        --surface-inverse: var(--gray-900);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-400);
+        --fg-inverse: var(--white);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --border-focus: var(--ember-500);
+        --accent: var(--ember-500);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --primary: var(--gray-900);
+        --primary-hover: var(--gray-700);
+        --primary-fg: var(--white);
+        --control-hover: var(--gray-50);
+        --control-press: var(--gray-100);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+        --overlay: color-mix(in oklab, var(--gray-950) 45%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --text-xl: 18px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-body-sm: 400 var(--text-sm) / 1.45 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-card-title: 600 var(--text-md) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-xl: 12px;
+        --radius-full: 999px;
+        --radius-control: var(--radius-md);
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.05);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-fast: 120ms;
+        --duration-base: 200ms;
+        --pad-card: 16px 18px;
+        --radius-card: 10px;
+      }
+      :root[data-palette="light"] {
+        color-scheme: light;
+        --fg-1: var(--gray-800);
+        --fg-2: var(--gray-500);
+        --fg-3: var(--gray-400);
+        --border: var(--gray-100);
+        --border-subtle: #efefec;
+        --border-strong: var(--gray-150);
+      }
+      :root[data-palette="dark"] {
+        color-scheme: dark;
+        --bg: #161615;
+        --surface: #1d1d1b;
+        --surface-raised: #242422;
+        --surface-sunken: #131312;
+        --surface-hover: #222220;
+        --surface-selected: #2a2420;
+        --surface-inverse: #e6e6e2;
+        --fg-1: #d9d9d5;
+        --fg-2: #9a9a94;
+        --fg-3: #6f6f69;
+        --fg-disabled: var(--gray-600);
+        --fg-inverse: #161615;
+        --border: #262624;
+        --border-subtle: #222220;
+        --border-strong: #33332f;
+        --primary: #d9d9d5;
+        --primary-fg: #161615;
+        --primary-hover: #e6e6e2;
+        --control-hover: #262624;
+        --control-press: #2e2e2b;
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --overlay: color-mix(in oklab, #000 65%, transparent);
+        --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+
+      /* ---------- Base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      button,
+      textarea,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      svg {
+        flex: none;
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      code {
+        padding: 1px 5px;
+        border-radius: var(--radius-sm);
+        background: var(--surface-sunken);
+        font: 400 var(--text-xs) / 1.4 var(--font-mono);
+        color: var(--fg-1);
+      }
+
+      /* ---------- The document around the mock ---------- */
+      .doc {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 32px 28px 72px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 16px 32px;
+        margin-bottom: 20px;
+      }
+      .doc-head-text {
+        flex: 1 1 520px;
+      }
+      .overline {
+        margin: 0 0 6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .doc h1 {
+        margin: 0 0 8px;
+        font-size: 26px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .doc-lede {
+        margin: 0;
+        max-width: 76ch;
+        color: var(--fg-2);
+      }
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .control-group {
+        display: grid;
+        gap: 4px;
+      }
+      .control-group > span {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .segmented {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+        background: var(--surface-sunken);
+      }
+      .segmented button {
+        height: 26px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .segmented button:hover {
+        color: var(--fg-1);
+      }
+      .segmented button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+        font-weight: 500;
+      }
+      .scenarios {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+      }
+      .scenarios > span {
+        margin-right: 4px;
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+      .chip-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .chip-button:hover {
+        border-color: var(--border-strong);
+        color: var(--fg-1);
+      }
+      .chip-button[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+        font-weight: 500;
+      }
+      .hint {
+        margin: 10px 0 0;
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+      .hint b {
+        color: var(--fg-2);
+        font-weight: 500;
+      }
+      section.doc-section {
+        margin-top: 56px;
+      }
+      .doc-section > h2 {
+        margin: 0 0 6px;
+        font: var(--type-section-title);
+        font-size: var(--text-xl);
+      }
+      .doc-section > p.section-lede {
+        margin: 0 0 18px;
+        max-width: 84ch;
+        color: var(--fg-2);
+      }
+      .looks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 16px;
+      }
+      .looks.narrow {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      }
+      /* Slices drawn at a true width need a column that holds them. */
+      .looks.slices-360 {
+        grid-template-columns: repeat(auto-fill, minmax(392px, 1fr));
+      }
+      .looks.slices-wide {
+        grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+      }
+      .look {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .look.recommended {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+      .look-art {
+        position: relative;
+        flex: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: safe center;
+        min-height: 120px;
+        padding: 18px 14px;
+        background: var(--surface-sunken);
+        overflow-x: auto;
+      }
+      .look-art.top {
+        align-items: flex-start;
+      }
+      .look-caption {
+        padding: 10px 14px 12px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .look-caption b {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .look-caption .words {
+        display: block;
+        margin-top: 4px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        margin-left: 6px;
+        padding: 0 7px;
+        border-radius: var(--radius-full);
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+        font: 500 var(--text-2xs) / 1 var(--font-sans);
+        vertical-align: 2px;
+      }
+      table.facts {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        overflow: hidden;
+        background: var(--surface);
+        font-size: var(--text-sm);
+      }
+      .facts th,
+      .facts td {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: left;
+        vertical-align: top;
+      }
+      .facts thead th {
+        background: var(--surface-sunken);
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .facts tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      .facts td:first-child {
+        width: 24%;
+        font-weight: 500;
+      }
+      .facts .num {
+        font-variant-numeric: tabular-nums;
+      }
+      .facts .good {
+        color: var(--success-fg);
+        font-weight: 500;
+      }
+      .facts .poor {
+        color: var(--warning-fg);
+        font-weight: 500;
+      }
+      .two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        padding: var(--pad-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font: var(--type-card-title);
+      }
+      .card ul,
+      .card ol {
+        margin: 0;
+        padding-left: 18px;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .card li + li {
+        margin-top: 6px;
+      }
+      .card li b {
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+      .question {
+        display: grid;
+        gap: 6px;
+      }
+      .question p {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .question .rec {
+        color: var(--success-fg);
+        font-weight: 500;
+      }
+
+      /* ---------- The browser frame of the live mock ---------- */
+      .stage {
+        display: flex;
+        justify-content: safe center;
+        overflow-x: auto;
+        padding: 4px 0 8px;
+      }
+      .frame {
+        position: relative;
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        height: 680px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-xl);
+        background: var(--bg);
+        box-shadow: var(--shadow-2);
+        overflow: hidden;
+      }
+      .frame.phone {
+        height: 780px;
+        border-radius: 28px;
+      }
+      .topbar {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        height: 56px;
+        padding: 0 12px 0 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .topbar h1 {
+        margin: 0;
+        font: var(--type-section-title);
+      }
+      .topbar .grow {
+        flex: 1;
+      }
+      .tb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: var(--control-md);
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+        white-space: nowrap;
+      }
+      .tb-btn.outlined {
+        border-color: var(--border);
+      }
+      .tb-btn.primary {
+        background: var(--primary);
+        color: var(--primary-fg);
+        font-weight: 500;
+      }
+      .tb-btn.selected {
+        border-color: var(--border);
+        background: var(--surface-selected);
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+      .tb-btn.gone {
+        border: 1px dashed var(--danger);
+        color: var(--danger-fg);
+        text-decoration: line-through;
+      }
+      .avatar {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: var(--radius-full);
+        background: var(--violet-500);
+        color: var(--white);
+        font: 600 11px / 1 var(--font-sans);
+      }
+      .avatar.dwight {
+        background: var(--teal-500);
+      }
+      .avatar.me {
+        background: var(--gray-500);
+      }
+      .frame-body {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+      .page {
+        flex: 1;
+        min-width: 0;
+        padding: 20px;
+        overflow: hidden;
+      }
+      .page-block {
+        height: 14px;
+        margin-bottom: 12px;
+        border-radius: var(--radius-sm);
+        background: var(--border-subtle);
+      }
+      .page-card {
+        height: 74px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+
+      /* ---------- The chat drawer ---------- */
+      .drawer {
+        position: relative;
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        min-width: 0;
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .phone .drawer {
+        flex: 1;
+        border-left: 0;
+      }
+      .drawer-edge {
+        position: absolute;
+        inset: 0 auto 0 -3px;
+        width: 6px;
+        cursor: ew-resize;
+      }
+      .drawer-edge::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 2px;
+        width: 2px;
+        height: 32px;
+        margin-top: -16px;
+        border-radius: 2px;
+        background: var(--border-strong);
+      }
+      .drawer-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 10px 10px 14px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .phone .drawer-head {
+        padding-top: 38px;
+      }
+      .phone-ui .drawer-head .icon-btn,
+      .phone-ui .thread-head .icon-btn {
+        width: 44px;
+        height: 44px;
+      }
+      .who {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .who-text {
+        display: grid;
+        min-width: 0;
+      }
+      .who-text b {
+        font-size: var(--text-sm);
+        font-weight: 600;
+      }
+      .who-text span {
+        overflow: hidden;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .person-tabs {
+        display: flex;
+        flex: none;
+        gap: 2px;
+        padding: 6px 10px 0;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .person-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 6px 0 10px;
+        border-bottom: 2px solid transparent;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .person-tab[aria-selected="true"] {
+        border-bottom-color: var(--accent);
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+      .thread-head {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        height: 28px;
+        padding: 0 8px 0 4px;
+        border: 0;
+        border-radius: var(--radius-control);
+        background: transparent;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .thread-title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-size: var(--text-sm);
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .log {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 12px;
+        min-height: 0;
+        padding: 14px 16px;
+        overflow: hidden;
+      }
+      .msg {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 8px;
+        font-size: var(--text-sm);
+      }
+      .msg b {
+        font-weight: 600;
+      }
+      .msg time {
+        margin-left: 6px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .msg p {
+        margin: 2px 0 0;
+        color: var(--fg-1);
+      }
+      .office-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-left: 32px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .office-line code {
+        font-size: var(--text-2xs);
+      }
+      .answering {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-left: 32px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .answering i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      .tabbar {
+        display: grid;
+        flex: none;
+        grid-template-columns: repeat(5, 1fr);
+        height: 64px;
+        padding-bottom: 8px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .tabbar span {
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 2px;
+        font-size: var(--text-2xs);
+        color: var(--fg-3);
+      }
+      .tabbar span[aria-current="page"] {
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      /* ---------- Buttons (packages/ui IconButton and Button, re-drawn) ---------- */
+      .icon-btn {
+        position: relative;
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--control-md);
+        height: var(--control-md);
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+        transition:
+          background var(--duration-fast) var(--ease-out),
+          color var(--duration-fast);
+      }
+      .icon-btn:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .icon-btn.sm {
+        width: var(--control-sm);
+        height: var(--control-sm);
+      }
+      .icon-btn.primary {
+        background: var(--primary);
+        color: var(--primary-fg);
+      }
+      .icon-btn.primary:not([disabled]):hover {
+        background: var(--primary-hover);
+      }
+      .icon-btn[disabled],
+      .icon-btn[aria-disabled="true"] {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .icon-btn[aria-disabled="true"]:hover {
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .icon-btn.stop {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .icon-btn.stop:hover {
+        background: var(--danger-border);
+        color: var(--danger-fg);
+      }
+      .stop-square {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        background: currentColor;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-sm);
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--fg-1);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        background: var(--control-hover);
+      }
+      .btn.primary {
+        border-color: transparent;
+        background: var(--primary);
+        color: var(--primary-fg);
+      }
+      .btn.primary:hover {
+        background: var(--primary-hover);
+      }
+      .btn.stop-tone {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .btn.stop-tone:hover {
+        background: var(--danger-border);
+      }
+      .btn.wide {
+        width: 100%;
+      }
+      .phone-ui .btn {
+        height: 44px;
+        font-size: var(--text-md);
+      }
+
+      /* ---------- The Share this tab button: its states ---------- */
+      .share-btn.on {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .share-btn.on:hover {
+        background: var(--success-border);
+        color: var(--success-fg);
+      }
+      .share-btn.waiting {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .share-btn.waiting:hover {
+        background: var(--warning-border);
+        color: var(--warning-fg);
+      }
+      .share-btn[aria-expanded="true"] {
+        box-shadow: inset 0 0 0 1px var(--border-strong);
+      }
+      .share-btn:not(.on):not(.waiting)[aria-expanded="true"] {
+        background: var(--control-press);
+      }
+      .share-btn.on[aria-expanded="true"],
+      .share-btn.waiting[aria-expanded="true"] {
+        box-shadow: none;
+        border-color: currentColor;
+      }
+      .share-btn:focus-visible,
+      .segmented button:focus-visible {
+        box-shadow: var(--focus-ring) !important;
+      }
+      /* The mark at the button's corner: a dot for a read share, a pointer for operate access. */
+      .share-mark {
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        display: grid;
+        place-items: center;
+        width: 9px;
+        height: 9px;
+        border: 2px solid var(--surface);
+        border-radius: var(--radius-full);
+        background: var(--success);
+      }
+      .waiting .share-mark {
+        background: var(--warning);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      /* Connecting: the success tone, its mark pulsing until the tab is attached. */
+      .connecting .share-mark {
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      .share-mark.operate {
+        top: -5px;
+        right: -5px;
+        width: 15px;
+        height: 15px;
+        color: var(--white);
+      }
+      .share-mark.elsewhere {
+        top: -4px;
+        right: -4px;
+        width: 11px;
+        height: 11px;
+        border: 1.5px solid var(--fg-3);
+        background: var(--surface);
+        box-shadow: 0 0 0 2px var(--surface);
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .waiting .share-mark,
+        .connecting .share-mark,
+        .answering i {
+          animation-duration: 3s;
+        }
+      }
+
+      /* ---------- The composer: layout A, the tools inside the box ---------- */
+      .composer {
+        position: relative;
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px 16px 14px;
+        border-top: 1px solid var(--border-subtle);
+        background: var(--surface);
+      }
+      .phone-ui .composer {
+        padding: 8px 12px 10px;
+      }
+      .cbox {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        transition:
+          border-color var(--duration-fast),
+          box-shadow var(--duration-fast);
+      }
+      .cbox:has(.ctext:focus) {
+        border-color: var(--border-focus);
+        box-shadow: var(--focus-ring);
+      }
+      .ctext {
+        display: block;
+        width: 100%;
+        /* 2 lines of 20px and 14px of padding. */
+        min-height: 54px;
+        padding: 8px 10px 6px;
+        border: 0;
+        background: transparent;
+        font: 400 var(--text-sm) / 20px var(--font-sans);
+        color: var(--fg-1);
+        resize: none;
+        outline: 0;
+        overflow-y: hidden;
+      }
+      .ctext:focus-visible {
+        box-shadow: none;
+      }
+      .ctext::placeholder {
+        color: var(--fg-3);
+      }
+      .phone-ui .ctext {
+        min-height: 62px;
+        padding-inline: 14px;
+        font-size: var(--text-lg);
+        line-height: 24px;
+      }
+      .ctools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 4px 4px;
+      }
+      .ctools > span {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .ctools > span.end {
+        gap: 6px;
+      }
+      .phone-ui .ctools .icon-btn {
+        width: 44px;
+        height: 44px;
+      }
+      .phone-ui .ctools {
+        padding: 0 0 2px;
+      }
+      /* Concentric inside the box's 8px corners. */
+      .ctools .icon-btn,
+      .ctools-demo .icon-btn {
+        border-radius: var(--radius-sm);
+      }
+      .thumbs {
+        display: flex;
+        gap: 6px;
+        padding: 8px 8px 0;
+      }
+      .thumb {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background:
+          linear-gradient(135deg, color-mix(in oklab, var(--accent) 22%, transparent), transparent 60%),
+          var(--surface-sunken);
+      }
+      .thumb i {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border-radius: var(--radius-full);
+        background: var(--surface-inverse);
+        color: var(--fg-inverse);
+      }
+
+      /* ---------- Layouts B and C, for the comparison only ---------- */
+      .composer.row {
+        flex-direction: row;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      .composer.row .ctext {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        resize: vertical;
+      }
+      .composer.row .row-tools {
+        display: flex;
+        flex: none;
+        gap: 8px;
+      }
+
+      /* ---------- Popover (packages/ui Popover, re-drawn) ---------- */
+      .popover {
+        position: absolute;
+        z-index: 30;
+        width: 320px;
+        max-width: calc(100% - 16px);
+        padding: 10px 12px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        font: var(--type-caption);
+        color: var(--fg-2);
+        text-align: left;
+      }
+      .popover.static {
+        position: relative;
+        max-width: 100%;
+        margin-inline: auto;
+      }
+      .popover-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 2px;
+        font: 600 var(--text-xs) / 1.35 var(--font-sans);
+        color: var(--fg-1);
+      }
+      .popover-head svg {
+        color: var(--fg-3);
+      }
+      .popover-head .title {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .popover-sub {
+        margin: 0 0 8px;
+        color: var(--fg-3);
+      }
+      :where(.popover) p {
+        margin: 0 0 8px;
+      }
+      .popover a:not(.thread-link) {
+        color: var(--fg-1);
+        font-weight: 500;
+        text-decoration: underline;
+        text-decoration-color: var(--border-strong);
+        text-underline-offset: 2px;
+      }
+      .popover-foot {
+        margin: 10px 0 0;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        color: var(--fg-3);
+      }
+      .read-note {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        background: var(--surface-sunken);
+        color: var(--fg-2);
+      }
+      .read-note svg {
+        margin-top: 1px;
+        color: var(--fg-3);
+      }
+      .radios {
+        display: grid;
+        gap: 2px;
+        margin: 0 0 8px;
+        padding: 0;
+        border: 0;
+      }
+      .radios legend {
+        margin-bottom: 4px;
+        padding: 0;
+        font-weight: 600;
+        color: var(--fg-1);
+      }
+      .radio {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 28px;
+        font-size: var(--text-sm);
+        color: var(--fg-1);
+        cursor: pointer;
+      }
+      .phone-ui .radio {
+        min-height: 48px;
+        font-size: var(--text-md);
+      }
+      .radio input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--accent);
+      }
+      .operate-line {
+        margin: 0 0 10px 24px;
+        color: var(--fg-3);
+      }
+      .facts-list {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        margin: 8px 0 10px;
+      }
+      .facts-list dt {
+        color: var(--fg-3);
+      }
+      .facts-list dd {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        margin: 0;
+        min-width: 0;
+        color: var(--fg-1);
+      }
+      .facts-list dd code {
+        overflow: hidden;
+        max-width: 100%;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .dot {
+        display: inline-block;
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: var(--radius-full);
+        background: var(--success);
+      }
+      .dot.waiting {
+        background: var(--warning);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      .dot.connecting {
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dot.waiting,
+        .dot.connecting {
+          animation-duration: 3s;
+        }
+      }
+      .dot.hollow {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--fg-3);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 7px;
+        border: 1px solid var(--warning-border);
+        border-radius: var(--radius-full);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+        font: 500 var(--text-2xs) / 1 var(--font-sans);
+      }
+      .sub-words {
+        flex-basis: 100%;
+        color: var(--fg-3);
+      }
+      .pop-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .pop-actions small {
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .refusal {
+        display: flex;
+        gap: 8px;
+        margin: 0 0 10px;
+        padding: 8px 10px;
+        border: 1px solid var(--danger-border);
+        border-radius: var(--radius-md);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .refusal b {
+        display: block;
+      }
+      .thread-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0 8px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        color: var(--fg-1);
+        text-decoration: none;
+      }
+      .thread-link span {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+      }
+      .thread-link b {
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .thread-link small {
+        font-weight: 400;
+        color: var(--fg-3);
+      }
+      .thread-link:hover {
+        background: var(--control-hover);
+      }
+
+      /* ---------- Sheet (packages/ui Sheet, re-drawn) for the phone ---------- */
+      .sheet-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 25;
+        background: var(--overlay);
+      }
+      .sheet {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        max-height: 85%;
+        padding: 6px 16px 24px;
+        border-radius: 16px 16px 0 0;
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+        overflow-y: auto;
+      }
+      .sheet.static {
+        position: relative;
+        max-height: none;
+        width: 100%;
+        border-radius: 16px;
+      }
+      .grabber {
+        width: 36px;
+        height: 4px;
+        margin: 2px auto 8px;
+        border-radius: 2px;
+        background: var(--border-strong);
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .sheet-head h3 {
+        flex: 1;
+        margin: 0;
+        font: var(--type-section-title);
+        color: var(--fg-1);
+      }
+      .sheet-head .icon-btn {
+        width: 44px;
+        height: 44px;
+      }
+      :where(.sheet) p {
+        margin: 0 0 10px;
+      }
+      .sheet .facts-list {
+        font-size: var(--text-sm);
+      }
+
+      /* ---------- Tooltip ---------- */
+      .tip {
+        position: fixed;
+        z-index: 60;
+        max-width: 260px;
+        padding: 6px 9px;
+        border-radius: var(--radius-md);
+        background: var(--surface-inverse);
+        color: var(--fg-inverse);
+        font-size: var(--text-xs);
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity var(--duration-fast);
+      }
+      .tip.shown {
+        visibility: visible;
+        opacity: 1;
+      }
+      .tip-static {
+        display: inline-block;
+        max-width: 240px;
+        padding: 5px 8px;
+        border-radius: var(--radius-md);
+        background: var(--surface-inverse);
+        color: var(--fg-inverse);
+        font-size: var(--text-xs);
+      }
+
+      /* ---------- Gallery pieces ---------- */
+      .zoom {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .zoom .ctools-demo {
+        display: flex;
+        gap: 6px;
+        padding: 6px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        transform: scale(1.5);
+        transform-origin: center bottom;
+        margin-top: 24px;
+      }
+      .slice {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .slice .composer {
+        border-top: 0;
+      }
+      .slice-label {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--border-subtle);
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .pop-stage {
+        width: 100%;
+      }
+      .topbar-compare {
+        display: grid;
+        gap: 10px;
+      }
+      .topbar-compare .topbar {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      .topbar-compare .label {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .thread-rows {
+        display: grid;
+        width: 100%;
+      }
+      .thread-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 8px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--surface);
+        font-size: var(--text-sm);
+      }
+      .thread-row:last-child {
+        border-bottom: 0;
+      }
+      .thread-row b {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 500;
+      }
+      .thread-row b svg {
+        color: var(--success-fg);
+      }
+      .plain-mark {
+        display: inline-flex;
+      }
+      .thread-row small {
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="doc">
+      <header class="doc-head">
+        <div class="doc-head-text">
+          <p class="overline">Design proposal · Shell › the chat drawer · Thread › Composer</p>
+          <h1>Share this tab, in the chat&#39;s input row</h1>
+          <p class="doc-lede">
+            Share this tab leaves the top bar and becomes an icon button in the chat drawer&#39;s
+            input row, beside Mention. It always shares with the Thread open in the chat, so there is
+            no Thread to pick. The row is redrawn so its tools sit inside the message box, under the
+            text, at every drawer width, on a phone and while the box grows.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="control-group">
+            <span>Palette</span>
+            <span class="segmented" data-control="palette">
+              <button type="button" data-value="light" aria-pressed="true">Light</button>
+              <button type="button" data-value="dark" aria-pressed="false">Dark</button>
+            </span>
+          </div>
+          <div class="control-group">
+            <span>Drawer width</span>
+            <span class="segmented" data-control="width">
+              <button type="button" data-value="360" aria-pressed="false">360 · narrowest</button>
+              <button type="button" data-value="420" aria-pressed="true">420 · standard</button>
+              <button type="button" data-value="720" aria-pressed="false">720 · widest</button>
+              <button type="button" data-value="phone" aria-pressed="false">Phone · 390</button>
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <section class="doc-section" aria-labelledby="live" style="margin-top: 24px">
+        <h2 id="live">The row, live</h2>
+        <p class="section-lede">
+          Layout A, the recommended one. Press the share button in the row to open its popup; pick
+          a state to see the button as it is then. Type in the box to see it grow.
+        </p>
+        <div class="scenarios" data-control="scenario">
+          <span>State</span>
+          <button type="button" class="chip-button" data-value="none" aria-pressed="true">Nothing shared</button>
+          <button type="button" class="chip-button" data-value="connecting" aria-pressed="false">Connecting</button>
+          <button type="button" class="chip-button" data-value="open" aria-pressed="false">Shared · connected</button>
+          <button type="button" class="chip-button" data-value="reconnecting" aria-pressed="false">Shared · reconnecting</button>
+          <button type="button" class="chip-button" data-value="operate" aria-pressed="false">Operate access</button>
+          <button type="button" class="chip-button" data-value="elsewhere" aria-pressed="false">Shared with another Thread</button>
+          <button type="button" class="chip-button" data-value="consultation" aria-pressed="false">A Consultation</button>
+          <button type="button" class="chip-button" data-value="consultation-elsewhere" aria-pressed="false">Consultation, shared elsewhere</button>
+          <button type="button" class="chip-button" data-value="refused" aria-pressed="false">Refused</button>
+        </div>
+        <div class="scenarios" data-control="extras">
+          <span>Also</span>
+          <button type="button" class="chip-button" data-value="answering" aria-pressed="false">Pam is answering (Stop)</button>
+          <button type="button" class="chip-button" data-value="long" aria-pressed="false">Several lines</button>
+          <button type="button" class="chip-button" data-value="images" aria-pressed="false">Images waiting</button>
+        </div>
+        <div class="stage" id="stage"></div>
+        <p class="hint">
+          <b>Try:</b> press the share icon, choose Read and operate, then Share this tab: the button
+          shows Connecting, then the share; press Stop sharing; Esc or a press outside closes the
+          popup. On a phone the popup opens as a Sheet.
+        </p>
+      </section>
+
+      <section class="doc-section" aria-labelledby="placement">
+        <h2 id="placement">Where the icons go</h2>
+        <p class="section-lede">
+          Three ways to place Mention, Share this tab, Stop and Send, each drawn at the narrowest
+          drawer (360px) while Pam is answering, which is when the row is fullest. A puts the tools
+          in a strip inside the box, under the text: the words keep the whole width, and the icons
+          never move as the box grows.
+        </p>
+        <div class="looks slices-360" id="placement-looks"></div>
+        <div style="height: 16px"></div>
+        <table class="facts" aria-label="Room for words in each layout">
+          <thead>
+            <tr>
+              <th>Room for words (text width)</th>
+              <th>A · tools inside the box</th>
+              <th>B · all beside the box</th>
+              <th>C · tools before, Send after</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Drawer 360px</td>
+              <td class="num good">306px</td>
+              <td class="num poor">186px · 146px with Stop</td>
+              <td class="num poor">186px · 146px with Stop</td>
+            </tr>
+            <tr>
+              <td>Drawer 420px</td>
+              <td class="num good">366px</td>
+              <td class="num">246px · 206px with Stop</td>
+              <td class="num">246px · 206px with Stop</td>
+            </tr>
+            <tr>
+              <td>Drawer 720px</td>
+              <td class="num good">666px</td>
+              <td class="num">546px · 506px with Stop</td>
+              <td class="num">546px · 506px with Stop</td>
+            </tr>
+            <tr>
+              <td>Phone 390px (44px targets)</td>
+              <td class="num good">336px</td>
+              <td class="num poor">188px · 136px with Stop</td>
+              <td class="num poor">188px · 136px with Stop</td>
+            </tr>
+            <tr>
+              <td>Height of the row, empty</td>
+              <td class="num">112px (2 lines of 20px and a strip of 32px, in a 2px border)</td>
+              <td class="num">81px, as today</td>
+              <td class="num">81px, as today</td>
+            </tr>
+            <tr>
+              <td>As the box grows</td>
+              <td>The strip stays under the text; nothing moves sideways.</td>
+              <td>Icons sit at the box&#39;s bottom edge, beside the last line.</td>
+              <td>Icons sit at the box&#39;s bottom edge, on both sides.</td>
+            </tr>
+            <tr>
+              <td>A fourth tool later</td>
+              <td>Fits: the strip has room at every width.</td>
+              <td>Takes another 40px of words.</td>
+              <td>Takes another 40px of words.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="doc-section" aria-labelledby="order">
+        <h2 id="order">The order, in layout A</h2>
+        <div class="two-col">
+          <div class="card">
+            <h3>Left: what you add to the message, then what the chat shares</h3>
+            <ul>
+              <li><b>Mention</b> (<code>@</code>, "Mention a Task, Decision or Idea") first: it writes into the message, as typing <code>@</code> does.</li>
+              <li><b>Share this tab</b> second: it is about the chat, not the message, so it stands after what writes the message and away from Send.</li>
+              <li>Both are ghost icon buttons, 28px (44px on a phone), 2px apart: a group of tools.</li>
+              <li>A tool added later (an image, say) joins this group, before Share this tab.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Right: what acts on the person</h3>
+            <ul>
+              <li><b>Stop</b> (the square, "Stop Pam") shows while Pam answers, left of Send, as today (spec 2.4.5).</li>
+              <li><b>Send</b> last, primary, at the bottom right corner, where the eye ends and Enter points.</li>
+              <li>6px between Stop and Send, so a hurried press on one doesn&#39;t land on the other.</li>
+              <li>Tab order: the box, Mention, Share this tab, Stop, Send.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="states">
+        <h2 id="states">The button&#39;s states</h2>
+        <p class="section-lede">
+          The icon is <code>screen-share</code> (a screen with an arrow), not today&#39;s
+          <code>share-2</code>, which in a chat reads as sharing the conversation. The button shows
+          the share at a glance: its tone is the share&#39;s state, its corner mark is the access.
+          Each card gives the button&#39;s accessible name and tooltip.
+        </p>
+        <div class="looks narrow" id="state-looks"></div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="popup">
+        <h2 id="popup">The popup</h2>
+        <p class="section-lede">
+          The <code>Popover</code> of packages/ui, anchored to the button: it opens over the row
+          (there is no room under it), its left edge on the button&#39;s, 320px wide, and is shifted
+          to stay inside the browser window. As the drawer stands at the window&#39;s right edge,
+          that keeps it over the drawer; at 360px it shifts left to keep 8px from the window&#39;s
+          edge. It is no window: no head,
+          bar or backdrop; Esc, a press outside or a second press of the button closes it. On a phone
+          it opens as a Sheet with the same contents, its rows 48px.
+        </p>
+        <div class="looks" id="popup-looks"></div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="widths">
+        <h2 id="widths">Widths, the phone and a growing box</h2>
+        <p class="section-lede">
+          The same row at each width the drawer takes. The box grows with its text up to 10 lines
+          and never past 40% of the drawer&#39;s height, then scrolls inside; the strip stays under
+          the text. Its vertical resize grip goes, as the box sizes itself.
+        </p>
+        <div class="looks slices-wide" id="width-looks"></div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="elsewhere">
+        <h2 id="elsewhere">The top bar, and the share while the drawer is closed</h2>
+        <div class="two-col">
+          <div class="card">
+            <h3>The top bar loses Share this tab and the Shared badge</h3>
+            <div class="topbar-compare" id="topbar-compare"></div>
+          </div>
+          <div class="card">
+            <h3>The Thread list marks the Thread the tab is shared with</h3>
+            <p class="hint" style="margin: 0 0 10px">
+              With the badge gone, nothing outside the drawer says the tab is shared. The drawer&#39;s
+              Thread list puts the <code>screen-share</code> mark (success tone) before that
+              Thread&#39;s title, so it is found again. The mark is a <code>PlainMark</code>: its
+              words, "A tab is shared with this Thread", show as its tooltip, and a press shows them
+              on a phone. The row&#39;s second line stays as it is. The mark follows the user&#39;s
+              shares list, so every tab of the user shows it. The connection stays up while the
+              drawer is closed (it moves from the top bar into the shell).
+            </p>
+            <div class="slice"><div class="thread-rows" id="thread-rows"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="choices">
+        <h2 id="choices">Choices made</h2>
+        <table class="facts">
+          <thead>
+            <tr>
+              <th>What</th>
+              <th>Choice</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Which Thread</td>
+              <td>The Thread open in the chat drawer, always; no picker and no search. A Thread on a Task is no longer offered by the shell; the service still takes one (spec 2.16 Which Thread stays the service&#39;s rule).</td>
+            </tr>
+            <tr>
+              <td>Where the button is</td>
+              <td>The chat drawer&#39;s composer only. The Task page&#39;s, Stage and Initiative Threads keep Mention alone in their strip.</td>
+            </tr>
+            <tr>
+              <td>Words</td>
+              <td>"Share this tab", "Shared with &lt;Thread&gt;", "Stop sharing", "Read", "Read and operate", "operate access on" (the pill alone reads "Operate access on"), "The tab wasn&#39;t shared": the words the UI uses now. New: "Connecting…", "Connected", "Reconnecting…", "Shared with another Thread", "A Consultation can&#39;t be shared", and the Thread list mark&#39;s "A tab is shared with this Thread".</td>
+            </tr>
+            <tr>
+              <td>Tone of the button</td>
+              <td>Success while connecting and connected, warning while reconnecting, neutral while shared elsewhere: status tones, as a share is a state, not an action. Stop sharing in the popup takes the stop tone (4.1 Action tones).</td>
+            </tr>
+            <tr>
+              <td>Operate access</td>
+              <td>A pointer mark replaces the dot on the button, and an amber "Operate access on" pill shows in the popup, as someone can act on the tab.</td>
+            </tr>
+            <tr>
+              <td>Connecting</td>
+              <td>Shared here while the tab&#39;s socket isn&#39;t attached yet: right after Share this tab, and while an operate share reloads the tab. The button keeps the success tone, its dot pulsing; the popup&#39;s Tab row reads "Connecting…" with a pulsing green dot. Only a socket that was open and dropped shows the amber "Reconnecting…".</td>
+            </tr>
+            <tr>
+              <td>After Share this tab</td>
+              <td>The popup closes and the button shows Connecting, then the share once the tab is attached. With Read and operate the tab reloads, keeps the share, shows Connecting through the reload and comes back connected.</td>
+            </tr>
+            <tr>
+              <td>After Stop sharing</td>
+              <td>Shared here: the popup closes. Shared with another Thread: the popup stays and shows the share form in place, ready to share here. An operate share reloads the tab as it stops, so the popup is gone after the reload; then press Share this tab again. In a Consultation the button goes off and the popup closes.</td>
+            </tr>
+            <tr>
+              <td>When the share ends without you</td>
+              <td>Past the 30-second window, signed out, The Office stopped, or a copy of the tab took it over: the button goes back to Share this tab, an open popup shows the form, and the Thread&#39;s log has its line.</td>
+            </tr>
+            <tr>
+              <td>A Consultation</td>
+              <td>Nothing shared: the button is off, its tooltip (a press on a phone) "A Consultation can&#39;t be shared". Shared with another Thread: the button shows that share, and its popup says the tab can&#39;t move here and keeps Stop sharing. The service&#39;s refusal stays for any other Thread it refuses.</td>
+            </tr>
+            <tr>
+              <td>Another tab of yours</td>
+              <td>Only the shared tab shows the share on its button; every tab shows the Thread list&#39;s mark.</td>
+            </tr>
+            <tr>
+              <td>The phone</td>
+              <td>The button shows (it is hidden at 520px and under today): sharing a phone&#39;s tab is how a person sees the phone layout as the user does. The popup opens as a Sheet "Share this tab".</td>
+            </tr>
+            <tr>
+              <td>The growing box</td>
+              <td>2 lines empty (4 with a prefilled Handover note), growing to 10 lines or 40% of the drawer&#39;s height, then scrolling; no resize grip.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="doc-section" aria-labelledby="questions">
+        <h2 id="questions">For the Gate</h2>
+        <div class="two-col">
+          <div class="card question">
+            <h3>1. The layout of the row</h3>
+            <p>A · tools in a strip inside the box; B · every icon beside the box, as today; C · tools before the box, Stop and Send after.</p>
+            <p class="rec">Recommended: A. The words keep the whole width at 360px and on a phone, and the icons stay put as the box grows; it costs about 30px of the log&#39;s height.</p>
+          </div>
+          <div class="card question">
+            <h3>2. Shared with another Thread</h3>
+            <p>Stop sharing there, and the share form shows in place; or one press "Share here instead", which stops the other share and shares here with the same access.</p>
+            <p class="rec">Recommended: stop, then the form. An operate share reloads the tab when it stops, so one press can&#39;t carry it through, and one rule for both is clearer.</p>
+          </div>
+          <div class="card question">
+            <h3>3. Where else the share shows</h3>
+            <p>Only the input row&#39;s button; the button and the Thread list&#39;s mark; or those and a mark on the top bar&#39;s Chat button.</p>
+            <p class="rec">Recommended: the button and the Thread list&#39;s mark. The Chat button keeps its one dot for unseen answers, and the top bar stays free of sharing, as asked.</p>
+          </div>
+          <div class="card question">
+            <h3>4. The phone and the growing box</h3>
+            <p>Show the button on a phone with its popup as a Sheet; let the box grow to 10 lines with no resize grip.</p>
+            <p class="rec">Recommended: both. Hiding it on a phone, and keeping today&#39;s 2 fixed rows with a grip, are the alternatives.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="doc-section" aria-labelledby="build">
+        <h2 id="build">Spec and build changes</h2>
+        <div class="two-col">
+          <div class="card">
+            <h3>Build (apps/web)</h3>
+            <ul>
+              <li><b>composer.tsx</b>: the box and a tool strip inside one frame (<code>.composer-box</code>; the focus ring shows only while the text has focus, <code>:has(textarea:focus)</code>, so a focused tool doesn&#39;t light the whole box). A <code>tools</code> slot after Mention, as <code>stop</code> is passed now; only the chat drawer passes the share control.</li>
+              <li><b>message-field.tsx</b>: the Textarea lives here, and drops its own border and resize through its <code>style</code> prop, as the design system styles inline. It grows with its text (<code>field-sizing: content</code> where the browser has it, else its height set from <code>scrollHeight</code> on input), between 2 lines and 10 lines or 40% of the drawer. The growth is scoped to the composer through a prop on <code>MessageField</code>, so a Decision&#39;s free answer and a Gate&#39;s feedback keep their rows.</li>
+              <li><b>Popover</b> (packages/ui): <code>input:not(:disabled)</code> joins its focus list, so the access radios are reachable by keyboard; its trigger takes the IconButton look through <code>triggerClassName</code>.</li>
+              <li><b>page-bridge/share-tab.tsx</b>: <code>ShareThisTabButton({ thread })</code> on <code>Popover</code> (a <code>Sheet</code> on a phone), replacing <code>SharedTabControl</code>, <code>SharedBadge</code> and <code>SharePicker</code>; <code>sharedTabThreadQueries</code> and the Thread search go if nothing else reads them. The Consultation&#39;s off state is a plain disabled <code>IconButton</code>, with no Popover.</li>
+              <li><b>The button&#39;s state</b>: Connecting, Connected and Reconnecting follow the tab&#39;s own <code>PageBridgeConnection</code>, which exposes its state, as the event stream may be down while the tab reconnects; the rest follows the service&#39;s <code>state</code>.</li>
+              <li><b>The link to another Thread</b>: opens the chat drawer at that Thread through the chat store, taking the person from the Thread&#39;s <code>path</code> (<code>?chat=&lt;role&gt;&amp;thread=&lt;id&gt;</code>) and their name from the roles list, so the contract needs no change.</li>
+              <li><b>use-shared-tab.ts</b>: <code>useSharedTabConnection()</code> moves to the app shell, mounted always, so the share stays connected with the drawer closed and through a reload.</li>
+              <li><b>top-bar.tsx</b>: no <code>SharedTabControl</code>. <b>page-bridge.css</b>: the badge, picker and 520px rules go; the button&#39;s states and the popup come in.</li>
+              <li><b>The Thread list</b>: the screen-share mark on the shared Thread&#39;s row.</li>
+              <li><b>Tests</b>: the two Page bridge e2e tests in <code>people.e2e.ts</code> share and stop from the row; a unit test of the button&#39;s states.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Spec (same change)</h3>
+            <ul>
+              <li><b>2.16 Starting and stopping</b>: the user shares from the chat drawer&#39;s input row with the Thread open there, and stops it there; the badge lines become the button and its popup. <b>Operate access</b>: "the button&#39;s mark and the popup say operate access on".</li>
+              <li><b>2.16 Which Thread</b>: a line that the shell offers the chat Thread open in the drawer. The line "Every tab of the same user shows the badge" becomes the Thread list&#39;s mark.</li>
+              <li><b>screens/shell.md</b>: its Covers line, and the top bar&#39;s order loses Share this tab; "Share this tab" and "Shared badge" become the chat drawer&#39;s button and popup; the Thread list&#39;s mark under A person&#39;s chat.</li>
+              <li><b>GLOSSARY.md</b>: the Shared tab entry, which names a badge and the top bar.</li>
+              <li><b>docs/spec/README.md</b>: the topic map lines "Share this tab" and "Shared badge".</li>
+              <li><b>The service&#39;s refusals</b>, words only: those in <code>apps/service/src/modules/page-bridge/domain/page-bridge-refused.ts</code> that tell the person the user shares "from the web app&#39;s top bar" say "from the chat". A change to the service&#39;s words the Plan&#39;s Out of scope didn&#39;t foresee.</li>
+              <li><b>screens/thread.md Composer</b>: the box with its strip (Mention and, in the chat drawer, Share this tab on the left; Stop and Send on the right), its growth, and the phone&#39;s 44px buttons.</li>
+              <li><b>4.1 Threads and commands</b>: nothing new beyond thread.md.</li>
+              <li><b>docs/design/README.md</b>: a line for this page. <b>apps/web/src/MAP.md</b> and the surface maps (<code>npm run maps</code>).</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="tip" id="tip" role="tooltip"></div>
+
+    <script>
+      const PATHS = {
+        "arrow-up": `<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>`,
+        "at-sign": `<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>`,
+        "screen-share": `<path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m17 8 5-5"/><path d="M17 3h5v5"/>`,
+        "screen-share-off": `<path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m22 3-5 5"/><path d="m17 3 5 5"/>`,
+        "share-2": `<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>`,
+        "mouse-pointer-2": `<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>`,
+        "shield-check": `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>`,
+        "circle-alert": `<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>`,
+        "message-square": `<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`,
+        "arrow-up-right": `<path d="M7 7h10v10"/><path d="M7 17 17 7"/>`,
+        "chevron-left": `<path d="m15 18-6-6 6-6"/>`,
+        "chevron-down": `<path d="m6 9 6 6 6-6"/>`,
+        plus: `<path d="M5 12h14"/><path d="M12 5v14"/>`,
+        x: `<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`,
+        search: `<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>`,
+        flame: `<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>`,
+        filter: `<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>`,
+        "message-circle": `<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>`,
+        "more-horizontal": `<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>`,
+        "pencil": `<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>`,
+        "trash-2": `<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>`,
+        home: `<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>`,
+        "layout-grid": `<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>`,
+        inbox: `<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>`,
+      };
+      function icon(name, size = 16, stroke = 2) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name]}</svg>`;
+      }
+      function esc(text) {
+        return String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      }
+
+      const HERE = "Board drag drops the card on Safari";
+      const OTHER = { title: "Stats page loads slowly", who: "Dwight" };
+      const CONSULTATION = "Consultation: retry limit for Script Stages";
+      const LONG_DRAFT =
+        "It happens only on Safari 18. Steps:\n1. Open Work, the board.\n2. Drag a card from Backlog to Ready.\n3. Let go over the column.\nThe card shows in Ready for a moment, then jumps back to Backlog. The network tab shows the move request, and it answers 200. Could you read the console while I drag it again?";
+
+      const state = {
+        palette: "light",
+        width: "420",
+        scenario: "none",
+        extras: new Set(),
+        open: false,
+        access: "read",
+        draft: "",
+        note: "",
+      };
+      /* The wait from Connecting to connected, after Share this tab in the live mock. */
+      let connectTimer = 0;
+
+      /* ---------- The share: what each state means ---------- */
+      function share(scenario) {
+        switch (scenario) {
+          case "connecting":
+            return { kind: "here", access: "read", connection: "connecting" };
+          case "open":
+            return { kind: "here", access: "read", connection: "open" };
+          case "reconnecting":
+            return { kind: "here", access: "read", connection: "reconnecting" };
+          case "operate":
+            return { kind: "here", access: "read-and-write", connection: "open" };
+          case "elsewhere":
+            return { kind: "elsewhere", access: "read", connection: "open" };
+          case "consultation-elsewhere":
+            return { kind: "elsewhere", access: "read", connection: "open", consultation: true };
+          default:
+            return { kind: "none" };
+        }
+      }
+      function buttonWords(scenario) {
+        const s = share(scenario);
+        if (scenario === "consultation") return "A Consultation can&#39;t be shared";
+        if (s.kind === "none") return "Share this tab";
+        if (s.kind === "elsewhere") return "Shared with another Thread";
+        const access = s.access === "read-and-write" ? ", operate access on" : "";
+        const connection =
+          s.connection === "reconnecting" ? ", reconnecting" : s.connection === "connecting" ? ", connecting" : "";
+        return `Shared with this Thread${access}${connection}`;
+      }
+
+      /* The Share this tab button, as IconButton draws it, with its state on top. */
+      function shareButton(scenario, { size = "sm", expanded = false, live = false } = {}) {
+        const s = share(scenario);
+        const words = buttonWords(scenario);
+        const label = scenario === "consultation" ? "Share this tab" : words;
+        /* Connecting keeps the success tone, its mark pulsing; only a dropped socket turns amber. */
+        let tone = "";
+        if (s.kind === "here") {
+          if (s.connection === "reconnecting") tone = " waiting";
+          else if (s.connection === "connecting") tone = " on connecting";
+          else tone = " on";
+        }
+        let mark = "";
+        if (s.kind === "here" && s.access === "read-and-write") {
+          mark = `<span class="share-mark operate">${icon("mouse-pointer-2", 8, 3)}</span>`;
+        } else if (s.kind === "here") {
+          mark = `<span class="share-mark"></span>`;
+        } else if (s.kind === "elsewhere") {
+          mark = `<span class="share-mark elsewhere"></span>`;
+        }
+        /* Off only in a Consultation with nothing shared elsewhere; "consultation-elsewhere" shows the share. */
+        const off = scenario === "consultation";
+        const disabled = off ? ` aria-disabled="true"` : "";
+        const action = live && !off ? ` data-action="toggle-share"` : "";
+        const popup = off ? "" : ` aria-haspopup="dialog" aria-expanded="${expanded}"`;
+        return `<button type="button" class="icon-btn ${size} share-btn${tone}" aria-label="${label}" data-tip="${words}"${popup}${disabled}${action}>${icon("screen-share", 16)}${mark}</button>`;
+      }
+
+      function mentionButton(size = "sm") {
+        return `<button type="button" class="icon-btn ${size}" aria-label="Mention a Task, Decision or Idea" data-tip="Mention a Task, Decision or Idea">${icon("at-sign", 16)}</button>`;
+      }
+      function stopButton(size = "sm") {
+        return `<button type="button" class="icon-btn ${size} stop" aria-label="Stop Pam" data-tip="Stop Pam"><span class="stop-square"></span></button>`;
+      }
+      function sendButton(size = "sm", canSend = false) {
+        return `<button type="button" class="icon-btn ${size} primary" aria-label="Send (Enter)" data-tip="Send (Enter)" ${canSend ? "" : "disabled"}>${icon("arrow-up", 16)}</button>`;
+      }
+
+      /* ---------- The composer in layout A ---------- */
+      function composerA({ scenario, answering, draft, images, live, expanded, placeholder }) {
+        const thumbs = images
+          ? `<div class="thumbs"><span class="thumb"><i>${icon("x", 10, 3)}</i></span><span class="thumb"><i>${icon("x", 10, 3)}</i></span></div>`
+          : "";
+        const holder = placeholder ?? (answering ? "Write to Pam… (lands at the next safe point)" : "Write to Pam…");
+        const canSend = draft.trim() !== "" || images;
+        return `<div class="composer">
+          <div class="cbox">
+            ${thumbs}
+            <textarea class="ctext" rows="2" aria-label="Message" placeholder="${esc(holder)}" ${live ? `data-live="draft"` : `tabindex="-1"`}>${esc(draft)}</textarea>
+            <div class="ctools">
+              <span class="start">${mentionButton()}${scenario === null ? "" : shareButton(scenario, { live, expanded })}</span>
+              <span class="end">${answering ? stopButton() : ""}${sendButton("sm", canSend)}</span>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      /* ---------- The popup's contents ---------- */
+      function shareForm(access, { refused = false, intro = true } = {}) {
+        const operate = access === "read-and-write";
+        return `${intro ? `<p class="popover-head">${icon("screen-share", 14)}<span class="title">Share this tab</span></p>
+          <p class="popover-sub">With this Thread: ${esc(HERE)}</p>` : ""}
+          <p class="read-note">${icon("shield-check", 14)}<span>Pam can read this page: what it shows, its console, its network and its performance. Passwords and anything marked private are never sent.</span></p>
+          <fieldset class="radios">
+            <legend>Access</legend>
+            <label class="radio"><input type="radio" name="access-${uid()}" value="read" ${operate ? "" : "checked"} data-action="access" /> Read</label>
+            <label class="radio"><input type="radio" name="access-${lastUid}" value="read-and-write" ${operate ? "checked" : ""} data-action="access" /> Read and operate</label>
+          </fieldset>
+          ${operate ? `<p class="operate-line">Operate lets Pam click, type and run script on this tab as you, and the tab reloads to allow it. Only people whose card allows Operate the page can.</p>` : ""}
+          ${refused ? `<div class="refusal" role="alert">${icon("circle-alert", 14)}<span><b>The tab wasn&#39;t shared</b>A tab can be shared with a person&#39;s chat or their Thread on a Task, and this isn&#39;t one.</span></div>` : ""}
+          <div class="pop-actions"><button type="button" class="btn primary" data-action="share">${icon("screen-share", 14)}Share this tab</button></div>`;
+      }
+      /* Connecting: the tab socket is not attached yet. Reconnecting: it was open and dropped. */
+      function shareFacts(s) {
+        const operate = s.access === "read-and-write";
+        let connection = `<span class="dot"></span>Connected`;
+        if (s.connection === "reconnecting") {
+          connection = `<span class="dot waiting"></span>Reconnecting…<span class="sub-words">The share ends if the tab isn&#39;t back within 30 seconds.</span>`;
+        } else if (s.connection === "connecting") {
+          connection = `<span class="dot connecting"></span>Connecting…`;
+        }
+        return `<dl class="facts-list">
+          <dt>Access</dt><dd>${operate ? `Read and operate <span class="pill">${icon("mouse-pointer-2", 10, 2.5)}Operate access on</span>` : "Read"}</dd>
+          <dt>Tab</dt><dd>${connection}</dd>
+          <dt>Page</dt><dd><code>/work?project=the-office</code></dd>
+          <dt>Since</dt><dd>14:05</dd>
+        </dl>`;
+      }
+      function sharedHere(s) {
+        const operate = s.access === "read-and-write";
+        const dot = s.connection === "reconnecting" ? " waiting" : s.connection === "connecting" ? " connecting" : "";
+        return `<p class="popover-head"><span class="dot${dot}"></span><span class="title">Shared with ${esc(HERE)}</span></p>
+          ${shareFacts(s)}
+          <div class="pop-actions"><button type="button" class="btn stop-tone" data-action="stop">${icon("screen-share-off", 14)}Stop sharing</button>${operate ? `<small>Stopping reloads the tab once.</small>` : ""}</div>`;
+      }
+      function sharedElsewhere(s, { consultation = false } = {}) {
+        return `<p class="popover-head"><span class="dot hollow"></span><span class="title">Shared with another Thread</span></p>
+          <a class="thread-link" href="#" data-action="noop">${icon("message-square", 16)}<span><b>${esc(OTHER.title)}</b><small>${OTHER.who}&#39;s chat</small></span>${icon("arrow-up-right", 14)}</a>
+          ${shareFacts(s)}
+          <p>${elsewhereWords(s, consultation)}</p>
+          <div class="pop-actions"><button type="button" class="btn stop-tone" data-action="stop">${icon("screen-share-off", 14)}Stop sharing</button></div>`;
+      }
+      function elsewhereWords(s, consultation) {
+        if (consultation) return "A Consultation can&#39;t be shared, so the tab can&#39;t move here.";
+        if (s.access === "read-and-write") {
+          return "A tab is shared with one Thread at a time. An operate share reloads the tab as it stops, so then press Share this tab again to share it here.";
+        }
+        return "A tab is shared with one Thread at a time. Stop sharing it there to share it here.";
+      }
+      function popupBody(scenario, access) {
+        const s = share(scenario);
+        if (s.kind === "here") return sharedHere(s);
+        if (s.kind === "elsewhere") return sharedElsewhere(s, { consultation: s.consultation === true });
+        return shareForm(access, { refused: scenario === "refused" });
+      }
+      function sheet(scenario, access, { live = false } = {}) {
+        const s = share(scenario);
+        let body;
+        if (s.kind === "none") body = shareForm(access, { refused: scenario === "refused", intro: false });
+        else body = popupBody(scenario, access);
+        const sub = s.kind === "none" ? `<p class="popover-sub">With this Thread: ${esc(HERE)}</p>` : "";
+        return `<div class="sheet${live ? "" : " static"} phone-ui" role="dialog" aria-label="Share this tab">
+          <div class="grabber"></div>
+          <div class="sheet-head"><h3>Share this tab</h3><button type="button" class="icon-btn" aria-label="Close (Esc)" ${live ? `data-action="close"` : ""}>${icon("x", 18)}</button></div>
+          ${sub}${body}
+        </div>`;
+      }
+      let uidCounter = 0;
+      let lastUid = 0;
+      function uid() {
+        uidCounter += 1;
+        lastUid = uidCounter;
+        return lastUid;
+      }
+
+      /* ---------- The live mock ---------- */
+      function topbar(phone) {
+        if (phone) return "";
+        return `<div class="topbar">
+          <h1>Work</h1><span class="grow"></span>
+          <span class="tb-btn outlined">${icon("filter", 14)}the-office</span>
+          <span class="tb-btn">${icon("search", 14)}</span>
+          <span class="tb-btn primary">${icon("plus", 14)}Create</span>
+          <span class="tb-btn">${icon("flame", 14)}</span>
+          <span class="avatar me">PT</span>
+          <span class="tb-btn selected">${icon("message-circle", 14)}Chat</span>
+        </div>`;
+      }
+      function logLines(scenario, answering) {
+        const s = share(scenario);
+        let shareLine = "";
+        if (s.kind === "here") {
+          shareLine = `<div class="office-line">${icon("screen-share", 12)}Przemysław shared a tab ${s.access === "read-and-write" ? "with operate access" : "with this Thread"} · <code>/work?project=the-office</code></div>`;
+        }
+        return `<div class="msg"><span class="avatar me">PT</span><div><b>You</b><time>14:03</time><p>The card jumps back when I drag it to Ready on Safari.</p></div></div>
+          <div class="msg"><span class="avatar">P</span><div><b>Pam</b><time>14:04</time><p>Share the tab with this Thread and drag it once more; I&#39;ll read the console and the network as it happens.</p></div></div>
+          ${shareLine}
+          ${answering ? `<div class="answering"><i></i>Pam is answering…</div>` : ""}`;
+      }
+      function drawer(phone) {
+        /* A Consultation with Dwight, with nothing shared or with the tab shared with another Thread. */
+        const consultation = state.scenario === "consultation" || state.scenario === "consultation-elsewhere";
+        const answering = state.extras.has("answering") && !consultation;
+        /* On a phone the head buttons are full size, 44px by the phone-ui rule. */
+        const size = phone ? "" : " sm";
+        const title = consultation ? CONSULTATION : HERE;
+        const who = consultation
+          ? `<span class="avatar dwight">D</span><span class="who-text"><b>Dwight</b><span>Consultant · Devops</span></span>`
+          : `<span class="avatar">P</span><span class="who-text"><b>Pam</b><span>Caretaker · reads, and changes only in a Thread where you allow changes</span></span>`;
+        const composer = composerA({
+          scenario: state.scenario,
+          answering,
+          draft: state.draft,
+          images: state.extras.has("images"),
+          live: true,
+          expanded: state.open,
+          placeholder: consultation ? "Write to Dwight…" : undefined,
+        });
+        return `<aside class="drawer${phone ? " phone-ui" : ""}" aria-label="Chat with ${consultation ? "Dwight" : "Pam"}" style="${phone ? "" : `width:${state.width}px`}">
+          ${phone ? "" : `<span class="drawer-edge" title="Resize the chat"></span>`}
+          <div class="drawer-head"><span class="who">${who}${icon("chevron-down", 14)}</span><button type="button" class="icon-btn${size}" aria-label="Close (Esc)">${icon("x", phone ? 18 : 16)}</button></div>
+          <div class="person-tabs" role="tablist"><span class="person-tab" role="tab" aria-selected="${!consultation}">Pam ${icon("x", 12)}</span><span class="person-tab" role="tab" aria-selected="${consultation}">Dwight ${icon("x", 12)}</span></div>
+          <div class="thread-head"><span class="back">${icon("chevron-left", 16)}Threads</span><span class="thread-title">${esc(title)}</span>${phone ? `<button type="button" class="icon-btn" aria-label="More for this Thread">${icon("more-horizontal", 16)}</button>` : `<button type="button" class="icon-btn sm" aria-label="Rename the Thread">${icon("pencil", 14)}</button><button type="button" class="icon-btn sm" aria-label="Delete this Thread">${icon("trash-2", 14)}</button>`}</div>
+          <div class="log">${consultation ? `<div class="msg"><span class="avatar dwight">D</span><div><b>Dwight</b><time>13:50</time><p>Pam asked whether a Script Stage should retry twice or three times. Two is enough for a flaky network.</p></div></div>` : logLines(state.scenario, answering)}</div>
+          ${composer}
+        </aside>`;
+      }
+      function phoneTabbar() {
+        return `<nav class="tabbar" aria-label="Tabs"><span>${icon("home", 18)}Now</span><span>${icon("layout-grid", 18)}Work</span><span aria-current="page">${icon("message-circle", 18)}Chat</span><span>${icon("inbox", 18)}Needs you</span><span>${icon("more-horizontal", 18)}More</span></nav>`;
+      }
+      function renderStage() {
+        const phone = state.width === "phone";
+        const width = phone ? 390 : Math.min(1220, Number(state.width) + 380);
+        const page = phone
+          ? ""
+          : `<div class="page" aria-hidden="true"><div class="page-block" style="width:40%"></div>${'<div class="page-card"></div>'.repeat(6)}</div>`;
+        const popup = state.open && state.scenario !== "consultation"
+          ? phone
+            ? `<div class="sheet-backdrop" data-action="close"></div>${sheet(state.scenario, state.access, { live: true })}`
+            : `<div class="popover" id="live-popover" role="dialog" aria-label="Share this tab" style="visibility:hidden">${popupBody(state.scenario, state.access)}</div>`
+          : "";
+        document.getElementById("stage").innerHTML = `<div class="frame${phone ? " phone" : ""}" id="frame" style="width:${width}px">
+          ${topbar(phone)}
+          <div class="frame-body">${page}${drawer(phone)}</div>
+          ${phone ? phoneTabbar() : ""}
+          ${popup}
+        </div>`;
+        sizeDraft();
+        placePopover();
+      }
+
+      /* The box grows with its text: 2 lines at least, then 10 lines or 40% of the drawer. */
+      function sizeDraft() {
+        const box = document.querySelector("[data-live=draft]");
+        if (!box) return;
+        const drawerEl = box.closest(".drawer");
+        const lineHeight = parseFloat(getComputedStyle(box).lineHeight) || 20;
+        /* 10 lines and the 14px of padding, or 40% of the drawer, whichever is less. */
+        const most = Math.min(lineHeight * 10 + 14, drawerEl.clientHeight * 0.4);
+        fitBox(box, most);
+      }
+      /* Height from the text up to the most; scrolls inside only past it. */
+      function fitBox(box, most) {
+        box.style.overflowY = "hidden";
+        box.style.height = "auto";
+        box.style.height = `${Math.min(box.scrollHeight, most)}px`;
+        box.style.overflowY = box.scrollHeight > most ? "auto" : "hidden";
+      }
+
+      /* Over the button, left edges together, shifted to stay inside the window, here the frame (popoverPlace). */
+      function placePopover() {
+        const pop = document.getElementById("live-popover");
+        const button = document.querySelector("#frame [data-action=toggle-share]");
+        if (!pop || !button) return;
+        const frameEl = document.getElementById("frame");
+        const frame = frameEl.getBoundingClientRect();
+        const anchor = button.getBoundingClientRect();
+        const gap = 8;
+        /* The popover is positioned from the frame's padding box, inside its border. */
+        const originLeft = frame.left + frameEl.clientLeft;
+        const originTop = frame.top + frameEl.clientTop;
+        const most = frameEl.clientWidth - pop.offsetWidth - 8;
+        const left = Math.max(8, Math.min(anchor.left - originLeft, most));
+        pop.style.left = `${left}px`;
+        pop.style.top = `${anchor.top - originTop - gap - pop.offsetHeight}px`;
+        pop.style.visibility = "visible";
+      }
+
+      /* ---------- Galleries ---------- */
+      function renderPlacement() {
+        const draft = "Could you read the console while I drag it?";
+        const a = `<div class="slice" style="width:360px"><div class="slice-label"><span>360px drawer</span><span>A</span></div>${composerA({ scenario: "open", answering: true, draft, images: false, live: false, expanded: false })}</div>`;
+        const rowTools = (before, after) => `<div class="composer row">${before}<textarea class="ctext" rows="2" tabindex="-1" aria-label="Message">${draft}</textarea>${after}</div>`;
+        const b = `<div class="slice" style="width:360px"><div class="slice-label"><span>360px drawer</span><span>B</span></div>${rowTools("", `<span class="row-tools">${mentionButton("")}${shareButton("open", { size: "" })}${stopButton("")}${sendButton("", true)}</span>`)}</div>`;
+        const c = `<div class="slice" style="width:360px"><div class="slice-label"><span>360px drawer</span><span>C</span></div>${rowTools(`<span class="row-tools">${mentionButton("")}${shareButton("open", { size: "" })}</span>`, `<span class="row-tools">${stopButton("")}${sendButton("", true)}</span>`)}</div>`;
+        const look = (art, title, words, recommended) =>
+          `<div class="look${recommended ? " recommended" : ""}"><div class="look-art">${art}</div><div class="look-caption"><b>${title}${recommended ? `<span class="tag">Recommended</span>` : ""}</b>${words}</div></div>`;
+        document.getElementById("placement-looks").innerHTML =
+          look(a, "A · tools in a strip inside the box", "Mention and Share this tab bottom left, Stop and Send bottom right, all inside the box&#39;s frame. The words run the whole width.", true) +
+          look(b, "B · all beside the box", "Today&#39;s row with one more icon. At 360px the words wrap after about 20 characters.", false) +
+          look(c, "C · tools before, Send after", "Splits the icons round the box; the words are as squeezed as in B, and the eye jumps across.", false);
+      }
+
+      function renderStates() {
+        const cards = [
+          ["none", "Nothing shared", "Ghost, as Mention. A press opens the share form.", ""],
+          ["connecting", "Shared with this Thread, connecting", "Success tone, the green dot pulsing: right after Share this tab, and while an operate share reloads the tab, until the tab is attached.", ""],
+          ["open", "Shared with this Thread, connected", "Success tone and a green dot.", ""],
+          ["reconnecting", "Shared with this Thread, reconnecting", "Warning tone, only for a tab that was connected and dropped; the dot pulses (slow with reduced motion) for up to 30 seconds.", ""],
+          ["operate", "Operate access on", "A pointer mark takes the dot&#39;s place: someone may act on this tab.", ""],
+          ["elsewhere", "Shared with another Thread", "Ghost, with a hollow dot: the tab is shared, not here.", ""],
+          ["consultation", "A Thread that can&#39;t be shared", "Off, as a Consultation can&#39;t be shared; the reason shows on hover, and on a press on a phone.", ""],
+        ];
+        document.getElementById("state-looks").innerHTML = cards
+          .map(([key, title, words]) => {
+            const tipWords = buttonWords(key);
+            return `<div class="look"><div class="look-art"><div class="zoom"><span class="tip-static">${tipWords}</span><span class="ctools-demo">${mentionButton()}${shareButton(key)}</span></div></div><div class="look-caption"><b>${title}</b>${words}<span class="words">Name and tooltip: "${tipWords}"${key === "consultation" ? `; name "Share this tab", off` : ""}</span></div></div>`;
+          })
+          .join("");
+      }
+
+      function renderPopups() {
+        const cards = [
+          [shareForm("read"), "Nothing shared", "Who reads what, the access (Read by default) and Share this tab. The Thread is the one open; nothing to pick."],
+          [shareForm("read-and-write"), "Read and operate chosen", "Its line says what operate lets Pam do, and that the tab reloads."],
+          [shareForm("read", { refused: true }), "Refused", "The service&#39;s words under \"The tab wasn&#39;t shared\"; the choice stays to try again."],
+          [sharedHere(share("open")), "Shared with this Thread", "The Thread, the access, whether the tab is connected, the page and since when; Stop sharing ends it with one press."],
+          [sharedHere(share("connecting")), "Connecting", "Right after Share this tab, and while an operate share reloads the tab: the green dot pulses until the tab is attached. Amber is kept for Reconnecting."],
+          [sharedHere({ kind: "here", access: "read-and-write", connection: "reconnecting" }), "Operate access, reconnecting", "The pill says \"Operate access on\"; reconnecting says the 30-second window. Stopping reloads the tab once."],
+          [sharedElsewhere(share("elsewhere")), "Shared with another Thread", "Which Thread, a link to it (it opens there, in the drawer), its state and Stop sharing; after that the share form shows here."],
+          [sharedElsewhere({ kind: "elsewhere", access: "read-and-write", connection: "open" }), "Shared with another Thread, operate access", "Stopping reloads the tab, so the popup is gone after it; Share this tab is pressed again."],
+          [sharedElsewhere(share("consultation-elsewhere"), { consultation: true }), "A Consultation, the tab shared elsewhere", "The button shows the share, not off; the popup says why the tab can&#39;t move here and keeps Stop sharing. After it, the button is off."],
+        ];
+        const popups = cards
+          .map(([body, title, words]) => `<div class="look"><div class="look-art top"><div class="pop-stage"><div class="popover static" role="dialog" aria-label="Share this tab">${body}</div></div></div><div class="look-caption"><b>${title}</b>${words}</div></div>`)
+          .join("");
+        const phoneSheet = `<div class="look"><div class="look-art top" style="padding:14px 10px"><div style="width:100%;max-width:390px">${sheet("none", "read")}</div></div><div class="look-caption"><b>On a phone: a Sheet</b>The same contents with a head "Share this tab" and Close; the access is two 48px rows and the action 44px high. Back closes it.</div></div>`;
+        document.getElementById("popup-looks").innerHTML = popups + phoneSheet;
+      }
+
+      function renderWidths() {
+        const short = "Could you read the console while I drag it?";
+        const slice = (label, width, html, phone) => `<div class="slice${phone ? " phone-ui" : ""}" style="width:${width}px;max-width:100%"><div class="slice-label"><span>${label}</span></div>${html}</div>`;
+        const looks = [
+          [slice("Drawer 360px · narrowest", 360, composerA({ scenario: "none", answering: false, draft: "", images: false, live: false })), "Narrowest drawer", "Mention and Share this tab left, Send right; the placeholder fits on one line."],
+          [slice("Drawer 720px · widest", 720, composerA({ scenario: "operate", answering: true, draft: short, images: false, live: false })), "Widest drawer", "The same strip; nothing spreads out, so the tools stay together under the text.", true],
+          [slice("Phone 390px", 390, composerA({ scenario: "open", answering: true, draft: "", images: false, live: false }), true), "Phone", "44px buttons in a 44px strip; the box&#39;s text is 16px. The keyboard rises on a press, as today."],
+          [slice("Several lines · drawer 420px", 420, composerA({ scenario: "reconnecting", answering: false, draft: LONG_DRAFT, images: false, live: false })), "The box grown to several lines", "The box grows with its text and scrolls past its most; the strip stays under the text."],
+          [slice("Images waiting · drawer 420px", 420, composerA({ scenario: "none", answering: false, draft: short, images: true, live: false })), "Images waiting", "Thumbnails sit inside the box, over the text; a drop still marks the whole composer."],
+          [slice("Task page Thread", 420, composerA({ scenario: null, answering: false, draft: "", images: false, live: false, placeholder: "Write to Dwight…" })), "Every other composer", "A Thread on a Task, a Stage or an Initiative Thread: the same box with Mention alone; no share button."],
+        ];
+        /* A card marked whole spans the grid row, so its slice is drawn at its true width. */
+        document.getElementById("width-looks").innerHTML = looks
+          .map(([art, title, words, whole]) => `<div class="look"${whole ? ` style="grid-column: 1 / -1"` : ""}><div class="look-art">${art}</div><div class="look-caption"><b>${title}</b>${words}</div></div>`)
+          .join("");
+        document.querySelectorAll("#width-looks textarea").forEach((box) => {
+          const lineHeight = parseFloat(getComputedStyle(box).lineHeight) || 20;
+          fitBox(box, lineHeight * 6 + 14);
+        });
+      }
+
+      function renderTopbar() {
+        const bar = (withShare) => `<div class="topbar"><span class="grow"></span>
+          <span class="tb-btn outlined">${icon("filter", 14)}Project</span>
+          <span class="tb-btn">${icon("search", 14)}</span>
+          <span class="tb-btn primary">${icon("plus", 14)}Create</span>
+          ${withShare ? `<span class="tb-btn gone">${icon("share-2", 14)}Share this tab</span>` : ""}
+          <span class="tb-btn">${icon("flame", 14)}</span>
+          <span class="avatar me">PT</span>
+          <span class="tb-btn">${icon("message-circle", 14)}Chat</span></div>`;
+        document.getElementById("topbar-compare").innerHTML = `<span class="label">Today</span>${bar(true)}<span class="label">After</span>${bar(false)}`;
+        document.getElementById("thread-rows").innerHTML = `
+          <div class="thread-row"><b><span class="plain-mark" role="img" title="A tab is shared with this Thread" aria-label="A tab is shared with this Thread">${icon("screen-share", 13)}</span>${esc(HERE)}</b><small>14:05</small><small>Answered</small></div>
+          <div class="thread-row"><b>${esc(OTHER.title)}</b><small>Yesterday</small><small>Cache warm</small></div>
+          <div class="thread-row"><b>Retry limit for Script Stages</b><small>Mon</small><small></small></div>`;
+      }
+
+      /* ---------- Controls and actions ---------- */
+      function setPressed(group, value) {
+        group.querySelectorAll("button").forEach((button) => {
+          const on = group.dataset.control === "extras" ? state.extras.has(button.dataset.value) : button.dataset.value === value;
+          button.setAttribute("aria-pressed", String(on));
+        });
+      }
+      document.querySelectorAll("[data-control]").forEach((group) => {
+        group.addEventListener("click", (event) => {
+          const button = event.target.closest("button[data-value]");
+          if (!button) return;
+          const value = button.dataset.value;
+          const control = group.dataset.control;
+          if (control === "palette") {
+            state.palette = value;
+            document.documentElement.dataset.palette = value;
+            document.documentElement.dataset.theme = value;
+          } else if (control === "width") {
+            state.width = value;
+          } else if (control === "scenario") {
+            clearTimeout(connectTimer);
+            state.scenario = value;
+            state.open = value === "refused";
+            state.access = "read";
+          } else if (control === "extras") {
+            if (state.extras.has(value)) state.extras.delete(value);
+            else state.extras.add(value);
+            /* Off clears the box only if it still holds the sample, not what was typed since. */
+            if (value === "long") {
+              if (state.extras.has("long")) state.draft = LONG_DRAFT;
+              else if (state.draft === LONG_DRAFT) state.draft = "";
+            }
+          }
+          setPressed(group, value);
+          renderStage();
+        });
+      });
+
+      const stage = document.getElementById("stage");
+      stage.addEventListener("click", (event) => {
+        const target = event.target.closest("[data-action]");
+        if (!target) return;
+        const action = target.dataset.action;
+        if (action === "noop") {
+          event.preventDefault();
+          return;
+        }
+        if (action === "toggle-share") state.open = !state.open;
+        else if (action === "close") state.open = false;
+        else if (action === "share") {
+          /* Connecting until the tab is attached; an operate share shows it for its reload too. */
+          const access = state.access;
+          clearTimeout(connectTimer);
+          state.scenario = "connecting";
+          state.open = false;
+          syncScenarioChips();
+          connectTimer = setTimeout(() => {
+            if (state.scenario !== "connecting") return;
+            state.scenario = access === "read-and-write" ? "operate" : "open";
+            syncScenarioChips();
+            renderKeepingFocus();
+          }, 1200);
+        } else if (action === "stop") {
+          const was = state.scenario;
+          clearTimeout(connectTimer);
+          /* Shared elsewhere: the form shows in place. In a Consultation the button goes off. */
+          state.scenario = was === "consultation-elsewhere" ? "consultation" : "none";
+          state.open = was === "elsewhere";
+          state.access = "read";
+          syncScenarioChips();
+        } else if (action === "access") {
+          state.access = target.value;
+        } else return;
+        renderStage();
+        /* Keyboard focus survives the re-render. */
+        const byKeyboard = event.detail === 0;
+        if (action === "access") {
+          document.querySelector("#live-popover input:checked, #stage .sheet input:checked")?.focus();
+        } else if (state.open && byKeyboard && (action === "toggle-share" || action === "stop")) {
+          focusPopup();
+        } else {
+          document.querySelector("#frame .share-btn")?.focus();
+        }
+      });
+      /* The popup opened by keyboard: its first radio, else its first button. */
+      function focusPopup() {
+        const popup = document.querySelector("#live-popover, #stage .sheet");
+        if (!popup) return;
+        const first = popup.querySelector("input:checked") ?? popup.querySelector("input, .pop-actions button") ?? popup.querySelector("button");
+        first?.focus();
+      }
+      /* Re-renders, keeping focus on the box (and its selection) or on the share button. */
+      function renderKeepingFocus() {
+        const active = document.activeElement;
+        const onDraft = active?.matches?.("[data-live=draft]") ?? false;
+        const onShare = active?.matches?.("#frame .share-btn") ?? false;
+        const selection = onDraft ? [active.selectionStart, active.selectionEnd] : null;
+        renderStage();
+        if (onDraft) {
+          const box = document.querySelector("[data-live=draft]");
+          box?.focus();
+          box?.setSelectionRange(selection[0], selection[1]);
+        } else if (onShare) {
+          document.querySelector("#frame .share-btn")?.focus();
+        }
+      }
+      stage.addEventListener("input", (event) => {
+        if (event.target.matches("[data-live=draft]")) {
+          state.draft = event.target.value;
+          sizeDraft();
+          const send = stage.querySelector(".ctools .primary");
+          const canSend = state.draft.trim() !== "" || state.extras.has("images");
+          if (send) send.disabled = !canSend;
+          placePopover();
+        }
+      });
+      function syncScenarioChips() {
+        setPressed(document.querySelector("[data-control=scenario]"), state.scenario);
+      }
+      /* A press elsewhere closes the popup and goes on to do what it does, so the box keeps it. */
+      document.addEventListener("pointerdown", (event) => {
+        if (!state.open) return;
+        if (event.target.closest("#live-popover, .sheet, [data-action=toggle-share]")) return;
+        if (!event.target.closest("#stage") || event.target.closest(".sheet-backdrop")) return;
+        state.open = false;
+        document.querySelectorAll("#live-popover").forEach((popup) => popup.remove());
+        document.querySelector("#frame [data-action=toggle-share]")?.setAttribute("aria-expanded", "false");
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !state.open) return;
+        state.open = false;
+        renderStage();
+        document.querySelector("#frame [data-action=toggle-share]")?.focus();
+      });
+      window.addEventListener("resize", placePopover);
+
+      /* ---------- Tooltip (no tooltips on a phone frame) ---------- */
+      const tip = document.getElementById("tip");
+      document.addEventListener("mouseover", (event) => {
+        const target = event.target.closest("[data-tip]");
+        if (!target || target.closest(".phone-ui") || target.getAttribute("aria-expanded") === "true") {
+          tip.classList.remove("shown");
+          return;
+        }
+        tip.innerHTML = target.dataset.tip;
+        const box = target.getBoundingClientRect();
+        tip.classList.add("shown");
+        const width = tip.offsetWidth;
+        tip.style.left = `${Math.max(8, Math.min(box.left + box.width / 2 - width / 2, window.innerWidth - width - 8))}px`;
+        tip.style.top = `${box.top - tip.offsetHeight - 6}px`;
+      });
+
+      renderStage();
+      renderPlacement();
+      renderStates();
+      renderPopups();
+      renderWidths();
+      renderTopbar();
+    </script>
+  </body>
+</html>

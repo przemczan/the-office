@@ -53,6 +53,7 @@ export function Composer({
   commandNote,
   onCloseCommandNote,
   stop,
+  extraActions,
 }: {
   readonly placeholder: string;
   /** A message can't be sent now; a draft can still be written. */
@@ -94,8 +95,10 @@ export function Composer({
   /** What an Office command answered, above the composer, until Esc or the next message. */
   readonly commandNote?: ReactNode;
   readonly onCloseCommandNote?: (() => void) | undefined;
-  /** Stop, between Mention and Send, while the person answers (spec §2.4.5). */
+  /** Stop, before Send at the row's end, while the person answers (spec §2.4.5). */
   readonly stop?: ReactNode;
+  /** More icon buttons beside Mention, such as the chat's Share this tab (spec 2.16). */
+  readonly extraActions?: ReactNode;
 }): ReactNode {
   const keptInView = useKeptInViewOnFocus();
   const [draft, setDraft] = useState(startingDraft ?? prefilledNote?.text ?? "");
@@ -228,34 +231,44 @@ export function Composer({
         onDrop={onDrop}
       >
         {commands.picker || mentions.picker}
-        <MessageField
-          label="Message"
-          rows={note ? 4 : 2}
-          placeholder={placeholder}
-          value={draft}
-          onChange={setDraft}
-          canSend={canSend}
-          busyReason={busy && !runsOfficeCommand ? busyHint : undefined}
-          onSend={() => void send()}
-          autoFocus={autoFocus}
-          onKeyDownFirst={onKeyDownFirst}
-          onCaret={mentions.onCaret}
-          above={<PendingMessageImages images={images} disabled={sending} />}
-        />
-        <IconButton
-          icon={<Icon name="at-sign" size={16} />}
-          label="Mention a Task, Decision or Idea"
-          variant="ghost"
-          onClick={mentions.start}
-        />
-        {stop}
-        <IconButton
-          icon={<Icon name="arrow-up" size={16} />}
-          label={sendLabel}
-          variant="primary"
-          disabled={!canSend}
-          onClick={() => void send()}
-        />
+        <div className="composer-box">
+          <MessageField
+            label="Message"
+            rows={note ? 4 : 2}
+            placeholder={placeholder}
+            value={draft}
+            onChange={setDraft}
+            canSend={canSend}
+            busyReason={busy && !runsOfficeCommand ? busyHint : undefined}
+            onSend={() => void send()}
+            autoFocus={autoFocus}
+            onKeyDownFirst={onKeyDownFirst}
+            onCaret={mentions.onCaret}
+            above={<PendingMessageImages images={images} disabled={sending} />}
+            growing
+          />
+          <div className="composer-tools">
+            <span className="composer-tools-start">
+              <IconButton
+                icon={<Icon name="at-sign" size={16} />}
+                label="Mention a Task, Decision or Idea"
+                variant="ghost"
+                onClick={mentions.start}
+              />
+              {extraActions}
+            </span>
+            <span className="composer-tools-end">
+              {stop}
+              <IconButton
+                icon={<Icon name="arrow-up" size={16} />}
+                label={sendLabel}
+                variant="primary"
+                disabled={!canSend}
+                onClick={() => void send()}
+              />
+            </span>
+          </div>
+        </div>
       </div>
     </>
   );

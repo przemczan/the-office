@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, a surface's sections in the rail, the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), Share this tab and the Shared badge, the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, a surface's sections in the rail, the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer and its Share this tab button, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -81,7 +81,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 
 - Left: the page's title as `h1`, then its crumb: a parent link, " › ", then the crumb text.
 - The title and crumb come from the page; a route without its own uses its static title.
-- Right, in order: Project filter, search, **Create**, the Share this tab button (or the Shared badge while this tab is shared), fire alarm control, user menu, Chat button.
+- Right, in order: Project filter, search, **Create**, fire alarm control, user menu, Chat button.
 - At 900px wide and under the search is hidden and a button keeps its mark alone (the words "Create", "Sound the alarm", "All clear…", the user's name and "Chat" are hidden); under 720px the bar's padding shrinks and the Project filter shows no label.
 - On a phone the bar is another one: Back, the mini title, Search as an icon button, and no user menu or Chat button ([Phone](#phone)).
 - The bar never makes the window scroll sideways.
@@ -251,19 +251,14 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 
 ## Share this tab
 
-- **Share this tab** is a ghost button with a share icon between **Create** and the fire alarm control, off until the user chooses it ([2.16](../2.16-page-bridge.md)); at 520px or narrower it is hidden, so sharing is for wider windows.
-- It opens a dialog "Share this tab with a Thread" with a search field "Search the Threads" (by title, Task or person) and the user's chat Threads and their Threads on Tasks, newest first, each a button with its title; Stage Threads, Consultations and Initiative Threads aren't listed. "No Thread matches." shows when the search finds none.
-- An access choice, **Read** (the default) or **Read and operate**, sits above the list; choosing Read and operate shows one line saying it lets the person click, type and run script on this tab as the user and that the tab reloads.
-- Choosing a Thread shares the tab with it, with the access chosen, and closes the dialog; a share with operate access reloads the tab, which keeps its share ([2.16 Operate access](../2.16-page-bridge.md#operate-access)).
-- A refusal shows a notice "The tab wasn't shared" with the service's words.
-
-## Shared badge
-
-- While this tab is shared, the button gives way to a badge: a share icon, a link "Shared with <Thread's title>" to the Thread, and an icon button **Stop sharing**; one click ends the share.
-- While the share has operate access the badge reads "Shared with <Thread's title> · operate access on", with the same **Stop sharing**; stopping it reloads the tab once.
-- When the share ends, or a duplicate of the tab takes it over, the badge goes and the button comes back.
+- **Share this tab** is an icon button (screen-share icon) in the chat drawer's input row, right of the `@` Mention button, inside the message box's strip ([thread.md](thread.md#composer)); it is off until the user chooses it ([2.16](../2.16-page-bridge.md)). Only the chat drawer's Thread has it; the top bar has no Share this tab and no badge.
+- It shares the tab with the Thread open in the drawer; no Thread is picked. A press opens a popup over the button (inside the window, a Sheet on a phone).
+- Nothing shared: the popup says "Share this tab", "With this Thread: <title>", the note that the person can read this page (its content, console, network and performance; passwords and anything marked private are never sent), an access choice **Read** (default) or **Read and operate** (which adds a line that Operate lets the person click, type and run script on the tab as the user, and that the tab reloads), and a **Share this tab** action. A refusal shows "The tab wasn't shared" with the service's words. A Consultation can't be shared: the button is off, its tooltip "A Consultation can't be shared".
+- Shared with this Thread: the popup says "Shared with <Thread's title>", the access ("Read", or "Read and operate" with "Operate access on"), the tab's state ("Connecting…", "Connected", "Reconnecting…" with "The share ends if the tab isn't back within 30 seconds."), the page, and **Stop sharing**, which ends the share with one click and closes the popup; stopping an operate share reloads the tab once.
+- Shared with another Thread: the popup says "Shared with another Thread", links to it (opening it in the drawer), shows the same facts, says a tab is shared with one Thread at a time, and has **Stop sharing**; after it the form shows in place.
+- The button shows the share: a green dot while connected (pulsing while connecting), an amber pulsing dot while reconnecting, a pointer mark for operate access, and a hollow dot while shared with another Thread. Connecting, Connected and Reconnecting follow the tab's own connection, the rest the service's share.
+- The tab's connection is kept by the shell, so a share stays connected while the drawer is closed, and a reload keeps it for 30 seconds ([2.16 Reconnect window](../2.16-page-bridge.md#reconnect-window)). When the share ends, or a duplicate of the tab takes it over, the button is plain again.
 - Another tab of the same user follows the share through the `shared-tab.changed` event; only the shared tab itself holds the connection.
-- A reload keeps the share and the badge for 30 seconds ([2.16 Reconnect window](../2.16-page-bridge.md#reconnect-window)).
 - The Thread shows a line when the tab is shared and when it ends ([2.16](../2.16-page-bridge.md#what-the-thread-shows)).
 
 ## Chat button
@@ -371,6 +366,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - A refusal to start a Thread shows "No new Thread".
 - On a phone the person rows are 64px high, the Thread rows at least 48px, and the tab ×, **Threads** and the head's buttons 44px.
 - On a phone the Thread's head icons give way to one button, **More for this Thread**, which opens a Sheet of buttons: New thread, Rename the Thread, Details and Delete the Thread ([thread.md](thread.md#head)).
+- The Thread's input row has **Share this tab** beside `@` ([Share this tab](#share-this-tab)), and only here.
 - The Thread's `@` picker offers the Open page and a message mentioning it sends it ([thread.md](thread.md#open-page)); the drawer is the only place that offers one.
 - A Mention of a waiting Decision opens its window rather than moving the page.
 - A Proposal's card in Waiting for you, and a chat's title in Activity when a Decision waits on you in it (its card), open the chat at that Thread with the card brought into view and marked (`aria-current`, the focus ring); the mark is the drawer's own and leaves with any other move in the drawer, and is never kept in session storage.

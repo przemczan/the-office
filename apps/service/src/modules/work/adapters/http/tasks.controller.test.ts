@@ -206,20 +206,20 @@ describe("GET /api/tasks", () => {
   });
 });
 
+async function archivedPage(query: string): Promise<ArchivedTasksPage> {
+  const response = await sendJson(work, "GET", `/tasks/archived?${query}`);
+  expect(response.status).toBe(200);
+  return archivedTasksPageSchema.parse(await response.json());
+}
+
+async function archiveDropped(title: string): Promise<Task> {
+  const task = await create({ title });
+  await sendJson(work, "POST", `/tasks/${task.id}/drop`);
+  await sendJson(work, "POST", `/tasks/${task.id}/archive`);
+  return task;
+}
+
 describe("GET /api/tasks/archived", () => {
-  async function archivedPage(query: string): Promise<ArchivedTasksPage> {
-    const response = await sendJson(work, "GET", `/tasks/archived?${query}`);
-    expect(response.status).toBe(200);
-    return archivedTasksPageSchema.parse(await response.json());
-  }
-
-  async function archiveDropped(title: string): Promise<Task> {
-    const task = await create({ title });
-    await sendJson(work, "POST", `/tasks/${task.id}/drop`);
-    await sendJson(work, "POST", `/tasks/${task.id}/archive`);
-    return task;
-  }
-
   it("answers only archived Tasks matching the search, the one that ended last on top", async () => {
     const word = `archive${randomUUID().replaceAll("-", "")}`;
     const first = await archiveDropped(`First ${word}`);

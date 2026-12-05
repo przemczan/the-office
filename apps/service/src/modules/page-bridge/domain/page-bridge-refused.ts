@@ -12,7 +12,7 @@ export class PageBridgeRefused extends Error {
 
   static notShared(): PageBridgeRefused {
     return new PageBridgeRefused(
-      "No tab is shared with this Thread. Only the user can share a tab, from the web app's top bar.",
+      "No tab is shared with this Thread. Only the user can share a tab, from the chat's input row in the web app.",
     );
   }
 
@@ -40,7 +40,7 @@ export class PageBridgeRefused extends Error {
 
   static readingOnly(): PageBridgeRefused {
     return new PageBridgeRefused(
-      "This tab is shared for reading only. Only the user can share it with operate access, from the web app's top bar.",
+      "This tab is shared for reading only. Only the user can share it with operate access, from the chat's input row in the web app.",
     );
   }
 

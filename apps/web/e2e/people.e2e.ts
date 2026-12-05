@@ -8809,12 +8809,12 @@ test("the user shares a tab with a chat, Jan reads it with read_page, and once t
 
     await page.goto(`/now?chat=planner&thread=${threadId}`);
     const jan = chatWith(page, "Jan");
-    await page.getByRole("button", { name: "Share this tab" }).click();
-    const picker = page.getByRole("dialog", { name: "Share this tab with a Thread" });
-    await picker.getByRole("searchbox", { name: "Search the Threads" }).fill(title);
-    await picker.getByRole("button", { name: new RegExp(title) }).click();
-    await expect(page.getByRole("link", { name: `Shared with ${title}` })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Stop sharing" })).toBeVisible();
+    // The chat input row's button shares the tab with the Thread open in the drawer.
+    await jan.getByRole("button", { name: "Share this tab" }).click();
+    const popup = page.getByRole("dialog", { name: "Share this tab" });
+    await popup.getByRole("button", { name: "Share this tab" }).click();
+    await expect(popup.getByText(`Shared with ${title}`)).toBeVisible();
+    await expect(popup.getByRole("button", { name: "Stop sharing" })).toBeVisible();
     await expect(jan.getByText(/ shared a tab with this Thread/)).toBeVisible();
 
     // The first turn calls read_page: the tab is asked for the page's outline and answers it.
@@ -8827,10 +8827,10 @@ test("the user shares a tab with a chat, Jan reads it with read_page, and once t
     expect(answersOf).toHaveLength(1);
     expect(answersOf[0]).toContain('"result"');
 
-    // Stop sharing: the badge goes, the Thread says so, and the button to share is back.
-    await page.getByRole("button", { name: "Stop sharing" }).click();
-    await expect(page.getByRole("link", { name: `Shared with ${title}` })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Share this tab" })).toBeVisible();
+    // Stop sharing: the popup closes, the Thread says so, and sharing is offered again.
+    await popup.getByRole("button", { name: "Stop sharing" }).click();
+    await expect(popup).toHaveCount(0);
+    await expect(jan.getByRole("button", { name: "Share this tab" })).toBeVisible();
     await expect(jan.getByText("The user stopped sharing the tab.")).toBeVisible();
 
     // The second turn calls read_page again: no tab is shared, so nothing asks the page.
@@ -8899,14 +8899,15 @@ test("the user shares a tab with operate access, Jan clicks and runs a script on
     expect(await allowsScript()).toBe(false);
     await page.evaluate(() => Object.assign(window, { loadedBeforeTheShare: true }));
     const jan = chatWith(page, "Jan");
-    await page.getByRole("button", { name: "Share this tab" }).click();
-    const picker = page.getByRole("dialog", { name: "Share this tab with a Thread" });
-    await picker.getByText("Read and operate").click();
-    await picker.getByRole("searchbox", { name: "Search the Threads" }).fill(title);
-    await picker.getByRole("button", { name: new RegExp(title) }).click();
+    await jan.getByRole("button", { name: "Share this tab" }).click();
+    const popup = page.getByRole("dialog", { name: "Share this tab" });
+    await popup.getByText("Read and operate").click();
+    await popup.getByRole("button", { name: "Share this tab" }).click();
 
     // The tab reloaded with scripts allowed and attached to its share again.
-    await expect(page.getByText("operate access on")).toBeVisible();
+    await expect.poll(allowsScript).toBe(true);
+    await jan.getByRole("button", { name: "Share this tab" }).click();
+    await expect(popup.getByText("Operate access on")).toBeVisible();
     await expect.poll(allowsScript).toBe(true);
     expect(await loadedBefore()).toBe(false);
     await expect
@@ -8920,7 +8921,7 @@ test("the user shares a tab with operate access, Jan clicks and runs a script on
     await expect(jan.getByText(/ shared a tab with operate access/)).toBeVisible();
 
     const sent = await page.request.post(`/api/threads/${threadId}/messages`, {
-      data: { text: "Click the badge and run a script." },
+      data: { text: "Click the share button and run a script." },
     });
     expect(sent.ok()).toBe(true);
     await expect(jan.getByText("I operated your page.")).toBeVisible({ timeout: 30_000 });
@@ -8931,9 +8932,12 @@ test("the user shares a tab with operate access, Jan clicks and runs a script on
 
     // Stop sharing: the tab reloads without scripts, and the next call is refused.
     await page.evaluate(() => Object.assign(window, { loadedBeforeTheShare: true }));
-    await page.getByRole("button", { name: "Stop sharing" }).click();
+    // Jan's click on the share button closed its popup: open it again.
+    await expect(popup).toHaveCount(0);
+    await jan.getByRole("button", { name: "Share this tab" }).click();
+    await popup.getByRole("button", { name: "Stop sharing" }).click();
     await expect.poll(loadedBefore).toBe(false);
-    await expect(page.getByRole("button", { name: "Share this tab" })).toBeVisible();
+    await expect(jan.getByRole("button", { name: "Share this tab" })).toBeVisible();
     await expect.poll(allowsScript).toBe(false);
     await expect(jan.getByText("The user stopped sharing the tab.")).toBeVisible();
 

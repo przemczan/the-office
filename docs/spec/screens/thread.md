@@ -87,7 +87,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 
 ## Composer
 
-- A box named "Message" (2 rows, 4 while a Handover note is prefilled) with an `@` icon button "Mention a Task, Decision or Idea" and a round send button.
+- A box named "Message" (2 lines, 4 while a Handover note is prefilled; it grows with the text up to 10 lines or 40% of the window's height, then scrolls, and has no resize grip) with a strip of tools inside its foot: on the left an `@` icon button "Mention a Task, Decision or Idea" and, in the chat drawer's Thread only, **Share this tab** ([shell.md](shell.md#share-this-tab)); on the right Stop while the person answers, then a round send button.
 - Placeholder: "Write to <name>…", or "Write to <name>… (lands at the next safe point)" while the person answers.
 - The send button reads "Send (Enter)", or "Remove the images that can't be sent first" while an image breaks a rule, or the busy hint "You write here while a Stage runs".
 - Keys: Enter sends, Shift+Enter breaks the line; Enter that confirms an input method's word is no send. While nothing can be sent, Enter shows the reason under the field instead of doing nothing.
@@ -96,7 +96,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - On a phone the box's text is 16px, so the browser doesn't zoom in, and the box stays above the keyboard while it is open.
 - On a phone a press on the log hides the keyboard.
 - While the person answers, a message lands at the next safe point (barge-in); a Stage Thread takes the user's messages only while the Stage's person is answering ([2.4.4](../2.4.4-messages.md#barge-in)). A refusal shows "The message wasn't sent".
-- While the person answers, a **Stop** button (square icon, "Stop <name>", "Stopping <name>…" while it ends the turn) shows between Mention and Send, and Send stays for a message that redirects them, in every Thread but a Stage Thread and a Consultation; one click stops, with no confirmation ([2.4.5](../2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)). A refusal shows "<name> wasn't stopped".
+- While the person answers, a **Stop** button (square icon, "Stop <name>", "Stopping <name>…" while it ends the turn) shows before Send at the strip's end, and Send stays for a message that redirects them, in every Thread but a Stage Thread and a Consultation; one click stops, with no confirmation ([2.4.5](../2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)). A refusal shows "<name> wasn't stopped".
 - A draft is kept while the Thread is out of sight where the place says so (the chat drawer), and goes once sent.
 - The box stays editable while a message is sent; words written or images pasted meanwhile stay for the next message.
 - A Task's first message to a person is written before its Thread exists and offers no commands.

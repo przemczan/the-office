@@ -105,7 +105,7 @@
 - `office-identity.ts`: officeIdentityQueries, regenerateSshKey, scanHost, confirmFingerprint
 - `office-updates.ts`: officeUpdateQueries, checkForUpdates, scheduleOfficeUpdate, cancelOfficeUpdate, scheduleOfficeRestart, cancelOfficeRestart, OFFICE_UPDATE_LOG_URL, officeUpdateEventInvalidations
 - `openid-connect-provider.ts`: OPENID_CONNECT_PROVIDER, openIdConnectProviderQueries, saveOpenIdConnectProvider, removeOpenIdConnectProvider
-- `page-bridge.ts`: SHARED_TAB_STORAGE_KEY, sharedTabQueries, SHARED_TAB_CHANGED, sharedTabEventInvalidations, thisTabsShareId, subscribeToThisTabsShare, shareThisTab, stopSharingThisTab, forgetThisTabsShare, PageBridgeOptions, PageBridgeConnection, ShareableThread, sharedTabThreadQueries
+- `page-bridge.ts`: SHARED_TAB_STORAGE_KEY, sharedTabQueries, SHARED_TAB_CHANGED, sharedTabEventInvalidations, thisTabsShareId, ThisTabsConnectionState, thisTabsConnectionState, subscribeToThisTabsShare, shareThisTab, stopSharingThisTab, forgetThisTabsShare, PageBridgeOptions, PageBridgeConnection
 - `pages.ts`: pagedQueryOptions, rowsOf, totalOf, changeRows
 - `passkeys.ts`: PASSKEYS, passkeyQueries, startAddingPasskey, addPasskey, renamePasskey, removePasskey, startPasskeySignIn, signInWithPasskey
 - `people.ts`: ENGINE_CASCADE, taskEngineCascadeKey, DUTIES, roleQueries, roleCardQueries, dutyQueries, changeDuty, hire, changeRoleCard, filledRoleKeys, letGoOfPerson, hirePersonBack, uploadAvatar, removeAvatar, avatarAddress, addMemoryNote, deleteMemoryNote, clearMemory, roleEventInvalidations
@@ -454,11 +454,11 @@
 - `run-script.ts`: runScript
 - `scroll.ts`: scroll
 - `serialise.ts`: safeJson
-- `share-tab.tsx`: SharedTabControl
+- `share-tab.tsx`: ShareThisTabButton
 - `target.ts`: ElementSummary, summaryOf, resolveTarget
 - `type-text.ts`: typeText
-- `use-shared-tab.ts`: useThisTabsShareId, useThisTabsShare, useSharedTabConnection
-- Tests: console-buffer.test.ts, operators.test.tsx, page-performance.test.ts, redaction.test.ts, run-script.test.ts, serialise.test.ts
+- `use-shared-tab.ts`: useThisTabsShareId, useThisTabsConnectionState, useThisTabsShare, useTabIsSharedWith, useSharedTabConnection
+- Tests: console-buffer.test.ts, operators.test.tsx, page-performance.test.ts, redaction.test.ts, run-script.test.ts, serialise.test.ts, share-tab.test.tsx, use-shared-tab.test.tsx
 
 ### shell/pipelines/
 

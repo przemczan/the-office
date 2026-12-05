@@ -1019,7 +1019,7 @@ What lets the user show a person in a Thread what one open tab of the web app re
 _Avoid_: Screen share, remote control, debugger
 
 **Shared tab**:
-One open browser tab of the web app that the user shares with one Thread through the page bridge, off until they share it, with a badge "Shared with <Thread>" and a Stop in its top bar.
+One open browser tab of the web app that the user shares with one Thread through the page bridge, off until they share it, shared from the chat drawer's input row with the Thread open there, with a popup that says "Shared with <Thread>" and has a Stop sharing.
 _Avoid_: Shared session, shared screen, remote tab
 
 **Live view**:

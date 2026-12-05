@@ -39,7 +39,8 @@ export interface PopoverProps {
 /** Closes the popover open now, so opening another closes it. */
 let closeOpenPopover: (() => void) | undefined;
 
-const FOCUSABLE = "a[href], button:not(:disabled), [tabindex]:not([tabindex='-1'])";
+const FOCUSABLE =
+  "a[href], button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex='-1'])";
 
 export function Popover({
   label,

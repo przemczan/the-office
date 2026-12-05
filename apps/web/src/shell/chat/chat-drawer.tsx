@@ -7,6 +7,7 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  PlainMark,
   SidePanelEdge,
   Tooltip,
   useCloseOnEscape,
@@ -26,6 +27,7 @@ import { useThreadDeleted } from "../../api/deleted-threads.ts";
 import { rowsOf, totalOf } from "../../api/pages.ts";
 import { roleQueries } from "../../api/people.ts";
 import { MentionedDecisionWindow } from "../conversation/decision-window.tsx";
+import { useTabIsSharedWith } from "../page-bridge/use-shared-tab.ts";
 import { ThreadView } from "../conversation/thread-view.tsx";
 import { PersonAvatar } from "../person-avatar.tsx";
 import { roleFirstName } from "../person-name.ts";
@@ -613,9 +615,15 @@ function SelectableThread({
 }
 
 function ThreadTitleLine({ thread }: { readonly thread: ThreadSummary }): ReactNode {
+  const tabShared = useTabIsSharedWith(thread.id);
   return (
     <span className="chat-thread-title">
       <span>{thread.title ?? "New thread"}</span>
+      {tabShared && (
+        <PlainMark words="A tab is shared with this Thread">
+          <Icon name="screen-share" size={13} />
+        </PlainMark>
+      )}
       {thread.answered === true && <span className="chat-dot answered" />}
     </span>
   );
@@ -768,6 +776,7 @@ function ShownThread({
       threadId={threadId}
       personName={personName}
       openPage={openPage}
+      sharesTab
       back={
         <>
           {back}

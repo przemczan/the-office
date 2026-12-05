@@ -1,5 +1,5 @@
 import { Textarea } from "@the-office/ui";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import "./conversation.css";
 
 /**
@@ -20,6 +20,7 @@ export function MessageField({
   onKeyDownFirst,
   onCaret,
   above,
+  growing = false,
 }: {
   readonly label: string;
   readonly placeholder: string;
@@ -38,7 +39,17 @@ export function MessageField({
   readonly onCaret?: (field: HTMLTextAreaElement) => void;
   /** What sits right over the field, inside it, such as the images the message carries. */
   readonly above?: ReactNode;
+  /** The box grows with its text, up to a cap, and has no resize grip: the composer's. */
+  readonly growing?: boolean;
 }): ReactNode {
+  const field = useRef<HTMLDivElement>(null);
+  // Every render: the text changes from the keys, a mention, a cleared draft and a Thread's draft.
+  useLayoutEffect(() => {
+    const textarea = field.current?.querySelector("textarea");
+    if (!growing || !textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  });
   const [triedWhileBusy, setTriedWhileBusy] = useState(false);
   // Once it can send again the explanation has done its job; the next busy spell starts quiet.
   if (busyReason === undefined && triedWhileBusy) setTriedWhileBusy(false);
@@ -51,7 +62,7 @@ export function MessageField({
     else if (canSend) onSend();
   };
   return (
-    <div className="message-field">
+    <div className="message-field" ref={field} data-growing={growing || undefined}>
       {above}
       <Textarea
         aria-label={label}
