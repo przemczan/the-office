@@ -77,13 +77,13 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
   {
     name: "work-archived",
     path: () => "/work/archived",
-    ready: (page) => page.getByText("Tour of the app on first launch"),
+    ready: (page) => page.getByText("Tour of the app for new sales reps"),
   },
   { name: "projects", path: () => "/projects", ready: main },
   {
     name: "project",
-    path: (office) => `/projects/${office.projects.android.id}`,
-    ready: (page) => page.getByRole("list", { name: "Fieldnotes Android's Actions" }),
+    path: (office) => `/projects/${office.projects.infinity.id}`,
+    ready: (page) => page.getByRole("list", { name: "Dunder Mifflin Infinity's Actions" }),
   },
   { name: "people", path: () => "/people", ready: main },
   {
@@ -104,7 +104,7 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
   },
   {
     name: "task",
-    path: (office) => `/tasks/${office.taskIds["offline-sync"]}`,
+    path: (office) => `/tasks/${office.taskIds["offline-orders"]}`,
     ready: (page) => page.getByText("Create a design").first(),
     arrange: async (page) => {
       // The Description folds away so the Plan and the Definition of Done are in the window.
@@ -118,7 +118,7 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
     name: "initiative",
     path: async () => {
       const [row] = await queryOfficeDatabase(
-        `select id from initiatives where name = 'Accounts and sync'`,
+        `select id from initiatives where name = 'WUPHF.com'`,
         [],
       );
       return `/work/initiatives/${String(row?.["id"])}`;
@@ -132,7 +132,7 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
   },
   {
     name: "stage",
-    path: (office) => `/tasks/${office.taskIds["offline-sync"]}`,
+    path: (office) => `/tasks/${office.taskIds["offline-orders"]}`,
     ready: (page) => page.getByRole("button", { name: "Open the Stage history" }),
     arrange: async (page) => {
       await page.getByRole("button", { name: "Open the Stage history" }).click();
@@ -169,7 +169,7 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
   {
     name: "chat",
     path: () => `/now?chat=cto&thread=${live.chatThreadId}`,
-    ready: (page) => page.getByRole("complementary", { name: "Chat with Felix" }),
+    ready: (page) => page.getByRole("complementary", { name: "Chat with Oscar" }),
   },
 ];
 

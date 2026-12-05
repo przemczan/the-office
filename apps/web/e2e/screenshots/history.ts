@@ -56,13 +56,13 @@ export async function writeHistory(
   );
   // The sign-in's tables keep the run's own times (`NOT_SHIFTED`); the users were added long before.
   await queryOfficeDatabase(`update users set created_at = $1`, [iso(dayAt(41, "09:12"))]);
-  // The people were hired with the studio, so the Live view shows none of them as New.
+  // The people were hired long before, so the Live view shows none of them as New.
   await queryOfficeDatabase(`update roles set hired_at = $1`, [iso(dayAt(40, "10:00"))]);
 }
 
-/** The Gate of "Photo attachments on a sighting" waits for the user, as the walk raises it. */
+/** The Gate of "Delivery photos on an order" waits for the user, as the walk raises it. */
 async function raisedGate(office: SampleOffice): Promise<void> {
-  const taskId = office.taskIds["photo-attachments"] ?? "";
+  const taskId = office.taskIds["delivery-photos"] ?? "";
   const [row] = await queryOfficeDatabase(
     `insert into notifications (id, kind, role_key, line, points_to, raised_at, gathers, for_user, channels, held)
      select $1, 'needs-you.gate', null, 'Review the design waits for your look.',
@@ -124,25 +124,25 @@ async function claudeEngine(request: APIRequestContext): Promise<ClaudeEngine> {
 type Author = Record<string, unknown>;
 
 /** The two Initiatives, by their key in `TASKS`. */
-async function addedInitiatives(author: Author): Promise<Record<"accounts" | "spring", string>> {
-  const ids = { accounts: randomUUID(), spring: randomUUID() };
+async function addedInitiatives(author: Author): Promise<Record<"wuphf" | "release", string>> {
+  const ids = { wuphf: randomUUID(), release: randomUUID() };
   const rows = [
     {
-      id: ids.accounts,
-      name: "Accounts and sync",
-      shortName: "accounts-sync",
+      id: ids.wuphf,
+      name: "WUPHF.com",
+      shortName: "wuphf",
       outcome:
-        "People sign in once, keep their sightings on every phone, and the public API stays fast for everyone.",
+        "Clients sign in once, reps keep their orders on every phone, and the accounting API stays fast for everyone, as Ryan promised.",
       state: "active",
       createdAt: dayAt(5, "09:00"),
       endedAt: null,
     },
     {
-      id: ids.spring,
-      name: "Spring release",
-      shortName: "spring-release",
+      id: ids.release,
+      name: "Infinity 1.4 release",
+      shortName: "infinity-1-4",
       outcome:
-        "Version 1.4 is in the Play Store with dark map tiles and nightly backups behind it.",
+        "Version 1.4 is in the Play Store with the dark order screen and nightly backups behind it.",
       state: "done",
       createdAt: dayAt(5, "09:30"),
       endedAt: dayAt(1, "17:10"),
@@ -171,7 +171,7 @@ async function addedInitiatives(author: Author): Promise<Record<"accounts" | "sp
 async function updatedTasks(
   office: SampleOffice,
   library: Stage[],
-  initiatives: Record<"accounts" | "spring", string>,
+  initiatives: Record<"wuphf" | "release", string>,
   author: Author,
 ): Promise<void> {
   let place = 0;
@@ -242,17 +242,17 @@ async function updatedTasks(
 
 /** The Tasks the live sessions work or wait on, whose state the service keeps. */
 const LIVE_TASKS: ReadonlySet<string> = new Set([
-  "offline-sync",
-  "location-crash",
+  "offline-orders",
+  "address-crash",
   "postgres-17",
   "export-csv",
   "rate-limit",
 ]);
 
 const QUEUE_REASONS: Record<ProjectKey, string> = {
-  android: "Fieldnotes Android is at its Project limit (2 Tasks)",
-  web: "Theo is at the Task limit (3 Tasks)",
-  ledger: "Ledger API is at its Project limit (1 Task)",
+  infinity: "Dunder Mifflin Infinity is at its Project limit (2 Tasks)",
+  site: "Jim is at the Task limit (3 Tasks)",
+  accounting: "Accounting API is at its Project limit (1 Task)",
 };
 
 function stateOf(spec: TaskSpec): string {
@@ -295,13 +295,13 @@ function runPlansOf(spec: TaskSpec): RunPlan[] {
     { stageKey: "review-the-design", minutes: 3 },
   ];
   switch (spec.key) {
-    case "offline-sync":
+    case "offline-orders":
       return [...design, { stageKey: "implement", minutes: 48, met: [1, 2, 3] }];
-    case "location-crash":
+    case "address-crash":
       return [...design, { stageKey: "implement", minutes: 31, met: [1, 2] }];
     case "postgres-17":
       return design;
-    case "photo-attachments":
+    case "delivery-photos":
       return [design[0]!, design[1]!, { stageKey: "review-the-design", minutes: 0, open: true }];
     case "kotlin-2-2":
       return [design[0]!];
@@ -324,9 +324,9 @@ const ROLE_OF_STAGE: Record<string, keyof typeof PEOPLE | undefined> = {
 };
 
 const TEST_COMMANDS: Record<ProjectKey, string> = {
-  android: "./gradlew testDebugUnitTest",
-  web: "npm test",
-  ledger: "npm test",
+  infinity: "./gradlew testDebugUnitTest",
+  site: "npm test",
+  accounting: "npm test",
 };
 
 async function writtenRuns(
@@ -417,12 +417,12 @@ const GATE_REACHED_AT = "13:52";
 const pullRequestNumbers = new Map<string, number>();
 
 const FILES: Record<ProjectKey, readonly string[]> = {
-  android: [
-    "app/src/main/kotlin/studio/kestrel/fieldnotes/Sightings.kt",
-    "app/src/test/kotlin/studio/kestrel/fieldnotes/SightingsTest.kt",
+  infinity: [
+    "app/src/main/kotlin/com/dundermifflin/infinity/Orders.kt",
+    "app/src/test/kotlin/com/dundermifflin/infinity/OrdersTest.kt",
   ],
-  web: ["src/pages/index.astro", "src/components/Header.astro"],
-  ledger: ["src/routes/accounts.ts", "src/routes/accounts.test.ts"],
+  site: ["src/pages/index.astro", "src/components/Header.astro"],
+  accounting: ["src/routes/accounts.ts", "src/routes/accounts.test.ts"],
 };
 
 function pullRequestUrl(spec: TaskSpec, number: number): string {
@@ -430,7 +430,7 @@ function pullRequestUrl(spec: TaskSpec, number: number): string {
 }
 
 function commitOf(key: string): string {
-  return Buffer.from(`kestrel-${key}`).toString("hex").padEnd(40, "0").slice(0, 40);
+  return Buffer.from(`dunder-mifflin-${key}`).toString("hex").padEnd(40, "0").slice(0, 40);
 }
 
 function summaryOf(spec: TaskSpec, stageKey: string): string {
@@ -467,9 +467,9 @@ interface RecordedCommand {
 }
 
 const INSTALL_COMMANDS: Record<ProjectKey, string> = {
-  android: "./gradlew --quiet dependencies",
-  web: "npm ci",
-  ledger: "npm ci",
+  infinity: "./gradlew --quiet dependencies",
+  site: "npm ci",
+  accounting: "npm ci",
 };
 
 function commandsOf(spec: TaskSpec, stageKey: string): RecordedCommand[] {
@@ -562,41 +562,43 @@ async function stateChanges(office: SampleOffice, author: Author): Promise<void>
 
 const IDEAS = [
   {
-    title: "Share a life list as a link",
-    notes: "A page anyone can open without the app, to show a year's birds.",
-    project: "android",
+    title: "Dundie Awards leaderboard",
+    notes:
+      "A page anyone at the branch can open without the app, to show who sold the most this year.",
+    project: "infinity",
   },
   {
-    title: "Accounts and sync",
-    notes: "Sign-in, sightings on every phone and a public API that keeps up.",
+    title: "WUPHF.com",
+    notes: "Ryan's idea: sign-in, orders on every phone and a public API that keeps up.",
     project: null,
   },
   {
-    title: "Species search by first letters",
+    title: "Client search by first letters",
     notes: "Typing the first letters should narrow the list at once.",
-    project: "android",
+    project: "infinity",
   },
   {
     title: "Widget for the home screen",
-    notes: "Today's count on the home screen.",
-    project: "android",
+    notes: "Today's order count on the home screen.",
+    project: "infinity",
   },
   {
-    title: "Bird call recordings",
-    notes: "Record a call next to a sighting and match it later.",
-    project: "android",
+    title: "Sales call recordings",
+    notes:
+      "Record a call next to an order and match it later. Toby wants to know who would hear them.",
+    project: "infinity",
   },
   {
-    title: "Sell printed field guides",
-    notes: "A shop in the site. Out of our reach this year.",
-    project: "web",
+    title: "Sell Schrute Farms beets on the site",
+    notes: "Dwight insists. Out of our reach this year.",
+    project: "site",
   },
 ] as const;
 
 async function capturedIdeas(
   request: APIRequestContext,
   office: SampleOffice,
-  initiatives: Record<"accounts" | "spring", string>,
+  initiatives: Record<"wuphf" | "release", string>,
   author: Author,
 ): Promise<void> {
   const ids: string[] = [];
@@ -620,18 +622,18 @@ async function capturedIdeas(
   const [, second, third, , , sixth] = ids;
   await queryOfficeDatabase(`update ideas set state = 'shaped', initiative_id = $2 where id = $1`, [
     second,
-    initiatives.accounts,
+    initiatives.wuphf,
   ]);
   await queryOfficeDatabase(`update initiatives set origin_idea_id = $2 where id = $1`, [
-    initiatives.accounts,
+    initiatives.wuphf,
     second,
   ]);
   await queryOfficeDatabase(`update ideas set state = 'shaped', task_id = $2 where id = $1`, [
     third,
-    office.taskIds["species-search"],
+    office.taskIds["client-search"],
   ]);
   await queryOfficeDatabase(`update tasks set origin_idea_id = $2 where id = $1`, [
-    office.taskIds["species-search"],
+    office.taskIds["client-search"],
     third,
   ]);
   await queryOfficeDatabase(`update ideas set state = 'dropped', dropped_at = $2 where id = $1`, [
@@ -650,7 +652,7 @@ interface PullRequestSeed {
 const PULL_REQUESTS: readonly PullRequestSeed[] = [
   ...TASKS.filter(({ standing }) => standing === "done").map(
     ({ key }) =>
-      ({ key, state: key === "dark-map-tiles" ? "open" : "merged", checks: "passing" }) as const,
+      ({ key, state: key === "dark-theme" ? "open" : "merged", checks: "passing" }) as const,
   ),
   { key: "kotlin-2-2", state: "open", checks: "failing" },
   { key: "remove-v1", state: "closed", checks: "passing" },
@@ -704,14 +706,14 @@ async function pullRequestsAndCi(office: SampleOffice): Promise<void> {
           url,
           at: iso(endedAt),
           method: seed.state === "merged" ? "squash" : null,
-          by: { kind: "code-host", name: "kestrel-bot" },
+          by: { kind: "code-host", name: "dunder-mifflin-bot" },
         }),
       ]);
     }
     const runId = (runIds.get(spec.project) ?? 9_000) + 1;
     runIds.set(spec.project, runId);
     await addRun(fullName, {
-      id: runId + (spec.project === "android" ? 0 : spec.project === "web" ? 100 : 200),
+      id: runId + (spec.project === "infinity" ? 0 : spec.project === "site" ? 100 : 200),
       name: "CI",
       displayTitle: spec.title,
       runNumber: runId - 9_000,

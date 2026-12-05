@@ -10,20 +10,20 @@ const OPENING = { timeout: 60_000 };
 
 /** Stages every live Task begins at, and the person who works it when the library's isn't. */
 const STARTED_AT = {
-  "offline-sync": { stageKey: "implement" },
-  "location-crash": { stageKey: "review-and-fix" },
+  "offline-orders": { stageKey: "implement" },
+  "address-crash": { stageKey: "review-and-fix" },
   "postgres-17": { stageKey: "implement", role: "devops" },
 } as const;
 
 export interface LiveSessions {
-  /** The Thread of the chat with the CTO, which `chat.png` shows. */
+  /** The Thread of the chat with the CTO, Oscar, which `chat.png` shows. */
   readonly chatThreadId: string;
 }
 
 /** Every session of the sample office, opened in the order `sessions.jsonl` has them. */
 export async function startLiveSessions(page: Page, office: SampleOffice): Promise<LiveSessions> {
   await queryOfficeDatabase(`update projects set project_limit = 2 where id = $1`, [
-    office.projects.android.id,
+    office.projects.infinity.id,
   ]);
   for (const [key, started] of Object.entries(STARTED_AT)) {
     await startedTask(page, office, key, started);

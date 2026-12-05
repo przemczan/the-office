@@ -1,8 +1,9 @@
-// What the sample office "Kestrel Studio" holds: three Projects, one Pipeline and nineteen Tasks.
-// Fictional data only: nothing here names a real person, path, e-mail address or repository.
+// What the sample office, Dunder Mifflin Scranton from The Office, holds: three Projects, one
+// Pipeline and twenty-one Tasks. Fictional data only: the names are characters from the show, and
+// nothing here names a real person, path, e-mail address or repository.
 import type { ProjectMarkColour, Priority, Stage, TaskKind } from "@the-office/contracts";
 
-export type ProjectKey = "android" | "web" | "ledger";
+export type ProjectKey = "infinity" | "site" | "accounting";
 
 export const PROJECTS: Readonly<
   Record<
@@ -16,33 +17,33 @@ export const PROJECTS: Readonly<
     }
   >
 > = {
-  android: {
-    name: "Fieldnotes Android",
-    folder: "fieldnotes-android",
-    mark: { label: "FA", colour: "teal" },
+  infinity: {
+    name: "Dunder Mifflin Infinity",
+    folder: "dunder-mifflin-infinity",
+    mark: { label: "DI", colour: "teal" },
     files: {
-      "README.md": "# Fieldnotes Android\n\nA bird-watching notebook, in Kotlin.\n",
+      "README.md": "# Dunder Mifflin Infinity\n\nThe sales reps' order book, in Kotlin.\n",
       "build.gradle.kts": 'plugins { kotlin("android") version "2.1.20" }\n',
       "scripts/build-debug.sh": "#!/bin/sh\nmkdir -p app/build/outputs/apk/debug\n",
     },
   },
-  web: {
-    name: "Fieldnotes web",
-    folder: "fieldnotes-web",
-    mark: { label: "FW", colour: "violet" },
+  site: {
+    name: "Dunder Mifflin",
+    folder: "dunder-mifflin",
+    mark: { label: "DM", colour: "violet" },
     files: {
-      "README.md": "# Fieldnotes web\n\nThe notebook's site, built with Astro.\n",
-      "package.json": '{ "name": "fieldnotes-web", "scripts": { "build": "astro build" } }\n',
+      "README.md": "# Dunder Mifflin\n\nThe paper company's ordering site, built with Astro.\n",
+      "package.json": '{ "name": "dunder-mifflin", "scripts": { "build": "astro build" } }\n',
       "scripts/serve.sh": "#!/bin/sh\nexec node --version\n",
     },
   },
-  ledger: {
-    name: "Ledger API",
-    folder: "ledger-api",
-    mark: { label: "LA", colour: "gray" },
+  accounting: {
+    name: "Accounting API",
+    folder: "accounting-api",
+    mark: { label: "AC", colour: "gray" },
     files: {
-      "README.md": "# Ledger API\n\nThe service behind the notebook's accounts and sync.\n",
-      "package.json": '{ "name": "ledger-api", "scripts": { "build": "tsc" } }\n',
+      "README.md": "# Accounting API\n\nThe service behind the clients' accounts and invoices.\n",
+      "package.json": '{ "name": "accounting-api", "scripts": { "build": "tsc" } }\n',
     },
   },
 };
@@ -149,7 +150,7 @@ export interface TaskSpec {
   readonly tags: readonly string[];
   readonly standing: TaskStanding;
   /** The Initiative it belongs to, by its key. */
-  readonly initiative?: "accounts" | "spring";
+  readonly initiative?: "wuphf" | "release";
   readonly description: string;
   readonly plan: string;
   readonly definitionOfDone: readonly string[];
@@ -164,29 +165,29 @@ export interface TaskSpec {
 
 export const TASKS: readonly TaskSpec[] = [
   {
-    key: "offline-sync",
-    title: "Offline sync for sightings",
-    project: "android",
+    key: "offline-orders",
+    title: "Take orders offline in Dunder Mifflin Infinity",
+    project: "infinity",
     priority: "high",
     kind: "feature",
     tags: ["sync", "mobile"],
     standing: "implementing",
-    initiative: "accounts",
+    initiative: "wuphf",
     madeDaysAgo: 5,
     description:
-      "Sightings written without a signal should reach the notebook once the phone is back online, without losing or doubling any.",
+      "Orders a sales rep writes without a signal, in a client's parking lot or the basement of a Scranton paper merchant, should reach Dunder Mifflin once the phone is back online, without losing or doubling any.",
     plan: [
       "## Goal",
-      "Keep every sighting written offline and send it, in order, when the connection returns.",
+      "Keep every order written offline and send it, in order, when the connection returns.",
       "",
       "## Steps",
-      "- A Room table `sync_queue` holds each sighting's change until it is sent.",
-      "- A `SyncWorker` sends the oldest change first and backs off after a failure.",
+      "- A Room table `order_queue` holds each order's change until it is sent.",
+      "- An `OrderSyncWorker` sends the oldest change first and backs off after a failure.",
       "- On a conflict the newer edit wins, by the edit's own time.",
       "- A setting syncs on mobile data only, off by default.",
     ].join("\n"),
     definitionOfDone: [
-      "A sighting written offline is sent once the phone is online again.",
+      "An order written offline is sent once the phone is online again.",
       "Changes are sent oldest first and none is sent twice.",
       "On a conflict the newer edit wins.",
       "A failed send is retried with a growing delay.",
@@ -195,121 +196,125 @@ export const TASKS: readonly TaskSpec[] = [
     notes: {
       plan: "The queue is a Room table so it survives a restart. Conflicts are settled by the edit's own time, not the server's.",
       "create-a-design":
-        "Design in docs/design/offline-sync.md: queue table, worker, back-off of 30 s doubling to 1 h. Risk: two phones editing one sighting.",
+        "Design in docs/design/offline-orders.md: queue table, worker, back-off of 30 s doubling to 1 h. Risk: two reps editing one order for the same client.",
     },
   },
   {
     key: "export-csv",
-    title: "Export sightings as CSV",
-    project: "android",
+    title: "Export orders as CSV",
+    project: "infinity",
     priority: "normal",
     kind: "feature",
     tags: ["export"],
     standing: "planning",
     madeDaysAgo: 1,
     description:
-      "People want their sightings in a spreadsheet, for their own counts and for sending to a local bird club.",
+      "Angela wants the week's orders in a spreadsheet, for her own counts and for the quarterly audit that Toby keeps asking about.",
     plan: "",
     definitionOfDone: [],
   },
   {
-    key: "location-crash",
-    title: "Fix crash when location is off",
-    project: "android",
+    key: "address-crash",
+    title: "Fix crash when a client has no address",
+    project: "infinity",
     priority: "high",
     kind: "bug",
-    tags: ["crash", "map"],
+    tags: ["crash", "clients"],
     standing: "reviewing",
     madeDaysAgo: 2,
     description:
-      "The map screen closes with a NullPointerException when location is turned off in the phone's settings.",
+      "The client screen closes with a NullPointerException when a client has no delivery address on file. Kevin found it with a client he typed in by hand.",
     plan: [
       "## Goal",
-      "The map opens with location off and shows the last known place, or the whole country when there is none.",
+      "The client screen opens with no delivery address and offers pick-up at the Scranton branch.",
       "",
       "## Steps",
-      "- `LocationProvider.current()` answers `Location?` instead of throwing.",
-      "- The map falls back to the last sighting's place.",
-      "- A test for each of: location on, off, and off with no sighting yet.",
+      "- `Client.deliveryAddress()` answers `Address?` instead of throwing.",
+      "- The screen falls back to the branch's pick-up point.",
+      "- A test for each of: an address, none, and none with no branch chosen yet.",
     ].join("\n"),
     definitionOfDone: [
-      "The map opens with location off and doesn't crash.",
-      "It centres on the last sighting, or on the country when there is none.",
+      "The client screen opens with no address and doesn't crash.",
+      "It offers pick-up at the branch, or asks for a branch when none is chosen.",
       "The unit tests for all three cases pass.",
     ],
     notes: {
-      plan: "The crash is `LocationProvider.current()!!` on a null location. A null answer plus a fallback is enough; no permission change.",
+      plan: "The crash is `Client.deliveryAddress()!!` on a null address. A null answer plus a fallback is enough; no change to the client's record.",
       implement:
-        "`current()` answers `Location?`, the map falls back to the last sighting. Three tests added.",
+        "`deliveryAddress()` answers `Address?`, the screen falls back to pick-up. Three tests added.",
     },
   },
   {
-    key: "dark-map-tiles",
-    title: "Dark map tiles",
-    project: "android",
+    key: "dark-theme",
+    title: "Dark theme for the order screen",
+    project: "infinity",
     priority: "low",
     kind: "feature",
-    tags: ["map", "ui"],
+    tags: ["ui"],
     standing: "done",
-    initiative: "spring",
+    initiative: "release",
     madeDaysAgo: 4,
     endedAt: { daysAgo: 0, time: "12:55" },
     description:
-      "The map stays bright when the rest of the app is dark. Use a dark tile set at night.",
-    plan: "Switch the tile source with the app's theme and cache both sets.\n\n- `TileSource` picks light or dark by the theme.\n- The dark set is cached apart.",
+      "The order screen stays bright when the rest of the app is dark, which Stanley says hurts his eyes in the car. Use a dark colour set at night.",
+    plan: "Switch the order screen's colours with the app's theme and cache both sets.\n\n- `OrderColours` picks light or dark by the theme.\n- The dark set is cached apart.",
     definitionOfDone: [
-      "The map uses dark tiles in the dark theme.",
-      "Switching the theme switches the tiles at once.",
-      "Both tile sets are cached.",
+      "The order screen uses dark colours in the dark theme.",
+      "Switching the theme switches the colours at once.",
+      "Both colour sets are cached.",
     ],
     notes: {
-      plan: "A TileSource keyed by the theme; the cache key gets the theme in it.",
+      plan: "An OrderColours keyed by the theme; the cache key gets the theme in it.",
       implement:
-        "TileSource added; the map view re-reads it on a theme change. Cache keyed by theme.",
-      "review-and-fix": "One fix: the attribution text was white on white in the light theme.",
+        "OrderColours added; the order screen re-reads it on a theme change. Cache keyed by theme.",
+      "review-and-fix":
+        "One fix: the price text was grey on grey in the light theme, which Dwight caught at once.",
     },
   },
   {
-    key: "photo-attachments",
-    title: "Photo attachments on a sighting",
-    project: "android",
+    key: "delivery-photos",
+    title: "Delivery photos on an order",
+    project: "infinity",
     priority: "normal",
     kind: "feature",
     tags: ["photos"],
     standing: "at-the-gate",
     madeDaysAgo: 3,
     description:
-      "Attach up to four photos to a sighting, kept on the phone and sent with the sighting.",
-    plan: "## Goal\nAttach up to four photos to a sighting.\n\n## Steps\n- Pick from the gallery or take one.\n- Keep a scaled copy, 1600 px on the long side.\n- Send them with the sighting.",
+      "Darryl's drivers want to attach up to four photos to an order as proof of delivery, kept on the phone and sent with the order.",
+    plan: "## Goal\nAttach up to four photos to an order.\n\n## Steps\n- Pick from the gallery or take one.\n- Keep a scaled copy, 1600 px on the long side.\n- Send them with the order.",
     definitionOfDone: [
-      "A sighting holds up to four photos.",
+      "An order holds up to four photos.",
       "Photos are scaled before they are kept.",
-      "They are sent with the sighting.",
+      "They are sent with the order.",
     ],
     notes: {
-      plan: "Four photos a sighting keeps the sync payload under 3 MB on average.",
+      plan: "Four photos an order keeps the sync payload under 3 MB on average.",
       "create-a-design":
-        "Design in docs/design/photos.md: scaled copies in app storage, one row per photo, upload after the sighting. Open risk: storage on small phones.",
+        "Design in docs/design/delivery-photos.md: scaled copies in app storage, one row per photo, upload after the order. Open risk: storage on the reps' old phones.",
     },
   },
   {
-    key: "species-search",
-    title: "Species search by first letters",
-    project: "android",
+    key: "client-search",
+    title: "Client search by first letters",
+    project: "infinity",
     priority: "normal",
     kind: "feature",
     tags: ["search"],
     standing: "queued",
     madeDaysAgo: 2,
     description:
-      "Typing the first letters of a bird's name should narrow the species list at once.",
-    plan: "Filter the species list on a prefix of the common or the Latin name, case-insensitively.",
-    definitionOfDone: ['Typing "rob" lists the robin first.', "It matches the Latin name too."],
+      "Typing the first letters of a client's name should narrow the client list at once, so Michael stops scrolling past Schrute Farms to find Vance Refrigeration.",
+    plan: "Filter the client list on a prefix of the company's or the contact's name, case-insensitively.",
+    definitionOfDone: [
+      'Typing "sch" lists Schrute Farms first.',
+      "It matches the contact's name too.",
+    ],
   },
   {
     key: "kotlin-2-2",
     title: "Upgrade to Kotlin 2.2",
-    project: "android",
+    project: "infinity",
     priority: "low",
     kind: "chore",
     tags: ["build"],
@@ -323,65 +328,67 @@ export const TASKS: readonly TaskSpec[] = [
     },
   },
   {
-    key: "pricing-page",
-    title: "Pricing page",
-    project: "web",
+    key: "price-list",
+    title: "Paper price list page",
+    project: "site",
     priority: "normal",
     kind: "feature",
     tags: ["site"],
     standing: "queued",
     madeDaysAgo: 2,
-    description: "A page with the three plans, what each includes and a button to start.",
-    plan: "Add `/pricing` with three plan cards and a comparison table.",
-    definitionOfDone: ["The page lists the three plans.", "Each plan has a Start button."],
+    description:
+      "A page with the three grades of paper, what each costs per ream and a button to order.",
+    plan: "Add `/prices` with three grade cards and a comparison table.",
+    definitionOfDone: ["The page lists the three grades.", "Each grade has an Order button."],
   },
   {
-    key: "polish-translation",
-    title: "Polish translation of the landing page",
-    project: "web",
+    key: "spanish-translation",
+    title: "Spanish translation of the landing page",
+    project: "site",
     priority: "low",
     kind: "chore",
     tags: ["i18n"],
     standing: "queued",
     madeDaysAgo: 4,
-    description: "Translate the landing page's text to Polish and add a language switch.",
-    plan: "Add Astro i18n routing with `pl` and move the landing page's text into one file per language.",
+    description:
+      "Oscar offered to check it: translate the landing page's text to Spanish and add a language switch.",
+    plan: "Add Astro i18n routing with `es` and move the landing page's text into one file per language.",
     definitionOfDone: [
-      "The landing page reads in Polish at /pl.",
+      "The landing page reads in Spanish at /es.",
       "The language switch keeps the page.",
     ],
   },
   {
-    key: "spring-guide",
-    title: "Blog: spring migration guide",
-    project: "web",
+    key: "paper-guide",
+    title: "Blog: how to pick the right paper",
+    project: "site",
     priority: "low",
     kind: "chore",
     tags: ["blog"],
     standing: "backlog",
     madeDaysAgo: 1,
     description:
-      "A post on where to watch for the spring migration and how to log it in Fieldnotes.",
+      "A post on telling copy paper from card stock and how to order each on the site. Meredith has offered to proofread it, which nobody has taken up.",
     plan: "",
     definitionOfDone: [],
   },
   {
     key: "sign-in-google",
     title: "Sign-in with Google",
-    project: "web",
+    project: "site",
     priority: "high",
     kind: "feature",
     tags: ["accounts"],
     standing: "done",
-    initiative: "accounts",
+    initiative: "wuphf",
     madeDaysAgo: 6,
     endedAt: { daysAgo: 1, time: "11:20" },
     description:
-      "Let people sign in to the notebook's site with their Google account instead of a password.",
+      "Let clients sign in to the ordering site with their Google account instead of a password, since half of them have forgotten it.",
     plan: "Add Google's OpenID Connect flow beside the password form and link the account by its verified e-mail address.",
     definitionOfDone: [
       "The sign-in page offers Google.",
-      "A returning person lands on their own notebook.",
+      "A returning client lands on their own orders.",
       "The e-mail address must be verified by Google.",
     ],
     notes: {
@@ -397,31 +404,31 @@ export const TASKS: readonly TaskSpec[] = [
   {
     key: "rate-limit",
     title: "Rate limit the public API",
-    project: "ledger",
+    project: "accounting",
     priority: "high",
     kind: "feature",
     tags: ["api", "security"],
     standing: "planning",
-    initiative: "accounts",
+    initiative: "wuphf",
     madeDaysAgo: 1,
     description:
-      "The public routes have no limit, so one noisy client can slow everyone. Limit each caller.",
+      "The public routes have no limit, so one noisy script, like Kevin's nightly import, can slow everyone. Limit each caller.",
     plan: "",
     definitionOfDone: [],
   },
   {
-    key: "paginate-sightings",
-    title: "Paginate /sightings",
-    project: "ledger",
+    key: "paginate-invoices",
+    title: "Paginate /invoices",
+    project: "accounting",
     priority: "normal",
     kind: "feature",
     tags: ["api"],
     standing: "queued",
-    initiative: "accounts",
+    initiative: "wuphf",
     madeDaysAgo: 3,
     description:
-      "`GET /sightings` answers every sighting at once. Page it by a cursor, 50 at a time.",
-    plan: "Page by a cursor on the sighting's time and id, 50 to a page, with a `next` cursor.",
+      "`GET /invoices` answers every invoice at once, and Angela's quarterly report waits for all of them. Page it by a cursor, 50 at a time.",
+    plan: "Page by a cursor on the invoice's time and id, 50 to a page, with a `next` cursor.",
     definitionOfDone: [
       "The endpoint answers pages of 50 with a next cursor.",
       "The last page has no cursor.",
@@ -430,7 +437,7 @@ export const TASKS: readonly TaskSpec[] = [
   {
     key: "postgres-17",
     title: "Postgres 17",
-    project: "ledger",
+    project: "accounting",
     priority: "normal",
     kind: "chore",
     tags: ["database"],
@@ -450,15 +457,16 @@ export const TASKS: readonly TaskSpec[] = [
   {
     key: "nightly-backups",
     title: "Nightly backups",
-    project: "ledger",
+    project: "accounting",
     priority: "normal",
     kind: "chore",
     tags: ["database", "ops"],
     standing: "done",
-    initiative: "spring",
+    initiative: "release",
     madeDaysAgo: 5,
     endedAt: { daysAgo: 1, time: "15:40" },
-    description: "Dump the database every night and keep the last fourteen dumps.",
+    description:
+      "Dump the database every night and keep the last fourteen dumps, so the books survive another of Kevin's spreadsheet accidents.",
     plan: "A scheduled job runs `pg_dump`, compresses it and removes dumps older than fourteen days.",
     definitionOfDone: [
       "A dump is made every night.",
@@ -474,16 +482,16 @@ export const TASKS: readonly TaskSpec[] = [
   {
     key: "audit-log",
     title: "Audit log for account changes",
-    project: "ledger",
+    project: "accounting",
     priority: "normal",
     kind: "feature",
     tags: ["accounts"],
     standing: "done",
-    initiative: "accounts",
+    initiative: "wuphf",
     madeDaysAgo: 6,
     endedAt: { daysAgo: 1, time: "10:05" },
     description:
-      "Keep a record of who changed an account's e-mail, password or linked sign-in, and when.",
+      "Keep a record of who changed a client's credit limit, e-mail or linked sign-in, and when. Toby wants it before the next audit.",
     plan: "An append-only `audit_log` table written in the same transaction as the change, and `GET /accounts/:id/audit`.",
     definitionOfDone: [
       "Every account change writes an entry.",
@@ -499,17 +507,17 @@ export const TASKS: readonly TaskSpec[] = [
   },
   {
     key: "release-1-4",
-    title: "Release 1.4 to the Play Store",
-    project: "android",
+    title: "Release Infinity 1.4 to the Play Store",
+    project: "infinity",
     priority: "high",
     kind: "chore",
     tags: ["release"],
     standing: "done",
-    initiative: "spring",
+    initiative: "release",
     madeDaysAgo: 3,
     endedAt: { daysAgo: 1, time: "17:10" },
     description:
-      "Cut version 1.4: bump the version, write the notes and upload the bundle to the internal track.",
+      "Cut version 1.4: bump the version, write the notes and upload the bundle to the internal track, before Michael's announcement at the all-hands.",
     plan: "Bump to 1.4.0 (code 31), write the notes from the merged Tasks and run the Release workflow.",
     definitionOfDone: [
       "The version is 1.4.0.",
@@ -525,29 +533,30 @@ export const TASKS: readonly TaskSpec[] = [
   {
     key: "remove-v1",
     title: "Remove the legacy v1 endpoints",
-    project: "ledger",
+    project: "accounting",
     priority: "low",
     kind: "chore",
     tags: ["api"],
     standing: "dropped",
     madeDaysAgo: 6,
     endedAt: { daysAgo: 3, time: "16:00" },
-    description: "Delete the v1 routes now that v2 has been out for a year.",
+    description:
+      "Delete the v1 routes now that v2 has been out for a year. Creed's scripts still call them.",
     plan: "",
     definitionOfDone: [],
   },
   {
     key: "accessibility",
-    title: "Accessibility pass on the sign-up form",
-    project: "web",
+    title: "Accessibility pass on the order form",
+    project: "site",
     priority: "normal",
     kind: "feature",
     tags: ["a11y", "accounts"],
     standing: "ready",
-    initiative: "accounts",
+    initiative: "wuphf",
     madeDaysAgo: 2,
     description:
-      "Check the sign-up form with a screen reader and by keyboard, and fix what stops either.",
+      "Check the order form with a screen reader and by keyboard, and fix what stops either.",
     plan: "Label every field, announce errors, and make the order of tabbing follow the page.",
     definitionOfDone: [
       "Every field has a label.",
@@ -557,8 +566,8 @@ export const TASKS: readonly TaskSpec[] = [
   },
   {
     key: "first-launch-tour",
-    title: "Tour of the app on first launch",
-    project: "android",
+    title: "Tour of the app for new sales reps",
+    project: "infinity",
     priority: "normal",
     kind: "feature",
     tags: ["onboarding", "ui"],
@@ -566,7 +575,8 @@ export const TASKS: readonly TaskSpec[] = [
     archived: true,
     madeDaysAgo: 8,
     endedAt: { daysAgo: 6, time: "16:20" },
-    description: "Show three short cards on first launch: log a sighting, browse the map, sync.",
+    description:
+      "Show three short cards on first launch: take an order, find a client, sync. Ryan's temps start on Monday.",
     plan: "Three dismissable cards shown once, remembered in the app's settings.",
     definitionOfDone: ["The tour shows on first launch only.", "It can be skipped from any card."],
     notes: {
@@ -578,7 +588,7 @@ export const TASKS: readonly TaskSpec[] = [
   {
     key: "tablet-layout",
     title: "Two-pane layout on tablets",
-    project: "android",
+    project: "infinity",
     priority: "low",
     kind: "feature",
     tags: ["ui"],
@@ -586,7 +596,7 @@ export const TASKS: readonly TaskSpec[] = [
     archived: true,
     madeDaysAgo: 9,
     endedAt: { daysAgo: 6, time: "11:00" },
-    description: "Show the list and the map side by side on screens 600 dp wide or more.",
+    description: "Show the client list and the order side by side on screens 600 dp wide or more.",
     plan: "",
     definitionOfDone: [],
   },

@@ -1,6 +1,7 @@
-// The screenshots of the sample office "Kestrel Studio" (`npm run screenshots`, after
-// `npm run build`), run by playwright.screenshots.config.ts alone, on a fresh service replaying
-// ./sessions.jsonl in the order the sessions open here. Every name is made up.
+// The screenshots of the sample office, Dunder Mifflin Scranton from The Office (`npm run
+// screenshots`, after `npm run build`), run by playwright.screenshots.config.ts alone, on a fresh
+// service replaying ./sessions.jsonl in the order the sessions open here. Every name is a
+// fictional character of the show: no real person.
 import { test } from "@playwright/test";
 import { prepareForShots } from "./capture.ts";
 import { writeHistory } from "./history.ts";

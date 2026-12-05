@@ -6,7 +6,7 @@
 - Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`.
 - Domains (`domains.ts`: every `*.e2e.ts` file in exactly one, which `playwright.config.ts` refuses to run without) and the launcher `run-e2e.ts`.
 - Projects: `setup` (`sign-in.setup.ts`, first), `hires` (`@hires` tests of a domain run without `people.e2e.ts`), `chromium` (ignores `*.phone.e2e.ts`), `phone` (Desktop Chrome at 390x844, `hasTouch`, `isMobile`; runs `*.phone.e2e.ts`), then `queue` and `updates` alone; one config, `playwright.config.ts`, `officeRun(domain, level)`.
-- Also: review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Kestrel Studio" into `docs/screenshots/`).
+- Also: review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Dunder Mifflin" into `docs/screenshots/`).
 
 ## Talks to
 

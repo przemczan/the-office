@@ -16,7 +16,7 @@ Work: every Task by its state, from Backlog through Planning and Ready to In pro
 
 A Task in progress: its Pipeline's Stages, who works each, the Plan, the Definition of Done and the conversation with each person.
 
-![A running Stage's Thread in its Stage history: the developer's messages and tool lines](docs/screenshots/stage.png)
+![A running Stage's Thread in its Stage history: Jim, the developer, writing code with tool lines between his messages](docs/screenshots/stage.png)
 
 A running Stage's Thread, where you can write to the person while they work.
 
@@ -78,7 +78,7 @@ Then hire your first people in People, add a Project, and create a Task. [docs/i
 - [Releasing](docs/releasing.md): how an Office release is cut and what it carries.
 - [The spec](docs/spec/README.md): what The Office is meant to do, section by section.
 
-The screenshots above show a sample Office in the dark theme; `npm run build && npm run screenshots` makes them again, with the others in `docs/screenshots/`.
+The screenshots above show a sample Office, Dunder Mifflin Scranton from The Office with Michael Scott as its user, in the dark theme; `npm run build && npm run screenshots` makes them again, with the others in `docs/screenshots/`.
 
 ## Support
 

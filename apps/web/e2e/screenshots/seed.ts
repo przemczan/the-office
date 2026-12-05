@@ -1,6 +1,6 @@
-// The sample office "Kestrel Studio": its people, Projects, Pipeline and Tasks, made through the
-// API as a user would. What the API stamps "now" or can't make (history, states) is `history.ts`'s.
-// Every name is made up.
+// The sample office, Dunder Mifflin Scranton from The Office: its people, Projects, Pipeline and
+// Tasks, made through the API as a user would. What the API stamps "now" or can't make (history,
+// states) is `history.ts`'s. Every name is a fictional character of the show: no real person.
 import { execFileSync } from "node:child_process";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,17 +18,17 @@ import {
   type TaskSpec,
 } from "./sample-office.ts";
 
-export const USER = { name: "Morgan Hale", email: "morgan@kestrel.example" } as const;
-export const GITHUB_ACCOUNT = "kestrel-studio";
+export const USER = { name: "Michael Scott", email: "michael@dundermifflin.example" } as const;
+export const GITHUB_ACCOUNT = "dunder-mifflin";
 
-/** The people The Office ships with, by preset, as the studio names them. */
+/** The people The Office ships with, by preset, as Dunder Mifflin names them. */
 export const PEOPLE = {
-  planner: "Mira",
-  developer: "Theo",
-  reviewer: "Iris",
-  cto: "Felix",
-  devops: "Nina",
-  "office-manager": "Ines",
+  planner: "Angela",
+  developer: "Jim",
+  reviewer: "Dwight",
+  cto: "Oscar",
+  devops: "Darryl",
+  "office-manager": "Pam",
 } as const;
 
 export interface SampleOffice {
@@ -116,17 +116,14 @@ const DEVELOPER_AUTHORITY = {
 
 /** A second engine type beside Claude Code, so people run on two. */
 async function addedCodexEngine(request: APIRequestContext): Promise<void> {
-  const saved = (await (await request.get("/api/settings/engines")).json()) as {
-    engines: Record<string, unknown>[];
-  };
-  const engines = [
-    ...saved.engines.map((engine) => ({ ...engine, keySet: undefined })),
-    { kind: "codex", name: "Codex", defaultModel: "gpt-6-luna" },
-  ];
-  await ok(await request.put("/api/settings/engines", { data: { ...saved, engines } }));
+  await ok(
+    await request.post("/api/settings/engines", {
+      data: { engine: { kind: "codex", name: "Codex", defaultModel: "gpt-6-luna" } },
+    }),
+  );
 }
 
-const OFFICE_INSTRUCTIONS = `# How Kestrel Studio works
+const OFFICE_INSTRUCTIONS = `# How Dunder Mifflin Scranton works
 
 ## Communication
 
@@ -136,32 +133,32 @@ const OFFICE_INSTRUCTIONS = `# How Kestrel Studio works
 ## Engineering
 
 - Read the code before changing it, and keep each change to its Task.
-- Fieldnotes runs offline first: nothing a user writes is lost without a connection.
-- Every change to the Ledger API keeps the v2 contract working.
+- Dunder Mifflin Infinity works offline first: no order a rep writes is lost without a connection.
+- Every change to the Accounting API keeps the v2 contract working.
 
 ## Tests
 
 - Run the tests of what you changed; the Tests Stage runs the rest.
 `;
 
-/** The MCP servers the studio added, each assigned to the Roles that use it. */
+/** The MCP servers Dunder Mifflin added, each assigned to the Roles that use it. */
 const MCP_SERVERS = [
   {
     server: {
       name: "play-console",
       transport: "streamable-http",
-      url: "https://mcp.kestrel.example/play-console",
+      url: "https://mcp.dundermifflin.example/play-console",
       serverValues: [{ name: "Authorization", secret: true, required: true }],
     },
     roles: ["devops"],
   },
   {
     server: {
-      name: "sightings-db",
+      name: "paper-orders",
       transport: "stdio",
       command: "npx",
-      arguments: ["sightings-db-mcp", "--read-only"],
-      serverValues: [{ name: "SIGHTINGS_DB_URL", secret: true, required: true }],
+      arguments: ["paper-orders-mcp", "--read-only"],
+      serverValues: [{ name: "ACCOUNTING_DB_URL", secret: true, required: true }],
     },
     roles: ["developer", "reviewer"],
   },
@@ -196,7 +193,7 @@ async function addedPipeline(request: APIRequestContext): Promise<string> {
 }
 
 async function addedProjects(request: APIRequestContext): Promise<Record<ProjectKey, Project>> {
-  const root = path.join(tmpdir(), "kestrel");
+  const root = path.join(tmpdir(), "dunder-mifflin");
   await rm(root, { recursive: true, force: true });
   const projects: Partial<Record<ProjectKey, Project>> = {};
   for (const [key, spec] of Object.entries(PROJECTS) as [
@@ -269,7 +266,7 @@ async function addedTargetsAndActions(
   const noArguments: string[] = [];
   const targets = [
     {
-      project: projects.android,
+      project: projects.infinity,
       targets: [
         {
           key: "debug-apk",
@@ -310,7 +307,7 @@ async function addedTargetsAndActions(
       ],
     },
     {
-      project: projects.web,
+      project: projects.site,
       targets: [
         {
           key: "site",
@@ -340,7 +337,7 @@ async function addedTargetsAndActions(
   }
 }
 
-/** A repository in the studio's folder, with a first commit of the files the Project's targets run. */
+/** A repository in the sample office's folder, with a first commit of the files the Project's targets run. */
 async function repositoryOf(
   root: string,
   folder: string,
@@ -355,7 +352,7 @@ async function repositoryOf(
   const git = (...args: string[]): void => {
     execFileSync(
       "git",
-      ["-c", "user.name=Kestrel Studio", "-c", "user.email=dev@kestrel.example", ...args],
+      ["-c", "user.name=Dunder Mifflin", "-c", "user.email=dev@dundermifflin.example", ...args],
       {
         cwd: repository,
         stdio: "ignore",
@@ -368,7 +365,7 @@ async function repositoryOf(
   return repository;
 }
 
-/** Every Task of the sample office, made in Backlog on the studio's Pipeline; `history.ts` moves them. */
+/** Every Task of the sample office, made in Backlog on the sample office's Pipeline; `history.ts` moves them. */
 async function createdTasks(
   request: APIRequestContext,
   projects: Record<ProjectKey, Project>,
