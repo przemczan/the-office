@@ -66,6 +66,12 @@ import {
   stageProblemsOf,
 } from "./flow-view.ts";
 import { type FlowOverviewShape, useFlowViewport } from "./flow-viewport-context.ts";
+import {
+  type FlowHighlightTarget,
+  type FlowLineHighlight,
+  isInFlow,
+  lineHighlight,
+} from "./flow-line-highlight.ts";
 import { type CardDrag, type FlowDrag, useFlowDrag } from "./use-flow-drag.ts";
 import { type FlowView, useFlowMeasure } from "./use-flow-measure.ts";
 
@@ -165,7 +171,13 @@ export function FlowCanvas(props: FlowCanvasProps): ReactNode {
     viewport?.width,
     props.routeDrawing,
   ]);
-  const routes = pickedLast(drawn.routes, props.picked);
+  const [hovered, setHovered] = useState<FlowHighlightTarget | undefined>(undefined);
+  const [focused, setFocused] = useState<FlowHighlightTarget | undefined>(undefined);
+  // Hover wins over focus, and nothing highlights while a card is dragged or a route is drawn.
+  const highlighted = dragging.drag
+    ? undefined
+    : [hovered, focused].find((target) => target !== undefined && isInFlow(target, shown));
+  const routes = highlightedLast(pickedLast(drawn.routes, props.picked), highlighted);
   const ports = portsOf(drawn.routes);
   const gliding = useGlide(props.glide, viewport?.fit);
   useOverviewAndPick(view, props.picked, viewport);
@@ -258,6 +270,8 @@ export function FlowCanvas(props: FlowCanvasProps): ReactNode {
             dragging={moving?.key === stage.key}
             target={dragging.drag?.kind === "route" && dragging.drag.target === stage.key}
             onPick={pick}
+            onHover={setHovered}
+            onFocusOn={setFocused}
             onStageKey={onStageKey}
             onStagePointer={dragging.onCardPointer}
             onHandlePointer={dragging.onHandlePointer}
@@ -277,6 +291,8 @@ export function FlowCanvas(props: FlowCanvasProps): ReactNode {
           data-flow-end=""
           style={placeOf(null)}
           onPointerDown={(event) => dragging.onCardPointer(event, null)}
+          onMouseEnter={() => setHovered({ kind: "end" })}
+          onMouseLeave={() => setHovered(undefined)}
         >
           End
         </div>
@@ -288,15 +304,20 @@ export function FlowCanvas(props: FlowCanvasProps): ReactNode {
         view={view}
         orientation={orientation}
         routes={routes}
+        highlighted={highlighted}
         drag={dragging.drag}
         onPick={pick}
+        onHover={setHovered}
+        onFocusOn={setFocused}
       />
       <LimitMarks
         routes={routes}
         stages={shown}
         picked={props.picked}
         problems={props.problems}
+        highlighted={highlighted}
         onPick={pick}
+        onHover={setHovered}
       />
     </div>
   );
@@ -383,6 +404,16 @@ function pickedLast(
   const isPicked = ({ line }: DrawnRoute): boolean =>
     line.routeIndex !== undefined && isPickedRoute(picked, line.fromKey, line.routeIndex);
   return [...routes.filter((route) => !isPicked(route)), ...routes.filter(isPicked)];
+}
+
+/** The routes in their order, the highlighted ones last, so they are drawn over the dimmed ones. */
+function highlightedLast(
+  routes: readonly DrawnRoute[],
+  highlighted: FlowHighlightTarget | undefined,
+): readonly DrawnRoute[] {
+  if (highlighted === undefined) return routes;
+  const isLit = ({ line }: DrawnRoute): boolean => lineHighlight(line, highlighted) !== "dimmed";
+  return [...routes.filter((route) => !isLit(route)), ...routes.filter(isLit)];
 }
 
 /** Each Stage's routes, by their index, whose lines leave from their rows' ports, with the side. */
@@ -665,7 +696,10 @@ interface FlowLinesProps extends Omit<FlowCanvasProps, "onPick"> {
   /** In the lines' order, the picked one last. */
   readonly routes: readonly DrawnRoute[];
   readonly drag: FlowDrag | undefined;
+  readonly highlighted: FlowHighlightTarget | undefined;
   readonly onPick: (pick: FlowPick) => void;
+  readonly onHover: (target: FlowHighlightTarget | undefined) => void;
+  readonly onFocusOn: (target: FlowHighlightTarget | undefined) => void;
 }
 
 /** The routes and where the walk starts, with a hit line under each route to press. */
@@ -708,9 +742,14 @@ function routeClass(props: FlowLinesProps, { line }: DrawnRoute): string {
     `flow-canvas-route-line--${look}`,
     problem && "flow-canvas-route-line--problem",
     picked && "flow-canvas-route-line--picked",
+    highlightClass("flow-canvas-route-line", lineHighlight(line, props.highlighted)),
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+function highlightClass(base: string, highlight: FlowLineHighlight | undefined): string | false {
+  return highlight !== undefined && `${base}--highlight-${highlight}`;
 }
 
 function DrawingLine({ drag, view, orientation }: FlowLinesProps): ReactNode {
@@ -734,6 +773,8 @@ function RouteHit({
   path,
   stages,
   onPick,
+  onHover,
+  onFocusOn,
 }: FlowLinesProps & { readonly path: DrawnRoute }): ReactNode {
   const { line } = path;
   const from = stages.find(({ key }) => key === line.fromKey);
@@ -741,6 +782,7 @@ function RouteHit({
   if (!from || !route || line.routeIndex === undefined) return null;
   const routeIndex = line.routeIndex;
   const choose = (): void => onPick({ kind: "route", key: from.key, routeIndex });
+  const target: FlowHighlightTarget = { kind: "route", key: from.key, routeIndex };
   const reachable = !listsRoutes(from, stages);
   return (
     <path
@@ -752,6 +794,10 @@ function RouteHit({
       aria-label={reachable ? routeName(from, route, stages) : undefined}
       aria-hidden={reachable ? undefined : true}
       onClick={choose}
+      onMouseEnter={() => onHover(target)}
+      onMouseLeave={() => onHover(undefined)}
+      onFocus={() => onFocusOn(target)}
+      onBlur={() => onFocusOn(undefined)}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
@@ -766,7 +812,9 @@ interface LimitMarksProps {
   readonly stages: readonly Stage[];
   readonly picked: FlowPick | undefined;
   readonly problems: readonly StageProblem[];
+  readonly highlighted: FlowHighlightTarget | undefined;
   readonly onPick: (pick: FlowPick) => void;
+  readonly onHover: (target: FlowHighlightTarget | undefined) => void;
 }
 
 /**
@@ -774,7 +822,15 @@ interface LimitMarksProps {
  * route's own colour. A press on it picks its route, as its line does; it is no Tab stop and stays
  * hidden from screen readers, as its line or its row picks it too, whose names say the limit.
  */
-function LimitMarks({ routes, stages, picked, problems, onPick }: LimitMarksProps): ReactNode {
+function LimitMarks({
+  routes,
+  stages,
+  picked,
+  problems,
+  highlighted,
+  onPick,
+  onHover,
+}: LimitMarksProps): ReactNode {
   return (
     <div className="flow-canvas-marks" aria-hidden="true">
       {routes.map(({ line, mark }) => {
@@ -794,6 +850,7 @@ function LimitMarks({ routes, stages, picked, problems, onPick }: LimitMarksProp
             isPickedRoute(picked, fromKey, routeIndex) &&
             "flow-canvas-limit-mark--picked",
           pressable && "flow-canvas-limit-mark--pressable",
+          highlightClass("flow-canvas-limit-mark", lineHighlight(line, highlighted)),
         ]
           .filter(Boolean)
           .join(" ");
@@ -803,6 +860,12 @@ function LimitMarks({ routes, stages, picked, problems, onPick }: LimitMarksProp
             className={markClass}
             data-flow-limit-mark={line.id}
             style={{ left: mark.x, top: mark.y }}
+            onMouseEnter={
+              pressable && routeIndex !== undefined
+                ? () => onHover({ kind: "route", key: fromKey, routeIndex })
+                : undefined
+            }
+            onMouseLeave={pressable ? () => onHover(undefined) : undefined}
             onClick={
               pressable && routeIndex !== undefined
                 ? () => onPick({ kind: "route", key: fromKey, routeIndex })

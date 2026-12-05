@@ -501,6 +501,7 @@
 - `flow-editor-words.ts`: flowSummary, howToHint, addedHint, besideHint, movedInOrderHint, autoAlignedHint, AUTO_ALIGN_UNDONE, AUTO_ALIGN_FAILED, removedHint, onRouteHint, routeRemovedHint, drawnHint
 - `flow-editor.tsx`: FlowEditorControls, useFlowEditorControls, FlowEditorProps, FlowEditor
 - `flow-layout.ts`: FlowOrientation, NARROW_FLOW_WIDTH, orientationFor, FlowPoint, FlowBox, MeasuredStage, FlowMeasure, FlowLineLook, FlowLine, isMarked, lineMarkWords, FlowPath, FlowStartPath, FlowGridCell, narrowBands, FlowNarrowLayout, narrowLayout, listsRoutes, flowLines, FlowRoom, NO_ROOM, flowRoom, arrowHead, drawingStart, startPath
+- `flow-line-highlight.ts`: FlowHighlightTarget, FlowLineHighlight, lineHighlight, isInFlow
 - `flow-locked.tsx`: FlowLock, FlowLockedNote, FlowLockedFields, lockedTitle
 - `flow-marks.ts`: FlowStageMarkTone, FlowStageMark, FlowStageMarks, FlowLocks, NO_LOCKS, FlowOverlay, FlowProgress, FlowTakenRoute
 - `flow-model.ts`: ROUTE_BACK_LIMIT, FAILED_CONDITION, PUBLISH_RESULTS, RouteForm, MoveDirection, StageAddedToFlow, RoutesDrawn, RouteDrawn, LockedStages, NOTHING_LOCKED, stageNamed, asFlow, withStageAdded, frozenStages, canMoveStage, withStageMoved, withStagePositioned, FlowPositions, positionsOf, withPositions, stepInOrder, laterStages, isRouteBack, defaultLimit, limitOf, isFailureRoute, choiceCondition, choiceWordsOf, endedResults, endsCondition, routeFormOf, routesWithDrawn, routesWithAdded, formsToAdd, routesWithout, canMoveRouteAmong, routesMoved, routesWithTarget, routesWithLimit, routesWithCondition, withRouteDrawn, withRouteAdded, withRouteRemoved, canMoveRoute, withRouteMoved, withRouteTarget, withRouteLimit, withRouteCondition, withStageOnRoute, withStageRemovedFromFlow
@@ -527,7 +528,7 @@
 - `use-flow-measure.ts`: FlowView, useFlowMeasure, scaleOf, sameView
 - `use-overview-choice.ts`: OVERVIEW_STORAGE_KEY, useOverviewChoice
 - `use-route-drawing.ts`: ROUTE_DRAWING_STORAGE_KEY, ROUTE_DRAWING_WORDS, useRouteDrawing
-- Tests: condition-edits.test.ts, condition-words.test.ts, flow-auto-align.test.ts, flow-checks.test.ts, flow-editor.full.test.tsx, flow-layout.test.ts, flow-model.test.ts, flow-snap.test.ts, flow-zoom.test.ts, proposal-flow.test.ts, use-flow-measure.test.ts
+- Tests: condition-edits.test.ts, condition-words.test.ts, flow-auto-align.test.ts, flow-checks.test.ts, flow-editor.full.test.tsx, flow-layout.test.ts, flow-line-highlight.test.ts, flow-model.test.ts, flow-snap.test.ts, flow-zoom.test.ts, proposal-flow.test.ts, use-flow-measure.test.ts
 
 ### shell/pipelines/flow/flow-routes/
 

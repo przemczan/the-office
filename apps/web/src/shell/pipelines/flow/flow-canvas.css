@@ -527,6 +527,29 @@
   opacity: 0.32;
 }
 
+/* Hovering or focusing a Stage, End or a route, as the Initiative's Task graph: in red, out blue, the rest dimmed */
+.flow-canvas-route-line--highlight-into {
+  --flow-line: var(--danger);
+}
+
+.flow-canvas-route-line--highlight-out {
+  --flow-line: var(--info);
+}
+
+.flow-canvas-route-line--highlight-into .flow-canvas-line,
+.flow-canvas-route-line--highlight-out .flow-canvas-line {
+  stroke-width: 2.25;
+}
+
+.flow-canvas-route-line--picked.flow-canvas-route-line--highlight-into,
+.flow-canvas-route-line--picked.flow-canvas-route-line--highlight-out {
+  --flow-line: var(--accent);
+}
+
+.flow-canvas-route-line--highlight-dimmed {
+  opacity: 0.25;
+}
+
 .flow-canvas-start {
   fill: var(--fg-2);
 }
@@ -621,6 +644,23 @@
 
 .flow-canvas-limit-mark--not-taken {
   opacity: 0.32;
+}
+
+.flow-canvas-limit-mark--highlight-into {
+  --flow-line: var(--danger);
+}
+
+.flow-canvas-limit-mark--highlight-out {
+  --flow-line: var(--info);
+}
+
+.flow-canvas-limit-mark--picked.flow-canvas-limit-mark--highlight-into,
+.flow-canvas-limit-mark--picked.flow-canvas-limit-mark--highlight-out {
+  --flow-line: var(--accent);
+}
+
+.flow-canvas-limit-mark--highlight-dimmed {
+  opacity: 0.25;
 }
 
 /* Where a dragged card lands when it would cover another: its outline, clear of every card */

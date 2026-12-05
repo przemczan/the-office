@@ -153,6 +153,16 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 - A press on a line, its row or its mark picks the route and draws no box around the line: the picked route's colour and its bolder stroke are the whole highlight.
 - The picked route is highlighted on its line, its mark and its row together.
 
+### Highlight on hover
+
+- Hovering or focusing a Stage's card shows the routes into it red (`--danger`) and the routes out of it blue (`--info`), as the Initiative's Task graph does; a route to its own Stage counts as out.
+- Hovering End shows the routes into it red.
+- Hovering or focusing a route's line, its row in the card or its mark shows that route alone, blue.
+- Every other line is dimmed to 0.25 opacity, its mark with it; the highlighted lines are drawn over the dimmed ones, with the picked route's bolder stroke, their marks in the same colour.
+- Hover wins over focus; nothing highlights while a card is dragged or a route is drawn, and moving the pointer away restores the lines' own looks.
+- A picked route keeps its accent when it is highlighted or nothing is; a dimmed one dims with the rest.
+- Every flow drawn by the canvas does it, the read-only ones too, such as the Task page's Pipeline diagram.
+
 ### Proposals
 
 - A Proposal's proposed and taken-away lines are drawn by the same rules as any line, in every mode: proposed dashed in the accent colour, taken away dotted.

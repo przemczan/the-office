@@ -380,6 +380,19 @@ describe("the flow editor's condition builder", () => {
   });
 });
 
+/** Each route line's classes, whose highlight modifiers the hover tests read. */
+function lineClasses(): string[] {
+  return [...document.querySelectorAll(".flow-canvas-route-line")].map(
+    (line) => line.getAttribute("class") ?? "",
+  );
+}
+
+async function hover(element: Element, over: boolean): Promise<void> {
+  await act(async () => {
+    element.dispatchEvent(new MouseEvent(over ? "mouseover" : "mouseout", { bubbles: true }));
+  });
+}
+
 describe("the flow editor's routes and their limits", () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -556,6 +569,28 @@ describe("the flow editor's routes and their limits", () => {
     expect(row.textContent).toContain("≤2×");
     expect(document.querySelector('[aria-label="What the lines mean"]')?.textContent).toContain(
       "≤N×At most N times",
+    );
+  });
+
+  it("highlights the routes of a hovered Stage or route, and dims the rest", async () => {
+    await rendered([IMPLEMENT, TESTS, PUBLISH]);
+    const card = document.querySelector('[data-flow-stage="tests"]') as HTMLElement;
+    expect(lineClasses().some((name) => name.includes("--highlight-"))).toBe(false);
+    await hover(card, true);
+    const withStage = lineClasses();
+    expect(withStage.filter((name) => name.includes("--highlight-into"))).toHaveLength(1);
+    expect(withStage.filter((name) => name.includes("--highlight-out"))).toHaveLength(1);
+    expect(withStage.filter((name) => name.includes("--highlight-dimmed"))).toHaveLength(
+      withStage.length - 2,
+    );
+    await hover(card, false);
+    expect(lineClasses().some((name) => name.includes("--highlight-"))).toBe(false);
+    const row = document.querySelector('[data-flow-route="tests:0"]') as HTMLElement;
+    await hover(row, true);
+    const withRoute = lineClasses();
+    expect(withRoute.filter((name) => name.includes("--highlight-out"))).toHaveLength(1);
+    expect(withRoute.filter((name) => name.includes("--highlight-dimmed"))).toHaveLength(
+      withRoute.length - 1,
     );
   });
 });

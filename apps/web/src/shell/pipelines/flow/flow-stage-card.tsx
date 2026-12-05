@@ -3,6 +3,7 @@ import { Badge, type BadgeProps, Icon } from "@the-office/ui";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { STAGE_KIND_ICONS } from "../stage-edits.ts";
 import type { FlowGridCell } from "./flow-layout.ts";
+import type { FlowHighlightTarget } from "./flow-line-highlight.ts";
 import { FlowLock } from "./flow-locked.tsx";
 import type { FlowStageMark } from "./flow-marks.ts";
 import type { FlowPick } from "./flow-pick.ts";
@@ -39,6 +40,10 @@ export interface FlowStageCardProps {
   readonly dragging: boolean;
   readonly target: boolean;
   readonly onPick: (pick: FlowPick) => void;
+  /** The pointer is over (or left) what the target names: its routes highlight. */
+  readonly onHover: (target: FlowHighlightTarget | undefined) => void;
+  /** The focus is on (or left) what the target names. */
+  readonly onFocusOn: (target: FlowHighlightTarget | undefined) => void;
   readonly onStageKey: (event: KeyboardEvent<HTMLButtonElement>, key: string) => void;
   readonly onStagePointer: (event: PointerEvent<HTMLDivElement>, key: string) => void;
   readonly onHandlePointer: (event: PointerEvent<HTMLButtonElement>, key: string) => void;
@@ -88,6 +93,8 @@ export function FlowStageCard(props: FlowStageCardProps): ReactNode {
       data-flow-stage={stage.key}
       style={style}
       onPointerDown={(event) => props.onStagePointer(event, stage.key)}
+      onMouseEnter={() => props.onHover({ kind: "stage", key: stage.key })}
+      onMouseLeave={() => props.onHover(undefined)}
       onClick={(event) => {
         // A press on the card's edge picks it as its name does; its own buttons answer themselves.
         if (!(event.target as Element).closest("button"))
@@ -149,6 +156,7 @@ function StagePick({
   picked,
   ownProblems,
   onPick,
+  onFocusOn,
   onStageKey,
 }: FlowStageCardProps): ReactNode {
   const problemWords = ownProblems.map(({ text }) => text).join(" ");
@@ -160,6 +168,8 @@ function StagePick({
       aria-current={picked?.kind === "stage" && picked.key === stage.key ? "true" : undefined}
       onClick={() => onPick({ kind: "stage", key: stage.key })}
       onKeyDown={(event) => onStageKey(event, stage.key)}
+      onFocus={() => onFocusOn({ kind: "stage", key: stage.key })}
+      onBlur={() => onFocusOn(undefined)}
     >
       <span className={`flow-canvas-kind flow-canvas-kind--${stage.kind}`}>
         <Icon name={STAGE_KIND_ICONS[stage.kind]} size={11} />
@@ -185,6 +195,8 @@ function RouteRows({
   warningWords,
   ports,
   onPick,
+  onHover,
+  onFocusOn,
 }: FlowStageCardProps): ReactNode {
   return (
     <div className="flow-canvas-routes">
@@ -209,6 +221,10 @@ function RouteRows({
               title={`${target} ${when}${mark === "" ? "" : ` ${mark}`}`}
               data-flow-route={`${stage.key}:${index}`}
               onClick={() => onPick({ kind: "route", key: stage.key, routeIndex: index })}
+              onMouseEnter={() => onHover({ kind: "route", key: stage.key, routeIndex: index })}
+              onMouseLeave={() => onHover({ kind: "stage", key: stage.key })}
+              onFocus={() => onFocusOn({ kind: "route", key: stage.key, routeIndex: index })}
+              onBlur={() => onFocusOn(undefined)}
             >
               <span className="flow-canvas-route-words">
                 <b>{target}</b> {when}
