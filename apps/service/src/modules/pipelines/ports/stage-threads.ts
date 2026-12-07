@@ -247,4 +247,10 @@ export abstract class StageThreads {
     closing: StageWorkClosing,
     began: Date,
   ): Promise<AskedDecision | undefined>;
+
+  /**
+   * Logs The Office's line `text` in the Stage Thread that the Task's next Stage couldn't start,
+   * shown as a failure line.
+   */
+  abstract logNextStageNotStarted(threadId: string, text: string): Promise<void>;
 }

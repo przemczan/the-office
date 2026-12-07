@@ -27,6 +27,7 @@
 - Run fields several hands change go through `StageRunRepository.update(runId, change)` (`FOR UPDATE`, `stage-run-changes.ts`); never write them from an earlier copy.
 - Rollback: a Gate's `"gate"` run Decision (Auto mode) is jsonb with no migration; the release before ignores it, so the Gate waits on the user.
 - An answer is kept before the Task moves; `walkingOn` retries after `WALK_ON_AGAIN_AFTER_MS`, and bootstrap walks every Task Waiting on you.
+- A walk's failure must schedule a retry (`retryWalkLater`), never only a log, or the Task sits In progress with nothing running; one retry per Task, one Stage Thread line per streak (`endFailingWalk` ends it).
 - Walk Decision ids come from run and kind (`walkDecisionId`), so a re-ask after a crash opens none twice.
 - Read Stages through `asFlow` wherever runs meet them (converts plain lists, kept `onFailure`, Script `publish` Stages, the conflict chain). `conflictOnlyStages` are passed over by "Continue" checks; the web's copy is `shell/pipelines/flow/conflict-chain.ts`.
 - A Stage names a Role or a duty: read who works it through `stageWorker`, never `stage.role`; `staffedStages` keeps a started Stage's person (`stage_runs.role_key`).

@@ -6,6 +6,10 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
+import {
+  failureMessage,
+  stackWithRootCause,
+} from "../../../platform/database/root-cause-message.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
@@ -86,7 +90,10 @@ import { StageRunners } from "./stage-runners.js";
 import { StageRunsRunningNow } from "./stage-runs-running-now.js";
 import { TaskStagesService } from "./task-stages-service.js";
 
-/** How long after a failed try to walk a Task on from the user's answer The Office tries again. */
+/**
+ * How long after a failed try to walk a Task on from the user's answer, or a failed walk of an In
+ * progress Task, The Office tries again.
+ */
 const WALK_ON_AGAIN_AFTER_MS = 30_000;
 
 type RunMove = Extract<NextMove, { move: "run" }>;
@@ -155,6 +162,10 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
   private readonly heldForBlocker = new Set<string>();
   /** Tasks whose walk on from the user's answer failed, by the wait before it is tried again. */
   private readonly walksOnLater = new Map<string, Wait>();
+  /** In progress Tasks whose walk failed, by the wait before it is tried again. */
+  private readonly walksRetried = new Map<string, Wait>();
+  /** Tasks whose walk keeps failing whose Stage Thread was told so, once for the streak. */
+  private readonly failingWalksTold = new Set<string>();
 
   constructor(
     private readonly taskStages: TaskStagesService,
@@ -182,24 +193,28 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     this.events.subscribe(TaskStarted, ({ taskId }) => this.walkInBackground(taskId));
     this.events.subscribe(TaskResumed, ({ taskId }) => this.walkInBackground(taskId));
     this.events.subscribe(TaskPaused, async ({ taskId, by, user }) => {
+      this.endFailingWalk(taskId);
       // The Stage runner pauses a Task for a used-up usage window once it held the run itself.
       if (by === "usage-window") return;
       if (by === "alarm") await this.interrupt(taskId, "alarm");
       else await this.interrupt(taskId, "pause", user && holdingUserOf(user));
     });
     // Park holds the run as Pause does, once the Agent's current turn ends.
-    this.events.subscribe(TaskParked, ({ taskId, user }) =>
-      this.interrupt(taskId, "pause", user && holdingUserOf(user)),
-    );
+    this.events.subscribe(TaskParked, ({ taskId, user }) => {
+      this.endFailingWalk(taskId);
+      return this.interrupt(taskId, "pause", user && holdingUserOf(user));
+    });
     // Only ASAP sets a hard stop; the softer ways let each running Stage end by itself.
     this.events.subscribe(AlarmSounded, ({ hardStopAt }) => {
       if (hardStopAt) this.hardStopAt(hardStopAt);
     });
-    this.events.subscribe(TaskStopped, ({ taskId, user }) =>
-      this.interrupt(taskId, "stop", user && holdingUserOf(user)),
-    );
+    this.events.subscribe(TaskStopped, ({ taskId, user }) => {
+      this.endFailingWalk(taskId);
+      return this.interrupt(taskId, "stop", user && holdingUserOf(user));
+    });
     this.events.subscribe(ScheduledExitCancelled, () => this.walkHeldForExit());
     this.events.subscribe(TaskStateChanged, async ({ taskId, from, to }) => {
+      if (from === "in-progress" && to !== "in-progress") this.endFailingWalk(taskId);
       // A started Task dropped, alone or with its Initiative, has its running Stage stopped.
       if (to === "dropped" && STARTED_STATES.includes(from)) await this.interrupt(taskId, "stop");
       if (to === "dropped") {
@@ -256,7 +271,10 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     try {
       await work();
     } catch (error) {
-      this.logger.error(`Task ${taskId} didn't go on from the user's answer`, stackOf(error));
+      this.logger.error(
+        `Task ${taskId} didn't go on from the user's answer`,
+        stackWithRootCause(error),
+      );
       this.walkOnLater(taskId);
     }
   }
@@ -394,7 +412,10 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
         continue;
       }
       await this.takeUpAfterRestart(task).catch((error: unknown) => {
-        this.logger.error(`Task ${task.id}'s Stage runs weren't taken up`, stackOf(error));
+        this.logger.error(
+          `Task ${task.id}'s Stage runs weren't taken up`,
+          stackWithRootCause(error),
+        );
       });
     }
   }
@@ -407,16 +428,20 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
   async onModuleDestroy(): Promise<void> {
     this.stopping = true;
     this.hardStop?.cancel();
-    for (const wait of this.walksOnLater.values()) wait.cancel();
+    for (const wait of [...this.walksOnLater.values(), ...this.walksRetried.values()]) {
+      wait.cancel();
+    }
     this.walksOnLater.clear();
+    this.walksRetried.clear();
     for (const interruption of this.interruptions.values()) interruption.request("restart");
     await Promise.all(this.walks.values());
   }
 
   /**
-   * Walks the Task's Stages while it is In progress, returning at once; a failure goes into the log.
-   * A walk of the Task already going on is left to go on, and the Task is walked again once it
-   * ends, as an answer may have moved it back to In progress after that walk last looked.
+   * Walks the Task's Stages while it is In progress, returning at once. A failure goes into the log
+   * and the walk is tried again a moment later (`retryWalkLater`). A walk of the Task already going
+   * on is left to go on, and the Task is walked again once it ends, as an answer may have moved it
+   * back to In progress after that walk last looked.
    */
   walkInBackground(taskId: string): void {
     if (this.walks.has(taskId)) {
@@ -424,15 +449,83 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       return;
     }
     const walk = this.walk(taskId)
-      .catch((error: unknown) => {
-        this.logger.error(`The walk of Task ${taskId}'s Stages failed`, stackOf(error));
-      })
+      .then(
+        () => this.endFailingWalk(taskId),
+        async (error: unknown) => {
+          this.logger.error(
+            `The walk of Task ${taskId}'s Stages failed`,
+            stackWithRootCause(error),
+          );
+          await this.retryWalkLater(taskId, error);
+        },
+      )
       .finally(() => {
         this.walks.delete(taskId);
         this.interruptions.delete(taskId);
         if (this.walksAgain.delete(taskId) && !this.stopping) this.walkInBackground(taskId);
       });
     this.walks.set(taskId, walk);
+  }
+
+  /**
+   * Walks the Task again a moment later after its walk failed, such as the database being out of
+   * reach as the next Stage was to start, and on every 30 s while it keeps failing and the Task
+   * stays In progress, so it never sits In progress with nothing running (spec §2.4.5,
+   * "Restarting"). The first failure of a streak is told in the Task's latest Stage Thread. A
+   * Pause, Stop, Park or any move out of In progress ends the streak (`endFailingWalk`), as does a
+   * walk that goes on.
+   */
+  private async retryWalkLater(taskId: string, error: unknown): Promise<void> {
+    if (this.stopping || this.walksRetried.has(taskId)) return;
+    const at = new Date(this.schedule.now().getTime() + WALK_ON_AGAIN_AFTER_MS);
+    const wait = this.schedule.once(`walking Task ${taskId} again after its walk failed`, at, () =>
+      this.retryWalk(taskId),
+    );
+    this.walksRetried.set(taskId, wait);
+    if (!this.failingWalksTold.has(taskId)) await this.tellWalkFailing(taskId, error);
+  }
+
+  private async retryWalk(taskId: string): Promise<void> {
+    this.walksRetried.delete(taskId);
+    try {
+      if ((await this.tasks.read(taskId)).state !== "in-progress") {
+        this.endFailingWalk(taskId);
+        return;
+      }
+    } catch (error) {
+      this.logger.error(`Task ${taskId}'s walk wasn't tried again`, stackWithRootCause(error));
+      await this.retryWalkLater(taskId, error);
+      return;
+    }
+    this.walkInBackground(taskId);
+  }
+
+  /** The Office's line in the Task's latest Stage Thread, if any, that its next Stage can't start. */
+  private async tellWalkFailing(taskId: string, error: unknown): Promise<void> {
+    try {
+      const threadId = (await this.runs.list(taskId)).findLast(
+        (run) => run.threadId !== undefined,
+      )?.threadId;
+      if (threadId === undefined) return;
+      const reason = failureMessage(error).replace(/\.$/, "");
+      await this.threads.logNextStageNotStarted(
+        threadId,
+        `The next Stage couldn't start: ${reason}. The Office tries again every 30 seconds.`,
+      );
+      // A streak ended meanwhile, by a Pause or Stop, leaves the next one to be told again.
+      if (this.walksRetried.has(taskId)) this.failingWalksTold.add(taskId);
+    } catch (failure) {
+      this.logger.warn(
+        `Task ${taskId}'s Stage Thread wasn't told its walk failed: ${failureMessage(failure)}`,
+      );
+    }
+  }
+
+  /** The Task's walk is no longer tried again, and a later failure starts a new streak. */
+  private endFailingWalk(taskId: string): void {
+    this.walksRetried.get(taskId)?.cancel();
+    this.walksRetried.delete(taskId);
+    this.failingWalksTold.delete(taskId);
   }
 
   private async takeUpAfterRestart(task: StartedTask): Promise<void> {
@@ -766,8 +859,11 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       if (!runner) throw new Error(`No runner runs ${STAGE_KIND_NAMES[stage.kind]}s.`);
       return await runner.run(work);
     } catch (error) {
-      this.logger.error(`Stage run ${run.id} of Task ${run.taskId} failed`, stackOf(error));
-      return { status: "failed", error: error instanceof Error ? error.message : String(error) };
+      this.logger.error(
+        `Stage run ${run.id} of Task ${run.taskId} failed`,
+        stackWithRootCause(error),
+      );
+      return { status: "failed", error: failureMessage(error) };
     } finally {
       ended();
     }
@@ -889,8 +985,4 @@ function heldByAfterRestart({
   if (state !== "paused") return "restart";
   if (pausedBy === "usage-window") return "usage-window";
   return pausedBy === "alarm" ? "alarm" : "pause";
-}
-
-function stackOf(reason: unknown): string {
-  return reason instanceof Error ? (reason.stack ?? reason.message) : String(reason);
 }

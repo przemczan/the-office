@@ -1,4 +1,5 @@
 import { ANSWER_CONSULTATION_TOOL, CONSULT_TOOL } from "@the-office/contracts";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import {
   OPERATE_THE_PAGE_TOOL_NAMES,
   READ_THE_PAGE_TOOL_NAMES,
@@ -172,6 +173,9 @@ let worktreeMade: boolean;
  */
 let missingFolderFailsFor: string | undefined;
 
+/** Whose sessions, by Role key, fail to start with `failure`, as a database query that failed. */
+let sessionFails: { roleKey: string; failure: Error } | undefined;
+
 let threads: ThreadService;
 let workThreads: WorkThreads;
 
@@ -210,6 +214,7 @@ async function startWith(...scripts: SessionScript[]): Promise<void> {
       if (roleKey === missingFolderFailsFor && project && !(await isFolder(project.folder))) {
         throw new Error("spawn git ENOENT");
       }
+      if (roleKey === sessionFails?.roleKey) throw sessionFails.failure;
       return noSkills(sessionId);
     },
     rebuild: (sessionId) => Promise.resolve(noSkills(sessionId)),
@@ -547,6 +552,7 @@ function setUpEachTest(): void {
     askerIsAConsultant = false;
     worktreeMade = true;
     missingFolderFailsFor = undefined;
+    sessionFails = undefined;
     standIn = undefined;
   });
 
@@ -838,6 +844,39 @@ describe("a Consultation that couldn't answer", () => {
         ),
       { timeout: 5_000, interval: 20 },
     );
+  });
+
+  it("says the database driver's reason when a query failed, not Drizzle's wrapper", async () => {
+    sessionFails = {
+      roleKey: consultantKey,
+      failure: new DrizzleQueryError(
+        'select "duty", "role_key", "changed_at" from "duty_assignments"',
+        [],
+        new Error("timeout exceeded when trying to connect"),
+      ),
+    };
+    await startWith(started(...consults("CTO")));
+    const asker = await developerOnATask();
+
+    await consultationOn(asker);
+
+    await vi.waitFor(
+      async () =>
+        expect(await threads.messages(asker.id)).toContainEqual(
+          expect.objectContaining({
+            kind: "consultation-line",
+            text: "Casey couldn't answer: timeout exceeded when trying to connect. The Decision waits on the user now.",
+          }),
+        ),
+      { timeout: 5_000, interval: 20 },
+    );
+    const [decision] = (await threads.read(asker.id)).openDecisions;
+    expect(decision?.passedOn).toMatchObject([
+      {
+        roleKey: consultantKey,
+        reason: "Couldn't answer: timeout exceeded when trying to connect.",
+      },
+    ]);
   });
 });
 

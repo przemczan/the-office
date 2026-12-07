@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { afterEach, describe, expect, it } from "vitest";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
@@ -291,7 +292,124 @@ describe("Taking an answer", () => {
   });
 });
 
+describe("A walk that fails after the answer moved the Task on", () => {
+  const NOT_STARTED_LINE =
+    "The next Stage couldn't start: timeout exceeded when trying to connect. The Office tries again every 30 seconds.";
+
+  it("tells the Stage Thread once and starts the next Stage on a try 30 seconds later", async () => {
+    const pipelines = await start([anAgentSession(aDoneResult()), anAgentSession(aDoneResult())]);
+    const { taskId } = await aTaskAsking(pipelines);
+    const runsBefore = await runsOf(pipelines, taskId);
+    const threadId = runsBefore.findLast((run) => run.threadId !== undefined)?.threadId;
+    const reachable = dutiesOutOfReach(pipelines);
+
+    await answerLastDecision(pipelines, taskId, RUN_AGAIN);
+
+    expect((await pipelines.tasks.read(taskId)).state).toBe("in-progress");
+    expect(await runsOf(pipelines, taskId)).toHaveLength(runsBefore.length);
+    await walkOnBy(pipelines, taskId, 30_000);
+    expect(await runsOf(pipelines, taskId)).toHaveLength(runsBefore.length);
+    expect(pipelines.stageThreads.nextStageNotStarted).toEqual([
+      { threadId, text: NOT_STARTED_LINE },
+    ]);
+
+    reachable();
+    await walkOnBy(pipelines, taskId, 30_000);
+
+    expect((await pipelines.tasks.read(taskId)).state).toBe("done");
+    expect(pipelines.stageThreads.nextStageNotStarted).toHaveLength(1);
+  });
+
+  it("stops trying once the Task is paused", async () => {
+    const pipelines = await start([anAgentSession(aDoneResult()), anAgentSession(aDoneResult())]);
+    const { taskId } = await aTaskAsking(pipelines);
+    const requests = pipelines.stageThreads.requests.length;
+    const reachable = dutiesOutOfReach(pipelines);
+    await answerLastDecision(pipelines, taskId, RUN_AGAIN);
+
+    await pipelines.tasks.pause(taskId);
+    reachable();
+    await walkOnBy(pipelines, taskId, 60_000);
+
+    expect((await pipelines.tasks.read(taskId)).state).toBe("paused");
+    expect(pipelines.stageThreads.requests).toHaveLength(requests);
+  });
+
+  it("stops trying once the Task is dropped", async () => {
+    const pipelines = await start([anAgentSession(aDoneResult()), anAgentSession(aDoneResult())]);
+    const { taskId } = await aTaskAsking(pipelines);
+    const requests = pipelines.stageThreads.requests.length;
+    const reachable = dutiesOutOfReach(pipelines);
+    await answerLastDecision(pipelines, taskId, RUN_AGAIN);
+
+    await pipelines.tasks.changeState(taskId, "dropped");
+    reachable();
+    await walkOnBy(pipelines, taskId, 60_000);
+
+    expect((await pipelines.tasks.read(taskId)).state).toBe("dropped");
+    expect(pipelines.stageThreads.requests).toHaveLength(requests);
+  });
+
+  it("stops trying as The Office shuts down", async () => {
+    const pipelines = await start([anAgentSession(aDoneResult()), anAgentSession(aDoneResult())]);
+    const { taskId } = await aTaskAsking(pipelines);
+    const requests = pipelines.stageThreads.requests.length;
+    const reachable = dutiesOutOfReach(pipelines);
+    await answerLastDecision(pipelines, taskId, RUN_AGAIN);
+
+    await pipelines.app.get(StageInterpreter, { strict: false }).onModuleDestroy();
+    reachable();
+    await walkOnBy(pipelines, taskId, 60_000);
+
+    expect((await pipelines.tasks.read(taskId)).state).toBe("in-progress");
+    expect(pipelines.stageThreads.requests).toHaveLength(requests);
+  });
+});
+
 const RUN_AGAIN = { kind: "option", option: 0 } as const;
+
+/** Moves the clock on by `ms`, running what is due, and waits for the walks it started. */
+async function walkOnBy(
+  pipelines: PipelinesApplication,
+  taskId: string,
+  ms: number,
+): Promise<void> {
+  const schedule = pipelines.app.get(Schedule, { strict: false });
+  if (!(schedule instanceof ManualSchedule)) throw new Error("The schedule isn't the test's.");
+  await schedule.advanceBy(ms);
+  await pipelines.app.get(StageInterpreter, { strict: false }).walked(taskId);
+}
+
+/**
+ * Every read of who holds a duty or fills a Role fails as a query Drizzle wraps, its driver's
+ * reason in its cause, as the database pool out of connections; until the returned function is
+ * called.
+ */
+function dutiesOutOfReach({ people }: PipelinesApplication): () => void {
+  const reads = {
+    find: people.find.bind(people),
+    holderOf: people.holderOf.bind(people),
+    dutyHolders: people.dutyHolders.bind(people),
+    dutyRoleKey: people.dutyRoleKey.bind(people),
+  };
+  Object.assign(people, {
+    find: dutyReadOutOfReach,
+    holderOf: dutyReadOutOfReach,
+    dutyHolders: dutyReadOutOfReach,
+    dutyRoleKey: dutyReadOutOfReach,
+  });
+  return () => Object.assign(people, reads);
+}
+
+function dutyReadOutOfReach(): Promise<never> {
+  return Promise.reject(
+    new DrizzleQueryError(
+      'select "duty", "role_key", "changed_at" from "duty_assignments"',
+      [],
+      new Error("timeout exceeded when trying to connect"),
+    ),
+  );
+}
 
 /** The next move of a Task to In progress fails, as the database out of reach for a moment. */
 function failingOnceToGoOn({ tasks }: PipelinesApplication): void {

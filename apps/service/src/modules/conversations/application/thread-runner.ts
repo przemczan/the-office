@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Injectable, Logger, type OnModuleDestroy } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
+import { failureMessage } from "../../../platform/database/root-cause-message.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import {
@@ -2070,10 +2071,10 @@ export class ThreadRunner implements OnModuleDestroy {
       readonly logged?: boolean;
     } = {},
   ): Promise<void> {
-    if (!logged) this.logger.error(`Thread ${threadId} stopped answering: ${messageOf(error)}`);
+    const reason = failureMessage(error);
+    if (!logged) this.logger.error(`Thread ${threadId} stopped answering: ${reason}`);
     // Only the session: an opening that failed is settled by its caller once this returns.
     await this.lives.endSession(threadId);
-    const reason = messageOf(error);
     const [first, ...others] = answers ?? [];
     try {
       await this.lives.endBargeIns(threadId);

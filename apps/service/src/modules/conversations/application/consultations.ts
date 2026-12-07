@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
+import { failureMessage } from "../../../platform/database/root-cause-message.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { decisionTopicFor, RoleCards, type CriticalCategoryKey } from "../../people/index.js";
 import { PromptTemplates } from "../../prompt-templates/index.js";
@@ -327,10 +328,11 @@ export class Consultations implements OnModuleInit {
     try {
       await this.start(asker, decision, consultantKey);
     } catch (error) {
+      const reason = failureMessage(error);
       this.logger.warn(
-        `Consultation for Decision ${decision.id} did not start; the user is asked: ${String(error)}`,
+        `Consultation for Decision ${decision.id} did not start; the user is asked: ${reason}`,
       );
-      await this.putToUser(asker.id, decision, consultantKey, messageOf(error));
+      await this.putToUser(asker.id, decision, consultantKey, reason);
     }
   }
 
@@ -523,8 +525,4 @@ function fallsBackToTheCaller(asker: Thread, decision: Decision): boolean {
 /** Whether a call from `asker` naming `taskId` is on no Task: from a chat, or an Initiative's Thread naming none. */
 function callsOnNoTask({ home }: Thread, taskId: string | undefined): boolean {
   return home.kind === "chat" || (home.kind === "initiative" && taskId === undefined);
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

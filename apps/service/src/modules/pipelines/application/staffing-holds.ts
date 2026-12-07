@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import { stackWithRootCause } from "../../../platform/database/root-cause-message.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { DecisionAnswered, stageAnswerOf } from "../../conversations/index.js";
@@ -69,7 +70,7 @@ export class StaffingHolds implements OnModuleInit {
   private async holdTasksLackingPeople(): Promise<void> {
     for (const { id } of await this.tasks.started()) {
       await this.holdIfLackingPeople(id).catch((error: unknown) => {
-        this.logger.error(`Task ${id} wasn't held for lack of people`, stackOf(error));
+        this.logger.error(`Task ${id} wasn't held for lack of people`, stackWithRootCause(error));
       });
     }
   }
@@ -103,8 +104,4 @@ function answeredBy(
 ): ResumedOrDroppedBy {
   if (answer.answeredBy !== undefined) return { kind: "person", roleKey: answer.answeredBy };
   return { kind: "user", user: answer.atUsersRequest?.user ?? answer.user ?? null };
-}
-
-function stackOf(reason: unknown): string {
-  return reason instanceof Error ? (reason.stack ?? reason.message) : String(reason);
 }

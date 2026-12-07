@@ -956,6 +956,13 @@ export class StageThreadsForTests extends StageThreads {
     this.endedLeftRunning.push({ threadId, closing });
     return this.leftAsking.get(threadId);
   }
+
+  /** The Office's lines that the Task's next Stage couldn't start, in order, by their Thread. */
+  readonly nextStageNotStarted: { readonly threadId: string; readonly text: string }[] = [];
+
+  async logNextStageNotStarted(threadId: string, text: string): Promise<void> {
+    this.nextStageNotStarted.push({ threadId, text });
+  }
 }
 
 /** Conversations' Decisions in memory: each one opened, by its id. */

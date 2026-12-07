@@ -1472,6 +1472,14 @@ export class StageThreads {
     );
   }
 
+  /**
+   * The Office's line `text` in a Stage Thread that the Task's next Stage couldn't start (spec
+   * §2.4.5, "Restarting"), shown as a failure line.
+   */
+  async logNextStageNotStarted(threadId: string, text: string): Promise<void> {
+    await this.log(threadId, [{ kind: "failure", reason: text }]);
+  }
+
   private async log(threadId: string, drafts: readonly MessageDraft[]): Promise<void> {
     const at = new Date();
     const messages = drafts.map((draft): Message => ({ ...draft, id: randomUUID(), threadId, at }));

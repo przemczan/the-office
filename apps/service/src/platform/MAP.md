@@ -84,8 +84,8 @@
 - `page-sql.ts`: afterCursor, newestFirst
 - `read-scope.ts`: inReadScope, startInReadScope, readOnce, readKey, forgettingReads
 - `retried-transaction.ts`: DatabaseTransaction, retriedTransaction, isRetriedFailure
-- `root-cause-message.ts`: rootCauseMessage
-- Tests: database-pool.test.ts, database.module.test.ts, drizzle-calls.test.ts, fan-out.test.ts, read-scope.test.ts, retried-transaction.test.ts
+- `root-cause-message.ts`: rootCauseMessage, failureMessage, stackWithRootCause
+- Tests: database-pool.test.ts, database.module.test.ts, drizzle-calls.test.ts, fan-out.test.ts, read-scope.test.ts, retried-transaction.test.ts, root-cause-message.test.ts
 
 ### earlier-records/
 
