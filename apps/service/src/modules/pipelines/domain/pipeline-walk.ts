@@ -190,8 +190,8 @@ interface Walk {
   /** The keys of the conflict chain's Stages (`conflictOnlyStages`). */
   readonly chain: ReadonlySet<string>;
   /**
-   * The first Stage in the Pipeline's order that isn't of the conflict chain (`conflictOnlyStages`):
-   * the walk starts there, and the Definition of Done isn't checked before it.
+   * The Pipeline's first Stage: the walk starts there, and the Definition of Done isn't checked
+   * before it.
    */
   readonly firstKey: string | undefined;
   readonly definitionOfDone: readonly string[];
@@ -307,8 +307,7 @@ function walkOver(
 ): Walk {
   const flow = asFlow(stages);
   const chain = conflictOnlyStages(flow);
-  // A chain drawn before a Publish that is first stands before it: the walk starts after it.
-  const firstKey = flow.find(({ key }) => !chain.has(key))?.key;
+  const firstKey = flow[0]?.key;
   const given = new Map(stages.map((stage) => [stage.key, stage]));
   const shownStage = (stage: FlowStage): Stage => {
     const asGiven = given.get(stage.key);

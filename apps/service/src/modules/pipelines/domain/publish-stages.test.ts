@@ -114,6 +114,18 @@ describe("withPublishStages, read through asFlow", () => {
     ]);
   });
 
+  it("draws the chain after a Publish that is first, on a row under it, as every walk starts at the first Stage", () => {
+    const flow = asFlow([keptPublishStage(), implement]);
+
+    expect(flow.map(({ key }) => key)).toEqual([
+      "publish",
+      "implement",
+      RESOLVE_KEY,
+      RESOLVE_TEST_KEY,
+    ]);
+    expect(stageOf(flow, RESOLVE_KEY).position.y).toBeGreaterThan(0);
+  });
+
   it("draws the chain just before its Publish in a list with positions, each beside the Stage before it", () => {
     const flow = asFlow([
       { ...implement, routes: [plainRoute("publish")], position: { x: 0, y: 0 } },

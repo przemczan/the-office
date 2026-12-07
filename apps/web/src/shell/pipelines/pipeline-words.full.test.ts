@@ -56,6 +56,43 @@ describe("stagesLine", () => {
       "Implement → Publish",
     );
   });
+
+  const endedConflict = { kind: "stage", stage: null, is: "conflict" } as const;
+  const endedFailed = { kind: "stage", stage: null, is: "failed" } as const;
+
+  it.each<[string, ConditionGroup]>([
+    ["Conflict or Failed", { combine: "any", tests: [endedConflict, endedFailed] }],
+    ["Conflict alone", { combine: "all", tests: [endedConflict] }],
+  ])("keeps the first Stage and those after it when Publish goes back to it on %s", (_, back) => {
+    const review: Stage = {
+      kind: "agent",
+      key: "review",
+      name: "Code review",
+      optional: false,
+      role: "reviewer",
+      brief: "",
+      session: "fresh",
+      budget: 1000,
+      routes: [{ to: "tests", condition: null, limit: null }],
+    };
+    const tests: Stage = {
+      kind: "script",
+      key: "tests",
+      name: "Tests",
+      optional: false,
+      command: "test",
+      routes: [{ to: "publish", condition: null, limit: null }],
+    };
+    const publish: Stage = {
+      ...PUBLISH,
+      routes: [
+        { to: "review", condition: back, limit: 3 },
+        { to: null, condition: null, limit: null },
+      ],
+    };
+
+    expect(stagesLine({ stages: [review, tests, publish] })).toBe("Code review → Tests → Publish");
+  });
 });
 
 describe("stageChanges", () => {

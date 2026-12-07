@@ -1,6 +1,12 @@
 import type { FlowStage } from "./flow.js";
 import type { PublishResult } from "./publish-result.js";
-import { testsOf, type Route } from "./route.js";
+import {
+  isConditionGroup,
+  testsOf,
+  type ConditionGroup,
+  type ConditionTest,
+  type Route,
+} from "./route.js";
 import { isPublishStage } from "./stage.js";
 
 /**
@@ -21,38 +27,58 @@ export function takesPublishResult(
   );
 }
 
-/** Whether `route` out of the Stage `stage` is a Publish Stage's Conflict route. */
+/**
+ * Whether `route` out of the Stage `stage` is a Publish Stage's Conflict route: one it follows only
+ * when it ended Conflict. A route that also takes another result, "Conflict or Failed", is followed
+ * without a conflict too, so it isn't one.
+ */
 export function isConflictRoute(route: Route, stage: FlowStage): boolean {
-  return isPublishStage(stage) && takesPublishResult(route, stage.key, "conflict");
+  return (
+    isPublishStage(stage) &&
+    route.condition !== null &&
+    holdsOnlyOnConflict(route.condition, stage.key)
+  );
+}
+
+function holdsOnlyOnConflict(group: ConditionGroup, stageKey: string): boolean {
+  const onlyOnConflict = (item: ConditionTest | ConditionGroup): boolean =>
+    isConditionGroup(item)
+      ? holdsOnlyOnConflict(item, stageKey)
+      : item.kind === "stage" &&
+        (item.stage === null || item.stage === stageKey) &&
+        item.is === "conflict";
+  return group.combine === "all"
+    ? group.tests.some(onlyOnConflict)
+    : group.tests.length > 0 && group.tests.every(onlyOnConflict);
 }
 
 /**
  * The keys of the Stages of the conflict chain (spec §2.3.4, "Conflicts in the flow"): those a
  * Publish Stage's Conflict route leads to, and the Stages after them, until a Publish Stage, that
- * the walk can't reach from its start without passing a Conflict route. Such a Stage runs only
- * after a conflict. The walk starts at the first Stage in the Pipeline's order not of the chain, as
- * a chain drawn before a Publish that is first stands before it.
+ * the walk can't reach from the Pipeline's first Stage without passing a Conflict route. Such a
+ * Stage runs only after a conflict. The first Stage is never one, whatever routes lead back into it
+ * (spec §2.3.2, "The Pipeline's order").
  */
 export function conflictOnlyStages(flow: readonly FlowStage[]): ReadonlySet<string> {
+  const [first] = flow;
+  if (!first) return new Set();
   const byKey = new Map(flow.map((stage) => [stage.key, stage]));
   const conflictTargets = flow.flatMap((stage) =>
     stage.routes.flatMap((route) =>
       isConflictRoute(route, stage) && route.to !== null ? [route.to] : [],
     ),
   );
-  const afterConflict = new Set(
-    [...reached(byKey, conflictTargets, (_route, from) => !isPublishStage(from))].filter(
-      (key) => !isPublishStage(byKey.get(key)),
-    ),
-  );
-  const start = flow.find(({ key }) => !afterConflict.has(key)) ?? flow[0];
-  if (!start) return new Set();
+  const afterConflict = reached(byKey, conflictTargets, (_route, from) => !isPublishStage(from));
   const withoutConflict = reached(
     byKey,
-    [start.key],
+    [first.key],
     (route, from) => !isConflictRoute(route, from),
   );
-  return new Set([...afterConflict].filter((key) => !withoutConflict.has(key)));
+  return new Set(
+    [...afterConflict].filter(
+      (key) => !isPublishStage(byKey.get(key)) && !withoutConflict.has(key),
+    ),
+  );
 }
 
 /** The keys a path of routes `follows` keeps reaches from `from`, those Stages included. */

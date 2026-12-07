@@ -1490,7 +1490,7 @@ describe("nextMove", () => {
       });
     });
 
-    it("still checks a Publish-first Pipeline at the end after its conflict chain ran, which it starts after", () => {
+    it("still checks a Publish-first Pipeline at the end after its conflict chain, drawn after it, ran", () => {
       const publishFirst = [keptPublish({ afterConflict: "review" }), agentStage("notes")];
       expect(nextMove(publishFirst, [], DEFINITION_OF_DONE)).toMatchObject({
         move: "run",
@@ -1935,6 +1935,37 @@ function wrote(outcome: StageOutcome, to?: string | null): StageRun[] {
   if (!run) throw new Error("Write never ran.");
   return [{ ...run, choice: to === undefined ? undefined : { to, reason: "Because." } }];
 }
+
+/** Review, Tests, then Publish, which goes back to Review when `condition` holds. */
+function reviewLoop(condition: ConditionGroup): Stage[] {
+  return [
+    routed(agentStage("review"), plainRoute("tests")),
+    routed(scriptStage("tests"), plainRoute("publish")),
+    routed(PUBLISH, { to: "review", condition, limit: 3 }, plainRoute(null)),
+  ];
+}
+
+describe("nextMove with Publish routing back to the first Stage", () => {
+  const endedConflict: ConditionTest = { kind: "stage", stage: null, is: "conflict" };
+
+  it("starts at the first Stage when the route back takes Conflict or Failed", () => {
+    const conflictOrFailed = reviewLoop({ combine: "any", tests: [endedConflict, endedFailed] });
+
+    expect(nextMove(conflictOrFailed, [], NO_DEFINITION_OF_DONE)).toMatchObject({
+      move: "run",
+      stage: { key: "review" },
+    });
+  });
+
+  it("starts at the first Stage when the route back takes Conflict alone", () => {
+    const onConflict = reviewLoop({ combine: "all", tests: [endedConflict] });
+
+    expect(nextMove(onConflict, [], NO_DEFINITION_OF_DONE)).toMatchObject({
+      move: "run",
+      stage: { key: "review" },
+    });
+  });
+});
 
 describe("nextMove over routes", () => {
   // Write goes to Review while something is unmet, else straight to Check, which joins both paths.

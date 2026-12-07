@@ -4,46 +4,54 @@ import { isGroup } from "./condition-edits.ts";
 /**
  * The keys of the conflict chain's Stages (spec §2.3.4, "Conflicts in the flow"), as the service's
  * `conflictOnlyStages` reads them: those a Publish Stage's Conflict route leads to, and the Stages
- * after them until a Publish Stage, that the walk can't reach from its start without passing a
- * Conflict route. Such a Stage runs only after a conflict. `ordered` is in the Pipeline's order; the
- * walk starts at its first Stage not of the chain, as a chain drawn before a Publish that is first
- * stands before it.
+ * after them until a Publish Stage, that the walk can't reach from the Pipeline's first Stage
+ * without passing a Conflict route. Such a Stage runs only after a conflict. `ordered` is in the
+ * Pipeline's order; its first Stage, where the walk starts, is never one.
  */
 export function conflictOnlyStages(ordered: readonly Stage[]): ReadonlySet<string> {
+  const [first] = ordered;
+  if (!first) return new Set();
   const byKey = new Map(ordered.map((stage) => [stage.key, stage]));
   const conflictTargets = ordered.flatMap((stage) =>
     routesOf(stage).flatMap((route) =>
       isConflictRoute(stage, route) && route.to !== null ? [route.to] : [],
     ),
   );
-  const afterConflict = new Set(
-    [...reached(byKey, conflictTargets, (_route, from) => from.kind !== "publish")].filter(
-      (key) => byKey.get(key)?.kind !== "publish",
-    ),
-  );
-  const start = ordered.find(({ key }) => !afterConflict.has(key)) ?? ordered[0];
-  if (!start) return new Set();
+  const afterConflict = reached(byKey, conflictTargets, (_route, from) => from.kind !== "publish");
   const withoutConflict = reached(
     byKey,
-    [start.key],
+    [first.key],
     (route, from) => !isConflictRoute(from, route),
   );
-  return new Set([...afterConflict].filter((key) => !withoutConflict.has(key)));
-}
-
-/** Whether `route` is a Publish Stage's Conflict route: a test of it that the Stage ended Conflict. */
-function isConflictRoute(stage: Stage, route: Route): boolean {
-  if (stage.kind !== "publish" || route.condition === null) return false;
-  return testsIn(route.condition).some(
-    (test) =>
-      test.kind === "stage" &&
-      (test.stage === null || test.stage === stage.key) &&
-      test.is === "conflict",
+  return new Set(
+    [...afterConflict].filter(
+      (key) => byKey.get(key)?.kind !== "publish" && !withoutConflict.has(key),
+    ),
   );
 }
 
-function testsIn(group: ConditionGroup): readonly ConditionTest[] {
-  return group.tests.flatMap((item) => (isGroup(item) ? testsIn(item) : [item]));
+/**
+ * Whether `route` is a Publish Stage's Conflict route: one it follows only when it ended Conflict,
+ * so not one that also takes another result, "Conflict or Failed".
+ */
+function isConflictRoute(stage: Stage, route: Route): boolean {
+  return (
+    stage.kind === "publish" &&
+    route.condition !== null &&
+    holdsOnlyOnConflict(route.condition, stage.key)
+  );
+}
+
+function holdsOnlyOnConflict(group: ConditionGroup, stageKey: string): boolean {
+  const onlyOnConflict = (item: ConditionTest | ConditionGroup): boolean =>
+    isGroup(item)
+      ? holdsOnlyOnConflict(item, stageKey)
+      : item.kind === "stage" &&
+        (item.stage === null || item.stage === stageKey) &&
+        item.is === "conflict";
+  return group.combine === "all"
+    ? group.tests.some(onlyOnConflict)
+    : group.tests.length > 0 && group.tests.every(onlyOnConflict);
 }
 
 function routesOf(stage: Stage): readonly Route[] {

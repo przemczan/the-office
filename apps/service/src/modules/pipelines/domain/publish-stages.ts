@@ -64,9 +64,10 @@ export const ENDED_CONFLICT: ConditionGroup = {
  * place, target, routes and template link, and the conflict chain drawn in for it when it publishes
  * by the publishing mode in a Pipeline with an Agent Stage (spec §2.3.5): a Conflict route to
  * Resolve after its failure routes, then Resolve, Test after Resolve and, where it asked for a
- * review after a conflict, the Gate, on a new row under it in the columns before its own. A Stage
- * already of the Publish kind is as it is, so a chain the user removed stays removed and reading
- * twice changes nothing. Only `asFlow` calls it, as the stored data stays as it is.
+ * review after a conflict, the Gate, on a new row under it in the columns before its own (after its
+ * own, and after it in the order, for a Publish that is first). A Stage already of the Publish kind
+ * is as it is, so a chain the user removed stays removed and reading twice changes nothing. Only
+ * `asFlow` calls it, as the stored data stays as it is.
  */
 export function withPublishStages(stages: readonly GridStage[]): GridStage[] {
   let flow: GridStage[] = stages.map(asPublishStage);
@@ -120,10 +121,13 @@ function withConflictChain(
   const chain = chainStages(flow, kept, worker);
   const [resolve] = chain;
   if (!resolve) return [...flow];
-  const placed = withRoomBefore(flow, kept.key, chain.length);
+  // Every walk starts at the first Stage, so a chain never stands before a Publish that is first.
+  const publishIsFirst = isFirst(flow, kept);
+  const placed = publishIsFirst ? [...flow] : withRoomBefore(flow, kept.key, chain.length);
   const publishPlace = placed.find(({ key }) => key === kept.key)?.place ?? kept.place;
-  const firstColumn = publishPlace.column - chain.length;
-  const row = 1 + Math.max(...rowsIn(placed, firstColumn, publishPlace.column));
+  const firstColumn = publishIsFirst ? publishPlace.column + 1 : publishPlace.column - chain.length;
+  const columns = [firstColumn, firstColumn + chain.length - 1, publishPlace.column];
+  const row = 1 + Math.max(...rowsIn(placed, Math.min(...columns), Math.max(...columns)));
   const drawn = chain.map((stage, index): GridStage => ({
     ...stage,
     place: { column: firstColumn + index, row },
@@ -134,16 +138,21 @@ function withConflictChain(
     condition: ENDED_CONFLICT,
     limit: CONFLICT_ROUTE_LIMIT,
   };
-  // The chain goes just before its Publish in the Pipeline's order too, as readers that keep
-  // the stored order (the library, a Task's Stages) see it as the walk does.
+  // The chain goes beside its Publish in the Pipeline's order too, as readers that keep the stored
+  // order (the library, a Task's Stages) see it as the walk does.
   return placed.flatMap((stage): GridStage[] => {
     if (stage.key !== kept.key) return [stage];
     const failureRoutes = stage.routes.filter((route) => isFailureRoute(route, stage.key)).length;
-    return [
-      ...drawn,
-      { ...stage, routes: stage.routes.toSpliced(failureRoutes, 0, conflictRoute) },
-    ];
+    const publish = { ...stage, routes: stage.routes.toSpliced(failureRoutes, 0, conflictRoute) };
+    return publishIsFirst ? [publish, ...drawn] : [...drawn, publish];
   });
+}
+
+/** Whether `stage` is first in the Pipeline's order: first in the list, and in no column after another's. */
+function isFirst(flow: readonly GridStage[], stage: GridStage): boolean {
+  return (
+    flow[0]?.key === stage.key && flow.every(({ place }) => place.column >= stage.place.column)
+  );
 }
 
 /** Resolve, Test after Resolve and, where the Publish asked for a review, the Gate, routed in a chain. */
