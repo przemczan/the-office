@@ -464,7 +464,9 @@ describe("a Task in Shaping", () => {
     const task = await addTask(initiative);
     await post(initiative, "confirm");
 
-    const planning = await sendJson(work, "POST", `/tasks/${task.id}/planning`);
+    const planning = await sendJson(work, "POST", `/tasks/${task.id}/make-a-plan`, {
+      autoMode: false,
+    });
 
     expect(taskSchema.parse(await planning.json()).state).toBe("planning");
   });

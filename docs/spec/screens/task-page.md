@@ -44,13 +44,13 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Every action has one place ([the design](../../design/head-actions.html), C): **Go to** icons in the head, then in the control bar under it **hold** actions, a divider, and the **next step** last.
 - The head holds only the Go to icons and **More**: the places the Task leads to, each a link drawn as a ghost icon button, with its words in its tooltip and no tone.
 - The control bar is a card under the head: an icon and a sentence on where the Task is, then its buttons; it wraps the buttons under the sentence, at its end, on a narrow page and shows the sentence alone when the Task offers no button, as on a Done Task.
-- The sentence, by state: "Shaping.", "Backlog. Plan it with <Planner>, or mark it Ready as it stands.", "Planning. <Planner> is making its plan.", "Ready. Start it to begin its Pipeline.", "Queued, place <n>.", "In progress. Pause holds it once the Agent's turn ends; Stop interrupts it now.", "Waiting on you. A Decision or a Gate needs you; Pause or Stop hold it meanwhile.", "Paused. Resume goes on from where you paused it, or pick another way back from its menu.", "Parked. It counts against no limit until you unpark it." (waiting for Tasks: "Parked until \"<title>\" is Done.", or "until <n> Tasks are Done"; its resume queued: "Parked, its resume queued, place <n>."; before the turn ends: "Parking once the Agent's current turn ends.") (a Task The Office holds: "The Office holds it and goes on by itself when it can."), "Done.", "Dropped."
+- The sentence, by state: "Shaping.", "Backlog. Plan it with <Planner>, or mark it Ready as it stands." (while the Planner's Thread is open: "Backlog. Talk it through with <Planner>, who moves it to Planning when you ask, or mark it Ready as it stands."), "Planning. <Planner> is making its plan.", "Ready. Start it to begin its Pipeline.", "Queued, place <n>.", "In progress. Pause holds it once the Agent's turn ends; Stop interrupts it now.", "Waiting on you. A Decision or a Gate needs you; Pause or Stop hold it meanwhile.", "Paused. Resume goes on from where you paused it, or pick another way back from its menu.", "Parked. It counts against no limit until you unpark it." (waiting for Tasks: "Parked until \"<title>\" is Done.", or "until <n> Tasks are Done"; its resume queued: "Parked, its resume queued, place <n>."; before the turn ends: "Parking once the Agent's current turn ends.") (a Task The Office holds: "The Office holds it and goes on by itself when it can."), "Done.", "Dropped."
 - The Start notes (see Start and the queue) sit in the bar under the sentence.
-- Hold zone: **Pause** (a split button with **Park…** in its menu), **Park…** (on a Paused Task), **Stop**, **Queue behind it**, **Move up**, **Take out of the queue**; amber and red. Next step: **Start**, **Start despite overlap**, **Start past usage caps**, **Start past the limit**, **Mark Ready**, **Plan with <Planner>**, **Resume**, **Unpark**, **Reopen…**, **Restore**; the one primary, always last.
+- Hold zone: **Pause** (a split button with **Park…** in its menu), **Park…** (on a Paused Task), **Stop**, **Queue behind it**, **Move up**, **Take out of the queue**, **Back to Backlog** (on a Planning Task); amber and red, Back to Backlog secondary with no tone. Next step: **Start**, **Start despite overlap**, **Start past usage caps**, **Start past the limit**, **Mark Ready**, **Plan with <Planner>**, **Resume**, **Unpark**, **Reopen…**, **Restore**; the one primary, always last.
 - Go to icons: **Open pull request**, **Browse files**; the planning Thread isn't one on a Task.
 - **More** lists only what the head and the bar don't show (see Task menu).
 - Each button is coloured by its tone ([Action tones](../4.1-ui-rules.md#action-tones)).
-- Planning actions: **Plan with <Planner>** and **Mark Ready** (see Planning actions).
+- Planning actions: **Plan with <Planner>**, **Back to Backlog** and **Mark Ready** (see Planning actions).
 - Run controls: **Pause**, **Park…**, **Stop**, **Resume**, **Unpark**, with **Restart from…** and **Start over** in Resume's split menu (see Run controls).
 - **Reopen…**: on a Dropped Task, after the planning actions (see Reopen window).
 - **Open pull request**: an icon that opens the pull request in a new tab, shown once the newest finished Publish opened a pull request, or the ended pull request's address is known.
@@ -129,12 +129,13 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ## Planning actions
 
-- **Plan with <Planner>** (map icon): on a Backlog Task; opens a planning Thread for the user to talk it through first; none while nobody holds Plans.
-- **Make a plan**: in Backlog, in the Planner's conversation tab, with the **Auto mode** switch; the Planner plans from the title and the Description at once.
+- **Plan with <Planner>** (map icon): on a Backlog Task; opens the Planner's planning Thread and switches to the Planner's tab, the Task staying in Backlog; once the Thread is open the button only switches to the tab; none while nobody holds Plans ([2.1.5](../2.1.5-planning-and-start.md#plan-with)).
+- **Back to Backlog**: in the hold zone, secondary, on a Planning Task; toast "<title> is back in Backlog: its Plan and Definition of Done are kept, not confirmed." ([2.1.5](../2.1.5-planning-and-start.md#back-to-backlog)).
+- **Make a plan**: in Backlog, in the Planner's conversation tab, with the **Auto mode** switch; the Task moves to Planning and the Planner plans from the title and the Description at once, in the open Thread when there is one.
 - The switch starts at the Task's effective Auto mode when the Task has its own switch or is in an Initiative, else at the remembered default; the choice made sets the Task's own switch (in an Initiative only when it differs from the Initiative's) and becomes the remembered default ([2.1.5](../2.1.5-planning-and-start.md#auto-mode)).
 - On a board card the Backlog Task's Plan is an icon button "Plan", in the Task's effective Auto mode its tooltip names ([work-board.md](work-board.md)).
 - A Task planning in Auto mode says so above the Planner's Thread: "Planning with <Planner>, in auto mode: once the plan is written, the Task is marked Ready without your Confirm."
-- **Plan with <Planner>** plans in the Task's Auto mode too.
+- The Planner's move to Planning with `start_planning` follows the Task's Auto mode too.
 - **Mark Ready** (check icon, primary): offered in Planning and in Backlog once a Pipeline is chosen and no Decision is open; disabled in Planning until then.
 - With the Plan or the Definition of Done not confirmed, Mark Ready first asks in a small window "Mark <title> Ready?": it names what isn't written or confirmed, says "Marking it Ready confirms the Plan and the Definition of Done as they stand.", and its button is **Mark Ready anyway**.
 - Rules: [2.1.5](../2.1.5-planning-and-start.md), [2.1.3](../2.1.3-tasks.md#mark-ready).
@@ -496,7 +497,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 - A fold "History" (history icon), last, starting folded.
 - Summary: "Nothing yet", or "<n> changes · last <when>".
-- One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Title edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
+- One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Moved from Planning to Backlog by …", "Title edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
 - A Decision routed in Auto mode is one entry: when and to whom it was put, each pass-on with its category, and who answered ([2.1.5](../2.1.5-planning-and-start.md#decisions-in-stages)).
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
 - Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
@@ -561,7 +562,9 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - While a person's Stage runs, a banner "<Person> is working on <Stage> now. To write into that work, open its Stage history." with **Open the Stage history**.
 - Stage Threads are read in the Stage history; an ended run's foot has "Ask <name> about it".
 - A tab with no Thread has a composer ("Ask <name> anything about this Task…") and the first message opens the Thread; looking at a tab opens nothing; a draft is kept per Task and person; the context label shows what the Thread would start on.
-- In Backlog the Planner's tab has **Make a plan** and the line "Or Plan with <Planner> in the head, to talk it through first."; no composer.
+- In Backlog the Planner's tab has **Make a plan** with its Auto mode switch.
+  - Once the Planner's Thread is open, the Thread and its composer show under Make a plan.
+  - Until then the tab has the line "Or Plan with <Planner> in the head, to talk it through first." and no composer.
 - Empty tab words: "No conversation yet. Ask <name> anything about this Task." (Planner), "No messages yet. Ask <name> anything about this Task: <name> worked on <Stages>."
 - A Consultant's Consultations sit above the Thread: "Consultation · <name> is on it" (live, read-only, the user can't join it) or "Consultation · <time>" with the answer in words.
 - The Planner's tab while the Task is planned in its Initiative's planning Thread says so, links **Open the planning Thread**, and has no composer.

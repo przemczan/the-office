@@ -34,6 +34,7 @@ import { DATABASE, type Database } from "../../../../platform/database/database.
 import { Schedule } from "../../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.js";
 import { changeStartedTaskState } from "../../domain/task-changes.js";
+import { TaskRefused } from "../../domain/task-refused.js";
 import {
   FireAlarmRepositoryForTests,
   KnownEngineCascadeForTests,
@@ -76,6 +77,7 @@ const {
   board,
   addDependency,
   plan,
+  toPlanning,
   proposedTask,
   readTask,
   move,
@@ -403,7 +405,7 @@ describe("POST and DELETE /api/tasks/:id/dependencies", () => {
 describe("POST /api/tasks/:id/planning", () => {
   it("leaves a Task in Planning as it is, with its one planning Thread", async () => {
     const task = await create();
-    await plan(task.id);
+    await toPlanning(task.id);
     work.published.length = 0;
 
     const again = await plan(task.id);
@@ -414,27 +416,41 @@ describe("POST /api/tasks/:id/planning", () => {
     expect(work.published).toEqual([]);
   });
 
-  it("refuses while nobody is the Planner, and keeps the Task in Backlog when its worktree fails", async () => {
+  it("opens one Thread for two Plan with… at once, the Task staying in Backlog", async () => {
+    const task = await create();
+
+    const answers = await Promise.all([plan(task.id), plan(task.id)]);
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+    const threads = work.app.get(TaskThreadsForTests).opened;
+    expect(threads.filter((opened) => opened.taskId === task.id)).toHaveLength(1);
+    expect((await readTask(task.id)).state).toBe("backlog");
+  });
+
+  it("refuses while nobody is the Planner, and start_planning keeps the Task in Backlog when its worktree fails", async () => {
     const task = await create();
     const people = work.app.get(KnownPeopleForTests);
     people.vacant.add("planner");
 
     const noPlanner = await plan(task.id);
     people.vacant.clear();
+    expect((await plan(task.id)).status).toBe(200);
     work.app.get(ProjectWorktreesForTests).failure = new Error("git fetch failed");
-    const noWorktree = await plan(task.id);
+    const noWorktree = await work.app
+      .get(PlanningService)
+      .startPlanningInThread(task.id, { kind: "person", roleKey: "planner" })
+      .catch((error: unknown) => error);
 
     expect(noPlanner.status).toBe(422);
     expect(workRefusalSchema.parse(await noPlanner.json()).reasons).toEqual([NOBODY_PLANS]);
-    expect(workRefusalSchema.parse(await noWorktree.json()).reasons).toEqual([
-      "The Task's worktree couldn't be made: git fetch failed",
-    ]);
+    expect(noWorktree).toEqual(
+      new TaskRefused(["The Task's worktree couldn't be made: git fetch failed"]),
+    );
     const after = taskSchema.parse(await (await sendJson(work, "GET", `/tasks/${task.id}`)).json());
     expect(after.state).toBe("backlog");
-    expect(work.app.get(TaskThreadsForTests).opened).toEqual([]);
   });
 
-  it("moves the Task back to Backlog, naming why, when its planning Thread can't be opened", async () => {
+  it("names why when its planning Thread can't be opened, the Task staying in Backlog", async () => {
     const task = await create();
     work.published.length = 0;
     // The Planner was let go after the check and before the Thread opened.
@@ -450,10 +466,26 @@ describe("POST /api/tasks/:id/planning", () => {
     ]);
     const after = taskSchema.parse(await (await sendJson(work, "GET", `/tasks/${task.id}`)).json());
     expect(after.state).toBe("backlog");
-    expect(webEventsOf(work)).toEqual([
-      { type: "task.state-changed", taskId: task.id, from: "backlog", to: "planning" },
-      { type: "task.state-changed", taskId: task.id, from: "planning", to: "backlog" },
-    ]);
+    expect(webEventsOf(work)).toEqual([]);
+  });
+
+  it("refuses start_planning outside Backlog and Planning, and leaves a Task in Planning as it is", async () => {
+    const dropped = await create();
+    await sendJson(work, "POST", `/tasks/${dropped.id}/drop`);
+    const planning = await create();
+    await toPlanning(planning.id);
+    work.published.length = 0;
+    const service = work.app.get(PlanningService);
+    const byThePlanner = { kind: "person", roleKey: "planner" } as const;
+
+    const refused = await service
+      .startPlanningInThread(dropped.id, byThePlanner)
+      .catch((error: unknown) => error);
+    const again = await service.startPlanningInThread(planning.id, byThePlanner);
+
+    expect(refused).toEqual(new TaskRefused(["A Task in Dropped can't move to Planning."]));
+    expect(again.state).toBe("planning");
+    expect(work.published).toEqual([]);
   });
 
   it("refuses a Task past planning, naming why", async () => {
@@ -562,9 +594,27 @@ describe("POST /api/tasks/:id/make-a-plan", () => {
     });
 
     expect(workRefusalSchema.parse(await response.json()).reasons).toEqual([
-      "The planning Thread couldn't be opened: The engine is signed out.",
+      "The Planner couldn't start: The engine is signed out.",
     ]);
     expect((await readTask(task.id)).state).toBe("backlog");
+  });
+
+  it("keeps the Thread Plan with… opened when the Planner can't start in it", async () => {
+    const task = await create();
+    await plan(task.id);
+    const threads = work.app.get(TaskThreadsForTests);
+    const threadId = await threads.personsThreadIdOn(task.id, "planner");
+    threads.failingAskAgain.add(threadId ?? "");
+
+    const response = await sendJson(work, "POST", `/tasks/${task.id}/make-a-plan`, {
+      autoMode: false,
+    });
+
+    expect(workRefusalSchema.parse(await response.json()).reasons).toEqual([
+      `The Planner couldn't start: Thread ${threadId} can't answer.`,
+    ]);
+    expect((await readTask(task.id)).state).toBe("backlog");
+    expect(await threads.personsThreadIdOn(task.id, "planner")).toBe(threadId);
   });
 });
 
@@ -857,7 +907,9 @@ describe("POST /api/tasks/:id/move", () => {
       return worktrees.find(from, taskId);
     });
 
-    const planning = await plan(task.id);
+    const planning = await sendJson(work, "POST", `/tasks/${task.id}/make-a-plan`, {
+      autoMode: false,
+    });
 
     expect(planning.status).toBe(422);
     expect(workRefusalSchema.parse(await planning.json()).reasons).toEqual([
@@ -971,7 +1023,7 @@ describe("Start", () => {
     expect(stateChanges).toEqual([
       "History:",
       expect.stringMatching(/: created in Backlog, by the user Ann Lee$/),
-      expect.stringMatching(/: Backlog → Planning, by the user Ann Lee$/),
+      expect.stringMatching(/: Backlog → Planning, by the person in the Role planner$/),
       expect.stringMatching(/: Planning → Ready, by the user Ann Lee$/),
       expect.stringMatching(/: Ready → In progress, by the user Ben Ito$/),
       expect.stringMatching(/: In progress → Waiting on you, by its Pipeline$/),

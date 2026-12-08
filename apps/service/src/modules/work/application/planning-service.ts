@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { PromptTemplates } from "../../prompt-templates/index.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import type { Author } from "../domain/author.js";
 import { changeTaskAutoMode, taskAutoMode } from "../domain/auto-mode.js";
 import { taskPipelineProblems } from "../domain/pipeline-commands.js";
@@ -25,6 +26,7 @@ import { PUBLISHING_TASK_NEVER_PLANNED } from "../domain/publishing-task.js";
 import { isPublishingTask, type ProposedPipeline, type Task } from "../domain/task.js";
 import {
   markTaskReady,
+  moveBackToBacklog,
   startPlanningTask,
   undoPlanningMove,
   type MarkReadyChoice,
@@ -33,6 +35,7 @@ import {
 import { rewriteInInitiative, startPlanningInInitiative } from "../domain/initiative-planning.js";
 import {
   TaskMarkedPlanned,
+  type TaskStateChanged,
   type TaskDefinitionOfDoneProposed,
   type TaskDefinitionOfDoneSaved,
   type TaskPipelineProposed,
@@ -49,7 +52,7 @@ import type { SessionInitiativeThread } from "../ports/session-initiatives.js";
 import { KnownPipelines } from "../ports/known-pipelines.js";
 import { KnownProjects } from "../ports/known-projects.js";
 import { ProjectWorktrees } from "../ports/project-worktrees.js";
-import { TaskRepository } from "../ports/task-repository.js";
+import { TaskRepository, type TaskUpdate } from "../ports/task-repository.js";
 import { TaskDecisions } from "../ports/task-decisions.js";
 import { TaskThreads } from "../ports/task-threads.js";
 import { WorkSettings } from "../ports/work-settings.js";
@@ -59,11 +62,12 @@ import { pipelineChoiceProblems, TaskEngineChecks } from "./task-engine-checks.j
 
 /**
  * Planning a Task as a conversation with whoever holds Plans (spec §2.1): its own worktree on the
- * freshly fetched base branch, and a planning Thread. Plan with… opens it for the user's first
- * message, so a Plan the user writes alone costs no model call; Make a plan has the Planner start
- * at once from the record. The Planner proposes the Plan, the Definition of Done and a Pipeline;
- * the user confirms them and marks the Task Ready. Planning is optional: the user may save and
- * confirm both parts in Backlog and mark the Task Ready from there.
+ * freshly fetched base branch, and a planning Thread. Plan with… only opens the Thread for the
+ * user's first message, the Task staying in Backlog until the Planner moves it to Planning
+ * (start_planning) when the user asks; Make a plan moves it at once and has the Planner start from
+ * the record. The Planner proposes the Plan, the Definition of Done and a Pipeline; the user
+ * confirms them and marks the Task Ready. Planning is optional: the user may save and confirm both
+ * parts in Backlog and mark the Task Ready from there, and Back to Backlog leaves Planning.
  */
 
 /**
@@ -79,9 +83,6 @@ export interface PlanningThread {
 type Saved = TaskPlanSaved | TaskDefinitionOfDoneSaved;
 type Proposed = TaskPlanProposed | TaskDefinitionOfDoneProposed | TaskPipelineProposed;
 
-/** How the Planner joins the planning Thread: on the user's first message, or at once. */
-type PlannerJoins = "on-first-message" | "at-once";
-
 /**
  * What marking a Task planned did: nothing, as the user confirms; nothing yet, as a Decision on it
  * is open; or, in auto mode, accepted it as Ready.
@@ -93,6 +94,9 @@ export type MarkedPlanned =
 
 @Injectable()
 export class PlanningService {
+  /** Each Task's planning Thread being opened, so two Plan with… open one Thread. */
+  private readonly threadOpenings = new KeyedLocks();
+
   constructor(
     private readonly tasks: TaskRepository,
     private readonly initiatives: InitiativeRepository,
@@ -111,23 +115,66 @@ export class PlanningService {
   ) {}
 
   /**
-   * Plan with…: Backlog → Planning, the Planner waiting for the user's first message, in the
-   * Task's Auto mode. A Task in Planning already stays as it is, with its Thread; refused with the
-   * reason from any other state, or while nobody holds Plans.
+   * Plan with…: the Planner's planning Thread opens on the Task, waiting for the user's first
+   * message, with no worktree made; the Task stays where it is, a Backlog one in Backlog until the
+   * Planner moves it to Planning (`startPlanningInThread`). Nothing changes once the Thread is open,
+   * nor for a Task in Planning. Refused for a Publishing Task, from any state but Backlog and
+   * Planning, and while nobody holds Plans.
    */
-  async plan(taskId: string, by: Author): Promise<Task> {
-    return this.startPlanning(taskId, "on-first-message", undefined, by);
+  async plan(taskId: string): Promise<Task> {
+    const task = await this.planningCandidate(taskId);
+    if (task.state === "planning") return task;
+    const planner = await this.planner();
+    await this.threadOpenings.run(taskId, async () => {
+      if ((await this.threads.personsThreadIdOn(taskId, planner)) !== undefined) return;
+      await this.threads
+        .openOnTask({ taskId, roleKey: planner, title: PLANNING_THREAD_TITLE })
+        .catch((error: unknown) => {
+          throw new TaskRefused([`The planning Thread couldn't be opened: ${reasonOf(error)}`]);
+        });
+    });
+    return this.read(taskId);
   }
 
   /**
-   * Make a plan: as Plan with…, but the Planner starts at once from the title and Description, in
-   * the Auto mode the user chose, which becomes the Task's own switch (`chooseAutoMode`) and the
-   * remembered default.
+   * Make a plan: Backlog → Planning, and the Planner starts at once from the title and
+   * Description, in the planning Thread already open (Plan with…, or kept by Back to Backlog) or a
+   * new one, in the Auto mode the user chose, which becomes the Task's own switch (`chooseAutoMode`)
+   * and the remembered default. A Task in Planning already stays as it is.
    */
   async makeAPlan(taskId: string, autoMode: boolean, by: Author): Promise<Task> {
-    const task = await this.startPlanning(taskId, "at-once", autoMode, by);
+    const task = await this.planningCandidate(taskId);
+    if (task.state === "planning") return task;
+    const planner = await this.planner();
+    const { task: planning, event, inAutoMode } = await this.moveToPlanning(task, by, autoMode);
     await this.settings.changeAutoMode(autoMode);
-    return task;
+    // Another call moved it first, and has the Planner at work.
+    if (!event) return planning;
+    await this.events.publish(event);
+    await this.startPlanner(task, planner, inAutoMode);
+    return planning;
+  }
+
+  /**
+   * start_planning in the Task's own planning Thread: Backlog → Planning, moved `by` the Planner
+   * when the user asks them to plan, in the Task's Auto mode, the worktree made first. A Task in
+   * Planning stays as it is; refused with the reason from any other state.
+   */
+  async startPlanningInThread(taskId: string, by: Author): Promise<Task> {
+    const task = await this.planningCandidate(taskId);
+    if (task.state === "planning") return task;
+    const { task: planning, event } = await this.moveToPlanning(task, by);
+    if (event) await this.events.publish(event);
+    return planning;
+  }
+
+  /**
+   * Back to Backlog: Planning → Backlog `by` the user or a person, keeping the Plan, the Definition
+   * of Done, the Pipeline proposal and the Thread, both parts Not confirmed (`moveBackToBacklog`).
+   * The worktree stays.
+   */
+  async backToBacklog(taskId: string, by: Author): Promise<Task> {
+    return this.update(taskId, (task) => moveBackToBacklog(task, by));
   }
 
   /**
@@ -206,66 +253,65 @@ export class PlanningService {
     return task;
   }
 
-  /** Backlog → Planning: the Task's branch and worktree, then its planning Thread. */
-  private async startPlanning(
-    taskId: string,
-    plannerJoins: PlannerJoins,
-    chosenAutoMode: boolean | undefined,
-    by: Author,
-  ): Promise<Task> {
-    const task = await this.tasks.find(taskId);
-    if (!task) throw new TaskNotFound(taskId);
+  /**
+   * The Task, when Plan with…, Make a plan or start_planning may plan it: refused for a Publishing
+   * Task and from any state but Backlog and Planning.
+   */
+  private async planningCandidate(taskId: string): Promise<Task> {
+    const task = await this.read(taskId);
     if (isPublishingTask(task)) throw new TaskRefused([PUBLISHING_TASK_NEVER_PLANNED]);
-    if (task.state === "planning") return task;
-    const problems = stateChangeProblems(task, "planning");
-    if (problems.length > 0) throw new TaskRefused(problems);
-    const planner = await this.planner();
-    // The worktree first: a Task whose worktree couldn't be made stays in Backlog.
+    refuseWith(stateChangeProblems(task, "planning"));
+    return task;
+  }
+
+  /**
+   * Backlog → Planning in the Task's own planning Thread, stamped with its Auto mode, made
+   * `chosenAutoMode` first when given: its branch and worktree first, so a Task whose worktree
+   * couldn't be made stays in Backlog. No event when another call moved it first.
+   */
+  private async moveToPlanning(
+    task: Task,
+    by: Author,
+    chosenAutoMode?: boolean,
+  ): Promise<TaskUpdate<TaskStateChanged> & { readonly inAutoMode: boolean }> {
     await this.worktrees.open(task.projectId, task.id).catch((error: unknown) => {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new TaskRefused([`The Task's worktree couldn't be made: ${reason}`]);
+      throw new TaskRefused([`The Task's worktree couldn't be made: ${reasonOf(error)}`]);
     });
     if (chosenAutoMode !== undefined) await this.chooseAutoMode(task, chosenAutoMode, by);
-    const { on: inAutoMode } = await this.autoModes.ofTask(taskId);
-    const { task: planning, event } = await this.tasks.update(taskId, (latest) => {
+    const { on: inAutoMode } = await this.autoModes.ofTask(task.id);
+    const moved = await this.tasks.update(task.id, (latest) => {
       // A Move landed as the worktree was made: it is in the old Project, not the Task's.
       if (latest.projectId !== task.projectId) throw new TaskRefused([MOVED_AS_IT_OPENED]);
       return startPlanningTask(latest, inAutoMode, { kind: "own", by });
     });
-    // Another call moved it first, and opened its Thread.
-    if (!event) return planning;
-    await this.events.publish(event);
-    await this.openPlanningThread(taskId, planner, plannerJoins, inAutoMode);
-    return planning;
+    return { ...moved, inAutoMode };
   }
 
   /**
-   * The Task's planning Thread with `planner`, who holds Plans; when it can't be opened, the move
-   * to Planning is undone and refused with the reason, so a Task is never in Planning without its
-   * Thread.
+   * Has `planner`, who holds Plans, start on Make a plan's opening in the Task's planning Thread:
+   * the one open already, or a new one. When they can't, the move to Planning is undone and refused
+   * with the reason, so a Task never sits in Planning with nobody planning it.
    */
-  private async openPlanningThread(
-    taskId: string,
-    planner: string,
-    plannerJoins: PlannerJoins,
-    autoMode: boolean,
-  ): Promise<void> {
-    const opening = { taskId, roleKey: planner, title: PLANNING_THREAD_TITLE };
+  private async startPlanner(task: Task, planner: string, autoMode: boolean): Promise<void> {
+    const prompts = await this.promptTemplates.textsOf([MAKE_A_PLAN_OPENING]);
+    const opening = makeAPlanOpening(prompts, autoMode);
     try {
-      if (plannerJoins === "at-once") {
-        const prompts = await this.promptTemplates.textsOf([MAKE_A_PLAN_OPENING]);
-        await this.threads.startOnTask({
-          ...opening,
-          opening: makeAPlanOpening(prompts, autoMode),
+      await this.threadOpenings.run(task.id, async () => {
+        const open = await this.threads.personsThreadIdOn(task.id, planner);
+        if (open !== undefined) return this.threads.askAgain(open, opening);
+        return this.threads.startOnTask({
+          taskId: task.id,
+          roleKey: planner,
+          title: PLANNING_THREAD_TITLE,
+          opening,
         });
-      } else {
-        await this.threads.openOnTask(opening);
-      }
+      });
     } catch (error) {
-      const { event } = await this.tasks.update(taskId, undoPlanningMove);
+      const { event } = await this.tasks.update(task.id, (latest) =>
+        undoPlanningMove(latest, task.hasPlanningThread),
+      );
       if (event) await this.events.publish(event);
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new TaskRefused([`The planning Thread couldn't be opened: ${reason}`]);
+      throw new TaskRefused([`The Planner couldn't start: ${reasonOf(error)}`]);
     }
   }
 
@@ -273,7 +319,7 @@ export class PlanningService {
   async shapeAndPlan(ideaId: string, projectId: string, shapedBy: Author): Promise<Task> {
     await this.planner();
     const task = await this.ideas.shape(ideaId, projectId, shapedBy);
-    return this.plan(task.id, shapedBy);
+    return this.plan(task.id);
   }
 
   /**
@@ -452,6 +498,10 @@ export class PlanningService {
     if (planner === undefined) throw new TaskRefused([NOBODY_PLANS]);
     return planner;
   }
+}
+
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function refuseWith(problems: readonly string[]): void {

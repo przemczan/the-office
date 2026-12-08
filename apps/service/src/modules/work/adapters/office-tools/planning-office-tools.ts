@@ -8,7 +8,7 @@ import {
 } from "../../application/planning-service.js";
 import { TaskService } from "../../application/task-service.js";
 import type { Author } from "../../domain/author.js";
-import { rewritingProblems } from "../../domain/initiative-planning.js";
+import { inBacklogWords, rewritingProblems } from "../../domain/initiative-planning.js";
 import { TASK_KINDS, type Task } from "../../domain/task.js";
 import { TASK_KIND_NAMES } from "../../domain/task-kind-words.js";
 import { SessionInitiatives } from "../../ports/session-initiatives.js";
@@ -87,23 +87,36 @@ export class PlanningOfficeTools implements OnModuleInit {
       name: START_PLANNING,
       area: CORE_AREA,
       description:
-        "Moves one of this Initiative's Tasks from Backlog to Planning as its turn comes, so you can write its parts here by its Task id. Refused for a Task outside the Initiative or not in Backlog, and while a Task it waits for inside the Initiative is neither planned, Ready or beyond, nor Dropped. Works in any of the Initiative's planning Threads; the Task then belongs to this Thread until it is marked planned, and is planned in this Thread's auto mode.",
+        "Moves a Task from Backlog to Planning, so you can write its parts. In a Task's own planning Thread, it moves that Task, leaving the Task id out: call it only when the user asks you to plan, as the Task stays in Backlog while you talk it through; its worktree is made then, and a Task already in Planning stays as it is. In an Initiative's planning Thread, it moves one of its Tasks by its Task id as its turn comes: refused for a Task outside the Initiative or not in Backlog, and while a Task it waits for inside the Initiative is neither planned, Ready or beyond, nor Dropped; the Task then belongs to this Thread until it is marked planned, and is planned in this Thread's auto mode.",
       input: z.object({
-        taskId: z.string().describe("The Task's id, as your Brief lists it."),
+        taskId: z
+          .string()
+          .optional()
+          .describe(
+            "The Task's id, as your Brief lists it. Leave it out in a Thread on the Task; required in an Initiative's planning Thread.",
+          ),
       }),
       run: ({ taskId }, { sessionId }) =>
         answered(async () => {
+          const by = await this.personOf(sessionId);
+          const ownTaskId = await this.sessionTasks.taskInSession(sessionId);
+          if (ownTaskId !== undefined) {
+            refuseAnotherTask(ownTaskId, taskId);
+            const task = await this.planning.startPlanningInThread(ownTaskId, by);
+            return `"${task.title}" is in Planning. Write its Plan, Definition of Done and Pipeline, then call ${MARK_PLANNED}.`;
+          }
           const thread = await this.sessionInitiatives.initiativeThreadInSession(sessionId);
           if (!thread) {
             throw new WorkToolRefused(
-              "This tool works in an Initiative's planning Thread, and this session is in none.",
+              "This tool works in a Thread on a Task or in an Initiative's planning Thread, and this session is in neither.",
             );
           }
-          const task = await this.planning.startPlanningInInitiative(
-            thread,
-            taskId,
-            await this.personOf(sessionId),
-          );
+          if (taskId === undefined) {
+            throw new WorkToolRefused(
+              "Name the Task by its id: this Thread plans the Initiative's Tasks.",
+            );
+          }
+          const task = await this.planning.startPlanningInInitiative(thread, taskId, by);
           return `"${task.title}" is in Planning, planned in this Thread. Write its Plan, Definition of Done, Pipeline and Tags with its Task id, then call ${MARK_PLANNED} for it.`;
         }),
     });
@@ -134,7 +147,7 @@ export class PlanningOfficeTools implements OnModuleInit {
       }),
       run: ({ taskId, plan, filesToChange, estimatedTokens }, { sessionId }) =>
         answered(async () => {
-          const target = await this.planningTaskOf(sessionId, taskId);
+          const target = await this.partsTargetOf(sessionId, taskId);
           await this.planning.writePlan(
             target.taskId,
             { plan, filesToChange, estimatedTokens },
@@ -159,7 +172,7 @@ export class PlanningOfficeTools implements OnModuleInit {
       }),
       run: ({ taskId, statements }, { sessionId }) =>
         answered(async () => {
-          const target = await this.planningTaskOf(sessionId, taskId);
+          const target = await this.partsTargetOf(sessionId, taskId);
           await this.planning.writeDefinitionOfDone(
             target.taskId,
             statements,
@@ -183,7 +196,7 @@ export class PlanningOfficeTools implements OnModuleInit {
       }),
       run: ({ taskId, pipelineId, why }, { sessionId }) =>
         answered(async () => {
-          const target = await this.planningTaskOf(sessionId, taskId);
+          const target = await this.partsTargetOf(sessionId, taskId);
           await this.planning.proposePipeline(
             target.taskId,
             { pipelineId, reason: why },
@@ -285,11 +298,27 @@ export class PlanningOfficeTools implements OnModuleInit {
       input: z.object({ taskId: TASK_ID }),
       run: ({ taskId }, { sessionId }) =>
         answered(async () => {
-          const target = await this.planningTaskOf(sessionId, taskId);
+          const target = await this.partsTargetOf(sessionId, taskId);
           const marked = await this.planning.markPlanned(target.taskId);
           return markedPlannedWords(marked, target.inInitiative);
         }),
     });
+  }
+
+  /**
+   * The Task a tool writing its Plan, Definition of Done or Pipeline, or marking it planned, works
+   * on (`planningTaskOf`): refused for the session's own Task while it is in Backlog, where the
+   * Planner talks it through until start_planning moves it to Planning.
+   */
+  private async partsTargetOf(
+    sessionId: string,
+    taskId: string | undefined,
+  ): Promise<PlanningTarget> {
+    const target = await this.planningTaskOf(sessionId, taskId);
+    if (target.inInitiative) return target;
+    const task = await this.tasks.read(target.taskId);
+    if (task.state === "backlog") throw new WorkToolRefused(inBacklogWords(task));
+    return target;
   }
 
   /**
@@ -306,11 +335,7 @@ export class PlanningOfficeTools implements OnModuleInit {
       this.personOf(sessionId),
     ]);
     if (ownTaskId !== undefined) {
-      if (taskId !== undefined && taskId !== ownTaskId) {
-        throw new WorkToolRefused(
-          "This Thread is on one Task, and writes onto it alone: leave the Task id out.",
-        );
-      }
+      refuseAnotherTask(ownTaskId, taskId);
       return { taskId: ownTaskId, by, from: {}, inInitiative: false };
     }
     const thread = await this.sessionInitiatives.initiativeThreadInSession(sessionId);
@@ -343,6 +368,15 @@ export class PlanningOfficeTools implements OnModuleInit {
     }
     const askedBy = await this.sessionPeople.askedByInSession(sessionId);
     return askedBy ? { kind: "person", roleKey, askedBy } : { kind: "person", roleKey };
+  }
+}
+
+/** In a Thread on a Task, a tool works on that Task alone: `taskId` may only name it. */
+function refuseAnotherTask(ownTaskId: string, taskId: string | undefined): void {
+  if (taskId !== undefined && taskId !== ownTaskId) {
+    throw new WorkToolRefused(
+      "This Thread is on one Task, and writes onto it alone: leave the Task id out.",
+    );
   }
 }
 

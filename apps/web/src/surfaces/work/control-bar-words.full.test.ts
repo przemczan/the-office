@@ -35,6 +35,19 @@ describe("initiativeBarWords", () => {
 });
 
 describe("taskBarWords", () => {
+  it("in Backlog, offers planning with the Planner, or talking it through once their Thread is open", () => {
+    const backlog = { state: "backlog", pausedBy: null } as const;
+    expect(taskBarWords(backlog, { planner: "Angela" }).words).toBe(
+      "Plan it with Angela, or mark it Ready as it stands.",
+    );
+    expect(taskBarWords(backlog, { planner: "Angela", plannersThreadOpen: true }).words).toBe(
+      "Talk it through with Angela, who moves it to Planning when you ask, or mark it Ready as it stands.",
+    );
+    expect(taskBarWords(backlog, { plannersThreadOpen: true }).words).toBe(
+      "Mark it Ready as it stands.",
+    );
+  });
+
   it("names a Decision or a Gate while the Task waits on the user", () => {
     expect(taskBarWords({ state: "waiting-on-you", pausedBy: null }, {}).words).toBe(
       "A Decision or a Gate needs you; Pause or Stop hold it meanwhile.",

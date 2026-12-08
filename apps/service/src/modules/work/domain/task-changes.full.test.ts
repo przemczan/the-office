@@ -4,6 +4,7 @@ import {
   changeStartedTaskState,
   createTask,
   giveTaskAllClear,
+  moveBackToBacklog,
   pauseTask,
   pauseTaskForAlarm,
   reorderTask,
@@ -311,8 +312,67 @@ describe("undoPlanningMove", () => {
     expect(change?.event).toMatchObject({ taskId: "task-1", from: "planning", to: "backlog" });
   });
 
+  it("keeps the planning Thread a Task had before the move", () => {
+    const change = undoPlanningMove(aTask({ state: "planning", hasPlanningThread: true }), true);
+
+    expect(change?.task).toMatchObject({ state: "backlog", hasPlanningThread: true });
+  });
+
   it("changes nothing once the Task has left Planning", () => {
     expect(undoPlanningMove(aTask({ state: "ready" }))).toBeUndefined();
+  });
+});
+
+describe("moveBackToBacklog", () => {
+  const planned = aTask({
+    state: "planning",
+    plan: "Keep the requested path.",
+    planConfirmed: true,
+    definitionOfDone: ["Signing in returns to the page asked for."],
+    definitionOfDoneConfirmed: true,
+    proposedPipeline: { pipelineId: "full", reason: "It changes code." },
+    pipelineId: "quick-fix",
+    tags: ["login"],
+    markedPlanned: true,
+    hasPlanningThread: true,
+  });
+
+  it("keeps the parts, the Pipeline and the Tags, Not confirmed, and the Task's own Thread", () => {
+    const { task, event, stateChange } = moveBackToBacklog(planned, ANN_LEE);
+
+    expect(task).toMatchObject({
+      state: "backlog",
+      plan: "Keep the requested path.",
+      planConfirmed: false,
+      definitionOfDone: ["Signing in returns to the page asked for."],
+      definitionOfDoneConfirmed: false,
+      proposedPipeline: { pipelineId: "full", reason: "It changes code." },
+      pipelineId: "quick-fix",
+      tags: ["login"],
+      markedPlanned: false,
+      hasPlanningThread: true,
+    });
+    expect(event).toMatchObject({ taskId: "task-1", from: "planning", to: "backlog" });
+    expect(stateChange).toMatchObject({ from: "planning", to: "backlog", by: ANN_LEE });
+  });
+
+  it("takes a Task planned in its Initiative's planning Thread out of that Thread", () => {
+    const inInitiative = {
+      ...planned,
+      initiativeId: "initiative-1",
+      initiativePlanningThreadId: "thread-1",
+    };
+
+    const { task } = moveBackToBacklog(inInitiative, ANN_LEE);
+
+    expect(task).toMatchObject({ state: "backlog", hasPlanningThread: false });
+    expect(task.initiativePlanningThreadId).toBeUndefined();
+  });
+
+  it("is refused outside Planning, naming why", () => {
+    expect(() => moveBackToBacklog(aTask({ state: "ready" }), ANN_LEE)).toThrow(
+      new TaskRefused(["A Task in Ready can't go back to Backlog: only one in Planning does."]),
+    );
   });
 });
 

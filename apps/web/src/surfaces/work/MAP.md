@@ -20,6 +20,7 @@
 - `GET /tasks` answers board Tasks as `TaskSummary` (no long texts); read the Task by id for those. Anything that looks a Task up by id or may name an archived one reads `useEveryTask()`.
 - `isOnBoard` (`shell/work/work-words.ts`, which the section counts share) keeps Off-board Tasks, Shaping Tasks and archived Tasks off the board, counts and search; blockers and graphs still read them. `NOT_STARTED` holds Shaping, so Shaping checks itself (`PARTS_EDITED_IN`).
 - On a phone the Task page's Go to goes to `TaskMenu`'s `goTo` (the head passes `RecordActions` none); the control bar's `.control-bar-hold` and `.control-bar-next` are `display: contents` above 600px, and the design system's buttons size inline, so the phone rules use `!important`.
+- Plan with… opens the Planner's Thread in Backlog without moving the Task: whether it is open is the conversation tabs' (`usePlannersThreadOpen`), never the Task's state or `hasPlanningThread`; a board card reads only what is cached.
 - Reported met is read from `GET /tasks/:id/stages` (`definitionOfDoneMet`), never worked out here.
 - The conversation's tab and the first tab are chosen once; only the address moves them. Looking at a tab opens nothing (`useFirstMessage` opens the Thread on the first message).
 - The conversation drawer (≤900px) is always mounted, hidden by `visibility`; links open or close it by what the address gained.
@@ -222,7 +223,7 @@
 - `use-initiative-change.ts`: useInitiativeChange
 - `use-initiatives-filters.ts`: InitiativesFiltering, useInitiativesFilters
 - `use-live-command-output.ts`: useLiveCommandOutput
-- `use-planning.ts`: usePlanning, MakingAPlan, useMakingAPlan, useRememberedAutoMode, useStartingAutoMode, useReadinessLines, MarkingReady, useMarkingReady
+- `use-planning.ts`: usePlannersThreadOpen, useOpenPlannersTab, usePlanning, useMovingBackToBacklog, MakingAPlan, useMakingAPlan, useRememberedAutoMode, useStartingAutoMode, useReadinessLines, MarkingReady, useMarkingReady
 - `use-shaper.ts`: useShaper
 - `use-shaping.ts`: useShaping, useShapingIntoInitiative
 - `use-stage-history.ts`: ShownStage, StageHistoryShowing, useStageHistory

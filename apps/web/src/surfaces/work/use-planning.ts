@@ -4,23 +4,86 @@ import {
   useQueryClient,
   type UseMutationResult,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import type { Readiness, Task, TaskSummary } from "@the-office/contracts";
-import { autoModeQuery, makeAPlan, markReady, planTask, taskQueries } from "../../api/work.ts";
+import { threadQueries } from "../../api/conversations.ts";
+import {
+  autoModeQuery,
+  makeAPlan,
+  markReady,
+  moveBackToBacklog,
+  planTask,
+  taskQueries,
+} from "../../api/work.ts";
 import { useToast } from "../../shell/toasts.tsx";
-import { useOnPlanned } from "../../shell/work/use-idea-planning.ts";
 import { usePlanner } from "../../shell/work/use-planner.ts";
 
 /**
- * Plan with the Planner: the Task moves to Planning with its planning Thread, and its page opens
- * on it. A refusal, such as a worktree that couldn't be made, shows with its reason.
+ * Whether the Planner's own Thread on the Task is open, as the Planner's conversation tab has it.
+ * With `read` false it only looks at what is already read, such as on the Task page, where the
+ * conversation is always read, so a board card reads nothing.
+ */
+export function usePlannersThreadOpen(taskId: string, read = true): boolean {
+  const planner = usePlanner();
+  const tabs = useQuery({
+    ...threadQueries.conversationOnTask(taskId),
+    enabled: read && planner !== undefined,
+  }).data?.tabs;
+  return (
+    tabs?.some(({ roleKey, threadId }) => roleKey === planner?.key && threadId !== null) ?? false
+  );
+}
+
+/** Opens the Task's page on the Planner's tab, keeping what else the address shows on that page. */
+export function useOpenPlannersTab(): (taskId: string) => Promise<void> {
+  const navigate = useNavigate();
+  const planner = usePlanner();
+  return async (taskId) => {
+    if (!planner) return;
+    await navigate({
+      to: "/tasks/$taskId",
+      params: { taskId },
+      search: (shown) => ({ ...shown, taskThread: planner.key }),
+      resetScroll: false,
+    });
+  };
+}
+
+/**
+ * Plan with the Planner: the Planner's planning Thread opens on the Task, which stays in Backlog
+ * until the Planner moves it to Planning when the user asks, and its page opens on the Planner's
+ * tab. A refusal shows with its reason.
  */
 export function usePlanning(): UseMutationResult<Task, Error, TaskSummary> {
   const queryClient = useQueryClient();
   const showToast = useToast();
-  const onPlanned = useOnPlanned();
+  const openPlannersTab = useOpenPlannersTab();
   return useMutation({
     mutationFn: (task: TaskSummary) => planTask(task.id),
-    onSuccess: onPlanned,
+    onSuccess: async (task) => {
+      await queryClient.invalidateQueries(threadQueries.conversationOnTask(task.id));
+      await openPlannersTab(task.id);
+    },
+    onError: (error) => showToast(error.message),
+    onSettled: () => queryClient.invalidateQueries(taskQueries.list()),
+  });
+}
+
+/**
+ * Back to Backlog: a Task in Planning goes back to Backlog, its Plan, Definition of Done, Pipeline
+ * proposal and planning Thread kept, not confirmed. A refusal shows with its reason.
+ */
+export function useMovingBackToBacklog(): UseMutationResult<Task, Error, TaskSummary> {
+  const queryClient = useQueryClient();
+  const showToast = useToast();
+  return useMutation({
+    mutationFn: (task: TaskSummary) => moveBackToBacklog(task.id),
+    onSuccess: (backlog) => {
+      queryClient.setQueryData(taskQueries.one(backlog.id).queryKey, backlog);
+      showToast(
+        `${backlog.title} is back in Backlog: its Plan and Definition of Done are kept, not confirmed.`,
+      );
+    },
     onError: (error) => showToast(error.message),
     onSettled: () => queryClient.invalidateQueries(taskQueries.list()),
   });

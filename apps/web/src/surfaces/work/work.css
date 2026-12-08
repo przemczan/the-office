@@ -3318,6 +3318,13 @@
   gap: 16px;
 }
 
+/* Make a plan over the Planner's Thread, open in Backlog since Plan with…. */
+.planner-thread-make-a-plan {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 12px;
+}
+
 /* Start Ready Tasks' note under the Initiative's head: a group each for started, queued and refused. */
 .start-ready-tasks {
   display: flex;

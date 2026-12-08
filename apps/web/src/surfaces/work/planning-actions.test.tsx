@@ -1,8 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Readiness, Role, Task, TaskSummary } from "@the-office/contracts";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import type { ConversationTab, Readiness, Role, Task, TaskSummary } from "@the-office/contracts";
 import { act, Fragment, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { threadQueries } from "../../api/conversations.ts";
 import { dutyQueries, roleQueries } from "../../api/people.ts";
 import { autoModeQuery, taskQueries } from "../../api/work.ts";
 import { aDuty } from "../../shell/duties.fixtures.ts";
@@ -358,5 +367,147 @@ describe("Mark Ready", () => {
       expect(markReadyButton(inBacklog)).toBeUndefined();
       document.body.replaceChildren();
     }
+  });
+});
+
+const PLANNERS_THREAD = "8a7b6c5d-4e3f-4a1b-9c0d-1e2f3a4b5c6d";
+
+function plannersTab(threadId: string | null): ConversationTab {
+  return {
+    roleKey: "planner",
+    threadId,
+    stageRunning: false,
+    consultations: [],
+    planningThreadElsewhere: null,
+  };
+}
+
+/**
+ * The Task's planning actions on its page, in a router, with its "Before Ready" checklist met but
+ * for the Plan and the Planner's tab as given.
+ */
+async function onTaskPage(
+  task: Task,
+  plannersThread: string | null,
+): Promise<{ page: HTMLElement; location: () => string }> {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  queryClient.setQueryData(taskQueries.readiness(task.id).queryKey, readinessWith("plan"));
+  queryClient.setQueryData(roleQueries.list().queryKey, [PLANNER]);
+  queryClient.setQueryData(dutyQueries.list().queryKey, [aDuty("plans", "planner")]);
+  queryClient.setQueryData(autoModeQuery().queryKey, { autoMode: false });
+  queryClient.setQueryData(threadQueries.conversationOnTask(task.id).queryKey, {
+    tabs: [plannersTab(plannersThread)],
+  });
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <PlanningActions task={task} />
+        <Outlet />
+      </>
+    ),
+  });
+  const taskPage = createRoute({ getParentRoute: () => root, path: "/tasks/$taskId" });
+  const router = createRouter({
+    routeTree: root.addChildren([taskPage]),
+    history: createMemoryHistory({ initialEntries: [`/tasks/${task.id}`] }),
+  });
+  const page = document.createElement("div");
+  document.body.append(page);
+  await act(async () => {
+    createRoot(page).render(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    await router.load();
+  });
+  return { page, location: () => router.state.location.href };
+}
+
+function buttonNamed(page: HTMLElement, name: string): HTMLButtonElement | undefined {
+  return [...page.querySelectorAll("button")].find((found) =>
+    (found.getAttribute("aria-label") ?? found.textContent).startsWith(name),
+  );
+}
+
+describe("Plan with the Planner", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  it("opens the Planner's planning Thread and shows the Planner's tab, the Task still in Backlog with Mark Ready", async () => {
+    const fetched = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(TASK)));
+    vi.stubGlobal("fetch", fetched);
+    const { page, location } = await onTaskPage(TASK, null);
+
+    await press(page, "Plan with Angela");
+
+    const [url, request] = fetched.mock.calls[0] ?? [];
+    expect(url).toBe(`/api/tasks/${TASK.id}/planning`);
+    expect(request?.method).toBe("POST");
+    expect(location()).toContain("taskThread=planner");
+    expect(buttonNamed(page, "Plan with Angela")).toBeDefined();
+    expect(markReadyButton(page)?.disabled).toBe(false);
+    expect(document.body.textContent).not.toContain("is in Planning");
+  });
+
+  it("only shows the Planner's tab once the planning Thread is open", async () => {
+    const fetched = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(TASK)));
+    vi.stubGlobal("fetch", fetched);
+    const { page, location } = await onTaskPage(TASK, PLANNERS_THREAD);
+
+    await press(page, "Plan with Angela");
+
+    expect(fetched.mock.calls.filter(([url]) => String(url).endsWith("/planning"))).toHaveLength(0);
+    expect(location()).toContain("taskThread=planner");
+  });
+});
+
+describe("Back to Backlog", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  const planning: Task = { ...TASK, state: "planning", plan: "Keep the sort" };
+
+  it("is offered on a Task in Planning, in the hold zone, and not in Backlog", () => {
+    const actions: string[] = [];
+    function Keys({ task }: { readonly task: Task }): ReactNode {
+      actions.push(
+        ...usePlanningActions(task)
+          .filter(({ zone }) => zone === "hold")
+          .map(({ key }) => key),
+      );
+      return null;
+    }
+    rendered(<Keys task={planning} />, false, readinessWith());
+    expect(actions).toContain("back-to-backlog");
+    actions.length = 0;
+    rendered(<Keys task={TASK} />, false, readinessWith());
+    expect(actions).not.toContain("back-to-backlog");
+  });
+
+  it("moves the Task back to Backlog and says its Plan and Definition of Done are kept, not confirmed", async () => {
+    const fetched = vi.fn<typeof fetch>(() =>
+      Promise.resolve(Response.json({ ...planning, state: "backlog" })),
+    );
+    vi.stubGlobal("fetch", fetched);
+    const page = rendered(<PlanningActions task={planning} />, false, readinessWith());
+
+    await press(page, "Back to Backlog");
+
+    const [url, request] =
+      fetched.mock.calls.find(([called]) => String(called).endsWith("/back-to-backlog")) ?? [];
+    expect(url).toBe(`/api/tasks/${TASK.id}/back-to-backlog`);
+    expect(request?.method).toBe("POST");
+    expect(document.body.textContent).toContain(
+      "Remember the sort is back in Backlog: its Plan and Definition of Done are kept, not confirmed.",
+    );
   });
 });

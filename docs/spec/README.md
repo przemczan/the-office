@@ -342,6 +342,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Authority by Role**: [6 Authority by role](6-permissions-and-safety.md#authority-by-role); [6 Default profiles](6-permissions-and-safety.md#default-profiles)
 - **How a Stage ends**: [2.3.1 How a Stage ends](2.3.1-stages.md#how-a-stage-ends)
 - **Manual order and priority**: [2.1.3 Priority and order](2.1.3-tasks.md#priority-and-order)
+- **Plan with…, Make a plan, Back to Backlog**: [2.1.5 Three ways to plan](2.1.5-planning-and-start.md#three-ways-to-plan); [2.1.5 Plan with…](2.1.5-planning-and-start.md#plan-with); [2.1.5 Back to Backlog](2.1.5-planning-and-start.md#back-to-backlog); screen: [Task page › Planning actions](screens/task-page.md#planning-actions)
 - **Mark Ready**: [2.1.3 Ready](2.1.3-tasks.md#ready); [2.1.3 Mark Ready](2.1.3-tasks.md#mark-ready); screen: [Task page › Before Ready](screens/task-page.md#before-ready)
 - **Migrations keep the previous release working**: [5.1.2 Updating The Office](5.1.2-updates-and-restarts.md#updating-the-office)
 - **Modules and boundaries**: [5.3 Architecture](5.3-modules.md#architecture); [5.3 The modules](5.3-modules.md#the-modules); [5.3 The domain layers take other modules' values from their domain entries](5.3-modules.md#the-domain-layers-take-other-modules-values-from-their-domain-entries); [5.3 Engine types' adapters stay apart](5.3-modules.md#engine-types-adapters-stay-apart)

@@ -88,6 +88,7 @@ const {
   create,
   addDependency,
   plan,
+  toPlanning,
   proposedTask,
   readTask,
   move,
@@ -362,22 +363,106 @@ describe("POST and DELETE /api/tasks/:id/dependencies", () => {
 });
 
 describe("POST /api/tasks/:id/planning", () => {
-  it("makes the Task's worktree, moves it to Planning and opens its planning Thread with the Planner", async () => {
+  it("opens the Planner's planning Thread, leaving the Task in Backlog with no worktree made", async () => {
     const task = await create();
     work.published.length = 0;
 
     const response = await plan(task.id);
+    const again = await plan(task.id);
 
     expect(response.status).toBe(200);
-    expect(taskSchema.parse(await response.json()).state).toBe("planning");
+    expect(taskSchema.parse(await response.json()).state).toBe("backlog");
+    expect(again.status).toBe(200);
+    expect((await readTask(task.id)).state).toBe("backlog");
+    expect(work.app.get(ProjectWorktreesForTests).opened).not.toContain(`${projectId}/${task.id}`);
+    expect(
+      work.app.get(TaskThreadsForTests).opened.filter(({ taskId }) => taskId === task.id),
+    ).toEqual([{ taskId: task.id, roleKey: "planner", title: "Planning" }]);
+    expect(webEventsOf(work)).toEqual([]);
+  });
+
+  it("moves the Task to Planning by the Planner's start_planning, its worktree made first", async () => {
+    const task = await create();
+    await plan(task.id);
+    work.published.length = 0;
+
+    const planning = await toPlanning(task.id);
+
+    expect(planning.state).toBe("planning");
     expect(work.app.get(ProjectWorktreesForTests).opened).toContain(`${projectId}/${task.id}`);
-    expect(work.app.get(TaskThreadsForTests).opened).toContainEqual({
-      taskId: task.id,
-      roleKey: "planner",
-      title: "Planning",
-    });
     expect(webEventsOf(work)).toEqual([
       { type: "task.state-changed", taskId: task.id, from: "backlog", to: "planning" },
+    ]);
+    const changes = await work.app.get(TaskRepository).stateChangesOf(task.id);
+    expect(changes.at(-1)).toMatchObject({ from: "backlog", to: "planning", by: THE_PLANNER });
+  });
+
+  it("has Make a plan start the Planner in the planning Thread Plan with… opened", async () => {
+    const task = await create();
+    await plan(task.id);
+    const threads = work.app.get(TaskThreadsForTests);
+    const threadId = await threads.personsThreadIdOn(task.id, "planner");
+
+    const response = await sendJson(work, "POST", `/tasks/${task.id}/make-a-plan`, {
+      autoMode: false,
+    });
+
+    expect(taskSchema.parse(await response.json()).state).toBe("planning");
+    expect(threads.started.filter(({ taskId }) => taskId === task.id)).toEqual([]);
+    expect(threads.askedAgain).toContainEqual({
+      threadId,
+      opening: makeAPlanOpening(defaultWorkPrompts(), false),
+    });
+  });
+});
+
+describe("POST /api/tasks/:id/back-to-backlog", () => {
+  it("moves a Task in Planning back to Backlog, keeping its parts Not confirmed, recorded in History", async () => {
+    const task = await proposedTask();
+    await saveAndConfirmParts(task.id);
+    await work.app.get(PlanningService).markPlanned(task.id);
+    work.published.length = 0;
+
+    const response = await sendJson(work, "POST", `/tasks/${task.id}/back-to-backlog`);
+
+    expect(response.status).toBe(200);
+    expect(taskSchema.parse(await response.json())).toMatchObject({
+      state: "backlog",
+      plan: MY_PLAN.plan,
+      planConfirmed: false,
+      definitionOfDone: ["Mine."],
+      definitionOfDoneConfirmed: false,
+      proposedPipeline: { pipelineId: "full" },
+      markedPlanned: false,
+    });
+    expect(webEventsOf(work)).toContainEqual({
+      type: "task.state-changed",
+      taskId: task.id,
+      from: "planning",
+      to: "backlog",
+    });
+    const changes = await work.app.get(TaskRepository).stateChangesOf(task.id);
+    expect(changes.at(-1)).toMatchObject({
+      from: "planning",
+      to: "backlog",
+      by: { kind: "user" },
+    });
+    const history = historySchema.parse(
+      await (await sendJson(work, "GET", `/tasks/${task.id}/history`)).json(),
+    );
+    expect(history).toContainEqual(
+      expect.objectContaining({ kind: "state-change", from: "planning", to: "backlog" }),
+    );
+  });
+
+  it("is refused outside Planning, naming why", async () => {
+    const task = await create();
+
+    const refused = await sendJson(work, "POST", `/tasks/${task.id}/back-to-backlog`);
+
+    expect(refused.status).toBe(422);
+    expect(workRefusalSchema.parse(await refused.json()).reasons).toEqual([
+      "A Task in Backlog can't go back to Backlog: only one in Planning does.",
     ]);
   });
 });
@@ -550,6 +635,27 @@ describe("Auto mode", () => {
     expect(await readTask(task.id)).toMatchObject({ state: "in-progress", ownAutoMode: true });
   });
 
+  it("marks a Task Ready again once Back to Backlog and start_planning have it planned anew", async () => {
+    const task = await proposedWithMakeAPlan(false);
+    const planning = work.app.get(PlanningService);
+    await planning.markPlanned(task.id);
+    await sendJson(work, "POST", `/tasks/${task.id}/back-to-backlog`);
+    await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: true });
+
+    const inBacklog = await readTask(task.id);
+    await planning.startPlanningInThread(task.id, THE_PLANNER);
+    const accepted = await planning.markPlanned(task.id);
+
+    expect(inBacklog).toMatchObject({ state: "backlog", markedPlanned: false });
+    expect(accepted.outcome).toBe("ready");
+    expect(await readTask(task.id)).toMatchObject({
+      state: "in-progress",
+      planConfirmed: true,
+      definitionOfDoneConfirmed: true,
+      pipelineId: "full",
+    });
+  });
+
   it("follows its Initiative's switch, which the Task's own switch overrides", async () => {
     const initiative = await shape(await capture());
     const [follows, overrides] = [await addTask(initiative), await addTask(initiative)];
@@ -558,7 +664,7 @@ describe("Auto mode", () => {
     await sendJson(work, "PUT", `/tasks/${overrides.id}/auto-mode`, { autoMode: false });
     const planning = work.app.get(PlanningService);
     for (const { id } of [follows, overrides]) {
-      await plan(id);
+      await toPlanning(id);
       await proposeParts(id);
     }
 

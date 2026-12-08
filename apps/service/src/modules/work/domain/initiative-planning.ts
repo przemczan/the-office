@@ -211,6 +211,11 @@ export function startPlanningInInitiative(
   });
 }
 
+/** Why a part of a Task in Backlog isn't written from a planning Thread yet. */
+export function inBacklogWords({ title }: Pick<Task, "title">): string {
+  return `"${title}" is in Backlog: move it to Planning with start_planning first.`;
+}
+
 /** The Initiative a part is rewritten in, and the planning Thread it is rewritten from. */
 export interface RewritingThread {
   readonly initiativeId: string;
@@ -244,9 +249,7 @@ export function rewritingProblems(
     }
     return [];
   }
-  if (task.state === "backlog") {
-    return [`"${task.title}" is in Backlog: move it to Planning with start_planning first.`];
-  }
+  if (task.state === "backlog") return [inBacklogWords(task)];
   if (task.state === "shaping")
     return [`"${task.title}" is in Shaping: its Initiative isn't confirmed.`];
   return [

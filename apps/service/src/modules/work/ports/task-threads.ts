@@ -39,6 +39,9 @@ export abstract class TaskThreads {
   /** The person's own Thread on a Task, by its id; undefined for any other Thread. */
   abstract personsThreadOnTask(threadId: string): Promise<PersonsTaskThread | undefined>;
 
+  /** The id of the person's own Thread on the Task, by the key of their Role; undefined until opened. */
+  abstract personsThreadIdOn(taskId: string, roleKey: string): Promise<string | undefined>;
+
   /** The title of each of the person's Threads on a Task, by the key of their Role. */
   abstract titlesOnTasksWith(roleKey: string): Promise<readonly TaskThreadTitle[]>;
 

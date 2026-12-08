@@ -53,7 +53,7 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 - **Shape into a Task** (list-checks icon): makes a Feature Task in Backlog in the Idea's Project; toast "<title> is a Task in Backlog."
   - It is a split button: its arrow, "Shape into a Task of another Kind", offers **Shape into a Feature Task**, **Shape into a Bug Task** and **Shape into a Chore Task**, each with its Kind's glyph ([2.1.2](../2.1.2-ideas-and-attachments.md#idea)).
   - Shaping a Bug from an Idea with no notes gives the Task the Bug outline as its Description ([shell.md](shell.md#create)); an Idea with notes keeps its notes, whatever the Kind.
-- **Plan as a Task with <name>** (map icon), "whoever holds Plans" when nobody holds it; offered only while someone holds Plans. It makes the Task and sends it to Planning at once; toast "<title> is in Planning: message <name> to start, or write the Plan yourself." and the Task page opens ([task-page.md](task-page.md)).
+- **Plan as a Task with <name>** (map icon), "whoever holds Plans" when nobody holds it; offered only while someone holds Plans. It makes the Task in Backlog and opens <name>'s planning Thread on it, as Plan with… does; toast "<title> is in Backlog: talk it through with <name>, who moves it to Planning when you ask." and the Task page opens on <name>'s tab ([task-page.md](task-page.md)).
 - **Shape into an Initiative with <name>** (flag icon), "Shape into an Initiative" when nobody holds shaping; makes an Initiative in Shaping and opens its page ([initiative-page.md](initiative-page.md)).
 - A refusal shows as a toast with the service's reason.
 - An action that is pending can't be chosen again.

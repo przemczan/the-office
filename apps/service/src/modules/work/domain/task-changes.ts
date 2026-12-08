@@ -55,6 +55,7 @@ import {
   NOT_STARTED_STATES,
   STARTED_STATES,
   TASK_STATE_NAMES,
+  backToBacklogProblems,
   branchHoldProblems,
   moveProblems,
   openDecisionProblems,
@@ -263,19 +264,53 @@ export function startPlanningTask(
 }
 
 /**
- * Planning → Backlog, when planning couldn't begin: a Task is never in Planning without its
- * planning Thread, so it has none to go back to either. Undefined when the Task has already left
- * Planning.
+ * Planning → Backlog, when the Planner couldn't start planning: a Task is never in Planning with
+ * nobody planning it. It has a planning Thread again only when it had one before
+ * (`hadPlanningThread`, kept by Back to Backlog). Undefined when the Task has already left Planning.
  */
-export function undoPlanningMove(task: Task): TaskChange<TaskStateChanged> | undefined {
+export function undoPlanningMove(
+  task: Task,
+  hadPlanningThread = false,
+): TaskChange<TaskStateChanged> | undefined {
   if (task.state !== "planning") return undefined;
   return withStateChange(
     {
-      task: { ...task, state: "backlog", hasPlanningThread: false },
+      task: { ...task, state: "backlog", hasPlanningThread: hadPlanningThread },
       event: new TaskStateChanged(task.id, "planning", "backlog"),
     },
     task,
     { kind: "office", reason: "its planning Thread couldn't be opened" },
+  );
+}
+
+/**
+ * Back to Backlog: Planning → Backlog `by` the user or a person, the Planner's draft kept to plan
+ * another way. The Plan, the Definition of Done, the Pipeline proposal, the Pipeline and the Tags
+ * stay, both parts Not confirmed and no longer marked planned. Its own planning Thread stays too, so
+ * it keeps `hasPlanningThread`; one planned in its Initiative's planning Thread loses that Thread, as
+ * Take out does. Refused outside Planning (`backToBacklogProblems`).
+ */
+export function moveBackToBacklog(task: Task, by: Author): TaskChange<TaskStateChanged> {
+  const problems = backToBacklogProblems(task);
+  if (problems.length > 0) throw new TaskRefused(problems);
+  const plannedInInitiative = task.initiativePlanningThreadId !== undefined;
+  return withStateChange(
+    {
+      task: {
+        ...task,
+        state: "backlog",
+        planConfirmed: false,
+        definitionOfDoneConfirmed: false,
+        markedPlanned: false,
+        ...(plannedInInitiative && {
+          initiativePlanningThreadId: undefined,
+          hasPlanningThread: false,
+        }),
+      },
+      event: new TaskStateChanged(task.id, "planning", "backlog"),
+    },
+    task,
+    by,
   );
 }
 

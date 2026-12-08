@@ -235,23 +235,9 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
           expect(upload.status).toBe(201);
           const attachment = (await upload.json()) as { id: string; name: string };
 
-          // Plan with Jan: the Task's branch and worktree at the freshly fetched base.
+          // Plan with Jan: their Thread opens, the Task staying in Backlog until Jan moves it.
           const planning = taskSchema.parse(await api("POST", `/tasks/${shaped.id}/planning`));
-          expect(planning.state).toBe("planning");
-          worktree = {
-            path: join(officeData, "worktrees", project.id, shaped.id),
-            branch: `office/${shaped.id}`,
-          };
-          const base = await freshBaseOf(testProject);
-          const head = await git(worktree.path, "rev-parse", "HEAD");
-          expect(await git(worktree.path, "rev-parse", "--abbrev-ref", "HEAD")).toBe(
-            worktree.branch,
-          );
-          expect(head).toBe(base.commit);
-          await note(
-            `Task ${shaped.id} "${shaped.title}" (from Idea ${idea.id}) in ${planning.state}`,
-            `Worktree ${worktree.path} on ${worktree.branch} at ${head}, ${base.ref} after the fetch`,
-          );
+          expect(planning.state).toBe("backlog");
 
           const thread = threadListSchema.parse(await api("GET", `/tasks/${shaped.id}/threads`))[0];
           if (!thread) throw new Error("Planning opened no Thread.");
@@ -274,6 +260,25 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
 
           // The Planner starts on the user's first message (spec 2.1).
           await turn(FIRST_PLANNING_MESSAGE, "The user's first message");
+
+          // Asked to plan, Jan moves the Task to Planning with start_planning: the Task's branch and
+          // worktree at the freshly fetched base.
+          const moved = await taskOf(api, shaped.id);
+          expect(moved.state).toBe("planning");
+          worktree = {
+            path: join(officeData, "worktrees", project.id, shaped.id),
+            branch: `office/${shaped.id}`,
+          };
+          const base = await freshBaseOf(testProject);
+          const head = await git(worktree.path, "rev-parse", "HEAD");
+          expect(await git(worktree.path, "rev-parse", "--abbrev-ref", "HEAD")).toBe(
+            worktree.branch,
+          );
+          expect(head).toBe(base.commit);
+          await note(
+            `Task ${shaped.id} "${shaped.title}" (from Idea ${idea.id}) in ${moved.state}`,
+            `Worktree ${worktree.path} on ${worktree.branch} at ${head}, ${base.ref} after the fetch`,
+          );
 
           // The Brief, as the Thread's first session read it.
           const brief = await firstSessionMessage(shaped.id);

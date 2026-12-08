@@ -264,6 +264,10 @@ _Avoid_: Rewind, Retry, Send back (a Gate's)
 The user's action on a paused or stopped Task that takes it back to Ready, or to Backlog to be planned again, optionally resetting its branch to the base; earlier Stage runs stay as history only. See [2.4.5](docs/spec/2.4.5-stopping-and-restarts.md#start-over).
 _Avoid_: Reset the Task, Restart (that is Restart from)
 
+**Back to Backlog** (a Planning Task):
+The action that returns a Task in Planning to Backlog, keeping its Plan, Definition of Done, Pipeline, Tags, worktree and planning Thread, with both parts Not confirmed. See [2.1.5](docs/spec/2.1.5-planning-and-start.md#back-to-backlog).
+_Avoid_: Start over (that is for a started Task), Unplan
+
 **Reopen** (a Dropped Task):
 Returning a Dropped Task to Backlog or Ready, started over when it had started; not Restore, which only returns an archived Task to its board. See [2.1.3](docs/spec/2.1.3-tasks.md#reopen).
 _Avoid_: Undrop, Restore

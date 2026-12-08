@@ -2338,8 +2338,9 @@ test.afterAll(async () => {
   await signIn.repository?.remove();
 });
 
-// The engine replays the planning session from e2e/sessions.jsonl: Jan writes the Plan and the
-// Definition of Done, proposes Quick fix and opens a Decision, then takes its answer.
+// The engine replays the planning session from e2e/sessions.jsonl: asked to plan, Jan moves the
+// Task to Planning, writes the Plan and the Definition of Done, proposes Quick fix and opens a
+// Decision, then takes its answer.
 test(
   "the user plans a Task with the Planner to Ready, answering a Decision",
   { tag: "@smoke" },
@@ -2353,12 +2354,13 @@ test(
     expect(created.status()).toBe(201);
     const task = taskSchema.parse(await created.json());
     await page.goto(`/tasks/${task.id}`);
+    signIn.taskUrl = page.url();
     await page.getByRole("button", { name: "Plan with Jan" }).click();
 
-    signIn.taskUrl = page.url();
+    // Plan with opens Jan's planning Thread; the Task stays in Backlog, with Make a plan above it.
     await expect(
       page.getByText(
-        "Sign-in returns to the page is in Planning: message Jan to start, or write the Plan yourself.",
+        "Talk it through with Jan, who moves it to Planning when you ask, or mark it Ready as it stands.",
       ),
     ).toBeVisible();
     const conversation = page.getByRole("complementary", { name: "Conversation" });
@@ -2366,9 +2368,10 @@ test(
       "aria-selected",
       "true",
     );
-    // Jan starts on the user's first message, not as the Task moves to Planning.
+    await expect(conversation.getByRole("button", { name: "Make a plan" })).toBeVisible();
+    // Jan starts on the user's first message, and moves the Task to Planning when asked to plan.
     const message = conversation.getByRole("textbox", { name: "Message" });
-    await message.fill("Signing in should bring me back to the page I was on.");
+    await message.fill("Signing in should bring me back to the page I was on. Please plan it.");
     await message.press("Enter");
     const needsYou = page.getByRole("region", { name: "Needs you" });
     const decision = needsYou.getByRole("region", { name: `Decision: ${QUERY_QUESTION}` });
@@ -2720,8 +2723,8 @@ test(
     await page.goto(`/tasks/${task.id}`);
     await page.getByRole("button", { name: "Plan with Jan" }).click();
     const conversation = page.getByRole("complementary", { name: "Conversation" });
-    // Planning opens Jan's Thread, whose composer takes over the draft but not images pasted before
-    // it shows: its cache mark says it has.
+    // Plan with opens Jan's Thread, the Task still in Backlog, and its composer shows: its cache mark
+    // says it has.
     await expect(conversation.getByRole("img", { name: "Context: no session yet" })).toBeVisible();
     const message = conversation.getByRole("textbox", { name: "Message" });
     await message.fill("The page is cut off on the right, as in the screenshot.");
@@ -3199,7 +3202,10 @@ async function seedGatedStages(page: Page, taskId: string): Promise<void> {
   expect(edited.status()).toBe(200);
 }
 
-/** A Task planned through the API, Ready to start; the user writes its parts, so Jan never starts. */
+/**
+ * A Task planned through the API, Ready to start: Plan with opens Jan's planning Thread and the Task
+ * stays in Backlog, where the user writes its parts and marks it Ready, so Jan never starts.
+ */
 async function readyTask(page: Page, projectId: string, title: string): Promise<string> {
   const created = await page.request.post("/api/tasks", {
     data: { title, projectId, priority: "normal" },

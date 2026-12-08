@@ -6,7 +6,7 @@ import { useToast } from "../toasts.tsx";
 import type { IdeaShapeChoice } from "./shape-idea-dialog.tsx";
 import { usePlanner } from "./use-planner.ts";
 
-/** Plan as a Task with the Planner: the Idea becomes a Task in the Project, planned at once. */
+/** Plan as a Task with the Planner: the Idea becomes a Task in the Project, its planning Thread open. */
 export function useIdeaPlanning(idea: Idea): UseMutationResult<Task, Error, IdeaShapeChoice> {
   const queryClient = useQueryClient();
   const onPlanned = useOnPlanned();
@@ -23,17 +23,22 @@ export function useIdeaPlanning(idea: Idea): UseMutationResult<Task, Error, Idea
 }
 
 /**
- * The Task is in Planning: its page opens on its planning Thread, where the Planner starts on the
- * user's first message.
+ * The Task is in Backlog with the Planner's planning Thread open: its page opens on the Planner's
+ * tab, where the Planner joins on the user's first message.
  */
 export function useOnPlanned(): (task: Task) => Promise<void> {
   const showToast = useToast();
   const navigate = useNavigate();
-  const planner = usePlanner()?.card.name ?? "whoever holds Plans";
+  const planner = usePlanner();
+  const plannerName = planner?.card.name ?? "whoever holds Plans";
   return async (task) => {
     showToast(
-      `${task.title} is in Planning: message ${planner} to start, or write the Plan yourself.`,
+      `${task.title} is in Backlog: talk it through with ${plannerName}, who moves it to Planning when you ask.`,
     );
-    await navigate({ to: "/tasks/$taskId", params: { taskId: task.id } });
+    await navigate({
+      to: "/tasks/$taskId",
+      params: { taskId: task.id },
+      search: planner ? { taskThread: planner.key } : {},
+    });
   };
 }

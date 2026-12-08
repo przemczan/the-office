@@ -24,7 +24,10 @@ import { ItsInitiativeLink } from "./its-initiative-link.tsx";
 import { WAITS_FOR_ITS_INITIATIVE } from "./needs-you-words.ts";
 import { MakeAPlan, planningNoteWords } from "./planning-actions.tsx";
 
-/** What a person's tab reads: their Consultations, then their Thread on the Task. */
+/**
+ * What a person's tab reads: their Consultations, then their Thread on the Task. In Backlog the
+ * Planner's Thread, once Plan with… opened it, shows under Make a plan.
+ */
 export function TabLog({
   task,
   tab,
@@ -64,7 +67,14 @@ export function TabLog({
       {tab.planningThreadElsewhere !== null ? (
         <PlannedElsewhere elsewhere={tab.planningThreadElsewhere} personName={personName} />
       ) : tab.threadId !== null ? (
-        <PersonsThread threadId={tab.threadId} personName={personName} />
+        <>
+          {task.state === "backlog" && tab.roleKey === planner?.key && (
+            <div className="planner-thread-make-a-plan">
+              <MakeAPlan task={task} />
+            </div>
+          )}
+          <PersonsThread threadId={tab.threadId} personName={personName} />
+        </>
       ) : (
         <NoThreadYet
           task={task}
@@ -219,7 +229,7 @@ export function TabFoot({
   }
   // Until it is taken, even once its Thread shows, so a refusal keeps the message and says why.
   if (tab.threadId === null || firstMessage.isPending || firstMessage.isError) {
-    // Backlog has no Thread to open: Planning opens it.
+    // Backlog has no Thread to open here: Plan with… opens the Planner's, and Planning opens it.
     return task.state === "backlog" ? null : (
       <FirstMessage
         task={task}

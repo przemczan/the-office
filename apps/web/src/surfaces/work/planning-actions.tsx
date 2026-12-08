@@ -8,25 +8,37 @@ import { ActionToneIcon, type RecordAction } from "./record-actions.tsx";
 import {
   useMakingAPlan,
   useMarkingReady,
+  useMovingBackToBacklog,
+  useOpenPlannersTab,
+  usePlannersThreadOpen,
   usePlanning,
   useReadinessLines,
   useStartingAutoMode,
 } from "./use-planning.ts";
 
-/** What moves a Task along in planning, Plan with and Mark Ready, each while it is offered. */
+/**
+ * What moves a Task along in planning, Back to Backlog, Plan with and Mark Ready, each while it is
+ * offered.
+ */
 export function usePlanningActions(task: TaskSummary): RecordAction[] {
-  return [usePlanWithAction(task), useMarkReadyAction(task)].filter(
+  return [useBackToBacklogAction(task), usePlanWithAction(task), useMarkReadyAction(task)].filter(
     (action) => action !== undefined,
   );
 }
 
 /**
- * "Plan with Jan" on a Task in Backlog: opens the planning Thread for the user to talk it through
- * first. None while nobody is the Planner, as planning would be refused.
+ * "Plan with Jan" on a Task in Backlog: opens the Planner's planning Thread for the user to talk it
+ * through first, the Task still in Backlog with all its actions, and shows the Planner's tab. Once
+ * that Thread is open it only shows the tab. None while nobody is the Planner, as planning would be
+ * refused.
  */
 function usePlanWithAction(task: TaskSummary): RecordAction | undefined {
   const planner = usePlanner();
   const planning = usePlanning();
+  const openPlannersTab = useOpenPlannersTab();
+  // Only what is read already: the Task page reads its conversation, a board card reads nothing,
+  // and opening it again finds the Thread open.
+  const threadOpen = usePlannersThreadOpen(task.id, false);
   if (!planner || task.state !== "backlog") return undefined;
   return {
     key: "plan-with",
@@ -34,7 +46,27 @@ function usePlanWithAction(task: TaskSummary): RecordAction | undefined {
     icon: "map",
     tone: "plan",
     pending: planning.isPending,
-    onSelect: () => planning.mutate(task),
+    onSelect: () => (threadOpen ? void openPlannersTab(task.id) : planning.mutate(task)),
+  };
+}
+
+/**
+ * Back to Backlog on a Task in Planning, in the hold zone: it goes back to Backlog with its Plan,
+ * Definition of Done, Pipeline proposal and planning Thread kept, not confirmed.
+ */
+function useBackToBacklogAction(task: TaskSummary): RecordAction | undefined {
+  const moving = useMovingBackToBacklog();
+  if (task.state !== "planning") return undefined;
+  return {
+    key: "back-to-backlog",
+    label: "Back to Backlog",
+    icon: "undo-2",
+    // It rearranges, as Back to Shaping does: no tone (docs/spec/4.1-ui-rules.md, Action tones).
+    variant: "secondary",
+    zone: "hold",
+    hint: "Move it back to Backlog, its Plan and Definition of Done kept, not confirmed",
+    pending: moving.isPending,
+    onSelect: () => moving.mutate(task),
   };
 }
 

@@ -830,16 +830,32 @@ export class TaskThreadsForTests extends TaskThreads {
     return { id: threadId };
   }
 
+  async personsThreadIdOn(taskId: string, roleKey: string): Promise<string | undefined> {
+    const set = [...this.personsThreads].find(
+      ([, thread]) => thread.taskId === taskId && thread.roleKey === roleKey,
+    );
+    return set?.[0] ?? this.openedIds.get(`${taskId}/${roleKey}`);
+  }
+
   async openOnTask(opening: TaskThreadOpening): Promise<{ readonly id: string }> {
     if (this.failure) throw this.failure;
     this.opened.push(opening);
-    return { id: crypto.randomUUID() };
+    return this.kept(opening);
   }
 
   async startOnTask(starting: TaskThreadStarting): Promise<{ readonly id: string }> {
     if (this.failure) throw this.failure;
     this.started.push(starting);
-    return { id: crypto.randomUUID() };
+    return this.kept(starting);
+  }
+
+  /** Each opened Thread's id by its Task and person, so `personsThreadIdOn` finds it. */
+  private readonly openedIds = new Map<string, string>();
+
+  private kept({ taskId, roleKey }: TaskThreadOpening): { readonly id: string } {
+    const id = crypto.randomUUID();
+    this.openedIds.set(`${taskId}/${roleKey}`, id);
+    return { id };
   }
 }
 

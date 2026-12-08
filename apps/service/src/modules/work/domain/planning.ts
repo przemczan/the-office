@@ -166,6 +166,7 @@ export function planningBrief(
     description: descriptionWords(task.description),
     createdBy: whoAsked.createdBy,
     movedToPlanningBy: whoAsked.movedBy,
+    backlog: task.state === "backlog",
     ready: task.state === "ready",
     ...kindValues(task),
     bugDetails: bugDetailsWords(task, links.causedBy),

@@ -15,10 +15,13 @@ export function taskBarWords(
   task: Pick<Task, "state" | "pausedBy">,
   {
     planner,
+    plannersThreadOpen = false,
     queuedPlace,
     waits = [],
   }: {
     readonly planner?: string;
+    /** Whether the Planner's planning Thread is open on it, as Plan with… opens it in Backlog. */
+    readonly plannersThreadOpen?: boolean;
     readonly queuedPlace?: number;
     /** The Tasks a Parked Task still waits for. */
     readonly waits?: readonly Pick<TaskSummary, "title">[];
@@ -35,9 +38,11 @@ export function taskBarWords(
     case "backlog":
       return {
         lead: "Backlog.",
-        words: planner
-          ? `Plan it with ${planner}, or mark it Ready as it stands.`
-          : "Mark it Ready as it stands.",
+        words: !planner
+          ? "Mark it Ready as it stands."
+          : plannersThreadOpen
+            ? `Talk it through with ${planner}, who moves it to Planning when you ask, or mark it Ready as it stands.`
+            : `Plan it with ${planner}, or mark it Ready as it stands.`,
         icon: "circle-dashed",
       };
     case "planning":

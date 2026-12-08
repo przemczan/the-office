@@ -38,7 +38,11 @@ import {
   PLANNING_INSTRUCTIONS,
 } from "../../domain/work-prompt-templates.js";
 import { KnownPeople } from "../../ports/known-people.js";
-import { WRITE_BUG_DETAILS, WRITE_KIND } from "../office-tools/planning-office-tools.js";
+import {
+  START_PLANNING,
+  WRITE_BUG_DETAILS,
+  WRITE_KIND,
+} from "../office-tools/planning-office-tools.js";
 import { KnownPipelines } from "../../ports/known-pipelines.js";
 import { KnownProjects, type KnownProject } from "../../ports/known-projects.js";
 import { ProjectWorktrees, type TaskWorktree } from "../../ports/project-worktrees.js";
@@ -47,12 +51,14 @@ import { withCallingRule } from "./calling-rule.js";
 import { initiativeBranchReads } from "./initiative-branch-reads.js";
 
 /**
- * The Office tools of a planning session: it reads every record and Attachment, writes the Plan and
- * the Definition of Done onto its own Task, proposes a Pipeline, sets Tags, the Kind and a Bug's
- * details, opens Decisions and answers one for the user when they ask.
+ * The Office tools of a planning session: it reads every record and Attachment, moves its own Task
+ * from Backlog to Planning when the user asks it to plan, writes the Plan and the Definition of Done
+ * onto it, proposes a Pipeline, sets Tags, the Kind and a Bug's details, opens Decisions and answers
+ * one for the user when they ask.
  */
 export const PLANNING_OFFICE_TOOLS = [
   ...READING_OFFICE_TOOLS,
+  START_PLANNING,
   "write_plan",
   "write_definition_of_done",
   "propose_pipeline",
@@ -228,7 +234,8 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
       initiativeId: task.initiativeId,
       projectName: project.name,
       pipelineName: pipelineNameOf(task, pipelines),
-      // A Task planned in its Initiative's Thread has no worktree until it starts.
+      // A Task planned in its Initiative's Thread has no worktree until it starts, nor one talked
+      // through with the Planner in Backlog until start_planning.
       ...(made
         ? { folder: worktree.path }
         : {
@@ -293,7 +300,7 @@ function pipelineNameOf(
 }
 
 const NOTHING_TO_ASK_IN_BACKLOG =
-  "This Task is in Backlog: nothing is written here until Make a plan or Plan with… starts Planning.";
+  "This Task is in Backlog: nothing is written here until Make a plan or Plan with… opens the Planner's Thread.";
 
 /**
  * In Planning in its Initiative's planning Thread (Plan the Initiative): it has no planning Thread

@@ -548,7 +548,7 @@ describe("a Task's Plan and Definition of Done", () => {
         { title: "Fix the login redirect", projectId: aProjectId(), priority: "normal" },
         ANN_LEE,
       );
-    await work.app.get(PlanningService).plan(created.id, ANN_LEE);
+    await work.app.get(PlanningService).startPlanningInThread(created.id, ANN_LEE);
     work.app.get(SessionTasksForTests).tasks.set(planningSession, created.id);
 
     const answer = await callTool(

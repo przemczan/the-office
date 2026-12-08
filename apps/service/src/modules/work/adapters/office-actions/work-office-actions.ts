@@ -22,6 +22,7 @@ import {
   DELETE_VIEW_ACTION,
   MAKE_A_PLAN_ACTION,
   MARK_TASK_READY_ACTION,
+  MOVE_BACK_TO_BACKLOG_ACTION,
   MOVE_TASK_ACTION,
   MOVE_TO_TOP_OF_QUEUE_ACTION,
   MOVE_UP_IN_QUEUE_ACTION,
@@ -225,6 +226,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.placeTask(),
         this.makeAPlan(),
         this.planWith(),
+        this.moveBackToBacklog(),
         this.startTask(),
         this.pauseTask(),
         this.parkTask(),
@@ -405,9 +407,22 @@ export class WorkOfficeActions implements OnModuleInit {
   private planWith(): AnyWorkActionHandler {
     return handler({
       action: PLAN_WITH_ACTION,
-      handle: ({ taskId }, by) => this.planning.plan(taskId, by),
+      handle: ({ taskId }) => this.planning.plan(taskId),
       response: (task: Task) => this.responses.task(task),
-      words: async (task) => `"${task.title}" is in Planning, its planning Thread open.`,
+      words: async (task) =>
+        task.state === "backlog"
+          ? `"${task.title}" has its planning Thread open; it stays in Backlog until the Planner moves it to Planning.`
+          : `"${task.title}" is ${stateWords(task)}, its planning Thread open.`,
+    });
+  }
+
+  private moveBackToBacklog(): AnyWorkActionHandler {
+    return handler({
+      action: MOVE_BACK_TO_BACKLOG_ACTION,
+      handle: ({ taskId }, by) => this.planning.backToBacklog(taskId, by),
+      response: (task: Task) => this.responses.task(task),
+      words: async (task) =>
+        `"${task.title}" is back in Backlog: its Plan and Definition of Done are kept, not confirmed.`,
     });
   }
 

@@ -54,6 +54,7 @@ import { AppModule } from "../../../app.module.js";
 import { GITHUB_SITE } from "../../../platform/config/github-site.js";
 import { Briefs, ThreadRepository } from "../../conversations/index.fixtures.js";
 import { TaskRepository } from "../ports/task-repository.js";
+import { PlanningService } from "./planning-service.js";
 
 /**
  * The Initiative 1116efba's check on the Test Project (Task a07fca92): an Initiative shaped with the
@@ -376,7 +377,12 @@ describe.runIf(MODE === "live" && PUBLISH_CHECK === "merge" && TEST_PROJECT !== 
           const aCommit = afterA.initiative.local;
 
           // 13, first half: B to Planning on its own, before the Initiative's Planner could take it.
+          // Plan with… opens the Planner's Thread; start_planning, as the Planner calls it when the
+          // user asks them to plan, moves B to Planning and makes its worktree.
           await live("POST", `/tasks/${taskBId}/planning`);
+          await app
+            .get(PlanningService, { strict: false })
+            .startPlanningInThread(taskBId, { kind: "person", roleKey: "planner" });
           const bThread = threadListSchema.parse(await live("GET", `/tasks/${taskBId}/threads`))[0];
           if (!bThread) throw new Error("B's Planning opened no Thread.");
           const bWorktree = join(officeData, "worktrees", project.id, taskBId);

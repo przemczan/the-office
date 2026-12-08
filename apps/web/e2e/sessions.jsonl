@@ -15,6 +15,8 @@
 {"step":"read-context-usage","usage":{"tokens":21100,"window":1000000}}
 {"step":"end"}
 {"step":"start","brief":{"id":"brief-planning","text":"Plan the Task with the user"}}
+{"step":"event","event":{"kind":"tool-call","callId":"plan-0","tool":"start_planning","officeTool":true,"input":{},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"plan-0","text":"","isError":false}}
 {"step":"event","event":{"kind":"tool-call","callId":"plan-1","tool":"write_plan","officeTool":true,"input":{"plan":"Keep the path and the query string in the sign-in redirect, and return to them after signing in."},"withinToolCall":null}}
 {"step":"event","event":{"kind":"tool-result","callId":"plan-1","text":"","isError":false}}
 {"step":"event","event":{"kind":"tool-call","callId":"plan-2","tool":"write_definition_of_done","officeTool":true,"input":{"statements":["Signing in returns to the page it started from.","The tests pass."]},"withinToolCall":null}}

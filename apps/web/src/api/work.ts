@@ -23,6 +23,7 @@ import {
   REMOVE_DROP_REASON_ACTION,
   DROP_TASK_ACTION,
   EDIT_IDEA_ACTION,
+  MOVE_BACK_TO_BACKLOG_ACTION,
   REMOVE_DEPENDENCY_ACTION,
   RESTORE_IDEA_ACTION,
   RESTORE_INITIATIVE_ACTION,
@@ -585,7 +586,8 @@ export function shapeIdea(id: string, shaping: IdeaShaping): Promise<Task> {
 }
 
 /**
- * Plan as a Task with whoever holds Plans: the Task the Idea became, in Planning with its Thread.
+ * Plan as a Task with whoever holds Plans: the Task the Idea became, in Backlog with the Planner's
+ * planning Thread open.
  */
 export function planIdea(id: string, projectId: string): Promise<Task> {
   return sendToApi("POST", `${ideaPath(id)}/plan`, { projectId }, taskSchema);
@@ -782,9 +784,20 @@ export function changeInitiativeEngine(id: string, engineId: EngineId | null): P
   return sendToApi("PUT", `${initiativePath(id)}/engine`, { engineId }, initiativeSchema);
 }
 
-/** Plan with whoever holds Plans: the Task moves to Planning, and its planning Thread opens. */
+/**
+ * Plan with whoever holds Plans: their planning Thread opens on the Task, which stays in Backlog
+ * until they move it to Planning when the user asks. Nothing changes once the Thread is open.
+ */
 export function planTask(id: string): Promise<Task> {
   return sendToApi("POST", `${taskPath(id)}/planning`, {}, taskSchema);
+}
+
+/**
+ * Back to Backlog: a Task in Planning goes back to Backlog, its Plan, Definition of Done, Pipeline
+ * proposal and planning Thread kept, both parts not confirmed.
+ */
+export function moveBackToBacklog(id: string): Promise<Task> {
+  return callOfficeAction(MOVE_BACK_TO_BACKLOG_ACTION, { taskId: id });
 }
 
 /**

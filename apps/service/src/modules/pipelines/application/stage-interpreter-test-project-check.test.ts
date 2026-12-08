@@ -149,12 +149,13 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
             path: join(officeData, "worktrees", project.id, taskId),
             branch: `office/${taskId}`,
           };
-          const base = await git(worktree.path, "rev-parse", "HEAD");
           const planningThread = threadListSchema.parse(
             await api("GET", `/tasks/${taskId}/threads`),
           )[0];
           if (!planningThread) throw new Error("Planning opened no Thread.");
+          // Asked to plan, the Planner moves the Task to Planning, its worktree made.
           await startPlanner(api, planningThread.id, PLANNER_OPENING_MS);
+          const base = await git(worktree.path, "rev-parse", "HEAD");
           // The opening may already ask where the version comes from: the Plan's answer.
           const asked = (await openDecisionsOn(api, taskId))[0];
           if (asked) {

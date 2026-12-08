@@ -23,8 +23,8 @@ export const TASK_STATE_NAMES: Readonly<Record<TaskState, string>> = {
  * open until the Task ends. Nobody moves a Task back from Ready, so that isn't here: only saving a
  * change to its Plan or Definition of Done moves it to Backlog (`planning-changes.ts`). Nobody asks
  * for Shaping → Backlog either: only confirming the Initiative makes it (`initiative-changes.ts`).
- * The user's ways back aren't here either, each with rules of its own (below, "The ways back"):
- * Start over (Paused → Ready) and Reopen… (Dropped → Backlog or Ready).
+ * The ways back aren't here either, each with rules of its own (below, "The ways back"): Back to
+ * Backlog (Planning → Backlog), Start over (Paused → Ready) and Reopen… (Dropped → Backlog or Ready).
  */
 const NEXT_STATES: Readonly<Record<TaskState, readonly TaskState[]>> = {
   shaping: ["dropped"],
@@ -163,12 +163,22 @@ export function openDecisionProblems(openDecisions: number): string[] {
 }
 
 /*
- * The ways back (spec 2.1.3, "Work moves forward"; spec 2.4.5): Restart from… and Start over, for a
- * Task Paused by the user's own Pause or Stop, and Reopen…, for a Dropped Task. Each is the user's
- * alone, never an Office action. Restart from… goes on In progress as Resume does; Start over takes
+ * The ways back (spec 2.1.3, "Work moves forward"; spec 2.4.5): Back to Backlog, for a Task in
+ * Planning; Restart from… and Start over, for a Task Paused by the user's own Pause or Stop; and
+ * Reopen…, for a Dropped Task. Back to Backlog keeps the Plan, the Definition of Done and the
+ * Pipeline proposal, Not confirmed; Restart from… goes on In progress as Resume does; Start over takes
  * the Task to Ready, its Plan, Definition of Done and Pipeline kept as confirmed; Reopen… takes it to
- * Backlog or Ready. The changes themselves are `restartTask`, `startTaskOver` and `reopenTask`.
+ * Backlog or Ready. The changes themselves are `moveBackToBacklog`, `restartTask`, `startTaskOver`
+ * and `reopenTask`.
  */
+
+/** Why Back to Backlog is refused: only a Task in Planning goes back to Backlog. */
+export function backToBacklogProblems(task: Task): string[] {
+  if (task.state === "planning") return [];
+  return [
+    `A Task in ${TASK_STATE_NAMES[task.state]} can't go back to Backlog: only one in Planning does.`,
+  ];
+}
 
 /** Why a single Resume, Restart from… or Start over is refused while the Task's Initiative is paused. */
 export const INITIATIVE_PAUSED_RESUME = "The Initiative is paused: resume it to go on.";

@@ -509,11 +509,32 @@ describe("planning the Initiative's Tasks in its planning Thread", () => {
     });
   });
 
+  it("leaves the planning Thread with Back to Backlog, its parts kept Not confirmed, to be planned again", async () => {
+    const { initiative, first } = await anActiveInitiative();
+    await planned(initiative.id, false);
+    await call(START_PLANNING, { taskId: first.id });
+    await call(WRITE_PLAN, { taskId: first.id, plan: "Add the endpoint." });
+
+    const back = taskSchema.parse(await postOk(`/tasks/${first.id}/back-to-backlog`));
+
+    expect(back).toMatchObject({
+      state: "backlog",
+      plan: "Add the endpoint.",
+      planConfirmed: false,
+      initiativePlanningThreadId: null,
+      hasPlanningThread: false,
+    });
+    expect(await work.app.get(TaskThreadSetups).planningThreadElsewhere(first.id)).toBeUndefined();
+    expect(await call(START_PLANNING, { taskId: first.id })).toMatchObject({ isError: false });
+    expect(await read(first.id)).toMatchObject({ state: "planning" });
+  });
+
   it("keeps the tools working on a Task's own Thread without a Task id", async () => {
     const { first } = await anActiveInitiative();
     await postOk(`/tasks/${first.id}/planning`);
     work.app.get(SessionTasksForTests).tasks.set("own-session", first.id);
 
+    await call(START_PLANNING, {}, "own-session");
     await call(WRITE_PLAN, { plan: "Add the endpoint." }, "own-session");
 
     expect(await read(first.id)).toMatchObject({ plan: "Add the endpoint." });
@@ -673,7 +694,7 @@ describe("a Task planned in its Initiative's planning Thread", () => {
 
   it("has none once it is planned in a Thread of its own", async () => {
     const { first } = await anActiveInitiative();
-    await postOk(`/tasks/${first.id}/planning`);
+    await postOk(`/tasks/${first.id}/make-a-plan`, { autoMode: false });
 
     await expect(
       work.app.get(TaskThreadSetups).planningThreadElsewhere(first.id),

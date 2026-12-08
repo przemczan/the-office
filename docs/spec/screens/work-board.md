@@ -160,7 +160,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 ### Card More menu
 
 - Label "More for <title>".
-- First its planning actions: **Plan with <name>** while in Backlog, and **Mark Ready** where offered ([task-page.md](task-page.md)).
+- First its planning actions: **Back to Backlog** while in Planning, **Plan with <name>** while in Backlog, and **Mark Ready** where offered ([task-page.md](task-page.md#planning-actions)).
 - For a Task that hasn't started: a "Priority" heading with **High**, **Normal**, **Low** (the current one ticked); a change toasts "<title> is now <priority> priority."
 - For a Task that hasn't started and isn't queued, under the Priority choices: **Move to top**, which puts the card first where a drag could put it: the top of its column, inside its own block or group, or among the loose cards. It moves at once as a drop does, and a change of priority (the top card's) toasts "<title> is now <priority> priority." It is left out for the card already first there, and the Task page's menu doesn't have it.
 - Until the Task has ended: a "Kind" heading with **Feature**, **Bug**, **Chore** (the current one ticked); a change toasts "<title> is now a <Kind>."

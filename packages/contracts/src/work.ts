@@ -2581,15 +2581,29 @@ export const MAKE_A_PLAN_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
-/** Office action: Plan with…, the planning Thread open for the first message. */
+/** Office action: Plan with…, the Planner's planning Thread open for the first message. */
 export const PLAN_WITH_ACTION = officeAction({
   name: "plan_with",
   title: "Plan with the Planner",
   description:
-    "Plan with…: the Task moves to Planning, and its planning Thread opens for the first message.",
+    "Plan with…: the Planner's planning Thread opens on the Task for the first message, with nothing else changed: a Task in Backlog stays in Backlog until the Planner moves it to Planning, which they do when the user asks them to plan. Nothing changes once the Thread is open, nor for a Task in Planning.",
   input: z.object({ taskId: taskIdInput }),
   answer: taskSchema,
   route: { method: "POST", path: "/tasks/:taskId/planning" },
+  area: "work",
+  group: "movingWork",
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Office action: Back to Backlog, a Task in Planning back to Backlog with its draft kept. */
+export const MOVE_BACK_TO_BACKLOG_ACTION = officeAction({
+  name: "move_back_to_backlog",
+  title: "Move a Task back to Backlog",
+  description:
+    "Back to Backlog: a Task in Planning goes back to Backlog, keeping its Plan, Definition of Done, Pipeline proposal and planning Thread, both parts Not confirmed and no longer marked planned, so it can be planned another way. A Task planned in its Initiative's planning Thread leaves that Thread. Refused outside Planning.",
+  input: z.object({ taskId: taskIdInput }),
+  answer: taskSchema,
+  route: { method: "POST", path: "/tasks/:taskId/back-to-backlog" },
   area: "work",
   group: "movingWork",
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
@@ -2945,6 +2959,7 @@ export const WORK_OFFICE_ACTIONS = [
   PLACE_TASK_ACTION,
   MAKE_A_PLAN_ACTION,
   PLAN_WITH_ACTION,
+  MOVE_BACK_TO_BACKLOG_ACTION,
   START_TASK_ACTION,
   PAUSE_TASK_ACTION,
   STOP_TASK_ACTION,

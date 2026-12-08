@@ -141,14 +141,25 @@ export function tasksHttp(current: () => TasksHttpTest) {
     return sendJson(work(), "POST", `/tasks/${taskId}/dependencies`, { blockerId });
   }
 
+  /** Plan with…: the Planner's planning Thread opens, the Task staying where it is. */
   async function plan(taskId: string): Promise<Response> {
     return sendJson(work(), "POST", `/tasks/${taskId}/planning`);
+  }
+
+  /**
+   * Plan with…, then the Planner's start_planning as the user asks them to plan: the Task in
+   * Planning, its worktree made.
+   */
+  async function toPlanning(taskId: string): Promise<Task> {
+    expect((await plan(taskId)).status).toBe(200);
+    await work().app.get(PlanningService).startPlanningInThread(taskId, THE_PLANNER);
+    return readTask(taskId);
   }
 
   /** A Task in Planning, with what the Planner proposed onto it. */
   async function proposedTask(): Promise<Task> {
     const task = await create();
-    await plan(task.id);
+    await toPlanning(task.id);
     const planning = work().app.get(PlanningService);
     await planning.writePlan(
       task.id,
@@ -325,6 +336,7 @@ export function tasksHttp(current: () => TasksHttpTest) {
     board,
     addDependency,
     plan,
+    toPlanning,
     proposedTask,
     readTask,
     move,

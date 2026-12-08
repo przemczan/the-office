@@ -41,6 +41,7 @@ import { usePlanner } from "../../shell/work/use-planner.ts";
 import { TaskEngineBlock } from "./work-engine-block.tsx";
 import { RECORD_ELEMENT_ID, recordTabOf, type RecordTab } from "../../shell/work/record-tab.ts";
 import { useStageHistory } from "./use-stage-history.ts";
+import { usePlannersThreadOpen } from "./use-planning.ts";
 import { StartNotes } from "./start-action.tsx";
 import { useTaskActions } from "./task-actions.ts";
 import { ChangesTab } from "./task-changes.tsx";
@@ -228,6 +229,8 @@ function TaskHead({
   const waitingOnYou = useWaitingOnYouInItsState();
   const actions = useTaskActions(task, taskStages?.stages);
   const planner = usePlanner()?.card.name;
+  // Only in Backlog does the sentence depend on it: Plan with… opens it there.
+  const plannersThreadOpen = usePlannersThreadOpen(task.id, task.state === "backlog");
   const queued = useQueued(task.id);
   const everyTask = useEveryTask().data;
   // On a phone the places to go to are in More, as one row of icons would crowd the head.
@@ -294,6 +297,7 @@ function TaskHead({
       <ControlBar
         words={taskBarWords(task, {
           ...(planner && { planner }),
+          ...(plannersThreadOpen && { plannersThreadOpen }),
           ...(queued && { queuedPlace: queued.place }),
           ...(task.state === "parked" && { waits: parkedWaits(task, everyTask ?? []) }),
         })}

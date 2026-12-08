@@ -10,6 +10,7 @@ import {
   DELETE_VIEW_ACTION,
   MAKE_A_PLAN_ACTION,
   MARK_TASK_READY_ACTION,
+  MOVE_BACK_TO_BACKLOG_ACTION,
   MOVE_TASK_ACTION,
   MOVE_TO_TOP_OF_QUEUE_ACTION,
   MOVE_UP_IN_QUEUE_ACTION,
@@ -52,6 +53,7 @@ const MOVING_WORK_ACTIONS = [
   PLACE_TASK_ACTION,
   MAKE_A_PLAN_ACTION,
   PLAN_WITH_ACTION,
+  MOVE_BACK_TO_BACKLOG_ACTION,
   START_TASK_ACTION,
   PAUSE_TASK_ACTION,
   STOP_TASK_ACTION,
@@ -369,26 +371,68 @@ describe("save_view and delete_view", () => {
 });
 
 describe("make_a_plan and plan_with", () => {
-  it("move a Task to Planning through the tool, by the person", async () => {
-    const planned = await create();
+  it("Make a plan moves a Task to Planning through the tool, by the person; Plan with… opens the Thread alone", async () => {
+    const plannedWith = await create();
     const withPlanner = await create();
 
-    const planWith = await callTool(PLAN_WITH_ACTION.name, { taskId: planned.id });
+    const planWith = await callTool(PLAN_WITH_ACTION.name, { taskId: plannedWith.id });
     const makeAPlan = await callTool(MAKE_A_PLAN_ACTION.name, {
       taskId: withPlanner.id,
       autoMode: false,
     });
 
-    expect(planWith.isError).toBe(false);
+    expect(planWith).toEqual({
+      text: `"Fix the login redirect" has its planning Thread open; it stays in Backlog until the Planner moves it to Planning.`,
+      isError: false,
+    });
     expect(makeAPlan).toEqual({
       text: `"Fix the login redirect" is in Planning, the Planner at work on it.`,
       isError: false,
     });
-    for (const task of [planned, withPlanner]) {
-      expect((await work.app.get(TaskService).stateChangesOf(task.id)).at(-1)).toMatchObject({
-        to: "planning",
-        by: { kind: "person", roleKey: "planner", askedBy: ASKED_BY },
-      });
-    }
+    const tasks = work.app.get(TaskService);
+    expect((await tasks.read(plannedWith.id)).state).toBe("backlog");
+    expect((await tasks.stateChangesOf(plannedWith.id)).map(({ to }) => to)).toEqual(["backlog"]);
+    expect((await tasks.stateChangesOf(withPlanner.id)).at(-1)).toMatchObject({
+      to: "planning",
+      by: { kind: "person", roleKey: "planner", askedBy: ASKED_BY },
+    });
+  });
+});
+
+describe("move_back_to_backlog", () => {
+  it("moves a Task in Planning back to Backlog through the route and the tool alike, by the person", async () => {
+    const byRoute = await proposedTask();
+    const byTool = await proposedTask();
+
+    const routed = await sendJson(work, "POST", `/tasks/${byRoute.id}/back-to-backlog`);
+    const tooled = await callTool(MOVE_BACK_TO_BACKLOG_ACTION.name, { taskId: byTool.id });
+
+    expect(routed.status).toBe(200);
+    expect(taskSchema.parse(await routed.json())).toMatchObject({
+      state: "backlog",
+      plan: "Keep the requested path through the sign-in.",
+      planConfirmed: false,
+    });
+    expect(tooled).toEqual({
+      text: `"Fix the login redirect" is back in Backlog: its Plan and Definition of Done are kept, not confirmed.`,
+      isError: false,
+    });
+    expect((await work.app.get(TaskService).stateChangesOf(byTool.id)).at(-1)).toMatchObject({
+      from: "planning",
+      to: "backlog",
+      by: { kind: "person", roleKey: "planner", askedBy: ASKED_BY },
+    });
+  });
+
+  it("is refused outside Planning, naming why", async () => {
+    const task = await create();
+
+    const refused = await sendJson(work, "POST", `/tasks/${task.id}/back-to-backlog`);
+    const byTool = await callTool(MOVE_BACK_TO_BACKLOG_ACTION.name, { taskId: task.id });
+
+    expect(refused.status).toBe(422);
+    const reasons = ["A Task in Backlog can't go back to Backlog: only one in Planning does."];
+    expect(workRefusalSchema.parse(await refused.json()).reasons).toEqual(reasons);
+    expect(byTool.isError).toBe(true);
   });
 });

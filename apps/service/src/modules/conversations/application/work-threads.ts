@@ -100,6 +100,17 @@ export class WorkThreads {
   }
 
   /**
+   * The id of the person's own Thread on the Task, by their Role's key, the oldest as their tab
+   * shows it (`conversationTabs`); undefined until opened.
+   */
+  async personsThreadIdOn(taskId: string, roleKey: string): Promise<string | undefined> {
+    const onTask = await this.repository.listIn({ kind: "task", taskId });
+    return onTask
+      .filter((thread) => thread.roleKey === roleKey && isPersonsThread(thread))
+      .toSorted((one, other) => one.startedAt.getTime() - other.startedAt.getTime())[0]?.id;
+  }
+
+  /**
    * The title of each of the person's Threads on a Task, by its Task, the newest first: their part
    * in those Tasks, which their Work tab shows.
    */

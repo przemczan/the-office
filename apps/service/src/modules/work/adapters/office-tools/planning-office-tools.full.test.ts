@@ -12,6 +12,7 @@ import type { Task } from "../../domain/task.js";
 import { TaskStateChanged } from "../../domain/task-events.js";
 import {
   KnownProjectsForTests,
+  ProjectWorktreesForTests,
   SessionTasksForTests,
   TaskDecisionsForTests,
   WorkSettingsForTests,
@@ -21,6 +22,7 @@ import { startWorkApplication, type WorkApplication } from "../../work-applicati
 import {
   MARK_PLANNED,
   PROPOSE_PIPELINE,
+  START_PLANNING,
   WRITE_BUG_DETAILS,
   WRITE_DEFINITION_OF_DONE,
   WRITE_KIND,
@@ -69,7 +71,7 @@ async function aTaskInPlanning(): Promise<Task> {
       { title: "Fix the login redirect", projectId: `project-${randomUUID()}`, priority: "normal" },
       ANN_LEE,
     );
-  return work.app.get(PlanningService).plan(created.id, ANN_LEE);
+  return work.app.get(PlanningService).startPlanningInThread(created.id, ANN_LEE);
 }
 
 /** Calls the Office tool as the Planner's session on the Task would. */
@@ -86,6 +88,7 @@ function current(): Promise<Task> {
 it("are among a planning session's Office tools", () => {
   expect(PLANNING_OFFICE_TOOLS).toEqual(
     expect.arrayContaining([
+      START_PLANNING,
       WRITE_PLAN,
       WRITE_DEFINITION_OF_DONE,
       PROPOSE_PIPELINE,
@@ -95,6 +98,105 @@ it("are among a planning session's Office tools", () => {
       MARK_PLANNED,
     ]),
   );
+});
+
+/** A Task in Backlog whose planning Thread Plan with… opened, as the session's Task. */
+async function aTaskInBacklog(): Promise<Task> {
+  const created = await work.app.get(TaskService).create(
+    {
+      title: "Talk the export through",
+      projectId: `project-${randomUUID()}`,
+      priority: "normal",
+    },
+    ANN_LEE,
+  );
+  const planned = await work.app.get(PlanningService).plan(created.id);
+  work.app.get(SessionTasksForTests).tasks.set(SESSION, planned.id);
+  task = planned;
+  return planned;
+}
+
+describe("start_planning in a Task's own planning Thread", () => {
+  it("moves the Task from Backlog to Planning, moved by the Planner, its worktree made", async () => {
+    const backlog = await aTaskInBacklog();
+    expect(backlog.state).toBe("backlog");
+    expect(work.app.get(ProjectWorktreesForTests).opened).not.toContain(
+      `${backlog.projectId}/${backlog.id}`,
+    );
+
+    const result = await call(START_PLANNING, {});
+
+    expect(result).toEqual({
+      text: `"Talk the export through" is in Planning. Write its Plan, Definition of Done and Pipeline, then call ${MARK_PLANNED}.`,
+      isError: false,
+    });
+    expect((await current()).state).toBe("planning");
+    expect(work.app.get(ProjectWorktreesForTests).opened).toContain(
+      `${backlog.projectId}/${backlog.id}`,
+    );
+    expect((await work.app.get(TaskService).stateChangesOf(backlog.id)).at(-1)).toMatchObject({
+      from: "backlog",
+      to: "planning",
+      by: { kind: "person", roleKey: "planner" },
+    });
+  });
+
+  it("leaves a Task in Planning as it is, and refuses another Task's id or a Task past Planning", async () => {
+    const before = work.published.length;
+    const again = await call(START_PLANNING, {});
+    const another = await call(START_PLANNING, { taskId: randomUUID() });
+    await work.app.get(TaskService).drop(task.id, ANN_LEE);
+    const dropped = await call(START_PLANNING, {});
+
+    expect(again.isError).toBe(false);
+    expect(
+      work.published.slice(before).filter((event) => event instanceof TaskStateChanged),
+    ).toHaveLength(1);
+    expect(another).toEqual({
+      text: "This Thread is on one Task, and writes onto it alone: leave the Task id out.",
+      isError: true,
+    });
+    expect(dropped).toEqual({
+      text: "A Task in Dropped can't move to Planning.",
+      isError: true,
+    });
+  });
+});
+
+describe("in Backlog, in the Task's own planning Thread", () => {
+  it("refuses the Plan, the Definition of Done, a Pipeline and mark_planned, pointing to start_planning", async () => {
+    await aTaskInBacklog();
+    const inBacklog = {
+      text: `"Talk the export through" is in Backlog: move it to Planning with start_planning first.`,
+      isError: true,
+    };
+
+    const answers = [
+      await call(WRITE_PLAN, { plan: "Anything." }),
+      await call(WRITE_DEFINITION_OF_DONE, { statements: ["Anything."] }),
+      await call(PROPOSE_PIPELINE, { pipelineId: "full", why: "It changes code." }),
+      await call(MARK_PLANNED, {}),
+    ];
+
+    expect(answers).toEqual([inBacklog, inBacklog, inBacklog, inBacklog]);
+    expect(await current()).toMatchObject({
+      state: "backlog",
+      plan: "",
+      definitionOfDone: [],
+      proposedPipeline: undefined,
+      markedPlanned: false,
+    });
+  });
+
+  it("still writes the Tags and the Kind", async () => {
+    await aTaskInBacklog();
+
+    const tags = await call(WRITE_TAGS, { tags: ["exports"] });
+    const kind = await call(WRITE_KIND, { kind: "bug" });
+
+    expect([tags.isError, kind.isError]).toEqual([false, false]);
+    expect(await current()).toMatchObject({ state: "backlog", tags: ["exports"], kind: "bug" });
+  });
 });
 
 describe("write_plan", () => {

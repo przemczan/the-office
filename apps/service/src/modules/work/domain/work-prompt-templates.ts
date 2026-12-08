@@ -255,6 +255,11 @@ export const PLANNING_BRIEF = promptTemplate({
       kind: "text",
       description: "Who last moved the Task to Planning; empty when no such move was kept.",
     },
+    backlog: {
+      kind: "flag",
+      description:
+        "The Task is in Backlog: its planning Thread is open, not yet moved to Planning.",
+    },
     ready: { kind: "flag", description: "The Task is Ready: planned, waiting to start." },
     ...WORKTREE_VARIABLES,
     startsFrom: {
@@ -337,6 +342,12 @@ If the Task isn't what its Kind says, change it with write_kind; set Caused by a
 ## Who asked
 
 The Task was created by {{createdBy}}{{#movedToPlanningBy}} and moved to Planning by {{movedToPlanningBy}}{{/movedToPlanningBy}}.
+{{#backlog}}
+
+## The Task is in Backlog
+
+The user opened this Thread to talk the Task through before it is planned: answer their questions and take in the context they add. Move it to Planning with start_planning only when they ask you to plan it; until then write no Plan, Definition of Done or Pipeline proposal, and don't mark it planned. start_planning makes the Task's worktree, which a new session of this Thread works in.
+{{/backlog}}
 {{#ready}}
 
 ## The Task is Ready

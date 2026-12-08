@@ -34,7 +34,7 @@ const NO_LINKS: TaskLinks = {
 };
 
 const RECORD: PlanningRecord = {
-  task: aTask({ originIdeaId: "idea-1" }),
+  task: aTask({ state: "planning", originIdeaId: "idea-1" }),
   stateChanges: [],
   project: {
     name: "Admin panel",

@@ -22,6 +22,7 @@ import {
 } from "../work-application.fixtures.js";
 import { FireAlarmService } from "./fire-alarm-service.js";
 import { PlanningAfterRestart } from "./planning-after-restart.js";
+import { PlanningService } from "./planning-service.js";
 import { RUN_EVERY_CALL } from "../../engine/index.fixtures.js";
 
 const prompts = defaultWorkPrompts();
@@ -34,6 +35,7 @@ let taskThreads: TaskThreadsForTests;
 let initiativeThreads: InitiativeThreadsForTests;
 
 const SESSION = "planning-after-restart-session";
+const THE_PLANNER = { kind: "person", roleKey: "planner" } as const;
 
 beforeAll(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-planning-after-restart-"));
@@ -72,10 +74,16 @@ async function aTask(): Promise<Task> {
   );
 }
 
+/** Plan with…, then the Planner's start_planning: the Task in Planning in its own Thread. */
+async function planInOwnThread(taskId: string): Promise<void> {
+  await postOk(`/tasks/${taskId}/planning`);
+  await work.app.get(PlanningService).startPlanningInThread(taskId, THE_PLANNER);
+}
+
 /** A Task in Planning in its own planning Thread, the planner's, which `threadId` names. */
 async function aTaskInPlanning(): Promise<{ readonly task: Task; readonly threadId: string }> {
   const task = await aTask();
-  await postOk(`/tasks/${task.id}/planning`);
+  await planInOwnThread(task.id);
   const threadId = randomUUID();
   taskThreads.personsThreads.set(threadId, { taskId: task.id, roleKey: "planner" });
   return { task, threadId };
@@ -193,7 +201,7 @@ describe("planning after a restart", () => {
         blockedBy: [],
       }),
     );
-    await postOk(`/tasks/${task.id}/planning`);
+    await planInOwnThread(task.id);
     const threadId = randomUUID();
     taskThreads.personsThreads.set(threadId, { taskId: task.id, roleKey: "planner" });
     await postOk(`/initiatives/${initiativeId}/pause`);

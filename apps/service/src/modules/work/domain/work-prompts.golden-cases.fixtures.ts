@@ -354,8 +354,17 @@ export function goldenCaseOutputs(
     ),
     "planning Brief, a Plan alone, confirmed, auto mode on": planningBrief(prompts, {
       ...FEWEST_PLANNING,
-      task: aTask({ plan: "Keep the path.", planConfirmed: true, ownAutoMode: true }),
+      task: aTask({
+        state: "planning",
+        plan: "Keep the path.",
+        planConfirmed: true,
+        ownAutoMode: true,
+      }),
       stateChanges: [{ from: "ready", to: "planning", at, by: A_PLANNER }],
+    }),
+    "planning Brief, in Backlog with no worktree yet": planningBrief(prompts, {
+      ...FEWEST_PLANNING,
+      task: aTask({ state: "backlog", pipelineId: undefined }),
     }),
     "planning Brief, a Bug with its details and its Kind's Pipeline": planningBrief(prompts, {
       ...FEWEST_PLANNING,

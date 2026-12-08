@@ -139,7 +139,7 @@ describe("POST /api/ideas/:id/shape", () => {
 });
 
 describe("POST /api/ideas/:id/plan", () => {
-  it("shapes the Idea into a Task and plans it at once with the Planner", async () => {
+  it("shapes the Idea into a Task in Backlog and opens the Planner's planning Thread", async () => {
     const idea = await capture();
     const projectId = aProjectId();
     work.published.length = 0;
@@ -148,14 +148,13 @@ describe("POST /api/ideas/:id/plan", () => {
 
     expect(response.status).toBe(201);
     const task = taskSchema.parse(await response.json());
-    expect(task).toMatchObject({ projectId, state: "planning", originIdeaId: idea.id });
+    expect(task).toMatchObject({ projectId, state: "backlog", originIdeaId: idea.id });
     expect(work.app.get(TaskThreadsForTests).opened).toEqual([
       expect.objectContaining({ taskId: task.id, roleKey: "planner" }),
     ]);
     expect(webEventsOf(work)).toEqual([
       { type: "task.created", taskId: task.id },
       { type: "idea.shaped", ideaId: idea.id, taskId: task.id },
-      { type: "task.state-changed", taskId: task.id, from: "backlog", to: "planning" },
     ]);
   });
 
