@@ -2,11 +2,11 @@
    all of them, entering on the design system's ease-out and leaving on its ease-in-out. Their
    keyframes are each component's own; the leaving ones play on the copy leave-animation.ts makes. */
 :root {
-  --overlay-motion-duration: 500ms;
+  --overlay-motion-duration: 300ms;
   --overlay-motion-enter: var(--overlay-motion-duration) var(--ease-out);
   --overlay-motion-leave: var(--overlay-motion-duration) var(--ease-in-out) forwards;
   /* Where a window's zoom starts and ends. */
-  --overlay-zoom-from: 0.8;
+  --overlay-zoom-from: 0.9;
 }
 
 @keyframes overlay-fade-in {

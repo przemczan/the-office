@@ -984,6 +984,50 @@ test.describe("endless animations", () => {
   );
 });
 
+test.describe("the chat drawer leaving", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test(
+    "slides out to the right from where it sat beside the page, never jumping left first",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      const started = await page.request.post("/api/chats/caretaker/threads");
+      const { id: threadId } = threadSchema.parse(await started.json());
+      await page.goto(`/now?chat=caretaker&thread=${threadId}`);
+      const drawer = page.locator(".chat-drawer.beside");
+      await expect(drawer).toBeVisible();
+      // Its own slide in has played out, so its box is where it sits.
+      await drawer.evaluate((element) =>
+        Promise.all(element.getAnimations().map((animation) => animation.finished)),
+      );
+      const sat = await drawer.evaluate((element) => element.getBoundingClientRect().left);
+
+      // Every frame from the click on, where the leaving copy is, until it has gone.
+      const lefts = page.evaluate(
+        () =>
+          new Promise<number[]>((resolve) => {
+            const seen: number[] = [];
+            const sample = (): void => {
+              const copy = document.querySelector(".chat-drawer.leaving");
+              if (copy) seen.push(copy.getBoundingClientRect().left);
+              else if (seen.length > 0) return resolve(seen);
+              requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
+          }),
+      );
+      await drawer.getByRole("button", { name: "Close (Esc)" }).click();
+
+      const seen = await lefts;
+      // Its first frame has eased out by a pixel or two at most; the jump was a whole drawer's width.
+      expect(seen[0]).toBeLessThan(sat + 10);
+      expect(Math.min(...seen)).toBeGreaterThanOrEqual(sat - 0.5);
+      expect(seen).toEqual(seen.toSorted((a, b) => a - b));
+      expect(seen.at(-1)).toBeGreaterThan(sat);
+    },
+  );
+});
+
 test.describe("an Office update while a tab is open", () => {
   test.use({ colorScheme: "light" });
 

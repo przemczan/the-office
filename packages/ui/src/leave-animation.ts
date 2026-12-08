@@ -133,9 +133,23 @@ function pinTo(copy: HTMLElement, place: DOMRect): void {
     height: `${place.height}px`,
   });
   // A transformed ancestor makes `fixed` relative to itself, so the copy is moved by what it missed.
-  const landed = copy.getBoundingClientRect();
+  const landed = untransformedBoxOf(copy);
   copy.style.left = `${2 * place.left - landed.left}px`;
   copy.style.top = `${2 * place.top - landed.top}px`;
+}
+
+/**
+ * The element's box without its own transform. A fresh copy restarts its entry animation, such as
+ * a drawer's slide in from one width aside, and that offset is the copy's own, not an ancestor's.
+ */
+function untransformedBoxOf(element: HTMLElement): DOMRect {
+  const { animation, transform } = element.style;
+  element.style.animation = "none";
+  element.style.transform = "none";
+  const box = element.getBoundingClientRect();
+  element.style.animation = animation;
+  element.style.transform = transform;
+  return box;
 }
 
 function endTimeOf(animation: Animation): number {

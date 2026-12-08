@@ -77,7 +77,7 @@ export function officeRun({ domain, level }: E2eSelection) {
     use: {
       baseURL: `http://localhost:${PORT}`,
       trace: "retain-on-failure",
-      // Windows and drawers come and go over 500ms, which a test reading a box or a screenshot
+      // Windows and drawers come and go over 300ms, which a test reading a box or a screenshot
       // would catch midway: they appear and go at once, and a test of motion asks for it.
       reducedMotion: "reduce",
     },

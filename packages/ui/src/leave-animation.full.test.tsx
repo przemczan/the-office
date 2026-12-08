@@ -9,7 +9,7 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const LEAVING_MS = 500;
+const LEAVING_MS = 300;
 
 let page: HTMLDivElement;
 let root: Root;
@@ -215,6 +215,32 @@ describe("playLeaving", () => {
     const [copy] = leavingCopies();
     expect(copy?.style.position).toBe("fixed");
     expect(copy?.parentElement).toBe(page);
+  });
+
+  it("pins it where it was even while its own entry animation moves it aside", async () => {
+    animateLeaving();
+    const width = 360;
+    // jsdom has no layout: the panel sits at (900, 40), and a copy that is pinned lands where its
+    // `left` and `top` say, one width to the right while its entry slide still transforms it.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.style.position !== "fixed") return new DOMRect(900, 40, width, 600);
+      const slidIn = this.style.transform !== "none" || this.style.animation !== "none";
+      const left = Number.parseFloat(this.style.left) + (slidIn ? width : 0);
+      return new DOMRect(left, Number.parseFloat(this.style.top), width, 600);
+    });
+    const panel = document.createElement("aside");
+    page.append(panel);
+    playLeaving(panel);
+    panel.remove();
+    await Promise.resolve();
+
+    const [copy] = leavingCopies();
+    expect(copy?.style.left).toBe("900px");
+    expect(copy?.style.top).toBe("40px");
+    expect(copy?.style.transform).toBe("");
+    expect(copy?.style.animation).toBe("");
   });
 
   it("leaves no copy of an element still on the page", async () => {
