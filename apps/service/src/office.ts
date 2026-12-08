@@ -5,6 +5,7 @@ import { AppModule } from "./app.module.js";
 import { ActionRuns } from "./modules/actions/index.js";
 import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversations/index.js";
 import { StageRunLogs } from "./modules/pipelines/index.js";
+import { GitStateOperations } from "./modules/projects/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
@@ -140,7 +141,8 @@ function logUnhandledRejections(): void {
 }
 
 /**
- * Makes the Office data directory's secrets owner-only (spec §6) and removes the Script Stage logs
+ * Marks the git-state operations the last run cut off as interrupted (spec §5.5), makes the
+ * Office data directory's secrets owner-only (spec §6) and removes the Script Stage logs
  * the last run left (spec §2.3.1), then puts right the answers and
  * the background Sub-agents the last run cut short, finishes a fire
  * alarm's sounding it stopped during (spec §2.8), which also pauses again the Tasks an all clear it
@@ -157,6 +159,8 @@ function logUnhandledRejections(): void {
  * ones the last run left.
  */
 async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void> {
+  // First, before anything resumes: a git-state operation still started was cut off by the stop.
+  await app.get(GitStateOperations).markInterrupted();
   await app
     .get(OwnerOnlyOfficeData)
     .restrict()

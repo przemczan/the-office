@@ -28,6 +28,7 @@ import { Publishing } from "./publishing.js";
 import type { BranchUpdate, ConflictHandling } from "../domain/branch-update.js";
 import { BranchUpdates, UncommittedChangesInWorktree } from "./branch-updates.js";
 import { ExistingBranchUnusable } from "../domain/task-base.js";
+import { GitStateOperations, type GitStateOperationAnswer } from "./git-state-operations.js";
 import { RepositoryFiles } from "./repository-files.js";
 import { Resolving } from "./resolving.js";
 import { SCREENSHOTS_FOLDER } from "./screenshots-folder.js";
@@ -86,6 +87,7 @@ export class TaskWorktrees {
     private readonly resolving: Resolving,
     private readonly branchUpdates: BranchUpdates,
     private readonly repositoryFiles: RepositoryFiles,
+    private readonly gitStateOperations: GitStateOperations,
   ) {}
 
   /**
@@ -338,6 +340,19 @@ export class TaskWorktrees {
    */
   async releaseSourceBranch(projectId: string, taskId: string): Promise<string | undefined> {
     return this.worktrees.releaseSourceBranch(await this.projects.read(projectId), taskId);
+  }
+
+  /**
+   * release_worktree's git side: `GitStateOperations.releaseWorktree`, which judges the worktree
+   * again under the repository's lock, stops the Task's run environment, removes the worktree (a
+   * Publish a branch Task's as `releaseSourceBranch` does) and ends the row `recordId`.
+   */
+  async releaseWorktree(
+    projectId: string,
+    taskId: string,
+    input: { readonly expectedHead: string; readonly recordId: string },
+  ): Promise<GitStateOperationAnswer> {
+    return this.gitStateOperations.releaseWorktree(projectId, taskId, input);
   }
 
   /**

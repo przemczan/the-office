@@ -286,6 +286,18 @@ describe("Projects' run environments", () => {
     expect(runtime.steps).toEqual([]);
   });
 
+  it("stops a Task's running run environment, and asks nothing of the runtime for one not running", async () => {
+    await registry.start(await aTask("task-1"));
+
+    await registry.stop("task-1");
+    await registry.stop("task-2");
+
+    const stops = runtime.steps.filter((step) => step.startsWith("stop "));
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toContain("task-1");
+    expect([...runtime.projects.values()].map(({ state }) => state)).toEqual(["stopped"]);
+  });
+
   it("says only the Project's set-up Task sets up its run environment", async () => {
     testbed.setUpTasks.setUps.push({
       id: "task-1",

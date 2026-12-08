@@ -59,9 +59,11 @@ export interface FreshBase {
 /**
  * Whose branch a Task's worktree holds when it isn't a branch of the Task's own: an Initiative's
  * branch, held by its Publishing Task, a pull request's, held by a Conflict resolution Task, or a
- * Publish a branch Task's source branch.
+ * Publish a branch Task's source branch; or a branch fast-forwarded to its remote's copy (spec §5.5,
+ * "Git-state operations").
  */
-export type ExistingBranchKind = "initiative" | "chosen" | "pull-request" | "source";
+export type ExistingBranchKind =
+  "initiative" | "chosen" | "pull-request" | "source" | "fast-forward";
 
 /** A branch the Task can't start from, hold or publish, with why, in the UI's words. */
 export class ExistingBranchUnusable extends Error {
@@ -204,6 +206,34 @@ export function sourceBranchCheckedOut(
   );
 }
 
+/** The branch to fast-forward is neither here nor on the remote. */
+export function fastForwardBranchGone(branch: string, projectName: string): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The branch ${branch} is gone from ${projectName} and from its remote: there is nothing to fast-forward.`,
+  );
+}
+
+export function fastForwardBranchDiverged(
+  branch: string,
+  remote: string,
+  projectName: string,
+): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The branch ${branch} in ${projectName} has diverged from ${branch} on ${remote}: each has commits the other doesn't, so it can't be fast-forwarded. Bring them together by hand, then try again.`,
+  );
+}
+
+/** The branch to fast-forward is checked out where moving it would leave files behind. */
+export function fastForwardBranchCheckedOut(
+  branch: string,
+  worktreePath: string,
+  projectName: string,
+): ExistingBranchUnusable {
+  return new ExistingBranchUnusable(
+    `The branch ${branch} of ${projectName} is checked out in ${worktreePath}, so it can't be fast-forwarded. Check out another branch there, then try again.`,
+  );
+}
+
 /** The branch picked for a test instance is neither here nor on the base branch's remote. */
 export function testInstanceBranchNotFound(
   branch: string,
@@ -245,5 +275,10 @@ export const existingBranchUnusable = {
     gone: sourceBranchGone,
     diverged: sourceBranchDiverged,
     checkedOut: sourceBranchCheckedOut,
+  },
+  "fast-forward": {
+    gone: fastForwardBranchGone,
+    diverged: fastForwardBranchDiverged,
+    checkedOut: fastForwardBranchCheckedOut,
   },
 } as const satisfies Record<ExistingBranchKind, unknown>;

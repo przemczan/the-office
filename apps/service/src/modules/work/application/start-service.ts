@@ -28,6 +28,7 @@ import { TaskRepository } from "../ports/task-repository.js";
 import { StartConditionsReader } from "./start-conditions.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
 import { HeldBranches } from "./held-branches.js";
+import { TaskLocks } from "./task-locks.js";
 import { UsageEstimates } from "./usage-estimates.js";
 
 /**
@@ -74,6 +75,7 @@ export class StartService {
     private readonly events: EventBus,
     private readonly schedule: Schedule,
     private readonly heldBranches: HeldBranches,
+    private readonly taskLocks: TaskLocks,
   ) {}
 
   async start(
@@ -81,22 +83,27 @@ export class StartService {
     { onOverlap, usageCaps, limits }: StartChoices,
     by: Starter,
   ): Promise<Starting> {
-    const conditions = await this.conditions.of(await this.read(id));
-    const starting = await this.queue.start(id, (task, held, queue) =>
-      startOrQueue(task, conditions, held, queue, {
-        now: this.schedule.now(),
-        onOverlap,
-        usageCaps,
-        limits,
-        by,
-      }),
-    );
-    if (starting.kind === "started") {
-      this.startsSinceReading.record(
-        this.schedule.now(),
-        usageOnStandIns(conditions, usageCaps).usage.estimate,
+    // Judged and queued holding the Task's lock, so a git-state operation on its worktree
+    // (TaskGitState) has ended first and the Start is judged on the Task's state after it.
+    const starting = await this.taskLocks.run(id, async () => {
+      const conditions = await this.conditions.of(await this.read(id));
+      const started = await this.queue.start(id, (task, held, queue) =>
+        startOrQueue(task, conditions, held, queue, {
+          now: this.schedule.now(),
+          onOverlap,
+          usageCaps,
+          limits,
+          by,
+        }),
       );
-    }
+      if (started.kind === "started") {
+        this.startsSinceReading.record(
+          this.schedule.now(),
+          usageOnStandIns(conditions, usageCaps).usage.estimate,
+        );
+      }
+      return started;
+    });
     const event = starting.kind === "started" ? starting.change.event : starting.event;
     if (event) await this.events.publish(event);
     return starting;

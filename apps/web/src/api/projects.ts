@@ -33,6 +33,7 @@ import {
   projectSettingChangesSchema,
   projectSkillListSchema,
   repositoryCloneSchema,
+  projectWebEventSchema,
   repositoryCloneWebEventSchema,
   repositoryFilePreviewSchema,
   repositoryFolderSchema,
@@ -610,6 +611,15 @@ export const projectEventInvalidations: Readonly<
   "project.environment-changed": () => [PROJECTS],
   "project.environment-check-changed": () => [PROJECTS],
   "project.workstation-command-finished": () => [PROJECTS],
+  // A Task's operation shows in its History too: work.ts's key, not imported, as it imports this.
+  "project.git-state-operation": (event) => {
+    const recorded = projectWebEventSchema.safeParse(event);
+    const taskId =
+      recorded.success && recorded.data.type === "project.git-state-operation"
+        ? recorded.data.taskId
+        : null;
+    return taskId === null ? [PROJECTS] : [PROJECTS, ["tasks", taskId, "history"]];
+  },
   "project.install-inputs-changed": () => [PROJECTS],
   "project.publishing-mode-changed": () => [PROJECTS],
   "project.delete-merged-branches-changed": () => [PROJECTS],

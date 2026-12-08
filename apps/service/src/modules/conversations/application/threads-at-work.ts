@@ -27,4 +27,13 @@ export class ThreadsAtWork {
   isTurnRunning(threadId: string): boolean {
     return this.runner.isTurnRunning(threadId);
   }
+
+  /**
+   * Whether any Thread on the Task, its Stage Threads among them, has its person in a turn now, as
+   * `isTurnRunning` tells it of each.
+   */
+  async isTurnRunningOnTask(taskId: string): Promise<boolean> {
+    const threads = await this.repository.listIn({ kind: "task", taskId });
+    return threads.some(({ id }) => this.runner.isTurnRunning(id));
+  }
 }

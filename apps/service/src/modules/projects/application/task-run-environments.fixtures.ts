@@ -19,6 +19,10 @@ export class ScriptedTaskRunEnvironments implements TaskRunEnvironmentRunner {
   readonly runs: { task: TaskInRunEnvironment; command: TaskRunEnvironmentCommand }[] = [];
   /** Every Task started with no command, in order. */
   readonly starts: TaskInRunEnvironment[] = [];
+  /** Every Task whose run environment was stopped, in order. */
+  readonly stops: string[] = [];
+  /** Told of each stop as it is asked, as a test records the order of what happened. */
+  onStop: ((taskId: string) => void) | undefined = undefined;
   image = "the-office/shop:first-key";
   /** Set for the next commands to find their run environment can't start, for this reason. */
   refusal: string | undefined = undefined;
@@ -76,6 +80,12 @@ export class ScriptedTaskRunEnvironments implements TaskRunEnvironmentRunner {
 
   setsUpRunEnvironment(taskId: string): Promise<boolean> {
     return Promise.resolve(this.setUpTaskIds.has(taskId));
+  }
+
+  stop(taskId: string): Promise<void> {
+    this.stops.push(taskId);
+    this.onStop?.(taskId);
+    return Promise.resolve();
   }
 }
 

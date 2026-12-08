@@ -116,6 +116,11 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
     return (await this.setUpTasks.setUpTaskOf(taskId)) !== undefined;
   }
 
+  /** Stops the Task's run environment, keeping its data; nothing when none runs. */
+  stop(taskId: string): Promise<void> {
+    return this.environments.stop(taskId);
+  }
+
   private async taskInWorktree(task: TaskInRunEnvironment): Promise<TaskInWorktree> {
     const { title } = await this.knownTasks.read(task.taskId);
     return {

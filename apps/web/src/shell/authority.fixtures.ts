@@ -13,6 +13,8 @@ export const NEVER_EVERYWHERE: AuthorityInEffect = Object.fromEntries(
 
 const ALL_VALUES: AuthorityRow["values"] = ["allowed", "consult", "ask-me", "proposal", "never"];
 const CAPPED_VALUES: AuthorityRow["values"] = ["proposal", "ask-me", "never"];
+const DESTRUCTIVE_VALUES: AuthorityRow["values"] = ["ask-me", "never"];
+const NO_PROPOSAL_VALUES: AuthorityRow["values"] = ["allowed", "consult", "ask-me", "never"];
 
 function row(group: AuthorityRow["group"], more: Partial<AuthorityRow> = {}): AuthorityRow {
   const cap = more.cap ?? null;
@@ -24,7 +26,7 @@ function row(group: AuthorityRow["group"], more: Partial<AuthorityRow> = {}): Au
     ownAndOthers: false,
     followed: false,
     enforcedOn: null,
-    values: cap ? CAPPED_VALUES : ALL_VALUES,
+    values: cap === "destructive" ? DESTRUCTIVE_VALUES : cap ? CAPPED_VALUES : ALL_VALUES,
     ...more,
   };
 }
@@ -39,6 +41,8 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("movingWork"),
       row("gatesAndRuns"),
       row("continueAtGateOnOwnWork", { cap: "trust-anchor" }),
+      row("branchesAndWorktrees", { values: NO_PROPOSAL_VALUES }),
+      row("discardUncommittedChanges", { cap: "destructive" }),
     ],
   },
   {
@@ -49,10 +53,7 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   {
     label: "Operations",
     description: "The fire alarm, checks, and updates and restarts of The Office.",
-    rows: [
-      row("updatesAndRestarts"),
-      row("workstationCommands", { values: ["allowed", "consult", "ask-me", "never"] }),
-    ],
+    rows: [row("updatesAndRestarts"), row("workstationCommands", { values: NO_PROPOSAL_VALUES })],
   },
   {
     label: null,
@@ -61,11 +62,11 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("runInstalls", {
         followed: true,
         enforcedOn: "run_environment_check",
-        values: ["allowed", "consult", "ask-me", "never"],
+        values: NO_PROPOSAL_VALUES,
       }),
       row("publishOutsideThePipeline", {
         followed: true,
-        values: ["allowed", "consult", "ask-me", "never"],
+        values: NO_PROPOSAL_VALUES,
       }),
       row("approveHeldCallsAndApplyProposals", { cap: "trust-anchor" }),
     ],

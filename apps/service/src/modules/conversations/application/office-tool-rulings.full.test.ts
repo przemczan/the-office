@@ -104,6 +104,17 @@ function toolOf(
       return aTaskTool(ran, calls, name, hooks);
     case "gatesAndRuns":
       return aGateTool(ran, calls, name);
+    case "branchesAndWorktrees":
+    case "discardUncommittedChanges":
+      return {
+        ...aTaskTool(ran, calls, name),
+        authority: {
+          group,
+          title: "Change git state",
+          subject: (given) => ({ kind: "task", id: (given as { taskId: string }).taskId }),
+          ...hooks,
+        },
+      };
     default:
       return aProjectTool(ran, calls, name, hooks);
   }
@@ -367,6 +378,49 @@ describe("the ruling of an Office tool call", () => {
     ]);
     expect(ran).toHaveLength(0);
     expect(opened).toHaveLength(0);
+  });
+
+  describe("a row that holds calls whatever a hand-edited card stores", () => {
+    it.each([ALLOWED, CONSULT_CTO, PROPOSAL])(
+      "holds a Discard uncommitted changes call stored as %o for the user, drafting nothing",
+      async (setting) => {
+        const drafted: unknown[] = [];
+        const { callWith, putTo, ran } = rulingsWith({
+          setting,
+          toolName: "discard_task_changes",
+          group: "discardUncommittedChanges",
+          hired: ["cto"],
+          consultants: ["cto"],
+          withDraft: true,
+          proposals: { draft: (_session: string, change: unknown) => drafted.push(change) },
+        });
+
+        const held = await callWith(input);
+
+        expect(held.text).toContain("waits on the user");
+        expect(putTo).toEqual([undefined]);
+        expect(ran).toHaveLength(0);
+        expect(drafted).toHaveLength(0);
+      },
+    );
+
+    it("holds a Branches and worktrees call stored as Proposal for the user, drafting nothing", async () => {
+      const drafted: unknown[] = [];
+      const { callWith, putTo, ran } = rulingsWith({
+        setting: PROPOSAL,
+        toolName: "release_worktree",
+        group: "branchesAndWorktrees",
+        withDraft: true,
+        proposals: { draft: (_session: string, change: unknown) => drafted.push(change) },
+      });
+
+      const held = await callWith(input);
+
+      expect(held.text).toContain("waits on the user");
+      expect(putTo).toEqual([undefined]);
+      expect(ran).toHaveLength(0);
+      expect(drafted).toHaveLength(0);
+    });
   });
 
   it("refuses a call of a tool ruled Never as no such tool", async () => {

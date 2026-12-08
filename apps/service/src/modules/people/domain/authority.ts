@@ -26,6 +26,8 @@ export const AUTHORITY_GROUPS = [
   "publishBranch",
   "gatesAndRuns",
   "continueAtGateOnOwnWork",
+  "branchesAndWorktrees",
+  "discardUncommittedChanges",
   "initiativeRecords",
   "runningAnInitiative",
   "ideas",
@@ -102,10 +104,11 @@ export type AuthorityInEffect = Readonly<Record<AuthorityGroup, AuthoritySetting
 export const PROPOSAL: AuthorityValue = { kind: "proposal" };
 
 /**
- * Why a row takes only Proposal, Ask me or Never: the trust anchor, or The user's alone for
- * Publishing settings (spec §6).
+ * Why a row takes only some values (spec §6): the trust anchor, or The user's alone for Publishing
+ * settings, each Proposal, Ask me or Never only; or destructive, Ask me or Never only, as discarding
+ * loses work nothing else keeps and the approval in the moment is the confirmation.
  */
-export type AuthorityCap = "trust-anchor" | "users-alone";
+export type AuthorityCap = "trust-anchor" | "users-alone" | "destructive";
 
 export interface AuthorityRow {
   readonly group: AuthorityGroup;
@@ -120,8 +123,9 @@ export interface AuthorityRow {
   /** The Office tool that enforces a followed group all the same. */
   readonly enforcedOn: string | null;
   /**
-   * The only values a single tool's row takes when it isn't the whole set: Allowed or Never for a
-   * tool that runs at once, Proposal or Never for one that drafts; null for every other row.
+   * The only values a row takes when it isn't the whole set: Allowed or Never for a single tool that
+   * runs at once; every value but Proposal for a row whose tools act on state that moves, so no
+   * Proposal applied later acts on what is there then; null for every other row.
    */
   readonly onlyValues: readonly AuthorityValueKind[] | null;
 }
@@ -164,6 +168,9 @@ function row(
 /** A single tool that runs at once or is not offered. */
 const ALLOWED_OR_NEVER: readonly AuthorityValueKind[] = ["allowed", "never"];
 
+/** A row whose tools act on state that moves: every value but Proposal. */
+const NO_PROPOSAL: readonly AuthorityValueKind[] = ["allowed", "consult", "ask-me", "never"];
+
 /** The Role card's Authority section (spec §6 › Tool areas), in its order. */
 export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   {
@@ -190,6 +197,16 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("continueAtGateOnOwnWork", "Continue at a Gate on own work", {
         description: "Continuing at a Gate on a Task the person created or worked a Stage of.",
         cap: "trust-anchor",
+      }),
+      row("branchesAndWorktrees", "Branches and worktrees", {
+        description:
+          "Releasing a Task's worktree, fast-forwarding a branch and detaching The Office's own clone (release_worktree, fast_forward_branch, detach_office_clone), never losing uncommitted work.",
+        onlyValues: NO_PROPOSAL,
+      }),
+      row("discardUncommittedChanges", "Discard uncommitted changes", {
+        description:
+          "Discarding the uncommitted changes in a Task's worktree or in The Office's own clone (discard_task_changes, discard_clone_changes).",
+        cap: "destructive",
       }),
     ],
   },
@@ -349,6 +366,7 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("workstationCommands", "Workstation commands", {
         description:
           "Installs outside the worktree done through The Office: run_workstation_command runs one shell command on the workstation to repair a Project's environment. Run installs rules the Agent's own shell.",
+        onlyValues: NO_PROPOSAL,
       }),
     ],
   },
@@ -390,12 +408,17 @@ export function authorityRow(group: AuthorityGroup): AuthorityRow {
 }
 
 /**
- * What a row's value is held to: on a capped row (the trust anchor, Users alone) Allowed and Consult
- * read as Ask me, so a card edited by hand past the Role card's own checks still holds the call.
+ * What a row's value is held to, so a card edited by hand past the Role card's own checks still
+ * holds the call: on a capped row (the trust anchor, Users alone) Allowed and Consult read as Ask
+ * me, and on the destructive one Proposal too; on a row whose values have no Proposal, a Proposal
+ * reads as Ask me, so none is ever drafted.
  */
 export function heldToCap(group: AuthorityGroup, value: AuthorityValue): AuthorityValue {
-  if (authorityRow(group).cap === null) return value;
-  return value.kind === "allowed" || value.kind === "consult" ? ASK_ME : value;
+  const { cap, onlyValues } = authorityRow(group);
+  if (value.kind === "proposal" && onlyValues && !onlyValues.includes("proposal")) return ASK_ME;
+  if (cap === null) return value;
+  if (value.kind === "allowed" || value.kind === "consult") return ASK_ME;
+  return cap === "destructive" && value.kind === "proposal" ? ASK_ME : value;
 }
 
 const ALL_VALUE_KINDS: readonly AuthorityValueKind[] = [
@@ -410,6 +433,7 @@ const ALL_VALUE_KINDS: readonly AuthorityValueKind[] = [
 export function valuesTakenBy(group: AuthorityGroup): readonly AuthorityValueKind[] {
   const { cap, followed, onlyValues } = authorityRow(group);
   if (onlyValues) return onlyValues;
+  if (cap === "destructive") return ["ask-me", "never"];
   if (cap) return ["proposal", "ask-me", "never"];
   if (followed) return ALL_VALUE_KINDS.filter((kind) => kind !== "proposal");
   return ALL_VALUE_KINDS;
@@ -421,7 +445,10 @@ const own = (ownValue: AuthorityValue, others: AuthorityValue): OwnAndOthers => 
   others,
 });
 
-/** The defaults of a Role hired from scratch: Ask me, the capped rows Never (spec §6 › Defaults). */
+/**
+ * The defaults of a Role hired from scratch: Ask me, the capped rows Never, and Branches and
+ * worktrees Never, off until a card grants it (spec §6 › Defaults).
+ */
 export const FROM_SCRATCH_AUTHORITY: AuthorityInEffect = {
   ...(Object.fromEntries(
     AUTHORITY_GROUPS.map((group) => [group, authorityRow(group).cap ? NEVER : ASK_ME]),
@@ -433,6 +460,7 @@ export const FROM_SCRATCH_AUTHORITY: AuthorityInEffect = {
   showOfficeStatus: NEVER,
   readThePage: NEVER,
   operateThePage: NEVER,
+  branchesAndWorktrees: NEVER,
 };
 
 /** Every row Never but what `set` gives, as each preset reads in spec §6 › Authority by role. */
@@ -528,14 +556,17 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
 
 /**
  * The Caretaker's fixed Authority (spec §2.2 › Caretaker): its reach before Authority, each row
- * narrowed to what it drafts, and the moves of work the user asks of it at Ask me; every other row
- * Never, Continue at a Gate on own work included.
+ * narrowed to what it drafts, and the moves of work the user asks of it at Ask me, Branches and
+ * worktrees and Discard uncommitted changes among them; every other row Never, Continue at a Gate on
+ * own work included.
  */
 export const CARETAKER_AUTHORITY: AuthorityInEffect = neverBut({
   taskRecords: own(ALLOWED, ASK_ME),
   movingWork: ASK_ME,
   gatesAndRuns: ASK_ME,
   publishBranch: ASK_ME,
+  branchesAndWorktrees: ASK_ME,
+  discardUncommittedChanges: ASK_ME,
   initiativeRecords: ASK_ME,
   runningAnInitiative: ASK_ME,
   changeRoles: PROPOSAL,
@@ -609,10 +640,11 @@ export function withoutPresetDefaults(roleKey: string, authority: Authority): Au
 }
 
 /**
- * Why a Role's Authority can't be saved, in the UI's words; empty when it can. A capped row takes
- * only Proposal, Ask me or Never; a followed row takes no Proposal; only the record rows take own
- * and others' values; a Consult names a Role of `consultable` (`consultableRoleKeys`), never the
- * Role itself; and the Caretaker's Authority is fixed.
+ * Why a Role's Authority can't be saved, in the UI's words; empty when it can. A row takes only the
+ * values `valuesTakenBy` gives it: a row with `onlyValues` those alone; the trust anchor and Users
+ * alone Proposal, Ask me or Never; the destructive cap Ask me or Never; a followed row no Proposal.
+ * Only the record rows take own and others' values; a Consult names a Role of `consultable`
+ * (`consultableRoleKeys`), never the Role itself; and the Caretaker's Authority is fixed.
  */
 export function authorityProblems(
   roleKey: string,
@@ -635,11 +667,9 @@ export function authorityProblems(
     for (const value of valuesOf(setting)) {
       if (!taken.includes(value.kind)) {
         problems.push(
-          cap
-            ? `${label} takes Proposal, Ask me or Never only.`
-            : found.onlyValues
-              ? `${label} takes ${found.onlyValues.map(valueWords).join(" or ")} only.`
-              : `${label} can't be Proposal: no Office tool drafts it.`,
+          cap || found.onlyValues
+            ? `${label} takes ${valuesWords(taken)} only.`
+            : `${label} can't be Proposal: no Office tool drafts it.`,
         );
       } else if (value.kind === "consult" && !consultable.has(value.role)) {
         problems.push(`${label} consults a Role The Office doesn't know.`);
@@ -651,8 +681,26 @@ export function authorityProblems(
   });
 }
 
+/** Values in the UI's words, as a list: "Proposal, Ask me or Never". */
+function valuesWords(kinds: readonly AuthorityValueKind[]): string {
+  const words = kinds.map(valueWords);
+  const last = words.pop();
+  return words.length === 0 ? (last ?? "") : `${words.join(", ")} or ${last}`;
+}
+
 function valueWords(kind: AuthorityValueKind): string {
-  return kind === "never" ? "Never" : kind === "allowed" ? "Allowed" : "Proposal";
+  switch (kind) {
+    case "allowed":
+      return "Allowed";
+    case "consult":
+      return "Consult";
+    case "ask-me":
+      return "Ask me";
+    case "proposal":
+      return "Proposal";
+    case "never":
+      return "Never";
+  }
 }
 
 /** The rows whose Consult value names a Role nobody fills, so they ask the user until it is. */

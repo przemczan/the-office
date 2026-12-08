@@ -11,6 +11,9 @@ export interface SessionPeopleSource {
   /** The Task whose Thread the session is; undefined for a chat's or an Initiative's. */
   taskInSession(sessionId: string): Promise<string | undefined>;
 
+  /** The Thread that has the session now, a Stage Thread's too; undefined when none has it. */
+  threadInSession(sessionId: string): Promise<string | undefined>;
+
   /** The user who wrote the newest user message of the session's Thread; undefined if none. */
   askedByInSession(sessionId: string): Promise<ActingUser | undefined>;
 }

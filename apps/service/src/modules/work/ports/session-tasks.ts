@@ -9,6 +9,9 @@ export abstract class SessionTasks {
   /** The id of the Task the session's Thread is on; undefined for a chat or an unknown session. */
   abstract taskInSession(sessionId: string): Promise<string | undefined>;
 
+  /** The id of the Thread that has the session now, a Stage Thread's too; undefined when none has it. */
+  abstract threadInSession(sessionId: string): Promise<string | undefined>;
+
   /**
    * What owns the images the user sent in the session's Thread: its Task or Initiative, or the
    * Thread itself in a chat; undefined for an unknown session.

@@ -18,7 +18,7 @@ import {
   AUTHORITY_VALUE_LABELS,
   AUTHORITY_VALUE_WORDS,
   CAP_REASONS,
-  CAPPED_NOTE,
+  cappedNote,
   ENFORCEMENT_LABELS,
   ownAndOthersOf,
   presetDefaultWords,
@@ -87,12 +87,15 @@ export function AuthorityValuesTip(): ReactNode {
   return <AuthorityTip words={VALUES_WORDS} />;
 }
 
-/** "Proposal, Ask me or Never only", naming its reason, whose words show on hover and focus. */
+/**
+ * "Proposal, Ask me or Never only" ("Ask me or Never only" on the destructive row), naming its
+ * reason, whose words show on hover and focus.
+ */
 export function CappedNote({ cap }: { readonly cap: AuthorityCap }): ReactNode {
   const reason = CAP_REASONS[cap];
   return (
     <span className="role-card-note">
-      {CAPPED_NOTE}:{" "}
+      {cappedNote(cap)}:{" "}
       <PlainMark words={reason.words} className="role-card-cap-reason">
         {reason.name}
       </PlainMark>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { OfficeTool } from "../ports/office-tool.js";
 import { OfficeToolRegistry } from "./office-tool-registry.js";
+import type { OfficeToolCall } from "../ports/office-tool.js";
 import { RUN_EVERY_CALL } from "../ports/office-tool-ruling.fixtures.js";
 
 function officeTool(name: string): OfficeTool {
@@ -12,6 +13,11 @@ function officeTool(name: string): OfficeTool {
     input: z.object({}),
     run: () => Promise.resolve({ text: "Done.", isError: false }),
   };
+}
+
+/** A ruling that runs every call, with what `allowed` says allowed it. */
+function ruledBy(allowed: Record<string, unknown>) {
+  return { rule: () => Promise.resolve({ kind: "run" as const, ...allowed }) };
 }
 
 describe("OfficeToolRegistry", () => {
@@ -54,5 +60,26 @@ describe("OfficeToolRegistry", () => {
     expect(() => registry.register(withoutArea as unknown as OfficeTool)).toThrow(
       "The Office tool attach has no area: give it its area, or Core.",
     );
+  });
+
+  it("runs a call held for approval with the user or the Consultant who allowed it", async () => {
+    const registry = new OfficeToolRegistry();
+    const calls: OfficeToolCall[] = [];
+    registry.register({
+      ...officeTool("detach_office_clone"),
+      run: (_input, call) => {
+        calls.push(call);
+        return Promise.resolve({ text: "Done.", isError: false });
+      },
+    });
+    const call = { sessionId: "s-1", outputFolder: "/out" } as unknown as OfficeToolCall;
+
+    for (const allowed of [{}, { allowedByConsultant: "cto" }]) {
+      const [tool] = registry.named(["detach_office_clone"], ruledBy(allowed));
+      await tool?.run({}, call);
+    }
+
+    expect(calls[0]).toBe(call);
+    expect(calls[1]).toEqual({ ...call, allowedByConsultant: "cto" });
   });
 });

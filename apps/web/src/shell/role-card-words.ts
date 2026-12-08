@@ -139,6 +139,8 @@ export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   publishBranch: "Publish a branch",
   gatesAndRuns: "Gates and runs",
   continueAtGateOnOwnWork: "Continue at a Gate on own work",
+  branchesAndWorktrees: "Branches and worktrees",
+  discardUncommittedChanges: "Discard uncommitted changes",
   initiativeRecords: "Initiative records",
   runningAnInitiative: "Running an Initiative",
   ideas: "Ideas",
@@ -187,10 +189,15 @@ export const AUTHORITY_VALUE_WORDS: Readonly<Record<AuthorityValue["kind"], stri
   never: "the tool isn't offered.",
 };
 
-/** What a capped row takes (spec §6 › The trust anchor). */
-export const CAPPED_NOTE = "Proposal, Ask me or Never only";
+/**
+ * What a capped row takes (spec §6 › The trust anchor): Ask me or Never only on the destructive row,
+ * Proposal, Ask me or Never only on the others.
+ */
+export function cappedNote(cap: AuthorityCap): string {
+  return cap === "destructive" ? "Ask me or Never only" : "Proposal, Ask me or Never only";
+}
 
-/** Why a capped row takes only Proposal, Ask me or Never: its reason's name and what it says. */
+/** Why a capped row takes only some values: its reason's name and what it says. */
 export const CAP_REASONS: Readonly<Record<AuthorityCap, { name: string; words: string }>> = {
   "trust-anchor": {
     name: "the trust anchor",
@@ -201,6 +208,11 @@ export const CAP_REASONS: Readonly<Record<AuthorityCap, { name: string; words: s
     name: "The user's alone",
     words:
       "The user's alone: how a Project publishes stays yours, so an Agent only proposes it or asks you.",
+  },
+  destructive: {
+    name: "the destructive cap",
+    words:
+      "The destructive cap: discarding loses work nothing else keeps, so the approval card in the moment is the confirmation. A Proposal applied later, or a colleague's Allow once, could discard what is there then, so it never takes Allowed, Consult or Proposal.",
   },
 };
 

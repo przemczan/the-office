@@ -24,6 +24,7 @@ import {
   TaskStageEdits,
   TaskParks,
   TaskStartOvers,
+  TaskWorktreeReleases,
   TaskStateChanged,
 } from "../../work/index.js";
 import type {
@@ -102,7 +103,7 @@ import {
   type RunEnvironmentDefinitionWriting,
 } from "./run-environment-definitions.js";
 import { TaskConsultations, type TaskConsultation } from "./task-consultations.js";
-import { TaskGit, type WorktreeHead } from "./task-git.js";
+import { TaskGit, type WorktreeHead, type WorktreeReleaseAnswer } from "./task-git.js";
 import { TaskPublishing } from "./task-publishing.js";
 import { TaskRecords, type TaskRecord } from "./task-records.js";
 import { TaskScreenshots, type ScreenshotsAttaching } from "./task-screenshots.js";
@@ -1230,6 +1231,24 @@ export class TaskGitForTests extends TaskGit {
     return Promise.resolve();
   }
 
+  /** How release_worktree's git side answers for each Task; done, removing it, unless a test says. */
+  readonly releaseAnswers = new Map<string, WorktreeReleaseAnswer>();
+  /** Every release_worktree's git side asked, in order, with its row. */
+  readonly releasedByOperation: { readonly taskId: string; readonly recordId: string }[] = [];
+
+  releaseWorktree(
+    _projectId: string,
+    taskId: string,
+    { expectedHead, recordId }: { readonly expectedHead: string; readonly recordId: string },
+  ): Promise<WorktreeReleaseAnswer> {
+    this.releasedByOperation.push({ taskId, recordId });
+    const answer = this.releaseAnswers.get(taskId);
+    if (answer !== undefined) return Promise.resolve(answer);
+    this.removedWorktrees.push(taskId);
+    const state = { head: expectedHead, branch: this.headOf(taskId).branch ?? null };
+    return Promise.resolve({ outcome: "done", operationId: recordId, before: state, after: state });
+  }
+
   /** The Tasks a test gave no worktree, besides those whose worktree The Office removed. */
   readonly withoutWorktree = new Set<string>();
 
@@ -1609,6 +1628,7 @@ export class PipelinesPortsForTestsModule {
       PipelineRoleSources,
       TaskStageEdits,
       TaskStartOvers,
+      TaskWorktreeReleases,
       TaskParks,
       TaskEngineChecks,
     ];

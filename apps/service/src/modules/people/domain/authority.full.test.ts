@@ -27,6 +27,8 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   publishBranch: ["Q", "Q", "N", "Q", "Q", "Q", "Q"],
   gatesAndRuns: ["N", "N", "N", "Q", "N", "Q", "Q"],
   continueAtGateOnOwnWork: ["N", "N", "N", "Q", "N", "N", "N"],
+  branchesAndWorktrees: ["N", "N", "N", "N", "N", "N", "N"],
+  discardUncommittedChanges: ["N", "N", "N", "N", "N", "N", "N"],
   initiativeRecords: ["N", "N", "N", "A·Q", "N", "A·Q", "Q"],
   runningAnInitiative: ["N", "N", "N", "Q", "N", "Q", "Q"],
   ideas: ["A·Q", "A·Q", "A·N", "A·Q", "A·Q", "A·Q", "Q"],
@@ -87,7 +89,7 @@ describe("the presets' Authority", () => {
     },
   );
 
-  it("gives a Role hired from scratch Ask me, the capped rows Never, Skills Proposal and capture_idea Allowed", () => {
+  it("gives a Role hired from scratch Ask me, the capped rows and Branches and worktrees Never, Skills Proposal and capture_idea Allowed", () => {
     expect(FROM_SCRATCH_AUTHORITY).toEqual(column(6));
     expect(presetAuthority("release-manager")).toEqual(column(6));
   });

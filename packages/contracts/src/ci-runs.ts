@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
+import { PROJECT_GIT_STATE_OFFICE_ACTIONS } from "./git-state-operations.js";
 import { officeAction } from "./office-actions.js";
 import { PROJECT_SETTINGS_OFFICE_ACTIONS } from "./projects.js";
 import { SET_UP_RUN_ENVIRONMENT_ACTION } from "./run-environments.js";
@@ -214,6 +215,7 @@ export const PROJECT_OFFICE_ACTIONS = [
   START_WORKFLOW_ACTION,
   ...PROJECT_SETTINGS_OFFICE_ACTIONS,
   SET_UP_RUN_ENVIRONMENT_ACTION,
+  ...PROJECT_GIT_STATE_OFFICE_ACTIONS,
 ] as const;
 
 /** A Project's CI runs changed, so an open CI page refetches them. */

@@ -57,6 +57,7 @@ import { AttachmentOfficeTools } from "./adapters/office-tools/attachment-office
 import { OnboardingOfficeTools } from "./adapters/office-tools/onboarding-office-tools.js";
 import { PlanningOfficeTools } from "./adapters/office-tools/planning-office-tools.js";
 import { ShapingOfficeTools } from "./adapters/office-tools/shaping-office-tools.js";
+import { TaskGitStateOfficeActions } from "./adapters/office-actions/task-git-state-office-actions.js";
 import { WorkOfficeActions } from "./adapters/office-actions/work-office-actions.js";
 import { WorkSubjectSnapshots } from "./adapters/office-actions/work-subject-snapshots.js";
 import { WorkSettingsOfficeActionsController } from "./adapters/http/work-settings-office-actions.controller.js";
@@ -125,6 +126,8 @@ import { TaskConnectedDevices } from "./application/task-connected-devices.js";
 import { TaskRecords } from "./application/task-records.js";
 import { TaskStageEdits } from "./application/task-stage-edits.js";
 import { TaskStartOvers } from "./application/task-start-overs.js";
+import { TaskWorktreeReleases } from "./application/task-worktree-releases.js";
+import { TaskGitState } from "./application/task-git-state.js";
 import { TaskParks } from "./application/task-parks.js";
 import { ParkService } from "./application/park-service.js";
 import { TaskWaysBack } from "./application/task-ways-back.js";
@@ -165,6 +168,7 @@ import { KnownProjects } from "./ports/known-projects.js";
 import { NewProjects } from "./ports/new-projects.js";
 import { ProjectBranchDeletions } from "./ports/project-branch-deletions.js";
 import { ProjectGitStates } from "./ports/project-git-states.js";
+import { ProjectGitStateOperations } from "./ports/project-git-state-operations.js";
 import { ProjectInitiativeBranches } from "./ports/project-initiative-branches.js";
 import { ProjectBranchPublications } from "./ports/project-branch-publications.js";
 import { ProjectWorktrees } from "./ports/project-worktrees.js";
@@ -210,6 +214,8 @@ export interface WorkModuleOptions {
   readonly projectBranchDeletions: Type<ProjectBranchDeletions>;
   /** Git state as Projects reads it, for `read_git_state` and the git-state routes: GitStates. */
   readonly projectGitStates: Type<ProjectGitStates>;
+  /** The git side of a Task's git-state operations, and their record: GitStateOperations. */
+  readonly projectGitStateOperations: Type<ProjectGitStateOperations>;
   readonly knownPeople: Type<KnownPeople>;
   readonly knownEngineCascade: Type<KnownEngineCascade>;
   readonly knownPipelines: Type<KnownPipelines>;
@@ -255,6 +261,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
     projectBranchPublications,
     projectBranchDeletions,
     projectGitStates,
+    projectGitStateOperations,
     knownPeople,
     knownEngineCascade,
     knownPipelines,
@@ -339,6 +346,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: ProjectBranchPublications, useExisting: projectBranchPublications },
         { provide: ProjectBranchDeletions, useExisting: projectBranchDeletions },
         { provide: ProjectGitStates, useExisting: projectGitStates },
+        { provide: ProjectGitStateOperations, useExisting: projectGitStateOperations },
         { provide: KnownPeople, useExisting: knownPeople },
         { provide: KnownEngineCascade, useExisting: knownEngineCascade },
         { provide: KnownPipelines, useExisting: knownPipelines },
@@ -411,6 +419,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskRecords,
         TaskStageEdits,
         TaskStartOvers,
+        TaskWorktreeReleases,
+        TaskGitState,
         TaskParks,
         TaskEngineChecks,
         WorkEngineLevelMoves,
@@ -424,6 +434,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         GitStateOfficeTools,
         PlanningOfficeTools,
         ShapingOfficeTools,
+        TaskGitStateOfficeActions,
         WorkOfficeActions,
         WorkSettingsOfficeActions,
         WorkSubjectSnapshots,
@@ -469,6 +480,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskRecords,
         TaskStageEdits,
         TaskStartOvers,
+        TaskWorktreeReleases,
         TaskParks,
         TaskEngineChecks,
         StageScreenshots,

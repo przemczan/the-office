@@ -122,7 +122,15 @@ function ruled(tool: OfficeTool, ruling: OfficeToolRuling): OfficeTool {
         case "run":
           return tool.run(
             input,
-            answer.allowedBy ? { ...call, allowedBy: answer.allowedBy } : call,
+            answer.allowedBy || answer.allowedByConsultant !== undefined
+              ? {
+                  ...call,
+                  ...(answer.allowedBy && { allowedBy: answer.allowedBy }),
+                  ...(answer.allowedByConsultant !== undefined && {
+                    allowedByConsultant: answer.allowedByConsultant,
+                  }),
+                }
+              : call,
           );
         case "hold":
           return { text: answer.words, isError: true };

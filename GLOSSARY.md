@@ -105,6 +105,18 @@ _Avoid_: Repo status, git status (for the whole answer)
 A Project's own checkout when The Office cloned it into its `repositories/` folder, for a Project added by Repository URL. A Project added by its folder has none: its checkout is the user's own checkout.
 _Avoid_: Managed checkout, mirror
 
+**Git-state operation**:
+One of the five Office actions that change git state: release a worktree, discard a Task's or The Office's own clone's uncommitted changes, fast-forward a branch, and detach The Office's own clone. Each is judged afresh against the state the Agent read, never deletes a branch or pushes, and is recorded with who made it and why. See [5.5](docs/spec/5.5-git-and-isolation.md#git-state-operations).
+_Avoid_: Git command, git action
+
+**Release a worktree**:
+Remove a Task's worktree folder, with its ignored files, while its branch and commits stay; the next Planning or Start makes it again. The Office does it as a Task ends, and a person with `release_worktree` for a Task in Backlog, Ready, Done or Dropped. See [5.5](docs/spec/5.5-git-and-isolation.md#git-state-operations).
+_Avoid_: Delete the worktree, clean up, prune
+
+**Destructive operation**:
+A git-state operation that loses something nothing else keeps: today only discarding uncommitted changes. It is under the destructive cap. See [6](docs/spec/6-permissions-and-safety.md#the-destructive-cap).
+_Avoid_: Dangerous operation, unsafe action
+
 **Short name** (an Initiative's):
 The name of its Initiative's branch, one for the whole Initiative, made from its title once any of its Projects has a Pipeline, editable while shaping and fixed at Confirm.
 _Avoid_: Slug, key
@@ -957,6 +969,10 @@ _Avoid_: Their records, assigned work
 **Trust anchor**:
 The Office tools that change the rules binding Agents: Role cards and their authority settings, Hard switches, approving held calls, passing a Gate on one's own work, and Secret values. Their setting is settable only to Proposal or Ask me, or Never (not offered), never Allowed or Consult a person, and The Office enforces the cap. See [6](docs/spec/6-permissions-and-safety.md#the-trust-anchor).
 _Avoid_: Root of trust, admin tools, protected tools
+
+**The destructive cap**:
+The cap on an Authority row whose tools are destructive operations (Discard uncommitted changes): settable only to Ask me or Never, never Allowed, Consult a person or Proposal, so the approval card in the moment is the user's confirmation. See [6](docs/spec/6-permissions-and-safety.md#the-destructive-cap).
+_Avoid_: Danger cap, hard cap
 
 **The user's alone**:
 The one list of actions no Agent takes, each with its reason: it holds the trust anchor's cap and the actions that have no Office tool at all. See [6](docs/spec/6-permissions-and-safety.md#the-users-alone).

@@ -23,7 +23,7 @@
 - Compose reads `$` in any file: values The Office writes go through `composeLiteral`; the definition refuses any interpolation; YAML merge keys are parsed as compose does.
 - Everything carries `office.instance`; sweeps and removals look only at this instance's. Don't sweep by `office.managed` alone.
 - The sweep runs from `office.ts`, never `onApplicationBootstrap`; `DeviceHelperFiles.copy` too. Sweeps skip what this service started.
-- A running container keeps the worktree folder it mounted: `started` compares the folder's identity (runc's exit 128 would pass as the command's).
+- A running container keeps the worktree folder it mounted: `started` compares the folder's identity (runc's exit 128 would pass as the command's), and a release_worktree asks `TaskRunEnvironmentRunner.stop(taskId)` first.
 - A host folder mounts at its own path, so every path handed inside (working folder, scripts' `cd`, the Stage runs' file's variable) is the host path as it is.
 - The git folder mount is read-only, its target git's own path from Projects, never read from the `.git` file (an Agent can rewrite it). A non-root Office adds `safe.directory=*`; a root Office's script stays byte for byte but for the host's `core.autocrlf`, given by `GIT_CONFIG_*` when set.
 - A linked worktree's `.git` is overlaid read-only by The Office's `worktree.git` (`worktreeGitFileText`), written in place, never renamed; the host's `.git` is never written.

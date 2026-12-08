@@ -65,6 +65,8 @@ import {
   type TemporaryRepository,
 } from "../git/temporary-repository.fixtures.js";
 import { ProjectOfficeActionsController } from "../http/project-office-actions.controller.js";
+import { GitStateOperations } from "../../application/git-state-operations.js";
+import { ProjectGitStateOfficeActions } from "./project-git-state-office-actions.js";
 import { ProjectOfficeActions } from "./project-office-actions.js";
 
 const USER: SignedInUser = { userId: SIGNED_IN_FOR_TESTS.userId, name: SIGNED_IN_FOR_TESTS.name };
@@ -86,6 +88,7 @@ function givePeopleInSessions(app: INestApplication): void {
   app.get(SessionPeople).provide({
     personInSession: async (sessionId) => (sessionId === "stage-session" ? "developer" : undefined),
     taskInSession: async (sessionId) => (sessionId === "stage-session" ? STAGE_TASK_ID : undefined),
+    threadInSession: async () => undefined,
     askedByInSession: async () => undefined,
   });
 }
@@ -687,6 +690,7 @@ const UNUSED = [
   RepositoryFiles,
   ProjectServerValues,
   RunEnvironmentSetUpRegistry,
+  GitStateOperations,
 ];
 
 describe("close_pull_request", () => {
@@ -703,6 +707,7 @@ describe("close_pull_request", () => {
         ...UNUSED.map((provide) => ({ provide, useValue: {} })),
         OfficeToolRegistry,
         SessionPeople,
+        ProjectGitStateOfficeActions,
         ProjectOfficeActions,
         {
           provide: PullRequestActions,

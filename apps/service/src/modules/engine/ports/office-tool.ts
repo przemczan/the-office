@@ -23,6 +23,11 @@ export interface OfficeToolCall {
    * tool records them beside the person on the change it makes.
    */
   readonly allowedBy?: OfficeToolUser;
+  /**
+   * The Consultant, by their Role's key, whose Allow once let this call run, when a Consultation
+   * answered the held call instead of a user.
+   */
+  readonly allowedByConsultant?: string;
 }
 
 /** A user as an Office tool's change records them: their id and their name as it was then. */

@@ -221,6 +221,7 @@ describe("set_up_run_environment from an Agent Stage no user asked", REAL_GIT_TE
       personInSession: async (sessionId) => (sessionId === "stage-session" ? "devops" : undefined),
       taskInSession: async (sessionId) =>
         sessionId === "stage-session" ? STAGE_TASK_ID : undefined,
+      threadInSession: async () => undefined,
       askedByInSession: async () => undefined,
     });
   });

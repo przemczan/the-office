@@ -18,6 +18,7 @@ import { EngineModule } from "../engine/index.js";
 import { BusyWorkModule } from "../busy-work/index.js";
 import { McpServersModule } from "../mcp-servers/index.js";
 import { SkillsModule } from "../skills/index.js";
+import { ProjectGitStateOfficeActions } from "./adapters/office-actions/project-git-state-office-actions.js";
 import { ProjectOfficeActions } from "./adapters/office-actions/project-office-actions.js";
 import { ProjectOfficeTools } from "./adapters/office-tools/project-office-tools.js";
 import { CommandLineGit } from "./adapters/git/command-line-git.js";
@@ -40,6 +41,7 @@ import { RepositoryClonesController } from "./adapters/http/repository-clones.co
 import { TaskChangesController } from "./adapters/http/task-changes.controller.js";
 import { PostgresIssueLinkRepository } from "./adapters/postgres/postgres-issue-link-repository.js";
 import { PostgresEnvironmentCheckRepository } from "./adapters/postgres/postgres-environment-check-repository.js";
+import { PostgresGitStateOperationRepository } from "./adapters/postgres/postgres-git-state-operation-repository.js";
 import { PostgresWorkstationCommandRunRepository } from "./adapters/postgres/postgres-workstation-command-run-repository.js";
 import { PostgresProjectRepository } from "./adapters/postgres/postgres-project-repository.js";
 import { PostgresPullRequestRepository } from "./adapters/postgres/postgres-pull-request-repository.js";
@@ -88,6 +90,7 @@ import { InitiativeBranches } from "./application/initiative-branches.js";
 import { BranchPublicationChecks } from "./application/branch-publication-checks.js";
 import { BranchDeletions } from "./application/branch-deletions.js";
 import { GitStates } from "./application/git-states.js";
+import { GitStateOperations } from "./application/git-state-operations.js";
 import { LocalRepositories } from "./application/local-repositories.js";
 import { RepositoriesByUrl } from "./application/repositories-by-url.js";
 import { ProjectChecks } from "./application/project-checks.js";
@@ -126,6 +129,7 @@ import { TaskWorktrees } from "./application/task-worktrees.js";
 import { Worktrees } from "./application/worktrees.js";
 import { CommandRunner } from "./ports/command-runner.js";
 import { EnvironmentCheckRepository } from "./ports/environment-check-repository.js";
+import { GitStateOperationRepository } from "./ports/git-state-operation-repository.js";
 import { WorkstationCommandRunRepository } from "./ports/workstation-command-run-repository.js";
 import { IssueLinkRepository } from "./ports/issue-link-repository.js";
 import { Git } from "./ports/git.js";
@@ -191,6 +195,7 @@ export class ProjectsModule implements NestModule {
           provide: WorkstationCommandRunRepository,
           useClass: PostgresWorkstationCommandRunRepository,
         },
+        { provide: GitStateOperationRepository, useClass: PostgresGitStateOperationRepository },
         {
           provide: ProjectImageFiles,
           inject: [OfficeDataDirectory],
@@ -283,10 +288,12 @@ export class ProjectsModule implements NestModule {
         BranchPublicationChecks,
         BranchDeletions,
         GitStates,
+        GitStateOperations,
         ProjectWebEvents,
         PullRequestWebEvents,
         CiRunWebEvents,
         ProjectOfficeTools,
+        ProjectGitStateOfficeActions,
         ProjectOfficeActions,
         ProjectRecords,
         ProjectDeviceLines,
@@ -304,6 +311,7 @@ export class ProjectsModule implements NestModule {
         BranchPublicationChecks,
         BranchDeletions,
         GitStates,
+        GitStateOperations,
         RunEnvironmentSetUpRegistry,
         SessionPeople,
         RunEnvironmentSwitchRegistry,

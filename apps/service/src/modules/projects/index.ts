@@ -174,6 +174,37 @@ export {
   type WorktreeLine,
   type WorktreeState,
 } from "./domain/git-state.js";
+export {
+  GitStateOperations,
+  type DetachOfficeCloneInput,
+  type DiscardChangesInput,
+  type FastForwardBranchInput,
+  type GitStateOperationAnswer,
+  type GitStateOperationRequest,
+  type ReleaseWorktreeInput,
+  type TaskGitStateOperationRecordStart,
+} from "./application/git-state-operations.js";
+export {
+  DISCARD_PATHS_LIMIT,
+  GIT_STATE_OPERATION_KINDS,
+  GIT_STATE_OPERATION_OUTCOME_WORDS,
+  gitStateAuthorOf,
+  type GitStateMadeBy,
+  type GitStateOperationAuthor,
+  type GitStateOperationEnd,
+  type GitStateOperationKind,
+  type GitStateOperationOutcome,
+  type GitStateOperationRecord,
+  type GitStateSnapshot,
+  type TaskGitStateOperationKind,
+} from "./domain/git-state-operation.js";
+export { GitStateOperationRecorded } from "./domain/git-state-operation-events.js";
+export {
+  allowedByConsultant,
+  discardApprovalLines,
+  gitStateOperationWords,
+  releaseApprovalLines,
+} from "./domain/git-state-operation-words.js";
 export type { PublishingBranchPush } from "./domain/publication.js";
 export { WorkstationCommandFinished } from "./domain/workstation-command-events.js";
 export type { WorkstationCommandRunRecord } from "./domain/workstation-command-run.js";

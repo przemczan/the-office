@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { engineIdSchema } from "./engines.js";
+import { TASK_GIT_STATE_OFFICE_ACTIONS } from "./git-state-operations.js";
 import { officeAction } from "./office-actions.js";
 import { pageQuerySchema, pageSchemaOf } from "./paging.js";
 import { personEngineSettingsSchema } from "./people.js";
@@ -2976,6 +2977,7 @@ export const WORK_OFFICE_ACTIONS = [
   ADD_DROP_REASON_ACTION,
   RENAME_DROP_REASON_ACTION,
   REMOVE_DROP_REASON_ACTION,
+  ...TASK_GIT_STATE_OFFICE_ACTIONS,
 ] as const;
 
 /** Office action: the Office-wide limit of Settings › Office limits. */

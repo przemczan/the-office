@@ -40,6 +40,13 @@ export type { EngineStandIn } from "./domain/stand-ins-at-start.js";
 export { TaskParks, type TaskParkRefusals } from "./application/task-parks.js";
 export { TaskStageEdits, type TaskStageEditLookup } from "./application/task-stage-edits.js";
 export {
+  TaskWorktreeReleases,
+  WorktreeReleaseRefused,
+  type ReleasedWorktree,
+  type WorktreeReleaseRequest,
+  type WorktreeReleaseWork,
+} from "./application/task-worktree-releases.js";
+export {
   TaskStartOvers,
   type StartOverWork,
   type StartedOverWork,

@@ -870,6 +870,12 @@ export const projectWebEventSchema = z.discriminatedUnion("type", [
     projectId: z.string(),
   }),
   webEventSchema.extend({
+    /** A git-state operation started, ended or was found interrupted; a Task's names the Task. */
+    type: z.literal("project.git-state-operation"),
+    projectId: z.string(),
+    taskId: z.string().nullable(),
+  }),
+  webEventSchema.extend({
     type: z.literal("project.install-inputs-changed"),
     projectId: z.string(),
   }),

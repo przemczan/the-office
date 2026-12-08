@@ -8,7 +8,12 @@ import type { OfficeTool, OfficeToolCall, OfficeToolUser } from "./office-tool.j
  * exists.
  */
 export type OfficeToolRuled =
-  | { readonly kind: "run"; readonly allowedBy?: OfficeToolUser }
+  | {
+      readonly kind: "run";
+      readonly allowedBy?: OfficeToolUser;
+      /** The Consultant, by their Role's key, whose Allow once let the call run. */
+      readonly allowedByConsultant?: string;
+    }
   | { readonly kind: "hold"; readonly words: string }
   | { readonly kind: "answered"; readonly words: string }
   | { readonly kind: "never" };

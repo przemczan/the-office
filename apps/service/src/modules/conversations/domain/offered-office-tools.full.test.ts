@@ -398,6 +398,19 @@ describe("the Caretaker's tools", () => {
     }
   });
 
+  it("is offered the five git-state operations, each held for the user's Allow once", () => {
+    for (const tool of [
+      "release_worktree",
+      "discard_task_changes",
+      "discard_clone_changes",
+      "detach_office_clone",
+      "fast_forward_branch",
+    ]) {
+      expect(offered).toContain(tool);
+      expect(authority[groupOf(tool) as keyof typeof authority]).toEqual(ASK_ME);
+    }
+  });
+
   it("is never offered create_initiative, though it holds Initiative records", () => {
     expect(CARETAKER_NEVER_TOOLS.has("create_initiative")).toBe(true);
     expect(offered).not.toContain("create_initiative");

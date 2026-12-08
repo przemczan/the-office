@@ -8,6 +8,8 @@ import {
   authoritySummaryLines,
   authorityValueLabel,
   authorityValueOf,
+  CAP_REASONS,
+  cappedNote,
   changeLine,
   followedWords,
   presetDefaultWords,
@@ -132,6 +134,13 @@ describe("the Role card's words", () => {
     expect(followedWords({ enforcedOn: null })).toBe("Followed by the Agent");
   });
 
+  it("words a capped row's values by its cap, the destructive one Ask me or Never only", () => {
+    expect(cappedNote("destructive")).toBe("Ask me or Never only");
+    expect(cappedNote("trust-anchor")).toBe("Proposal, Ask me or Never only");
+    expect(cappedNote("users-alone")).toBe("Proposal, Ask me or Never only");
+    expect(CAP_REASONS.destructive.words).toContain("loses work nothing else keeps");
+  });
+
   it("gives an area the value most of its groups share, a tie going to its first group", () => {
     const work = AUTHORITY_AREAS[0];
     if (!work) throw new Error("No Work area.");
@@ -148,6 +157,7 @@ describe("the Role card's words", () => {
         ...NEVER_EVERYWHERE,
         taskRecords: pair,
         movingWork: pair,
+        gatesAndRuns: pair,
       }),
     ).toEqual(pair);
     expect(authoritySummaryLines(AUTHORITY_AREAS.slice(1), NEVER_EVERYWHERE, roleTitles)).toEqual([

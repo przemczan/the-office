@@ -12,4 +12,8 @@ export class ConversationsThreadTurns extends ThreadTurns {
   async isTurnRunning(threadId: string): Promise<boolean> {
     return this.threads.isTurnRunning(threadId);
   }
+
+  async isTurnRunningOnTask(taskId: string): Promise<boolean> {
+    return this.threads.isTurnRunningOnTask(taskId);
+  }
 }

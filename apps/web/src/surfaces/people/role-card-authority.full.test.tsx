@@ -80,6 +80,7 @@ describe("the Role card's Authority", () => {
       "WorkPreset default (Never)",
       "Task recordsPreset default (Own: Allowed · Others': Ask me)",
       "Continue at a Gate on own workPreset default (Never)Proposal, Ask me or Never only: the trust anchor",
+      "Discard uncommitted changesPreset default (Never)Ask me or Never only: the destructive cap",
     ]);
     expect(linesOf(page.querySelectorAll(".role-card-authority")[3] ?? null)).toEqual([
       "Run installsPreset default (Consult Devops)Asks you until the Role is hiredFollowed by the Agentenforced on run_environment_check",
@@ -120,16 +121,21 @@ describe("the Role card's Authority", () => {
     const role = roleWith({
       card: {
         ...CARD,
-        authority: { movingWork: { kind: "ask-me" }, gatesAndRuns: { kind: "ask-me" } },
+        authority: {
+          movingWork: { kind: "ask-me" },
+          gatesAndRuns: { kind: "ask-me" },
+          branchesAndWorktrees: { kind: "ask-me" },
+        },
       },
     });
     const page = rendered(<AuthorityView role={role} options={OPTIONS} />);
 
-    // Ask me twice, Never once and the pair once: the area reads Ask me, set.
+    // Ask me three times, Never twice and the pair once: the area reads Ask me, set.
     expect(linesOf(page.querySelector('[aria-label="Work"]'))).toEqual([
       "WorkAsk me",
       "Task recordsPreset default (Own: Allowed · Others': Ask me)",
       "Continue at a Gate on own workPreset default (Never)Proposal, Ask me or Never only: the trust anchor",
+      "Discard uncommitted changesPreset default (Never)Ask me or Never only: the destructive cap",
     ]);
   });
 
@@ -204,7 +210,7 @@ function optionLabels(control: HTMLSelectElement): string[] {
 }
 
 describe("the Role card form's Authority", () => {
-  it("offers each row its values, a capped row only Proposal, Ask me and Never", () => {
+  it("offers each row its values, a capped row only Proposal, Ask me and Never, the destructive one Ask me and Never", () => {
     const { page } = authorityForm(CARD);
 
     expect(optionLabels(selectLabelled(page, "Moving work"))).toEqual([
@@ -222,6 +228,24 @@ describe("the Role card form's Authority", () => {
     expect(fieldOf(page, "Change Roles").textContent).toContain(
       "Proposal, Ask me or Never only: the trust anchor",
     );
+    expect(optionLabels(selectLabelled(page, "Discard uncommitted changes"))).toEqual([
+      "Ask me",
+      "Never",
+    ]);
+    expect(fieldOf(page, "Discard uncommitted changes").textContent).toContain(
+      "Ask me or Never only: the destructive cap",
+    );
+    expect(
+      fieldOf(page, "Discard uncommitted changes")
+        .querySelector(".role-card-cap-reason")
+        ?.getAttribute("aria-label"),
+    ).toContain("The destructive cap: discarding loses work nothing else keeps");
+    expect(optionLabels(selectLabelled(page, "Branches and worktrees"))).toEqual([
+      "Allowed",
+      "Consult Devops",
+      "Ask me",
+      "Never",
+    ]);
     expect(fieldOf(page, "Run installs").textContent).toContain(
       "Followed by the Agent, enforced on run_environment_check. Asks you until the Role is hired.",
     );

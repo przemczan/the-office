@@ -213,7 +213,7 @@ describe("the Authority tab", () => {
     click(button(page, "Edit Authority"));
     expect(page.textContent).not.toContain("You have unsaved changes.");
     // The Caretaker's column stays plain: the two others have a select per value of a row.
-    expect(page.querySelectorAll("tbody select").length).toBe(2 * 12);
+    expect(page.querySelectorAll("tbody select").length).toBe(2 * 14);
     pick(page, "Moving work, Ada", "never");
     pick(page, "Moving work, Bob", "ask-me");
     expect(page.textContent).toContain("You have unsaved changes.");

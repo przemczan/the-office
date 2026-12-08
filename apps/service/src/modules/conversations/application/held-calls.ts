@@ -3,6 +3,7 @@ import type { OfficeToolChangedField, OfficeToolRuled } from "../../engine/index
 import {
   hardSwitchInEffect,
   HARD_SWITCH_LABELS,
+  heldToCap,
   RoleCards,
   type AuthorityGroup,
   type AuthoritySetting,
@@ -90,8 +91,8 @@ export class HeldCalls implements OnModuleInit {
 
   /**
    * A call behind an Authority group that is no Hard switch, such as Workstation commands, ruled
-   * the same way: the group's value in the calling person's Authority as it is now, Proposal read
-   * as Never. `label` names the group in what the Agent reads.
+   * the same way: the group's value in the calling person's Authority as it is now, held to its
+   * row's cap (`valueOf`). `label` names the group in what the Agent reads.
    */
   async holdForGroup(
     group: AuthorityGroup,
@@ -102,7 +103,7 @@ export class HeldCalls implements OnModuleInit {
     if (!thread) return refused("The Office doesn't know this session's Thread.");
     const session = await this.roleCards.find(thread.roleKey);
     if (!session) return refused("Nobody fills your Role now.");
-    return this.holdBehind(thread, request, label, valueOf(session.authority[group]));
+    return this.holdBehind(thread, request, label, valueOf(group, session.authority[group]));
   }
 
   /**
@@ -122,9 +123,14 @@ export class HeldCalls implements OnModuleInit {
     const outcome = await this.holdBehind(thread, request, tool, setting);
     const words = heldCallWords(outcome);
     if (words !== undefined) return { kind: "hold", words };
-    return outcome.kind === "proceed" && outcome.allowedBy
-      ? { kind: "run", allowedBy: outcome.allowedBy }
-      : { kind: "run" };
+    if (outcome.kind !== "proceed") return { kind: "run" };
+    return {
+      kind: "run",
+      ...(outcome.allowedBy && { allowedBy: outcome.allowedBy }),
+      ...(outcome.allowedByConsultant !== undefined && {
+        allowedByConsultant: outcome.allowedByConsultant,
+      }),
+    };
   }
 
   /**
@@ -222,9 +228,13 @@ export class HeldCalls implements OnModuleInit {
   }
 }
 
-/** A group's setting as a held call reads it: one value, Proposal as Never. */
-function valueOf(setting: AuthoritySetting): HardSwitchValue {
-  const value = setting.kind === "own-and-others" ? setting.others : setting;
+/**
+ * A group's setting as a held call reads it: one value, held to its row's cap (`heldToCap`), so a
+ * hand-edited Proposal on a row that takes none, such as Workstation commands, is held as Ask me.
+ * A Proposal on a row that takes one is read as Never: the person drafts the change instead.
+ */
+function valueOf(group: AuthorityGroup, setting: AuthoritySetting): HardSwitchValue {
+  const value = heldToCap(group, setting.kind === "own-and-others" ? setting.others : setting);
   return value.kind === "proposal" ? { kind: "never" } : value;
 }
 

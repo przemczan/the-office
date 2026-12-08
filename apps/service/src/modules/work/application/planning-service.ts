@@ -59,6 +59,7 @@ import { WorkSettings } from "../ports/work-settings.js";
 import { AutoModes } from "./auto-modes.js";
 import { IdeaService } from "./idea-service.js";
 import { pipelineChoiceProblems, TaskEngineChecks } from "./task-engine-checks.js";
+import { TaskLocks } from "./task-locks.js";
 
 /**
  * Planning a Task as a conversation with whoever holds Plans (spec §2.1): its own worktree on the
@@ -112,6 +113,7 @@ export class PlanningService {
     private readonly promptTemplates: PromptTemplates,
     private readonly engineChecks: TaskEngineChecks,
     private readonly autoModes: AutoModes,
+    private readonly taskLocks: TaskLocks,
   ) {}
 
   /**
@@ -122,16 +124,19 @@ export class PlanningService {
    * Planning, and while nobody holds Plans.
    */
   async plan(taskId: string): Promise<Task> {
-    const task = await this.planningCandidate(taskId);
-    if (task.state === "planning") return task;
-    const planner = await this.planner();
-    await this.threadOpenings.run(taskId, async () => {
-      if ((await this.threads.personsThreadIdOn(taskId, planner)) !== undefined) return;
-      await this.threads
-        .openOnTask({ taskId, roleKey: planner, title: PLANNING_THREAD_TITLE })
-        .catch((error: unknown) => {
-          throw new TaskRefused([`The planning Thread couldn't be opened: ${reasonOf(error)}`]);
-        });
+    // Holding the Task's lock, so a git-state operation on its worktree ends first.
+    await this.taskLocks.run(taskId, async () => {
+      const task = await this.planningCandidate(taskId);
+      if (task.state === "planning") return;
+      const planner = await this.planner();
+      await this.threadOpenings.run(taskId, async () => {
+        if ((await this.threads.personsThreadIdOn(taskId, planner)) !== undefined) return;
+        await this.threads
+          .openOnTask({ taskId, roleKey: planner, title: PLANNING_THREAD_TITLE })
+          .catch((error: unknown) => {
+            throw new TaskRefused([`The planning Thread couldn't be opened: ${reasonOf(error)}`]);
+          });
+      });
     });
     return this.read(taskId);
   }
@@ -143,16 +148,23 @@ export class PlanningService {
    * and the remembered default. A Task in Planning already stays as it is.
    */
   async makeAPlan(taskId: string, autoMode: boolean, by: Author): Promise<Task> {
-    const task = await this.planningCandidate(taskId);
-    if (task.state === "planning") return task;
-    const planner = await this.planner();
-    const { task: planning, event, inAutoMode } = await this.moveToPlanning(task, by, autoMode);
+    // Judged and moved holding the Task's lock, so a git-state operation on its worktree ends
+    // first; the events go out, and the Planner starts, once it is let go.
+    const judged = await this.taskLocks.run(taskId, async () => {
+      const task = await this.planningCandidate(taskId);
+      if (task.state === "planning") return { task, planning: undefined };
+      const planner = await this.planner();
+      return { task, planner, planning: await this.moveToPlanning(task, by, autoMode) };
+    });
+    const { task, planner, planning } = judged;
+    if (planning === undefined || planner === undefined) return task;
+    if (planning.autoModeEvent) await this.events.publish(planning.autoModeEvent);
     await this.settings.changeAutoMode(autoMode);
     // Another call moved it first, and has the Planner at work.
-    if (!event) return planning;
-    await this.events.publish(event);
-    await this.startPlanner(task, planner, inAutoMode);
-    return planning;
+    if (!planning.event) return planning.task;
+    await this.events.publish(planning.event);
+    await this.startPlanner(task, planner, planning.inAutoMode);
+    return planning.task;
   }
 
   /**
@@ -161,9 +173,12 @@ export class PlanningService {
    * Planning stays as it is; refused with the reason from any other state.
    */
   async startPlanningInThread(taskId: string, by: Author): Promise<Task> {
-    const task = await this.planningCandidate(taskId);
-    if (task.state === "planning") return task;
-    const { task: planning, event } = await this.moveToPlanning(task, by);
+    const { task: planning, event } = await this.taskLocks.run(taskId, async () => {
+      const task = await this.planningCandidate(taskId);
+      if (task.state === "planning") return { task, event: undefined };
+      return this.moveToPlanning(task, by);
+    });
+    // No Auto mode is chosen here, so the move is its one event.
     if (event) await this.events.publish(event);
     return planning;
   }
@@ -182,15 +197,19 @@ export class PlanningService {
    * Auto mode already: in an Initiative, following it when it has that value and set otherwise; in
    * no Initiative, set. Kept in History, by `by`.
    */
-  private async chooseAutoMode(task: Task, autoMode: boolean, by: Author): Promise<void> {
+  private async chooseAutoMode(
+    task: Task,
+    autoMode: boolean,
+    by: Author,
+  ): Promise<DomainEvent | undefined> {
     const initiative =
       task.initiativeId === undefined ? undefined : await this.initiatives.find(task.initiativeId);
-    if (taskAutoMode(task, initiative).on === autoMode) return;
+    if (taskAutoMode(task, initiative).on === autoMode) return undefined;
     const own = initiative?.autoMode === autoMode ? null : autoMode;
     const { event } = await this.tasks.update(task.id, (latest) =>
       changeTaskAutoMode(latest, own, by),
     );
-    if (event) await this.events.publish(event);
+    return event;
   }
 
   /** The remembered default: the Auto mode of the user's last Make a plan or Plan the Initiative, Off until first made; it presets Make a plan's switch and decides nothing else. */
@@ -244,11 +263,10 @@ export class PlanningService {
     taskId: string,
     by: Author,
   ): Promise<Task> {
-    const { task, event } = await this.initiatives.changeTask(
-      thread.initiativeId,
-      taskId,
-      (initiative, latest, tasks) =>
+    const { task, event } = await this.taskLocks.run(taskId, () =>
+      this.initiatives.changeTask(thread.initiativeId, taskId, (initiative, latest, tasks) =>
         startPlanningInInitiative(initiative, latest, tasks, thread.threadId, by),
+      ),
     );
     if (event) await this.events.publish(event);
     return task;
@@ -268,24 +286,33 @@ export class PlanningService {
   /**
    * Backlog → Planning in the Task's own planning Thread, stamped with its Auto mode, made
    * `chosenAutoMode` first when given: its branch and worktree first, so a Task whose worktree
-   * couldn't be made stays in Backlog. No event when another call moved it first.
+   * couldn't be made stays in Backlog. No event when another call moved it first. Run holding the
+   * Task's lock, its events left for the caller to publish once it lets go, the Auto mode's first.
    */
   private async moveToPlanning(
     task: Task,
     by: Author,
     chosenAutoMode?: boolean,
-  ): Promise<TaskUpdate<TaskStateChanged> & { readonly inAutoMode: boolean }> {
+  ): Promise<
+    TaskUpdate<TaskStateChanged> & {
+      readonly inAutoMode: boolean;
+      readonly autoModeEvent?: DomainEvent;
+    }
+  > {
     await this.worktrees.open(task.projectId, task.id).catch((error: unknown) => {
       throw new TaskRefused([`The Task's worktree couldn't be made: ${reasonOf(error)}`]);
     });
-    if (chosenAutoMode !== undefined) await this.chooseAutoMode(task, chosenAutoMode, by);
+    const autoModeEvent =
+      chosenAutoMode === undefined
+        ? undefined
+        : await this.chooseAutoMode(task, chosenAutoMode, by);
     const { on: inAutoMode } = await this.autoModes.ofTask(task.id);
     const moved = await this.tasks.update(task.id, (latest) => {
       // A Move landed as the worktree was made: it is in the old Project, not the Task's.
       if (latest.projectId !== task.projectId) throw new TaskRefused([MOVED_AS_IT_OPENED]);
       return startPlanningTask(latest, inAutoMode, { kind: "own", by });
     });
-    return { ...moved, inAutoMode };
+    return { ...moved, inAutoMode, ...(autoModeEvent && { autoModeEvent }) };
   }
 
   /**

@@ -68,37 +68,8 @@ import { ProjectRepository } from "../../ports/project-repository.js";
 import { PullRequestRepository } from "../../ports/pull-request-repository.js";
 import { toProjectResponse } from "../http/project-responses.js";
 import { toProjectMcpServerValuesResponse } from "../http/project-server-values-responses.js";
-
-/**
- * Who asks an action of Projects: the signed-in user's own request, or an Agent's call (a Proposal
- * the user applied included). `actedBy` is who the actions that record it name: the user, the one
- * who applied the Proposal, or the person with the users behind their call.
- */
-interface Caller {
-  readonly asker: "user" | "agent";
-  actedBy(): Promise<ActedBy>;
-}
-
-/**
- * One of Projects' Office actions as Projects carries it out: `handle` for the user's request and
- * the Agent's call alike, by `caller`, its result answered to the web by `response` and worded to
- * the Agent by `words`.
- */
-interface ProjectActionHandler<Action extends OfficeAction, Result> {
-  readonly action: Action;
-  handle(input: z.output<Action["input"]>, caller: Caller): Promise<Result>;
-  response(result: Result): z.input<Action["answer"]> | Promise<z.input<Action["answer"]>>;
-  words(result: Result, input: z.output<Action["input"]>): string;
-}
-
-/** A handler with its action's types left behind, as the routes and tools look it up by name. */
-type AnyProjectActionHandler = ProjectActionHandler<OfficeAction, unknown>;
-
-function handler<Action extends OfficeAction, Result>(
-  each: ProjectActionHandler<Action, Result>,
-): AnyProjectActionHandler {
-  return each as unknown as AnyProjectActionHandler;
-}
+import { handler, type AnyProjectActionHandler, type CallFrom } from "./project-action-handler.js";
+import { ProjectGitStateOfficeActions } from "./project-git-state-office-actions.js";
 
 /** A CI run that runs again, as the re-run answers it. */
 interface Rerun {
@@ -133,6 +104,7 @@ export class ProjectOfficeActions implements OnModuleInit {
     private readonly serverValues: ProjectServerValues,
     private readonly runEnvironmentSetUp: RunEnvironmentSetUpRegistry,
     private readonly sessionPeople: SessionPeople,
+    private readonly gitState: ProjectGitStateOfficeActions,
   ) {
     this.handlers = new Map(
       [
@@ -162,6 +134,7 @@ export class ProjectOfficeActions implements OnModuleInit {
         this.importIssues(),
         this.closePullRequest(),
         this.setUpRunEnvironment(),
+        ...this.gitState.handlers(),
       ].map((each) => [each.action.name, each]),
     );
     const unhandled = PROJECT_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
@@ -174,10 +147,11 @@ export class ProjectOfficeActions implements OnModuleInit {
     for (const each of this.handlers.values()) {
       const tool = officeActionTool(
         each.action,
-        (input, { sessionId, allowedBy }) =>
+        (input, { sessionId, allowedBy, allowedByConsultant }) =>
           answered(async () => {
             const actedBy = () => this.personInSession(sessionId, allowedBy);
-            return each.words(await each.handle(input, { asker: "agent", actedBy }), input);
+            const from = () => this.callFrom(sessionId, allowedByConsultant);
+            return each.words(await each.handle(input, { asker: "agent", actedBy, from }), input);
           }),
         {
           draft: (input) => this.draftOf(each.action, input as Record<string, unknown>),
@@ -189,8 +163,9 @@ export class ProjectOfficeActions implements OnModuleInit {
           },
         },
       );
+      const own = withOwnRefusals(each, tool);
       this.registry.register(
-        each.action.name === CHANGE_SERVER_VALUES_ACTION.name ? this.withSecrets(tool) : tool,
+        each.action.name === CHANGE_SERVER_VALUES_ACTION.name ? this.withSecrets(own) : own,
       );
     }
   }
@@ -220,6 +195,18 @@ export class ProjectOfficeActions implements OnModuleInit {
       ...(taskId !== undefined && { taskId }),
       ...(askedBy && { askedBy: { userId: askedBy.userId, name: askedBy.name } }),
       ...(allowedBy && { allowedBy: { userId: allowedBy.userId, name: allowedBy.name } }),
+    };
+  }
+
+  /** Where a person's call comes from: its Thread, and a Consultant's Allow once. */
+  private async callFrom(
+    sessionId: string,
+    allowedByConsultant: string | undefined,
+  ): Promise<CallFrom> {
+    const threadId = await this.sessionPeople.threadInSession(sessionId);
+    return {
+      ...(threadId !== undefined && { threadId }),
+      ...(allowedByConsultant !== undefined && { allowedByConsultant }),
     };
   }
 
@@ -708,4 +695,23 @@ async function answered(read: () => Promise<string>): Promise<OfficeToolResult> 
     }
     throw error;
   }
+}
+
+/**
+ * The tool with the handler's own refusal and approval lines on its authority, each reading the
+ * call's input as the action parses it.
+ */
+function withOwnRefusals(each: AnyProjectActionHandler, tool: OfficeTool): OfficeTool {
+  const { check, approvalLines } = each;
+  if (!tool.authority || (!check && !approvalLines)) return tool;
+  return {
+    ...tool,
+    authority: {
+      ...tool.authority,
+      ...(check && { check: (input: unknown) => check(each.action.input.parse(input)) }),
+      ...(approvalLines && {
+        approvalLines: (input: unknown) => approvalLines(each.action.input.parse(input)),
+      }),
+    },
+  };
 }

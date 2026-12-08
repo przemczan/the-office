@@ -1716,6 +1716,13 @@
       "when": 1796495346934,
       "tag": "0244_workstation_command_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1796750492477,
+      "tag": "0245_git_state_operations",
+      "breakpoints": true
     }
   ]
 }

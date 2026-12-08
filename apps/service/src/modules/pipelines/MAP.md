@@ -11,7 +11,7 @@
 
 ## Talks to
 
-- Work: `StartedTasks`, `TaskRecords`, `PipelineInitiatives`; fills `TaskEngineChecks`, `TaskStageEdits`, `TaskStartOvers`; reacts to `TaskStarted`, `TaskResumed`, `TaskPaused`, `TaskStopped`, `AlarmSounded`, `TaskStateChanged`, `TaskPipelineConfirmed`; uses Work's `TaskLocks`.
+- Work: `StartedTasks`, `TaskRecords`, `PipelineInitiatives`; fills `TaskEngineChecks`, `TaskStageEdits`, `TaskStartOvers`, `TaskWorktreeReleases`; reacts to `TaskStarted`, `TaskResumed`, `TaskPaused`, `TaskStopped`, `AlarmSounded`, `TaskStateChanged`, `TaskPipelineConfirmed`; uses Work's `TaskLocks`.
 - Conversations: `StageThreads`, `StageThreadMessages`, `StageDecisions`, `TaskThreadSessions`, `TaskUsage`→`TaskTokens`, `ProposalDrafts`, `TaskConsultations`→`ConsultationsOnTasks`, `StageContextLimitDefaults`→`ContextPolicySettingsService`; reacts to `DecisionAnswered`; fills `ProposalAppliers` (`PipelineProposals`).
 - People: `KnownPeople`→`RoleCards` (`find`, `holderOf`, `dutyHolders`), `StageRoleEngines`→`PipelineRoleCapabilityChecks`, `RoleEngineCascade`; fills `PipelineRoleSources`; reacts to `RoleLetGo`, `DutyHolderChanged`.
 - Projects: `TaskGit`, `TaskCommands`, `TaskPublishing`→`TaskWorktrees`, `ProjectDefaults`→`ProjectService`. Run environments: `RunEnvironmentDefinitions`. Engine: `ModelPrices`, `EngineModels`, `EngineSessions.standInFor`. Busy work: `BusyWork`, `ScheduledExitHold`.
@@ -43,7 +43,7 @@
 - Command outputs (`command_outputs`) are read only by their route; `list` leaves them out.
 - A running Script Stage's live log (`StageRunLogs`, `stage-run-logs/<task id>/<run id>.log`, never under `stage-runs/`, read-only in a run environment) is removed as the run ends; `office.ts` sweeps leftovers at start.
 - `read_stage_history` never reads a file or transcript; name moved files by `paths`, never `folder`.
-- Publishing Tasks hold `InitiativeBranchStages` per Stage; `EndedTaskWorktrees` removes a Done or Dropped Task's worktree (aborting a Dropped Task's merge first, in one handler) and sweeps ended Tasks' worktrees at start-up without awaiting.
+- Publishing Tasks hold `InitiativeBranchStages` per Stage; `EndedTaskWorktrees` removes a Done or Dropped Task's worktree (aborting a Dropped Task's merge first) and sweeps at start-up unawaited, both only logging; `releaseNow` is the same step throwing, release_worktree's through `TaskGit.releaseWorktree` with Work's row.
 - Unticked Stages: `StartedTask.publishBranch.skippedStageKeys` (Work's Task), read through `untickedStageKeys`, never for a Publish Stage. The walk saves the run ended Skipped and tells its events outside the per-Task lock; staffing and missing-command checks pass them by; a skipped Gate run never waits (`afterGate`, `waitingGateRun`).
 - A Publish a branch Task's Publish (`madeFor` `publish-branch`) runs no publishing line and goes through `TaskPublishing.publish` like any Task (a conflict ends Conflict naming the target, with no Resolve chain); its end, Done or Dropped, removes the worktree and keeps the source branch (`EndedTaskWorktrees`, `TaskGit.releaseSourceBranch`).
 - `publishTarget`, `permissions` and `contextLimits` may be absent on stored Stages: never require them.
@@ -350,7 +350,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `started-tasks.ts`: RestartingPerson, WalkTaskState, StartedTask, UsageWindowRefusal, StandInTakingOver, TaskBlocker, ResumedOrDroppedBy, StartedTasks, AutoModeMerge
 - `task-commands.ts`: ScriptCommandKind, ScriptCommandResult, PublishingLine, CommandWait, TaskCommandOptions, AgentCommandOptions, TaskCommands
 - `task-consultations.ts`: TaskConsultation, TaskConsultations
-- `task-git.ts`: WorktreeHead, TaskGit
+- `task-git.ts`: WorktreeHead, WorktreeSnapshot, WorktreeReleaseAnswer, TaskGit
 - `task-publishing.ts`: TaskPublishing
 - `task-records.ts`: PublishingMode, TaskCommitMessage, TaskRecord, TaskEngineStandIn, TaskRecords
 - `task-screenshots.ts`: ScreenshotsAttaching, TaskScreenshots

@@ -11,6 +11,30 @@ export interface WorktreeHead {
   readonly branch: string | undefined;
 }
 
+/** A worktree's state as a git-state operation records it: its HEAD and the branch checked out. */
+export interface WorktreeSnapshot {
+  readonly head: string | null;
+  /** Null when HEAD is detached. */
+  readonly branch: string | null;
+}
+
+/**
+ * How release_worktree's git-state operation ended: done, with the worktree's state before and
+ * after; refused as it ran, nothing changed, with every reason; or failed, git refusing the change,
+ * in git's words. Its row is ended either way.
+ */
+export type WorktreeReleaseAnswer =
+  | {
+      readonly outcome: "done";
+      readonly operationId: string;
+      readonly before: WorktreeSnapshot;
+      readonly after: WorktreeSnapshot;
+      /** A released Publish a branch Task's: why the held Task's worktree stays detached. */
+      readonly heldWorktreeStays?: string;
+    }
+  | { readonly outcome: "refused"; readonly reasons: readonly string[] }
+  | { readonly outcome: "failed"; readonly operationId: string; readonly detail: string };
+
 /**
  * The git changes The Office makes in the started Tasks' worktrees, which Projects keeps; the
  * composition root binds it. Agents never commit: The Office does, after each Stage (spec §5.5).
@@ -105,4 +129,16 @@ export abstract class TaskGit {
    * worktree stays detached; undefined when it holds its branch again or nothing was held.
    */
   abstract releaseSourceBranch(projectId: string, taskId: string): Promise<string | undefined>;
+
+  /**
+   * release_worktree's git side (spec §5.5, "Git-state operations"): judged again under the
+   * repository's lock against the HEAD read, the Task's run environment stopped, then its worktree
+   * removed with its ignored files (a Publish a branch Task's as `releaseSourceBranch` does), its
+   * branch kept. Ends the row `recordId` Work started.
+   */
+  abstract releaseWorktree(
+    projectId: string,
+    taskId: string,
+    input: { readonly expectedHead: string; readonly recordId: string },
+  ): Promise<WorktreeReleaseAnswer>;
 }

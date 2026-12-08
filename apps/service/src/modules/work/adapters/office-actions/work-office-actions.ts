@@ -71,7 +71,6 @@ import {
   type OfficeAction,
   type QueuedTask as QueuedTaskResponse,
 } from "@the-office/contracts";
-import type { z } from "zod";
 import {
   officeActionDraft,
   officeActionTool,
@@ -132,33 +131,11 @@ import {
   toSavedViewResponse,
 } from "../http/work-responses.js";
 import { attachedWords } from "../office-tools/attachment-office-tools.js";
+import { SessionTasks } from "../../ports/session-tasks.js";
+import { TaskGitStateOfficeActions } from "./task-git-state-office-actions.js";
+import { handler, type AnyWorkActionHandler, type WorkCallFrom } from "./work-action-handler.js";
 import { WorkSubjectSnapshots } from "./work-subject-snapshots.js";
 import { answered, personInSession } from "../office-tools/work-tool-answers.js";
-
-/**
- * One of Work's Office actions as Work carries it out: `handle` for the user's request and the
- * Agent's call alike, by `by`, its result answered to the web by `response` and worded to the Agent
- * by `words`.
- */
-interface WorkActionHandler<Action extends OfficeAction, Result> {
-  readonly action: Action;
-  handle(input: z.output<Action["input"]>, by: Author): Promise<Result>;
-  response(result: Result): Promise<z.input<Action["answer"]>>;
-  words(result: Result, input: z.output<Action["input"]>): Promise<string>;
-  /** The action's own refusal of an Agent's call, asked before the call runs or is held. */
-  check?(input: z.output<Action["input"]>): Promise<string | undefined>;
-  /** What the call does, one plain line each, as the approval card lists them. */
-  approvalLines?(input: z.output<Action["input"]>): Promise<readonly string[]>;
-}
-
-/** A handler with its action's types left behind, as the routes and tools look it up by name. */
-type AnyWorkActionHandler = WorkActionHandler<OfficeAction, unknown>;
-
-function handler<Action extends OfficeAction, Result>(
-  each: WorkActionHandler<Action, Result>,
-): AnyWorkActionHandler {
-  return each as unknown as AnyWorkActionHandler;
-}
 
 /**
  * Work's Office actions (the Office action convention): the one handler of each action Work
@@ -193,6 +170,8 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly snapshots: WorkSubjectSnapshots,
     private readonly fireAlarm: FireAlarmService,
     private readonly onboarding: OnboardingService,
+    private readonly sessionTasks: SessionTasks,
+    private readonly taskGitState: TaskGitStateOfficeActions,
   ) {
     this.handlers = new Map(
       [
@@ -263,6 +242,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.setInitiativeAutoMode(),
         this.writeInitiativeShortName(),
         this.soundFireAlarm(),
+        ...this.taskGitState.handlers(),
       ].map((each) => [each.action.name, each]),
     );
     const unhandled = WORK_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
@@ -278,11 +258,12 @@ export class WorkOfficeActions implements OnModuleInit {
           each,
           officeActionTool(
             each.action,
-            (input, { sessionId, allowedBy }) =>
+            (input, { sessionId, allowedBy, allowedByConsultant }) =>
               answered(async () => {
                 const result = await each.handle(
                   input,
                   await personInSession(this.sessionPeople, sessionId, allowedBy),
+                  () => this.callFrom(sessionId, allowedByConsultant),
                 );
                 return each.words(result, input);
               }),
@@ -302,6 +283,22 @@ export class WorkOfficeActions implements OnModuleInit {
         ),
       );
     }
+  }
+
+  /** Where a person's call comes from: its Thread, the Task it is on, and a Consultant's Allow once. */
+  private async callFrom(
+    sessionId: string,
+    allowedByConsultant: string | undefined,
+  ): Promise<WorkCallFrom> {
+    const [threadId, taskId] = await Promise.all([
+      this.sessionTasks.threadInSession(sessionId),
+      this.sessionTasks.taskInSession(sessionId),
+    ]);
+    return {
+      ...(threadId !== undefined && { threadId }),
+      ...(taskId !== undefined && { taskId }),
+      ...(allowedByConsultant !== undefined && { allowedByConsultant }),
+    };
   }
 
   /** The route's answer to the action, carried out for the signed-in user `by`. */

@@ -66,6 +66,17 @@ describe("a call behind Change Project settings", () => {
     });
   });
 
+  it("runs an Office tool's call with the Consultant whose approval it used up", async () => {
+    const { heldCalls } = heldCallsWith({
+      setting: { kind: "ask-me" },
+      answered: [anApproval(0, CALL, { answeredBy: "cto" })],
+    });
+
+    await expect(
+      heldCalls.holdToolCall(request.sessionId, "detach_office_clone", { kind: "ask-me" }, request),
+    ).resolves.toEqual({ kind: "run", allowedByConsultant: "cto" });
+  });
+
   it("finds an approval asked in plain words by its call's key, once", async () => {
     const { heldCalls, opened } = heldCallsWith({
       setting: { kind: "ask-me" },
@@ -106,6 +117,24 @@ describe("a call behind Change Project settings", () => {
     const { heldCalls } = heldCallsWith({ setting: { kind: "ask-me" }, answered: [other] });
 
     await expect(heldCalls.hold(request)).resolves.toMatchObject({ kind: "held" });
+  });
+});
+
+describe("a call behind Workstation commands, which takes no Proposal", () => {
+  it("is held for the user where a hand-edited card stores Proposal", async () => {
+    const { heldCalls, opened } = heldCallsWith({
+      switchKey: "workstationCommands",
+      setting: { kind: "proposal" },
+    });
+
+    const outcome = await heldCalls.holdForGroup(
+      "workstationCommands",
+      "Workstation commands",
+      request,
+    );
+
+    expect(outcome).toEqual({ kind: "held", waitingOn: "the user" });
+    expect(opened).toHaveLength(1);
   });
 });
 

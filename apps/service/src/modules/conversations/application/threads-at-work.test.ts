@@ -27,3 +27,32 @@ describe("ThreadsAtWork.sessionsWorking", () => {
     expect(await service.sessionsWorking()).toBe(2);
   });
 });
+
+function serviceOnTask(threads: readonly Thread[], running: ReadonlySet<string>): ThreadsAtWork {
+  const repository = {
+    listIn: (home: { kind: string; taskId?: string }) =>
+      Promise.resolve(home.kind === "task" && home.taskId === "task-1" ? threads : []),
+  } as unknown as ThreadRepository;
+  const runner = { isTurnRunning: (id: string) => running.has(id) } as unknown as ThreadRunner;
+  return new ThreadsAtWork(repository, runner);
+}
+
+describe("ThreadsAtWork.isTurnRunningOnTask", () => {
+  it("is true while any Thread on the Task has a turn running, its Stage Threads among them", async () => {
+    const idle = aThread({ id: crypto.randomUUID() });
+    const stage = aThread({ id: crypto.randomUUID(), stageThread: true });
+
+    const service = serviceOnTask([idle, stage], new Set([stage.id]));
+
+    expect(await service.isTurnRunningOnTask("task-1")).toBe(true);
+  });
+
+  it("is false while every Thread on the Task waits, and for a Task with no Thread", async () => {
+    const idle = aThread({ id: crypto.randomUUID() });
+
+    const service = serviceOnTask([idle], new Set());
+
+    expect(await service.isTurnRunningOnTask("task-1")).toBe(false);
+    expect(await service.isTurnRunningOnTask("task-2")).toBe(false);
+  });
+});

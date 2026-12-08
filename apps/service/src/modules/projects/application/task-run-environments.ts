@@ -112,6 +112,12 @@ export interface TaskRunEnvironmentRunner {
    * the run environment it sets up even while the Project's Run environment is Off.
    */
   setsUpRunEnvironment(taskId: string): Promise<boolean>;
+  /**
+   * Stops the Task's run environment, keeping its data, once a command running in it ends; nothing
+   * when none runs. Asked before the Task's worktree goes, as a running container keeps the folder
+   * it mounted.
+   */
+  stop(taskId: string): Promise<void>;
 }
 
 /**
@@ -140,6 +146,10 @@ export class TaskRunEnvironments implements TaskRunEnvironmentRunner {
 
   setsUpRunEnvironment(taskId: string): Promise<boolean> {
     return this.runner().setsUpRunEnvironment(taskId);
+  }
+
+  stop(taskId: string): Promise<void> {
+    return this.runner().stop(taskId);
   }
 
   private runner(): TaskRunEnvironmentRunner {

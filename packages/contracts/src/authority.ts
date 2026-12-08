@@ -11,6 +11,8 @@ export const authorityGroupSchema = z.enum([
   "publishBranch",
   "gatesAndRuns",
   "continueAtGateOnOwnWork",
+  "branchesAndWorktrees",
+  "discardUncommittedChanges",
   "initiativeRecords",
   "runningAnInitiative",
   "ideas",
@@ -49,7 +51,15 @@ export type AuthorityGroup = z.infer<typeof authorityGroupSchema>;
  * Approve held calls and apply Proposals) holds no Office action.
  */
 export const AUTHORITY_AREA_GROUPS = {
-  work: ["taskRecords", "movingWork", "publishBranch", "gatesAndRuns", "continueAtGateOnOwnWork"],
+  work: [
+    "taskRecords",
+    "movingWork",
+    "publishBranch",
+    "gatesAndRuns",
+    "continueAtGateOnOwnWork",
+    "branchesAndWorktrees",
+    "discardUncommittedChanges",
+  ],
   initiatives: ["initiativeRecords", "runningAnInitiative"],
   ideas: ["ideas", "captureIdea"],
   projectsAndSettings: [
@@ -107,10 +117,11 @@ export const authorityInEffectSchema = z.record(authorityGroupSchema, authorityS
 export type AuthorityInEffect = z.infer<typeof authorityInEffectSchema>;
 
 /**
- * Why a row takes only Proposal, Ask me or Never: the trust anchor (spec §6 › The trust anchor), or
- * The user's alone for Publishing settings.
+ * Why a row takes only some values: the trust anchor (spec §6 › The trust anchor) or The user's
+ * alone for Publishing settings, each Proposal, Ask me or Never only; or destructive, Ask me or Never
+ * only, for Discard uncommitted changes, whose approval in the moment is the confirmation.
  */
-export const authorityCapSchema = z.enum(["trust-anchor", "users-alone"]);
+export const authorityCapSchema = z.enum(["trust-anchor", "users-alone", "destructive"]);
 export type AuthorityCap = z.infer<typeof authorityCapSchema>;
 
 /** One row of the Authority section, as GET /role-card-options describes it. */

@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets, owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
 
 ## Threat model
 
@@ -67,6 +67,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **One ruling step:** every Office tool call is ruled once by its setting, before its handler runs, as [5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step) says; held calls cover every Office tool, and their cards and Proposals are in [2.4.2](2.4.2-decisions.md#proposals-and-approvals).
 - Approvals by colleagues show on the Task, in the Stage log and as one line in Since you left; never a Notification.
 - A Decision never grants "always"; widening Authority is a Role card change.
+- **A row whose values have no Proposal** reads a Proposal on a card edited by hand as Ask me, so no Proposal is drafted.
 - **Ask me and Proposal grant the same reach:** both need the user's click, so moving a setting between them grants nothing and takes nothing away.
   - Ask me: the Agent waits, then repeats the call, which runs straight after Allow once, in the person's name with the approving user recorded; it fits actions the Agent's work goes on from (start a Task, install).
   - Proposal: the Agent goes on at once, and the change runs when the user applies it, in the applying user's name; it fits changes the user reviews whole (cards, settings, Pipelines).
@@ -113,7 +114,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The trust anchor is the Office tools that change the rules binding Agents.
 - **The cap:** its settings are settable only to Proposal or Ask me, or Never (not offered); never Allowed or Consult a person. The Office enforces the cap.
 - Consult a person is left out because a colleague's Allow once would let one Agent loosen the rules that bind another.
-- The card marks a capped row, linking to its reason: the trust anchor, or [The user's alone](#the-users-alone) for Publishing settings ([People › Role card tab](screens/people.md#role-card-tab)).
+- The card marks a capped row, linking to its reason: the trust anchor, [The user's alone](#the-users-alone) for Publishing settings, or [the destructive cap](#the-destructive-cap) for Discard uncommitted changes ([People › Role card tab](screens/people.md#role-card-tab)).
 - **Role cards and their authority settings:** the Change Roles group, which covers hiring, every field of a card (its authority settings, Hard switches, profile, capabilities and MCP tool settings among them), letting a Role go and hiring one back.
 - **Hard switches:** they are authority settings on the card, so the Change Roles group covers them.
 - **Approve held calls and apply Proposals:** answering an approval for the user (`answer_decision` on an approval), and applying or declining a Proposal.
@@ -124,6 +125,16 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Secret values:** the values of a Project's Secret variables and of an MCP server's secret Server values, which the card, an approval card and a Proposal show by name only, and which are not kept readable once a Proposal is applied or declined.
   - It rules `change_server_values` given a secret value, and the Secret variables' values of `change_project_settings`, besides the group of the section.
 
+## The destructive cap
+
+- The destructive cap holds the Office tools that lose something nothing else keeps: today Work › Discard uncommitted changes (`discard_task_changes`, `discard_clone_changes`) alone ([Git state by Agents](#git-state-by-agents)).
+- **Ask me or Never only:** never Allowed, Consult a person or Proposal. The Office enforces the cap.
+- The approval card in the moment, listing exactly what goes, is the user's confirmation ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)).
+- Proposal is left out because a Proposal applied days later would discard what is there then.
+- Consult a person is left out because a colleague's Allow once would let one Agent destroy another's work.
+- A card edited by hand past the Role card's checks reads Allowed, Consult _person_ and Proposal there as Ask me, so the call is still held.
+- The card marks the row as capped, reading "Ask me or Never only", linking to its reason, the destructive cap ([People › Role card tab](screens/people.md#role-card-tab)).
+
 ## The user's alone
 
 - The user's alone is the one list of actions no Agent takes, each with its reason: the [trust anchor](#the-trust-anchor)'s cap, and the actions below, which have no Office tool at all.
@@ -133,7 +144,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Users** (add, one-time password, remove) and closing First-run setup: signing in guards The Office against people without an account ([Threat model for signing in](#threat-model-for-signing-in)).
 - **Credentials** (an engine's sign-in, code, token or API key; telemetry's header values and the Grafana read token; GitHub sign-in; the Google client; the OpenID Connect provider; the Office identity's ssh key; known hosts): they sign The Office in somewhere, or decide whom it trusts, and are refused to Agents ([Secrets](#secrets)).
 - **The fire alarm's all clear, a lift and dropping a lift:** the fire alarm is the user's stop: an Agent may sound it (Operations › Fire alarm), only the user eases it ([2.8](2.8-fire-alarm.md)).
-- **Deleting a Task's or an Initiative's branch:** deleting work isn't an Agent's call ([5.5](5.5-git-and-isolation.md#deleting-by-hand)).
+- **Deleting a Task's or an Initiative's branch:** deleting work isn't an Agent's call ([5.5](5.5-git-and-isolation.md#deleting-by-hand)); no git-state operation deletes a branch or pushes ([Git state by Agents](#git-state-by-agents)).
 - **Starting or stopping an Action run:** no Agent starts an Action; one that leaves the workstation would need a Hard switch of its own ([2.15](2.15-actions.md#who-starts-an-action), [Actions](#actions)).
 - **Merging a pull request:** merging into the base is publishing, which a Publish Stage does ([2.3.4](2.3.4-publish.md)).
 - **Stopping a person's answer in a Thread:** an Agent stopping the user's own conversation isn't its call ([2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
@@ -155,7 +166,9 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - saved views: Work › Moving work;
   - the Publishing mode, Before and After publishing, Delete branches once merged, GitHub issues write-back and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed;
   - a Project's other settings: Projects and settings › Project settings, which holds the Project limit, the mark, the feature switches, Use this Project's skills and a skill's use, Icon and Logo from the repository (and removing one), the Engine, the Default Pipeline (and per Kind), Project Pipelines (create, change, delete), Server values that aren't secret, Onboard again and Set up run environment;
-  - looking after a Project: Projects and settings › Project upkeep, which holds fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow.
+  - looking after a Project: Projects and settings › Project upkeep, which holds fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow;
+  - releasing a Task's worktree, fast-forwarding a branch and detaching The Office's own clone: Work › Branches and worktrees;
+  - discarding uncommitted changes: Work › Discard uncommitted changes, under [the destructive cap](#the-destructive-cap).
 
 ## Tool areas
 
@@ -164,7 +177,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
   | Area | Groups and single tools inside it |
   |---|---|
-  | Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)); `publish_branch` (a single tool, [Publish a branch by Agents](#publish-a-branch-by-agents)) |
+  | Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)); `publish_branch` (a single tool, [Publish a branch by Agents](#publish-a-branch-by-agents)); Branches and worktrees; Discard uncommitted changes ([the destructive cap](#the-destructive-cap)) ([Git state by Agents](#git-state-by-agents)) |
   | Initiatives | Initiative records; Running an Initiative |
   | Ideas | Ideas; `capture_idea` (a single row; the tool loads with Core) |
   | Projects and settings | Change Project settings (a Hard switch); Publishing settings (capped); Project settings; Project upkeep; Secret values (trust anchor) |
@@ -246,6 +259,19 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - A call is refused up front, before it is held, for what the window refuses ([5.5](5.5-git-and-isolation.md#a-publish-a-branch-tasks-source-branch)), so no approval is spent on it ([5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step)).
 - Pushing and merging are done by the Task's Publish Stage, by The Office's own git code, so the call never gives the Agent a credential ([2.3.4](2.3.4-publish.md#a-publish-a-branch-tasks-publish)).
 - It is a Task The Office starts for the user's branch, not publishing outside the Pipeline ([Hard switches](#hard-switches)), so that Hard switch doesn't rule it.
+
+## Git state by Agents
+
+- Reading git state is Core: `read_git_state` is offered to every session ([Tool areas](#tool-areas)).
+- Five Office actions change it, in two rows of the Work area, each one value with no own and others' pair:
+  - **Branches and worktrees** (`release_worktree`, `fast_forward_branch`, `detach_office_clone`): Allowed, Consult _person_, Ask me or Never; no Proposal, as the tools act on state that moves, and a Proposal applied later would act on what is there then;
+  - **Discard uncommitted changes** (`discard_task_changes`, `discard_clone_changes`): Ask me or Never, under [the destructive cap](#the-destructive-cap).
+- The rows' defaults are in [Authority by role](#authority-by-role); git state changes only where a user sets them on a Role card.
+- The operations, their inputs and their rules are in [5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools); each rule is a domain rule, a refusal for every setting, Allowed included.
+- Each call is refused by the tool's own check before it is held, and again on its repeat after Allow once, so no approval is spent on a call refused up front ([5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step)); the operation judges a third time as it runs.
+- An approval card lists the call's own lines above its input ([2.4.2](2.4.2-decisions.md#proposals-and-approvals); the lines are in [5.5 Git-state operations](5.5-git-and-isolation.md#git-state-operations)).
+- Auto mode doesn't answer the approval: a held call always reaches the user ([2.1.5](2.1.5-planning-and-start.md#decisions-in-auto-mode)).
+- **The record:** every operation is kept with who made it, who asked and allowed it, as History names them ([2.1.3](2.1.3-tasks.md#history)), and why ([5.5 The record of git-state operations](5.5-git-and-isolation.md#the-record-of-git-state-operations)).
 
 ## The library by Agents
 
@@ -490,7 +516,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ### Authority by role
 
-- The settings each preset starts with, at the preset's default ([2.2](2.2-people.md#presets)); "Own · Others'" gives the value on own work and on others' work, and a capped row is under [the trust anchor's cap](#the-trust-anchor).
+- The settings each preset starts with, at the preset's default ([2.2](2.2-people.md#presets)); "Own · Others'" gives the value on own work and on others' work, and a capped row is under [the trust anchor's cap](#the-trust-anchor), or Discard uncommitted changes under [the destructive cap](#the-destructive-cap).
 
 | Group | Planner | Developer | Reviewer | CTO | Devops | Office Manager | From scratch |
 |---|---|---|---|---|---|---|---|
@@ -499,6 +525,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Work › Gates and runs | Never | Never | Never | Ask me | Never | Ask me | Ask me |
 | Work › Continue at a Gate on own work (capped) | Never | Never | Never | Ask me | Never | Never | Never |
 | Work › `publish_branch` | Ask me | Ask me | Never | Ask me | Ask me | Ask me | Ask me |
+| Work › Branches and worktrees | Never | Never | Never | Never | Never | Never | Never |
+| Work › Discard uncommitted changes (capped) | Never | Never | Never | Never | Never | Never | Never |
 | **Initiatives** › Initiative records | Never | Never | Never | Allowed · Ask me | Never | Allowed · Ask me | Ask me |
 | Initiatives › Running an Initiative | Never | Never | Never | Ask me | Never | Ask me | Ask me |
 | **Ideas** | Allowed · Ask me | Allowed · Ask me | Allowed · Never | Allowed · Ask me | Allowed · Ask me | Allowed · Ask me | Ask me |
@@ -532,15 +560,16 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **`publish_branch`** is Ask me wherever the preset has it, so the user approves each Publish a branch Task on its card; the Reviewer, who never starts work, has it Never.
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
-- **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed, and Moving work, Gates and runs, `publish_branch`, Initiative records and Running an Initiative at Ask me.
+- **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed, and Moving work, Gates and runs, `publish_branch`, Branches and worktrees, Discard uncommitted changes, Initiative records and Running an Initiative at Ask me.
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.
 - The Office Manager's Change Roles is Proposal, equal in reach to Ask me ([Authority](#authority)), and it keeps "never alone" on starting, stopping and moving work as Ask me.
 - Devops keeps CI re-runs and Workflow starts (Project upkeep, Allowed) and its Pipeline Proposals; its commands, test targets and Actions are sections of `change_project_settings`, which its card has Allowed.
-- A Role hired from scratch starts every group at Ask me, except Library › Skills at Proposal and `capture_idea` at Allowed, and every capped row and every single tool that has no Ask me (`post_link_card`, `show_office_status`) at Never, and the Page bridge groups at Never as on every preset; "From scratch" is The Office's default, which a set value overrides.
+- A Role hired from scratch starts every group at Ask me, except Library › Skills at Proposal and `capture_idea` at Allowed, and every capped row and every single tool that has no Ask me (`post_link_card`, `show_office_status`) at Never, and the Page bridge groups at Never as on every preset, and Branches and worktrees at Never, as git state changes only once a card grants it; "From scratch" is The Office's default, which a set value overrides.
 
 ### A missing authority value
 
 - A Change Project settings value missing from a card reads as Ask me, the Caretaker's as Never, including on a card a rollback saved before the update ran.
+- Branches and worktrees and Discard uncommitted changes missing from a card read as Never, its preset's default, a rollback's card included.
 
 ### Project setting changes listed
 

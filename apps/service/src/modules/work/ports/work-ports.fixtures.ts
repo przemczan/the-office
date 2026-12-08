@@ -110,6 +110,13 @@ import {
 import { TaskPullRequests, type TaskPullRequest } from "./task-pull-requests.js";
 import { ProjectGitStates, type GitStateReadOptions } from "./project-git-states.js";
 import { TaskStageRunsNow, type UnfinishedStageRun } from "./task-stage-runs-now.js";
+import {
+  ProjectGitStateOperations,
+  type GitStateOperationRecord,
+  type GitStateSnapshot,
+  type TaskGitStateAnswer,
+  type TaskGitStateRecordStart,
+} from "./project-git-state-operations.js";
 import { StageResults, type TaskStageResults, type TaskStageRunsOutline } from "./stage-results.js";
 import { TaskGates } from "./task-gates.js";
 import { ProposalDrafts, type WorkProposedChange } from "./proposal-drafts.js";
@@ -617,6 +624,109 @@ export class ProjectGitStatesForTests extends ProjectGitStates {
   }
 }
 
+/** When the fake's git-state operations start and end. */
+export const GIT_STATE_RECORDED_AT = new Date("2026-12-08T10:00:00.000Z");
+
+/** A Task's git-state operation's row as the fake keeps it: how it started and its one end. */
+export interface GitStateRecordForTests {
+  readonly id: string;
+  readonly start: TaskGitStateRecordStart;
+  end:
+    | { readonly outcome: "done"; readonly after: unknown }
+    | { readonly outcome: "failed"; readonly detail: string }
+    | undefined;
+}
+
+/**
+ * The git side of a Task's git-state operations as a test sets it: each Task's refusals by its id
+ * (none unless set), a discard done with what it listed unless `discardAnswers` says otherwise, and
+ * every row started and its first end kept in `records`, a later end ignored as Projects does.
+ */
+@Injectable()
+export class ProjectGitStateOperationsForTests extends ProjectGitStateOperations {
+  readonly releaseRefusals = new Map<string, readonly string[]>();
+  readonly discardRefusals = new Map<string, readonly string[]>();
+  readonly discardAnswers = new Map<string, TaskGitStateAnswer>();
+  readonly records: GitStateRecordForTests[] = [];
+  /** The Tasks whose changes were discarded, in order. */
+  readonly discarded: string[] = [];
+
+  async releaseWorktreeRefusals(_projectId: string, taskId: string): Promise<readonly string[]> {
+    return this.releaseRefusals.get(taskId) ?? [];
+  }
+
+  async discardTaskChangesRefusals(_projectId: string, taskId: string): Promise<readonly string[]> {
+    return this.discardRefusals.get(taskId) ?? [];
+  }
+
+  async startTaskRecord(start: TaskGitStateRecordStart): Promise<{ readonly id: string }> {
+    const id = `operation-${this.records.length + 1}`;
+    this.records.push({ id, start, end: undefined });
+    return { id };
+  }
+
+  async endRecord(
+    id: string,
+    end:
+      | { readonly outcome: "done"; readonly after: unknown }
+      | { readonly outcome: "failed"; readonly detail: string },
+  ): Promise<void> {
+    const record = this.records.find((row) => row.id === id);
+    if (record !== undefined && record.end === undefined) record.end = end;
+  }
+
+  /** The row as Projects would record it, from how it started and its end. */
+  async find(id: string): Promise<GitStateOperationRecord | undefined> {
+    const record = this.records.find((row) => row.id === id);
+    if (record === undefined) return undefined;
+    const { start, end } = record;
+    const branch = `office/${start.taskId}`;
+    return {
+      id,
+      projectId: start.projectId,
+      taskId: start.taskId,
+      operation: start.operation,
+      folder: `/worktrees/${start.taskId}`,
+      branch,
+      why: start.why,
+      madeBy: start.author.madeBy,
+      askedBy: start.author.askedBy ?? null,
+      allowedBy: start.author.allowedBy ?? null,
+      before: {
+        head: start.expectedHead,
+        branch,
+        ...(start.paths !== undefined && { paths: start.paths }),
+      },
+      after: end?.outcome === "done" ? (end.after as GitStateSnapshot) : null,
+      outcome: end?.outcome ?? "started",
+      detail: end?.outcome === "failed" ? end.detail : null,
+      startedAt: GIT_STATE_RECORDED_AT,
+      endedAt: end === undefined ? null : GIT_STATE_RECORDED_AT,
+    };
+  }
+
+  async discardTaskChanges(
+    _projectId: string,
+    taskId: string,
+    input: {
+      readonly expectedHead: string;
+      readonly paths: readonly string[];
+      readonly recordId: string;
+    },
+  ): Promise<TaskGitStateAnswer> {
+    const answer = this.discardAnswers.get(taskId);
+    if (answer !== undefined) return answer;
+    this.discarded.push(taskId);
+    const before = { head: input.expectedHead, branch: `office/${taskId}` };
+    return {
+      outcome: "done",
+      operationId: input.recordId,
+      before: { ...before, paths: input.paths },
+      after: { ...before, paths: input.paths },
+    };
+  }
+}
+
 /** Each Task's unfinished Stage run, as a test sets it; none for any other Task. */
 @Injectable()
 export class TaskStageRunsNowForTests extends TaskStageRunsNow {
@@ -866,6 +976,13 @@ export class SessionTasksForTests extends SessionTasks {
     return this.tasks.get(sessionId);
   }
 
+  /** The Thread of each session a test names; one named after the session otherwise. */
+  readonly threads = new Map<string, string>();
+
+  async threadInSession(sessionId: string): Promise<string | undefined> {
+    return this.threads.get(sessionId) ?? `thread-of-${sessionId}`;
+  }
+
   /** Where the images sent in each session's Thread are kept, as a test names; the session's Task otherwise. */
   readonly imageOwners = new Map<string, AttachmentOwner>();
 
@@ -1011,6 +1128,13 @@ export class ThreadTurnsForTests extends ThreadTurns {
 
   async isTurnRunning(threadId: string): Promise<boolean> {
     return this.running.has(threadId);
+  }
+
+  /** The Tasks a test says have a turn running in a Thread on them. */
+  readonly runningOnTasks = new Set<string>();
+
+  async isTurnRunningOnTask(taskId: string): Promise<boolean> {
+    return this.runningOnTasks.has(taskId);
   }
 }
 
@@ -1258,6 +1382,7 @@ const PORTS = [
   ProjectBranchPublicationsForTests,
   ProjectBranchDeletionsForTests,
   ProjectGitStatesForTests,
+  ProjectGitStateOperationsForTests,
   StageResultsForTests,
   TaskStageRunsNowForTests,
   TaskGatesForTests,

@@ -94,7 +94,7 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     const value =
       ownWork && ownWorkGroup !== undefined
         ? ownWorkValue(ownWorkGroup, session.authority[ownWorkGroup])
-        : valueOnSubject(setting, ownWork);
+        : heldToCap(authority.group, valueOnSubject(setting, ownWork));
     const touched = await this.touchedGroups(name, authority.group, authority.groupsOf, input);
     const touchedValues = touched.map(({ group }) => ({
       group,

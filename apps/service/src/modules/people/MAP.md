@@ -3,7 +3,7 @@
 ## Owns
 
 - Roles hired from presets or from scratch (`roleKeyFor`, never a preset's key), Role cards and their versions (`roles`, `role_card_versions`, `proposed_by`, `saved_by`), let go and hire back, Avatars, Memory notes.
-- The Authority (`domain/authority.ts`: a setting per Office tool area, group or tool; capped and followed rows; the four Hard switches as named groups, `hardSwitchesOf`), capabilities, Task limits, each person's engine settings per engine type.
+- The Authority (`domain/authority.ts`: a setting per Office tool area, group or tool; capped rows (trust anchor, users alone, destructive: Ask me or Never only), rows with `onlyValues` (no Proposal) and followed rows; `heldToCap`, `valuesTakenBy`; the four Hard switches as named groups, `hardSwitchesOf`), capabilities, Task limits, each person's engine settings per engine type.
 - The duties (`domain/duties.ts`, `DUTIES`; `duty_assignments`; `Duties`: `holderOf`, `heldBy`, `holders`, `changeAll`, `DutyChangeChecks`), the Caretaker (`CARETAKER`, seeded by migration 0087), the office set-up (`OfficeSetup`).
 - The engine and model cascades (`EngineCascade`, `EngineCascadeModule`, `standInsApplying`) and the capability check (`PipelineRoleCapabilityChecks`, `PipelineRoleSources`, `newlyNamedRolesProblems`).
 - Move-overs at start (`AuthorityMoveOver`, `giveDutiesJobs`, `ProjectSettingProposalsMoveOver`), Office actions (`PeopleOfficeActions`: `hire_role`, `change_role_card`, `let_go_role`, `hire_back_role`, `delete_memory_note`, `set_avatar_from_attachment`, `remove_avatar`).

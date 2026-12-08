@@ -23,6 +23,10 @@ export class SessionPeople implements SessionPeopleSource {
     return this.given().taskInSession(sessionId);
   }
 
+  async threadInSession(sessionId: string): Promise<string | undefined> {
+    return this.given().threadInSession(sessionId);
+  }
+
   async askedByInSession(sessionId: string): Promise<ActingUser | undefined> {
     return this.given().askedByInSession(sessionId);
   }

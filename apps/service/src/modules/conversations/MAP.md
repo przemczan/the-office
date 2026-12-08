@@ -7,7 +7,7 @@
 - The Context policy and its settings (`conversations_settings`, Stage context limits), the Office instructions (`office_instructions_versions`), Allow changes (`changes_allowed`), fire alarm lifts (`fire_alarm_lifts`), what the user has seen (`thread_seen`).
 - Sub-agents and Processes (`sub_agents_and_processes`, `sub_agent_messages`, `process_output`, `SessionFollowing`), images in messages (`ThreadImages`), tokens per Thread and Task (`TaskTokens`), the Live view's read model, people working on Tasks, `read_threads`.
 - Each session's place, Brief and Office tools (`SessionPlaces`, `Briefs`, `HAND_WRITTEN_TOOL_GROUPS`, `OfficeToolRulings`, `HeldCalls`), `run_environment_check`, `change_project_settings`, `CONVERSATIONS_PROMPT_TEMPLATES`.
-- `change_project_settings` applies its sections in spec 6's order (`pipelineForPublishingABranch` after Actions, before Run environment) and refuses a Pipeline for publishing a branch through `ProjectService.pipelineForPublishingABranchProblems` before the call is held.
+- `change_project_settings` applies its sections in spec 6's order and refuses a Pipeline for publishing a branch through `ProjectService.pipelineForPublishingABranchProblems` before the call is held.
 
 ## Talks to
 
@@ -36,9 +36,9 @@
 - A running session can't change its Office tools: `ThreadRunner.answer` resumes one whose tools changed; changed duties start fresh (`duties-changed`), as does an Allow changes switch (`changes-switched`).
 - Tools offered follow the Authority alone (`offeredToPerson`); instructions follow held duties (`HeldDuties`). Caretaker narrowing is `CARETAKER_NEVER_TOOLS`/`CARETAKER_ONLY_TOOLS`, pinned by `offered-office-tools.full.test.ts`.
 - Never put `read_stage_history` or `read_threads` in `READING_OFFICE_TOOLS` (Agent Stages start from it); they are in `PERSON_READING_OFFICE_TOOLS`. Test apps opening a session without Pipelines' tools stand in for `list_pipelines` and `list_stage_templates`.
-- A held call never waits in the tool call: it opens an approval Decision; the identical repeat runs once (`approval_spent_at`). A chat has no Decision to wait in outside the inline form.
+- A held call never waits in the tool call: it opens an approval Decision; the identical repeat runs once (`approval_spent_at`). A chat has no Decision to wait in outside the inline form. `heldToCap` rules the tool's own row and `holdForGroup`'s value: past a cap, or a Proposal on a row without one, it holds as Ask me.
 - Only `application/thread-runner.test.ts` leaves Threads answering and recovers interrupted answers.
-- A Decision with `putTo` is out of `openDecisions()` and raises no Notification; `unansweredOn` keeps it. Chat Decisions never appear in `openDecisions()`.
+- A Decision with `putTo` is out of `openDecisions()` and raises no Notification; `unansweredOn` keeps it; chat Decisions are never in it.
 - `answer_decision` records `atUsersRequest`, never `answeredBy` (the Consultant's alone).
 - `decisions.attachmentIds` have no foreign key: `open_decision` checks them as it opens; a reader looks each up.
 - Bug-task answers hold the Decision's id (`KeyedLocks`) while Work creates the Task, with no transaction held; only The Office sets `createdTaskId`.
@@ -48,11 +48,11 @@
 - A message counts as answered unless its kind is in `USERS_OWN_MESSAGE_KINDS`: a new user-made kind goes there.
 - A list row (`ThreadSummary`) reads everything once per page, never builds a Brief or reads a log; tests count the queries.
 - Only the controller reads a skill command (`messageCommand`, `SentWith.skillCommandAmong`); the application never imports the contracts.
-- `LiveView` reads again only when a Thread's busy state flips, and does no reads before its first `read`.
+- `LiveView` reads again only when a Thread's busy state flips, none before its first `read`.
 - Metric attributes never carry ids (spec §5.2); ids go only on spans and the call record.
-- `PostgresConversationsSettings.sizeThreshold` goes through platform `readOnce`; writes run through `forgettingReads`.
+- `PostgresConversationsSettings.sizeThreshold` goes through platform `readOnce`; writes through `forgettingReads`.
 - Deleting a chat Thread asks the engine to remove its files (`forgetSession`) before the skills folder goes; Stats and `test_targets_chats` keep rows naming it.
-- The proposal-service test boots the real People module; see the test's setup before changing it.
+- The proposal-service test boots the real People module.
 - `StageDecisions.open` with an `id` it has already opens nothing: it answers that Decision and starts its Consultation if it hadn't (`walkDecisionId`). On a Task with no Thread it opens the Plans holder's (`TaskThreadSetups.planner()`) first.
 - Records naming users are claimed by `ConversationsEarlierRecords` only where JSON null, never a field left out.
 - Pass-on in Auto mode follows `Decision.autoMode`, not the Task's switch.

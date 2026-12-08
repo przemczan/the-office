@@ -6,6 +6,7 @@ import {
   EnvironmentCheckProgressed,
   EnvironmentCheckStarted,
 } from "../../domain/environment-check-events.js";
+import { GitStateOperationRecorded } from "../../domain/git-state-operation-events.js";
 import { WorkstationCommandFinished } from "../../domain/workstation-command-events.js";
 import {
   ProjectAdded,
@@ -116,6 +117,14 @@ export class ProjectWebEvents implements OnModuleInit {
       (event): WebEventOf<"project.workstation-command-finished"> => ({
         type: "project.workstation-command-finished",
         projectId: event.projectId,
+      }),
+    );
+    this.forwarding.forward(
+      GitStateOperationRecorded,
+      (event): WebEventOf<"project.git-state-operation"> => ({
+        type: "project.git-state-operation",
+        projectId: event.projectId,
+        taskId: event.taskId,
       }),
     );
     this.forwarding.forward(

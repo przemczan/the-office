@@ -35,6 +35,7 @@ import {
   TaskDecisionsForTests,
   TaskThreadsForTests,
   ThreadTurnsForTests,
+  ProjectGitStateOperationsForTests,
   StageResultsForTests,
   TaskStageRunsNowForTests,
   TaskGatesForTests,
@@ -44,6 +45,10 @@ import {
 import { TaskStageEdits } from "./application/task-stage-edits.js";
 import { TaskParks } from "./application/task-parks.js";
 import { TaskStartOvers, type StartOverWork } from "./application/task-start-overs.js";
+import {
+  TaskWorktreeReleases,
+  type WorktreeReleaseWork,
+} from "./application/task-worktree-releases.js";
 import { WorkModule } from "./work.module.js";
 import { ownProjectsQueue } from "./adapters/postgres/postgres-queue-repository.fixtures.js";
 
@@ -84,6 +89,8 @@ export async function startWorkApplication(
   app.get(TaskStartOvers).register(START_OVER_WORK_FOR_TESTS);
   // No Publish runs a Stage, so nothing refuses a Park.
   app.get(TaskParks).register(async () => []);
+  // Nor to release a Task's worktree: every release is done, its HEAD left as read.
+  app.get(TaskWorktreeReleases).register(WORKTREE_RELEASE_FOR_TESTS);
   return { app, url, published };
 }
 
@@ -94,6 +101,14 @@ export const START_OVER_WORK_FOR_TESTS: StartOverWork = {
   resetTo: async () => "main",
   hadStarted: async () => false,
   startOver: async () => ({ resetTo: undefined, keptRef: undefined }),
+};
+
+/** Pipelines' release of a Task's worktree as a Work application without Pipelines has it. */
+export const WORKTREE_RELEASE_FOR_TESTS: WorktreeReleaseWork = {
+  release: async (taskId, { recordId, expectedHead }) => {
+    const state = { head: expectedHead, branch: `office/${taskId}` };
+    return { operationId: recordId, before: state, after: state };
+  },
 };
 
 /** Work on the test ports, every Project known but UNKNOWN_PROJECT, and the library's Pipelines. */
@@ -108,6 +123,7 @@ export function workModuleForTests(): DynamicModule {
     projectBranchPublications: ProjectBranchPublicationsForTests,
     projectBranchDeletions: ProjectBranchDeletionsForTests,
     projectGitStates: ProjectGitStatesForTests,
+    projectGitStateOperations: ProjectGitStateOperationsForTests,
     knownPeople: KnownPeopleForTests,
     knownEngineCascade: KnownEngineCascadeForTests,
     knownPipelines: PipelineLibrary,

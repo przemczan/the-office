@@ -40,6 +40,10 @@ export class SessionPeopleForModules
     return this.threads.taskInSession(sessionId);
   }
 
+  threadInSession(sessionId: string): Promise<string | undefined> {
+    return this.threads.threadInSession(sessionId);
+  }
+
   async askedByInSession(sessionId: string): Promise<ActingUser | undefined> {
     const user = await this.threads.askedByInSession(sessionId);
     return user && { userId: user.userId, name: user.name };

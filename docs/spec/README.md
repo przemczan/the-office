@@ -89,6 +89,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Decision**: [2.4.2 The Decision form](2.4.2-decisions.md#the-decision-form); screen: [Decision card](screens/decision-card.md#decision-card)
 - **Definition of Done, Plan**: [2.1.5 Plan and Definition of Done](2.1.5-planning-and-start.md#plan-and-definition-of-done); screen: [Task page › Definition of Done](screens/task-page.md#definition-of-done)
 - **Deleting merged branches, Delete branches once merged, Delete branch…**: [5.5 Deleting merged branches](5.5-git-and-isolation.md#deleting-merged-branches); screens: [Project page › Commands](screens/project-page.md#commands), [Task page › Delete branch window](screens/task-page.md#delete-branch-window)
+- **Destructive operation, the destructive cap (the rows settable only to Ask me or Never)**: [6 The destructive cap](6-permissions-and-safety.md#the-destructive-cap); [5.5 Safety rules](5.5-git-and-isolation.md#safety-rules); screen: [People › Role card tab](screens/people.md#role-card-tab)
 - **Density**: [4 Densities](4-ux-direction.md#densities); [4 Density](4-ux-direction.md#density)
 - **Description**: [2.1.3 Description](2.1.3-tasks.md#description)
 - **Details**: [2.9.3 The details](2.9.3-streaming-and-ui.md#the-details); screen: [Decision card › The details window](screens/decision-card.md#the-details-window-open-details)
@@ -127,6 +128,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Gate**: [2.3.3 Gates](2.3.3-gates-and-checks.md#gates); screen: [Task page › Gate](screens/task-page.md#gate)
 - **A Gate in Auto mode, put to the Reviews holder or the CTO**: [2.3.3 Gates in Auto mode](2.3.3-gates-and-checks.md#gates-in-auto-mode); [2.1.5 Gates in Auto mode](2.1.5-planning-and-start.md#gates-in-auto-mode); [2.4.3 In Auto mode](2.4.3-consultations.md#in-auto-mode); screens: [Task page › Gate](screens/task-page.md#gate), [Decision card](screens/decision-card.md)
 - **Git state, `read_git_state`, The Office's own clone**: [5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools); [6 Tool areas](6-permissions-and-safety.md#tool-areas) (Core)
+- **Git-state operation, Release a worktree, Discard uncommitted changes, fast-forward a branch, detach The Office's clone, Branches and worktrees**: [5.5 Git-state operations](5.5-git-and-isolation.md#git-state-operations); [5.5 Safety rules](5.5-git-and-isolation.md#safety-rules); [5.5 The record of git-state operations](5.5-git-and-isolation.md#the-record-of-git-state-operations); [6 Git state by Agents](6-permissions-and-safety.md#git-state-by-agents)
 - **GitHub issue, Import issues, auto-import**: [2.1.1 GitHub issues](2.1.1-projects.md#github-issues); [2.3.4 The Task's commit message](2.3.4-publish.md#the-tasks-commit-message) (`Fixes #n`); screen: [Project page › GitHub issues](screens/project-page.md#github-issues)
 - **Grafana read address, Read token**: [5.2 Stats reads Grafana](5.2-stack.md#stats-reads-grafana); [5.2 The bundled Grafana](5.2-stack.md#the-bundled-grafana)
 
@@ -473,7 +475,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 
 ### Safety and risks
 
-- [6. Permissions and safety](6-permissions-and-safety.md): threat model, only hashes stored, the two layers, Authority (one setting per Office tool or group, Hard switches, MCP tools), the trust anchor, the user's alone, no bypass, tool areas, a person's Office tools, profiles, secrets, test instances, Actions, build rules.
+- [6. Permissions and safety](6-permissions-and-safety.md): threat model, only hashes stored, the two layers, Authority (one setting per Office tool or group, Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone, Git state by Agents, no bypass, tool areas, a person's Office tools, profiles, secrets, test instances, Actions, build rules.
 - [8. Risks](8-risks.md)
 
 ## Defaults
@@ -827,6 +829,7 @@ Where each default lives, by page:
 - 5.5 Git and isolation
   - [Merged branches kept](5.5-git-and-isolation.md#merged-branches-kept)
   - [Install inputs](5.5-git-and-isolation.md#install-inputs)
+  - [Git-state operations' limits](5.5-git-and-isolation.md#git-state-operations-limits)
   - [The base branch's upstream](5.5-git-and-isolation.md#the-base-branchs-upstream)
   - [Clones](5.5-git-and-isolation.md#clones)
   - [An empty repository's first commit](5.5-git-and-isolation.md#an-empty-repositorys-first-commit)
