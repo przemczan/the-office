@@ -66,4 +66,12 @@ describe("GET /api/workstation/load", () => {
 
     expect((await readLoad()).cpu.loadAverage).toBeNull();
   });
+
+  it("gives no CPU temperature where the system reports none", async () => {
+    const workstation = new FakeWorkstation(true);
+    workstation.cpuTemperature = undefined;
+    const readLoad = await serveWorkstation(workstation);
+
+    expect((await readLoad()).cpu.temperatureCelsius).toBeNull();
+  });
 });

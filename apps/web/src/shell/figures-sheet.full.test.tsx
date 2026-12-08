@@ -150,6 +150,7 @@ beforeEach(() => {
       model: "x",
       speedMhz: 1,
       loadAverage: null,
+      temperatureCelsius: null,
       use: { percent: 12, perCore: [] },
       cores: 8,
     },

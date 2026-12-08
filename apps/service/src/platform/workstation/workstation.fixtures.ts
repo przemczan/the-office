@@ -8,6 +8,7 @@ export class FakeWorkstation extends Workstation {
   idle = [1000, 1000];
   total = [1000, 1000];
   clock = 0;
+  cpuTemperature: number | undefined = 61.37;
 
   constructor(private readonly hasLoadAverage: boolean) {
     super();
@@ -46,6 +47,10 @@ export class FakeWorkstation extends Workstation {
 
   officeMemoryBytes(): number {
     return 200 * 1024 ** 2;
+  }
+
+  cpuTemperatureCelsius(): number | undefined {
+    return this.cpuTemperature;
   }
 
   monotonicMilliseconds(): number {

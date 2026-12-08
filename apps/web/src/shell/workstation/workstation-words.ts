@@ -40,6 +40,11 @@ export function loadAverageWords(load: LoadAverage): string {
     .join(" · ");
 }
 
+/** A temperature in whole degrees Celsius, as "62 °C". */
+export function temperatureWords(celsius: number): string {
+  return `${Math.round(celsius)} °C`;
+}
+
 /** How long the workstation has been up, in its two largest units, as "3d 4h" or "12m". */
 export function uptimeWords(uptimeSeconds: number): string {
   const days = Math.floor(uptimeSeconds / DAY);
@@ -60,6 +65,16 @@ const HIGH_FROM_PERCENT = 85;
 export function loadLevel(percent: number): LoadLevel {
   if (percent >= HIGH_FROM_PERCENT) return "high";
   if (percent >= BUSY_FROM_PERCENT) return "busy";
+  return "calm";
+}
+
+const BUSY_FROM_CELSIUS = 70;
+const HIGH_FROM_CELSIUS = 85;
+
+/** The level of a CPU temperature in °C: calm, busy from 70 °C, high from 85 °C. */
+export function temperatureLevel(celsius: number): LoadLevel {
+  if (celsius >= HIGH_FROM_CELSIUS) return "high";
+  if (celsius >= BUSY_FROM_CELSIUS) return "busy";
   return "calm";
 }
 

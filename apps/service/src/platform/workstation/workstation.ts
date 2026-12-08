@@ -7,10 +7,11 @@ import {
   uptime,
   type CpuInfo,
 } from "node:os";
+import { CpuTemperatureSensor } from "./cpu-temperature.js";
 
 /**
- * The computer The Office runs on, as Node reads it: the one place the workstation's figures come
- * from, so a test gives its own and no result depends on the machine.
+ * The computer The Office runs on, as Node and Linux's sysfs report it: the one place the
+ * workstation's figures come from, so a test gives its own and no result depends on the machine.
  */
 export abstract class Workstation {
   abstract cpus(): readonly CpuInfo[];
@@ -23,11 +24,15 @@ export abstract class Workstation {
   abstract loadAverage(): readonly [number, number, number] | undefined;
   abstract uptimeSeconds(): number;
   abstract officeMemoryBytes(): number;
+  /** In °C; undefined where the system reports none (VMs, some containers, no sensors). */
+  abstract cpuTemperatureCelsius(): number | undefined;
   /** A monotonic clock in ms, for how long since the last read, whatever the Schedule's time. */
   abstract monotonicMilliseconds(): number;
 }
 
 export class NodeWorkstation extends Workstation {
+  private readonly cpuTemperature = new CpuTemperatureSensor();
+
   cpus(): readonly CpuInfo[] {
     return cpus();
   }
@@ -55,6 +60,10 @@ export class NodeWorkstation extends Workstation {
 
   officeMemoryBytes(): number {
     return process.memoryUsage.rss();
+  }
+
+  cpuTemperatureCelsius(): number | undefined {
+    return this.cpuTemperature.celsius();
   }
 
   monotonicMilliseconds(): number {

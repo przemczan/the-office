@@ -8,6 +8,8 @@ import {
   percentWords,
   shareOf,
   speedWords,
+  temperatureLevel,
+  temperatureWords,
   uptimeWords,
 } from "./workstation-words.ts";
 
@@ -61,5 +63,17 @@ describe("workstation words", () => {
     expect(loadLevel(84.9)).toBe("busy");
     expect(loadLevel(85)).toBe("high");
     expect(loadLevel(100)).toBe("high");
+  });
+
+  it("says a temperature in whole degrees", () => {
+    expect(temperatureWords(61.6)).toBe("62 °C");
+    expect(temperatureWords(45)).toBe("45 °C");
+  });
+
+  it("is calm below 70 °C, busy from 70 °C and high from 85 °C", () => {
+    expect(temperatureLevel(69.9)).toBe("calm");
+    expect(temperatureLevel(70)).toBe("busy");
+    expect(temperatureLevel(84.9)).toBe("busy");
+    expect(temperatureLevel(85)).toBe("high");
   });
 });

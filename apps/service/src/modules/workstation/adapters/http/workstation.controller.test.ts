@@ -43,6 +43,7 @@ describe("GET /api/workstation/load", () => {
         cores: 2,
         use: null,
         loadAverage: { oneMinute: 1.5, fiveMinutes: 1.25, fifteenMinutes: 0.75 },
+        temperatureCelsius: 61.4,
       },
       memory: { totalBytes: 16 * GIB, availableBytes: 4 * GIB, usedBytes: 12 * GIB },
       officeMemoryBytes: 200 * 1024 ** 2,

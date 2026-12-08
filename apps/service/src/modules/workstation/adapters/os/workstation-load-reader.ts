@@ -34,6 +34,7 @@ export class WorkstationLoadReader {
     const cpus = this.workstation.cpus();
     const [first] = cpus;
     const loadAverage = this.workstation.loadAverage();
+    const temperature = this.workstation.cpuTemperatureCelsius();
     const totalBytes = this.workstation.totalMemoryBytes();
     const availableBytes = Math.min(totalBytes, this.workstation.availableMemoryBytes());
     return {
@@ -49,6 +50,7 @@ export class WorkstationLoadReader {
               fifteenMinutes: loadAverage[2],
             }
           : null,
+        temperatureCelsius: temperature === undefined ? null : roundToOneDecimal(temperature),
       },
       memory: { totalBytes, availableBytes, usedBytes: totalBytes - availableBytes },
       officeMemoryBytes: this.workstation.officeMemoryBytes(),
@@ -65,4 +67,8 @@ export class WorkstationLoadReader {
     this.lastMeasure = { at, cores };
     return this.lastUse;
   }
+}
+
+function roundToOneDecimal(value: number): number {
+  return Math.round(value * 10) / 10;
 }

@@ -633,5 +633,5 @@
 - `workstation-history.ts`: HISTORY_LENGTH, WorkstationRead, withRead, readOf, useWorkstationHistory
 - `workstation-panel.tsx`: WorkstationPanel
 - `workstation-sparkline.tsx`: WorkstationSparkline
-- `workstation-words.ts`: MEASURING, percentWords, cpuUseWords, coresWords, bytesWords, speedWords, loadAverageWords, uptimeWords, LoadLevel, loadLevel, shareOf
+- `workstation-words.ts`: MEASURING, percentWords, cpuUseWords, coresWords, bytesWords, speedWords, loadAverageWords, temperatureWords, uptimeWords, LoadLevel, loadLevel, temperatureLevel, shareOf
 - Tests: workstation-figure.full.test.tsx, workstation-history.full.test.ts, workstation-words.full.test.ts

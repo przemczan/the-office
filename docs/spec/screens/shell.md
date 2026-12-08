@@ -290,8 +290,9 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - Label "Workstation" ("CPU" when tight); an icon, the CPU use in % (tinted when busy or high), and "· N cores" (hidden under 1,180px). While no use is read yet it says "Measuring…".
 - It polls `GET /workstation/load` every 2 s itself (paused while the tab is hidden), so it shows while Now loads; nothing shows after a failed read.
 - A button named "Workstation: <use> CPU, <cores>" that opens a panel (dialog "Workstation") placed under it, right-aligned, on the body.
-- The panel: a head with the CPU model and speed ("3.2 GHz") and "Live · every 2 s" with a live dot; two tiles **CPU** (use, cores, a sparkline) and **Memory** (use in %, "Used" and "N GB / M GB", a sparkline); **Use per core** (a bar per core, up to 32 a row, each titled "Core N: P%"); a memory bar split into "The Office", "Other used" and "Available" in GB; the foot: **Load average** (1, 5 and 15 minutes, where the system reports one) and **Up for** (for example "3d 4h", "2h 5m", "12m").
+- The panel: a head with the CPU model and speed ("3.2 GHz") and "Live · every 2 s" with a live dot; two tiles **CPU** (use, cores, a sparkline) and **Memory** (use in %, "Used" and "N GB / M GB", a sparkline); **Use per core** (a bar per core, up to 32 a row, each titled "Core N: P%"); a memory bar split into "The Office", "Other used" and "Available" in GB; the foot: **CPU temperature** (for example "62 °C", where the system reports one; Linux's CPU hwmon sensor, else a CPU thermal zone), **Load average** (1, 5 and 15 minutes, where the system reports one) and **Up for** (for example "3d 4h", "2h 5m", "12m").
 - Levels colour each meter: calm, busy from 60%, high from 85%.
+- The CPU temperature is tinted busy from 70 °C and high from 85 °C; calm, it stays untinted.
 - The sparklines keep the last 60 reads (about 2 minutes), in this browser only, empty after a reload and not growing while the tab is hidden.
 
 ## Office messages slot

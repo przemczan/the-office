@@ -11,13 +11,15 @@ import {
   percentWords,
   shareOf,
   speedWords,
+  temperatureLevel,
+  temperatureWords,
   uptimeWords,
 } from "./workstation-words.ts";
 
 /**
  * The Workstation panel: the CPU and memory now, each with its last 2 minutes, the use per core,
- * where the memory goes, the load average and the uptime. Each meter takes its level's colour,
- * with its number beside it as text.
+ * where the memory goes, the CPU temperature where the system reports one, the load average and
+ * the uptime. Each meter takes its level's colour, with its number beside it as text.
  */
 export function WorkstationPanel({
   load,
@@ -64,6 +66,16 @@ export function WorkstationPanel({
       {cpu.use && <CoreBars perCore={cpu.use.perCore} />}
       <MemorySplit load={load} />
       <dl className="shell-workstation-foot">
+        {cpu.temperatureCelsius !== null && (
+          <div>
+            <dt>CPU temperature</dt>
+            <dd>
+              <b data-level={temperatureLevel(cpu.temperatureCelsius)}>
+                {temperatureWords(cpu.temperatureCelsius)}
+              </b>
+            </dd>
+          </div>
+        )}
         {cpu.loadAverage && (
           <div>
             <dt>Load average</dt>

@@ -25,6 +25,7 @@ const LOAD: WorkstationLoad = {
     cores: 2,
     use: { percent: 23.4, perCore: [10, 36.8] },
     loadAverage: { oneMinute: 1.5, fiveMinutes: 1.2, fifteenMinutes: 1 },
+    temperatureCelsius: 61.6,
   },
   memory: { totalBytes: 16 * GIB, availableBytes: 4 * GIB, usedBytes: 12 * GIB },
   officeMemoryBytes: GIB / 2,
@@ -115,6 +116,7 @@ it("opens the panel with the CPU and Memory tiles, the cores, the memory split a
   expect(opened?.querySelector<HTMLElement>('[aria-label="Memory"]')?.dataset["level"]).toBe(
     "busy",
   );
+  expect(opened?.textContent).toContain("CPU temperature62 °C");
   expect(opened?.textContent).toContain("Load average1.50 · 1.20 · 1.001, 5, 15 min");
   expect(opened?.textContent).toContain("Up for1d 1h");
   expect(figure().getAttribute("aria-expanded")).toBe("true");
@@ -192,4 +194,27 @@ it("leaves the load average out where the operating system has none", () => {
   act(() => figure().click());
 
   expect(panel()?.textContent).not.toContain("Load average");
+});
+
+it("tints the CPU temperature busy from 70 °C and high from 85 °C", () => {
+  const temperatureLevelAt = (temperatureCelsius: number): string | undefined => {
+    render({ ...LOAD, cpu: { ...LOAD.cpu, temperatureCelsius } });
+    return panel()?.querySelector<HTMLElement>(".shell-workstation-foot [data-level]")?.dataset[
+      "level"
+    ];
+  };
+  render(LOAD);
+  act(() => figure().click());
+
+  expect(temperatureLevelAt(61.6)).toBe("calm");
+  expect(temperatureLevelAt(72)).toBe("busy");
+  expect(temperatureLevelAt(90)).toBe("high");
+});
+
+it("leaves the CPU temperature out where the system reports none", () => {
+  render({ ...LOAD, cpu: { ...LOAD.cpu, temperatureCelsius: null } });
+
+  act(() => figure().click());
+
+  expect(panel()?.textContent).not.toContain("CPU temperature");
 });

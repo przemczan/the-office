@@ -278,8 +278,9 @@
 
 ### workstation/
 
+- `cpu-temperature.ts`: CpuTemperatureSensor
 - `cpu-use.ts`: CoreTimes, coreTimesOf, cpuUseBetween
 - `workstation.fixtures.ts`: GIB, FakeWorkstation
 - `workstation.module.ts`: WorkstationModule
 - `workstation.ts`: Workstation, NodeWorkstation
-- Tests: cpu-use.full.test.ts
+- Tests: cpu-temperature.full.test.ts, cpu-use.full.test.ts

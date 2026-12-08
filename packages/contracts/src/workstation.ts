@@ -28,6 +28,8 @@ export const workstationLoadSchema = z.object({
     use: cpuUseSchema.nullable(),
     /** Null when the operating system gives none. */
     loadAverage: loadAverageSchema.nullable(),
+    /** The CPU's temperature in °C; null when the system reports none. */
+    temperatureCelsius: z.number().nullable(),
   }),
   memory: z.object({
     totalBytes: bytesSchema,
