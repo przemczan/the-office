@@ -156,7 +156,7 @@ describe("The Resolve conflicts Pipeline", () => {
     expect(pipelines.git.commits).toEqual([]);
   });
 
-  it("leaves the worktree of an ordinary dropped Task, giving back only its merge", async () => {
+  it("gives back an ordinary dropped Task's merge, then removes its worktree", async () => {
     pipelines = await startPipelinesApplication([anAgentSession(aFailedResult)]);
     const taskId = randomUUID();
     agentUpdatesTheBranch(taskId);
@@ -165,6 +165,6 @@ describe("The Resolve conflicts Pipeline", () => {
     await pipelines.tasks.drop(taskId, { kind: "user", user: null });
 
     expect(pipelines.publishing.resolveCalls).toEqual([{ call: "abandon", taskId }]);
-    expect(pipelines.git.removedWorktrees).toEqual([]);
+    expect(pipelines.git.removedWorktrees).toEqual([taskId]);
   });
 });

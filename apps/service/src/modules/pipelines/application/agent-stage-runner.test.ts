@@ -452,7 +452,13 @@ describe("AgentStageRunner after the session", () => {
 
     await walkStages(pipelines, [implement], taskId);
 
-    expect(sessionEndedAt).toEqual({ head: true, commit: true, changesSoFar: false });
+    // The worktree goes as the Task ends Done, after the last Stage's session too.
+    expect(sessionEndedAt).toEqual({
+      head: true,
+      commit: true,
+      changesSoFar: false,
+      removeWorktree: true,
+    });
     expect(pipelines.stageThreads.sessionsEnded).toHaveLength(1);
     const [commit] = pipelines.git.commits;
     expect(commit).toEqual({

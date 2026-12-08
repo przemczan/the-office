@@ -155,6 +155,11 @@ export class TaskWorktrees {
     return this.worktrees.exists(await this.projects.read(projectId), taskId);
   }
 
+  /** The Tasks that have a worktree in the Project, by id: their folders are there. Runs no git. */
+  async tasksWithWorktrees(projectId: string): Promise<readonly string[]> {
+    return this.worktrees.tasksWithWorktrees(await this.projects.read(projectId));
+  }
+
   /** Brings the Task's branch to the freshly fetched base; `onConflict` says what a conflict does. */
   async updateFromBase(
     projectId: string,

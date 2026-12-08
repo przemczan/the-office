@@ -34,6 +34,10 @@ export class OwnProjectsStartedTasks extends StartedTasks {
     return this.own(await this.tasks.open());
   }
 
+  async ended(): Promise<readonly StartedTask[]> {
+    return this.own(await this.tasks.ended());
+  }
+
   async pausedByUsageWindow(): Promise<readonly StartedTask[]> {
     return this.own(await this.tasks.pausedByUsageWindow());
   }

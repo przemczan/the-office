@@ -300,7 +300,8 @@ export class BranchPublicationChecks {
 
   /**
    * Words for a branch a worktree has checked out, naming where, unless it is the held Task's own
-   * worktree holding its own branch.
+   * worktree holding its own branch. An ended Task holds no worktree (spec 5.5), so a Task's
+   * worktree named here is an open Task's, whose end frees the branch.
    */
   private async checkedOutElsewhere(
     state: RepositoryState,
@@ -309,12 +310,16 @@ export class BranchPublicationChecks {
   ): Promise<string | undefined> {
     const checkedOutIn = state.checkedOut.get(branch);
     if (checkedOutIn === undefined) return undefined;
+    const taskOfWorktree = await this.worktrees.taskOfWorktree(state.project, checkedOutIn);
     if (
       heldTaskId !== undefined &&
       this.taskBases.taskOfBranch(branch) === heldTaskId &&
-      (await this.worktrees.taskOfWorktree(state.project, checkedOutIn)) === heldTaskId
+      taskOfWorktree === heldTaskId
     ) {
       return undefined;
+    }
+    if (taskOfWorktree !== undefined) {
+      return `It is checked out in a Task's worktree (${checkedOutIn}). Once that Task is Done or Dropped, try again.`;
     }
     return `It is checked out in ${this.whereOf(state, checkedOutIn)}.`;
   }

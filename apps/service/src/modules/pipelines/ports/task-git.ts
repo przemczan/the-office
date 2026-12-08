@@ -93,6 +93,12 @@ export abstract class TaskGit {
    */
   abstract removeWorktree(projectId: string, taskId: string): Promise<void>;
 
+  /** Whether the Task has a worktree in the Project: its folder is there. Runs no git. */
+  abstract exists(projectId: string, taskId: string): Promise<boolean>;
+
+  /** The Tasks that have a worktree in the Project, by id. Runs no git. */
+  abstract tasksWithWorktrees(projectId: string): Promise<readonly string[]>;
+
   /**
    * As a Publish a branch Task ends (Done or Dropped): removes its worktree, leaves its source
    * branch as its last commit and gives a held Task's worktree its branch back. Answers why that

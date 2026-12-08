@@ -147,6 +147,16 @@ export class Worktrees {
     return exists(this.pathOf(project, taskId));
   }
 
+  /** The Tasks whose worktree folder is there in the Project, by id; throwaway ones left out. */
+  async tasksWithWorktrees(project: Project): Promise<readonly string[]> {
+    const entries = await readdir(this.projectFolder(project), { withFileTypes: true }).catch(
+      () => [],
+    );
+    return entries
+      .filter((entry) => entry.isDirectory() && TASK_ID.test(entry.name))
+      .map(({ name }) => name);
+  }
+
   /**
    * The branch the Task's worktree holds: `office/<task>`, or a Publishing Task's Initiative's
    * branch (`TaskBases.branchOfTask`).

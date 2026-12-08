@@ -88,6 +88,7 @@ import {
 import { TaskNotFound } from "../domain/task-not-found.js";
 import { TaskRefused } from "../domain/task-refused.js";
 import {
+  ENDED_STATES,
   OPEN_STATES,
   STARTED_STATES,
   restartProblems,
@@ -236,6 +237,11 @@ export class TaskService {
   /** The Tasks neither Done nor Dropped, started or not, archived ones too, in the board's order. */
   open(): Promise<readonly TaskSummary[]> {
     return this.repository.summariesIn(OPEN_STATES);
+  }
+
+  /** The Tasks Done or Dropped, archived ones too, in the board's order. */
+  ended(): Promise<readonly TaskSummary[]> {
+    return this.repository.summariesIn(ENDED_STATES);
   }
 
   /** The Tasks a usage window holds Paused, whatever its engine, in no particular order. */

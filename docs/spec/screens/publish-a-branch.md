@@ -52,7 +52,8 @@ Covers: the Publish a branch window, where it opens from, its fields (Project, s
 - A source is refused when ([5.5](../5.5-git-and-isolation.md#a-publish-a-branch-tasks-source-branch)):
   - a running Task or Stage works on it ("<Task> is working on this branch."), a Ready Task's `office/<task id>` branch likewise;
   - it is the target ("The source and the target are the same branch.");
-  - it has diverged from the remote's copy, or is checked out elsewhere but in a paused or stopped Task's own worktree ("It is checked out in <where>.");
+  - it has diverged from the remote's copy;
+  - it is checked out elsewhere but in a paused or stopped Task's own worktree: in another Task's worktree ("It is checked out in a Task's worktree (<folder>). Once that Task is Done or Dropped, try again."), anywhere else ("It is checked out in <where>."); a Done or Dropped Task's branch is never checked out, as its worktree went when it ended;
   - it holds nothing the target lacks ("Nothing to publish: <target> already has every commit of <source>.").
 - A target is refused when it doesn't exist (for a pull request: "<target> isn't on the remote.").
 - For Merge, a target checked out in The Office's own clone of the Project with nothing uncommitted is taken: Publish detaches that clone itself ([5.5](../5.5-git-and-isolation.md#a-publish-a-branch-tasks-target-branch)).

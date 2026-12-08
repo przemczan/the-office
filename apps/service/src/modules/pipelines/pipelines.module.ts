@@ -51,7 +51,7 @@ import { StageTemplateLibraryEditor } from "./application/stage-template-library
 import { LinkedStages } from "./application/linked-stages.js";
 import { StageInterpreter } from "./application/stage-interpreter.js";
 import { StageRunsRunningNow } from "./application/stage-runs-running-now.js";
-import { DroppedTaskWorktrees } from "./application/dropped-task-worktrees.js";
+import { EndedTaskWorktrees } from "./application/ended-task-worktrees.js";
 import { InitiativeBranchStages } from "./application/initiative-branch-stages.js";
 import { StageRunners } from "./application/stage-runners.js";
 import { TaskRoleEngines } from "./application/task-role-engines.js";
@@ -200,7 +200,7 @@ export class PipelinesModule {
         StageInterpreter,
         StageRunsRunningNow,
         InitiativeBranchStages,
-        DroppedTaskWorktrees,
+        EndedTaskWorktrees,
         StageGit,
         StageRunWaits,
         StageRunsFiles,

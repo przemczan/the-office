@@ -59,7 +59,7 @@ export class ResolveStageGit {
   /**
    * Gives a dropped Task's worktree back from a merge a Stage or an Agent's branch update left in
    * progress, so its branch stays as its last commit left it. A Task nothing ran on is left alone.
-   * `DroppedTaskWorktrees` calls it on the Drop, before it removes any worktree.
+   * `EndedTaskWorktrees` calls it on the Drop, before it removes the worktree.
    */
   async abandonMerge(taskId: string): Promise<void> {
     const runs = await this.runs.list(taskId);

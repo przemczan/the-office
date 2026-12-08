@@ -138,11 +138,18 @@ describe("BranchPublicationChecks.check", PUBLISHING_TEST, () => {
     const where = testbed.worktrees.pathOf(project, held.taskId);
 
     await expect(checks.check(request({ sourceBranch: held.branch }))).resolves.toEqual([
-      `It is checked out in ${where}.`,
+      `It is checked out in a Task's worktree (${where}). Once that Task is Done or Dropped, try again.`,
     ]);
     await expect(
       checks.check(request({ sourceBranch: held.branch, heldTaskId: held.taskId })),
     ).resolves.toEqual([]);
+  });
+
+  it("takes a Done Task's branch as the source, its worktree gone as the Task ended", async () => {
+    const done = await testbed.aTaskWithACommit(project);
+    await testbed.worktrees.remove(project, done.taskId);
+
+    await expect(checks.check(request({ sourceBranch: done.branch }))).resolves.toEqual([]);
   });
 
   it("refuses a pull request into a target the remote doesn't have, and without a sign-in", async () => {

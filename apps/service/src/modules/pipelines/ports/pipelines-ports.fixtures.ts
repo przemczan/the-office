@@ -334,6 +334,10 @@ export class StartedTasksForTests extends StartedTasks {
     return this.where(({ state }) => state !== "done" && state !== "dropped");
   }
 
+  async ended(): Promise<readonly StartedTask[]> {
+    return this.where(({ state }) => state === "done" || state === "dropped");
+  }
+
   async pausedByUsageWindow(): Promise<readonly StartedTask[]> {
     return this.where(({ state, pausedBy }) => state === "paused" && pausedBy === "usage-window");
   }
@@ -1224,6 +1228,25 @@ export class TaskGitForTests extends TaskGit {
     if (this.removalFailure) return Promise.reject(new Error(this.removalFailure));
     this.removedWorktrees.push(taskId);
     return Promise.resolve();
+  }
+
+  /** The Tasks a test gave no worktree, besides those whose worktree The Office removed. */
+  readonly withoutWorktree = new Set<string>();
+
+  /** Every Task has a worktree until a test says otherwise or The Office removes it. */
+  exists(_projectId: string, taskId: string): Promise<boolean> {
+    return Promise.resolve(
+      !this.withoutWorktree.has(taskId) && !this.removedWorktrees.includes(taskId),
+    );
+  }
+
+  /** The Tasks whose worktrees a test left in each Project, by Project id. */
+  readonly worktreesLeft = new Map<string, readonly string[]>();
+
+  async tasksWithWorktrees(projectId: string): Promise<readonly string[]> {
+    const left = this.worktreesLeft.get(projectId) ?? [];
+    const kept = await Promise.all(left.map((taskId) => this.exists(projectId, taskId)));
+    return left.filter((_, index) => kept[index]);
   }
 
   private headOf(taskId: string): WorktreeHead {

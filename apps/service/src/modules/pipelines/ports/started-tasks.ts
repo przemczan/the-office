@@ -105,6 +105,9 @@ export abstract class StartedTasks {
   /** The Tasks neither Done nor Dropped, started or not. */
   abstract open(): Promise<readonly StartedTask[]>;
 
+  /** The Tasks Done or Dropped: as The Office starts, it removes the worktrees left of them. */
+  abstract ended(): Promise<readonly StartedTask[]>;
+
   /** The Tasks a usage window holds Paused, whatever its engine. */
   abstract pausedByUsageWindow(): Promise<readonly StartedTask[]>;
 

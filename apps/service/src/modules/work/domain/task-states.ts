@@ -65,6 +65,9 @@ export const DESK_STATES: readonly TaskState[] = ["in-progress", "waiting-on-you
 /** States of a Task neither Done nor Dropped, started or not. */
 export const OPEN_STATES: readonly TaskState[] = [...NOT_STARTED_STATES, ...STARTED_STATES];
 
+/** States of a Task that has ended: its worktree goes, its branch stays (spec §5.5). */
+export const ENDED_STATES: readonly TaskState[] = ["done", "dropped"];
+
 /**
  * States of the other Tasks a Start weighs: the started ones for the Task limits, the Overlaps and
  * the Daily caps' work in progress, the done ones as the Usage estimates' history.
