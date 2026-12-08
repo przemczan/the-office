@@ -22,6 +22,7 @@ import { GitHubModule } from "../github/index.js";
 import { PipelineLibrary, PipelineLibraryModule } from "../pipelines/index.js";
 import { ProjectsModule } from "./projects.module.js";
 import { TaskBases } from "./application/task-bases.js";
+import { UserNamesForTests, UserNamesForTestsModule } from "./ports/user-names.fixtures.js";
 import type { TemporaryRepository } from "./adapters/git/temporary-repository.fixtures.js";
 
 /** The Projects module's routes on the test database. */
@@ -39,8 +40,9 @@ export async function startProjectsApplication(
       TelemetryModule,
       OfficeDataModule.forRoot(join(repository.folder, "office-data")),
       ProjectsModule.register({
-        imports: [PipelineLibraryModule, GitHubModule.register()],
+        imports: [PipelineLibraryModule, GitHubModule.register(), UserNamesForTestsModule],
         knownPipelines: PipelineLibrary,
+        userNames: UserNamesForTests,
       }),
     ],
   });

@@ -29,6 +29,7 @@ import {
   projectRemoteNeedsSchema,
   projectRunEnvironmentSchema,
   workstationCommandRunsSchema,
+  gitStateOperationsSchema,
   projectSchema,
   projectSettingChangesSchema,
   projectSkillListSchema,
@@ -156,6 +157,17 @@ export const projectQueries = {
       queryFn: ({ signal }) =>
         getFromApi(`${projectPath(id)}/setting-changes`, projectSettingChangesSchema, signal),
       select: ({ changes }) => changes,
+    }),
+  /**
+   * The Project's newest git-state operations, newest first, for its Git operations block and its
+   * Recent activity.
+   */
+  gitStateOperations: (id: string) =>
+    queryOptions({
+      queryKey: gitStateOperationsKey(id),
+      queryFn: ({ signal }) =>
+        getFromApi(`${projectPath(id)}/git-state-operations`, gitStateOperationsSchema, signal),
+      select: ({ operations }) => operations,
     }),
   /** The running environment check, or the last finished one. */
   environmentCheck: (id: string) =>
@@ -583,6 +595,10 @@ function testTargetsKey(id: string) {
   return [...PROJECTS, id, "test-targets"] as const;
 }
 
+function gitStateOperationsKey(id: string) {
+  return [...PROJECTS, id, "git-state-operations"] as const;
+}
+
 function serverValuesKey(id: string) {
   return [...PROJECTS, id, "server-values"] as const;
 }
@@ -611,14 +627,14 @@ export const projectEventInvalidations: Readonly<
   "project.environment-changed": () => [PROJECTS],
   "project.environment-check-changed": () => [PROJECTS],
   "project.workstation-command-finished": () => [PROJECTS],
-  // A Task's operation shows in its History too: work.ts's key, not imported, as it imports this.
+  // The Project's operations (its block and Recent activity), and a Task's History when it is a
+  // Task's: work.ts's key, not imported, as it imports this.
   "project.git-state-operation": (event) => {
     const recorded = projectWebEventSchema.safeParse(event);
-    const taskId =
-      recorded.success && recorded.data.type === "project.git-state-operation"
-        ? recorded.data.taskId
-        : null;
-    return taskId === null ? [PROJECTS] : [PROJECTS, ["tasks", taskId, "history"]];
+    if (!recorded.success || recorded.data.type !== "project.git-state-operation") return [];
+    const { projectId, taskId } = recorded.data;
+    const operations = gitStateOperationsKey(projectId);
+    return taskId === null ? [operations] : [operations, ["tasks", taskId, "history"]];
   },
   "project.install-inputs-changed": () => [PROJECTS],
   "project.publishing-mode-changed": () => [PROJECTS],

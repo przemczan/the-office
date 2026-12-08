@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -187,13 +187,14 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - "Done: <Task>", with " · published" when its commit message was published too;
   - "Published: <Task>", for a Task published but not Done;
   - "Idea captured: <title>";
+  - "Git: <operation> by <who>" for a git-state operation ([Git operations](#git-operations)), linked to its Task when there is one;
   - a Project setting change ([6](../6-permissions-and-safety.md#project-settings-by-agents)): who made it, then its summary, "Ann Lee changed Install", "Ann Lee changed Commands by Proposal" for a Proposal a user applied, "A Proposal changed Commands" for one applied before users existed, or "Nina (Devops) turned Run environment On" for a person on a Task, with the settings icon.
 - Each names its record with a link: the Task's page, or the Idea on Work › Ideas; a person's setting change links its summary to the Task it was made on, and a user's has no link.
 - A setting change's summary names what changed, never a value: "changed Install", "changed Install inputs", "changed Commands", "added the command <key>", "changed the command <key>", "removed the command <key>", "turned Run environment On" (or Off), "set the Environment variable <name>", "removed the Environment variables <names>", "changed Variables to remove", "changed Folders in front of PATH", "added the Test target <name>", "changed Test targets", "removed the Action <name>", "changed Actions", and the like.
 - Setting changes come from `GET /api/projects/:id/setting-changes` ([its newest](../6-permissions-and-safety.md#project-setting-changes-listed)).
 - A Done Task archived since leaves it, as the Task list holds no archived Task.
 - Empty: "Nothing in the last 7 days."
-- It follows `task.*` and `idea.*`, and for setting changes the events of the settings they record (`project.install-command-changed`, `project.command-*`, `project.install-inputs-changed`, `project.environment-changed`, `project.run-environment-changed`, `project.test-targets-changed`, `project.actions-changed`).
+- It follows `task.*`, `idea.*` and `project.git-state-operation`, and for setting changes the events of the settings they record (`project.install-command-changed`, `project.command-*`, `project.install-inputs-changed`, `project.environment-changed`, `project.run-environment-changed`, `project.test-targets-changed`, `project.actions-changed`).
 
 ### Actions tile
 
@@ -287,6 +288,19 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Each run shows its command in monospace, a badge (**Passed**, **Failed**, **Could not run**, **Timed out** or **Stopped**), when it ran, "Asked by <name>", "Approved by <name>" (the user or the Consultant who allowed it) or "Allowed by their Authority", and a summary with its exit code and duration.
 - **Show the output** and **Hide the output** open and close its output, which has the Project's Secret values masked.
 - It refreshes when a run ends.
+
+### Git operations
+
+- A block right after Workstation commands, "Git operations" ([5.5](../5.5-git-and-isolation.md#the-record-of-git-state-operations)), read from `GET /projects/:id/git-state-operations`.
+- The Project's newest 20 git-state operations, newest first, as a list; "No git operation has run for this Project yet." while there is none; an error alert when the list can't be read.
+- Each line shows the operation in words (**Release worktree**, **Discard uncommitted changes in a Task's worktree**, **Discard uncommitted changes in The Office's clone**, **Fast-forward branch**, **Detach The Office's clone**), a badge (**Running**, **Done**, **Failed** or **Didn't finish**), when it ran, then:
+  - "By <who>", "Asked by <user>" when a user asked, and "Allowed by <user or Consultant>" or "Allowed by their Authority"; a user's own operation has no Allowed by;
+  - the Task as a link, when it was on a Task;
+  - "Why: <why>";
+  - before → after, branch and short commit;
+  - the paths of a discard, the first 20 shown and the rest under a fold "and <n> more";
+  - for a failed line git's words, for an interrupted one "The Office stopped while it ran."
+- It refreshes with `project.git-state-operation`.
 
 ## Pipelines
 

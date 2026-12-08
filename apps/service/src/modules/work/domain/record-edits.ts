@@ -1,5 +1,6 @@
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { Author } from "./author.js";
+import { gitStateOperationWords, type TaskGitStateOperation } from "./git-state-operation-words.js";
 import type { Idea } from "./idea.js";
 import type { Initiative } from "./initiative.js";
 import { stateChangeCauseWords, type StateChange, type StateChangeCause } from "./state-change.js";
@@ -200,8 +201,8 @@ export interface AutoModeActionDetails {
 
 /**
  * A line of a record's History: a Task's move between states, an edit of one field, the removal
- * of an Attachment, a change of its Auto mode, an action of Auto mode, or a Decision routed in Auto
- * mode.
+ * of an Attachment, a change of its Auto mode, an action of Auto mode, a Decision routed in Auto
+ * mode, or a Task's git-state operation on its worktree.
  */
 export type HistoryEntry =
   | ({ readonly kind: "auto-mode-action" } & AutoModeAction)
@@ -209,10 +210,25 @@ export type HistoryEntry =
   | ({ readonly kind: "edit" } & RecordEdit)
   | ({ readonly kind: "attachment-removal" } & Omit<AttachmentRemoval, "record">)
   | ({ readonly kind: "auto-mode" } & Omit<AutoModeChange, "record">)
-  | ({ readonly kind: "decision" } & AutoModeDecision);
+  | ({ readonly kind: "decision" } & AutoModeDecision)
+  | ({ readonly kind: "git-state-operation" } & TaskGitStateOperation);
 
-/** An entry kept with its own words of who made it, rather than a cause: Auto mode's or a Decision's. */
-type OwnCauseEntry = Extract<HistoryEntry, { kind: "decision" | "auto-mode-action" }>;
+/**
+ * An entry kept with its own words of who made it, rather than a cause: Auto mode's, a Decision's
+ * or a git-state operation's.
+ */
+type OwnCauseEntry = Extract<
+  HistoryEntry,
+  { kind: "decision" | "auto-mode-action" | "git-state-operation" }
+>;
+
+function hasOwnCause(entry: HistoryEntry): entry is OwnCauseEntry {
+  return (
+    entry.kind === "decision" ||
+    entry.kind === "auto-mode-action" ||
+    entry.kind === "git-state-operation"
+  );
+}
 
 /** Who or what made an entry. */
 function entryCauseWords(entry: Exclude<HistoryEntry, OwnCauseEntry>): string {
@@ -223,7 +239,8 @@ function entryCauseWords(entry: Exclude<HistoryEntry, OwnCauseEntry>): string {
  * A record's History, oldest first: its state changes, its edits, its Attachment removals and its
  * Auto mode changes and its Decisions routed in Auto mode, each in the order it was saved, merged
  * by their time, a state change first of any made at once, as the creation comes before anything
- * done to the record, then an edit, then a removal, then an Auto mode change, then a Decision.
+ * done to the record, then an edit, then a removal, then an Auto mode change, then a Decision, then
+ * an Auto mode action, then a git-state operation (a Task's alone, by when it started).
  */
 export function historyOf(
   stateChanges: readonly StateChange[],
@@ -232,6 +249,7 @@ export function historyOf(
   autoModeChanges: readonly AutoModeChange[] = [],
   decisions: readonly AutoModeDecision[] = [],
   actions: readonly AutoModeAction[] = [],
+  gitStateOperations: readonly TaskGitStateOperation[] = [],
 ): HistoryEntry[] {
   const lists: HistoryEntry[][] = [
     stateChanges.map((change) => ({ kind: "state-change", ...change })),
@@ -240,6 +258,7 @@ export function historyOf(
     autoModeChanges.map(({ autoMode, at, by }) => ({ kind: "auto-mode", autoMode, at, by })),
     decisions.map((decision) => ({ kind: "decision", ...decision })),
     actions.map((action) => ({ kind: "auto-mode-action", ...action })),
+    gitStateOperations.map((operation) => ({ kind: "git-state-operation", ...operation })),
   ];
   const merged: HistoryEntry[] = [];
   for (;;) {
@@ -273,6 +292,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "attachment-removal") return `Attachment “${entry.name}” removed`;
   if (entry.kind === "decision") return decisionWords(entry);
   if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
+  if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
   if (entry.kind === "auto-mode") {
     if (entry.autoMode === null) return "Auto mode follows the Initiative";
     return `Auto mode turned ${entry.autoMode ? "on" : "off"}`;
@@ -321,7 +341,8 @@ function decisionWords(entry: AutoModeDecision): string {
 
 /**
  * A record's History as an Agent reads it, oldest first, each line with who or what made it. A Task's
- * whose kept state changes don't start at its creation says so (`keptFromCreation` false).
+ * whose kept state changes don't start at its creation says so (`keptFromCreation` false). A
+ * discard's paths are listed under its line.
  */
 export function historyLines(entries: readonly HistoryEntry[], keptFromCreation = true): string[] {
   return [
@@ -330,26 +351,31 @@ export function historyLines(entries: readonly HistoryEntry[], keptFromCreation 
       : "History since The Office began keeping it (earlier changes weren't kept):",
     ...(entries.length === 0
       ? ["None kept yet."]
-      : entries.map((entry) =>
-          entry.kind === "decision" || entry.kind === "auto-mode-action"
+      : entries.flatMap((entry) => [
+          hasOwnCause(entry)
             ? `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}`
             : `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}, by ${entryCauseWords(entry)}`,
-        )),
+          ...(entry.kind === "git-state-operation" ? entry.paths.map((path) => `  - ${path}`) : []),
+        ])),
   ];
 }
 
-/** A Task's History as its record words it, from its kept state changes, edits and Auto mode changes. */
+/**
+ * A Task's History as its record words it, from its kept state changes, edits, Auto mode changes,
+ * Decisions and actions, and its git-state operations.
+ */
 export function taskHistoryLines(
   stateChanges: readonly StateChange[],
   edits: readonly RecordEdit[],
   autoModeChanges: readonly AutoModeChange[] = [],
   decisions: readonly AutoModeDecision[] = [],
   actions: readonly AutoModeAction[] = [],
+  gitStateOperations: readonly TaskGitStateOperation[] = [],
 ): string[] {
   const first = stateChanges[0];
   const keptFromCreation = first !== undefined && first.from === undefined;
   return historyLines(
-    historyOf(stateChanges, edits, [], autoModeChanges, decisions, actions),
+    historyOf(stateChanges, edits, [], autoModeChanges, decisions, actions, gitStateOperations),
     keptFromCreation,
   );
 }

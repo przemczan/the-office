@@ -2,6 +2,7 @@ import { initiativeBranchOf } from "./short-name.js";
 import { branchDeletionWords } from "./branch-deletion.js";
 import { attachmentLines, type Attachment } from "./attachment.js";
 import { archivedByWords, authorWords, type ArchivedBy, type Author } from "./author.js";
+import type { TaskGitStateOperation } from "./git-state-operation-words.js";
 import type { Idea } from "./idea.js";
 import { initiativeProjectIds, pipelineIn, type Initiative } from "./initiative.js";
 import {
@@ -77,6 +78,8 @@ export interface TaskRecordParts {
   readonly autoModeDecisions?: readonly AutoModeDecision[];
   /** What Auto mode did on the Task, such as its merges at Publish; none when left out. */
   readonly autoModeActions?: readonly AutoModeAction[];
+  /** Its git-state operations on its worktree, the first started first; none when left out. */
+  readonly gitStateOperations?: readonly TaskGitStateOperation[];
   readonly decisionsWaiting: readonly DecisionWaitingOnTheUser[];
   /** One line per Connected device that isn't Disconnected; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
@@ -111,6 +114,7 @@ export function taskRecordText(
     autoModeChanges = [],
     autoModeDecisions = [],
     autoModeActions = [],
+    gitStateOperations = [],
     decisionsWaiting,
     connectedDeviceLines,
     engineNames = new Map(),
@@ -174,7 +178,14 @@ export function taskRecordText(
     ...orNone(stageResults.lines),
     ...handoverNoteLines(stageResults.handoverNotes),
     "",
-    ...taskHistoryLines(stateChanges, edits, autoModeChanges, autoModeDecisions, autoModeActions),
+    ...taskHistoryLines(
+      stateChanges,
+      edits,
+      autoModeChanges,
+      autoModeDecisions,
+      autoModeActions,
+      gitStateOperations,
+    ),
   ].join("\n");
 }
 

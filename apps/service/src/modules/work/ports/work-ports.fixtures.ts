@@ -114,6 +114,7 @@ import {
   ProjectGitStateOperations,
   type GitStateOperationRecord,
   type GitStateSnapshot,
+  type NamedGitStateOperationRecord,
   type TaskGitStateAnswer,
   type TaskGitStateRecordStart,
 } from "./project-git-state-operations.js";
@@ -640,7 +641,8 @@ export interface GitStateRecordForTests {
 /**
  * The git side of a Task's git-state operations as a test sets it: each Task's refusals by its id
  * (none unless set), a discard done with what it listed unless `discardAnswers` says otherwise, and
- * every row started and its first end kept in `records`, a later end ignored as Projects does.
+ * every row started and its first end kept in `records`, a later end ignored as Projects does. A
+ * Task's History reads the named rows a test sets in `named`, by the Task's id.
  */
 @Injectable()
 export class ProjectGitStateOperationsForTests extends ProjectGitStateOperations {
@@ -650,6 +652,12 @@ export class ProjectGitStateOperationsForTests extends ProjectGitStateOperations
   readonly records: GitStateRecordForTests[] = [];
   /** The Tasks whose changes were discarded, in order. */
   readonly discarded: string[] = [];
+  /** Each Task's operations with their users named, oldest first, as a test sets them. */
+  readonly named = new Map<string, readonly NamedGitStateOperationRecord[]>();
+
+  async ofTask(taskId: string): Promise<readonly NamedGitStateOperationRecord[]> {
+    return this.named.get(taskId) ?? [];
+  }
 
   async releaseWorktreeRefusals(_projectId: string, taskId: string): Promise<readonly string[]> {
     return this.releaseRefusals.get(taskId) ?? [];

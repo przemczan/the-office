@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type { History } from "@the-office/contracts";
+import type { History, HistoryEntry } from "@the-office/contracts";
 import { Alert, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { ideaQueries, initiativeQueries, taskQueries } from "../../api/work.ts";
+import { FoldedList } from "../../shell/folded-list.tsx";
 import { dayAndClockOf } from "../../shell/time.ts";
 import { historyEntryWords, historySummary } from "./history-words.ts";
 import { RecordFold } from "./record-fold.tsx";
@@ -19,9 +20,37 @@ export function HistoryList({ history }: { readonly history: History }): ReactNo
           <time className="task-quiet" dateTime={entry.at}>
             · {dayAndClockOf(entry.at)}
           </time>
+          {entry.kind === "git-state-operation" && <GitStateOperationMore entry={entry} />}
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * Below a git-state operation's line: a discard's paths, folded past 20, and an interrupted one's
+ * detail (a failed one's git words are on its line).
+ */
+function GitStateOperationMore({
+  entry,
+}: {
+  readonly entry: Extract<HistoryEntry, { kind: "git-state-operation" }>;
+}): ReactNode {
+  return (
+    <>
+      {entry.operation === "discard-task-changes" && entry.paths.length > 0 && (
+        <FoldedList
+          className="record-history-paths"
+          aria-label="Paths"
+          items={entry.paths}
+          keyOf={(path) => path}
+          render={(path) => <code>{path}</code>}
+        />
+      )}
+      {entry.outcome === "interrupted" && entry.detail !== null && (
+        <p className="task-quiet">{entry.detail}</p>
+      )}
+    </>
   );
 }
 

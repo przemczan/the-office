@@ -3,10 +3,16 @@ import type {
   GitStateOperationEnd,
   GitStateOperationRecord,
   GitStateSnapshot,
+  NamedGitStateOperationRecord,
   TaskGitStateOperationKind,
 } from "../../projects/index.js";
 
-export type { GitStateOperationAuthor, GitStateOperationRecord, GitStateSnapshot };
+export type {
+  GitStateOperationAuthor,
+  GitStateOperationRecord,
+  GitStateSnapshot,
+  NamedGitStateOperationRecord,
+};
 
 /** The row of a Task's git-state operation, started before the operation runs. */
 export interface TaskGitStateRecordStart {
@@ -64,6 +70,9 @@ export abstract class ProjectGitStateOperations {
 
   /** The operation recorded as `id`, a Task's or a Project's; undefined when there is none. */
   abstract find(id: string): Promise<GitStateOperationRecord | undefined>;
+
+  /** The Task's operations, oldest first, with their users named now, for its History. */
+  abstract ofTask(taskId: string): Promise<readonly NamedGitStateOperationRecord[]>;
 
   /** Ends a row still `started`, and announces it; a row that already ended stays as it is. */
   abstract endRecord(id: string, end: GitStateOperationEnd): Promise<void>;

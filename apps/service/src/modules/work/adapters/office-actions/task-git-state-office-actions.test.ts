@@ -242,7 +242,7 @@ describe("release_worktree and discard_task_changes", () => {
       ]);
     });
 
-    it("list a discard's paths, folded after 20 with how many more", async () => {
+    it("count a discard's paths, which the card's fold lists", async () => {
       const task = await create({ title: "Fix the login form" });
       withWorktree(task);
       const paths = Array.from({ length: 23 }, (_, at) => `src/file-${at + 1}.ts`);
@@ -256,8 +256,7 @@ describe("release_worktree and discard_task_changes", () => {
         "Discard the uncommitted changes in Fix the login form's worktree",
         `Folder: /office/worktrees/${task.id}`,
         "Stays at 0123456789ab",
-        ...paths.slice(0, 20),
-        "and 3 more (every path is in the call below)",
+        "23 paths go, each listed under Paths below",
         "Ignored files, such as dependencies, stay",
         `Why: ${WHY}`,
       ]);

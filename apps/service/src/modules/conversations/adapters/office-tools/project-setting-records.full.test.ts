@@ -20,6 +20,8 @@ import {
   createTemporaryRepository,
   REAL_GIT_TEST,
   type TemporaryRepository,
+  UserNamesForTests,
+  UserNamesForTestsModule,
 } from "../../../projects/index.fixtures.js";
 import { RunEnvironmentsModule } from "../../../run-environments/index.js";
 import {
@@ -40,8 +42,9 @@ let projectId: string;
 beforeEach(async () => {
   repository = await createTemporaryRepository();
   const projects = ProjectsModule.register({
-    imports: [PipelineLibraryModule, GitHubModule.register()],
+    imports: [PipelineLibraryModule, GitHubModule.register(), UserNamesForTestsModule],
     knownPipelines: PipelineLibrary,
+    userNames: UserNamesForTests,
   });
   const work = workModuleForTests();
   ({ app } = await startTestApplication({

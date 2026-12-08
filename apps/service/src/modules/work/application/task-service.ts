@@ -101,9 +101,14 @@ import {
   stopsEveryWalk,
   type FireAlarm,
 } from "../domain/fire-alarm.js";
+import {
+  taskGitStateOperationsOf,
+  type TaskGitStateOperation,
+} from "../domain/git-state-operation-words.js";
 import { FireAlarmRepository } from "../ports/fire-alarm-repository.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
 import { KnownProjects } from "../ports/known-projects.js";
+import { ProjectGitStateOperations } from "../ports/project-git-state-operations.js";
 import { ProjectWorktrees } from "../ports/project-worktrees.js";
 import { RecordEdits } from "../ports/record-edits.js";
 import { TaskRepository, type NeighbourIds, type TaskUpdate } from "../ports/task-repository.js";
@@ -157,6 +162,7 @@ export class TaskService {
     private readonly dropReasons: SavedDropReasonService,
     private readonly heldBranches: HeldBranches,
     private readonly decisions: TaskDecisions,
+    private readonly gitStateOperations: ProjectGitStateOperations,
   ) {}
 
   /**
@@ -415,20 +421,36 @@ export class TaskService {
 
   /**
    * The Task's History, oldest first: its kept state changes, the edits of its fields and the removals of its Attachments and the changes of its Auto mode, each with
-   * who or what made it. Throws TaskNotFound when there is no such Task.
+   * who or what made it, and its git-state operations on its worktree. Throws TaskNotFound when
+   * there is no such Task.
    */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "task", id } as const;
-    const [stateChanges, edits, removals, autoModeChanges, decisions, actions] = await Promise.all([
-      this.repository.stateChangesOf(id),
-      this.edits.of(record),
-      this.edits.attachmentRemovalsOf(record),
-      this.edits.autoModeChangesOf(record),
-      this.decisions.autoModeRecordsOn(id),
-      this.edits.autoModeActionsOf(id),
-    ]);
-    return historyOf(stateChanges, edits, removals, autoModeChanges, decisions, actions);
+    const [stateChanges, edits, removals, autoModeChanges, decisions, actions, operations] =
+      await Promise.all([
+        this.repository.stateChangesOf(id),
+        this.edits.of(record),
+        this.edits.attachmentRemovalsOf(record),
+        this.edits.autoModeChangesOf(record),
+        this.decisions.autoModeRecordsOn(id),
+        this.edits.autoModeActionsOf(id),
+        this.gitStateOperationsOf(id),
+      ]);
+    return historyOf(
+      stateChanges,
+      edits,
+      removals,
+      autoModeChanges,
+      decisions,
+      actions,
+      operations,
+    );
+  }
+
+  /** The Task's git-state operations on its worktree, the first started first, for its History. */
+  async gitStateOperationsOf(id: string): Promise<readonly TaskGitStateOperation[]> {
+    return taskGitStateOperationsOf(await this.gitStateOperations.ofTask(id));
   }
 
   /** The Task's Auto mode actions, oldest first, for its record's History. */

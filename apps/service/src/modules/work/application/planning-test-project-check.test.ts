@@ -73,6 +73,7 @@ import {
   PullRequestRecords,
   TaskWorktrees,
 } from "../../projects/index.js";
+import { UserNamesForTests, UserNamesForTestsModule } from "../../projects/index.fixtures.js";
 import { SkillsModule } from "../../skills/index.js";
 import { WorkEngineLevels } from "../adapters/people/work-engine-levels.js";
 import { WorkEngineLevelsModule } from "../work-engine-levels.module.js";
@@ -116,8 +117,9 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
         let worktree: { path: string; branch: string } | undefined;
         try {
           const projects = ProjectsModule.register({
-            imports: [PipelineLibraryModule, GitHubModule.register()],
+            imports: [PipelineLibraryModule, GitHubModule.register(), UserNamesForTestsModule],
             knownPipelines: PipelineLibrary,
+            userNames: UserNamesForTests,
           });
           const engineCascade = EngineCascadeModule.register({
             imports: [projects, PipelineLibraryModule, WorkEngineLevelsModule],

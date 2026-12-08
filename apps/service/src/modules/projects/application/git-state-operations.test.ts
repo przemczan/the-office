@@ -21,6 +21,7 @@ import { aProject } from "../domain/project.fixtures.js";
 import type { Project } from "../domain/project.js";
 import { Git, GitCommandFailed } from "../ports/git.js";
 import { InMemoryGitStateOperationRepository } from "../ports/git-state-operation-repository.fixtures.js";
+import { UserNamesForTests } from "../ports/user-names.fixtures.js";
 import { GitStateOperations, type GitStateOperationRequest } from "./git-state-operations.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import type { ProjectService } from "./project-service.js";
@@ -61,6 +62,7 @@ let plainGit: CommandLineGit;
 let taskBases: TaskBasesForTests;
 let worktrees: Worktrees;
 let operations: GitStateOperations;
+const userNames = new UserNamesForTests();
 let own: Project;
 const projectsById = new Map<string, Project>();
 let count = 0;
@@ -153,6 +155,7 @@ beforeAll(async () => {
     runEnvironments.registry(),
     records,
     events,
+    userNames,
   );
 });
 
@@ -1067,5 +1070,75 @@ describe("The record", REAL_GIT_TEST, () => {
 
     expect(rowOf(row.id)).toMatchObject({ outcome: "interrupted" });
     expect(recorded).toContainEqual(expect.objectContaining({ operationId: row.id }));
+  });
+});
+
+describe("reading the record", () => {
+  const ANN = "0b5a5c6e-2222-4222-8222-222222222222";
+  const GONE = "0b5a5c6e-3333-4333-8333-333333333333";
+  // Later than the rows the tests above wrote, so these are the Project's newest.
+  let at = Date.parse("2100-01-01T10:00:00.000Z");
+
+  function aRow(fields: { taskId?: string; author: GitStateOperationRequest["author"] }) {
+    at += 1000;
+    return records.start({
+      id: crypto.randomUUID(),
+      projectId: own.id,
+      taskId: fields.taskId ?? null,
+      operation: fields.taskId === undefined ? "detach-office-clone" : "release-worktree",
+      folder: "/office/worktrees/shop/task",
+      branch: "main",
+      why: "Free the branch.",
+      author: fields.author,
+      before: { head: "a".repeat(40), branch: "main" },
+      startedAt: new Date(at),
+    });
+  }
+
+  beforeEach(() => {
+    userNames.names.clear();
+    userNames.names.set(ANN, "Ann Lee");
+  });
+
+  it("names the users as they are named now; one nobody knows reads as a former user", async () => {
+    const taskId = crypto.randomUUID();
+    await aRow({
+      taskId,
+      author: { madeBy: { kind: "person", roleKey: "caretaker" }, askedBy: ANN, allowedBy: GONE },
+    });
+    await aRow({ taskId, author: { madeBy: { kind: "user", userId: GONE } } });
+    await aRow({
+      taskId,
+      author: { madeBy: { kind: "person", roleKey: "caretaker" }, askedBy: ANN, allowedBy: "cto" },
+    });
+
+    const rows = await operations.ofTask(taskId);
+
+    expect(
+      rows.map(({ madeByName, askedByName, allowedByName }) => ({
+        madeByName,
+        askedByName,
+        allowedByName,
+      })),
+    ).toEqual([
+      { madeByName: null, askedByName: "Ann Lee", allowedByName: "a former user" },
+      { madeByName: "a former user", askedByName: null, allowedByName: null },
+      // A Consultant's Allow once is kept by their Role's key, which names no user.
+      { madeByName: null, askedByName: "Ann Lee", allowedByName: null },
+    ]);
+    userNames.names.set(ANN, "Ann Lee-Ito");
+    expect((await operations.ofTask(taskId))[0]?.askedByName).toBe("Ann Lee-Ito");
+  });
+
+  it("lists the Project's newest first, at most the limit, and refuses an unknown Project", async () => {
+    const older = await aRow({ author: { madeBy: { kind: "user", userId: ANN } } });
+    const newer = await aRow({ author: { madeBy: { kind: "user", userId: ANN } } });
+
+    const newest = await operations.newestOf(own.id, 2);
+
+    expect(newest.map(({ id }) => id)).toEqual([newer.id, older.id]);
+    expect(newest[0]?.madeByName).toBe("Ann Lee");
+    expect((await operations.newestOf(own.id, 1)).map(({ id }) => id)).toEqual([newer.id]);
+    await expect(operations.newestOf("no-such-project", 20)).rejects.toThrow(ProjectNotFound);
   });
 });

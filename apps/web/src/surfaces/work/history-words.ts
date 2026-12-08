@@ -27,6 +27,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "auto-mode") return autoModeWords.historyLine(entry.autoMode, entry.by);
   if (entry.kind === "decision") return decisionWords(entry);
   if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
+  if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`
@@ -51,6 +52,43 @@ function autoModeActionWords({
       ? `Merged into ${into} on ${remote}, which is now at ${short}`
       : `Merged into ${into} on ${remote} as one commit ${short}`;
   return `${landed}, by Auto mode${overrodePullRequest ? " (the Project publishes by pull request)" : ""}`;
+}
+
+type GitStateOperationEntry = Extract<HistoryEntry, { kind: "git-state-operation" }>;
+
+function filesWords(count: number): string {
+  return count === 1 ? "1 file" : `${count} files`;
+}
+
+/**
+ * A git-state operation on the Task's worktree, as the service words it: "Worktree released by …:
+ * <why>", "Uncommitted changes discarded (2 files) by …: <why>", and while it runs, failed or
+ * didn't finish, "Worktree release by …: <why> — failed: <git's words>".
+ */
+function gitStateOperationWords(entry: GitStateOperationEntry): string {
+  const who = [
+    entry.by,
+    ...(entry.askedBy === null ? [] : [`asked by ${entry.askedBy}`]),
+    ...(entry.allowedBy === null ? [] : [`allowed by ${entry.allowedBy}`]),
+  ].join(", ");
+  const files = filesWords(entry.paths.length);
+  if (entry.outcome === "done") {
+    const done =
+      entry.operation === "release-worktree"
+        ? "Worktree released"
+        : `Uncommitted changes discarded (${files})`;
+    return `${done} by ${who}: ${entry.why}`;
+  }
+  const move =
+    entry.operation === "release-worktree"
+      ? "Worktree release"
+      : `Discard of uncommitted changes (${files})`;
+  const how = {
+    started: "running",
+    failed: entry.detail === null ? "failed" : `failed: ${entry.detail}`,
+    interrupted: "didn't finish: The Office stopped while it ran",
+  }[entry.outcome];
+  return `${move} by ${who}: ${entry.why} — ${how}`;
 }
 
 type DecisionEntry = Extract<HistoryEntry, { kind: "decision" }>;

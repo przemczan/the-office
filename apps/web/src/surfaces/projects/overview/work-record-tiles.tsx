@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { Project } from "@the-office/contracts";
+import type { Project, Role } from "@the-office/contracts";
 import { Badge, Icon, ProgressBar, Timeline, type TimelineItem } from "@the-office/ui";
 import type { ReactNode } from "react";
+import { roleQueries } from "../../../api/people.ts";
 import { projectQueries } from "../../../api/projects.ts";
 import { ideaQueries, initiativeQueries, taskQueries } from "../../../api/work.ts";
 import { checkedWords } from "../../../shell/code-host-words.ts";
 import { useClock } from "../../../shell/use-clock.ts";
 import { progressWords } from "../../../shell/work/initiative-progress.ts";
+import { GIT_ACTIVITY_LEAD, gitActivityWords } from "../git-operation-words.ts";
 import {
   ACTIVITY_DAYS,
   ACTIVITY_LEADS,
@@ -144,11 +146,16 @@ export function IdeasTile({ project }: { readonly project: Project }): ReactNode
   );
 }
 
-/** The Project's Tasks done or published and Ideas captured lately, newest first. */
+/**
+ * The Project's Tasks done or published, Ideas captured, setting changes and git operations lately,
+ * newest first.
+ */
 export function RecentActivityTile({ project }: { readonly project: Project }): ReactNode {
   const tasks = useQuery(taskQueries.list());
   const ideas = useQuery(ideaQueries.list());
   const settingChanges = useQuery(projectQueries.settingChanges(project.id));
+  const gitOperations = useQuery(projectQueries.gitStateOperations(project.id));
+  const roles = useQuery(roleQueries.list());
   const now = useClock();
   return (
     <OverviewTile
@@ -159,27 +166,47 @@ export function RecentActivityTile({ project }: { readonly project: Project }): 
           Open in Work
         </Link>
       }
-      readings={[tasks, ideas, settingChanges]}
+      readings={[tasks, ideas, settingChanges, gitOperations]}
     >
       {() => {
         const lines = activityLines(
           tasks.data ?? [],
           ideas.data ?? [],
           settingChanges.data ?? [],
+          gitOperations.data ?? [],
           project.id,
           now,
         );
         if (lines.length === 0) {
           return <TileEmpty>Nothing in the last {ACTIVITY_DAYS} days.</TileEmpty>;
         }
-        return <Timeline items={lines.map(timelineItemOf)} />;
+        return <Timeline items={lines.map((line) => timelineItemOf(line, roles.data))} />;
       }}
     </OverviewTile>
   );
 }
 
-function timelineItemOf(line: ActivityLine): TimelineItem {
+function timelineItemOf(line: ActivityLine, roles: readonly Role[] | undefined): TimelineItem {
   const time = checkedWords(line.at);
+  if (line.kind === "git-operation") {
+    const { operation } = line;
+    const words = gitActivityWords(operation, roles);
+    return {
+      id: `git-${operation.id}`,
+      icon: "git-fork",
+      tone: "neutral",
+      actor: GIT_ACTIVITY_LEAD,
+      title:
+        operation.taskId === null ? (
+          words
+        ) : (
+          <Link to="/tasks/$taskId" params={{ taskId: operation.taskId }}>
+            {words}
+          </Link>
+        ),
+      time,
+    };
+  }
   if (line.kind === "setting-changed") {
     const { change } = line;
     const { who, what } = settingChangeWords(change);

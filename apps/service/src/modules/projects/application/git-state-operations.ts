@@ -6,8 +6,11 @@ import {
   DISCARD_PATHS_LIMIT,
   gitStateRefusals,
   INITIATIVE_BRANCH_PREFIX,
+  namedRecordOf,
   TASK_BRANCH_PREFIX,
+  userIdsOf,
   type GitStateOperationAuthor,
+  type NamedGitStateOperationRecord,
   type GitStateOperationEnd,
   type GitStateOperationKind,
   type GitStateOperationRecord,
@@ -18,6 +21,7 @@ import type { Project } from "../domain/project.js";
 import { existingBranchUnusable, ExistingBranchUnusable } from "../domain/task-base.js";
 import { Git, GitCommandFailed, type GitVariables, type Head } from "../ports/git.js";
 import { GitStateOperationRepository } from "../ports/git-state-operation-repository.js";
+import { UserNames } from "../ports/user-names.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { ProjectService } from "./project-service.js";
 import {
@@ -134,6 +138,7 @@ export class GitStateOperations {
     private readonly runEnvironments: TaskRunEnvironments,
     private readonly records: GitStateOperationRepository,
     private readonly events: EventBus,
+    private readonly userNames: UserNames,
   ) {}
 
   // Reading, for the tools' checks.
@@ -401,14 +406,21 @@ export class GitStateOperations {
     }
   }
 
-  /** The Project's newest operations, newest first. */
-  newest(projectId: string, limit: number): Promise<readonly GitStateOperationRecord[]> {
-    return this.records.newest(projectId, limit);
+  /**
+   * The Project's newest operations, newest first, at most `limit`, with their users named. Throws
+   * ProjectNotFound when there is no such Project.
+   */
+  async newestOf(
+    projectId: string,
+    limit: number,
+  ): Promise<readonly NamedGitStateOperationRecord[]> {
+    const project = await this.projects.read(projectId);
+    return this.named(await this.records.newest(project.id, limit));
   }
 
-  /** The Task's operations, oldest first, as its History merges them. */
-  ofTask(taskId: string): Promise<readonly GitStateOperationRecord[]> {
-    return this.records.ofTask(taskId);
+  /** The Task's operations, oldest first, with their users named, as its History merges them. */
+  async ofTask(taskId: string): Promise<readonly NamedGitStateOperationRecord[]> {
+    return this.named(await this.records.ofTask(taskId));
   }
 
   // Judging: the same for a check and inside the lock.
@@ -668,6 +680,15 @@ export class GitStateOperations {
         heldWorktreeStays: changed.heldWorktreeStays,
       }),
     };
+  }
+
+  /** The records with their users' names, read once for them all. */
+  private async named(
+    records: readonly GitStateOperationRecord[],
+  ): Promise<readonly NamedGitStateOperationRecord[]> {
+    if (records.length === 0) return [];
+    const names = await this.userNames.namesOf([...new Set(records.flatMap(userIdsOf))]);
+    return records.map((record) => namedRecordOf(record, names));
   }
 
   private async announce(record: GitStateOperationRecord): Promise<void> {

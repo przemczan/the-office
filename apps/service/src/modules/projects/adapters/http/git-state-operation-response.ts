@@ -1,5 +1,21 @@
-import type { GitStateOperation } from "@the-office/contracts";
-import type { GitStateOperationRecord } from "../../domain/git-state-operation.js";
+import type { GitStateOperation, NamedGitStateOperation } from "@the-office/contracts";
+import type {
+  GitStateOperationRecord,
+  NamedGitStateOperationRecord,
+} from "../../domain/git-state-operation.js";
+
+/** A recorded git-state operation with its users named, as the Project's list answers it. */
+export function toNamedGitStateOperationResponse(
+  record: NamedGitStateOperationRecord,
+): NamedGitStateOperation {
+  const { madeByName, askedByName, allowedByName, ...recorded } = record;
+  return {
+    ...toGitStateOperationResponse(recorded),
+    madeByName,
+    askedByName,
+    allowedByName,
+  };
+}
 
 /** A recorded git-state operation as its route answers it. */
 export function toGitStateOperationResponse(record: GitStateOperationRecord): GitStateOperation {

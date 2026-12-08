@@ -1698,6 +1698,10 @@
   padding-left: 16px;
 }
 
+.held-call-input .folded-list-more > summary {
+  padding-left: 16px;
+}
+
 .held-call-block {
   flex: 1 1 100%;
   min-width: 0;

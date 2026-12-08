@@ -2,6 +2,7 @@ import type {
   CiRun,
   Idea,
   Initiative,
+  NamedGitStateOperation,
   Project,
   ProjectSettingChange,
   PullRequest,
@@ -83,6 +84,34 @@ export function aSettingChange(
     summary: "changed Commands",
     by: { kind: "user", user: { userId: uuid(90), name: "Ann Lee" } },
     at: hoursAgo(1),
+    ...fields,
+  };
+}
+
+export function aGitOperation(
+  id: string,
+  fields: Partial<NamedGitStateOperation> = {},
+): NamedGitStateOperation {
+  return {
+    id,
+    projectId: PROJECT.id,
+    taskId: null,
+    operation: "fast-forward-branch",
+    folder: null,
+    branch: "main",
+    why: "The base branch is behind origin.",
+    madeBy: { kind: "person", roleKey: "devops" },
+    askedBy: null,
+    allowedBy: null,
+    before: { head: "a".repeat(40), branch: "main" },
+    after: { head: "b".repeat(40), branch: "main" },
+    outcome: "done",
+    detail: null,
+    startedAt: hoursAgo(1),
+    endedAt: hoursAgo(1),
+    madeByName: null,
+    askedByName: null,
+    allowedByName: null,
     ...fields,
   };
 }

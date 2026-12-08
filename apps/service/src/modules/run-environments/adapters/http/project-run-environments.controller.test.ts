@@ -21,6 +21,8 @@ import {
   gitIn,
   REAL_GIT_TEST,
   type TemporaryRepository,
+  UserNamesForTests,
+  UserNamesForTestsModule,
 } from "../../../projects/index.fixtures.js";
 import { TaskService } from "../../../work/index.js";
 import { ownProjectsQueue, workModuleForTests } from "../../../work/index.fixtures.js";
@@ -50,8 +52,9 @@ let project: Project;
 beforeEach(async () => {
   repository = await createTemporaryRepository();
   const projects = ProjectsModule.register({
-    imports: [PipelineLibraryModule, GitHubModule.register()],
+    imports: [PipelineLibraryModule, GitHubModule.register(), UserNamesForTestsModule],
     knownPipelines: PipelineLibrary,
+    userNames: UserNamesForTests,
   });
   const work = workModuleForTests();
   ({ app, url } = await startTestApplication({

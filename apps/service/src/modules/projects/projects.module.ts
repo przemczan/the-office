@@ -29,6 +29,7 @@ import { CiRunsController } from "./adapters/http/ci-runs.controller.js";
 import { IssuesController } from "./adapters/http/issues.controller.js";
 import { EnvironmentChecksController } from "./adapters/http/environment-checks.controller.js";
 import { WorkstationCommandsController } from "./adapters/http/workstation-commands.controller.js";
+import { GitStateOperationsController } from "./adapters/http/git-state-operations.controller.js";
 import { ProjectImagesController } from "./adapters/http/project-images.controller.js";
 import { ProjectOfficeActionsController } from "./adapters/http/project-office-actions.controller.js";
 import { ProjectServerValuesController } from "./adapters/http/project-server-values.controller.js";
@@ -134,6 +135,7 @@ import { WorkstationCommandRunRepository } from "./ports/workstation-command-run
 import { IssueLinkRepository } from "./ports/issue-link-repository.js";
 import { Git } from "./ports/git.js";
 import { KnownPipelines } from "./ports/known-pipelines.js";
+import { UserNames } from "./ports/user-names.js";
 import { ProjectImageFiles } from "./ports/project-image-files.js";
 import { ProjectRepository } from "./ports/project-repository.js";
 import { PullRequestRepository } from "./ports/pull-request-repository.js";
@@ -145,6 +147,8 @@ export interface ProjectsModuleOptions {
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   readonly knownPipelines: Type<KnownPipelines>;
+  /** The users' names, which the git-state operations' records keep by id: Users. */
+  readonly userNames: Type<UserNames>;
 }
 
 @Module({})
@@ -155,7 +159,7 @@ export class ProjectsModule implements NestModule {
       .forRoutes({ path: "projects/:id/images/:image/:palette", method: RequestMethod.POST });
   }
 
-  static register({ imports, knownPipelines }: ProjectsModuleOptions): DynamicModule {
+  static register({ imports, knownPipelines, userNames }: ProjectsModuleOptions): DynamicModule {
     return {
       module: ProjectsModule,
       // The Project page lists the repository's own skills through the Skills module and keeps its
@@ -180,6 +184,7 @@ export class ProjectsModule implements NestModule {
         TestTargetsChatsController,
         EnvironmentChecksController,
         WorkstationCommandsController,
+        GitStateOperationsController,
         TaskChangesController,
         RepositoryFilesController,
         RepositoryClonesController,
@@ -236,6 +241,7 @@ export class ProjectsModule implements NestModule {
         TaskRunEnvironments,
         TaskCommandRunner,
         { provide: KnownPipelines, useExisting: knownPipelines },
+        { provide: UserNames, useExisting: userNames },
         EnvironmentChecks,
         WorkstationCommands,
         RepositoryClones,

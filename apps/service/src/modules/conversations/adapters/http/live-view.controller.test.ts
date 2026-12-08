@@ -28,6 +28,7 @@ import {
   ProjectService,
   ProjectsModule,
 } from "../../../projects/index.js";
+import { UserNamesForTests, UserNamesForTestsModule } from "../../../projects/index.fixtures.js";
 import { ConversationsModule } from "../../conversations.module.js";
 import { LiveViewChanged } from "../../domain/conversation-events.js";
 
@@ -39,8 +40,9 @@ beforeAll(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-live-view-"));
   // As AppModule builds them, so the Live view reads the real People.
   const projects = ProjectsModule.register({
-    imports: [PipelineLibraryModule, GitHubModule.register()],
+    imports: [PipelineLibraryModule, GitHubModule.register(), UserNamesForTestsModule],
     knownPipelines: PipelineLibrary,
+    userNames: UserNamesForTests,
   });
   const engineCascade = EngineCascadeModule.register({
     imports: [projects, PipelineLibraryModule, WorkLevelsForTestsModule],

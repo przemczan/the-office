@@ -38,6 +38,8 @@ import { FireAlarmRepository } from "../../ports/fire-alarm-repository.js";
 import { TaskRepository } from "../../ports/task-repository.js";
 import { KnownPipelines } from "../../ports/known-pipelines.js";
 import { KnownProjects } from "../../ports/known-projects.js";
+import { ProjectGitStateOperations } from "../../ports/project-git-state-operations.js";
+import { aNamedGitStateOperation } from "../../domain/git-state-operation-words.fixtures.js";
 import { QueueService } from "../../application/queue-service.js";
 import {
   ANOTHER_SIGNED_IN_FOR_TESTS,
@@ -49,6 +51,7 @@ import {
   FireAlarmRepositoryForTests,
   KnownEngineCascadeForTests,
   KnownProjectsForTests,
+  ProjectGitStateOperationsForTests,
   ProjectInitiativeBranchesForTests,
   ProjectWorktreesForTests,
   TaskDecisionsForTests,
@@ -750,6 +753,45 @@ describe("Auto mode", () => {
     expect(history.filter(({ kind }) => kind === "auto-mode")).toMatchObject([
       { kind: "auto-mode", autoMode: true },
     ]);
+  });
+
+  it("merges the Task's git-state operations into its History by when each started", async () => {
+    const task = await create();
+    const created = (await work.app.get(TaskRepository).stateChangesOf(task.id))[0]!.at;
+    (work.app.get(ProjectGitStateOperations) as ProjectGitStateOperationsForTests).named.set(
+      task.id,
+      [
+        aNamedGitStateOperation(task.id, {
+          operation: "discard-task-changes",
+          before: { head: "abc", branch: `office/${task.id}`, paths: ["src/a.ts"] },
+          askedBy: "00000000-0000-4000-8000-000000000001",
+          askedByName: "Ann Lee",
+          allowedBy: "cto",
+          startedAt: new Date(created.getTime() + HOUR),
+        }),
+      ],
+    );
+
+    const history = historySchema.parse(
+      await (await sendJson(work, "GET", `/tasks/${task.id}/history`)).json(),
+    );
+
+    expect(history.map(({ kind }) => kind)).toEqual(["state-change", "git-state-operation"]);
+    expect(history[1]).toEqual({
+      kind: "git-state-operation",
+      at: new Date(created.getTime() + HOUR).toISOString(),
+      operation: "discard-task-changes",
+      outcome: "done",
+      by: "the person in the Role developer",
+      askedBy: "the user Ann Lee",
+      allowedBy: "the person in the Role cto",
+      why: "Another Task needs the branch.",
+      folder: `/worktrees/${task.id}`,
+      branch: `office/${task.id}`,
+      head: "abc",
+      paths: ["src/a.ts"],
+      detail: null,
+    });
   });
 
   it("keeps a merge Publish made in Auto mode in History as made by Auto mode, and announces it", async () => {

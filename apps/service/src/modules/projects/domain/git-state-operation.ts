@@ -131,6 +131,50 @@ export interface GitStateOperationRecord {
   readonly endedAt: Date | null;
 }
 
+/**
+ * An operation with its users' names, resolved as it is read: the record keeps ids alone, so a
+ * renamed user reads as they are named now. A person is named by their Role key.
+ */
+export interface NamedGitStateOperationRecord extends GitStateOperationRecord {
+  /** The user's name for a user's operation, or `FORMER_USER`; null for a person's. */
+  readonly madeByName: string | null;
+  /** The name of the user who asked, or `FORMER_USER`; null when none is recorded. */
+  readonly askedByName: string | null;
+  /** The name of the user who allowed it, or `FORMER_USER`; null for none or a Consultant. */
+  readonly allowedByName: string | null;
+}
+
+/** How a user nobody knows any more reads. */
+export const FORMER_USER = "a former user";
+
+/** The user ids a record names: who made it, asked for it and allowed it. */
+export function userIdsOf(record: GitStateOperationRecord): readonly string[] {
+  return [
+    ...(record.madeBy.kind === "user" ? [record.madeBy.userId] : []),
+    ...(record.askedBy === null ? [] : [record.askedBy]),
+    ...(record.allowedBy === null ? [] : [record.allowedBy]),
+  ];
+}
+
+// A user id is a UUID; a Consultant who allowed a held call is kept by their Role's key instead.
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The record with its users named from `names` (removed users included); an unknown user reads as `FORMER_USER`. */
+export function namedRecordOf(
+  record: GitStateOperationRecord,
+  names: ReadonlyMap<string, string>,
+): NamedGitStateOperationRecord {
+  const userNamed = (id: string): string => names.get(id) ?? FORMER_USER;
+  const allowedByName = (id: string): string | null =>
+    names.get(id) ?? (USER_ID.test(id) ? FORMER_USER : null);
+  return {
+    ...record,
+    madeByName: record.madeBy.kind === "user" ? userNamed(record.madeBy.userId) : null,
+    askedByName: record.askedBy === null ? null : userNamed(record.askedBy),
+    allowedByName: record.allowedBy === null ? null : allowedByName(record.allowedBy),
+  };
+}
+
 /** The record of an operation as `start` writes it. */
 export function startedRecordOf(start: GitStateOperationStart): GitStateOperationRecord {
   const { author, ...rest } = start;

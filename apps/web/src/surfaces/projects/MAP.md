@@ -3,7 +3,7 @@
 ## Owns
 
 - The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
-- A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment (with the Environment check and the Workstation commands block, `workstation-commands-block.tsx`), Run environment.
+- A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment (with the Environment check, the Workstation commands block, `workstation-commands-block.tsx`, and the Git operations block, `git-operations-block.tsx`), Run environment.
 - More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Recent activity.
 - Run environment words (`run-environment-words.ts`).
 
@@ -29,7 +29,7 @@
 - The Action editor keeps one draft across kinds and sends only the chosen kind's; Leaves the workstation is kept as sent.
 - Devices: a pairing's end is learned only from `project-device.changed`, never the Pair answer.
 - The Pull requests tile's Publish a branch… button opens the shell's window with the Project fixed, held by the Overview like the Run window, as crossing a breakpoint re-parents the tiles; the Branch picker lives in the shell (`shell/branch-picker/`).
-- Recent activity reads `projectQueries.settingChanges` under the Projects' key.
+- Recent activity reads `projectQueries.settingChanges` under the Projects' key, and merges in `projectQueries.gitStateOperations` by when each started (the Git operations block's read).
 - On a phone the top bar's Back (the Project page's `parent`) replaces `‹ All Projects`; the Engine and Actions history tables are `narrow="own-box"`.
 
 ## Spec
@@ -58,13 +58,15 @@
 - `engine-people.tsx`: EngineGroup, Forced, EnginePeople
 - `engine-stand-ins.tsx`: EngineStandIns
 - `environment-check-block.tsx`: EnvironmentCheckBlock
-- `environment-labels.ts`: checkBadge, worktreeCheckLabel, worktreeCheckDetail, commandCheckLabel, runSummary, formatDuration, SecretVariableDraft, EnvironmentDraft, draftOf, draftChanged, withNewSecret, secretValueKept, environmentOf
+- `environment-labels.ts`: ALLOWED_BY_AUTHORITY, checkBadge, worktreeCheckLabel, worktreeCheckDetail, commandCheckLabel, runSummary, formatDuration, SecretVariableDraft, EnvironmentDraft, draftOf, draftChanged, withNewSecret, secretValueKept, environmentOf
 - `environment-variables-block.tsx`: EnvironmentVariablesBlock, SecretVariables
 - `feature-words.ts`: FEATURE_ROWS, FEATURE_NEEDS, featureName, needsWords, switchedOffWords
 - `features-block.tsx`: FeaturesBlock
 - `file-preview.tsx`: FilePreview
 - `files-search.ts`: ProjectFilesSearch, projectFilesSearchOf
 - `files-section.tsx`: ProjectFilesSection
+- `git-operation-words.ts`: NO_GIT_OPERATIONS, GIT_OPERATION_NAMES, GIT_OPERATION_OUTCOMES, INTERRUPTED_WORDS, shortCommit, madeByWords, allowedByWords, snapshotWords, beforeAfterWords, pathsOf, GIT_ACTIVITY_LEAD, gitActivityWords
+- `git-operations-block.tsx`: GitOperationsBlock
 - `github-repository-picker.tsx`: useGitHubRepositoriesEarly, GitHubRepositoryPicker
 - `github-repository-words.ts`: RepositoryRow, repositoryRowsOf, repositoryKeyOf, repositoryAddressOf, matchIn, pushedWords
 - `mark-picker.tsx`: MarkPicker
@@ -98,8 +100,8 @@
 - `test-targets-block.tsx`: TEST_TARGETS_ANCHOR, TestTargetsBlock, testTargetsDraftOf
 - `version-tile.tsx`: VersionTile
 - `work-block.tsx`: WorkBlock
-- `workstation-commands-block.tsx`: NO_WORKSTATION_COMMANDS, ALLOWED_BY_AUTHORITY, WorkstationCommandsBlock
-- Tests: add-project-dialog.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
+- `workstation-commands-block.tsx`: NO_WORKSTATION_COMMANDS, WorkstationCommandsBlock
+- Tests: add-project-dialog.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, git-operations-block.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
 
 ### actions/
 
@@ -129,7 +131,7 @@
 - `overview-section.tsx`: lanesOf, ProjectOverviewSection, ProjectOverview
 - `overview-tile.tsx`: TileReading, OverviewTile, TileEmpty, useNarrowToProject
 - `overview-words.ts`: OverviewInitiative, initiativesOfProject, newIdeasOfProject, activeTestInstances, NewestCiRuns, newestCiRuns, ACTIVITY_DAYS, ACTIVITY_LINES, ActivityLine, activityLines, ACTIVITY_LEADS, SettingChangeWords, settingChangeWords, firstFailedStep, RemoteSignIn, remoteSignIn
-- `overview.fixtures.ts`: NOW, PROJECT, uuid, hoursAgo, aSettingChange, aTask, anIdea, anInitiative, aCiRun, aPullRequest, anInstance
+- `overview.fixtures.ts`: NOW, PROJECT, uuid, hoursAgo, aSettingChange, aGitOperation, aTask, anIdea, anInitiative, aCiRun, aPullRequest, anInstance
 - `work-record-tiles.tsx`: InitiativesTile, IdeasTile, RecentActivityTile
 - Tests: overview-section.test.tsx, overview-words.test.ts
 

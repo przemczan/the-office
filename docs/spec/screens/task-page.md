@@ -500,6 +500,13 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Moved from Planning to Backlog by …", "Title edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
 - A Decision routed in Auto mode is one entry: when and to whom it was put, each pass-on with its category, and who answered ([2.1.5](../2.1.5-planning-and-start.md#decisions-in-auto-mode)).
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
+- A Task's git-state operations on its worktree are rows too, merged by when each started ([5.5](../5.5-git-and-isolation.md#the-record-of-git-state-operations)):
+  - "Worktree released by <who>, asked by <user>, allowed by <user>: <why>", and "Uncommitted changes discarded (<n> files) by …: <why>"; the asked and allowed clauses are left out when nobody;
+  - while it runs, "Worktree release by …: <why> — running" (a discard: "Discard of uncommitted changes (<n> files) by …"); failed, "… — failed: <git's words>"; interrupted, "… — didn't finish: The Office stopped while it ran";
+  - names of people and users are resolved when read; a removed user reads "a former user";
+  - a discard's paths are listed under its line, the first 20 shown and the rest under a fold "and <n> more";
+  - `read_task` lists a discard's paths after its line;
+  - the event `project.git-state-operation` with this Task's id refreshes the History.
 - Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
 - Rules: [2.1.3](../2.1.3-tasks.md#history).
 

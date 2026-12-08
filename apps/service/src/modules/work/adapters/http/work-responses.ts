@@ -418,6 +418,23 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
       overrodePullRequest: overrode === "pull-request",
     };
   }
+  if (entry.kind === "git-state-operation") {
+    return {
+      kind: "git-state-operation",
+      at,
+      operation: entry.operation,
+      outcome: entry.outcome,
+      by: entry.by,
+      askedBy: entry.askedBy,
+      allowedBy: entry.allowedBy,
+      why: entry.why,
+      folder: entry.folder,
+      branch: entry.branch,
+      head: entry.head,
+      paths: [...entry.paths],
+      detail: entry.detail,
+    };
+  }
   const by = stateChangeCauseWords(entry.by);
   switch (entry.kind) {
     case "edit":

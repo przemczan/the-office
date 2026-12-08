@@ -6,6 +6,7 @@ import type {
 import { describe, expect, it } from "vitest";
 import {
   aCiRun,
+  aGitOperation,
   anIdea,
   anInitiative,
   anInstance,
@@ -139,7 +140,7 @@ describe("newestCiRuns", () => {
 });
 
 describe("activityLines", () => {
-  it("lists Tasks done or published, Ideas captured and setting changes in the last 7 days, newest first", () => {
+  it("lists Tasks done or published, Ideas captured, setting changes and git operations in the last 7 days, newest first", () => {
     const tasks = [
       aTask("done", { state: "done", endedAt: hoursAgo(1) }),
       aTask("done-and-published", {
@@ -163,16 +164,23 @@ describe("activityLines", () => {
       aSettingChange("setting-too-old", { at: hoursAgo(8 * DAY_HOURS) }),
     ];
 
-    const lines = activityLines(tasks, ideas, settingChanges, PROJECT.id, NOW);
+    const gitOperations = [
+      aGitOperation("fast-forward", { startedAt: hoursAgo(2.75) }),
+      aGitOperation("git-too-old", { startedAt: hoursAgo(8 * DAY_HOURS) }),
+    ];
+
+    const lines = activityLines(tasks, ideas, settingChanges, gitOperations, PROJECT.id, NOW);
 
     expect(lines.map((line) => [line.kind, recordIdOf(line)])).toEqual([
       ["done", "done"],
       ["idea-captured", "captured"],
       ["setting-changed", "commands"],
+      ["git-operation", "fast-forward"],
       ["done", "done-and-published"],
       ["published", "published"],
     ]);
     expect(lines.map((line) => line.kind === "done" && line.published)).toEqual([
+      false,
       false,
       false,
       false,
@@ -186,7 +194,7 @@ describe("activityLines", () => {
       anIdea(`idea-${index}`, { capturedAt: hoursAgo(index + 1) }),
     );
 
-    const lines = activityLines([], ideas, [], PROJECT.id, NOW);
+    const lines = activityLines([], ideas, [], [], PROJECT.id, NOW);
 
     expect(lines).toHaveLength(ACTIVITY_LINES);
     expect(lines[0]?.at).toBe(hoursAgo(1));
@@ -237,6 +245,8 @@ function recordIdOf(line: ActivityLine): string {
       return line.idea.id;
     case "setting-changed":
       return line.change.id;
+    case "git-operation":
+      return line.operation.id;
     default:
       return line.task.id;
   }

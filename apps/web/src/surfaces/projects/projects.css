@@ -1368,6 +1368,24 @@ button.github-repository.selected:hover:not(:disabled) {
   overflow-wrap: anywhere;
 }
 
+/* A git operation's paths, folded past 20. */
+.git-operation-paths {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.git-operation-path-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-caption);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
 .environment-check-detail {
   font: var(--type-caption);
   color: var(--fg-3);

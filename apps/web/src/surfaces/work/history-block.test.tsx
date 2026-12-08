@@ -68,6 +68,27 @@ const autoModeMerge = (subject: string | null, overrodePullRequest: boolean) =>
     overrodePullRequest,
   });
 
+type GitOperationEntry = Extract<History[number], { kind: "git-state-operation" }>;
+
+function gitOperation(more: Partial<GitOperationEntry>): GitOperationEntry {
+  return {
+    kind: "git-state-operation",
+    at: "2026-11-21T10:00:00.000Z",
+    operation: "release-worktree",
+    outcome: "done",
+    by: "Nina",
+    askedBy: "the user Ann Lee",
+    allowedBy: "the user Bo",
+    why: "Free the disk",
+    folder: "/data/worktrees/shop/task",
+    branch: "office/task",
+    head: "1a2b3c4d5e6f7a8b9c0d1a2b3c4d5e6f7a8b9c0d",
+    paths: [],
+    detail: null,
+    ...more,
+  };
+}
+
 describe("a record's History", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -155,6 +176,61 @@ describe("a record's History", () => {
     expect(autoModeEntry(true)).toBe("Auto mode turned on by the user Ann Lee");
     expect(autoModeEntry(false)).toBe("Auto mode turned off by the user Ann Lee");
     expect(autoModeEntry(null)).toBe("Auto mode follows the Initiative by the user Ann Lee");
+  });
+
+  it("words a git-state operation with who made, asked for and allowed it, and why", () => {
+    expect(historyEntryWords(gitOperation({}))).toBe(
+      "Worktree released by Nina, asked by the user Ann Lee, allowed by the user Bo: Free the disk",
+    );
+    expect(
+      historyEntryWords(
+        gitOperation({
+          operation: "discard-task-changes",
+          paths: ["a.ts", "b.ts"],
+          askedBy: null,
+          allowedBy: null,
+        }),
+      ),
+    ).toBe("Uncommitted changes discarded (2 files) by Nina: Free the disk");
+    expect(historyEntryWords(gitOperation({ outcome: "started" }))).toBe(
+      "Worktree release by Nina, asked by the user Ann Lee, allowed by the user Bo: Free the disk — running",
+    );
+    expect(
+      historyEntryWords(
+        gitOperation({
+          operation: "discard-task-changes",
+          paths: ["a.ts"],
+          outcome: "failed",
+          detail: "fatal: index.lock exists",
+          askedBy: null,
+          allowedBy: null,
+        }),
+      ),
+    ).toBe(
+      "Discard of uncommitted changes (1 file) by Nina: Free the disk — failed: fatal: index.lock exists",
+    );
+    expect(historyEntryWords(gitOperation({ outcome: "interrupted", askedBy: null }))).toBe(
+      "Worktree release by Nina, allowed by the user Bo: Free the disk — didn't finish: The Office stopped while it ran",
+    );
+  });
+
+  it("folds a discard's paths past 20 under its line", () => {
+    const paths = Array.from({ length: 25 }, (_, index) => `src/file-${index + 1}.ts`);
+    const page = render(
+      <HistoryList history={[gitOperation({ operation: "discard-task-changes", paths })]} />,
+    );
+
+    const line = page.querySelector("ol.record-history > li");
+    expect(line?.textContent).toMatch(/^Uncommitted changes discarded \(25 files\) by Nina/);
+    expect(line?.querySelectorAll("ul[aria-label='Paths'] > li")).toHaveLength(20);
+    expect(line?.querySelector("details summary")?.textContent).toBe("and 5 more");
+    expect(line?.querySelector("details")?.textContent).toContain("src/file-25.ts");
+  });
+
+  it("shows no paths for a release", () => {
+    const page = render(<HistoryList history={[gitOperation({})]} />);
+
+    expect(page.querySelector("ul[aria-label='Paths']")).toBeNull();
   });
 
   it("folds to how many changes there are and when the last was", () => {

@@ -158,10 +158,12 @@ export class AppModule {
       ],
       skipSetupBasics: config.skipSetupBasics ?? false,
     });
-    // One instance, so every git change on a repository goes through the same locks.
+    // One instance, so every git change on a repository goes through the same locks. The
+    // git-state operations' records name their users through Users.
     const projects = ProjectsModule.register({
-      imports: [PipelineLibraryModule, github],
+      imports: [PipelineLibraryModule, github, users],
       knownPipelines: PipelineLibrary,
+      userNames: Users,
     });
     const engineCascade = EngineCascadeModule.register({
       imports: [projects, PipelineLibraryModule, WorkEngineLevelsModule],

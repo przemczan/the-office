@@ -186,6 +186,7 @@ export {
 } from "./application/git-state-operations.js";
 export {
   DISCARD_PATHS_LIMIT,
+  FORMER_USER,
   GIT_STATE_OPERATION_KINDS,
   GIT_STATE_OPERATION_OUTCOME_WORDS,
   gitStateAuthorOf,
@@ -196,6 +197,7 @@ export {
   type GitStateOperationOutcome,
   type GitStateOperationRecord,
   type GitStateSnapshot,
+  type NamedGitStateOperationRecord,
   type TaskGitStateOperationKind,
 } from "./domain/git-state-operation.js";
 export { GitStateOperationRecorded } from "./domain/git-state-operation-events.js";

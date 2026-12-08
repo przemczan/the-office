@@ -12,6 +12,7 @@ import {
 } from "../../../shell/page.fixtures.tsx";
 import {
   aCiRun,
+  aGitOperation,
   anIdea,
   anInitiative,
   anInstance,
@@ -212,6 +213,22 @@ function withData(more: Answers = {}): Answers {
         aSettingChange(uuid(13), { summary: "changed Install", at: hoursAgo(7) }),
       ],
     }),
+    "GET /api/projects/shop/git-state-operations": ok({
+      operations: [
+        aGitOperation(uuid(14), {
+          operation: "release-worktree",
+          taskId: NINA_TASK,
+          madeBy: { kind: "user", userId: uuid(91) },
+          madeByName: "Bo Ek",
+          startedAt: hoursAgo(5.5),
+        }),
+        aGitOperation(uuid(15), {
+          madeBy: { kind: "user", userId: uuid(90) },
+          madeByName: "Ann Lee",
+          startedAt: hoursAgo(6.5),
+        }),
+      ],
+    }),
     ...more,
   };
 }
@@ -238,6 +255,7 @@ function withNothing(): Answers {
     "GET /api/projects/shop/environment-check": ok({ check: null }),
     "GET /api/projects/shop/remote-needs": ok({ remoteNeeds: null }),
     "GET /api/projects/shop/setting-changes": ok({ changes: [] }),
+    "GET /api/projects/shop/git-state-operations": ok({ operations: [] }),
   });
 }
 
@@ -329,6 +347,22 @@ describe("a Project's Overview", () => {
     expect(hrefOf(tileNamed(page, "Recent activity"), "turned Run environment On")).toBe(
       `/tasks/${NINA_TASK}`,
     );
+  });
+
+  it("lists the Project's git operations in Recent activity by who made them, a Task's linked to it", async () => {
+    const page = await shown(withData());
+
+    const activity = shownText(tileNamed(page, "Recent activity"));
+    expect(activity).toContain("Git: Release worktree by Bo Ek");
+    expect(activity).toContain("Git: Fast-forward branch by Ann Lee");
+    expect(activity.indexOf("turned Run environment On")).toBeLessThan(
+      activity.indexOf("Release worktree by Bo Ek"),
+    );
+    expect(hrefOf(tileNamed(page, "Recent activity"), "Release worktree by Bo Ek")).toBe(
+      `/tasks/${NINA_TASK}`,
+    );
+    const links = [...tileNamed(page, "Recent activity").querySelectorAll("a")].map(shownText);
+    expect(links).not.toContain("Fast-forward branch by Ann Lee");
   });
 
   it("gives every tile its empty state", async () => {

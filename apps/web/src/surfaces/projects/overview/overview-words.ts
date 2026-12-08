@@ -5,6 +5,7 @@ import {
   type EnvironmentCheck,
   type Idea,
   type Initiative,
+  type NamedGitStateOperation,
   type Project,
   type ProjectSettingChange,
   type ProjectTestInstances,
@@ -112,16 +113,23 @@ export type ActivityLine =
       readonly kind: "setting-changed";
       readonly change: ProjectSettingChange;
       readonly at: string;
+    }
+  | {
+      readonly kind: "git-operation";
+      readonly operation: NamedGitStateOperation;
+      readonly at: string;
     };
 
 /**
- * The Project's Tasks done or published, Ideas captured and setting changes in the last 7 days,
- * newest first, 10 at most. A Done Task that was also published is one Done line.
+ * The Project's Tasks done or published, Ideas captured, setting changes and git operations (at
+ * when each started) in the last 7 days, newest first, 10 at most. A Done Task that was also
+ * published is one Done line.
  */
 export function activityLines(
   tasks: readonly TaskSummary[],
   ideas: readonly Idea[],
   settingChanges: readonly ProjectSettingChange[],
+  gitOperations: readonly NamedGitStateOperation[],
   projectId: string,
   now: Date,
 ): ActivityLine[] {
@@ -142,14 +150,21 @@ export function activityLines(
   const settingLines = settingChanges
     .filter((change) => within(change.at))
     .map((change): ActivityLine => ({ kind: "setting-changed", change, at: change.at }));
-  return [...taskLines, ...ideaLines, ...settingLines]
+  const gitLines = gitOperations
+    .filter((operation) => within(operation.startedAt))
+    .map((operation): ActivityLine => ({
+      kind: "git-operation",
+      operation,
+      at: operation.startedAt,
+    }));
+  return [...taskLines, ...ideaLines, ...settingLines, ...gitLines]
     .toSorted((first, second) => second.at.localeCompare(first.at))
     .slice(0, ACTIVITY_LINES);
 }
 
 /** The words before an activity line's record; a setting change's are who made it. */
 export const ACTIVITY_LEADS: Readonly<
-  Record<Exclude<ActivityLine["kind"], "setting-changed">, string>
+  Record<Exclude<ActivityLine["kind"], "setting-changed" | "git-operation">, string>
 > = {
   done: "Done:",
   published: "Published:",

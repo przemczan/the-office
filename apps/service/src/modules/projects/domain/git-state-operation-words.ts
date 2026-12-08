@@ -9,9 +9,6 @@ import {
  * their answers to the Agent: what goes, where, and the state it is judged against.
  */
 
-/** A discard's card lists this many paths, then how many more the call holds. */
-export const DISCARD_PATHS_SHOWN = 20;
-
 /** Where a discard acts, as the card's first line says it. */
 export type DiscardPlace =
   | { readonly kind: "task"; readonly title: string }
@@ -34,13 +31,15 @@ export function discardApprovalLines(
     place.kind === "task"
       ? `in ${place.title}'s worktree`
       : `in ${place.projectName}'s own checkout (The Office's clone)`;
-  const more = paths.length - DISCARD_PATHS_SHOWN;
+  // The card's fold shows the call's paths input in full; the lines only count them.
+  const count = paths.length;
   return [
     `Discard the uncommitted changes ${where}`,
     `Folder: ${folder}`,
     `Stays at ${shortCommit(expectedHead)}`,
-    ...paths.slice(0, DISCARD_PATHS_SHOWN),
-    ...(more > 0 ? [`and ${more} more (every path is in the call below)`] : []),
+    count === 1
+      ? "1 path goes, listed under Paths below"
+      : `${count} paths go, each listed under Paths below`,
     "Ignored files, such as dependencies, stay",
     whyLine(why),
   ];

@@ -12,6 +12,9 @@ import { ENVIRONMENT_CHECK_STATE_WORDS } from "../../shell/environment-check-wor
 import { INSTALL_LABEL } from "../../shell/project-words.ts";
 import type { Tone } from "../../shell/tone-words.ts";
 
+/** Said of an Agent's call that went ahead without anybody allowing it. */
+export const ALLOWED_BY_AUTHORITY = "Allowed by their Authority";
+
 /** The Environment check block's badge: how the Project's last environment check went. */
 export function checkBadge(check: EnvironmentCheck | null | undefined): {
   readonly tone: Tone;

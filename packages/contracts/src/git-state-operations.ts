@@ -81,6 +81,33 @@ export const gitStateOperationSchema = z.object({
 });
 export type GitStateOperation = z.infer<typeof gitStateOperationSchema>;
 
+/**
+ * A recorded operation as the Project page lists it, with its users' names resolved as it is read
+ * (the record keeps ids alone). A person is named by their Role (`madeBy.roleKey`), as Roles name
+ * them now.
+ */
+export const namedGitStateOperationSchema = gitStateOperationSchema.extend({
+  /** The user's name for a user's operation, or "a former user"; null for a person's. */
+  madeByName: z.string().nullable(),
+  /** The name of the user who asked, or "a former user"; null when nobody is recorded. */
+  askedByName: z.string().nullable(),
+  /**
+   * The name of the user who allowed the held call, or "a former user"; null when nobody allowed it
+   * (it was Allowed by their Authority) or a Consultant did, whose Role key `allowedBy` is.
+   */
+  allowedByName: z.string().nullable(),
+});
+export type NamedGitStateOperation = z.infer<typeof namedGitStateOperationSchema>;
+
+/** The Project's operations, at most this many, newest first. */
+export const GIT_STATE_OPERATIONS_SHOWN = 20;
+
+/** GET /projects/:id/git-state-operations: the Project's newest operations, newest first. */
+export const gitStateOperationsSchema = z.object({
+  operations: z.array(namedGitStateOperationSchema),
+});
+export type GitStateOperations = z.infer<typeof gitStateOperationsSchema>;
+
 const taskIdInput = z.uuid().describe("The id of the Task.");
 const projectIdInput = z.string().min(1).describe("The id of the Project.");
 const expectedHeadInput = commitSchema.describe(

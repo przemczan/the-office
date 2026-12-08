@@ -21,6 +21,7 @@ import {
 } from "../adapters/git/temporary-repository.fixtures.js";
 import type { Project } from "../domain/project.js";
 import { ProjectRefused } from "../domain/project-refused.js";
+import { UserNamesForTests, UserNamesForTestsModule } from "../ports/user-names.fixtures.js";
 import { ProjectsModule } from "../projects.module.js";
 import { EngineLevelsChecks } from "./engine-levels-checks.js";
 import { ProjectService } from "./project-service.js";
@@ -65,8 +66,9 @@ beforeEach(async () => {
       TelemetryModule,
       OfficeDataModule.forRoot(join(repository.folder, "office-data")),
       ProjectsModule.register({
-        imports: [PipelineLibraryModule, GitHubModule.register()],
+        imports: [PipelineLibraryModule, GitHubModule.register(), UserNamesForTestsModule],
         knownPipelines: PipelineLibrary,
+        userNames: UserNamesForTests,
       }),
     ],
     overrides: [

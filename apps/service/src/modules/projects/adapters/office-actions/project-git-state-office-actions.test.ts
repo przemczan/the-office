@@ -389,7 +389,7 @@ describe("discard_clone_changes, detach_office_clone and fast_forward_branch", (
       expect(operations.calls).toEqual([]);
     });
 
-    it("list a discard in the clone, folded after 20 paths with how many more", async () => {
+    it("count a discard in the clone's paths, which the card's fold lists", async () => {
       const paths = Array.from({ length: 21 }, (_, at) => `file-${at + 1}.txt`);
 
       expect(
@@ -401,8 +401,7 @@ describe("discard_clone_changes, detach_office_clone and fast_forward_branch", (
         "Discard the uncommitted changes in Shop's own checkout (The Office's clone)",
         `Folder: ${PROJECT.path}`,
         "Stays at 0123456789ab",
-        ...paths.slice(0, 20),
-        "and 1 more (every path is in the call below)",
+        "21 paths go, each listed under Paths below",
         "Ignored files, such as dependencies, stay",
         `Why: ${WHY}`,
       ]);

@@ -18,6 +18,7 @@ import {
   ProjectService,
   ProjectsModule,
 } from "../projects/index.js";
+import { UserNamesForTests, UserNamesForTestsModule } from "../projects/index.fixtures.js";
 import { ConversationsModule } from "./conversations.module.js";
 import { ProjectBases } from "./ports/project-bases.js";
 import { GitHubModule } from "../github/index.js";
@@ -29,8 +30,9 @@ beforeAll(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-conversations-"));
   // As AppModule builds them: one Projects module, given to the engine cascade and Conversations.
   const projects = ProjectsModule.register({
-    imports: [PipelineLibraryModule, GitHubModule.register()],
+    imports: [PipelineLibraryModule, GitHubModule.register(), UserNamesForTestsModule],
     knownPipelines: PipelineLibrary,
+    userNames: UserNamesForTests,
   });
   const engineCascade = EngineCascadeModule.register({
     imports: [projects, PipelineLibraryModule, WorkLevelsForTestsModule],

@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { namedTimeWords } from "../../shell/time.ts";
 import type { Tone } from "../../shell/tone-words.ts";
-import { runSummary } from "./environment-labels.ts";
+import { ALLOWED_BY_AUTHORITY, runSummary } from "./environment-labels.ts";
 import { ProjectBlock } from "./project-block.tsx";
 
 const OUTCOME_WORDS: Readonly<Record<CommandOutcome, { tone: Tone; label: string }>> = {
@@ -17,7 +17,6 @@ const OUTCOME_WORDS: Readonly<Record<CommandOutcome, { tone: Tone; label: string
 };
 
 export const NO_WORKSTATION_COMMANDS = "No Workstation command has run for this Project yet.";
-export const ALLOWED_BY_AUTHORITY = "Allowed by their Authority";
 
 /**
  * The Project's Workstation commands: the shell commands an Agent ran on the workstation through

@@ -1410,6 +1410,30 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     /** When it was closed unanswered, such as once someone acted at the Gate it asks about. */
     closedAt: z.iso.datetime().nullable().optional(),
   }),
+  /**
+   * A git-state operation on the Task's worktree (spec §5.5, "Git-state operations"), at when it
+   * started: who made it (`by`, as the other entries word it), the user who asked and who allowed
+   * it, by name (a Consultant as "the person in the Role cto"), resolved as it is read.
+   */
+  z.object({
+    kind: z.literal("git-state-operation"),
+    at: z.iso.datetime(),
+    operation: z.enum(["release-worktree", "discard-task-changes"]),
+    /** `started` while it runs. */
+    outcome: z.enum(["started", "done", "failed", "interrupted"]),
+    by: z.string(),
+    askedBy: z.string().nullable(),
+    allowedBy: z.string().nullable(),
+    why: z.string(),
+    folder: z.string().nullable(),
+    branch: z.string().nullable(),
+    /** The worktree's HEAD it acted at. */
+    head: z.string().nullable(),
+    /** A discard's paths, dropped once done, listed before; [] for a release. */
+    paths: z.array(z.string()),
+    /** git's words for a failed one. */
+    detail: z.string().nullable(),
+  }),
 ]);
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 

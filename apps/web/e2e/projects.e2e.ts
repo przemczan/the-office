@@ -2698,3 +2698,87 @@ test(
     }
   },
 );
+
+test(
+  "the Environment section lists the Project's git operations, and a Task's History its worktree's",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const project = await addedProject(page, "Git operations to read");
+    const taskResponse = await page.request.post("/api/tasks", {
+      data: { title: "Release the worktree to read", projectId: project.id, priority: "normal" },
+    });
+    expect(taskResponse.status()).toBe(201);
+    const task = taskSchema.parse(await taskResponse.json());
+    const head = "1a2b3c4d".repeat(5);
+    const releaseWhy = "Publish a branch needs the Task's branch free.";
+    const fastForwardWhy = "main lags behind origin/main.";
+    const gitSaid = "fatal: Not possible to fast-forward, aborting.";
+    // Agent-only records, in the service's own shape: a person's done release on the Task, and a
+    // failed fast-forward on the Project.
+    const insert = `insert into git_state_operations
+      (id, project_id, task_id, operation, folder, branch, why, made_by, asked_by, allowed_by,
+       before, after, outcome, detail, started_at, ended_at)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, null, null, $9, $10, $11, $12, $13, $13)`;
+    await queryOfficeDatabase(insert, [
+      crypto.randomUUID(),
+      project.id,
+      task.id,
+      "release-worktree",
+      `/worktrees/${task.id}`,
+      `office/${task.id}`,
+      releaseWhy,
+      JSON.stringify({ kind: "person", roleKey: "developer", taskId: task.id }),
+      JSON.stringify({ head, branch: `office/${task.id}` }),
+      JSON.stringify({ head, branch: null }),
+      "done",
+      null,
+      new Date(Date.now() - 60_000),
+    ]);
+    await queryOfficeDatabase(insert, [
+      crypto.randomUUID(),
+      project.id,
+      null,
+      "fast-forward-branch",
+      null,
+      "main",
+      fastForwardWhy,
+      JSON.stringify({ kind: "person", roleKey: "caretaker" }),
+      JSON.stringify({ head, branch: "main" }),
+      null,
+      "failed",
+      gitSaid,
+      new Date(),
+    ]);
+
+    await page.goto(`/projects/${project.id}/environment`);
+    const headings = page.locator(".project-section").getByRole("heading");
+    await expect(
+      headings.filter({ hasText: /^(Workstation commands|Git operations)$/ }),
+    ).toHaveText(["Workstation commands", "Git operations"]);
+    const operations = page.getByRole("list", { name: "Git operations" });
+    await expect(operations.getByRole("listitem")).toHaveCount(2);
+    const release = operations.getByRole("listitem").filter({ hasText: "Release worktree" });
+    await expect(release).toContainText("Done");
+    await expect(release).toContainText(`Why: ${releaseWhy}`);
+    await expect(release).toContainText(`Before: office/${task.id} at ${head.slice(0, 12)}`);
+    await expect(release).toContainText("→ after: released");
+    const taskLink = release.getByRole("link", { name: task.title });
+    await expect(taskLink).toHaveAttribute("href", `/tasks/${task.id}`);
+    const fastForward = operations.getByRole("listitem").filter({ hasText: "Fast-forward branch" });
+    await expect(fastForward).toContainText("Failed");
+    await expect(fastForward).toContainText(`Why: ${fastForwardWhy}`);
+    await expect(fastForward.getByLabel("What git said")).toHaveText(gitSaid);
+    await expect(fastForward.getByRole("link")).toHaveCount(0);
+
+    await taskLink.click();
+    await expect(page).toHaveURL(`/tasks/${task.id}`);
+    const history = page.getByRole("region", { name: "History" });
+    await history.getByRole("button", { name: /^History/ }).click();
+    await expect(
+      history
+        .getByRole("list", { name: "History" })
+        .getByRole("listitem")
+        .filter({ hasText: /^Worktree released by / }),
+    ).toContainText(`: ${releaseWhy}`);
+  },
+);

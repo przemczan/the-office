@@ -927,6 +927,21 @@
   list-style: none;
 }
 
+/* A discard's paths under its History line. */
+.record-history-paths {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.record-history .folded-list-more > summary {
+  padding-left: 16px;
+}
+
 .ideas-shaped,
 .ideas-dropped {
   border: 1px solid var(--border);

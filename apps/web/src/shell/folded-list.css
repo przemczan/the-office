@@ -1,0 +1,24 @@
+.folded-list-more {
+  flex: 1 1 100%;
+}
+
+.folded-list-more summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg-3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.folded-list-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.folded-list-more[open] summary > svg {
+  transform: rotate(90deg);
+}
+
+.folded-list-more > ul {
+  margin-top: 6px;
+}

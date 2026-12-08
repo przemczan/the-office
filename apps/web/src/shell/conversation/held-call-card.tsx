@@ -1,6 +1,7 @@
 import type { HeldCall } from "@the-office/contracts";
 import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
+import { FoldedList } from "../folded-list.tsx";
 import { MarkdownText } from "../markdown-text.tsx";
 import { inputEntries, type InputEntry } from "./held-call-input.ts";
 import { SubjectLink } from "./office-action-proposal.tsx";
@@ -39,9 +40,12 @@ export function HeldCallCard({ heldCall }: { readonly heldCall: HeldCall }): Rea
 
 function InputList({ entries }: { readonly entries: readonly InputEntry[] }): ReactNode {
   return (
-    <ul className="held-call-input">
-      {entries.map(({ label, value }) => (
-        <li key={label}>
+    <FoldedList
+      className="held-call-input"
+      items={entries}
+      keyOf={({ label }) => label}
+      render={({ label, value }) => (
+        <>
           {!/^\d+$/.test(label) && <span className="proposal-change-label">{label}</span>}
           {value.kind === "subject" && <SubjectLink subject={value.subject} />}
           {value.kind === "text" &&
@@ -53,8 +57,8 @@ function InputList({ entries }: { readonly entries: readonly InputEntry[] }): Re
               <span>{value.text}</span>
             ))}
           {value.kind === "list" && <InputList entries={value.entries} />}
-        </li>
-      ))}
-    </ul>
+        </>
+      )}
+    />
   );
 }

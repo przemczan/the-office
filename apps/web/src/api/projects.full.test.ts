@@ -1,6 +1,6 @@
 import type { ProjectWebEvent } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { projectEventInvalidations } from "./projects.ts";
+import { projectEventInvalidations, projectQueries } from "./projects.ts";
 import { taskQueries } from "./work.ts";
 
 function anOperation(taskId: string | null): ProjectWebEvent {
@@ -13,12 +13,13 @@ function anOperation(taskId: string | null): ProjectWebEvent {
 }
 
 describe("project.git-state-operation", () => {
-  it("reads the Projects again, and a Task's History when the operation is a Task's", () => {
+  it("reads the Project's operations again, and a Task's History when the operation is a Task's", () => {
     const invalidate = projectEventInvalidations["project.git-state-operation"];
+    const operations = projectQueries.gitStateOperations("shop").queryKey;
 
-    expect(invalidate(anOperation(null))).toEqual([["projects"]]);
+    expect(invalidate(anOperation(null))).toEqual([operations]);
     expect(invalidate(anOperation("task-1"))).toEqual([
-      ["projects"],
+      operations,
       taskQueries.history("task-1").queryKey,
     ]);
   });

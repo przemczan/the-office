@@ -14,6 +14,9 @@ import { orderAfter } from "../domain/manual-order.js";
 import { changeTaskState } from "../domain/task-changes.js";
 import { ANN_LEE } from "../domain/work.fixtures.js";
 import { TaskRepository } from "../ports/task-repository.js";
+import { ProjectGitStateOperations } from "../ports/project-git-state-operations.js";
+import { ProjectGitStateOperationsForTests } from "../ports/work-ports.fixtures.js";
+import { aNamedGitStateOperation } from "../domain/git-state-operation-words.fixtures.js";
 import { TaskConnectedDevices } from "./task-connected-devices.js";
 import { TaskRecords } from "./task-records.js";
 
@@ -150,6 +153,26 @@ describe("TaskRecords", () => {
     ]);
     expect(await records.recordText(taskId)).toContain(
       "Connected devices:\n- Android phone over USB «Pixel 8»: Connected, at 127.0.0.1:41234\n- Android phone over USB «Old one»: Connecting\n",
+    );
+  });
+
+  it("lists its git-state operations in its History, a discard's paths under its line", async () => {
+    const taskId = await aTask(`project-${randomUUID()}`);
+    (work.app.get(ProjectGitStateOperations) as ProjectGitStateOperationsForTests).named.set(
+      taskId,
+      [
+        aNamedGitStateOperation(taskId, {
+          operation: "discard-task-changes",
+          before: { head: "abc", branch: `office/${taskId}`, paths: ["src/a.ts", "src/b.ts"] },
+          startedAt: new Date(Date.now() + 60_000),
+        }),
+      ],
+    );
+
+    const text = await work.app.get(TaskRecords).recordText(taskId);
+
+    expect(text).toMatch(
+      /\n- [^ ]+: Uncommitted changes discarded \(2 files\) by the person in the Role developer: Another Task needs the branch\.\n {2}- src\/a\.ts\n {2}- src\/b\.ts$/,
     );
   });
 
