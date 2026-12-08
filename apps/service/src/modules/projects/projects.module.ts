@@ -100,6 +100,7 @@ import { RepositoryClones } from "./application/repository-clones.js";
 import { BranchPublishing } from "./application/branch-publishing.js";
 import { Publishing } from "./application/publishing.js";
 import { PublishSteps } from "./application/publish-steps.js";
+import { TargetBranchCheckouts } from "./application/target-branch-checkouts.js";
 import { PullRequestActions } from "./application/pull-request-actions.js";
 import { PullRequestRecords } from "./application/pull-request-records.js";
 import { PullRequestWatch } from "./application/pull-request-watch.js";
@@ -268,6 +269,7 @@ export class ProjectsModule implements NestModule {
         ScriptCommands,
         AgentCommands,
         PublishSteps,
+        TargetBranchCheckouts,
         BranchPublishing,
         Publishing,
         Resolving,

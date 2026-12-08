@@ -1,5 +1,5 @@
-import { readFile, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
@@ -9,6 +9,7 @@ import { commitOnOrigin, gitIn } from "../adapters/git/temporary-repository.fixt
 import { ShellCommandRunner } from "../adapters/shell/shell-command-runner.js";
 import { ProjectNotFound } from "../domain/project-not-found.js";
 import type { Project } from "../domain/project.js";
+import { aProject } from "../domain/project.fixtures.js";
 import {
   BranchPublicationChecks,
   suggestedMessage,
@@ -24,6 +25,8 @@ import type { ProjectService } from "./project-service.js";
 // beside it and given its branch back once the Task ends.
 let testbed: PublishingTestbed;
 let project: Project;
+/** A Project whose own checkout is a clone in The Office's repositories folder, once a test made it. */
+let shop: Project | undefined;
 let checks: BranchPublicationChecks;
 let branches = 0;
 
@@ -31,8 +34,10 @@ beforeAll(async () => {
   testbed = await PublishingTestbed.create();
   project = testbed.mergingProject();
   const projects = {
-    read: (id: string) =>
-      id === project.id ? Promise.resolve(project) : Promise.reject(new ProjectNotFound(id)),
+    read: (id: string) => {
+      const found = [project, shop].find((each) => each?.id === id);
+      return found ? Promise.resolve(found) : Promise.reject(new ProjectNotFound(id));
+    },
   } as unknown as ProjectService;
   checks = new BranchPublicationChecks(
     projects,
@@ -42,6 +47,7 @@ beforeAll(async () => {
     new CodeHosts([testbed.pullRequests], OfficeTestInstance.OFF),
     testbed.worktrees,
     testbed.taskBases,
+    testbed.targetCheckouts,
   );
 });
 
@@ -149,18 +155,51 @@ describe("BranchPublicationChecks.check", PUBLISHING_TEST, () => {
     ).resolves.toEqual(["Sign in with GitHub first.", `${target} isn't on the remote.`]);
   });
 
-  it("refuses a merge into a target checked out anywhere, and takes one checked out nowhere", async () => {
+  it("refuses a merge into a target checked out in the user's own checkout, and takes one checked out nowhere", async () => {
     const source = await aBranchWithACommit();
     const target = await aBranchWithACommit({ pushed: false });
 
     await expect(checks.check(request({ sourceBranch: source, action: "merge" }))).resolves.toEqual(
       [
-        `main is checked out in ${project.name}'s own checkout (${testbed.repository.path}): a merge into it would change files under that checkout.`,
+        `main is checked out in ${project.name}'s own checkout (${await realpath(testbed.repository.path)}), which is outside The Office's folders: a merge into it would change files under that checkout. Check out another branch there, then try again.`,
       ],
     );
     await expect(
       checks.check(request({ sourceBranch: source, targetBranch: target, action: "merge" })),
     ).resolves.toEqual([]);
+  });
+
+  it("refuses a merge into a target a Task's worktree has checked out", async () => {
+    const source = await aBranchWithACommit();
+    const task = await testbed.aTaskWithACommit(project);
+    const where = await realpath(testbed.worktrees.pathOf(project, task.taskId));
+
+    await expect(
+      checks.check(request({ sourceBranch: source, targetBranch: task.branch, action: "merge" })),
+    ).resolves.toContain(
+      `${task.branch} is checked out in a Task's worktree (${where}): a merge into it would change files under that checkout. Once that Task is Done or Dropped, try again.`,
+    );
+  });
+
+  it("takes a merge into a target The Office's clone has checked out while it is clean", async () => {
+    const path = join(
+      testbed.officeData.folder("repositories"),
+      "git.example.test",
+      "acme",
+      "shop",
+    );
+    await mkdir(dirname(path), { recursive: true });
+    gitIn(testbed.repository.folder, "clone", "--quiet", testbed.repository.originPath, path);
+    const clone = await realpath(path);
+    shop = aProject({ id: "shop", name: "Shop", path: clone, publishingMode: "merge" });
+    const source = await aBranchWithACommit();
+    const merge = request({ projectId: shop.id, sourceBranch: source, action: "merge" });
+
+    await expect(checks.check(merge)).resolves.toEqual([]);
+    await writeFile(join(clone, "notes.txt"), "mine\n");
+    await expect(checks.check(merge)).resolves.toEqual([
+      `main is checked out in Shop's own checkout (${clone}), which has changes nobody committed: a merge into it would change files under that checkout. Commit or discard them there, then try again.`,
+    ]);
   });
 
   it("refuses a target that is nowhere", async () => {

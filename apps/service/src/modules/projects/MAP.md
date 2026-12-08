@@ -28,7 +28,7 @@
 - `TaskBases.of` throws while no lookup is registered, never falling back to the base branch; fixtures register `TaskBasesForTests`. Never call a sync `office/<task>` for a Task's branch: `branchOfTask` is async.
 - Publish lands one commit (`Git.writeCommit` on the fetched base, `pushCommit`); merge mode takes a moved base in by a merge, never a rebase. "Nothing to publish" asks `Git.addsNothing`, not `contains`. HEAD is left at the `merged` Publication's `head`. A clean first merge before a conflict has moved HEAD (`conflicted.commit`, `ResolveStart.commit`).
 - A Publish a branch Task's Publish is `BranchPublishing`; the steps it shares with `Publishing` are `PublishSteps`.
-- A Task's `TaskBase` is the base branch, `existing-branch` (origin `initiative` or `chosen`, the Target branch), `publishing-task`, `pull-request` or `publish-branch`: worktrees, Publish, Resolve and branch deletion read it; the Target branch is never deleted and a merge into one checked out anywhere is refused.
+- A Task's `TaskBase` is the base branch, `existing-branch` (origin `initiative` or `chosen`, the Target branch), `publishing-task`, `pull-request` or `publish-branch`: worktrees, Publish, Resolve and branch deletion read it; the Target branch is never deleted; who holds it is `TargetBranchCheckouts`'s (a clean clone in `repositories/` is detached).
 - Publishing Task, Conflict resolution and Publish a branch worktrees hold an existing branch (`addOnExistingBranch`). A fix Task's Publish into a branch the Publishing Task's worktree holds fast-forwards that worktree; Pipelines keeps it from running during that Task's Stage.
 - A held Task's worktree is detached while a Publish a branch Task holds its `office/<id>`; only `releaseSourceBranch`/`reattachHeldWorktree` reattach it, which Pipelines calls (Projects can't hear `TaskStateChanged`).
 - A pull request row ends only through `PullRequestRepository.end` (never `save`), and only who ended it publishes.
@@ -307,6 +307,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `screenshots-folder.ts`: SCREENSHOTS_FOLDER, ensureScreenshotsFolder, keepingScreenshots
 - `script-commands.ts`: MovedFiles, ScriptCommandRun, ScriptCommandOptions, ScriptCommands
 - `session-people.ts`: SessionPeople
+- `target-branch-checkouts.ts`: TargetBranchCheckout, RetryWords, TargetBranchCheckouts, targetCheckedOutRefusal
 - `task-bases.fixtures.ts`: TaskBasesForTests
 - `task-bases.ts`: TaskBaseLookup, TaskBases
 - `task-command-runner.fixtures.ts`: taskCommandsOver

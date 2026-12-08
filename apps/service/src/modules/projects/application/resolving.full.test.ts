@@ -24,6 +24,7 @@ import { IssueLinkRepositoryForTests } from "../ports/issue-link-repository.fixt
 import { BranchPublishing } from "./branch-publishing.js";
 import { Publishing } from "./publishing.js";
 import { PublishSteps } from "./publish-steps.js";
+import { TargetBranchCheckouts } from "./target-branch-checkouts.js";
 import { Resolving } from "./resolving.js";
 import { Worktrees } from "./worktrees.js";
 import { TaskBasesForTests } from "./task-bases.fixtures.js";
@@ -50,13 +51,8 @@ beforeAll(async () => {
   git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   const taskBases = new TaskBasesForTests(git);
-  worktrees = new Worktrees(
-    git,
-    commands,
-    taskCommandsOver(commands, git),
-    new OfficeDataDirectory(join(repository.folder, "office-data")),
-    taskBases,
-  );
+  const officeData = new OfficeDataDirectory(join(repository.folder, "office-data"));
+  worktrees = new Worktrees(git, commands, taskCommandsOver(commands, git), officeData, taskBases);
   resolving = new Resolving(git, commands, worktrees, taskBases);
   // A merging Project opens no pull request, so no code host is needed.
   const events = new EventBus();
@@ -71,7 +67,15 @@ beforeAll(async () => {
     events,
     new IssueFixes(new IssueLinkRepositoryForTests(), git, new IssueTasks()),
     steps,
-    new BranchPublishing(git, codeHosts, commands, worktrees, taskBases, steps),
+    new BranchPublishing(
+      git,
+      codeHosts,
+      commands,
+      worktrees,
+      taskBases,
+      steps,
+      new TargetBranchCheckouts(git, worktrees, officeData),
+    ),
   );
 });
 

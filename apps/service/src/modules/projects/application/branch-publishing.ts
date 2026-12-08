@@ -23,6 +23,7 @@ import {
   publishFailure,
   PublishSteps,
 } from "./publish-steps.js";
+import { TargetBranchCheckouts } from "./target-branch-checkouts.js";
 import { TaskBases } from "./task-bases.js";
 import { Worktrees } from "./worktrees.js";
 
@@ -30,12 +31,13 @@ import { Worktrees } from "./worktrees.js";
  * A Publish a branch Task's Publish (spec §2.3.4, "A Publish a branch Task's Publish"): its
  * worktree holds the source branch itself, which lands on the target branch, never the source, by
  * the Task's choice, under the repository's lock.
- * - Merge takes the freshly fetched target into the source by one merge commit when it moved on
- *   (never a rebase), pushes the source when the base branch tracks a remote, then moves the
- *   target: Squash makes one commit of the source's tree on the target with the Task's commit
- *   message, Keep the commits fast-forwards the target to the source's tip. The target is pushed
- *   first when it tracks a remote, then moved locally from the commit it was read at. A target
- *   checked out anywhere is refused.
+ * - Merge frees the target (`TargetBranchCheckouts`: The Office's clean clone is detached, any
+ *   other checkout refuses it) and fast-forwards the local target to its freshly fetched copy,
+ *   takes it into the source by one merge commit when it moved on (never a rebase), pushes the
+ *   source when the base branch tracks a remote, then moves the target: Squash makes one commit of
+ *   the source's tree on the target with the Task's commit message, Keep the commits fast-forwards
+ *   the target to the source's tip. The target is pushed first when it tracks a remote, then moved
+ *   locally from the commit it was read at.
  * - Open pull request pushes the source without force and opens a pull request into the target, or
  *   links the one already open, recording the Task's squash-or-keep choice as the recommended merge
  *   method, and worded by the Task's commit message (`pullRequestWords`); refused before the push
@@ -52,6 +54,7 @@ export class BranchPublishing {
     private readonly worktrees: Worktrees,
     private readonly taskBases: TaskBases,
     private readonly steps: PublishSteps,
+    private readonly targetCheckouts: TargetBranchCheckouts,
   ) {}
 
   async publish(
@@ -98,8 +101,17 @@ export class BranchPublishing {
   ): Promise<Publication> {
     const { project, taskId, branch, variables } = context;
     const ref = branchRef(branch);
-    const holder = await this.steps.chosenBranchHolder(project, fresh.branch);
-    if (holder.kind === "failed") return holder;
+    const refusal = await this.targetCheckouts.free(
+      project,
+      fresh.branch,
+      variables,
+      "run Publish again",
+    );
+    if (refusal !== undefined) return { kind: "failed", error: refusal };
+    // The local target catches up with the remote's first, so it is current whatever comes next.
+    if (fresh.commit !== fresh.local) {
+      await this.moveTarget(project, fresh.branch, fresh.commit, fresh.local);
+    }
     // A target the remote lacks is the user's own, local branch: it tracks nothing to push to.
     const remote =
       fresh.remote && (await this.onRemote(project, fresh.remote, variables))
@@ -125,15 +137,7 @@ export class BranchPublishing {
         throw failure(error, (said) => pushFailure(branch, remote, said));
       });
     }
-    await this.git
-      .moveRef(project.path, branchRef(fresh.branch), commit, fresh.local)
-      .catch((error: unknown) => {
-        throw failure(
-          error,
-          (said) =>
-            `${fresh.branch} moved in ${project.name} while Publish ran, so it was left as it was. Run Publish again. git said: ${said}`,
-        );
-      });
+    await this.moveTarget(project, fresh.branch, commit, fresh.commit);
     await this.git.setRef(project.path, this.worktrees.landedRefOf(taskId), commit);
     // Forked from the target as taken in, so Changes shows the one commit that landed.
     await this.steps.recordPublished(project, {
@@ -230,6 +234,22 @@ export class BranchPublishing {
     );
     const [only] = subjects;
     return count === 1 && only !== undefined ? { subject: only, body: "" } : message;
+  }
+
+  /** Moves the local target from `from` to `to`; one moved meanwhile fails the Publish in words. */
+  private async moveTarget(
+    project: Project,
+    target: string,
+    to: string,
+    from: string,
+  ): Promise<void> {
+    await this.git.moveRef(project.path, branchRef(target), to, from).catch((error: unknown) => {
+      throw failure(
+        error,
+        (said) =>
+          `${target} moved in ${project.name} while Publish ran, so it was left as it was. Run Publish again. git said: ${said}`,
+      );
+    });
   }
 
   /** Whether the remote has `branch`; asking it failing fails the Publish in words. */

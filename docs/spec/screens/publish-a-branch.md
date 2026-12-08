@@ -54,7 +54,13 @@ Covers: the Publish a branch window, where it opens from, its fields (Project, s
   - it is the target ("The source and the target are the same branch.");
   - it has diverged from the remote's copy, or is checked out elsewhere but in a paused or stopped Task's own worktree ("It is checked out in <where>.");
   - it holds nothing the target lacks ("Nothing to publish: <target> already has every commit of <source>.").
-- A target is refused when it doesn't exist (for a pull request: "<target> isn't on the remote."), and for Merge when it is checked out anywhere, "<target> is checked out in <where>: a merge into it would change files under that checkout." ([2.3.4](../2.3.4-publish.md#publishing-into-the-target-branch)).
+- A target is refused when it doesn't exist (for a pull request: "<target> isn't on the remote.").
+- For Merge, a target checked out in The Office's own clone of the Project with nothing uncommitted is taken: Publish detaches that clone itself ([5.5](../5.5-git-and-isolation.md#a-publish-a-branch-tasks-target-branch)).
+- For Merge, a target checked out anywhere else is refused, naming where and what to do:
+  - The Office's clone with uncommitted changes: "<target> is checked out in <Project>'s own checkout (<folder>), which has changes nobody committed: a merge into it would change files under that checkout. Commit or discard them there, then try again.";
+  - the user's own checkout: "<target> is checked out in <Project>'s own checkout (<folder>), which is outside The Office's folders: a merge into it would change files under that checkout. Check out another branch there, then try again.";
+  - a Task's worktree: "<target> is checked out in a Task's worktree (<folder>): a merge into it would change files under that checkout. Once that Task is Done or Dropped, try again.";
+  - any other worktree: "<target> is checked out in <folder>: a merge into it would change files under that checkout. Check out another branch there, then try again."
 - A Project with no Pipeline for publishing a branch that can be followed, or no `test` command while Tests is ticked, shows the reason beside Stages to run and disables the button.
 - The Project's Task limit never refuses: the Task queues.
 

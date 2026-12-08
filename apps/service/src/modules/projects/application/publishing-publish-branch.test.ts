@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { mkdir, realpath, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   commitOnOrigin,
@@ -11,6 +13,7 @@ import {
   commitMessage,
 } from "../adapters/git/publishing-testbed.fixtures.js";
 import type { Project } from "../domain/project.js";
+import { aProject } from "../domain/project.fixtures.js";
 import type { Publication } from "../domain/publication.js";
 
 // A Publish a branch Task's Publish (spec §2.3.4), on real git: the Task's worktree holds its
@@ -60,8 +63,9 @@ async function aPublisher(
     commits?: "squash" | "keep";
     file?: string;
   } = {},
+  onProject = project,
 ): Promise<Publisher> {
-  const held = await testbed.aTaskWithACommit(project, choice.file);
+  const held = await testbed.aTaskWithACommit(onProject, choice.file);
   const publisher = `publisher-${held.taskId}`;
   testbed.taskBases.branchPublications.set(publisher, {
     source: held.branch,
@@ -69,12 +73,12 @@ async function aPublisher(
     action: choice.action,
     commits: choice.commits,
   });
-  await testbed.worktrees.open(project, publisher);
+  await testbed.worktrees.open(onProject, publisher);
   return { publisher, source: held.branch, sourceCommit: held.commit };
 }
 
-function publish({ publisher }: Publisher): Promise<Publication> {
-  return testbed.publishing.publish(project, publisher, commitMessage, "publishing-mode");
+function publish({ publisher }: Publisher, onProject = project): Promise<Publication> {
+  return testbed.publishing.publish(onProject, publisher, commitMessage, "publishing-mode");
 }
 
 function rev(revision: string): string {
@@ -218,10 +222,9 @@ describe("A Publish a branch Task merging with Keep the commits", PUBLISHING_TES
 });
 
 describe("A Publish a branch Task's Publish that can't land", PUBLISHING_TEST, () => {
-  it("ends Conflict naming the files, leaving the target and the source as they were", async () => {
+  it("ends Conflict naming the files, with the source as it was and the target at the remote's copy", async () => {
     const target = aTarget();
     const file = `conflict-${targets}.txt`;
-    const before = rev(target);
     const task = await aPublisher(target, { file });
     const moved = await commitOnOrigin(repository, target, file, "from the target\n");
 
@@ -233,27 +236,43 @@ describe("A Publish a branch Task's Publish that can't land", PUBLISHING_TEST, (
       conflictedFiles: [file],
     });
     expect(testbed.originCommitOf(target)).toBe(moved);
-    expect(testbed.localCommitOf(target)).toBe(before);
+    // The local target caught up with the remote's before the merge was tried.
+    expect(testbed.localCommitOf(target)).toBe(moved);
     expect(testbed.localCommitOf(task.source)).toBe(task.sourceCommit);
     expect(testbed.originCommitOf(task.source)).toBeUndefined();
   });
 
-  it("refuses a target checked out in a worktree, saying where", async () => {
+  it("refuses a target checked out in a worktree, saying where and what to do", async () => {
     const target = aTarget();
     const task = await aPublisher(target);
     const elsewhere = `${repository.folder}/holds-${target}`;
     gitIn(repository.path, "worktree", "add", "--quiet", elsewhere, target);
+    const where = await realpath(elsewhere);
     const before = rev(target);
 
     const publication = await publish(task);
 
     gitIn(repository.path, "worktree", "remove", "--force", elsewhere);
-    expect(publication).toMatchObject({
+    expect(publication).toEqual({
       kind: "failed",
-      error: expect.stringContaining(`The Target branch ${target} is checked out in`),
+      error: `${target} is checked out in ${where}: a merge into it would change files under that checkout. Check out another branch there, then run Publish again.`,
     });
     expect(rev(target)).toBe(before);
     expect(testbed.originCommitOf(task.source)).toBeUndefined();
+  });
+
+  it("refuses a target checked out in the user's own checkout, outside The Office's folders", async () => {
+    const task = await aPublisher("main");
+    const before = rev("main");
+
+    const publication = await publish(task);
+
+    expect(publication).toEqual({
+      kind: "failed",
+      error: `main is checked out in ${project.name}'s own checkout (${await realpath(repository.path)}), which is outside The Office's folders: a merge into it would change files under that checkout. Check out another branch there, then run Publish again.`,
+    });
+    expect(rev("main")).toBe(before);
+    expect(gitIn(repository.path, "symbolic-ref", "HEAD")).toBe("refs/heads/main");
   });
 
   it("has nothing to publish when the target holds every commit of the source", async () => {
@@ -435,3 +454,69 @@ describe("A Publish a branch Task opening a pull request", PUBLISHING_TEST, () =
     expect(testbed.pullRequests.requests.map(({ body }) => body)).toEqual([commitMessage.body]);
   });
 });
+
+describe(
+  "A Publish a branch Task merging into a target The Office's clone has checked out",
+  PUBLISHING_TEST,
+  () => {
+    // The Project's own checkout is a clone in The Office's repositories folder, holding main.
+    let clone: string;
+    let shop: Project;
+
+    beforeAll(async () => {
+      const path = join(
+        testbed.officeData.folder("repositories"),
+        "git.example.test",
+        "acme",
+        "shop",
+      );
+      await mkdir(dirname(path), { recursive: true });
+      gitIn(repository.folder, "clone", "--quiet", repository.originPath, path);
+      gitIn(path, "config", "user.name", "The Office");
+      gitIn(path, "config", "user.email", "office@localhost");
+      clone = await realpath(path);
+      shop = aProject({ id: "shop", name: "Shop", path: clone, publishingMode: "merge" });
+    });
+
+    beforeEach(() => {
+      gitIn(clone, "checkout", "--quiet", "main");
+    });
+
+    it("detaches the clean clone, fast-forwards main to the remote's copy, then lands on it", async () => {
+      const task = await aPublisher("main", {}, shop);
+      const stale = gitIn(clone, "rev-parse", "main");
+      const moved = await commitOnOrigin(repository, "main", `beside-${task.publisher}.txt`);
+
+      const publication = await publish(task, shop);
+
+      expect(publication).toMatchObject({ kind: "merged", baseTakenIn: "by-merge" });
+      const { commit } = publication as { commit: string };
+      expect(gitIn(clone, "rev-list", "--parents", "-n", "1", commit).split(" ").slice(1)).toEqual([
+        moved,
+      ]);
+      expect(gitIn(clone, "rev-parse", "main")).toBe(commit);
+      expect(testbed.originCommitOf("main")).toBe(commit);
+      // Detached where it was, its files as they were.
+      expect(gitIn(clone, "rev-parse", "--abbrev-ref", "HEAD")).toBe("HEAD");
+      expect(gitIn(clone, "rev-parse", "HEAD")).toBe(stale);
+      expect(gitIn(clone, "status", "--porcelain")).toBe("");
+    });
+
+    it("refuses while the clone has changes nobody committed, leaving it on main", async () => {
+      const task = await aPublisher("main", {}, shop);
+      const before = gitIn(clone, "rev-parse", "main");
+      const notes = join(clone, "notes.txt");
+      await writeFile(notes, "mine\n");
+
+      const publication = await publish(task, shop);
+
+      await rm(notes);
+      expect(publication).toEqual({
+        kind: "failed",
+        error: `main is checked out in Shop's own checkout (${clone}), which has changes nobody committed: a merge into it would change files under that checkout. Commit or discard them there, then run Publish again.`,
+      });
+      expect(gitIn(clone, "symbolic-ref", "HEAD")).toBe("refs/heads/main");
+      expect(gitIn(clone, "rev-parse", "main")).toBe(before);
+    });
+  },
+);

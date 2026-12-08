@@ -7,6 +7,7 @@ import { CodeHosts } from "./code-hosts.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { ProjectRemotes } from "./project-remotes.js";
 import { ProjectService } from "./project-service.js";
+import { TargetBranchCheckouts, targetCheckedOutRefusal } from "./target-branch-checkouts.js";
 import { TaskBases } from "./task-bases.js";
 import { Worktrees } from "./worktrees.js";
 
@@ -92,6 +93,7 @@ export class BranchPublicationChecks {
     private readonly codeHosts: CodeHosts,
     private readonly worktrees: Worktrees,
     private readonly taskBases: TaskBases,
+    private readonly targetCheckouts: TargetBranchCheckouts,
   ) {}
 
   /** Every reason the request is refused in the repository; none when it can go. */
@@ -211,7 +213,9 @@ export class BranchPublicationChecks {
     }
     const checkedOutIn = state.checkedOut.get(target);
     if (checkedOutIn === undefined) return undefined;
-    return `${target} is checked out in ${this.whereOf(state, checkedOutIn)}: a merge into it would change files under that checkout.`;
+    const variables = this.commands.variablesFor(state.project.environment);
+    const checkout = await this.targetCheckouts.checkoutIn(state.project, checkedOutIn, variables);
+    return targetCheckedOutRefusal(state.project, target, checkout, "try again");
   }
 
   /** Why no pull request can be opened from the Project; undefined when one can. */

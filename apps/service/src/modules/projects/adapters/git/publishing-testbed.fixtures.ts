@@ -41,6 +41,7 @@ import { ProjectCommandRunner } from "../../application/project-command-runner.j
 import { BranchPublishing } from "../../application/branch-publishing.js";
 import { Publishing } from "../../application/publishing.js";
 import { PublishSteps } from "../../application/publish-steps.js";
+import { TargetBranchCheckouts } from "../../application/target-branch-checkouts.js";
 import { Worktrees } from "../../application/worktrees.js";
 import { taskCommandsOver } from "../../application/task-command-runner.fixtures.js";
 import { TaskBasesForTests } from "../../application/task-bases.fixtures.js";
@@ -196,6 +197,9 @@ export class PublishingTestbed {
 
   private constructor(
     readonly repository: TemporaryRepository,
+    /** In the repository's folder, so the repository is the user's own checkout, outside it. */
+    readonly officeData: OfficeDataDirectory,
+    readonly targetCheckouts: TargetBranchCheckouts,
     readonly git: CommandLineGit,
     readonly worktrees: Worktrees,
     readonly pullRequests: CodeHostForTests,
@@ -219,13 +223,15 @@ export class PublishingTestbed {
     const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
     const commands = new ProjectCommandRunner(new ShellCommandRunner());
     const taskBases = new TaskBasesForTests(git);
+    const officeData = new OfficeDataDirectory(join(repository.folder, "office-data"));
     const worktrees = new Worktrees(
       git,
       commands,
       taskCommandsOver(commands, git),
-      new OfficeDataDirectory(join(repository.folder, "office-data")),
+      officeData,
       taskBases,
     );
+    const targetCheckouts = new TargetBranchCheckouts(git, worktrees, officeData);
     const pullRequests = new CodeHostForTests();
     const records = new PullRequestRepositoryForTests();
     const events = new EventBus();
@@ -245,11 +251,13 @@ export class PublishingTestbed {
       events,
       new IssueFixes(issueLinks, git, issueTasks),
       steps,
-      new BranchPublishing(git, codeHosts, commands, worktrees, taskBases, steps),
+      new BranchPublishing(git, codeHosts, commands, worktrees, taskBases, steps, targetCheckouts),
       switchedOn,
     );
     return new PublishingTestbed(
       repository,
+      officeData,
+      targetCheckouts,
       git,
       worktrees,
       pullRequests,
