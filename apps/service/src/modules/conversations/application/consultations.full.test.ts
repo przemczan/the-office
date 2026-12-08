@@ -63,6 +63,7 @@ import { LiveSessions } from "./live-sessions.js";
 import { MentionedRecords } from "./mentioned-records.js";
 import { openPageRecordProviders } from "./open-page-records.fixtures.js";
 import { WorkRecords } from "./work-records.js";
+import { NO_WORK_RECORDS } from "./work-records.fixtures.js";
 import { ThreadService } from "./thread-service.js";
 import { WorkThreads } from "./work-threads.js";
 import { FireAlarmLifts } from "./fire-alarm-lifts.js";
@@ -271,6 +272,8 @@ async function startWith(...scripts: SessionScript[]): Promise<void> {
         sessionRefusal: undefined,
       }),
   });
+  // A consult that falls back to the user opens a Decision, which asks Work about Auto mode.
+  app.get(WorkRecords).provide(NO_WORK_RECORDS);
   threads = app.get(ThreadService);
   workThreads = app.get(WorkThreads);
   decisions = app.get(DecisionService);

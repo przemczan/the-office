@@ -113,8 +113,16 @@ describe("authorityProblems", () => {
 
 describe("the Caretaker's Authority", () => {
   // Spec §2.2 › Caretaker: its reach before Authority, each drafting row Proposal,
-  // Workstation commands at Ask me.
+  // Workstation commands and the moves of work at Ask me, Continue at a Gate on own work Never.
   it("is its fixed Authority whatever the card sets", () => {
+    const askMe: AuthorityGroup[] = [
+      "workstationCommands",
+      "movingWork",
+      "gatesAndRuns",
+      "publishBranch",
+      "initiativeRecords",
+      "runningAnInitiative",
+    ];
     const proposals: AuthorityGroup[] = [
       "changeRoles",
       "officeSettings",
@@ -126,7 +134,7 @@ describe("the Caretaker's Authority", () => {
     const expected = Object.fromEntries(
       AUTHORITY_GROUPS.map((group): [AuthorityGroup, AuthoritySetting] => {
         if (group === "taskRecords" || group === "ideas") return [group, ownAllowedOthersAskMe];
-        if (group === "workstationCommands") return [group, ASK_ME];
+        if (askMe.includes(group)) return [group, ASK_ME];
         if (
           [
             "captureIdea",
@@ -143,6 +151,7 @@ describe("the Caretaker's Authority", () => {
     );
 
     expect(CARETAKER_AUTHORITY).toEqual(expected);
+    expect(CARETAKER_AUTHORITY.continueAtGateOnOwnWork).toEqual(NEVER);
     expect(authorityInEffect(CARETAKER, {})).toEqual(expected);
     expect(authorityInEffect(CARETAKER, { runInstalls: NEVER })).toEqual(expected);
   });

@@ -528,10 +528,16 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
 
 /**
  * The Caretaker's fixed Authority (spec §2.2 › Caretaker): its reach before Authority, each row
- * narrowed to what it drafts, every other row Never.
+ * narrowed to what it drafts, and the moves of work the user asks of it at Ask me; every other row
+ * Never, Continue at a Gate on own work included.
  */
 export const CARETAKER_AUTHORITY: AuthorityInEffect = neverBut({
   taskRecords: own(ALLOWED, ASK_ME),
+  movingWork: ASK_ME,
+  gatesAndRuns: ASK_ME,
+  publishBranch: ASK_ME,
+  initiativeRecords: ASK_ME,
+  runningAnInitiative: ASK_ME,
   changeRoles: PROPOSAL,
   officeSettings: PROPOSAL,
   pipelinesAndStageTemplates: PROPOSAL,

@@ -5466,16 +5466,18 @@ describe("the Caretaker's chat", () => {
     expect((await threads.read(thread.id)).session?.heldDuties).toEqual([]);
   });
 
-  it("gets the Office actions of the Tasks and Ideas it creates, after its own tools", async () => {
+  it("gets the Office actions of the Tasks, Ideas and Initiatives it changes, after its own tools", async () => {
     await startWith();
     creatorsActionStandIns();
 
     const place = await app.get(SessionPlaces).of(await threads.startInChat(roleKey));
 
+    // Initiative records is Ask me on its fixed Authority (spec 2.2 › Caretaker).
     expect(place.officeTools).toEqual([
       ...offeredToTheCaretaker(caretakerChatOfficeTools()),
       "change_task_title",
       "edit_idea",
+      "write_initiative_outcome",
     ]);
   });
 

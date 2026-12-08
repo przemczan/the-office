@@ -650,6 +650,11 @@ describe("a Thread", () => {
 });
 
 describe("a Decision", () => {
+  // Opening a Decision asks Work whether the Task is in Auto mode and who plans it.
+  beforeEach(() => {
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
+  });
+
   const draft: DecisionDraft = {
     context: "Archived Projects have no worktree.",
     questions: [
@@ -716,7 +721,6 @@ describe("a Decision", () => {
   });
 
   it("takes the form's answer, and refuses one that doesn't answer every question", async () => {
-    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const taskId = randomUUID();
     const openedIn = async (asked: DecisionDraft): Promise<Decision> => {
       // In a Stage Thread the answer is only recorded, with no session to take it.

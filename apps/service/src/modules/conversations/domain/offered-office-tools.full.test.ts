@@ -54,6 +54,7 @@ function stageTools(set: Authority): string[] {
 
 const NEVER = { kind: "never" } as const;
 const PROPOSAL = { kind: "proposal" } as const;
+const ASK_ME = { kind: "ask-me" } as const;
 const OWN_ALLOWED_OTHERS_ASK_ME = {
   kind: "own-and-others",
   own: { kind: "allowed" },
@@ -374,6 +375,31 @@ describe("the Caretaker's tools", () => {
     ]) {
       expect(offered).not.toContain(tool);
     }
+  });
+
+  it("is offered the moves of work the user asks of it, each held for the user's Allow once", () => {
+    for (const tool of [
+      "start_task",
+      "stop_task",
+      "pause_task",
+      "resume_task",
+      "restart_task_from",
+      "publish_branch",
+      "take_out_of_initiative",
+      "add_dependency",
+      "remove_dependency",
+      "confirm_initiative",
+      "start_ready_tasks",
+      "pause_initiative",
+    ]) {
+      expect(offered).toContain(tool);
+      expect(authority[groupOf(tool) as keyof typeof authority]).toEqual(ASK_ME);
+    }
+  });
+
+  it("is never offered create_initiative, though it holds Initiative records", () => {
+    expect(CARETAKER_NEVER_TOOLS.has("create_initiative")).toBe(true);
+    expect(offered).not.toContain("create_initiative");
   });
 
   it("keeps its Authority fixed at Proposal for Change Roles and for the four narrowed groups", () => {
