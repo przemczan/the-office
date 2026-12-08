@@ -18,6 +18,7 @@
 @import "./appearance/palette-swatch.css";
 @import "./appearance/palette-preview.css";
 @import "./appearance/density-preview.css";
+@import "./motion.css";
 @import "./card.css";
 @import "./data-table.css";
 @import "./sized-controls.css";

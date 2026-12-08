@@ -52,6 +52,8 @@
 - `serve-office.ts` starts without `OTEL_*`: telemetry follows Settings › Telemetry. Appearance is per user; seeding local storage sets nothing.
 - Playwright puts no files on the clipboard: dispatch a `ClipboardEvent("paste")` with a `DataTransfer`.
 - `packages/ui`'s `Switch` has no accessible name: click its label text or the switch inside a named group. One held off is only out of the tab order and drops a click, so wait for `tabindex="0"` (its card loaded) before clicking. A `type="time"` field shows the locale: check `toHaveValue`.
+- Every run is under reduced motion (`reducedMotion: "reduce"` in `playwright.config.ts`), so windows and drawers come and go at once and a box is read at its full size; a test of motion asks for `no-preference` itself (endless animations, the live dot, the Live view's walks).
+- With motion, a closed window or drawer stays 500ms as an inert, `aria-hidden` copy (`packages/ui`'s `leave-animation.ts`), which `getByText` still finds.
 - Live view tests set `timezoneId: "Etc/UTC"`; tests of the hours also fix the clock a day ahead.
 - No e2e test connects a device over USB (relay helpers never end under `ScriptedAdb`). The Office device helper is a stand-in `office-checkout.ts` writes, never run, so no run needs Go.
 - The service's log goes to `e2e-results/service.log`, rewritten each run.

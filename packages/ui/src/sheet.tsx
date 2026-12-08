@@ -1,4 +1,4 @@
-// `Sheet` is the phone's window: it rises from the bottom over a dimmed backdrop, closed by Escape,
+// `Sheet` is the phone's window: it slides up from the bottom over a dimmed backdrop, closed by Escape,
 // its X or a press on the backdrop, as a `Dialog` is, and by the same rules (overlays.tsx owns what
 // is topmost and what counts as a press outside). While open it adds one history entry, so Back
 // closes it (back-closes.tsx). Never put a `role="menu"` inside it: an open menu holds Escape back
@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "../../../design-system/components/core/Icon.jsx";
 import { useBackCloses } from "./back-closes.tsx";
 import { useCloseOnEscape, usePressOutside } from "./layer-close.ts";
+import { useLeavingRef } from "./leave-animation.ts";
 import { IconButton } from "./sized-controls.tsx";
 
 export interface SheetProps {
@@ -68,6 +69,7 @@ export function Sheet({ open, title, description, onClose, children }: SheetProp
   const titleId = useId();
   const frame = useRef<HTMLElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
+  const leavingBackdrop = useLeavingRef(backdrop);
   const closeByUser = useBackCloses(open, onClose);
   useCloseOnEscape(open, closeByUser, frame);
   useFocusInAndBack(open, frame);
@@ -78,7 +80,7 @@ export function Sheet({ open, title, description, onClose, children }: SheetProp
     if (event.target === event.currentTarget && pressedOutside()) closeByUser();
   };
   return createPortal(
-    <div ref={backdrop} className="sheet-backdrop" onClick={closeOnPressOutside}>
+    <div ref={leavingBackdrop} className="sheet-backdrop" onClick={closeOnPressOutside}>
       <section
         ref={frame}
         role="dialog"

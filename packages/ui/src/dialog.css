@@ -14,6 +14,7 @@
   align-items: start;
   padding: max(var(--space-6), 7vh) 0;
   background: var(--overlay);
+  animation: overlay-fade-in var(--overlay-motion-enter);
 }
 
 .dialog-frame {
@@ -27,6 +28,36 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow-3);
   color: var(--fg-1);
+  animation: dialog-zoom-in var(--overlay-motion-enter);
+}
+
+/* A window comes and goes with a fade and a zoom together: the backdrop's fade carries the window
+   inside it, and the window zooms. Leaving plays on the copy leave-animation.ts makes. */
+.dialog-backdrop.leaving {
+  animation: overlay-fade-out var(--overlay-motion-leave);
+}
+
+.dialog-backdrop.leaving > .dialog-frame {
+  animation: dialog-zoom-out var(--overlay-motion-leave);
+}
+
+@keyframes dialog-zoom-in {
+  from {
+    transform: scale(var(--overlay-zoom-from));
+  }
+}
+
+@keyframes dialog-zoom-out {
+  to {
+    transform: scale(var(--overlay-zoom-from));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop,
+  .dialog-frame {
+    animation: none;
+  }
 }
 
 .dialog-frame.small {

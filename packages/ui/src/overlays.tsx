@@ -29,6 +29,7 @@ import {
 } from "../../../design-system/components/overlays/Drawer.jsx";
 import { useBackCloses } from "./back-closes.tsx";
 import { menuIsOpen, useCloseOnEscape, usePressOutside } from "./layer-close.ts";
+import { useLeavingRef } from "./leave-animation.ts";
 import { useNoHover, usePhone } from "./phone.ts";
 import { Sheet, SheetAction } from "./sheet.tsx";
 import { Button, IconButton } from "./sized-controls.tsx";
@@ -110,6 +111,7 @@ export function Drawer(props: DrawerProps): ReactNode {
   useCloseOnEscape(closable, onClose ?? closeNothing, frame, "side-panel");
   const backdrop = useCallback(() => frame.current?.firstElementChild ?? null, []);
   const pressedOutside = usePressOutside(closable, frame, backdrop);
+  const leavingFrame = useLeavingRef(frame);
   // Its own Escape listens on `window`, as a menu's does, so a press meant for a menu reaches it too.
   const closeUnlessForAMenu = (): void => {
     if (!menuIsOpen()) onClose?.();
@@ -120,9 +122,11 @@ export function Drawer(props: DrawerProps): ReactNode {
     event.stopPropagation();
     if (pressedOutside()) onClose?.();
   };
+  // Mounted only while open, so it leaves with the panel and slides it out (leave-animation.ts).
+  if (!open) return null;
   return (
     <div
-      ref={frame}
+      ref={leavingFrame}
       className="ui-drawer"
       style={{ display: "contents" }}
       onClickCapture={closeOnPressOutside}
@@ -150,6 +154,7 @@ export function Dialog({
   const titleId = useId();
   const frame = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
+  const leavingBackdrop = useLeavingRef(backdrop);
   const [maximized, setMaximized] = useState(false);
   const [entered, setEntered] = useState(false);
   const [confirmingClose, setConfirmingClose] = useState(false);
@@ -208,7 +213,7 @@ export function Dialog({
   // card's styles.
   return createPortal(
     <div
-      ref={backdrop}
+      ref={leavingBackdrop}
       className={`dialog-backdrop${isMaximized ? " maximized" : ""}`}
       onClick={closeOnPressOutside}
     >

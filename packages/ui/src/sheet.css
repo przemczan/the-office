@@ -1,4 +1,4 @@
-/* The phone's window (docs/spec/4.1-ui-rules.md#sheets): rises from the bottom over a dimmed
+/* The phone's window (docs/spec/4.1-ui-rules.md#sheets): slides up from the bottom over a dimmed
    backdrop, padded by the bottom safe area, and no taller than the window less the top safe area and
    the Test instance banner. */
 .sheet-backdrop {
@@ -8,6 +8,7 @@
   display: flex;
   align-items: flex-end;
   background: var(--overlay);
+  animation: overlay-dim-in var(--overlay-motion-enter);
 }
 
 .sheet-frame {
@@ -25,21 +26,36 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow-3);
   color: var(--fg-1);
-  animation: sheet-rise 240ms var(--ease-out);
+  animation: sheet-slide-in var(--overlay-motion-enter);
 }
 
 .sheet-frame:focus {
   outline: none;
 }
 
-@keyframes sheet-rise {
+/* Leaving plays on the copy leave-animation.ts makes. */
+.sheet-backdrop.leaving {
+  animation: overlay-dim-out var(--overlay-motion-leave);
+}
+
+.sheet-backdrop.leaving > .sheet-frame {
+  animation: sheet-slide-out var(--overlay-motion-leave);
+}
+
+@keyframes sheet-slide-in {
   from {
-    transform: translateY(40%);
-    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-slide-out {
+  to {
+    transform: translateY(100%);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sheet-backdrop,
   .sheet-frame {
     animation: none;
   }

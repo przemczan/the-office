@@ -13,6 +13,31 @@
   outline: none;
   border-left: 1px solid var(--border);
   background: var(--surface);
+  animation: chat-drawer-slide-in var(--overlay-motion-enter);
+}
+
+/* It slides in from the window's right edge and out to it, in each of its places; leaving plays on
+   the copy packages/ui's leave-animation.ts makes, pinned where the drawer was. */
+.chat-drawer.leaving {
+  animation: chat-drawer-slide-out var(--overlay-motion-leave);
+}
+
+@keyframes chat-drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes chat-drawer-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-drawer {
+    animation: none;
+  }
 }
 
 /* Under any other side panel, which closes as the chat opens (side-panels.ts), and over the page's

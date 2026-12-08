@@ -163,6 +163,7 @@ export {
   type TooltipProps,
 } from "./overlays.tsx";
 export { Sheet, SheetAction, type SheetProps } from "./sheet.tsx";
+export { useLeavingRef } from "./leave-animation.ts";
 export { isPhoneNow, useNoHover, usePhone } from "./phone.ts";
 export {
   BackClosesProvider,

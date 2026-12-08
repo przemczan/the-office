@@ -74,7 +74,13 @@ export function officeRun({ domain, level }: E2eSelection) {
     expect: { timeout: 15_000 },
     forbidOnly: !!process.env["CI"],
     reporter: [["list"]],
-    use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+    use: {
+      baseURL: `http://localhost:${PORT}`,
+      trace: "retain-on-failure",
+      // Windows and drawers come and go over 500ms, which a test reading a box or a screenshot
+      // would catch midway: they appear and go at once, and a test of motion asks for it.
+      reducedMotion: "reduce",
+    },
     // The smoke level is set here, not as --grep, which Playwright doesn't apply to a project
     // others depend on (setup and chromium, before queue and updates).
     ...(level === "smoke" && { grep: /@smoke/ }),

@@ -2656,14 +2656,15 @@
   visibility: hidden;
   transform: translateX(104%);
   transition:
-    transform var(--duration-slow) var(--ease-out),
-    visibility 0s linear var(--duration-slow);
+    transform var(--overlay-motion-duration) var(--ease-in-out),
+    visibility 0s linear var(--overlay-motion-duration);
 }
 
+/* It slides in and out from the window's edge, as every side panel does, its scrim fading with it. */
 .conversation-drawer.open {
   visibility: visible;
   transform: none;
-  transition: transform var(--duration-slow) var(--ease-out);
+  transition: transform var(--overlay-motion-duration) var(--ease-out);
 }
 
 /* In a low window the panel scrolls instead, so the foot can't push out of it. */
@@ -2678,12 +2679,22 @@
   background: var(--overlay);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--duration-slow);
+  transition: opacity var(--overlay-motion-duration) var(--ease-in-out);
 }
 
 .conversation-scrim.open {
   opacity: 1;
   pointer-events: auto;
+  transition: opacity var(--overlay-motion-duration) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-drawer,
+  .conversation-drawer.open,
+  .conversation-scrim,
+  .conversation-scrim.open {
+    transition: none;
+  }
 }
 
 /* On the page's side of the chat drawer, so neither covers the other's control. */

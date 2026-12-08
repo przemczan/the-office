@@ -8447,6 +8447,7 @@ test.describe("the Live view's comings and goings", () => {
         .toBe(true);
     };
 
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/live-view");
     await expect(page.getByRole("img", { name: /\d+ (person|people): / })).toBeVisible();
     await expect(page.locator(".live-nameplate").first()).toBeVisible();

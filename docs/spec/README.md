@@ -377,6 +377,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **What a session gets (skills)**: [2.6 What a session gets](2.6-skills.md#what-a-session-gets); [5.6 What a session must list at start](5.6-skills-per-session.md#what-a-session-must-list-at-start)
 - **Who is asked on failure**: [2.3.2 Who is asked](2.3.2-flows.md#who-is-asked); [2.3.2 The holder of Asked first on failures](2.3.2-flows.md#the-holder-of-asked-first-on-failures)
 - **Who did what**: [2.1.3 Who did what](2.1.3-tasks.md#who-did-what); [2.4.1 Who wrote it](2.4.1-threads.md#who-wrote-it)
+- **Window and panel motion (UI)**: [4.1 Window and panel motion](4.1-ui-rules.md#window-and-panel-motion); [4.1 Windows](4.1-ui-rules.md#windows), [4.1 Sheets](4.1-ui-rules.md#sheets), [Shell › Layout](screens/shell.md#layout)
 - **Window sizes (UI)**: [4.1 Window sizes](4.1-ui-rules.md#window-sizes); [4.1 Windows](4.1-ui-rules.md#windows)
 - **Worktree per Task**: [5.5 A worktree per Task](5.5-git-and-isolation.md#a-worktree-per-task); [5.5 Guards](5.5-git-and-isolation.md#guards)
 - **Words and copy (UI)**: [4.1 Words](4.1-ui-rules.md#words); [4 Copy](4-ux-direction.md#copy)
@@ -719,6 +720,7 @@ Where each default lives, by page:
   - [Home Screen](4-ux-direction.md#home-screen)
 - 4.1 UI rules
   - [Window sizes](4.1-ui-rules.md#window-sizes)
+  - [Window and panel motion](4.1-ui-rules.md#window-and-panel-motion)
   - [Chat drawer width](4.1-ui-rules.md#chat-drawer-width)
   - [Needs you panel width](4.1-ui-rules.md#needs-you-panel-width)
   - [Reading width](4.1-ui-rules.md#reading-width)

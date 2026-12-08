@@ -11,6 +11,7 @@ import {
   SidePanelEdge,
   Tooltip,
   useCloseOnEscape,
+  useLeavingRef,
   usePhone,
 } from "@the-office/ui";
 import {
@@ -71,6 +72,8 @@ export function ChatDrawer(): ReactNode {
   const chat = useChat();
   const layout = useChatDrawerLayout();
   const frame = useRef<HTMLElement>(null);
+  // It unmounts as it closes, so a copy slides it out (leave-animation.ts in packages/ui).
+  const leavingFrame = useLeavingRef(frame);
   const queryClient = useQueryClient();
   const role = useQuery({
     ...roleQueries.one(chat.roleKey ?? ""),
@@ -88,7 +91,7 @@ export function ChatDrawer(): ReactNode {
   const person = chat.roleKey ? role.data : undefined;
   return (
     <aside
-      ref={frame}
+      ref={leavingFrame}
       className={`chat-drawer ${layout.place}`}
       aria-label={person ? `Chat with ${person.card.name}` : "Chat"}
       tabIndex={-1}

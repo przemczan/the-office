@@ -16,6 +16,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - The status strip's height (52px, or 94px at two rows; one row of 40px on a phone) sets the grid's second row.
 - The open chat drawer pushes the page aside; at 601-900px it lies over it; at 600px and under it fills the window ([the chat drawer](#the-chat-drawer)).
 - A page lays itself out by its own width (`@container page`), so an open drawer folds it; only what is on the body keeps `@media`.
+- The side panels (the chat drawer, the Needs you panel, the Activity panel, the conversation's drawer, and the Live view's People list) slide in from the window's right edge and back out to it, in each of their places, the dimmed backdrop of one lying over the page fading with it ([4.1 Defaults](../4.1-ui-rules.md#window-and-panel-motion)); under reduced motion they appear and go at once.
 - Toasts stack in the page's corner.
 - In a test instance of The Office the grid gets a row above the rail and the top bar for the [Test instance banner](#test-instance-banner).
 - The shell is `100dvh` high (less the banner) and pads left and right by the safe areas ([Phone](#phone)).
@@ -384,7 +385,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - An answer this tab can't read, as after an Office update: the place that read it says "The Office answered in a way this page can't read, as after an update. Reload the page."; it isn't tried again.
 - First-run setup open: every page but `/setup` and `/settings/engines` goes to `/setup` ([sign-in.md](sign-in.md)).
 - Narrow window: see Layout and the widths above, and [Phone](#phone) at 600px and under; at 900px and under the top bar shows marks alone ([Top bar](#top-bar)).
-- Reduced motion: no pops, pulses or blinking.
+- Reduced motion: no pops, pulses or blinking, and windows, Sheets and side panels appear and go without a fade, a zoom or a slide.
 - Window unfocused or tab hidden: endless pulses, blinks and spinners pause and run on again when the window is focused; pops, popovers and toasts still play.
 
 ## Domain facts

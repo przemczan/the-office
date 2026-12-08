@@ -1,6 +1,44 @@
-/* A side panel on a phone (docs/spec/screens/shell.md, Panels, windows and Back): the design
-   system's Drawer sets its position inline, so `!important` takes it over. It runs from under the
-   Test instance banner down to the tab bar, which stays visible and pressable. */
+/* A side panel slides in from its edge and out to it, as its backdrop fades
+   (docs/spec/screens/shell.md, Panels, windows and Back). The design system's Drawer sets its
+   position and its own shorter animation inline, so `!important` takes them over. Leaving plays on
+   the copy leave-animation.ts makes. */
+.ui-drawer > div {
+  animation: overlay-dim-in var(--overlay-motion-enter);
+}
+
+.ui-drawer > div > aside {
+  animation: drawer-slide-in var(--overlay-motion-enter) !important;
+}
+
+.ui-drawer.leaving > div {
+  animation: overlay-dim-out var(--overlay-motion-leave);
+}
+
+.ui-drawer.leaving > div > aside {
+  animation: drawer-slide-out var(--overlay-motion-leave) !important;
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes drawer-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-drawer > div,
+  .ui-drawer > div > aside {
+    animation: none !important;
+  }
+}
+
+/* On a phone the panel runs from under the Test instance banner down to the tab bar, which stays
+   visible and pressable. */
 @media (max-width: 600px) {
   .ui-drawer > div {
     top: var(--test-instance-banner-height, 0px) !important;

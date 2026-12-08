@@ -1456,10 +1456,10 @@ test("a card shows who is working as they start and stop, and stays one link tha
   await expect(mark).toBeVisible();
 
   // The live dot pulses without repainting the board on every frame, and not at all on reduced motion.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   expect(await animatedProperties(page)).toEqual(["opacity", "transform"]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await animatedProperties(page)).toEqual([]);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   await mark.hover();
   await expect(page.getByRole("tooltip")).toHaveText(words);

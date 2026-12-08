@@ -923,6 +923,8 @@ function runningEndlessAnimations(page: Page): Promise<string[]> {
 }
 
 test.describe("endless animations", () => {
+  test.use({ reducedMotion: "no-preference" });
+
   test(
     "pulses, blinks and spinners run only while the window is focused and the tab shown, and never in the status strip",
     { tag: "@smoke" },
