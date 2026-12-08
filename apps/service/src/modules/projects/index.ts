@@ -153,6 +153,27 @@ export { IssueWriteBack } from "./application/issue-write-back.js";
 export type { IssueDropReason } from "./domain/issue-link.js";
 export type { IssueUser } from "./domain/issue-settings.js";
 export type { TaskBase } from "./domain/task-base.js";
+export { GitStates } from "./application/git-states.js";
+export {
+  AHEAD_SUBJECTS_LIMIT,
+  UNCOMMITTED_PATHS_LIMIT,
+  type AheadBehind,
+  type BranchGitStateRead,
+  type BranchState,
+  type CheckoutKind,
+  type CheckoutPlace,
+  type KeptRef,
+  type OwnCheckoutState,
+  type ProjectGitStateRead,
+  type RepositoryRead,
+  type RepositoryWorktree,
+  type TargetStanding,
+  type TaskGitStateRead,
+  type UncommittedPaths,
+  type WorktreeHead,
+  type WorktreeLine,
+  type WorktreeState,
+} from "./domain/git-state.js";
 export type { PublishingBranchPush } from "./domain/publication.js";
 export { WorkstationCommandFinished } from "./domain/workstation-command-events.js";
 export type { WorkstationCommandRunRecord } from "./domain/workstation-command-run.js";

@@ -183,7 +183,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - Operations › Workstation commands: `run_workstation_command`;
   - Run installs: `run_environment_check`; Ideas › `capture_idea`; `post_link_card` and `show_office_status` in their own rows.
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
-  - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them;
+  - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_git_state` ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them;
   - `consult`, `answer_consultation` in a Consultation, and `open_decision` where the Thread opens Decisions;
   - `answer_decision`, offered to everyone on a Decision waiting on the user in a Thread the user talks in, never on an approval or a Proposal ([A person's Office tools](#a-persons-office-tools));
   - `remember`, offered while the card's Shared memory is on, which is its setting ([2.2](2.2-people.md#shared-memory));

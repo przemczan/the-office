@@ -14,9 +14,11 @@ import {
   type FolderInspection,
   type GitVariables,
   type Head,
+  type ListedWorktree,
   type LocalBranch,
   type MergeConclusion,
   type MergeStart,
+  type NamedRef,
   type NewWorktree,
   type RemoteBranches,
   type Upstream,
@@ -662,6 +664,70 @@ export class CommandLineGit extends Git {
       }
     }
     return branches;
+  }
+
+  async worktrees(repositoryPath: string): Promise<readonly ListedWorktree[]> {
+    const listed = await this.process.output({
+      folder: repositoryPath,
+      gitArguments: ["worktree", "list", "--porcelain", "-z"],
+    });
+    // Each worktree is a `worktree <path>` field, then its others (`HEAD <commit>`,
+    // `branch <ref>`, `detached`, `bare`, `locked`, `prunable`), ended by an empty field.
+    const found: ListedWorktree[] = [];
+    let current:
+      { folder: string; commit?: string; branch?: string; detached: boolean } | undefined;
+    const finish = (): void => {
+      if (current === undefined) return;
+      found.push({
+        folder: current.folder,
+        commit: current.commit,
+        branch: current.branch,
+        detached: current.detached,
+      });
+      current = undefined;
+    };
+    for (const field of listed.split("\0")) {
+      if (field.startsWith("worktree ")) {
+        finish();
+        current = { folder: normalize(field.slice("worktree ".length)), detached: false };
+      } else if (current === undefined) continue;
+      else if (field.startsWith("HEAD ")) current.commit = field.slice("HEAD ".length);
+      else if (field.startsWith("branch refs/heads/")) {
+        current.branch = field.slice("branch refs/heads/".length);
+      } else if (field === "detached") current.detached = true;
+      else if (field === "") finish();
+    }
+    finish();
+    // A repository without commits names HEAD as all zeros.
+    return found.map((worktree) =>
+      worktree.commit !== undefined && /^0+$/.test(worktree.commit)
+        ? { ...worktree, commit: undefined, branch: undefined }
+        : worktree,
+    );
+  }
+
+  async refsUnder(repositoryPath: string, prefix: string): Promise<readonly NamedRef[]> {
+    const output = await this.process.output({
+      folder: repositoryPath,
+      gitArguments: [
+        "for-each-ref",
+        "--sort=refname",
+        "--format=%(refname)%00%(objectname)",
+        "--",
+        prefix,
+      ],
+    });
+    return lines(output)
+      .filter((line) => line !== "")
+      .flatMap((line) => {
+        const [ref, commit] = line.split("\0");
+        return ref === undefined || commit === undefined ? [] : [{ ref, commit }];
+      });
+  }
+
+  async isLocked(repositoryPath: string): Promise<boolean> {
+    // The key `locked` takes, read without taking it.
+    return this.locks.isHeld(await commonDirectory(this.process, repositoryPath));
   }
 
   async remoteHasBranch(

@@ -93,4 +93,28 @@ describe("RepositoryLocks", () => {
     await expect(failing).rejects.toThrow("refused");
     await expect(next).resolves.toBe("ran");
   });
+
+  it("says the lock is held while work runs or waits, and not once all of it is released", async () => {
+    const locks = new RepositoryLocks();
+    const log: string[] = [];
+    const running = controlledWork("running", log);
+    const waiting = controlledWork("waiting", log);
+    expect(locks.isHeld("/repository/.git")).toBe(false);
+
+    const first = locks.run("/repository/.git", running.work);
+    const second = locks.run("/repository/.git", waiting.work);
+    await settle();
+    expect(locks.isHeld("/repository/.git")).toBe(true);
+    expect(locks.isHeld("/other/.git")).toBe(false);
+
+    running.finish();
+    await first;
+    await settle();
+    expect(log).toEqual(["running started", "running finished", "waiting started"]);
+    expect(locks.isHeld("/repository/.git")).toBe(true);
+
+    waiting.finish();
+    await second;
+    expect(locks.isHeld("/repository/.git")).toBe(false);
+  });
 });

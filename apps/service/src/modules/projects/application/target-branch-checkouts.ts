@@ -1,9 +1,8 @@
-import { realpath } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
 import { Injectable } from "@nestjs/common";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import type { Project } from "../domain/project.js";
 import { Git, type GitVariables } from "../ports/git.js";
+import { isInside, realPathOf } from "./folder-paths.js";
 import { Worktrees } from "./worktrees.js";
 
 /**
@@ -113,13 +112,4 @@ export function targetCheckedOutRefusal(
     case "elsewhere":
       return `${target} is checked out in ${checkout.folder}: ${changesFiles}. Check out another branch there, then ${again}.`;
   }
-}
-
-function isInside(folder: string, path: string): boolean {
-  const inner = relative(folder, path);
-  return inner !== "" && inner.split(sep)[0] !== ".." && !isAbsolute(inner);
-}
-
-async function realPathOf(path: string): Promise<string> {
-  return realpath(path).catch(() => resolve(path));
 }

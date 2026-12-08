@@ -1,4 +1,5 @@
 import { withTimeMarksWordedInUtc, type OfficeToolRegistry } from "../../../engine/index.js";
+import { ProjectNotFound } from "../../../projects/index.js";
 import { AttachmentNotFound } from "../../domain/attachment-not-found.js";
 import { AttachmentRefused } from "../../domain/attachment-refused.js";
 import type { UserRef } from "../../domain/author.js";
@@ -84,6 +85,7 @@ function isWorkRefusal(error: unknown): error is Error {
     InitiativeNotFound,
     TaskNotFound,
     AttachmentNotFound,
+    ProjectNotFound,
     WorkToolRefused,
   ].some((refusal) => error instanceof refusal);
 }

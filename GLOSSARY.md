@@ -97,6 +97,14 @@ _Avoid_: Feature branch, integration branch, epic branch
 The branch a Task's own branch (`office/<id>`, the Task's branch) starts from and that Publish lands into, by merge or by a pull request. The Project's base branch by default; the user or an Agent can choose another until the Task starts, and a Task made in an Initiative with a branch is locked to the Initiative's branch. Shown as "Publishes into".
 _Avoid_: Base of the Task, working branch
 
+**Git state**:
+What git holds for a Task, an Initiative or a Project, as The Office reads it: its branches and where each is checked out, a worktree's HEAD and uncommitted changes, how a branch stands to its Target branch and to the remote's copy, whether a Stage runs, and whether the repository's lock is held. `read_git_state` answers it.
+_Avoid_: Repo status, git status (for the whole answer)
+
+**The Office's own clone**:
+A Project's own checkout when The Office cloned it into its `repositories/` folder, for a Project added by Repository URL. A Project added by its folder has none: its checkout is the user's own checkout.
+_Avoid_: Managed checkout, mirror
+
 **Short name** (an Initiative's):
 The name of its Initiative's branch, one for the whole Initiative, made from its title once any of its Projects has a Pipeline, editable while shaping and fixed at Confirm.
 _Avoid_: Slug, key

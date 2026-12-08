@@ -115,3 +115,26 @@ describe("CommandLineGit on one repository", REAL_GIT_TEST, () => {
     }
   });
 });
+
+describe("CommandLineGit.isLocked", REAL_GIT_TEST, () => {
+  it("tells work holding the repository, asked from any of its worktrees, without waiting for it", async () => {
+    const worktree = await worktrees.aWorktree();
+    await expect(git.isLocked(repository.path)).resolves.toBe(false);
+
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let started!: () => void;
+    const startedInside = new Promise<void>((resolve) => (started = resolve));
+    const holding = git.exclusively(repository.path, async () => {
+      started();
+      await released;
+    });
+    await startedInside;
+
+    await expect(git.isLocked(repository.path)).resolves.toBe(true);
+    await expect(git.isLocked(worktree.path)).resolves.toBe(true);
+    release();
+    await holding;
+    await expect(git.isLocked(worktree.path)).resolves.toBe(false);
+  });
+});

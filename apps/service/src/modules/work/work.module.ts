@@ -63,6 +63,7 @@ import { WorkSettingsOfficeActionsController } from "./adapters/http/work-settin
 import { WorkSettingsOfficeActions } from "./adapters/office-actions/work-settings-office-actions.js";
 import { WorkOfficeActionsController } from "./adapters/http/work-office-actions.controller.js";
 import { WorkOfficeTools } from "./adapters/office-tools/work-office-tools.js";
+import { GitStateOfficeTools } from "./adapters/office-tools/git-state-office-tools.js";
 import { QueueController } from "./adapters/http/queue.controller.js";
 import { TasksController } from "./adapters/http/tasks.controller.js";
 import { TestTargetsSetUpsController } from "./adapters/http/test-targets-set-ups.controller.js";
@@ -103,6 +104,8 @@ import { OnboardingService } from "./application/onboarding-service.js";
 import { RunEnvironmentSetUps } from "./application/run-environment-set-ups.js";
 import { TestTargetsSetUps } from "./application/test-targets-set-ups.js";
 import { PublishABranchController } from "./adapters/http/publish-a-branch.controller.js";
+import { GitStateController } from "./adapters/http/git-state.controller.js";
+import { GitStateReading } from "./application/git-state-reading.js";
 import { ConflictResolutions } from "./application/conflict-resolutions.js";
 import { BranchPublications } from "./application/branch-publications.js";
 import { HeldBranches } from "./application/held-branches.js";
@@ -161,10 +164,12 @@ import { DayUsage } from "./ports/day-usage.js";
 import { KnownProjects } from "./ports/known-projects.js";
 import { NewProjects } from "./ports/new-projects.js";
 import { ProjectBranchDeletions } from "./ports/project-branch-deletions.js";
+import { ProjectGitStates } from "./ports/project-git-states.js";
 import { ProjectInitiativeBranches } from "./ports/project-initiative-branches.js";
 import { ProjectBranchPublications } from "./ports/project-branch-publications.js";
 import { ProjectWorktrees } from "./ports/project-worktrees.js";
 import { StageResults } from "./ports/stage-results.js";
+import { TaskStageRunsNow } from "./ports/task-stage-runs-now.js";
 import { TaskPullRequests } from "./ports/task-pull-requests.js";
 import { TaskGates } from "./ports/task-gates.js";
 import { ProposalDrafts } from "./ports/proposal-drafts.js";
@@ -203,6 +208,8 @@ export interface WorkModuleOptions {
   /** The repository side of Publish a branch: Projects' BranchPublicationChecks. */
   readonly projectBranchPublications: Type<ProjectBranchPublications>;
   readonly projectBranchDeletions: Type<ProjectBranchDeletions>;
+  /** Git state as Projects reads it, for `read_git_state` and the git-state routes: GitStates. */
+  readonly projectGitStates: Type<ProjectGitStates>;
   readonly knownPeople: Type<KnownPeople>;
   readonly knownEngineCascade: Type<KnownEngineCascade>;
   readonly knownPipelines: Type<KnownPipelines>;
@@ -221,6 +228,8 @@ export interface WorkModuleOptions {
   readonly proposalDrafts: Type<ProposalDrafts>;
   readonly usageHistory: Type<UsageHistory>;
   readonly stageResults: Type<StageResults>;
+  /** Which Tasks' Stage runs haven't ended: Pipelines' UnfinishedStageRuns. */
+  readonly taskStageRunsNow: Type<TaskStageRunsNow>;
   readonly taskGates: Type<TaskGates>;
   readonly modelPrices: Type<ModelPrices>;
   readonly accountWindows: Type<AccountWindows>;
@@ -245,6 +254,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
     projectInitiativeBranches,
     projectBranchPublications,
     projectBranchDeletions,
+    projectGitStates,
     knownPeople,
     knownEngineCascade,
     knownPipelines,
@@ -259,6 +269,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
     proposalDrafts,
     usageHistory,
     stageResults,
+    taskStageRunsNow,
     taskGates,
     modelPrices,
     accountWindows,
@@ -302,6 +313,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         WorkOfficeActionsController,
         WorkSettingsOfficeActionsController,
         PublishABranchController,
+        GitStateController,
       ],
       providers: [
         { provide: IdeaRepository, useClass: PostgresIdeaRepository },
@@ -326,6 +338,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: ProjectInitiativeBranches, useExisting: projectInitiativeBranches },
         { provide: ProjectBranchPublications, useExisting: projectBranchPublications },
         { provide: ProjectBranchDeletions, useExisting: projectBranchDeletions },
+        { provide: ProjectGitStates, useExisting: projectGitStates },
         { provide: KnownPeople, useExisting: knownPeople },
         { provide: KnownEngineCascade, useExisting: knownEngineCascade },
         { provide: KnownPipelines, useExisting: knownPipelines },
@@ -340,6 +353,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: ProposalDrafts, useExisting: proposalDrafts },
         { provide: UsageHistory, useExisting: usageHistory },
         { provide: StageResults, useExisting: stageResults },
+        { provide: TaskStageRunsNow, useExisting: taskStageRunsNow },
         { provide: TaskGates, useExisting: taskGates },
         { provide: ModelPrices, useExisting: modelPrices },
         { provide: AccountWindows, useExisting: accountWindows },
@@ -406,6 +420,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskResponses,
         WorkPromptTemplates,
         WorkOfficeTools,
+        GitStateReading,
+        GitStateOfficeTools,
         PlanningOfficeTools,
         ShapingOfficeTools,
         WorkOfficeActions,

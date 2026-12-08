@@ -28,6 +28,11 @@ import {
   type IssueDropReason,
   type NewProject,
   type TaskBaseLookup,
+  type BranchGitStateRead,
+  type BranchState,
+  type ProjectGitStateRead,
+  type TaskGitStateRead,
+  type WorktreeLine,
 } from "../../projects/index.js";
 import type { UserRef } from "../domain/author.js";
 import type { AccountWindowsReading, UsedUpWindowReading } from "../domain/cap-waits.js";
@@ -103,6 +108,8 @@ import {
   type TaskWorktree,
 } from "./project-worktrees.js";
 import { TaskPullRequests, type TaskPullRequest } from "./task-pull-requests.js";
+import { ProjectGitStates, type GitStateReadOptions } from "./project-git-states.js";
+import { TaskStageRunsNow, type UnfinishedStageRun } from "./task-stage-runs-now.js";
 import { StageResults, type TaskStageResults, type TaskStageRunsOutline } from "./stage-results.js";
 import { TaskGates } from "./task-gates.js";
 import { ProposalDrafts, type WorkProposedChange } from "./proposal-drafts.js";
@@ -531,6 +538,100 @@ export class StageResultsForTests extends StageResults {
       taskId,
       ...(this.outlines.get(taskId) ?? { stages: undefined, runs: [] }),
     }));
+  }
+}
+
+/** A branch with no copy anywhere, as a git state of nothing made yet reads it. */
+export function aBranchStateForTests(name: string, fields: Partial<BranchState> = {}): BranchState {
+  return {
+    name,
+    local: null,
+    remote: null,
+    toRemote: null,
+    target: null,
+    checkedOutIn: null,
+    ...fields,
+  };
+}
+
+/**
+ * Git state as a test sets it: each Task's, branch's and Project's read by key (`projectId/taskId`,
+ * `projectId/branch`, `projectId`), else a read of nothing made, the lock free; every read asked
+ * kept in `asked`, with its `fetch`.
+ */
+@Injectable()
+export class ProjectGitStatesForTests extends ProjectGitStates {
+  readonly tasks = new Map<string, TaskGitStateRead>();
+  readonly branches = new Map<string, BranchGitStateRead>();
+  readonly worktreeLines = new Map<string, WorktreeLine>();
+  readonly projects = new Map<string, ProjectGitStateRead>();
+  readonly asked: { readonly read: string; readonly fetch: boolean | undefined }[] = [];
+
+  async ofTask(
+    projectId: string,
+    taskId: string,
+    { fetch }: GitStateReadOptions,
+  ): Promise<TaskGitStateRead> {
+    this.asked.push({ read: `task ${projectId}/${taskId}`, fetch });
+    return (
+      this.tasks.get(`${projectId}/${taskId}`) ?? {
+        lockHeld: false,
+        fetchProblem: null,
+        branch: aBranchStateForTests(`office/${taskId}`),
+        worktree: null,
+        keptRefs: [],
+      }
+    );
+  }
+
+  async ofBranch(
+    projectId: string,
+    branch: string,
+    { fetch }: GitStateReadOptions,
+  ): Promise<BranchGitStateRead> {
+    this.asked.push({ read: `branch ${projectId}/${branch}`, fetch });
+    return (
+      this.branches.get(`${projectId}/${branch}`) ?? {
+        lockHeld: false,
+        fetchProblem: null,
+        branch: aBranchStateForTests(branch),
+      }
+    );
+  }
+
+  async worktreeLineOf(projectId: string, taskId: string): Promise<WorktreeLine | null> {
+    return this.worktreeLines.get(`${projectId}/${taskId}`) ?? null;
+  }
+
+  async ofProject(projectId: string, { fetch }: GitStateReadOptions): Promise<ProjectGitStateRead> {
+    this.asked.push({ read: `project ${projectId}`, fetch });
+    return (
+      this.projects.get(projectId) ?? {
+        lockHeld: false,
+        fetchProblem: null,
+        baseBranch: aBranchStateForTests("main"),
+        ownCheckout: null,
+        worktrees: [],
+      }
+    );
+  }
+}
+
+/** Each Task's unfinished Stage run, as a test sets it; none for any other Task. */
+@Injectable()
+export class TaskStageRunsNowForTests extends TaskStageRunsNow {
+  readonly unfinished = new Map<string, UnfinishedStageRun>();
+  /** The Task ids of each call, in order. */
+  readonly asked: (readonly string[])[] = [];
+
+  async unfinishedOf(taskIds: readonly string[]): Promise<ReadonlyMap<string, UnfinishedStageRun>> {
+    this.asked.push(taskIds);
+    return new Map(
+      taskIds.flatMap((taskId) => {
+        const run = this.unfinished.get(taskId);
+        return run === undefined ? [] : [[taskId, run] as const];
+      }),
+    );
   }
 }
 
@@ -1156,7 +1257,9 @@ const PORTS = [
   ProjectInitiativeBranchesForTests,
   ProjectBranchPublicationsForTests,
   ProjectBranchDeletionsForTests,
+  ProjectGitStatesForTests,
   StageResultsForTests,
+  TaskStageRunsNowForTests,
   TaskGatesForTests,
   KnownPeopleForTests,
   KnownEngineCascadeForTests,

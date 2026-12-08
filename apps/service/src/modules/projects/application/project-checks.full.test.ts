@@ -85,6 +85,9 @@ class FakeGit extends Git {
   moveRef = notUsed;
   worktreeOf = notUsed;
   checkedOutBranches = notUsed;
+  worktrees = notUsed;
+  refsUnder = notUsed;
+  isLocked = notUsed;
   remoteHasBranch = notUsed;
   mergeBase = notUsed;
   merge = notUsed;

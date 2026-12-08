@@ -256,7 +256,8 @@ describe("the Caretaker's tools", () => {
     const retired = Object.keys(REPLACED_BY);
     const expected = new Set([
       ...OLD.filter((name) => !retired.includes(name)),
-      // Core reading tools: the repository, a Source's skills and an installed skill's update.
+      // Core reading tools: git state, the repository, a Source's skills and an installed skill's update.
+      "read_git_state",
       "read_repository",
       "list_source_skills",
       "read_skill_update",

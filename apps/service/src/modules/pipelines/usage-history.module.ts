@@ -8,6 +8,7 @@ import { StageRunEngines } from "./application/stage-run-engines.js";
 import { StageRunTotals } from "./application/stage-run-totals.js";
 import { StageResultWords } from "./application/stage-result-words.js";
 import { TaskGateRuns } from "./application/task-gate-runs.js";
+import { UnfinishedStageRuns } from "./application/unfinished-stage-runs.js";
 import { UsageHistory } from "./application/usage-history.js";
 import { StageRunRepository } from "./ports/stage-run-repository.js";
 import { TaskStagesRepository } from "./ports/task-stages-repository.js";
@@ -28,6 +29,7 @@ import { TaskStagesRepository } from "./ports/task-stages-repository.js";
     StageRunTotals,
     RunningStageRuns,
     StageRunEngines,
+    UnfinishedStageRuns,
   ],
   exports: [
     StageResultWords,
@@ -38,6 +40,7 @@ import { TaskStagesRepository } from "./ports/task-stages-repository.js";
     StageRunTotals,
     RunningStageRuns,
     StageRunEngines,
+    UnfinishedStageRuns,
   ],
 })
 export class UsageHistoryModule {}

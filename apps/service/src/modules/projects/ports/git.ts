@@ -132,6 +132,23 @@ export interface BranchTip {
   readonly commit: string;
 }
 
+/** A worktree of a repository, as `worktree list` reads it. */
+export interface ListedWorktree {
+  readonly folder: string;
+  /** Undefined for a repository without commits. */
+  readonly commit: string | undefined;
+  /** The branch it has checked out; undefined when detached or without commits. */
+  readonly branch: string | undefined;
+  readonly detached: boolean;
+}
+
+/** A ref and the commit it names. */
+export interface NamedRef {
+  /** Its whole name, `refs/…`. */
+  readonly ref: string;
+  readonly commit: string;
+}
+
 /** What `commitsNotIn` counts: the commits a tip has that its bases lack. */
 export interface CommitsNotIn {
   readonly count: number;
@@ -392,6 +409,21 @@ export abstract class Git {
    * tree among them, with that worktree's folder: `worktreeOf` for all branches at once.
    */
   abstract checkedOutBranches(repositoryPath: string): Promise<ReadonlyMap<string, string>>;
+
+  /**
+   * Every worktree of the repository (`worktree list`), its own working tree first, each with its
+   * folder normalized as `worktreeOf`'s is.
+   */
+  abstract worktrees(repositoryPath: string): Promise<readonly ListedWorktree[]>;
+
+  /** Every ref under `prefix` (such as `refs/office/`) with the commit it names, by ref name. */
+  abstract refsUnder(repositoryPath: string, prefix: string): Promise<readonly NamedRef[]>;
+
+  /**
+   * Whether work holds or waits for the repository's lock now, as `exclusively` and every
+   * changing call take it; asking takes no lock.
+   */
+  abstract isLocked(repositoryPath: string): Promise<boolean>;
 
   /** Whether `upstream.remote` itself, asked now (`ls-remote`), has the branch `upstream.branch`. */
   abstract remoteHasBranch(

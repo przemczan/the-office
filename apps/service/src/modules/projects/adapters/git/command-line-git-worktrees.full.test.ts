@@ -371,3 +371,50 @@ describe("CommandLineGit.worktreeGitOf", REAL_GIT_TEST, () => {
     expect(found.autocrlf).toBe("false");
   });
 });
+
+describe("CommandLineGit.worktrees", REAL_GIT_TEST, () => {
+  it("lists the repository's own working tree first, then each worktree with its commit and branch", async () => {
+    const onBranch = await worktrees.aWorktree();
+    const detached = worktrees.detachedAtMain();
+    await git.addWorktree(repository.path, detached, serviceVariables);
+    const main = gitIn(repository.path, "rev-parse", "main");
+
+    const listed = await git.worktrees(repository.path);
+
+    expect(listed[0]).toEqual({
+      folder: resolve(await realpath(repository.path)),
+      commit: main,
+      branch: "main",
+      detached: false,
+    });
+    expect(listed).toContainEqual({
+      folder: await realpath(onBranch.path),
+      commit: main,
+      branch: onBranch.branch,
+      detached: false,
+    });
+    expect(listed).toContainEqual({
+      folder: await realpath(detached.path),
+      commit: main,
+      branch: undefined,
+      detached: true,
+    });
+    await git.removeWorktree(repository.path, onBranch.path, serviceVariables);
+    await git.removeWorktree(repository.path, detached.path, serviceVariables);
+  });
+});
+
+describe("CommandLineGit.refsUnder", REAL_GIT_TEST, () => {
+  it("lists every ref under the prefix with its commit, by name, and none beside it", async () => {
+    const main = gitIn(repository.path, "rev-parse", "main");
+    gitIn(repository.path, "update-ref", "refs/office/landed/b", main);
+    gitIn(repository.path, "update-ref", "refs/office/started-over/a/1", main);
+    gitIn(repository.path, "update-ref", "refs/officer/other", main);
+
+    await expect(git.refsUnder(repository.path, "refs/office/")).resolves.toEqual([
+      { ref: "refs/office/landed/b", commit: main },
+      { ref: "refs/office/started-over/a/1", commit: main },
+    ]);
+    await expect(git.refsUnder(repository.path, "refs/nothing/")).resolves.toEqual([]);
+  });
+});

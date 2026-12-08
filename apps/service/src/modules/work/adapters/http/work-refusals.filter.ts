@@ -1,6 +1,7 @@
 import { Catch, HttpStatus, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { WorkRefusal } from "@the-office/contracts";
 import type { Response } from "express";
+import { ProjectNotFound } from "../../../projects/index.js";
 import { AttachmentNotFound } from "../../domain/attachment-not-found.js";
 import { AttachmentRefused } from "../../domain/attachment-refused.js";
 import { FireAlarmRefused } from "../../domain/fire-alarm-refused.js";
@@ -29,7 +30,8 @@ type WorkNotFound =
   | TaskNotFound
   | AttachmentNotFound
   | SavedViewNotFound
-  | SavedDropReasonNotFound;
+  | SavedDropReasonNotFound
+  | ProjectNotFound;
 
 /** Answers Work's own refusals as Nest answers its errors, with `message` for the web. */
 @Catch(
@@ -46,6 +48,7 @@ type WorkNotFound =
   AttachmentNotFound,
   SavedViewNotFound,
   SavedDropReasonNotFound,
+  ProjectNotFound,
 )
 export class WorkRefusalsFilter implements ExceptionFilter<WorkRefused | WorkNotFound> {
   catch(error: WorkRefused | WorkNotFound, host: ArgumentsHost): void {

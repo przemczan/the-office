@@ -10,6 +10,7 @@ export * from "./device-frames.js";
 export * from "./devices.js";
 export * from "./engines.js";
 export * from "./events.js";
+export * from "./git-state.js";
 export * from "./github.js";
 export * from "./health.js";
 export * from "./images.js";

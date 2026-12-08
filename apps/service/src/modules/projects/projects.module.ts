@@ -87,6 +87,7 @@ import { WorkstationCommands } from "./application/workstation-commands.js";
 import { InitiativeBranches } from "./application/initiative-branches.js";
 import { BranchPublicationChecks } from "./application/branch-publication-checks.js";
 import { BranchDeletions } from "./application/branch-deletions.js";
+import { GitStates } from "./application/git-states.js";
 import { LocalRepositories } from "./application/local-repositories.js";
 import { RepositoriesByUrl } from "./application/repositories-by-url.js";
 import { ProjectChecks } from "./application/project-checks.js";
@@ -281,6 +282,7 @@ export class ProjectsModule implements NestModule {
         InitiativeBranches,
         BranchPublicationChecks,
         BranchDeletions,
+        GitStates,
         ProjectWebEvents,
         PullRequestWebEvents,
         CiRunWebEvents,
@@ -301,6 +303,7 @@ export class ProjectsModule implements NestModule {
         InitiativeBranches,
         BranchPublicationChecks,
         BranchDeletions,
+        GitStates,
         RunEnvironmentSetUpRegistry,
         SessionPeople,
         RunEnvironmentSwitchRegistry,

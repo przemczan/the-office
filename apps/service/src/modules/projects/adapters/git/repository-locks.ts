@@ -32,4 +32,9 @@ export class RepositoryLocks {
       if (this.tails.get(repository) === tail) this.tails.delete(repository);
     }
   }
+
+  /** Whether work on `repository` runs or waits now; which work it is isn't known. */
+  isHeld(repository: string): boolean {
+    return this.tails.has(repository);
+  }
 }

@@ -138,10 +138,16 @@ export const LIST_PIPELINES_TOOL = "list_pipelines";
 export const LIST_STAGE_TEMPLATES_TOOL = "list_stage_templates";
 
 /**
+ * The Office tool that reads a Task's, an Initiative's or a Project's git state, which Work
+ * registers (spec §5.5, "Git state by Office tools").
+ */
+export const READ_GIT_STATE_TOOL = "read_git_state";
+
+/**
  * The Office tools every session reads The Office's records with (spec §6), Agent Stages included:
  * Projects, people and their Roles, every Task, Idea and Initiative, the links between them and
- * all their Attachments, and the Pipelines and Stage templates with each Stage's brief, as the
- * Projects, People, Work and Pipelines modules register them. Each session's list starts from these
+ * all their Attachments, their git state, and the Pipelines and Stage templates with each Stage's
+ * brief, as the Projects, People, Work and Pipelines modules register them. Each session's list starts from these
  * and adds only its own writing tools.
  */
 export const READING_OFFICE_TOOLS = [
@@ -154,6 +160,7 @@ export const READING_OFFICE_TOOLS = [
   "read_idea",
   "read_initiative",
   "read_attachment",
+  READ_GIT_STATE_TOOL,
   LIST_PIPELINES_TOOL,
   LIST_STAGE_TEMPLATES_TOOL,
 ] as const;

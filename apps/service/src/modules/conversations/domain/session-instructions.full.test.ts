@@ -182,6 +182,7 @@ describe("chatOfficeTools", () => {
       "read_idea",
       "read_initiative",
       "read_attachment",
+      "read_git_state",
       LIST_PIPELINES_TOOL,
       LIST_STAGE_TEMPLATES_TOOL,
     ]);

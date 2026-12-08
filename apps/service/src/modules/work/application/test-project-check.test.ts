@@ -46,6 +46,7 @@ import {
   UsageHistoryModule,
   StageResultWords,
   TaskGateRuns,
+  UnfinishedStageRuns,
 } from "../../pipelines/index.js";
 import {
   BaseCheckouts,
@@ -56,6 +57,7 @@ import {
   ProjectsModule,
   BranchDeletions,
   BranchPublicationChecks,
+  GitStates,
   InitiativeBranches,
   PullRequestRecords,
   TaskWorktrees,
@@ -145,6 +147,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
                 projectInitiativeBranches: InitiativeBranches,
                 projectBranchPublications: BranchPublicationChecks,
                 projectBranchDeletions: BranchDeletions,
+                projectGitStates: GitStates,
                 knownPeople: RoleCards,
                 knownEngineCascade: EngineCascade,
                 knownPipelines: PipelineLibrary,
@@ -159,6 +162,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
                 proposalDrafts: ProposalService,
                 usageHistory: UsageHistory,
                 stageResults: StageResultWords,
+                taskStageRunsNow: UnfinishedStageRuns,
                 taskGates: TaskGateRuns,
                 modelPrices: ModelPrices,
                 accountWindows: UsageWindowState,

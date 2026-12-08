@@ -126,6 +126,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 - **Gate**: [2.3.3 Gates](2.3.3-gates-and-checks.md#gates); screen: [Task page › Gate](screens/task-page.md#gate)
 - **A Gate in Auto mode, put to the Reviews holder or the CTO**: [2.3.3 Gates in Auto mode](2.3.3-gates-and-checks.md#gates-in-auto-mode); [2.1.5 Gates in Auto mode](2.1.5-planning-and-start.md#gates-in-auto-mode); [2.4.3 In Auto mode](2.4.3-consultations.md#in-auto-mode); screens: [Task page › Gate](screens/task-page.md#gate), [Decision card](screens/decision-card.md)
+- **Git state, `read_git_state`, The Office's own clone**: [5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools); [6 Tool areas](6-permissions-and-safety.md#tool-areas) (Core)
 - **GitHub issue, Import issues, auto-import**: [2.1.1 GitHub issues](2.1.1-projects.md#github-issues); [2.3.4 The Task's commit message](2.3.4-publish.md#the-tasks-commit-message) (`Fixes #n`); screen: [Project page › GitHub issues](screens/project-page.md#github-issues)
 - **Grafana read address, Read token**: [5.2 Stats reads Grafana](5.2-stack.md#stats-reads-grafana); [5.2 The bundled Grafana](5.2-stack.md#the-bundled-grafana)
 
