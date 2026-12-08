@@ -25,6 +25,7 @@ import { PLANS } from "../../domain/duties.js";
 import {
   planningBrief,
   planningInstructions,
+  plansTheTask,
   type InitiativeBranchStart,
   type PlanningPipeline,
 } from "../../domain/planning.js";
@@ -112,7 +113,7 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
     const project = await this.projects.find(task.projectId);
     if (!project) throw new Error(`The Task ${task.id}'s Project ${task.projectId} is gone.`);
     const prompts = await this.promptTemplates.textsOf(TASK_THREAD_PROMPT_TEMPLATES);
-    if (request.personsThread && !plansIt(task, request.roleKey, await this.planner())) {
+    if (request.personsThread && !plansTheTask(task, request.roleKey, await this.planner())) {
       return this.asking(prompts, request, task, project);
     }
     // The same for every Thread on the Task that isn't someone's asking one, so a list of its
@@ -314,13 +315,4 @@ function plannedInItsInitiative(
     task.initiativeId !== undefined &&
     task.initiativePlanningThreadId !== undefined
   );
-}
-
-/**
- * Whoever holds Plans (`planner`) plans until the Task starts: in Ready too, where writing a part
- * takes it back to Planning (the user's words of 2026-11-11), and again if a Save moves it to
- * Backlog.
- */
-function plansIt({ state }: Task, roleKey: string, planner: string | undefined): boolean {
-  return roleKey === planner && ["shaping", "backlog", "planning", "ready"].includes(state);
 }

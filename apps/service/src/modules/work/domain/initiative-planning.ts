@@ -3,6 +3,7 @@ import { READ_ONLY_SHELL_RULE } from "../../engine/index.domain.js";
 import type { PromptTexts } from "../../prompt-templates/index.js";
 import type { Author } from "./author.js";
 import { taskAutoMode } from "./auto-mode.js";
+import { autoModeDecisionValues } from "./auto-mode-decisions.js";
 import {
   latestPlanningThread,
   planningThreadOf,
@@ -403,6 +404,10 @@ export function initiativePlanningBrief(
     ).join("\n\n"),
     autoMode: initiative.autoMode,
     ...autoModeOverrideValues(tasks),
+    anyInAutoMode:
+      initiative.autoMode ||
+      tasks.some(({ ownAutoMode, state }) => ownAutoMode === true && !ended(state)),
+    ...autoModeDecisionValues(),
   });
 }
 
@@ -507,11 +512,15 @@ function autoModeOverrideValues(tasks: readonly Task[]): {
   autoModeOverrides: { taskTitle: string; taskId: string; value: string }[];
 } {
   const autoModeOverrides = tasks.flatMap(({ title, id, ownAutoMode, state }) =>
-    ownAutoMode === null || state === "done" || state === "dropped"
+    ownAutoMode === null || ended(state)
       ? []
       : [{ taskTitle: title, taskId: id, value: ownAutoMode ? "on" : "off" }],
   );
   return { hasAutoModeOverrides: autoModeOverrides.length > 0, autoModeOverrides };
+}
+
+function ended(state: Task["state"]): boolean {
+  return state === "done" || state === "dropped";
 }
 
 /**

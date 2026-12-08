@@ -13,6 +13,16 @@ export interface WorkRecordSource {
   taskSubjects(taskIds: readonly string[]): Promise<ReadonlyMap<string, TaskSubject>>;
   /** Whether the Task is in Auto mode now (spec §2.1.5); false when there is no such Task. */
   taskAutoMode(taskId: string): Promise<boolean>;
+  /**
+   * Whether the Initiative's own Auto mode switch is on (spec §2.1.4), which a Decision on the
+   * Initiative as a whole follows; false when there is no such Initiative.
+   */
+  initiativeAutoMode(initiativeId: string): Promise<boolean>;
+  /**
+   * Whether the person filling `roleKey` plans the Task in their own Thread on it: whoever holds
+   * Plans, until the Task starts (spec §2.1.5); false when there is no such Task.
+   */
+  plansTask(taskId: string, roleKey: string): Promise<boolean>;
   /** The ids of the Task's Attachments, which a Decision on it may name. */
   taskAttachmentIds(taskId: string): Promise<readonly string[]>;
   /**
@@ -85,6 +95,14 @@ export class WorkRecords implements WorkRecordSource {
 
   taskAutoMode(taskId: string): Promise<boolean> {
     return this.registered().taskAutoMode(taskId);
+  }
+
+  initiativeAutoMode(initiativeId: string): Promise<boolean> {
+    return this.registered().initiativeAutoMode(initiativeId);
+  }
+
+  plansTask(taskId: string, roleKey: string): Promise<boolean> {
+    return this.registered().plansTask(taskId, roleKey);
   }
 
   taskAttachmentIds(taskId: string): Promise<readonly string[]> {

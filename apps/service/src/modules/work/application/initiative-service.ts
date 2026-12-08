@@ -93,6 +93,7 @@ import { NOT_STARTED_STATES } from "../domain/task-states.js";
 import { AttachmentRepository } from "../ports/attachment-repository.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
+import { TaskDecisions } from "../ports/task-decisions.js";
 import { InitiativeThreads } from "../ports/initiative-threads.js";
 import { KnownPeople, type KnownPerson } from "../ports/known-people.js";
 import { KnownPipelines } from "../ports/known-pipelines.js";
@@ -175,6 +176,7 @@ export class InitiativeService implements OnModuleInit {
     private readonly engineReferences: EngineReferenceLock,
     private readonly edits: RecordEdits,
     private readonly taskLocks: TaskLocks,
+    private readonly decisions: TaskDecisions,
   ) {}
 
   onModuleInit(): void {
@@ -691,16 +693,21 @@ export class InitiativeService implements OnModuleInit {
     );
   }
 
-  /** The Initiative's History, oldest first: the edits of its outcome and the removals of its Attachments, each with who made it. */
+  /**
+   * The Initiative's History, oldest first: the edits of its outcome, the removals of its
+   * Attachments and the changes of its Auto mode, each with who made it, and the Decisions on it as
+   * a whole its planning Threads routed in Auto mode.
+   */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "initiative", id } as const;
-    const [edits, removals, autoModeChanges] = await Promise.all([
+    const [edits, removals, autoModeChanges, decisions] = await Promise.all([
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
       this.edits.autoModeChangesOf(record),
+      this.decisions.autoModeRecordsOnInitiative(id),
     ]);
-    return historyOf([], edits, removals, autoModeChanges);
+    return historyOf([], edits, removals, autoModeChanges, decisions);
   }
 
   /**

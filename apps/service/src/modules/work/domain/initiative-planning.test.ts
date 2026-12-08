@@ -535,6 +535,44 @@ describe("the Initiative's planning Thread", () => {
     expect(fromTheEarlier).toContain("## Auto mode\n\nThe Initiative's Auto mode is on");
     expect(fromTheEarlier).toContain("This planning Thread was opened by the user Ann Lee");
   });
+
+  describe("Auto mode Decisions section", () => {
+    const SECTION = "goes to a person, not the user";
+    const briefOf = (initiative: typeof planning, tasks: readonly Task[]) =>
+      initiativePlanningBrief(prompts, {
+        initiative,
+        threadId: THREAD,
+        waiting: [],
+        record: "Initiative: Usage exports",
+        tasks,
+        projects: [],
+        pipelines: [],
+      });
+    const off = anInitiative({ ...planning, autoMode: false });
+
+    it("says a Decision goes to a person, with the topics, critical categories and what always reaches the user, when the Initiative is in Auto mode", () => {
+      const brief = briefOf(planning, [first]);
+
+      expect(brief).toContain(SECTION);
+      expect(brief).toContain("- review-and-quality: review and quality");
+      expect(brief).toContain("That person passes it on to the user only for a critical case:");
+      expect(brief).toContain("- irreversible-action:");
+      expect(brief).toContain("These always reach the user, in Auto mode too:");
+      expect(brief).toContain("- spending past a usage cap");
+    });
+
+    it("shows it when only one of its Tasks is in Auto mode by its own switch", () => {
+      expect(briefOf(off, [aTask({ ...first, ownAutoMode: true })])).toContain(SECTION);
+    });
+
+    it("leaves it out when neither the Initiative nor a live Task is in Auto mode", () => {
+      const ended = aTask({ ...second, state: "done", ownAutoMode: true });
+
+      expect(briefOf(off, [first, aTask({ ...second, ownAutoMode: false }), ended])).not.toContain(
+        SECTION,
+      );
+    });
+  });
 });
 
 /** A Project an Initiative's planning Brief names, with its own Pipelines. */

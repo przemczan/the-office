@@ -75,6 +75,8 @@ beforeAll(async () => {
         ({ [TASK]: "Fix login", [OTHER_TASK]: "Export" } as Record<string, string>)[taskId],
       ),
     taskAutoMode: () => Promise.resolve(false),
+    initiativeAutoMode: () => Promise.resolve(false),
+    plansTask: () => Promise.resolve(false),
     taskAttachmentIds: () => Promise.resolve([]),
     initiativeTaskAttachmentIds: () => Promise.resolve(undefined),
     isInitiativePlanningThread: () => Promise.resolve(true),

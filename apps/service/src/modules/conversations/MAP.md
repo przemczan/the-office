@@ -246,7 +246,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `consultations-on-tasks.ts`: ConsultationOnTask, ConsultationsOnTasks
 - `consultations.ts`: STOPPED_BY_THE_FIRE_ALARM, Consultations
 - `context-policy-settings.ts`: ContextPolicySettingsService
-- `decision-service.ts`: DecisionWaitingOnTheUser, OpenedDecision, DecisionService
+- `decision-service.ts`: DecisionWaitingOnTheUser, AutoModeRecord, OpenedDecision, DecisionService
 - `duties.fixtures.ts`: DutiesStandIn, dutiesProvider
 - `fire-alarm-in-threads.ts`: ThreadsFireAlarm, FireAlarmInThreads
 - `fire-alarm-lifts.ts`: HELD_BY_THE_FIRE_ALARM, FireAlarmLifts
@@ -309,6 +309,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 - `activity-sessions.ts`: ActiveSessionWaitingOn, ActiveSessionSubject, ActiveSession, activeSessionsOf
 - `auto-mode-consultation-template.ts`: AUTO_MODE_CONSULTATION, autoModeConsultationPart
+- `auto-mode-switch.ts`: AutoModeSwitch, AskedIn, autoModeSwitchOf
 - `brief-templates.ts`: BRIEF_MEMORY, BRIEF_PROJECTS, BRIEF_LATEST_EXCHANGES, BRIEF_ANSWERED_DECISIONS, BRIEF_OPEN_DECISION, BRIEF_OPEN_DECISION_ON_INITIATIVE, NEW_CHAT_THREAD_BRIEF, FRESH_CHAT_THREAD_BRIEF, FRESH_PERSONS_THREAD_BRIEF, TASK_THREAD_BRIEF, INITIATIVE_THREAD_BRIEF, BRIEF_OFFICE_TOOLS, BRIEF_TEMPLATES
 - `brief.ts`: Brief, BriefProject, CHAT_EXCHANGES_TOKENS, MEMORY_TOKENS, estimatedTokens, BriefMemoryNote, BriefMemory, NO_MEMORY, MemoryReach, selectMemory, newChatThreadBrief, freshChatThreadBrief, freshPersonsThreadBrief, TaskThreadRecord, taskThreadBrief, InitiativeThreadRecord, initiativeThreadBrief, knowledgeBaseLine, withKnowledgeBase, BriefToolArea, BriefOfficeTools, withOfficeToolAreas
 - `canonical-call.ts`: canonicalCall
@@ -365,7 +366,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `undelivered-messages.ts`: undeliveredSince, waitingMessageIds, workWithUndelivered
 - `user.fixtures.ts`: ANN_LEE, BEN_ITO, ANSWERED_BY_ANN_LEE
 - `user.ts`: UserRef, userWords, userWordsOpening, sameUser
-- Tests: activity-sessions.test.ts, brief.full.test.ts, brief.test.ts, canonical-call.full.test.ts, chat-activity.full.test.ts, consult-auto-mode-gates.test.ts, consult.full.test.ts, context-policy.full.test.ts, context-policy.test.ts, conversation-tabs.full.test.ts, conversations-prompts.golden.test.ts, decision.full.test.ts, decision.test.ts, held-call.test.ts, live-view.full.test.ts, mention.full.test.ts, offered-office-tools.full.test.ts, office-tool-ruling.full.test.ts, open-page.full.test.ts, people-working.full.test.ts, proposal.full.test.ts, proposal.test.ts, session-instructions.full.test.ts, session-instructions.test.ts, stage-answer.test.ts, sub-agents-and-processes.test.ts, thread-changes.full.test.ts, thread-changes.test.ts, thread-history-words.test.ts, tool-activity.full.test.ts
+- Tests: activity-sessions.test.ts, auto-mode-switch.test.ts, brief.full.test.ts, brief.test.ts, canonical-call.full.test.ts, chat-activity.full.test.ts, consult-auto-mode-gates.test.ts, consult.full.test.ts, context-policy.full.test.ts, context-policy.test.ts, conversation-tabs.full.test.ts, conversations-prompts.golden.test.ts, decision.full.test.ts, decision.test.ts, held-call.test.ts, live-view.full.test.ts, mention.full.test.ts, offered-office-tools.full.test.ts, office-tool-ruling.full.test.ts, open-page.full.test.ts, people-working.full.test.ts, proposal.full.test.ts, proposal.test.ts, session-instructions.full.test.ts, session-instructions.test.ts, stage-answer.test.ts, sub-agents-and-processes.test.ts, thread-changes.full.test.ts, thread-changes.test.ts, thread-history-words.test.ts, tool-activity.full.test.ts
 
 ### ports/
 

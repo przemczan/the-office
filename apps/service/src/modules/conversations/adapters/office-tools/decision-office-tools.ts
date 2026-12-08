@@ -30,6 +30,7 @@ import {
   type QuestionAnswer,
 } from "../../domain/decision.js";
 import { DecisionNotFound } from "../../domain/decision-not-found.js";
+import type { InitiativeThreadKind } from "../../domain/thread-changes.js";
 import { ThreadRefused } from "../../domain/thread-refused.js";
 import { userWords } from "../../domain/user.js";
 
@@ -246,13 +247,24 @@ export class DecisionOfficeTools implements OnModuleInit {
     });
   }
 
-  /** What the Agent is told of a Decision routed in Auto mode: who it was put to, or that the user has it. */
-  private async autoModeWords({ putTo }: Decision): Promise<string> {
+  /**
+   * What the Agent is told of a Decision routed in Auto mode: who it was put to, or that the user
+   * has it; in an Initiative's planning Thread, to plan on meanwhile, as with the user's.
+   */
+  private async autoModeWords(
+    { putTo, taskId }: Decision,
+    initiativeThread: InitiativeThreadKind | undefined,
+  ): Promise<string> {
     const person = putTo === undefined ? undefined : await this.roleCards.find(putTo);
+    const inAutoMode = `as the ${taskId === undefined ? "Initiative" : "Task"} is in Auto mode`;
     const where = person
-      ? `put to ${person.card.name} (${person.card.title}) in the user's place, as the Task is in Auto mode, who answers it in a Consultation`
-      : "open on the user, as the Task is in Auto mode but nobody who can be consulted holds its topic's duty";
-    return `The Decision is ${where}. ${END_YOUR_TURN}`;
+      ? `put to ${person.card.name} (${person.card.title}) in the user's place, ${inAutoMode}, who answers it in a Consultation`
+      : `open on the user, ${inAutoMode} but nobody who can be consulted holds its topic's duty`;
+    const then =
+      initiativeThread === "planning"
+        ? "Plan the Tasks that don't wait for it; end your turn once every Task left waits for an answer. Its answer comes as a message."
+        : END_YOUR_TURN;
+    return `The Decision is ${where}. ${then}`;
   }
 
   private async open(
@@ -268,7 +280,7 @@ export class DecisionOfficeTools implements OnModuleInit {
       });
       const onTask = decision.taskId;
       if (decision.autoMode !== undefined) {
-        return { text: await this.autoModeWords(decision), isError: false };
+        return { text: await this.autoModeWords(decision, initiativeThread), isError: false };
       }
       if (home.kind === "chat") {
         return {
@@ -318,7 +330,7 @@ const TOPIC_INPUT = z
   .enum(TOPIC_KEYS)
   .optional()
   .describe(
-    `What the Decision is about, which decides who answers it when the Task is in Auto mode, in the user's place; ignored otherwise. ${decisionTopicsList((duty) => dutyFor(duty).label).replace(/\n/g, " ")} Leave it out for anything else.`,
+    `What the Decision is about, which decides who answers it in the user's place in Auto mode, in a Stage or a planning Thread (on the Initiative as a whole, by the Initiative's Auto mode); ignored otherwise. ${decisionTopicsList((duty) => dutyFor(duty).label).replace(/\n/g, " ")} Leave it out for anything else.`,
   );
 
 /** The consult the tool's input asks, by its kind (a form of questions unless it says otherwise), or what's missing. */

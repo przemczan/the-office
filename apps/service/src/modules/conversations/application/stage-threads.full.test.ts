@@ -1103,6 +1103,8 @@ describe("barge-in", () => {
         ),
       taskTitle: () => Promise.resolve(undefined),
       taskAutoMode: () => Promise.resolve(false),
+      initiativeAutoMode: () => Promise.resolve(false),
+      plansTask: () => Promise.resolve(false),
       taskAttachmentIds: () => Promise.resolve([]),
       initiativeTaskAttachmentIds: () => Promise.resolve(undefined),
       isInitiativePlanningThread: () => Promise.resolve(false),
@@ -1410,6 +1412,8 @@ describe("Office tools on a Stage", () => {
       taskRecord: () => Promise.resolve(undefined),
       taskTitle: () => Promise.resolve(undefined),
       taskAutoMode: () => Promise.resolve(false),
+      initiativeAutoMode: () => Promise.resolve(false),
+      plansTask: () => Promise.resolve(false),
       taskAttachmentIds: (taskId) =>
         Promise.resolve(taskId === request.taskId ? [screenshot, report] : [ofAnotherTask]),
       initiativeTaskAttachmentIds: () => Promise.resolve(undefined),

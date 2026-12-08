@@ -18,6 +18,7 @@ import { TaskRepository } from "../ports/task-repository.js";
 import {
   InitiativeThreadsForTests,
   KnownPeopleForTests,
+  TaskDecisionsForTests,
   UNKNOWN_PROJECT,
 } from "../ports/work-ports.fixtures.js";
 import { startWorkApplication, type WorkApplication } from "../work-application.fixtures.js";
@@ -265,6 +266,29 @@ describe("InitiativeService.writeOutcome and applyProposal", () => {
     expect((await initiatives().read(initiative.id)).outcome).toBe("Exports run nightly.");
     const history = await initiatives().history(initiative.id);
     expect(history.at(-1)).toMatchObject({ kind: "edit", field: "outcome", by: { kind: "user" } });
+  });
+
+  it("includes the Decisions routed in Auto mode on the Initiative as a whole in its History", async () => {
+    const { initiative } = await active(1);
+    const at = new Date(Date.now() + 60_000);
+    work.app.get(TaskDecisionsForTests).autoMode.set(initiative.id, [
+      {
+        decisionId: "decision-1",
+        at,
+        topicWords: "design and architecture",
+        putTo: "Pam Beesly",
+        passedOn: [],
+        answered: undefined,
+      },
+    ]);
+
+    const history = await initiatives().history(initiative.id);
+
+    expect(history.at(-1)).toMatchObject({
+      kind: "decision",
+      decisionId: "decision-1",
+      putTo: "Pam Beesly",
+    });
   });
 
   it("adds a Proposal's Task in Backlog once active, created by its proposer, answering its id", async () => {

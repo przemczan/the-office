@@ -137,7 +137,7 @@ describe("a record's History", () => {
         choice: null,
         closedAt: "2026-11-21T11:00:00.000Z",
       }),
-    ).toContain("closed unanswered, as the Task went on without it");
+    ).toContain("closed unanswered");
   });
 
   it("words an Attachment's removal with its name and who removed it", () => {

@@ -164,6 +164,9 @@ let architectKey: string;
 /** Whether the asker is a Consultant too, whom a callee could call back. */
 let askerIsAConsultant: boolean;
 
+/** Whether every Task is in Auto mode, and the asker plans it in their own Thread on it. */
+let plannerInAutoMode: boolean;
+
 /** Whether the Tasks have their worktree yet; a Task planned in its Initiative's Thread has none. */
 let worktreeMade: boolean;
 
@@ -383,7 +386,9 @@ async function startWith(...scripts: SessionScript[]): Promise<void> {
     taskSubjects: () => Promise.resolve(new Map()),
     taskRecord: () => Promise.resolve(undefined),
     taskTitle: () => Promise.resolve("Build the export"),
-    taskAutoMode: () => Promise.resolve(false),
+    taskAutoMode: () => Promise.resolve(plannerInAutoMode),
+    initiativeAutoMode: () => Promise.resolve(false),
+    plansTask: (_taskId, roleKey) => Promise.resolve(plannerInAutoMode && roleKey === askerKey),
     taskAttachmentIds: () => Promise.resolve([]),
     initiativeTaskAttachmentIds: () => Promise.resolve([]),
     isInitiativePlanningThread: () => Promise.resolve(true),
@@ -550,6 +555,7 @@ function setUpEachTest(): void {
     devopsKey = `devops-${randomUUID()}`;
     architectKey = `architect-${randomUUID()}`;
     askerIsAConsultant = false;
+    plannerInAutoMode = false;
     worktreeMade = true;
     missingFolderFailsFor = undefined;
     sessionFails = undefined;
@@ -717,12 +723,62 @@ describe("a consult of a hired Consultant", () => {
   });
 });
 
+describe("a question to the user from a Task's planning Thread in Auto mode", () => {
+  afterEach(() => {
+    duties.set("answers-in-auto-mode", "cto");
+  });
+
+  it("is put to the duty's holder, whose answer resumes the planning Thread as the user's would", async () => {
+    plannerInAutoMode = true;
+    duties.set("answers-in-auto-mode", consultantKey);
+    await startWith(
+      started(
+        ...usesTool("c-1", CONSULT_TOOL, {
+          context: "The export reads every Project.",
+          questions: [
+            { question: QUESTION, options: OPTIONS, recommended: 2, why: "Projects use it." },
+          ],
+        }),
+        ...aTurn("brief", "I asked."),
+        ...ASKER_TAKES_THE_ANSWER,
+      ),
+      started(
+        ...usesTool("c-2", ANSWER_CONSULTATION_TOOL, { answers: [{ option: 2 }] }),
+        ...aTurn("brief", "Done."),
+      ),
+    );
+    const planner = await developerOnATask();
+
+    const consultation = await consultationOn(planner);
+    await settled(consultation.id);
+    const answered = await vi.waitFor(
+      async () => {
+        const [decision] = await decisions.listInThread(planner.id);
+        if (!decision?.answer) throw new Error("Not answered yet.");
+        return decision;
+      },
+      { timeout: 5_000, interval: 20 },
+    );
+    await settled(planner.id);
+
+    expect(answered).toMatchObject({
+      putTo: consultantKey,
+      autoMode: { topic: "other", duty: "answers-in-auto-mode" },
+      answer: { ...oneOptionAnswer(1), answeredBy: consultantKey },
+    });
+    const answer = engine.sessions[0]?.received.find((step) => step.step === "send");
+    expect(answer?.step === "send" && answer.message.text).toBe(
+      `Casey answered your Decision:\n\n1. ${QUESTION}\n   Answer: Postgres`,
+    );
+  });
+});
+
 describe("a Consultation whose engine's usage window is used up", () => {
-  it("goes on on the Stand-in Engine, where the Consultant answers (spec 5.4)", async () => {
+  it("goes on on the Stand-in Engine, where the Consultant answers, and so does the asker (spec 5.4)", async () => {
     const resetsAt = new Date("2099-11-13T14:00:00.000Z");
     await startWithStandIn(
       [
-        started(...consults("CTO"), ...ASKER_TAKES_THE_ANSWER),
+        started(...consults("CTO")),
         started(
           {
             step: "event",
@@ -747,6 +803,8 @@ describe("a Consultation whose engine's usage window is used up", () => {
           ...usesTool("c-2", ANSWER_CONSULTATION_TOOL, { answers: [{ option: 2 }] }),
           ...aTurn("again", "Done."),
         ],
+        // The asker's session is on the same used-up engine: the answer carries it there too.
+        [{ step: "resume" }, ...ASKER_TAKES_THE_ANSWER],
       ],
     );
     const asker = await developerOnATask();
@@ -758,15 +816,18 @@ describe("a Consultation whose engine's usage window is used up", () => {
         if (!decision?.answer) throw new Error("Not answered yet.");
         return decision;
       },
-      { timeout: 12_000, interval: 20 },
+      { timeout: 5_000, interval: 20 },
     );
     const settledConsultation = await settled(consultation.id);
+    const settledAsker = await settled(asker.id);
 
     expect(answeredAsker).toMatchObject({ answer: { answeredBy: consultantKey } });
-    expect(settledConsultation.session).toMatchObject({
-      engineId: HOME.id,
-      standInFor: { engineId: FIRST_CLAUDE_CODE_ENGINE.id },
-    });
+    for (const { session } of [settledConsultation, settledAsker]) {
+      expect(session).toMatchObject({
+        engineId: HOME.id,
+        standInFor: { engineId: FIRST_CLAUDE_CODE_ENGINE.id },
+      });
+    }
     expect(await threads.messages(consultation.id)).toContainEqual(
       expect.objectContaining({
         kind: "engine-switched",
@@ -775,10 +836,10 @@ describe("a Consultation whose engine's usage window is used up", () => {
         personName: "Casey",
       }),
     );
-    await settled(asker.id);
-    // Two sessions and the switch between engines: under the full run's load the answer can take
-    // over 5s, so the wait for it and the test get more room than the defaults.
-  }, 15_000);
+    expect(await threads.messages(asker.id)).not.toContainEqual(
+      expect.objectContaining({ kind: "failure" }),
+    );
+  });
 });
 
 describe("a consult on a Task with no worktree yet", () => {

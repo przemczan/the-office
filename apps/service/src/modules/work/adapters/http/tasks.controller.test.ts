@@ -592,6 +592,22 @@ describe("Auto mode", () => {
     expect((await readTask(task.id)).state).toBe("in-progress");
   });
 
+  it("waits while a Decision on the Task is put to a person in Auto mode, and marks it Ready once they answer", async () => {
+    const task = await proposedWithMakeAPlan(true);
+    const decisions = work.app.get(TaskDecisionsForTests);
+    decisions.routedInAutoMode.set(task.id, 1);
+    const planning = work.app.get(PlanningService);
+
+    const waiting = await planning.markPlanned(task.id);
+    const whileOpen = await readTask(task.id);
+    decisions.routedInAutoMode.delete(task.id);
+    const answered = await planning.markPlanned(task.id);
+
+    expect(waiting).toEqual({ outcome: "waiting-for-a-decision", openDecisions: 1 });
+    expect(whileOpen).toMatchObject({ state: "planning", planConfirmed: false });
+    expect(answered.outcome).toBe("ready");
+  });
+
   it("only marks the Task planned when off, or with Plan with…, leaving the user to confirm", async () => {
     const off = await proposedWithMakeAPlan(false);
     const planWith = await proposedTask();

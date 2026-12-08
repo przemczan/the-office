@@ -210,7 +210,8 @@ export class PlanningService {
     const task = await this.tasks.find(taskId);
     if (!task) throw new TaskNotFound(taskId);
     refuseWith(markingPlannedProblems(task));
-    const openDecisions = await this.decisions.openOn(taskId);
+    // One put to a person in Auto mode holds it too: its answer may change the Plan.
+    const openDecisions = await this.decisions.awaitingTheUsersAnswerOn(taskId);
     if (openDecisions > 0) return { outcome: "waiting-for-a-decision", openDecisions };
     const { on: inAutoMode } = await this.autoModes.ofTask(taskId);
     if (!inAutoMode) {

@@ -876,6 +876,11 @@ describe("a Decision", () => {
     questions: [question],
   };
 
+  // Opening a form reads the Task's Auto mode and who plans it (spec §2.1.5): none here.
+  beforeEach(() => {
+    app.get(WorkRecords).provide(NO_WORK_RECORDS);
+  });
+
   /** A planning Thread on a Task, of its own unless `taskId` names one, whose session opened a Decision. */
   async function opened(
     taskId: string = randomUUID(),
@@ -1056,7 +1061,6 @@ describe("a Decision", () => {
   });
 
   it("refuses a dismissal of one in a Stage Thread, and says it is in one", async () => {
-    app.get(WorkRecords).provide(NO_WORK_RECORDS);
     const { decision } = await opened(randomUUID(), true);
 
     const open = decisionListSchema.parse(await (await get("/decisions/open")).json());

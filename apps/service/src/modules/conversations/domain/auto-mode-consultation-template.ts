@@ -28,7 +28,7 @@ export const AUTO_MODE_CONSULTATION = promptTemplate({
         "The critical categories, one per line with its key, from The Office's definition.",
     },
   },
-  text: `The Task is in Auto mode, so this Decision, about {{topic}}, is put to you in the user's place{{#fellBack}}, as whoever holds that topic couldn't answer it{{/fellBack}}. Answer it yourself, as the user would, with your own judgement and tools; the user is not waiting on it.
+  text: `Auto mode is on where this was asked, so this Decision, about {{topic}}, is put to you in the user's place{{#fellBack}}, as whoever holds that topic couldn't answer it{{/fellBack}}. Answer it yourself, as the user would, with your own judgement and tools; the user is not waiting on it.
 
 Pass it on to the user, with the \`critical\` field of answer_consultation's passOn naming one of these categories and \`why\` saying why it applies, only when it is critical:
 

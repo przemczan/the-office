@@ -136,7 +136,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 ### Marks
 
 - **Kind** (right after the Project's mark, on every card): the Kind's glyph in a 20px box, sparkles for Feature, bug for Bug, wrench for Chore; only Bug is coloured (danger tone), the others muted; hover names it ("Feature", "Bug" or "Chore").
-- **Waiting on you** (hand icon, warning): the state is Waiting on you, or the Task is in Planning or Paused with a Decision open.
+- **Waiting on you** (hand icon, warning): the state is Waiting on you, or the Task is in Planning or Paused with a Decision open on the user (one put to a person in Auto mode doesn't count).
 - **Paused** (pause icon, warning): the state is Paused; its hover words follow the Task's Paused words. A Paused Task with a Decision open shows Waiting on you and Paused.
 - **Parked** (icon only, neutral): the state is Parked; hover: "Parked", with the Tasks it waits for or "its resume is queued, place <n>". A queued resume's Queued mark is shown as for a queued Start.
 - **Dropped** (circle-x icon): the state is Dropped.

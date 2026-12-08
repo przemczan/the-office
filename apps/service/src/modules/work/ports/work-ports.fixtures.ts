@@ -917,9 +917,11 @@ export class ThreadTurnsForTests extends ThreadTurns {
 @Injectable()
 export class TaskDecisionsForTests extends TaskDecisions {
   readonly open = new Map<string, number>();
+  /** The Decisions on each Task put to a person in Auto mode, which wait on nobody's Needs you. */
+  readonly routedInAutoMode = new Map<string, number>();
   readonly inThread = new Map<string, readonly OpenTaskDecision[]>();
   readonly waiting = new Map<string, readonly DecisionWaitingOnTheUser[]>();
-  /** The Decisions routed in Auto mode on each Task, for its History. */
+  /** The Decisions routed in Auto mode on each Task, or on each Initiative as a whole, for its History. */
   readonly autoMode = new Map<string, readonly AutoModeDecision[]>();
   /** The Tasks whose open Decisions Work closed, in the order it closed them. */
   readonly closedOn: string[] = [];
@@ -928,6 +930,11 @@ export class TaskDecisionsForTests extends TaskDecisions {
 
   async openOn(taskId: string): Promise<number> {
     return this.open.get(taskId) ?? 0;
+  }
+
+  /** As `open`, counting those put to a person in Auto mode too. */
+  async awaitingTheUsersAnswerOn(taskId: string): Promise<number> {
+    return (this.open.get(taskId) ?? 0) + (this.routedInAutoMode.get(taskId) ?? 0);
   }
 
   async tasksWithOpenDecisions(): Promise<readonly string[]> {
@@ -944,6 +951,10 @@ export class TaskDecisionsForTests extends TaskDecisions {
 
   async autoModeRecordsOn(taskId: string): Promise<readonly AutoModeDecision[]> {
     return this.autoMode.get(taskId) ?? [];
+  }
+
+  async autoModeRecordsOnInitiative(initiativeId: string): Promise<readonly AutoModeDecision[]> {
+    return this.autoMode.get(initiativeId) ?? [];
   }
 
   async closeOnDroppedTask(taskId: string): Promise<void> {

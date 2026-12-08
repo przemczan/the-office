@@ -298,6 +298,28 @@ describe("a planning Brief", () => {
     );
   });
 
+  it("says a Decision goes to a person, not the user, in Auto mode, with the topics, critical categories and what always reaches the user", () => {
+    const task = aTask({ state: "planning", ownAutoMode: true });
+
+    const brief = planningBrief(prompts, { ...RECORD, task });
+
+    expect(brief).toContain("goes to a person, not the user");
+    expect(brief).toContain("- review-and-quality: review and quality");
+    expect(brief).toContain("That person passes it on to the user only for a critical case:");
+    expect(brief).toContain("- irreversible-action:");
+    expect(brief).toContain("These always reach the user, in Auto mode too:");
+    expect(brief).toContain("- spending past a usage cap");
+  });
+
+  it("doesn't say so with Auto mode off", () => {
+    const task = aTask({ state: "planning", ownAutoMode: false });
+
+    const brief = planningBrief(prompts, { ...RECORD, task });
+
+    expect(brief).not.toContain("goes to a person");
+    expect(brief).not.toContain("These always reach the user");
+  });
+
   it("says what marking the Task planned does in auto mode", () => {
     const task = aTask({ state: "planning", ownAutoMode: true });
 

@@ -2,7 +2,7 @@ import type { DutyKey } from "./duties.js";
 
 /**
  * Who answers a Decision in the user's place in Auto mode, and what still reaches the user (spec
- * §2.1.5, "Decisions in Stages"). The one definition the routing, the tools, the prompts and the
+ * §2.1.5, "Decisions in Auto mode"). The one definition the routing, the tools, the prompts and the
  * cards read; the spec lists the same topics and categories between markers a test compares.
  */
 

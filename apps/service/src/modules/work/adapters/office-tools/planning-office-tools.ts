@@ -401,7 +401,7 @@ function markedPlannedWords(
           : `${marked.openDecisions} Decisions on it are`;
       const next = inInitiative
         ? `Keep planning the Tasks that don't wait for it, and end your turn once every Task left waits for an answer. The answer comes as a message: carry on from it, then call ${MARK_PLANNED} again.`
-        : `End your turn; the user's answer comes as your next message. Carry on from it, then call ${MARK_PLANNED} again.`;
+        : `End your turn; the answer comes as your next message. Carry on from it, then call ${MARK_PLANNED} again.`;
       return { text: `The Task isn't marked planned: ${open} still open. ${next}`, isError: true };
     }
     case "ready":

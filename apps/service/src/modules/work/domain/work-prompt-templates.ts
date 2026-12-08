@@ -24,6 +24,39 @@ const AUTO_MODE_VARIABLE = {
   },
 } as const;
 
+/** Who answers a planning Thread's Decision in Auto mode, from People's definition (spec §2.1.5). */
+const AUTO_MODE_DECISION_VARIABLES = {
+  topics: {
+    kind: "text",
+    description:
+      "The topics a Decision can be about, as a list, each with the duty whose holder answers it in Auto mode; from People's definition.",
+  },
+  criticalCategories: {
+    kind: "text",
+    description:
+      "The critical categories a person answering may pass a Decision on to the user for, as a list; from People's definition.",
+  },
+  alwaysTheUsers: {
+    kind: "text",
+    description: "What always reaches the user in Auto mode, as a list; from People's definition.",
+  },
+} as const;
+
+/** How a planning Thread's Decision is answered in Auto mode, after the sentence saying which. */
+const AUTO_MODE_DECISIONS_PART = `It is answered in the user's place by the person who holds the duty of its topic, and not by the user. Name its topic with open_decision's \`topic\` input so it goes to the right person:
+
+{{topics}}
+
+That person passes it on to the user only for a critical case:
+
+{{criticalCategories}}
+
+These always reach the user, in Auto mode too:
+
+{{alwaysTheUsers}}
+
+Ask only what you need to plan, and give your recommendation with each question. With the Decision open, mark_planned waits for its answer, which comes as your next message.`;
+
 /** What the Planner does in a Task's planning Thread, after their card's instructions. */
 export const PLANNING_INSTRUCTIONS = promptTemplate({
   key: "work.planning-instructions",
@@ -325,6 +358,7 @@ export const PLANNING_BRIEF = promptTemplate({
     },
     proposalReason: { kind: "text", description: "Why the Planner proposed it." },
     ...AUTO_MODE_VARIABLE,
+    ...AUTO_MODE_DECISION_VARIABLES,
     ...PLAN_VARIABLES,
   },
   text: `You are planning a Task with the user, in the Task's planning Thread.
@@ -421,6 +455,8 @@ You proposed {{proposedPipeline}}: {{proposalReason}} It waits for the user to c
 
 {{#autoMode}}
 On: once you mark the Task planned with mark_planned and no Decision on it is open, The Office confirms the Plan, the Definition of Done and the proposed Pipeline and marks the Task Ready, and Auto mode starts it or queues it.
+
+A Decision you open in this Thread with open_decision goes to a person, not the user. ${AUTO_MODE_DECISIONS_PART}
 {{/autoMode}}
 {{^autoMode}}
 Off: the user confirms the Plan, the Definition of Done and the Pipeline, and marks the Task Ready.
@@ -664,6 +700,11 @@ export const INITIATIVE_PLANNING_BRIEF = promptTemplate({
         value: "On or off.",
       },
     },
+    anyInAutoMode: {
+      kind: "flag",
+      description: "The Initiative is in Auto mode, or one of its Tasks is by its own switch.",
+    },
+    ...AUTO_MODE_DECISION_VARIABLES,
   },
   text: `You are planning an Initiative's Tasks, in its planning Thread.
 
@@ -759,6 +800,10 @@ These Tasks have one, which wins:
 {{/hasAutoModeOverrides}}
 
 When a Task is in Auto mode as you mark it planned with mark_planned, The Office confirms its Plan, Definition of Done and proposed Pipeline and marks it Ready, and Auto mode starts it or queues it. When it isn't, it waits in Planning for the user to confirm its Plan, Definition of Done and Pipeline and mark it Ready.
+{{#anyInAutoMode}}
+
+A Decision you open with open_decision on a Task in Auto mode, or on the Initiative as a whole while the Initiative's Auto mode is on, goes to a person, not the user. ${AUTO_MODE_DECISIONS_PART}
+{{/anyInAutoMode}}
 `,
 });
 

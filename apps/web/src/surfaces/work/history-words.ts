@@ -77,7 +77,7 @@ function decisionWords({
         `passed on by ${name}${criticalWords === null ? "" : ` to you as critical, ${criticalWords}`}`,
     ),
     ...(answered === null ? [] : [`answered by ${answered.by}`]),
-    ...(closedAt ? ["closed unanswered, as the Task went on without it"] : []),
+    ...(closedAt ? ["closed unanswered"] : []),
   ].join(", ");
   const asked = question ? ` (${question})` : "";
   const chose = answered !== null && choice ? `: chose ${choice}` : "";

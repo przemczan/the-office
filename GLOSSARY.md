@@ -377,7 +377,7 @@ A form an Agent puts to the user, or to a Consultant, and waits on before contin
 _Avoid_: Approval (its own card), prompt, questionnaire, survey, question (one part of it)
 
 **Topic** (of a Decision):
-What a Decision an Agent opens in a Stage is about (review and quality, design and architecture, the machine, or anything else), which decides, in a Task in Auto mode, whose duty it goes to in the user's place. See [2.1.5](docs/spec/2.1.5-planning-and-start.md#decisions-in-stages).
+What a Decision an Agent opens in a Stage or a planning Thread is about (review and quality, design and architecture, the machine, or anything else), which decides, in Auto mode, whose duty it goes to in the user's place. See [2.1.5](docs/spec/2.1.5-planning-and-start.md#decisions-in-auto-mode).
 _Avoid_: Category (that is the critical one), tag
 
 **Critical** (category):

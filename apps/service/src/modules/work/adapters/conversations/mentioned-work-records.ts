@@ -16,9 +16,12 @@ import { TaskService } from "../../application/task-service.js";
 import { IdeaNotFound } from "../../domain/idea-not-found.js";
 import { planningThreadOf, type Initiative } from "../../domain/initiative.js";
 import { InitiativeNotFound } from "../../domain/initiative-not-found.js";
+import { PLANS } from "../../domain/duties.js";
+import { plansTheTask } from "../../domain/planning.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import type { Author } from "../../domain/author.js";
 import { InitiativeThreads } from "../../ports/initiative-threads.js";
+import { KnownPeople } from "../../ports/known-people.js";
 import { TaskThreads } from "../../ports/task-threads.js";
 
 /**
@@ -41,6 +44,7 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
     private readonly ideas: IdeaService,
     private readonly taskThreads: TaskThreads,
     private readonly initiativeThreads: InitiativeThreads,
+    private readonly people: KnownPeople,
   ) {}
 
   onModuleInit(): void {
@@ -110,6 +114,28 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
   async taskAutoMode(taskId: string): Promise<boolean> {
     try {
       return (await this.autoModes.ofTask(taskId)).on;
+    } catch (error) {
+      if (error instanceof TaskNotFound) return false;
+      throw error;
+    }
+  }
+
+  async initiativeAutoMode(initiativeId: string): Promise<boolean> {
+    try {
+      return (await this.initiatives.read(initiativeId)).autoMode;
+    } catch (error) {
+      if (error instanceof InitiativeNotFound) return false;
+      throw error;
+    }
+  }
+
+  async plansTask(taskId: string, roleKey: string): Promise<boolean> {
+    try {
+      const [task, planner] = await Promise.all([
+        this.tasks.read(taskId),
+        this.people.holderOf(PLANS),
+      ]);
+      return plansTheTask(task, roleKey, planner);
     } catch (error) {
       if (error instanceof TaskNotFound) return false;
       throw error;

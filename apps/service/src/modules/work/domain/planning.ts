@@ -3,6 +3,7 @@ import type { PromptTexts } from "../../prompt-templates/index.js";
 import { attachmentLines, type Attachment } from "./attachment.js";
 import type { Idea } from "./idea.js";
 import { taskAutoMode } from "./auto-mode.js";
+import { autoModeDecisionValues } from "./auto-mode-decisions.js";
 import { initiativeSection } from "./initiative-section.js";
 import { linkedRecordsSection, type TaskLinks } from "./linked-records.js";
 import type { InitiativeRecord } from "./record-words.js";
@@ -22,6 +23,19 @@ import {
 import { confirmationWords, planWithFilesToChange } from "./written-parts.js";
 
 export const PLANNING_THREAD_TITLE = "Planning";
+
+/**
+ * Whoever holds Plans (`planner`) plans the Task in their own Thread on it until it starts: in Ready
+ * too, where writing a part takes it back to Planning (the user's words of 2026-11-11), and again
+ * if a Save moves it to Backlog.
+ */
+export function plansTheTask(
+  { state }: Pick<Task, "state">,
+  roleKey: string,
+  planner: string | undefined,
+): boolean {
+  return roleKey === planner && ["shaping", "backlog", "planning", "ready"].includes(state);
+}
 
 /**
  * What the Planner does in a Task's planning Thread, after their card's instructions. The same for
@@ -183,6 +197,7 @@ export function planningBrief(
     commands: commandLines(project).join("\n"),
     ...pipelineValues(task, project, pipelines),
     autoMode: taskAutoMode(task, initiative?.initiative).on,
+    ...autoModeDecisionValues(),
     ...planValues(task),
   });
 }

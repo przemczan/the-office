@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { EventsModule } from "../../../platform/events/events.module.js";
-import { DUTIES, RoleCards } from "../../people/index.js";
+import { DUTIES, PASSED_OVER_AS_ASKER, RoleCards } from "../../people/index.js";
 import { PostgresThreadRepository } from "../adapters/postgres/postgres-thread-repository.js";
 import { DecisionAnswered, DecisionClosed } from "../domain/conversation-events.js";
 import { oneOptionAnswer } from "../domain/decision.js";
@@ -30,10 +30,16 @@ const planningThreads = new Set<string>();
 const initiativeAttachments = new Map<string, readonly string[]>();
 /** The Tasks in Auto mode. */
 const autoModeTasks = new Set<string>();
+/** The Initiatives in Auto mode by their own switch. */
+const autoModeInitiatives = new Set<string>();
+/** The Role planning each Task, by its id. */
+const plannedBy = new Map<string, string>();
 const duties = new DutiesStandIn();
 const work: WorkRecordSource = {
   ...NO_WORK_RECORDS,
   taskAutoMode: (taskId) => Promise.resolve(autoModeTasks.has(taskId)),
+  initiativeAutoMode: (initiativeId) => Promise.resolve(autoModeInitiatives.has(initiativeId)),
+  plansTask: (taskId, roleKey) => Promise.resolve(plannedBy.get(taskId) === roleKey),
   isInitiativePlanningThread: (_initiativeId, threadId) =>
     Promise.resolve(planningThreads.has(threadId)),
   initiativeAttachmentIds: (initiativeId) =>
@@ -485,5 +491,132 @@ describe("a Decision in a Stage in Auto mode", () => {
       putTo: "Name of devops",
       passedOn: [{ name: "Name of devops", criticalWords: "anything that changes the machine" }],
     });
+  });
+});
+
+/** The Planner's own Thread on the Task, in which it plans it unless `plans` is false. */
+async function planningThreadOn(
+  taskId: string,
+  { plans = true }: { plans?: boolean } = {},
+): Promise<string> {
+  const sessionId = randomUUID();
+  await repository.add(
+    aThread({
+      id: randomUUID(),
+      home: { kind: "task", taskId },
+      roleKey: "planner",
+      session: { ...SESSION, id: sessionId, roleKey: "planner" },
+    }),
+  );
+  if (plans) plannedBy.set(taskId, "planner");
+  return sessionId;
+}
+
+describe("a Decision while planning in Auto mode", () => {
+  beforeEach(() => {
+    for (const duty of DUTIES) duties.set(duty.key, duty.defaultRoleKey ?? undefined);
+    duties.notConsultants.clear();
+  });
+
+  it("in the Task's planning Thread goes to the holder of its topic's duty", async () => {
+    const { decision } = await decisions.open(await planningThreadOn(inAutoMode()), DRAFT, {
+      topic: "design-and-architecture",
+    });
+
+    expect(decision).toMatchObject({
+      putTo: "cto",
+      autoMode: { topic: "design-and-architecture", duty: "answers-in-auto-mode", passedOver: [] },
+    });
+  });
+
+  it("waits on the user with Auto mode off, or in a Thread on the Task its person doesn't plan", async () => {
+    const autoModeOff = await decisions.open(await planningThreadOn(randomUUID()), DRAFT);
+    const notPlanning = await decisions.open(
+      await planningThreadOn(inAutoMode(), { plans: false }),
+      DRAFT,
+    );
+
+    for (const { decision } of [autoModeOff, notPlanning]) {
+      expect(decision.putTo).toBeUndefined();
+      expect(decision.autoMode).toBeUndefined();
+    }
+  });
+
+  it("passes the Planner over as the asker", async () => {
+    duties.set("answers-in-auto-mode", "planner");
+
+    const { decision } = await decisions.open(await planningThreadOn(inAutoMode()), DRAFT);
+
+    expect(decision.putTo).toBeUndefined();
+    expect(decision.autoMode).toMatchObject({
+      duty: undefined,
+      passedOver: [{ roleKey: "planner", why: PASSED_OVER_AS_ASKER }],
+    });
+  });
+
+  it("waits on the user, recorded in the Task's History, when nobody can answer", async () => {
+    duties.set("answers-in-auto-mode", undefined);
+    const taskId = inAutoMode();
+
+    const { decision } = await decisions.open(await planningThreadOn(taskId), DRAFT);
+
+    expect(decision.putTo).toBeUndefined();
+    expect(decision.autoMode).toMatchObject({ duty: undefined, passedOver: [] });
+    await expect(decisions.autoModeRecordsOn(taskId)).resolves.toMatchObject([
+      { decisionId: decision.id, putTo: undefined, topicWords: "anything else" },
+    ]);
+  });
+
+  it("counts a routed Decision as awaiting the user's answer, and a call put to a person by name not", async () => {
+    const taskId = inAutoMode();
+
+    await decisions.open(await planningThreadOn(taskId), DRAFT, { putTo: "devops" });
+    const withACall = await decisions.awaitingTheUsersAnswerOn(taskId);
+    await decisions.open(await planningThreadOn(taskId), DRAFT);
+
+    expect(withACall).toBe(0);
+    await expect(decisions.awaitingTheUsersAnswerOn(taskId)).resolves.toBe(1);
+  });
+
+  it("in an Initiative's planning Thread follows the named Task's Auto mode", async () => {
+    const { sessionId } = await onInitiative(randomUUID(), "planning");
+    const taskInAutoMode = inAutoMode();
+
+    const routed = await decisions.open(sessionId, DRAFT, { taskId: taskInAutoMode });
+    const notRouted = await decisions.open(sessionId, DRAFT, { taskId: randomUUID() });
+
+    expect(routed.decision).toMatchObject({ putTo: "cto", taskId: taskInAutoMode });
+    expect(notRouted.decision.putTo).toBeUndefined();
+    expect(notRouted.decision.autoMode).toBeUndefined();
+    await expect(decisions.autoModeRecordsOn(taskInAutoMode)).resolves.toMatchObject([
+      { decisionId: routed.decision.id, putTo: "Name of cto" },
+    ]);
+  });
+
+  it("in an Initiative's planning Thread on no Task follows the Initiative's Auto mode, kept in its History", async () => {
+    const initiativeId = randomUUID();
+    autoModeInitiatives.add(initiativeId);
+    const inAutoModeOne = await onInitiative(initiativeId, "planning");
+    const offOne = await onInitiative(randomUUID(), "planning");
+
+    const routed = await decisions.open(inAutoModeOne.sessionId, DRAFT);
+    const notRouted = await decisions.open(offOne.sessionId, DRAFT);
+
+    expect(routed.decision).toMatchObject({ putTo: "cto", taskId: undefined });
+    expect(notRouted.decision.putTo).toBeUndefined();
+    await expect(decisions.autoModeRecordsOnInitiative(initiativeId)).resolves.toMatchObject([
+      { decisionId: routed.decision.id, putTo: "Name of cto" },
+    ]);
+  });
+
+  it("is never routed in the shaping Thread, even with the Initiative in Auto mode", async () => {
+    const initiativeId = randomUUID();
+    autoModeInitiatives.add(initiativeId);
+    const { sessionId } = await onInitiative(initiativeId, "shaping");
+
+    const { decision } = await decisions.open(sessionId, DRAFT);
+
+    expect(decision.putTo).toBeUndefined();
+    expect(decision.autoMode).toBeUndefined();
   });
 });

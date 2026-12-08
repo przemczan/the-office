@@ -26,9 +26,10 @@ import {
   type DecisionDraft,
   type GivenAnswer,
 } from "../domain/decision.js";
+import { autoModeSwitchOf, type AskedIn } from "../domain/auto-mode-switch.js";
 import { DecisionNotFound } from "../domain/decision-not-found.js";
 import { latestWriter } from "../domain/message.js";
-import type { Home, Thread } from "../domain/thread.js";
+import { isPersonsThread, type Home, type Thread } from "../domain/thread.js";
 import { userWords } from "../domain/user.js";
 import {
   closeDecision,
@@ -46,6 +47,26 @@ import { WorkRecords } from "./work-records.js";
 
 /** A Decision waiting on the user, with the Initiative it is about when it is on no Task. */
 export type DecisionWaitingOnTheUser = Decision & { readonly initiativeId?: string };
+
+/**
+ * A Decision routed in Auto mode as a History reads it: to whom it was put, each pass-on with its
+ * critical category, and who answered.
+ */
+export interface AutoModeRecord {
+  readonly decisionId: string;
+  readonly at: Date;
+  readonly topicWords: string;
+  readonly putTo: string | undefined;
+  readonly passedOn: readonly {
+    readonly name: string;
+    readonly at: Date;
+    readonly criticalWords: string | undefined;
+  }[];
+  readonly answered: { readonly at: Date; readonly by: string } | undefined;
+  readonly question: string | undefined;
+  readonly choice: string | undefined;
+  readonly closedAt: Date | undefined;
+}
 
 /**
  * A Decision just opened, the home of the Thread it was opened in and, on an Initiative, which of
@@ -82,8 +103,8 @@ export class DecisionService {
    * Task outside the Initiative, for any Task in the shaping Thread, and with what is asked wrong,
    * such as an Attachment that isn't the Task's, or the Initiative's on no Task.
    *
-   * A form an Agent opens in a Stage Thread on a Task in Auto mode, put to nobody, is put to the
-   * holder of its `topic`'s duty instead of the user (`routedInAutoMode`, spec §2.1.5).
+   * A form an Agent opens in a Stage Thread or a planning Thread in Auto mode, put to nobody, is
+   * put to the holder of its `topic`'s duty instead of the user (`routedInAutoMode`, spec §2.1.5).
    */
   async open(
     sessionId: string,
@@ -107,7 +128,9 @@ export class DecisionService {
     const attachmentsOfTheTask = await this.attachmentsToCheck(thread, draft, taskId);
     const id = randomUUID();
     const routing =
-      putTo === undefined ? await this.routedInAutoMode(thread, draft, topic) : undefined;
+      putTo === undefined
+        ? await this.routedInAutoMode(thread, draft, topic, { taskId, initiativeThread })
+        : undefined;
     const { thread: waiting, event } = await this.repository.update(thread.id, (latest) =>
       openDecision(latest, {
         ...draft,
@@ -128,26 +151,45 @@ export class DecisionService {
   }
 
   /**
-   * Who a form the Thread's Agent opens goes to in the user's place, when it is asked in a Stage
-   * Thread on a Task in Auto mode; undefined for any other Decision. Nobody to answer leaves it
-   * on the user, with the record of why.
+   * Who a form the Thread's Agent opens goes to in the user's place, when the switch it follows
+   * (`autoModeSwitchOf`: a Stage Thread's or a planning Thread's) is in Auto mode; undefined for
+   * any other Decision. The asker is passed over; nobody to answer leaves it on the user, with the
+   * record of why.
    */
   private async routedInAutoMode(
-    { stageThread, home, session, roleKey }: Thread,
+    thread: Thread,
     { kind }: DecisionDraft,
     topic: DecisionTopicKey,
+    asked: Omit<AskedIn, "thread" | "plansTheTask">,
   ): Promise<
     { readonly putTo: string | undefined; readonly autoMode: AutoModeRouting } | undefined
   > {
-    if (!stageThread || home.kind !== "task" || (kind ?? "form") !== "form") return undefined;
-    if (!(await this.work.taskAutoMode(home.taskId))) return undefined;
+    if ((kind ?? "form") !== "form") return undefined;
+    if (!(await this.inAutoMode(thread, asked))) return undefined;
     const { answer, passedOver } = await this.duties.answererInAutoMode(topic, [
-      session?.roleKey ?? roleKey,
+      thread.session?.roleKey ?? thread.roleKey,
     ]);
     return {
       putTo: answer?.roleKey,
       autoMode: { topic, duty: answer?.duty, fellBack: answer?.fellBack ?? false, passedOver },
     };
+  }
+
+  /** Whether the Auto mode switch a form asked in the Thread follows is on now (spec §2.1.5). */
+  private async inAutoMode(
+    thread: Thread,
+    asked: Omit<AskedIn, "thread" | "plansTheTask">,
+  ): Promise<boolean> {
+    const { home } = thread;
+    const plansTheTask =
+      home.kind === "task" &&
+      isPersonsThread(thread) &&
+      (await this.work.plansTask(home.taskId, thread.roleKey));
+    const autoModeSwitch = autoModeSwitchOf({ thread, ...asked, plansTheTask });
+    if (autoModeSwitch === undefined) return false;
+    return autoModeSwitch.kind === "task"
+      ? this.work.taskAutoMode(autoModeSwitch.taskId)
+      : this.work.initiativeAutoMode(autoModeSwitch.initiativeId);
   }
 
   /**
@@ -345,28 +387,26 @@ export class DecisionService {
    * each was put, each pass-on with its critical category, and who answered, for the Task's History
    * (spec §2.1.3).
    */
-  async autoModeRecordsOn(taskId: string): Promise<
-    readonly {
-      readonly decisionId: string;
-      readonly at: Date;
-      readonly topicWords: string;
-      readonly putTo: string | undefined;
-      readonly passedOn: readonly {
-        readonly name: string;
-        readonly at: Date;
-        readonly criticalWords: string | undefined;
-      }[];
-      readonly answered: { readonly at: Date; readonly by: string } | undefined;
-      readonly question: string | undefined;
-      readonly choice: string | undefined;
-      readonly closedAt: Date | undefined;
-    }[]
-  > {
+  async autoModeRecordsOn(taskId: string): Promise<readonly AutoModeRecord[]> {
     const [answered, unanswered] = await Promise.all([
       this.repository.answeredOn(taskId),
       this.repository.unansweredOn(taskId),
     ]);
-    const routed = [...answered, ...unanswered]
+    return this.autoModeRecordsOf([...answered, ...unanswered]);
+  }
+
+  /**
+   * As `autoModeRecordsOn`, for the Decisions on the Initiative as a whole (on no Task) routed in
+   * Auto mode in its planning Threads, for the Initiative's History.
+   */
+  async autoModeRecordsOnInitiative(initiativeId: string): Promise<readonly AutoModeRecord[]> {
+    const threads = await this.repository.listIn({ kind: "initiative", initiativeId });
+    const inThreads = await Promise.all(threads.map(({ id }) => this.repository.decisionsIn(id)));
+    return this.autoModeRecordsOf(inThreads.flat().filter(({ taskId }) => taskId === undefined));
+  }
+
+  private autoModeRecordsOf(decisions: readonly Decision[]): Promise<AutoModeRecord[]> {
+    const routed = decisions
       .filter(({ autoMode }) => autoMode !== undefined)
       .toSorted(
         (first, second) =>
@@ -417,6 +457,17 @@ export class DecisionService {
   async tasksWithOpenDecisions(): Promise<readonly string[]> {
     const open = await this.repository.openDecisions();
     return [...new Set(open.filter(isOnTask).map(({ taskId }) => taskId))];
+  }
+
+  /**
+   * How many Decisions on the Task await the answer the user would give, in any of its Threads:
+   * those waiting on the user and those routed in Auto mode to a person in the user's place (spec
+   * §2.1.5). A call put to a person by name isn't one.
+   */
+  async awaitingTheUsersAnswerOn(taskId: string): Promise<number> {
+    const unanswered = await this.repository.unansweredOn(taskId);
+    return unanswered.filter(({ putTo, autoMode }) => putTo === undefined || autoMode !== undefined)
+      .length;
   }
 
   /** How many Decisions on the Task wait on the user, in any of its Threads. */

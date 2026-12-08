@@ -236,6 +236,8 @@ async function startWith(...scripts: SessionScript[]): Promise<void> {
     taskRecord: () => Promise.resolve(undefined),
     taskTitle: (id) => Promise.resolve(id === taskId ? "Speed up the mobile build" : undefined),
     taskAutoMode: () => Promise.resolve(false),
+    initiativeAutoMode: () => Promise.resolve(false),
+    plansTask: () => Promise.resolve(false),
     taskAttachmentIds: () => Promise.resolve([]),
     initiativeTaskAttachmentIds: () => Promise.resolve(undefined),
     isInitiativePlanningThread: () => Promise.resolve(true),
