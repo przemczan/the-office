@@ -400,6 +400,10 @@ _Avoid_: trash, recycle bin, deleted items
 A Project's setting naming one folder of a Files space, at any depth under its root, where The Office and Agents look for and write the Project's own files first. A location, not a storage of its own.
 _Avoid_: Project storage, Project folder
 
+**The work's places**:
+Where a Task's or an Initiative's work writes the Files spaces without asking: the Project spaces of its Projects, and the files and folders a user linked to it. Files space › Write files has one value there and one elsewhere; a chat has none. See [2.17](docs/spec/2.17-files-space.md#the-works-places) (draft).
+_Avoid_: own folders, allowed folders, work folder
+
 **Text file**:
 A file Attachment whose bytes are text, a document among them; Agents read it by its lines and it opens in the document window. Its kind stays what it is: a CSS file is a file that is a text file.
 _Avoid_: Plain-text file, source file, text document

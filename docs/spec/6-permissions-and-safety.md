@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
 
 ## Threat model
 
@@ -64,6 +64,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The card's Authority lists one row per area, with its groups and the single tools that differ, then the followed groups ([Hard switches](#hard-switches)) and the row Approve held calls and apply Proposals ([the trust anchor](#the-trust-anchor)); then, in the MCP servers group right after it, each MCP tool's setting ([MCP tools](#mcp-tools)); how the card shows them is in [People › Role card tab](screens/people.md#role-card-tab).
 - **Own work:** for one person, the Tasks, Ideas and Initiatives they created, every Task they worked a Stage of, the Stage running now included, and every Initiative they have a shaping Thread on; a planning Thread doesn't count.
 - In the Work, Initiatives and Ideas areas a value can differ on own work and on others' work.
+- In Files space › Write files a value can differ in the work's places and elsewhere ([The Files space by Agents](#the-files-space-by-agents)).
 - **One ruling step:** every Office tool call is ruled once by its setting, before its handler runs, as [5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step) says; held calls cover every Office tool, and their cards and Proposals are in [2.4.2](2.4.2-decisions.md#proposals-and-approvals).
 - Approvals by colleagues show on the Task, in the Stage log and as one line in Since you left; never a Notification.
 - A Decision never grants "always"; widening Authority is a Role card change.
@@ -129,6 +130,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - The destructive cap holds the Office tools that lose something nothing else keeps: today Work › Discard uncommitted changes (`discard_task_changes`, `discard_clone_changes`) alone ([Git state by Agents](#git-state-by-agents)).
 - **Ask me or Never only:** never Allowed, Consult a person or Proposal. The Office enforces the cap.
+- Deleting in a Files space isn't under it: the file goes to the bin, which keeps it for the bin period, and emptying the bin or deleting from it for good is the users' alone ([The Files space by Agents](#the-files-space-by-agents)).
 - The approval card in the moment, listing exactly what goes, is the user's confirmation ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)).
 - Proposal is left out because a Proposal applied days later would discard what is there then.
 - Consult a person is left out because a colleague's Allow once would let one Agent destroy another's work.
@@ -174,7 +176,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Tool areas
 
 - A tool area is the Office tools of one part of The Office: what a session loads together, and a section of the Role card's Authority.
-- The ten areas and the groups and single tools each shows:
+- The eleven areas and the groups and single tools each shows:
 
   | Area | Groups and single tools inside it |
   |---|---|
@@ -187,6 +189,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
   | Test instances and devices | Test instances; Project devices |
   | Page bridge | Read the page; Operate the page |
+  | Files space (draft) | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
   | Operations | Fire alarm; Checks; Updates and restarts; Workstation commands |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -195,9 +198,10 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - Project settings: `propose_project`;
   - Initiative records: `create_initiative`; Task records: `create_task`;
   - Operations › Workstation commands: `run_workstation_command`;
+  - Files space › Read files: `copy_to_worktree`; Files space › Write files: `save_to_files_space`;
   - Run installs: `run_environment_check`; Ideas › `capture_idea`; `post_link_card` and `show_office_status` in their own rows.
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
-  - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_git_state` ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them;
+  - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_git_state` ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them, and `list_files_spaces`, while reading a Files space's folders and files is its Read files group ([The Files space by Agents](#the-files-space-by-agents));
   - `consult`, `answer_consultation` in a Consultation, and `open_decision` where the Thread opens Decisions;
   - `answer_decision`, offered to everyone on a Decision waiting on the user in a Thread the user talks in, never on an approval or a Proposal ([A person's Office tools](#a-persons-office-tools));
   - `remember`, offered while the card's Shared memory is on, which is its setting ([2.2](2.2-people.md#shared-memory));
@@ -288,9 +292,26 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The Caretaker offers only the replacements of its old tools: write a new skill, add and save Pipelines, Stage templates and Project Pipelines, and both Prompt template actions. Delete and apply are Never for it.
 - A Proposal of a Pipeline or Stage template action opens the editor with **Edit before applying** ([2.4.2](2.4.2-decisions.md#proposals-and-approvals)); open Proposals of the retired `skill`, `skill-install`, `skill-update`, `pipeline`, `project-pipeline`, `stage-template` and prompt template kinds still apply.
 
+## The Files space by Agents
+
+- Draft: the Files space isn't built yet ([2.17](2.17-files-space.md)).
+- The Files space area holds two groups, which tools each holds being [2.17 The Files space's Office tools](2.17-files-space.md#the-files-spaces-office-tools):
+  - **Read files:** listing a folder and the bin, reading a file, and copying into a Task's worktree; Allowed, Consult _person_, Ask me or Never, one value;
+  - **Write files:** writing, saving from the worktree, making a folder, moving, renaming, copying, deleting into the bin and restoring from it; Allowed, Consult _person_, Ask me, Proposal or Never, with one value in the work's places and one elsewhere.
+- **The work's places** take the place of own work in this group: a write is ruled by the value of the place it writes, a move or a copy by the stricter of its source's and its target's ([2.17 The work's places](2.17-files-space.md#the-works-places)).
+- Only a user's link widens the work's places, so an Agent never widens its own reach by linking a folder.
+- Deleting into the bin isn't under [the destructive cap](#the-destructive-cap): the bin keeps what goes there, and its call gives the change tag it read, so it never bins a file another writer just changed unseen ([2.17 Two writers on one file](2.17-files-space.md#two-writers-on-one-file)).
+- Adding and removing a Files space, its storage, root folder and credentials, emptying a bin and deleting from it for good are [the user's alone](#the-users-alone).
+- **The hook** refuses every local-disk Files space's root folder, and all below it, to every session's file tools and shell, read and write alike, as it refuses The Office's own data: only the Caretaker with Allow changes on reaches it ([No bypass](#no-bypass)).
+  - So every change to a Files space goes through its bin, its index, the name rule and Authority.
+  - The default root folders are under The Office's data already; a named one is added to the refused paths as it is saved.
+- No Files space is mounted into a run environment or a test instance, and no storage credential reaches a session ([Secrets](#secrets), [2.17 Reaching a Files space from a worktree](2.17-files-space.md#reaching-a-files-space-from-a-worktree)).
+- The defaults are in [Authority by role](#authority-by-role).
+
 ## No bypass
 
 - Agents change Office state only through Office tools.
+- A local-disk Files space's folder is refused to sessions as The Office's own data is ([The Files space by Agents](#the-files-space-by-agents)).
 - **The boundary is sign-in and the credentials kept from sessions**, which close the API and the database to Agents:
   - every `/api` request and every WebSocket needs a signed-in device, from `localhost` too ([2.10](2.10-users-and-signing-in.md#what-every-request-needs)); an Agent has no sign-in token, browser profiles are secret paths, and tokens are stored only as hashes;
   - every session's environment is stripped of The Office's own variables, `DATABASE_URL` among them, and of the engine's and the container runtime's;
@@ -307,7 +328,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The refusal reads: "Not allowed: this reaches The Office's own <API | database>. Change Office state with your Office tools; load an area with <how>."
 - **Accepted limit,** as for the container runtime: the hook sees the command, not what it runs, so an npm script that calls the API isn't seen.
 - It binds every session, the Caretaker's with Allow changes on included, which narrows nothing real, as that Caretaker can neither sign in nor read the database's password.
-- **The accepted remainder:** the Caretaker with Allow changes on still edits files in The Office's data folder (the skills library, a Task's worktree), its reach by design, which the threat model accepts.
+- **The accepted remainder:** the Caretaker with Allow changes on still edits files in The Office's data folder (the skills library, a Task's worktree) and in a local-disk Files space's folder, past its bin and index, its reach by design, which the threat model accepts.
 
 ## Other refusals
 
@@ -380,6 +401,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - No edits, read-only commands only, though a language server its LSP calls start may run Project code.
 - The one exception is a Caretaker Thread with Allow changes on ([2.4.1](2.4.1-threads.md)).
 - A chat still changes the workstation through `run_workstation_command`, which The Office runs and records ([Workstation commands](#workstation-commands)).
+- Reading only covers the workstation's files and commands: a chat writes the Files spaces through Office tools, as its person's Write files allows, every write there ruled as elsewhere ([2.17 Threads that write](2.17-files-space.md#threads-that-write)).
 - The Caretaker's chat drafts Proposals of the Office settings, Role cards, Prompt templates, Pipelines and Stage templates with Allow changes on or off, since a Proposal changes nothing until the user applies it ([2.2](2.2-people.md#caretaker)).
 
 ## The Caretaker with Allow changes on
@@ -425,7 +447,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - A test instance ([2.12](2.12-test-instances.md#safety)) runs the Project's code from an Initiative's branch, which an Agent wrote, so it is kept from everything real.
 - It gets only its test target's own variables, test values, never the Project's environment or Secret variables, and never The Office's own environment.
-- Nothing from the host is mounted into it but its checkout: no Docker socket, no `identity/`, `engines/` or `repositories/`, no worktree.
+- Nothing from the host is mounted into it but its checkout: no Docker socket, no `identity/`, `engines/` or `repositories/`, no worktree, no Files space.
 - So a test instance of The Office starts empty, with its own Postgres and its own data directory, and holds no real Project, credential or engine.
 - **Second layer, `OFFICE_TEST_INSTANCE=true`:** The Office sets it in every test instance, and a service started with it refuses, on the server:
   - pushing a branch or a commit, before each push in Projects' publishing, so its Publish fails in those words;
@@ -553,6 +575,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Test instances and devices › Project devices | Never | Ask me | Never | Never | Ask me | Never | Ask me |
 | **Page bridge** › Read the page | Never | Never | Never | Never | Never | Never | Never |
 | Page bridge › Operate the page | Never | Never | Never | Never | Never | Never | Never |
+| **Files space** › Read files | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Ask me |
+| Files space › Write files (in the work's places · elsewhere) | Never | Allowed · Ask me | Never | Allowed · Ask me | Allowed · Ask me | Ask me · Ask me | Ask me |
 | **Operations** › Fire alarm | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Checks | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Updates and restarts | Never | Never | Never | Never | Ask me | Ask me | Ask me |
@@ -563,6 +587,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - **`publish_branch`** is Ask me wherever the preset has it, so the user approves each Publish a branch Task on its card; the Reviewer, who never starts work, has it Never.
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
+- **Files space › Write files** (draft) gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed, and Moving work, Gates and runs, `publish_branch`, Branches and worktrees, Discard uncommitted changes, Initiative records and Running an Initiative at Ask me.
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.
