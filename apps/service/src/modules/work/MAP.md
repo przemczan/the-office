@@ -7,7 +7,8 @@
 - Start, the Office-wide queue, Usage estimates, Office limits and engine caps (`work_settings`, `engine_caps`), the fire alarm (`fire_alarm`), Saved views, the Saved Drop reasons (`saved_drop_reasons`; Other's words matching one mark it used), the full-text search.
 - Off-board Tasks (`off-board-task.ts`, `madeFor`): Onboard, Set up the run environment, Set up test targets (no new ones made), Conflict resolution; Publishing and Publish a branch Tasks.
 - The planner's, shaper's and asking Threads' Briefs and instructions (`WORK_PROMPT_TEMPLATES`), Days, Ways back, Branch cleanup, a Task's and an Initiative's engine override and per-person settings.
-- Office actions: `WorkOfficeActions` (`adapters/office-actions/`), its routes derived by `work-office-actions.controller.ts`; `WorkSettingsOfficeActions` for limits and Usage. A new action on a Work record is made this way, never a route plus tool.
+- Office actions: `WorkOfficeActions`, its routes derived by `work-office-actions.controller.ts`; `WorkSettingsOfficeActions` for limits and Usage.
+- Files space links: `files_space_links`, `work_files_space_mentions`, `files_space_changes` (tables only).
 
 ## Talks to
 
@@ -47,7 +48,6 @@
 - Authors are `{ kind: "user", user: UserRef | null }`; jsonb may hold `{kind:"user"}` with no key, so read through `authorOf`/`causeOf` (`work-rows.ts`).
 - Rollback: the old `planning_*` columns, `tasks.model`, `tasks.auto_mode` and `initiative_planning_threads.auto_mode` are still written for the previous release (`toInitiativeRow`, `taskRowUpdate`); write them, never read them. It doesn't read `initiatives.auto_mode`, `tasks.own_auto_mode` or `auto_mode_changes`.
 - `AutoStarts` never passes `usageCaps` or `limits`. `queuedBy` may be `{kind:"auto-mode"}` (`starterOf`); the release before reads it as a user.
-
 - Parked is never written as a state: a row is `paused` with `parked_at`, a History move `paused` with `from_parked`/`to_parked`. Query a list holding Paused or Parked through `inTaskStates`, not `inArray(tasks.state, …)`.
 - An engine override's save reads, checks and writes under `EngineReferenceLock`, and publishes after.
 - Ways back, Resume, Restart from…, Drops, Start, Make a plan, Plan with, start_planning and `TaskGitState` hold `TaskLocks` (an Initiative's Drop or Pause: `runAll`); publish after, or a subscriber's work inherits the hold.
@@ -143,6 +143,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FireAlarmService, IdeaSer
 
 ## Tables
 
+- `adapters/postgres/files-space-links.schema.ts`: files_space_links, work_files_space_mentions, files_space_changes
 - `adapters/postgres/fire-alarm.schema.ts`: fire_alarm
 - `adapters/postgres/queue.schema.ts`: queue
 - `adapters/postgres/saved-drop-reasons.schema.ts`: saved_drop_reasons
@@ -259,6 +260,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FireAlarmService, IdeaSer
 ### adapters/postgres/
 
 - `board-order.ts`: BoardOrderColumns, boardOrderOf
+- `files-space-links.schema.ts`: filesSpaceLinks, workFilesSpaceMentions, filesSpaceChanges
 - `fire-alarm.schema.ts`: fireAlarm
 - `id-prefix.ts`: idStartingWith
 - `postgres-attachment-repository.ts`: PostgresAttachmentRepository
@@ -392,6 +394,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FireAlarmService, IdeaSer
 - `day-summary.ts`: DayInitiative, DayTaskDone, DayPullRequestMerged, DayFailedOrDropped, DayIdea, DayTaskStarted, DayFacts, DayGroups, taskDoneOf, groupDay
 - `drop-reason.ts`: DropReason, DropReasonKind, MAX_DROP_REASON_TEXT, keptDropReason, dropReasonProblems
 - `duties.ts`: SHAPES_INITIATIVES, PLANS, NOBODY_SHAPES_INITIATIVES, NOBODY_PLANS
+- `files-space-links.ts`: MentioningRecordKind, ChangedWorkKind, FilesSpaceWorkChange
 - `files-to-change.ts`: normalizedFilesToChange, filesToChangeProblems, covers
 - `fire-alarm-events.ts`: AlarmSounded, AllClearGiven
 - `fire-alarm-refused.ts`: FireAlarmRefused

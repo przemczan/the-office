@@ -1,0 +1,488 @@
+import { z } from "zod";
+import { webEventSchema } from "./events.js";
+import type { NotificationKind } from "./notifications.js";
+import { pageQuerySchema, pageSchemaOf } from "./paging.js";
+import { FILE_PREVIEW_BYTES } from "./projects.js";
+
+// The Files space's reading shapes (spec §5.3, "The Files space's contracts"); each write body
+// comes with the Task that builds its route.
+
+/** The kinds of storage a Files space is on (spec §2.17, "Storage"). */
+export const FILES_SPACE_STORAGE_KINDS = ["local-disk", "s3-compatible", "smb"] as const;
+export const filesSpaceStorageKindSchema = z.enum(FILES_SPACE_STORAGE_KINDS);
+export type FilesSpaceStorageKind = z.infer<typeof filesSpaceStorageKindSchema>;
+
+/** A local-disk Files space: its named folder, null for the default `<office-data>/files/<id>/`. */
+export const localDiskStorageSchema = z.object({
+  kind: z.literal("local-disk"),
+  folder: z.string().min(1).nullable(),
+});
+export type LocalDiskStorage = z.infer<typeof localDiskStorageSchema>;
+
+/**
+ * An S3-compatible Files space: `endpoint` null for AWS S3; the root folder is a key prefix in the
+ * bucket. Its secret access key is a credential, never here.
+ */
+export const s3CompatibleStorageSchema = z.object({
+  kind: z.literal("s3-compatible"),
+  endpoint: z.string().min(1).nullable(),
+  region: z.string(),
+  bucket: z.string().min(1),
+  pathStyle: z.boolean(),
+  accessKeyId: z.string().min(1),
+  rootFolder: z.string(),
+});
+export type S3CompatibleStorage = z.infer<typeof s3CompatibleStorageSchema>;
+
+/**
+ * An SMB Files space: `server` is a host, with a port when not 445; the root folder is a path in
+ * the share. Its password is a credential, never here.
+ */
+export const smbStorageSchema = z.object({
+  kind: z.literal("smb"),
+  server: z.string().min(1),
+  share: z.string().min(1),
+  domain: z.string(),
+  userName: z.string().min(1),
+  rootFolder: z.string(),
+});
+export type SmbStorage = z.infer<typeof smbStorageSchema>;
+
+export const filesSpaceStorageSchema = z.discriminatedUnion("kind", [
+  localDiskStorageSchema,
+  s3CompatibleStorageSchema,
+  smbStorageSchema,
+]);
+export type FilesSpaceStorage = z.infer<typeof filesSpaceStorageSchema>;
+
+/** A storage's credentials (spec §2.17, "Storage credentials"): S3's secret key, SMB's password. */
+export const FILES_SPACE_CREDENTIAL_FIELDS = ["secretAccessKey", "password"] as const;
+export const filesSpaceCredentialFieldSchema = z.enum(FILES_SPACE_CREDENTIAL_FIELDS);
+export type FilesSpaceCredentialField = z.infer<typeof filesSpaceCredentialFieldSchema>;
+
+/** A credential as every answer and event shows it: set or not, never its value. */
+export const filesSpaceCredentialStateSchema = z.strictObject({ set: z.boolean() });
+export type FilesSpaceCredentialState = z.infer<typeof filesSpaceCredentialStateSchema>;
+
+/** Each credential its storage's kind has, by field. */
+export const filesSpaceCredentialsSchema = z.partialRecord(
+  filesSpaceCredentialFieldSchema,
+  filesSpaceCredentialStateSchema,
+);
+export type FilesSpaceCredentials = z.infer<typeof filesSpaceCredentialsSchema>;
+
+/** Unreachable (spec §2.17, "Connection check"): the storage's error, its credentials hidden. */
+export const filesSpaceUnreachableSchema = z.object({
+  error: z.string(),
+  since: z.iso.datetime(),
+});
+export type FilesSpaceUnreachable = z.infer<typeof filesSpaceUnreachableSchema>;
+
+/** Done of the total. */
+export const filesSpaceCountSchema = z.object({
+  done: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+});
+export type FilesSpaceCount = z.infer<typeof filesSpaceCountSchema>;
+
+/** A copy to a new storage under way (spec §2.17, "The copy"). */
+export const filesSpaceCopySchema = z.object({
+  files: filesSpaceCountSchema,
+  bytes: filesSpaceCountSchema,
+});
+export type FilesSpaceCopy = z.infer<typeof filesSpaceCopySchema>;
+
+/** A Project whose Project space is a folder of this Files space. */
+export const filesSpaceProjectSpaceSchema = z.object({
+  projectId: z.string(),
+  projectName: z.string(),
+  folderId: z.uuid(),
+});
+export type FilesSpaceProjectSpace = z.infer<typeof filesSpaceProjectSpaceSchema>;
+
+/** GET /files-spaces/:id: a Files space, each credential as set or not set. */
+export const filesSpaceSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  storage: filesSpaceStorageSchema,
+  credentials: filesSpaceCredentialsSchema,
+  unreachable: filesSpaceUnreachableSchema.nullable(),
+  /** When a call to its storage last succeeded; null before the first. */
+  lastAnsweredAt: z.iso.datetime().nullable(),
+  /** Its copy to a new storage, while one runs; null otherwise. */
+  copy: filesSpaceCopySchema.nullable(),
+  projectSpaces: z.array(filesSpaceProjectSpaceSchema),
+  addedAt: z.iso.datetime(),
+});
+export type FilesSpace = z.infer<typeof filesSpaceSchema>;
+
+/** GET /files-spaces. */
+export const filesSpaceListSchema = z.array(filesSpaceSchema);
+export type FilesSpaceList = z.infer<typeof filesSpaceListSchema>;
+
+export const filesSpaceEntryKindSchema = z.enum(["file", "folder"]);
+export type FilesSpaceEntryKind = z.infer<typeof filesSpaceEntryKindSchema>;
+
+/**
+ * How a name written outside The Office breaks the name rule (spec §2.17, "Names"): it shows with
+ * a warning, and is renamed before it can be moved or copied.
+ */
+export const filesSpaceNameProblemSchema = z.enum([
+  "forbidden-character",
+  "control-character",
+  "ends-in-space-or-period",
+  "reserved-name",
+  "name-too-long",
+  "path-too-long",
+  "not-utf-8",
+  "same-name-but-case",
+]);
+export type FilesSpaceNameProblem = z.infer<typeof filesSpaceNameProblemSchema>;
+
+/**
+ * A file or folder of the index (spec §2.17, "The index"). A Files space's root folder is an entry
+ * too, with an empty name and path, so a folder is always named by its entry's id.
+ */
+export const filesSpaceEntrySchema = z.object({
+  id: z.uuid(),
+  filesSpaceId: z.uuid(),
+  name: z.string(),
+  /** From the Files space's root, `/`-separated, without a leading `/`. */
+  path: z.string(),
+  kind: filesSpaceEntryKindSchema,
+  /** In bytes; 0 for a folder. */
+  size: z.number().int().nonnegative(),
+  /** Null where the storage keeps none, such as an S3 folder with no marker. */
+  modifiedAt: z.iso.datetime().nullable(),
+  /** What tells The Office a file changed (an S3 ETag, or a size and modified time); null for a folder. */
+  changeTag: z.string().nullable(),
+  /** Null for a folder. */
+  mediaType: z.string().nullable(),
+  /** Whether a file is a text file, judged as an Attachment is; null for a folder. */
+  text: z.boolean().nullable(),
+  nameProblems: z.array(filesSpaceNameProblemSchema),
+  /** How many files and folders a folder holds; null for a file. */
+  itemCount: z.number().int().nonnegative().nullable(),
+});
+export type FilesSpaceEntry = z.infer<typeof filesSpaceEntrySchema>;
+
+/** GET /files-spaces/:id/folders/:folderId?after=: a folder's entries, a page at a time. */
+export const filesSpaceFolderQuerySchema = pageQuerySchema;
+export type FilesSpaceFolderQuery = z.infer<typeof filesSpaceFolderQuerySchema>;
+
+/**
+ * A page of a folder's entries, sorted by name as the name rule compares them:
+ * `next` reads on from the last entry, null on the last page. `ancestors` run from the root down to
+ * the folder's parent, for its path's links; none for the root.
+ */
+export const filesSpaceFolderPageSchema = z.object({
+  folder: filesSpaceEntrySchema,
+  ancestors: z.array(filesSpaceEntrySchema),
+  entries: z.array(filesSpaceEntrySchema),
+  next: z.string().nullable(),
+});
+export type FilesSpaceFolderPage = z.infer<typeof filesSpaceFolderPageSchema>;
+
+/**
+ * A file's earlier copy in the bin (spec §2.17, "Versions"): `by` is who replaced it, worded as a
+ * record's History words it.
+ */
+export const filesSpaceVersionSchema = z.object({
+  binItemId: z.uuid(),
+  replacedAt: z.iso.datetime(),
+  by: z.string(),
+  size: z.number().int().nonnegative(),
+  deleteForGoodAt: z.iso.datetime(),
+});
+export type FilesSpaceVersion = z.infer<typeof filesSpaceVersionSchema>;
+
+/** GET /files-spaces/:id/entries/:entryId: a file's or folder's page; a file's versions newest first. */
+export const filesSpaceEntryPageSchema = z.object({
+  entry: filesSpaceEntrySchema,
+  ancestors: z.array(filesSpaceEntrySchema),
+  /** Empty for a folder. */
+  versions: z.array(filesSpaceVersionSchema),
+});
+export type FilesSpaceEntryPage = z.infer<typeof filesSpaceEntryPageSchema>;
+
+/**
+ * GET /files-spaces/:id/entries/:entryId/content: the file as it is, read through the storage's
+ * ranged Read. A `Range: bytes=<from>-<to>` header with one range answers 206 with `Content-Range`;
+ * none answers 200 whole; every answer has `Accept-Ranges: bytes`. `download` sends it as an
+ * attachment under its own name instead of inline, for preview.
+ */
+export const filesSpaceContentQuerySchema = z.object({
+  download: z.stringbool().optional(),
+});
+export type FilesSpaceContentQuery = z.infer<typeof filesSpaceContentQuerySchema>;
+
+/** A comma-joined list of ids in a query, as a list. */
+const commaJoinedIds = z
+  .string()
+  .transform((ids) => ids.split(",").filter((id) => id !== ""))
+  .pipe(z.array(z.uuid()).min(1));
+
+/**
+ * GET /files-spaces/:id/zip?entries=<id>,<id>: the files and folders chosen together as one zip,
+ * made as it is sent; a folder goes with everything below it.
+ */
+export const filesSpaceZipQuerySchema = z.object({ entries: commaJoinedIds });
+export type FilesSpaceZipQuery = z.infer<typeof filesSpaceZipQuerySchema>;
+
+/** Narrows the bin or the History to one folder and all below it, or to one file; never both. */
+export const filesSpaceNarrowingQuerySchema = pageQuerySchema
+  .extend({ folderId: z.uuid().optional(), entryId: z.uuid().optional() })
+  .refine((query) => query.folderId === undefined || query.entryId === undefined, {
+    error: "Narrow by a folder or by a file, not both.",
+  });
+export type FilesSpaceNarrowingQuery = z.infer<typeof filesSpaceNarrowingQuerySchema>;
+
+/** Why something is in the bin: deleted, or replaced by a write (one of a file's versions). */
+export const filesSpaceBinReasonSchema = z.enum(["deleted", "replaced"]);
+export type FilesSpaceBinReason = z.infer<typeof filesSpaceBinReasonSchema>;
+
+/**
+ * Something in the bin (spec §2.17, "The bin"), kept under its entry's id, which a file's versions
+ * share. `wasAt` is the path it is restored to; `by` who deleted or replaced it, worded as History.
+ */
+export const filesSpaceBinItemSchema = z.object({
+  id: z.uuid(),
+  entryId: z.uuid(),
+  kind: filesSpaceEntryKindSchema,
+  name: z.string(),
+  wasAt: z.string(),
+  size: z.number().int().nonnegative(),
+  reason: filesSpaceBinReasonSchema,
+  by: z.string(),
+  deletedAt: z.iso.datetime(),
+  deleteForGoodAt: z.iso.datetime(),
+});
+export type FilesSpaceBinItem = z.infer<typeof filesSpaceBinItemSchema>;
+
+/** GET /files-spaces/:id/bin?folderId=|entryId=&after=: newest deleted first. */
+export const filesSpaceBinPageSchema = pageSchemaOf(filesSpaceBinItemSchema);
+export type FilesSpaceBinPage = z.infer<typeof filesSpaceBinPageSchema>;
+
+/** The changes a Files space's History records (spec §2.17, "A Files space's History"). */
+export const FILES_SPACE_CHANGES = [
+  "upload",
+  "write",
+  "new-folder",
+  "move",
+  "rename",
+  "copy",
+  "delete",
+  "restore",
+  "delete-for-good",
+  "bin-emptied",
+  "storage-changed",
+] as const;
+export const filesSpaceChangeSchema = z.enum(FILES_SPACE_CHANGES);
+export type FilesSpaceChange = z.infer<typeof filesSpaceChangeSchema>;
+
+/** The work whose Agent made a change: a Task, an Initiative or a chat, by its title as it is now. */
+export const filesSpaceAskedBySchema = z.object({
+  kind: z.enum(["task", "initiative", "chat"]),
+  id: z.string(),
+  title: z.string(),
+});
+export type FilesSpaceAskedBy = z.infer<typeof filesSpaceAskedBySchema>;
+
+/**
+ * One change of a Files space's History. `by` is who made it, worded as a record's History words it
+ * (`historyEntrySchema` in `work.ts`): "the user Ann Lee", "the person in the Role developer";
+ * `askedBy` links the work it was made for, null for a user's own change. `toPath` is a move's,
+ * rename's or copy's target; `entryId` and `path` are null for a change of the whole Files space.
+ */
+export const filesSpaceHistoryEntrySchema = z.object({
+  id: z.number().int(),
+  change: filesSpaceChangeSchema,
+  entryId: z.uuid().nullable(),
+  path: z.string().nullable(),
+  toPath: z.string().nullable(),
+  by: z.string(),
+  askedBy: filesSpaceAskedBySchema.nullable(),
+  at: z.iso.datetime(),
+});
+export type FilesSpaceHistoryEntry = z.infer<typeof filesSpaceHistoryEntrySchema>;
+
+/** GET /files-spaces/:id/history?folderId=|entryId=&after=: newest first. */
+export const filesSpaceHistoryPageSchema = pageSchemaOf(filesSpaceHistoryEntrySchema);
+export type FilesSpaceHistoryPage = z.infer<typeof filesSpaceHistoryPageSchema>;
+
+/** A place that links a file or folder: as an Attachment, or as a Mention in its text or a message. */
+export const filesSpaceLinkPlaceSchema = z.object({
+  kind: z.enum(["task", "initiative", "idea", "thread"]),
+  id: z.string(),
+  title: z.string(),
+  as: z.enum(["attachment", "mention"]),
+});
+export type FilesSpaceLinkPlace = z.infer<typeof filesSpaceLinkPlaceSchema>;
+
+/** GET /files-spaces/:id/entries/:entryId/linked-from: the places that link it, and how many. */
+export const filesSpaceLinkedFromSchema = z.object({
+  places: z.array(filesSpaceLinkPlaceSchema),
+  total: z.number().int().nonnegative(),
+});
+export type FilesSpaceLinkedFrom = z.infer<typeof filesSpaceLinkedFromSchema>;
+
+/**
+ * GET /files-space-entries?ids=<filesSpaceId>:<entryId>,…: each link by its address, the Files
+ * space's id with the entry's, so a link into a removed Files space still tells "Files space
+ * removed" from "Gone".
+ */
+export const filesSpaceLinksQuerySchema = z.object({
+  ids: z
+    .string()
+    .transform((ids) => ids.split(",").filter((id) => id !== ""))
+    .pipe(
+      z
+        .array(
+          z
+            .string()
+            .transform((address) => address.split(":"))
+            .pipe(z.tuple([z.uuid(), z.uuid()]))
+            .transform(([filesSpaceId, entryId]) => ({ filesSpaceId, entryId })),
+        )
+        .min(1),
+    ),
+});
+export type FilesSpaceLinksQuery = z.infer<typeof filesSpaceLinksQuerySchema>;
+
+/**
+ * What a link shows (spec §2.17, "What a link shows"). `name` on Deleted and Gone is the last one
+ * The Office knew, null when it knows none.
+ */
+export const filesSpaceLinkStateSchema = z.discriminatedUnion("state", [
+  z.object({
+    state: z.literal("there"),
+    filesSpaceName: z.string(),
+    entry: filesSpaceEntrySchema,
+  }),
+  z.object({
+    state: z.literal("in-bin"),
+    filesSpaceName: z.string(),
+    kind: filesSpaceEntryKindSchema,
+    name: z.string(),
+    wasAt: z.string(),
+    deleteForGoodAt: z.iso.datetime(),
+  }),
+  z.object({ state: z.literal("deleted"), name: z.string().nullable() }),
+  z.object({ state: z.literal("gone"), name: z.string().nullable() }),
+  z.object({ state: z.literal("files-space-removed") }),
+  z.object({
+    state: z.literal("unreachable"),
+    filesSpaceName: z.string(),
+    unreachable: filesSpaceUnreachableSchema,
+  }),
+]);
+export type FilesSpaceLinkState = z.infer<typeof filesSpaceLinkStateSchema>;
+
+/** A link's state, by its address. */
+export const filesSpaceLinkSchema = z.object({
+  filesSpaceId: z.uuid(),
+  entryId: z.uuid(),
+  link: filesSpaceLinkStateSchema,
+});
+export type FilesSpaceLink = z.infer<typeof filesSpaceLinkSchema>;
+
+/** Each link asked for, in the order asked. */
+export const filesSpaceLinkListSchema = z.array(filesSpaceLinkSchema);
+export type FilesSpaceLinkList = z.infer<typeof filesSpaceLinkListSchema>;
+
+/**
+ * GET /files-space-entries/search?q=&filesSpaceId=: files and folders by name, from the index, in
+ * one Files space or all of them. Apart from `/files-spaces/:id` so `search` is never read as an id.
+ */
+export const filesSpaceSearchQuerySchema = z.object({
+  q: z.string().trim().min(1),
+  filesSpaceId: z.uuid().optional(),
+});
+export type FilesSpaceSearchQuery = z.infer<typeof filesSpaceSearchQuerySchema>;
+
+/** A file or folder search found, with its Files space's name. */
+export const filesSpaceSearchHitSchema = z.object({
+  filesSpaceName: z.string(),
+  entry: filesSpaceEntrySchema,
+});
+export type FilesSpaceSearchHit = z.infer<typeof filesSpaceSearchHitSchema>;
+
+/** Best match first. */
+export const filesSpaceSearchResultsSchema = z.array(filesSpaceSearchHitSchema);
+export type FilesSpaceSearchResults = z.infer<typeof filesSpaceSearchResultsSchema>;
+
+/** The Upload size limit, an Office setting, in bytes (spec §2.17 Defaults, "Upload size limit"). */
+export const FILES_SPACE_UPLOAD_SIZE_LIMIT = {
+  min: 1_000_000,
+  max: 80_000_000_000,
+  default: 5_000_000_000,
+} as const;
+
+/** The Bin period, an Office setting, in days (spec §2.17 Defaults, "Bin period"). */
+export const FILES_SPACE_BIN_PERIOD_DAYS = { min: 1, max: 365, default: 30 } as const;
+
+/** An upload's part, the last one smaller; fixed (spec §2.17 Defaults, "Upload part size"). */
+export const FILES_SPACE_UPLOAD_PART_BYTES = 8 * 1024 * 1024;
+
+/** How long an unfinished upload is kept (spec §2.17 Defaults, "Unfinished uploads"). */
+export const FILES_SPACE_UNFINISHED_UPLOAD_HOURS = 24;
+
+/** The entries an Agent reading a folder link gets (spec §2.17 Defaults, "Folder link listing"). */
+export const FILES_SPACE_FOLDER_LINK_LISTING = 50;
+
+/**
+ * The largest text file edited in the app, the size the document window shows (spec §2.17
+ * Defaults, "Editable text size").
+ */
+export const FILES_SPACE_EDITABLE_TEXT_BYTES = FILE_PREVIEW_BYTES;
+
+const UPLOAD_SIZE_LIMIT_ERROR = `The Upload size limit is a whole number of bytes from ${FILES_SPACE_UPLOAD_SIZE_LIMIT.min} to ${FILES_SPACE_UPLOAD_SIZE_LIMIT.max}.`;
+const BIN_PERIOD_ERROR = `The Bin period is a whole number of days from ${FILES_SPACE_BIN_PERIOD_DAYS.min} to ${FILES_SPACE_BIN_PERIOD_DAYS.max}.`;
+
+/** GET /settings/files-spaces: the Upload size limit and the Bin period. */
+export const filesSpaceSettingsSchema = z.object({
+  uploadSizeLimit: z
+    .int({ error: UPLOAD_SIZE_LIMIT_ERROR })
+    .min(FILES_SPACE_UPLOAD_SIZE_LIMIT.min, { error: UPLOAD_SIZE_LIMIT_ERROR })
+    .max(FILES_SPACE_UPLOAD_SIZE_LIMIT.max, { error: UPLOAD_SIZE_LIMIT_ERROR }),
+  binPeriodDays: z
+    .int({ error: BIN_PERIOD_ERROR })
+    .min(FILES_SPACE_BIN_PERIOD_DAYS.min, { error: BIN_PERIOD_ERROR })
+    .max(FILES_SPACE_BIN_PERIOD_DAYS.max, { error: BIN_PERIOD_ERROR }),
+});
+export type FilesSpaceSettings = z.infer<typeof filesSpaceSettingsSchema>;
+
+export const DEFAULT_FILES_SPACE_SETTINGS: FilesSpaceSettings = {
+  uploadSizeLimit: FILES_SPACE_UPLOAD_SIZE_LIMIT.default,
+  binPeriodDays: FILES_SPACE_BIN_PERIOD_DAYS.default,
+};
+
+/**
+ * The web's events: a Files space changed (its settings, state or copy progress), so its lists read
+ * it again; a folder's entries changed; a long move's or copy's progress; the settings changed.
+ */
+export const filesSpaceWebEventSchema = z.discriminatedUnion("type", [
+  webEventSchema.extend({ type: z.literal("files-space.changed"), filesSpaceId: z.uuid() }),
+  webEventSchema.extend({
+    type: z.literal("files-space-folder.changed"),
+    filesSpaceId: z.uuid(),
+    folderId: z.uuid(),
+  }),
+  webEventSchema.extend({
+    type: z.literal("files-space-transfer.progress"),
+    /** The move or copy, by the id its start answered. */
+    transferId: z.uuid(),
+    filesSpaceId: z.uuid(),
+    files: filesSpaceCountSchema,
+    bytes: filesSpaceCountSchema,
+  }),
+  webEventSchema.extend({ type: z.literal("files-space-settings.changed") }),
+]);
+export type FilesSpaceWebEvent = z.infer<typeof filesSpaceWebEventSchema>;
+
+/** The Files space's Notification kinds (spec §2.17, "Notifications"), in `notificationKindSchema`. */
+export const FILES_SPACE_NOTIFICATION_KINDS = [
+  "office.files-space.unreachable",
+  "office.files-space.full",
+] as const satisfies readonly NotificationKind[];
+export type FilesSpaceNotificationKind = (typeof FILES_SPACE_NOTIFICATION_KINDS)[number];

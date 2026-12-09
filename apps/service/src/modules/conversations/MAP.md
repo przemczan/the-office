@@ -2,7 +2,7 @@
 
 ## Owns
 
-- Threads, each one engine session (`threads`, `thread_messages`), and The Office's message log; the session runners `ThreadRunner` (people's Threads) and `StageThreads` (Stage Threads), whose session lives `LiveSessions` owns.
+- Threads, each one engine session (`threads`, `thread_messages`), Mentions (`thread_files_space_mentions`), and The Office's message log; the session runners `ThreadRunner` (people's Threads) and `StageThreads` (Stage Threads), whose session lives `LiveSessions` owns.
 - Decisions (`decisions`: forms, approvals, requests, bug-task), Consultations and calls (`Consultations`, `CallChains`), Proposals (`proposals`, generic over `ProposedChange`, applied through the `ProposalAppliers` registry), Link cards, Idea and Office status cards (`ThreadCards`).
 - The Context policy and its settings (`conversations_settings`, Stage context limits), the Office instructions (`office_instructions_versions`), Allow changes (`changes_allowed`), fire alarm lifts (`fire_alarm_lifts`), what the user has seen (`thread_seen`).
 - Sub-agents and Processes (`sub_agents_and_processes`, `sub_agent_messages`, `process_output`, `SessionFollowing`), images in messages (`ThreadImages`), tokens per Thread and Task (`TaskTokens`), the Live view's read model, people working on Tasks, `read_threads`.
@@ -50,7 +50,7 @@
 - Only the controller reads a skill command (`messageCommand`, `SentWith.skillCommandAmong`); the application never imports the contracts.
 - `LiveView` reads again only when a Thread's busy state flips, none before its first `read`.
 - Metric attributes never carry ids (spec §5.2); ids go only on spans and the call record.
-- `PostgresConversationsSettings.sizeThreshold` goes through platform `readOnce`; writes through `forgettingReads`.
+- `PostgresConversationsSettings.sizeThreshold` goes through `readOnce`; writes through `forgettingReads`.
 - Deleting a chat Thread asks the engine to remove its files (`forgetSession`) before the skills folder goes; Stats and `test_targets_chats` keep rows naming it.
 - The proposal-service test boots the real People module.
 - `StageDecisions.open` with an `id` it has already opens nothing: it answers that Decision and starts its Consultation if it hadn't (`walkDecisionId`). On a Task with no Thread it opens the Plans holder's (`TaskThreadSetups.planner()`) first.
@@ -117,6 +117,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 - `adapters/postgres/changes-allowed.schema.ts`: changes_allowed
 - `adapters/postgres/conversations-settings.schema.ts`: conversations_settings
+- `adapters/postgres/files-space-mentions.schema.ts`: thread_files_space_mentions
 - `adapters/postgres/fire-alarm-lifts.schema.ts`: fire_alarm_lifts
 - `adapters/postgres/office-instructions.schema.ts`: office_instructions_versions
 - `adapters/postgres/sub-agents-and-processes.schema.ts`: sub_agents_and_processes, sub_agent_messages, process_output
@@ -184,6 +185,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `changes-allowed.schema.ts`: changesAllowed
 - `conversations-earlier-records.ts`: ConversationsEarlierRecords
 - `conversations-settings.schema.ts`: conversationsSettings
+- `files-space-mentions.schema.ts`: threadFilesSpaceMentions
 - `fire-alarm-lifts.schema.ts`: fireAlarmLifts
 - `office-instructions.schema.ts`: officeInstructionsVersions
 - `postgres-changes-allowed-repository.ts`: PostgresChangesAllowedRepository

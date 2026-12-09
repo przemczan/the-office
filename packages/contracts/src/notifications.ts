@@ -350,6 +350,10 @@ export const notificationKindSchema = z.enum([
   "office.alarm-lifted",
   "office.update.done",
   "office.update.failed",
+  // The Files space's (`FILES_SPACE_NOTIFICATION_KINDS`); nothing raises them until a release after
+  // the one whose Notifications leave out kinds they don't know (spec §5.3).
+  "office.files-space.unreachable",
+  "office.files-space.full",
 ]);
 export type NotificationKind = z.infer<typeof notificationKindSchema>;
 
