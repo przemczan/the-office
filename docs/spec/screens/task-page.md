@@ -500,6 +500,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Moved from Planning to Backlog by …", "Title edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
 - A Decision routed in Auto mode is one entry: when and to whom it was put, each pass-on with its category, and who answered ([2.1.5](../2.1.5-planning-and-start.md#decisions-in-auto-mode)).
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
+- Planned, with the Files space: the changes the Task's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
 - A Task's git-state operations on its worktree are rows too, merged by when each started ([5.5](../5.5-git-and-isolation.md#the-record-of-git-state-operations)):
   - "Worktree released by <who>, asked by <user>, allowed by <user>: <why>", and "Uncommitted changes discarded (<n> files) by …: <why>"; the asked and allowed clauses are left out when nobody;
   - while it runs, "Worktree release by …: <why> — running" (a discard: "Discard of uncommitted changes (<n> files) by …"); failed, "… — failed: <git's words>"; interrupted, "… — didn't finish: The Office stopped while it ran";

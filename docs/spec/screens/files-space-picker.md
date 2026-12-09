@@ -4,7 +4,7 @@ Covers: the Files space picker window, what opens it and its titles, picking fil
 
 ## Where it is
 
-- **Planned:** the Files space isn't built yet; this page is as [2.17](../2.17-files-space.md) (draft) decides it, drawn in the Files space screens prototype attached to its design Task.
+- **Planned:** the Files space isn't built yet; this page is as [2.17](../2.17-files-space.md) decides it, drawn in the Files space screens prototype attached to its design Task.
 - The Files space picker picks from the Files spaces; it is never the [Repository file browser](project-page.md#files), which picks one file committed on a Project's base branch, read from one commit. They share no component and never open each other.
 - A medium window, keeping 640px of height as its folders change ([4.1 Windows](../4.1-ui-rules.md#windows)).
 - It opens in one of five uses, each with its title:
@@ -82,7 +82,7 @@ Covers: the Files space picker window, what opens it and its titles, picking fil
 
 ## Domain facts
 
-- [2.17 Linking files and folders](../2.17-files-space.md#linking-files-and-folders) (draft).
+- [2.17 Linking files and folders](../2.17-files-space.md#linking-files-and-folders).
 - [2.1.2 Files space link](../2.1.2-ideas-and-attachments.md#files-space-link).
 
 ## Defaults

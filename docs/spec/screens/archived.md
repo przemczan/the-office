@@ -107,4 +107,4 @@ Covers: the Archived section of Work, archived Tasks and archived Initiatives (e
 - [Task states](../2.1.3-tasks.md#task-states).
 - [Initiatives](../2.1.4-initiatives.md).
 - [Work](../2.1-work.md): [Defaults](../2.1-work.md#defaults) (the Archive period).
-- [Files space › Archived and Dropped work](../2.17-files-space.md#archived-and-dropped-work) (draft).
+- [Files space › Archived and Dropped work](../2.17-files-space.md#archived-and-dropped-work).

@@ -4,7 +4,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Where it is
 
-- **Planned:** the Files space isn't built yet; this page is as [2.17](../2.17-files-space.md) (draft) decides it, drawn in the Files space screens prototype attached to its design Task.
+- **Planned:** the Files space isn't built yet; this page is as [2.17](../2.17-files-space.md) decides it, drawn in the Files space screens prototype attached to its design Task.
 - The Files spaces themselves, their storage and their credentials are set in [Settings › Files spaces](settings.md#files-spaces); a Project's Project space on its [Project page](project-page.md#project-space); picking files and folders for another screen is the [Files space picker](files-space-picker.md).
 - Routes:
   - `/files-spaces`: the Files space last opened in this browser, else the first by name; with none, the [empty page](#states);
@@ -244,7 +244,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Domain facts
 
-- [2.17 Files space](../2.17-files-space.md) (draft).
+- [2.17 Files space](../2.17-files-space.md).
 - [2.1.2 Files space link](../2.1.2-ideas-and-attachments.md#files-space-link).
 - [4.1 Attachments](../4.1-ui-rules.md#attachments).
 

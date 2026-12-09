@@ -99,7 +99,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 ## Files spaces
 
-- **Planned:** the Files space isn't built yet; this section is as [2.17](../2.17-files-space.md#storage) (draft) decides it. The files themselves are browsed in [Files spaces](files-spaces.md); this section sets each Files space's storage.
+- **Planned:** the Files space isn't built yet; this section is as [2.17](../2.17-files-space.md#storage) decides it. The files themselves are browsed in [Files spaces](files-spaces.md); this section sets each Files space's storage.
 - Routes: `/settings/files-spaces`, the first Files space open; `/settings/files-spaces/$filesSpaceId`; `/settings/files-spaces/new`, the new form.
 - A `PickList` "Files spaces" with its count and **Add a Files space** in its head, beside the open Files space ([4.1 List and details](../4.1-ui-rules.md#list-and-details)).
 - Each row: its kind's icon, its name, and "<Local disk, S3-compatible or SMB> · <root folder>" under it; an Unreachable one adds a danger mark, one being copied an info mark.

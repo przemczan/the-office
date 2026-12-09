@@ -1,6 +1,8 @@
 # Files space: open questions
 
-The decisions that stand between the [draft Files space page](../spec/2.17-files-space.md) and a full spec, grouped by decision. Each group is one decision: the question in a line, why it matters, the questions inside it, and the spec pages its answer changes. A decision Task settles a group, writes the answer into the spec, and marks the group settled here with a link to it. The facts behind an answer go in [research/](research/README.md).
+**Closed on 2026-12-09:** every group below is settled, and [2.17 Files space](../spec/2.17-files-space.md) is the final spec the build follows, its defaults in [2.17 Defaults](../spec/2.17-files-space.md#defaults). This page is kept as the record of the decisions.
+
+The decisions that stood between the draft Files space page and a full spec, grouped by decision. Each group is one decision: the question in a line, why it matters, the questions inside it, and the spec pages its answer changes. A decision Task settles a group, writes the answer into the spec, and marks the group settled here with a link to it. The facts behind an answer go in [research/](research/README.md).
 
 ## Space model and scope
 

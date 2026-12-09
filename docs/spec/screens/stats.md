@@ -1,6 +1,6 @@
 # Stats
 
-Covers: the Stats page and its two sections (Tokens and cost, System health), the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables and states.
+Covers: the Stats page and its two sections (Tokens and cost, System health), the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables, Files spaces block (planned) and states.
 
 ## Where it is
 
@@ -159,6 +159,12 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 - On 1 h, a statement shape shows its first 2 lines; its fold button ("The whole statement shape", `aria-expanded`) unfolds it whole, in monospace, with under it **Copy**, which copies the whole shape ("Statement shape copied."), and **Called from**, each place in The Office's code on its own line in monospace (`apps/service/src/modules/work/adapters/drizzle-task-repository.ts:142 (DrizzleTaskRepository.findById)`), or "Called from: not found in The Office's code". Routes and the longer ranges' rows don't unfold.
 - Foot: "<N> routes · <total> in all; the % is each one's share of it." (also "statement shapes", "operations and tables").
 - Empty: "No request in <range>. Each route shows here once The Office answers one." and "No query in <range>. Each statement shape shows here once The Office runs one."
+
+## Files spaces block
+
+- Planned, with the Files space ([2.11.3 Files spaces](../2.11.3-system-health.md#files-spaces)).
+- Block **Files spaces**, the same on every range: one row per Files space, with its name, its state (**OK**, or **Unreachable** with the error and **Try again**), when it last answered, and its space left, or "Not reported" for an S3-compatible one ([2.17 System health](../2.17-files-space.md#system-health)).
+- Read as the tab opens and each minute while it is visible, never in the background.
 
 ## Charts of System health
 

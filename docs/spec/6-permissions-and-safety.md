@@ -151,7 +151,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Merging a pull request:** merging into the base is publishing, which a Publish Stage does ([2.3.4](2.3.4-publish.md)).
 - **Stopping a person's answer in a Thread:** an Agent stopping the user's own conversation isn't its call ([2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Deleting a chat Thread:** deleting the user's own conversation, for good, isn't an Agent's call ([2.4.1](2.4.1-threads.md#deleting-a-chat-thread)).
-- **Files spaces: adding and removing one, changing its storage or root folder, setting a storage's credentials, emptying a bin and deleting from it for good:** each loses files for good, decides where they are kept, or touches a secret; credentials are set in Settings › Files spaces alone, and no Agent sets them by Proposal either (draft, [2.17](2.17-files-space.md#who-may-do-what), [Secrets](#secrets)).
+- **Files spaces: adding and removing one, changing its storage or root folder, setting a storage's credentials, emptying a bin and deleting from it for good:** each loses files for good, decides where they are kept, or touches a secret; credentials are set in Settings › Files spaces alone, and no Agent sets them by Proposal either (planned, [2.17](2.17-files-space.md#who-may-do-what), [Secrets](#secrets)).
 - **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
@@ -189,7 +189,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
   | Test instances and devices | Test instances; Project devices |
   | Page bridge | Read the page; Operate the page |
-  | Files space (draft) | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
+  | Files space (planned) | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
   | Operations | Fire alarm; Checks; Updates and restarts; Workstation commands |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -294,7 +294,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## The Files space by Agents
 
-- Draft: the Files space isn't built yet ([2.17](2.17-files-space.md)).
+- Planned: the Files space isn't built yet ([2.17](2.17-files-space.md)).
 - The Files space area holds two groups, which tools each holds being [2.17 The Files space's Office tools](2.17-files-space.md#the-files-spaces-office-tools):
   - **Read files:** listing a folder and the bin, searching by name, reading a file, copying into a Task's worktree, and a Rescan; Allowed, Consult _person_, Ask me or Never, one value;
   - **Write files:** writing, saving from the worktree, making a folder, moving, renaming, copying, deleting into the bin, restoring from it, and renaming a Files space; Allowed, Consult _person_, Ask me, Proposal or Never, with one value in the work's places and one elsewhere.
@@ -424,7 +424,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The list is kept apart from The Office's own files: every session but the Caretaker's with Allow changes on is refused The Office's own data as well; that one is refused the secrets only, and the Caretaker's read-only Thread reads the engines' transcripts besides.
 - A `.env` inside the worktree stays readable.
 - The clones of Projects added by Repository URL, in `<office-data>/repositories/`, are left out of The Office's own data, so a cloned Project's folder reads as a path-added one's does.
-- **Storage credentials** (draft): a Files space's S3 secret access key or SMB password is kept in the database, never in a file, an environment or a command line, so the hook has no path to refuse and the boundary that closes the database to sessions keeps it ([No bypass](#no-bypass)).
+- **Storage credentials** (planned): a Files space's S3 secret access key or SMB password is kept in the database, never in a file, an environment or a command line, so the hook has no path to refuse and the boundary that closes the database to sessions keeps it ([No bypass](#no-bypass)).
   - Only the storage adapter in the service reads it; no Office tool sets or returns it, and an Agent reads a Files space's record with each credential as set or not set ([2.17 Storage credentials](2.17-files-space.md#storage-credentials)).
   - Wherever it could show, in kept and shown output, Thread messages, logs, telemetry and a storage's error, it shows as `[secret <Files space name> <field>]`, as a Secret variable does ([Secret variables](#secret-variables)).
 
@@ -454,7 +454,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - opening, merging and closing a pull request, in Projects where each is asked of the code host;
   - starting or resuming an engine session, and reading an engine's usage windows, in Engine, so no session runs, no model is called and no account is reached;
   - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office));
-  - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space (draft, [2.17 Test instances](2.17-files-space.md#test-instances)).
+  - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space (planned, [2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
   - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check.
 - `/api/health` answers `{ "database", "testInstance" }`, so the web knows without a sign-in.
@@ -588,7 +588,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - **`publish_branch`** is Ask me wherever the preset has it, so the user approves each Publish a branch Task on its card; the Reviewer, who never starts work, has it Never.
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
-- **Files space › Write files** (draft) gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
+- **Files space › Write files** (planned) gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed, and Moving work, Gates and runs, `publish_branch`, Branches and worktrees, Discard uncommitted changes, Initiative records and Running an Initiative at Ask me.
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.

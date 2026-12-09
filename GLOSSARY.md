@@ -389,11 +389,11 @@ Anything attached to an Idea, an Initiative, a Task or a message in a Thread by 
 _Avoid_: Artifact, asset, output
 
 **Files space**:
-A storage the user adds to The Office (the local disk, an S3-compatible provider or an SMB share) with a root folder chosen in it, below which The Office reads and writes the user's files and folders. Every Files space is office-wide, and every Project's work reaches it; a file lives in one Files space, at one path. See [2.17](docs/spec/2.17-files-space.md#files-space) (draft).
+A storage the user adds to The Office (the local disk, an S3-compatible provider or an SMB share) with a root folder chosen in it, below which The Office reads and writes the user's files and folders. Every Files space is office-wide, and every Project's work reaches it; a file lives in one Files space, at one path. See [2.17](docs/spec/2.17-files-space.md#files-space).
 _Avoid_: workspace, space (alone), drive, office-wide space
 
 **Bin**:
-Where a Files space keeps the files and folders deleted in The Office, each restorable to where it was until the bin period deletes it for good. Each Files space has its own. See [2.17](docs/spec/2.17-files-space.md#the-bin) (draft).
+Where a Files space keeps the files and folders deleted in The Office, each restorable to where it was until the bin period deletes it for good. Each Files space has its own. See [2.17](docs/spec/2.17-files-space.md#the-bin).
 _Avoid_: trash, recycle bin, deleted items
 
 **Files space picker**:
@@ -405,7 +405,7 @@ A Project's setting naming one folder of a Files space, at any depth under its r
 _Avoid_: Project storage, Project folder
 
 **The work's places**:
-Where a Task's or an Initiative's work writes the Files spaces without asking: the Project spaces of its Projects, and the files and folders a user linked to it. Files space › Write files has one value there and one elsewhere; a chat has none. See [2.17](docs/spec/2.17-files-space.md#the-works-places) (draft).
+Where a Task's or an Initiative's work writes the Files spaces without asking: the Project spaces of its Projects, and the files and folders a user linked to it. Files space › Write files has one value there and one elsewhere; a chat has none. See [2.17](docs/spec/2.17-files-space.md#the-works-places).
 _Avoid_: own folders, allowed folders, work folder
 
 **Text file**:

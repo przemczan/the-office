@@ -244,6 +244,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - A fold "History" (history icon), after Origin, starting folded.
 - Summary: "Nothing yet", or "<n> changes · last <when>".
 - One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Title edited by …", each with its day and clock.
+- Planned, with the Files space: the changes the Initiative's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
 - Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
 - Rules: [2.1.3](../2.1.3-tasks.md#history).
