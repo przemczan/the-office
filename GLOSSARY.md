@@ -388,6 +388,14 @@ _Avoid_: Rebase, merge fix, conflict Stage
 Anything attached to an Idea, an Initiative, a Task or a message in a Thread by the user or an Agent, such as a document, a screenshot, a file or a link; it can be a Task's result. An image pasted into a message is kept as an Attachment of the Task or Initiative its Thread is on, else of the Thread.
 _Avoid_: Artifact, asset, output
 
+**Files space**:
+A storage the user adds to The Office (the local disk, an S3-compatible provider or an SMB share) with a root folder chosen in it, below which The Office reads and writes the user's files and folders. Every Files space is office-wide, and every Project's work reaches it; a file lives in one Files space, at one path. See [2.17](docs/spec/2.17-files-space.md#files-space) (draft).
+_Avoid_: workspace, space (alone), drive, office-wide space
+
+**Project space**:
+A Project's setting naming one folder of a Files space, at any depth under its root, where The Office and Agents look for and write the Project's own files first. A location, not a storage of its own.
+_Avoid_: Project storage, Project folder
+
 **Text file**:
 A file Attachment whose bytes are text, a document among them; Agents read it by its lines and it opens in the document window. Its kind stays what it is: a CSS file is a file that is a text file.
 _Avoid_: Plain-text file, source file, text document

@@ -4,6 +4,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Space model and scope
 
+- **Settled** on 2026-12-09 by the user: a Files space is a storage the user adds with a root folder, every one office-wide; a Project space is a folder of a Files space; Initiatives and Tasks have none; every Task's work reaches every Files space. The answer is in [2.17 Files space](../spec/2.17-files-space.md#files-space) through [What a Task's work reaches](../spec/2.17-files-space.md#what-a-tasks-work-reaches), and its default in [Agents ask before writing elsewhere](../spec/2.17-files-space.md#agents-ask-before-writing-elsewhere). The questions below are kept as a record.
 - **Question:** what is a space, and what does each one reach?
 - **Why it matters:** every other group builds on it: storage, Authority, links and the UI all name a space.
 - **Inside it:**
@@ -34,7 +35,8 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 - **Why it matters:** it is the boundary everything else is built on; a port that fits one provider badly makes every later feature work around it.
 - **Inside it:**
   - The port's operations (list, read, write, stream, move, delete, stat) and what each provider lacks: atomic rename on S3, listing cost, SMB's locks and path rules.
-  - Whether storage is chosen once for The Office or per space, and where the setting lives (Settings, the Project page).
+  - Where a Files space is added and set (Settings), and where a Project space is set (the Project page). Storage is per Files space, each being one storage ([Space model and scope](#space-model-and-scope)).
+  - Whether one storage may be added twice with different root folders, and what root folder the local disk's first Files space has.
   - Where the local disk's files live: under the Office data directory (a new `files/` folder beside `attachments/`) or any folder the user names.
   - Whether The Office keeps its own index of files in the database, or reads the storage live.
   - SMB from Node on Linux: a library speaking SMB, or a share mounted by the system; what each needs on the machine.
@@ -58,7 +60,8 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 - **Question:** what happens when the user changes a space's storage, and how is a space backed up?
 - **Why it matters:** files are the user's own data; changing storage or restoring a backup must not lose them or break links.
 - **Inside it:**
-  - Changing storage: The Office copies the files over, or the new storage starts empty and the old one is left as it is.
+  - Moving a Files space's files to another storage: The Office copies them over, or the new Files space starts empty and the old one is left as it is.
+  - Moving a Project space to another folder or Files space: whether its files move with it.
   - What a running copy does to Agents and links meanwhile, and what happens when it fails halfway.
   - Whether the local disk's files are part of the backup [installing.md](../installing.md#backups) describes, and the database's index with them.
   - Whether The Office backs a provider up at all, or leaves that to the provider.
@@ -86,6 +89,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
   - Whether a Stage can narrow it, as it narrows MCP tools.
   - Two Agents, or an Agent and a user, writing the same file: last write wins, a lock, or a refusal on a changed file.
   - Whether chat Threads, which [only read](../spec/6-permissions-and-safety.md#chats-only-read), may write a space.
+  - How the Brief and Role instructions tell an Agent to ask before writing outside its work's Project spaces ([decided](../spec/2.17-files-space.md#agents-ask-before-writing-elsewhere)), and whether Authority enforces it.
   - What the Brief says about the spaces, and how much of a space's listing it loads ([2.5 Context policy](../spec/2.5-context-policy.md)).
 - **Spec pages:** [6 Permissions and safety](../spec/6-permissions-and-safety.md), [2.2 People](../spec/2.2-people.md), [5.4.1 Engine kinds](../spec/5.4.1-engine-kinds.md), [5.5 Git and isolation](../spec/5.5-git-and-isolation.md), [2.5 Context policy](../spec/2.5-context-policy.md).
 
@@ -112,7 +116,9 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
   - Whether a delete goes to a bin the user can restore from, for how long, or is final.
   - What happens to a Project's space when the Project is removed: kept, archived, or deleted with a warning.
   - What Archived and Dropped work does to the files it linked.
-  - Whether a Project space is made with the Project or on first use.
+  - Whether a Project with no Project space set gets one by default, and where.
+  - Whether two Projects' spaces may be the same folder, or one inside the other.
+  - What removing a Files space does to the Project spaces set in it and to links into it.
 - **Spec pages:** [2.17](../spec/2.17-files-space.md), [2.1.1 Projects](../spec/2.1.1-projects.md), [Archived](../spec/screens/archived.md).
 
 ## Quotas, versions, search and preview

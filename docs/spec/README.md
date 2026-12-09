@@ -114,7 +114,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 ### F
 
-- **Files space (draft), office-wide space, Project space, storage on the local disk, S3-compatible providers or SMB, open questions**: [2.17 Files space](2.17-files-space.md#files-space); [2.17 The office-wide space and Project spaces](2.17-files-space.md#the-office-wide-space-and-project-spaces); [2.17 Storage](2.17-files-space.md#storage); [open questions](../files-space/open-questions.md)
+- **Files space (draft), Project space, what a Task's work reaches of the Files spaces, storage on the local disk, S3-compatible providers or SMB, open questions**: [2.17 Files space](2.17-files-space.md#files-space); [2.17 Project space](2.17-files-space.md#project-space); [2.17 What a Task's work reaches](2.17-files-space.md#what-a-tasks-work-reaches); [2.17 Storage](2.17-files-space.md#storage); [open questions](../files-space/open-questions.md)
 - **Files to change**: [2.1.4 Initiative](2.1.4-initiatives.md#initiative); screen: [Task page › Overview](screens/task-page.md#overview)
 - **Fire alarm, Sound the alarm**: [2.8 The alarm](2.8-fire-alarm.md#the-alarm); screen: [Shell › Fire alarm control](screens/shell.md#fire-alarm-control)
 - **Safe pause ASAP, Safe pause after the current Stages, Safe pause after the current Tasks (the fire alarm's ways)**: [2.8 Safe pause ASAP](2.8-fire-alarm.md#safe-pause-asap); [2.8 Safe pause after the current Stages](2.8-fire-alarm.md#safe-pause-after-the-current-stages); [2.8 Safe pause after the current Tasks](2.8-fire-alarm.md#safe-pause-after-the-current-tasks); [2.8 Making it stricter](2.8-fire-alarm.md#making-it-stricter); screen: [Shell › Fire alarm control](screens/shell.md#fire-alarm-control)
@@ -430,7 +430,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.14 Activity](2.14-activity.md): active sessions per subject and the other running work, since, the count, live updates.
 - [2.15 Actions](2.15-actions.md): Action and its kinds, Leaves the workstation, what it runs from, Action runs, where they run, what The Office sets, their states, log and history, when a run stops, limits, who starts and who defines Actions, the feature switch.
 - [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
-- [2.17 Files space](2.17-files-space.md) (draft): Files space, the office-wide space and Project spaces, folders and files, storage on the local disk, S3-compatible providers and SMB, Agents in the Files space, linking files and folders; its open questions are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
+- [2.17 Files space](2.17-files-space.md) (draft): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, storage on the local disk, S3-compatible providers and SMB, Agents in the Files space, linking files and folders; its open questions are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
 
 ### 4. UX
 
@@ -715,6 +715,8 @@ Where each default lives, by page:
   - [Lists and caps](2.16-page-bridge.md#lists-and-caps)
   - [One request at a time](2.16-page-bridge.md#one-request-at-a-time)
   - [Defaults](2.16-page-bridge.md#defaults)
+- 2.17 Files space (draft)
+  - [Agents ask before writing elsewhere](2.17-files-space.md#agents-ask-before-writing-elsewhere)
 - 4 UX direction
   - [Palette](4-ux-direction.md#palette)
   - [Density](4-ux-direction.md#density)
