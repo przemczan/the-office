@@ -1,0 +1,95 @@
+import { expect } from "vitest";
+import { EventBus } from "../../../platform/events/event-bus.js";
+import type { DomainEvent } from "../../../platform/events/domain-event.js";
+import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
+import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
+import type { MadeBy } from "../domain/files-space-events.js";
+import {
+  FileKindsForTests,
+  FilesSpaceIndexRepositoryForTests,
+  FilesSpaceRepositoryForTests,
+  FilesSpaceSettingsStoreForTests,
+  ProjectFoldersForTests,
+  StorageAdaptersForTests,
+} from "../ports/files-ports.fixtures.js";
+import { ConnectionCheck } from "./connection-check.js";
+import { FilesSpaceIndex } from "./files-space-index.js";
+import { FilesSpaceOfficeSettings } from "./files-space-office-settings.js";
+import { FilesSpaceSearch } from "./files-space-search.js";
+import { FilesSpaceStorages } from "./files-space-storages.js";
+import { FilesSpaces } from "./files-spaces.js";
+
+/** A user's own change. */
+export const ANN: MadeBy = {
+  author: { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } },
+  askedBy: null,
+};
+
+/** The Files module's application services on its ports' stand-ins in memory. */
+export function filesTestbed(projectFolders: { name: string; path: string }[] = []) {
+  const officeDataPath = "/srv/office-data";
+  const schedule = new ManualSchedule();
+  schedule.setTime(new Date("2003-04-05T10:00:00Z"));
+  const events = new EventBus();
+  const published: DomainEvent[] = [];
+  events.subscribeToEveryEvent((event) => {
+    published.push(event);
+  });
+  const index = new FilesSpaceIndexRepositoryForTests();
+  const repository = new FilesSpaceRepositoryForTests(index);
+  const adapters = new StorageAdaptersForTests(officeDataPath);
+  const fileKinds = new FileKindsForTests();
+  const settingsStore = new FilesSpaceSettingsStoreForTests();
+  const storages = new FilesSpaceStorages(adapters, repository, schedule, events);
+  const connectionCheck = new ConnectionCheck();
+  const filesSpaceIndex = new FilesSpaceIndex(index, repository, storages, fileKinds, events);
+  const filesSpaces = new FilesSpaces(
+    repository,
+    adapters,
+    storages,
+    filesSpaceIndex,
+    connectionCheck,
+    new ProjectFoldersForTests(projectFolders),
+    new OfficeDataDirectory(officeDataPath),
+    schedule,
+    events,
+  );
+  return {
+    schedule,
+    published,
+    index,
+    repository,
+    adapters,
+    fileKinds,
+    settingsStore,
+    storages,
+    filesSpaceIndex,
+    filesSpaces,
+    search: new FilesSpaceSearch(index, repository),
+    settings: new FilesSpaceOfficeSettings(settingsStore, events),
+    /** Adds a local-disk Files space on a named folder, its storage filled by `fill` first. */
+    async addLocal(
+      name: string,
+      folder: string,
+      fill: (storage: ReturnType<StorageAdaptersForTests["storageAt"]>) => void = () => undefined,
+    ) {
+      const storage = adapters.storageAt(folder);
+      fill(storage);
+      const filesSpace = await filesSpaces.add(
+        { name, settings: { kind: "local-disk" }, rootFolder: folder, credentials: {} },
+        ANN,
+      );
+      return { filesSpace, storage };
+    },
+  };
+}
+
+export type FilesTestbed = ReturnType<typeof filesTestbed>;
+
+/** An event as published, whenever it occurred. */
+export function eventLike<Event extends DomainEvent>(event: Event): Event {
+  return Object.assign(Object.create(Object.getPrototypeOf(event) as object) as Event, {
+    ...event,
+    occurredAt: expect.any(Date) as unknown as Date,
+  });
+}

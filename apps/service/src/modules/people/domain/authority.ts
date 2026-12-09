@@ -50,6 +50,8 @@ export const AUTHORITY_GROUPS = [
   "projectDevices",
   "readThePage",
   "operateThePage",
+  "readFiles",
+  "writeFiles",
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
@@ -349,6 +351,21 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
     ],
   },
   {
+    label: "Files space",
+    description: "Reading and writing the Files spaces' folders and files.",
+    rows: [
+      row("readFiles", "Read files", {
+        description:
+          "Listing a folder and the bin, searching by name, reading a file, copying into a Task's worktree, and a Rescan.",
+        onlyValues: NO_PROPOSAL,
+      }),
+      row("writeFiles", "Write files", {
+        description:
+          "Writing, saving from the worktree, making a folder, moving, renaming, copying, deleting into the bin, restoring from it, and renaming a Files space.",
+      }),
+    ],
+  },
+  {
     label: "Operations",
     description: "The fire alarm, checks, and updates and restarts of The Office.",
     rows: [
@@ -485,6 +502,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     movingWork: ASK_ME,
     publishBranch: ASK_ME,
     memoryAndAvatar: ASK_ME,
+    readFiles: ALLOWED,
     runInstalls: consult(DEVOPS),
   }),
   [DEVELOPER]: neverBut({
@@ -493,6 +511,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     changeProjectSettings: consult(DEVOPS),
     testInstances: ALLOWED,
     projectDevices: ASK_ME,
+    readFiles: ALLOWED,
+    writeFiles: ASK_ME,
     runInstalls: consult(DEVOPS),
     publishOutsideThePipeline: consult(CTO),
   }),
@@ -500,6 +520,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     taskRecords: own(ALLOWED, NEVER),
     ideas: own(ALLOWED, NEVER),
     testInstances: ALLOWED,
+    readFiles: ALLOWED,
     runInstalls: consult(DEVOPS),
   }),
   [CTO]: neverBut({
@@ -513,6 +534,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     changeProjectSettings: consult(DEVOPS),
     memoryAndAvatar: ASK_ME,
     testInstances: ALLOWED,
+    readFiles: ALLOWED,
+    writeFiles: ASK_ME,
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     runInstalls: consult(DEVOPS),
@@ -530,6 +553,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     pipelinesAndStageTemplates: PROPOSAL,
     testInstances: ALLOWED,
     projectDevices: ASK_ME,
+    readFiles: ALLOWED,
+    writeFiles: ASK_ME,
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     updatesAndRestarts: ASK_ME,
@@ -548,6 +573,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     officeSettings: PROPOSAL,
     postLinkCard: ALLOWED,
     showOfficeStatus: ALLOWED,
+    readFiles: ALLOWED,
+    writeFiles: ASK_ME,
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     updatesAndRestarts: ASK_ME,
@@ -578,6 +605,7 @@ export const CARETAKER_AUTHORITY: AuthorityInEffect = neverBut({
   publishOutsideThePipeline: ALLOWED,
   readThePage: ALLOWED,
   operateThePage: ALLOWED,
+  readFiles: ALLOWED,
 });
 
 /** Where the Role's rows stand at its preset's default; a Role no preset has is from scratch's. */

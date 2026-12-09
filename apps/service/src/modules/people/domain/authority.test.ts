@@ -242,6 +242,7 @@ describe("the Caretaker's Authority", () => {
             "publishOutsideThePipeline",
             "readThePage",
             "operateThePage",
+            "readFiles",
           ].includes(group)
         ) {
           return [group, ALLOWED];

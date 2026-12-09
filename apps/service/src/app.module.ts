@@ -30,6 +30,7 @@ import {
   UsageWindowsNow,
   UsageWindowState,
 } from "./modules/engine/index.js";
+import { FilesModule } from "./modules/files/index.js";
 import { GitHubAccess, GitHubModule } from "./modules/github/index.js";
 import {
   DayFigures,
@@ -100,6 +101,7 @@ import {
 } from "./modules/users/index.js";
 import {
   ConversationsThreadTurns,
+  FileJudgements,
   FireAlarmService,
   InitiativeService,
   OffBoardTaskReader,
@@ -313,6 +315,15 @@ export class AppModule {
     const actions = ActionsModule.register({
       imports: [work, projects, runEnvironments, testInstances, devices],
     });
+    // The Files spaces: Projects' folders, which no local-disk Files space may touch, Work's
+    // judgement of a file's kind, as an Attachment's, and Conversations' sessions, whose person and
+    // work an Agent's change records.
+    const files = FilesModule.register({
+      imports: [projects, work, conversations],
+      projectFolders: ProjectService,
+      fileKinds: FileJudgements,
+      sessionPeople: SessionThreads,
+    });
     return {
       module: AppModule,
       imports: [
@@ -340,6 +351,7 @@ export class AppModule {
         EngineModule,
         EventsModule,
         EventStreamModule,
+        files,
         github,
         KnowledgeBaseModule,
         GitHubUserTokenModule.register({ imports: [github], gitHubUserToken: GitHubAccess }),

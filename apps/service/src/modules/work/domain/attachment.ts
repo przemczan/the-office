@@ -122,12 +122,14 @@ const BINARY_PROBE_BYTES = 8 * 1024;
 
 /**
  * Whether a file's bytes are text (spec §2.1): valid UTF-8 throughout, with no NUL byte in its
- * first 8 KB, the NUL test being the one the API engine's Read and Grep use.
+ * first 8 KB, the NUL test being the one the API engine's Read and Grep use. `whole` false when
+ * the bytes are only the file's first part, so a multi-byte character cut at their end doesn't
+ * make it binary.
  */
-export function isText(content: Uint8Array): boolean {
+export function isText(content: Uint8Array, whole = true): boolean {
   if (content.subarray(0, BINARY_PROBE_BYTES).includes(0)) return false;
   try {
-    new TextDecoder("utf-8", { fatal: true }).decode(content);
+    new TextDecoder("utf-8", { fatal: true }).decode(content, { stream: !whole });
     return true;
   } catch {
     return false;

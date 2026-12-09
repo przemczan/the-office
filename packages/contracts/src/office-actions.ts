@@ -22,6 +22,7 @@ export type OfficeActionSubjectKind =
   | "stage-template"
   | "prompt-template"
   | "office-setting"
+  | "files-space"
   | "test-instance"
   | "saved-view"
   | "drop-reason"

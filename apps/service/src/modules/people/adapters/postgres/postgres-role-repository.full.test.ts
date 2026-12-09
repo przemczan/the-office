@@ -4,7 +4,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
-import { PROPOSAL } from "../../domain/authority.js";
+import { authorityInEffect, PROPOSAL } from "../../domain/authority.js";
 import { CARETAKER_FIXED_PARTS } from "../../domain/caretaker.js";
 import { ALLOWED, ASK_ME, consult, NEVER } from "../../domain/hard-switches.js";
 import { CARETAKER } from "../../domain/known-roles.js";
@@ -220,6 +220,31 @@ describe("PostgresRoleRepository", () => {
     };
     expect((await repository.find(role.key))?.card.authority).toEqual(authority);
     expect((await repository.version(role.key, 1))?.card.authority).toEqual(authority);
+  });
+
+  it("reads a card saved before the Files space at its preset's Read files and Write files", async () => {
+    const role = aRoleOfItsOwn({ card: aRoleCard({ authority: { runInstalls: ALLOWED } }) });
+    await repository.add(role);
+    // The release before the Files space keeps no row of it, and reads none back.
+    await database()
+      .update(roleCardVersions)
+      .set({
+        card: sql`jsonb_set(${roleCardVersions.card}, '{authority}', (${roleCardVersions.card} -> 'authority') - 'readFiles' - 'writeFiles')`,
+      })
+      .where(eq(roleCardVersions.roleKey, role.key));
+
+    const found = await repository.find(role.key);
+    expect(found?.card.authority).toEqual({ runInstalls: ALLOWED });
+    // A Role from scratch starts both at Ask me; the Caretaker's are fixed.
+    expect(authorityInEffect(role.key, found?.card.authority ?? {})).toMatchObject({
+      readFiles: ASK_ME,
+      writeFiles: ASK_ME,
+    });
+    const caretaker = await repository.find(CARETAKER);
+    expect(authorityInEffect(CARETAKER, caretaker?.card.authority ?? {})).toMatchObject({
+      readFiles: ALLOWED,
+      writeFiles: NEVER,
+    });
   });
 
   it("reads changed Hard switches over the Authority, as a save after a rollback leaves them", async () => {

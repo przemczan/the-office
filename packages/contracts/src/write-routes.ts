@@ -132,6 +132,10 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   { route: "PUT /account/notifications/timing", specHeading: THE_USERS_ALONE },
   { route: "PUT /account/notifications/routing/:level", specHeading: THE_USERS_ALONE },
   { route: "DELETE /account/notifications/routing/:level", specHeading: THE_USERS_ALONE },
+
+  // Files spaces: adding and removing one are the user's alone.
+  { route: "POST /files-spaces", specHeading: "2.17-files-space.md#who-may-do-what" },
+  { route: "DELETE /files-spaces/:id", specHeading: "2.17-files-space.md#who-may-do-what" },
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [
@@ -247,6 +251,11 @@ const NO_ACTION: readonly NoActionRoute[] = [
   {
     route: "POST /engine/claude-code-p/hook",
     reason: "Called by a -p session's hook, not by a user.",
+  },
+  {
+    route: "POST /files-spaces/:id/connection-check",
+    reason:
+      "Try again runs the connection check, which an Agent's next call to the storage runs too.",
   },
 ];
 

@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import type { NotificationKind } from "./notifications.js";
+import { officeAction } from "./office-actions.js";
 import { pageQuerySchema, pageSchemaOf } from "./paging.js";
 import { FILE_PREVIEW_BYTES } from "./projects.js";
 
-// The Files space's reading shapes (spec §5.3, "The Files space's contracts"); each write body
-// comes with the Task that builds its route.
+// The Files space's shapes (spec §5.3, "The Files space's contracts"); each write body comes with
+// the Task that builds its route.
 
 /** The kinds of storage a Files space is on (spec §2.17, "Storage"). */
 export const FILES_SPACE_STORAGE_KINDS = ["local-disk", "s3-compatible", "smb"] as const;
@@ -166,7 +167,10 @@ export const filesSpaceEntrySchema = z.object({
 });
 export type FilesSpaceEntry = z.infer<typeof filesSpaceEntrySchema>;
 
-/** GET /files-spaces/:id/folders/:folderId?after=: a folder's entries, a page at a time. */
+/**
+ * GET /files-spaces/:id/folders/:folderId?after=: a folder's entries, a page at a time; `root` in
+ * place of the id names the Files space's root folder.
+ */
 export const filesSpaceFolderQuerySchema = pageQuerySchema;
 export type FilesSpaceFolderQuery = z.infer<typeof filesSpaceFolderQuerySchema>;
 
@@ -479,6 +483,74 @@ export const filesSpaceWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("files-space-settings.changed") }),
 ]);
 export type FilesSpaceWebEvent = z.infer<typeof filesSpaceWebEventSchema>;
+
+/** POST /files-spaces, a local-disk Files space: `folder` null for the default folder. */
+export const newLocalDiskFilesSpaceSchema = localDiskStorageSchema;
+
+/** POST /files-spaces, an S3-compatible Files space, with its secret access key. */
+export const newS3CompatibleFilesSpaceSchema = s3CompatibleStorageSchema.extend({
+  secretAccessKey: z.string().min(1),
+});
+
+/** POST /files-spaces, an SMB Files space, with its password. */
+export const newSmbFilesSpaceSchema = smbStorageSchema.extend({ password: z.string().min(1) });
+
+/**
+ * POST /files-spaces (the user's alone, spec §2.17 "Who may do what"): its name and its storage,
+ * credentials included. Answers the Files space added, 201; refused (422) with every reason,
+ * the connection check's failure among them.
+ */
+export const newFilesSpaceSchema = z.object({
+  name: z.string().trim().min(1, { error: "A Files space needs a name." }).max(100, {
+    error: "A Files space's name is at most 100 characters.",
+  }),
+  storage: z.discriminatedUnion("kind", [
+    newLocalDiskFilesSpaceSchema,
+    newS3CompatibleFilesSpaceSchema,
+    newSmbFilesSpaceSchema,
+  ]),
+});
+export type NewFilesSpace = z.infer<typeof newFilesSpaceSchema>;
+
+/** A Files space by its id, as a route's path names it. */
+export const filesSpaceIdSchema = z.object({ id: z.uuid() });
+export type FilesSpaceId = z.infer<typeof filesSpaceIdSchema>;
+
+/** Office action: Settings › Files spaces' Upload size limit and Bin period. */
+export const SET_FILES_SPACE_SETTINGS_ACTION = officeAction({
+  name: "set_files_space_settings",
+  title: "Change the Files space settings",
+  description: `Sets the Upload size limit, in bytes from ${FILES_SPACE_UPLOAD_SIZE_LIMIT.min} to ${FILES_SPACE_UPLOAD_SIZE_LIMIT.max}, and the Bin period, in days from ${FILES_SPACE_BIN_PERIOD_DAYS.min} to ${FILES_SPACE_BIN_PERIOD_DAYS.max}, and answers the settings saved.`,
+  input: filesSpaceSettingsSchema,
+  answer: filesSpaceSettingsSchema,
+  route: { method: "PUT", path: "/settings/files-spaces" },
+  area: "officeSettings",
+  group: "officeSettings",
+  subject: () => ({ kind: "office-setting", id: "files-spaces" }),
+});
+
+/**
+ * Office action: Rescan, reading the whole Files space again from its storage into the index (spec
+ * §2.17, "The index"); answers the Files space.
+ */
+export const RESCAN_FILES_SPACE_ACTION = officeAction({
+  name: "rescan_files_space",
+  title: "Rescan a Files space",
+  description:
+    "Reads the whole Files space again from its storage, so the index shows files written outside The Office, and answers the Files space.",
+  input: filesSpaceIdSchema,
+  answer: filesSpaceSchema,
+  route: { method: "POST", path: "/files-spaces/:id/rescan" },
+  area: "filesSpace",
+  group: "readFiles",
+  subject: ({ id }) => ({ kind: "files-space", id }),
+});
+
+/** The Files space's Office actions, each declared above. */
+export const FILES_SPACE_OFFICE_ACTIONS = [
+  SET_FILES_SPACE_SETTINGS_ACTION,
+  RESCAN_FILES_SPACE_ACTION,
+] as const;
 
 /** The Files space's Notification kinds (spec §2.17, "Notifications"), in `notificationKindSchema`. */
 export const FILES_SPACE_NOTIFICATION_KINDS = [

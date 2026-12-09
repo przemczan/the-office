@@ -51,6 +51,9 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   projectDevices: ["N", "Q", "N", "N", "Q", "N", "Q"],
   readThePage: ["N", "N", "N", "N", "N", "N", "N"],
   operateThePage: ["N", "N", "N", "N", "N", "N", "N"],
+  readFiles: ["A", "A", "A", "A", "A", "A", "Q"],
+  // The elsewhere value of the spec's "in the work's places · elsewhere" pair, for now.
+  writeFiles: ["N", "Q", "N", "Q", "Q", "Q", "Q"],
   fireAlarm: ["N", "N", "N", "A", "A", "A", "Q"],
   checks: ["N", "N", "N", "A", "A", "A", "Q"],
   updatesAndRestarts: ["N", "N", "N", "N", "Q", "Q", "Q"],
@@ -229,6 +232,25 @@ describe("authorityWithHardSwitches", () => {
     const inEffect = authorityInEffect(CARETAKER, {});
     expect(inEffect.readThePage).toEqual(ALLOWED);
     expect(inEffect.operateThePage).toEqual(ALLOWED);
+  });
+
+  it("reads a card saved before the Files space at its preset's Read files and Write files", () => {
+    // The release before keeps no Files space row: each reads its preset's default.
+    const savedBefore = { runInstalls: ALLOWED, testInstances: NEVER };
+    expect(authorityInEffect("developer", savedBefore)).toMatchObject({
+      readFiles: ALLOWED,
+      writeFiles: ASK_ME,
+    });
+    expect(authorityInEffect("reviewer", savedBefore)).toMatchObject({
+      readFiles: ALLOWED,
+      writeFiles: NEVER,
+    });
+  });
+
+  it("gives the Caretaker Read files Allowed and Write files Never, whatever its card holds", () => {
+    const inEffect = authorityInEffect(CARETAKER, { writeFiles: ALLOWED });
+    expect(inEffect.readFiles).toEqual(ALLOWED);
+    expect(inEffect.writeFiles).toEqual(NEVER);
   });
 
   it("gives the Caretaker no row, whatever its switches", () => {

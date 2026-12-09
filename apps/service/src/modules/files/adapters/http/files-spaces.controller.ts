@@ -1,0 +1,114 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  UseFilters,
+} from "@nestjs/common";
+import {
+  filesSpaceFolderQuerySchema,
+  filesSpaceIdSchema,
+  newFilesSpaceSchema,
+  type FilesSpace,
+  type FilesSpaceFolderPage,
+  type FilesSpaceFolderQuery,
+  type FilesSpaceId,
+  type FilesSpaceList,
+  type NewFilesSpace,
+} from "@the-office/contracts";
+import { z } from "zod";
+import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
+import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
+import { FilesSpaceIndex } from "../../application/files-space-index.js";
+import { FilesSpaces } from "../../application/files-spaces.js";
+import type { MadeBy } from "../../domain/files-space-events.js";
+import { FilesSpaceRefusalsFilter } from "./files-space-refusals.filter.js";
+import {
+  toFilesSpaceResponse,
+  toFolderPageResponse,
+  toNewFilesSpaceGiven,
+} from "./files-space-responses.js";
+
+/** A folder of a Files space by its entry's id, or `root` for its root folder. */
+const folderParamsSchema = filesSpaceIdSchema.extend({
+  folderId: z.union([z.literal("root"), z.uuid()]),
+});
+type FolderParams = z.infer<typeof folderParamsSchema>;
+
+/** A user's own change, as Files records who made it. */
+function byTheUser(signedIn: SignedIn): MadeBy {
+  return { author: { kind: "user", user: userOf(signedIn) }, askedBy: null };
+}
+
+/**
+ * The Files spaces (spec §2.17): reading them and a folder's page, and adding, removing and Try
+ * again, which are the users' alone or no action (the write-route register). Rescan is an Office
+ * action (`FilesSpaceOfficeActionsController`).
+ */
+@Controller("files-spaces")
+@UseFilters(FilesSpaceRefusalsFilter)
+export class FilesSpacesController {
+  constructor(
+    private readonly filesSpaces: FilesSpaces,
+    private readonly index: FilesSpaceIndex,
+  ) {}
+
+  @Get()
+  async list(): Promise<FilesSpaceList> {
+    return (await this.filesSpaces.list()).map(toFilesSpaceResponse);
+  }
+
+  @Get(":id")
+  async read(
+    @Param(new ContractPipe(filesSpaceIdSchema)) { id }: FilesSpaceId,
+  ): Promise<FilesSpace> {
+    return toFilesSpaceResponse(await this.filesSpaces.get(id));
+  }
+
+  /** A page of a folder; `root` names the Files space's root folder, whose id the web doesn't know. */
+  @Get(":id/folders/:folderId")
+  async folder(
+    @Param(new ContractPipe(folderParamsSchema)) { id, folderId }: FolderParams,
+    @Query(new ContractPipe(filesSpaceFolderQuerySchema)) { after }: FilesSpaceFolderQuery,
+  ): Promise<FilesSpaceFolderPage> {
+    return toFolderPageResponse(
+      await this.index.folderPage(id, folderId === "root" ? null : folderId, after),
+    );
+  }
+
+  /** Adding a Files space, the users' alone (spec §2.17, "Who may do what"). */
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  async add(
+    @Body(new ContractPipe(newFilesSpaceSchema)) given: NewFilesSpace,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<FilesSpace> {
+    return toFilesSpaceResponse(
+      await this.filesSpaces.add(toNewFilesSpaceGiven(given), byTheUser(signedIn)),
+    );
+  }
+
+  /** Removing a Files space, the users' alone: The Office forgets it; its files stay. */
+  @Delete(":id")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @Param(new ContractPipe(filesSpaceIdSchema)) { id }: FilesSpaceId,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<void> {
+    await this.filesSpaces.remove(id, byTheUser(signedIn));
+  }
+
+  /** Try again (spec §2.17, "Connection check"): answers the Files space, reachable again. */
+  @Post(":id/connection-check")
+  @HttpCode(HttpStatus.OK)
+  async tryAgain(
+    @Param(new ContractPipe(filesSpaceIdSchema)) { id }: FilesSpaceId,
+  ): Promise<FilesSpace> {
+    return toFilesSpaceResponse(await this.filesSpaces.tryAgain(id));
+  }
+}

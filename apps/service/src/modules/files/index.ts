@@ -1,0 +1,16 @@
+export { FilesModule, type FilesModuleOptions } from "./files.module.js";
+export { FilesSpaceIndex, type FolderPage } from "./application/files-space-index.js";
+export { FilesSpaceOfficeSettings } from "./application/files-space-office-settings.js";
+export { FilesSpaceSearch, type FilesSpaceSearchHit } from "./application/files-space-search.js";
+export { FilesSpaces, type NewFilesSpaceGiven } from "./application/files-spaces.js";
+export type { FilesSpace, Unreachable } from "./domain/files-space.js";
+export {
+  FilesSpaceAdded,
+  FilesSpaceBecameUnreachable,
+  FilesSpaceFolderChanged,
+  FilesSpaceReachableAgain,
+  FilesSpaceRemoved,
+  FilesSpaceRescanned,
+  FilesSpaceSettingsChanged,
+  type MadeBy,
+} from "./domain/files-space-events.js";
