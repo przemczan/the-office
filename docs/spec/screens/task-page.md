@@ -542,6 +542,19 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Remove turns the window's bar into a step: "Remove “<name>” for good? It leaves this Task for everyone. This can't be undone." (an image adds "A message that carried it shows “Image removed”."), **Remove the image** (or **document**, **file**; red) and **Cancel**; Esc cancels the step first.
 - After the removal the document window and the preview close; the viewer steps on to the image now at the same place, or closes after the last; a toast says "Attachment removed".
 
+### Files space links
+
+Planned, with the Files space ([2.1.2 Files space link](../2.1.2-ideas-and-attachments.md#files-space-link)).
+
+- **Add** offers "From a Files space" beside uploading: a picker over the Files spaces' folders, the Task's Project space first, where files and folders are picked.
+- A picked file adds a Files space link; beside it, **Attach a copy** adds an ordinary file Attachment instead ([2.1.2 Attach a copy](../2.1.2-ideas-and-attachments.md#attach-a-copy)); a folder offers no copy.
+- A Files space link shows in the gallery as a chip with its file or folder icon, its name and "<Files space> › <folder path>"; a folder's adds its item count.
+- Opening a file's link opens it as an Attachment of its kind opens; a folder's opens the folder in the Files space.
+- A link whose file is missing shows its state on the chip: "In the bin until <day>", "Deleted", "Gone", "Files space removed" or "Unreachable" with **Try again** ([2.17 What a link shows](../2.17-files-space.md#what-a-link-shows)).
+- A copy shows "Copied from <Files space> › <path>" under its name.
+- A file Attachment's viewer, document window and HTML preview offer **Save to a Files space**, which picks a folder and asks as an upload does when the name is already there ([2.1.2 Save to a Files space](../2.1.2-ideas-and-attachments.md#save-to-a-files-space)).
+- Removing a Files space link removes the link alone: the Remove window says "The file stays in its Files space." in place of the file part.
+
 ## Engine tab
 
 - A fold "Engine" (cpu icon), starting open.

@@ -110,6 +110,10 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - Empty: "Reading The Office's records…" while loading, then "Nothing matches “<query>”."
 - A Mention of a waiting Decision in a chat opens its window.
 - A Task's Description in New Task and on the Task page, an Idea's notes (Capture an Idea, Edit the Idea) and an Initiative's outcome use the same picker ([2.4.4](../2.4.4-messages.md#mentions)).
+- Planned, with the Files space ([2.4.4 Mentioning a file or folder](../2.4.4-messages.md#mentioning-a-file-or-folder)): the picker is named "Mention a record or file"; after the records (8 at most, as above) comes a group "Files" of up to 5 files and folders whose name holds the query, those in the work's Project spaces first.
+- A file or folder row shows its file or folder icon, its name and "<Files space> › <folder path>".
+- A file or folder link in a message shows as a chip with its icon and name, and "<Files space> › <path>" in the tooltip; a folder's chip adds its item count.
+- A chip whose file is missing shows its state instead of opening: "In the bin until <day>", "Deleted", "Gone", "Files space removed", or "Unreachable" with **Try again** ([2.17 What a link shows](../2.17-files-space.md#what-a-link-shows)).
 
 ### Images
 

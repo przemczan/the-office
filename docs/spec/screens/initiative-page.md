@@ -232,6 +232,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Summary: "None" or "<n> Attachments".
 - The Initiative's Attachments in one gallery ([2.1.2](../2.1.2-ideas-and-attachments.md)).
 - **Select** picks the Attachments the signed-in user added to remove them, and everything about it, from the selection bar to the window, its refusal, the toast and Remove in the viewer, is the Task page's ([Attachments tab](task-page.md#attachments-tab)), with "this Initiative" for "this Task".
+- Planned, with the Files space: **Add** picks files and folders from the Files spaces, the Project spaces of the Projects the Initiative spans first, and their links, copies and states show as on the Task page ([Task page › Files space links](task-page.md#files-space-links)).
 
 ## Origin
 
