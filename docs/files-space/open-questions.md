@@ -1,0 +1,182 @@
+# Files space: open questions
+
+The decisions that stand between the [draft Files space page](../spec/2.17-files-space.md) and a full spec, grouped by decision. Each group is one decision: the question in a line, why it matters, the questions inside it, and the spec pages its answer changes. A decision Task settles a group, writes the answer into the spec, and marks the group settled here with a link to it. The facts behind an answer go in [research/](research/README.md).
+
+## Space model and scope
+
+- **Question:** what is a space, and what does each one reach?
+- **Why it matters:** every other group builds on it: storage, Authority, links and the UI all name a space.
+- **Inside it:**
+  - What a space is: a root folder with a storage behind it, or a record with settings of its own (name, storage, limits).
+  - Whether there are only the office-wide space and one per Project, or also spaces the user adds (for a team, a customer, an Initiative).
+  - Whether an Initiative or a Task gets a space or a folder of its own, such as a folder for an Initiative's research notes.
+  - Whether a Task in one Project, or an Initiative spanning several, reads another Project's space, and whether a file can be shared between Projects or only copied.
+  - The term: "Files space" or "space" in the UI, and the [glossary](../../GLOSSARY.md) entry (the glossary avoids "workspace" for The Office itself).
+- **Spec pages:** [2.17](../spec/2.17-files-space.md), [2.1.1 Projects](../spec/2.1.1-projects.md), [2.1.4 Initiatives](../spec/2.1.4-initiatives.md), the glossary.
+
+## Folders, files and uploads
+
+- **Question:** what may a space hold, and how does a file get in and out?
+- **Why it matters:** it sets the limits the storage port, the API and the upload UI must keep, and what a user can count on.
+- **Inside it:**
+  - Upload size limit per file, and how large uploads go (chunked or resumable, progress, a broken connection).
+  - Uploading many files or a whole folder at once, dragging and dropping, and downloading a folder (as a zip).
+  - Names: allowed characters, case, length, the same name twice, names that differ only by case on SMB.
+  - Empty folders, which S3-compatible storage has no notion of.
+  - Moving, renaming and copying files and folders, and across spaces.
+  - Whether The Office judges a file's kind and text as it does for an Attachment ([Text files and PDFs](../spec/2.1.2-ideas-and-attachments.md#text-files-and-pdfs)).
+  - Files written to a space outside The Office (straight into the bucket or the share): seen at once, on a rescan, or never.
+- **Spec pages:** [2.17](../spec/2.17-files-space.md), [2.1.2 Ideas and Attachments](../spec/2.1.2-ideas-and-attachments.md).
+
+## Storage port and providers
+
+- **Question:** what is the storage port, and how do the local disk, S3-compatible providers and SMB sit behind it?
+- **Why it matters:** it is the boundary everything else is built on; a port that fits one provider badly makes every later feature work around it.
+- **Inside it:**
+  - The port's operations (list, read, write, stream, move, delete, stat) and what each provider lacks: atomic rename on S3, listing cost, SMB's locks and path rules.
+  - Whether storage is chosen once for The Office or per space, and where the setting lives (Settings, the Project page).
+  - Where the local disk's files live: under the Office data directory (a new `files/` folder beside `attachments/`) or any folder the user names.
+  - Whether The Office keeps its own index of files in the database, or reads the storage live.
+  - SMB from Node on Linux: a library speaking SMB, or a share mounted by the system; what each needs on the machine.
+  - Which S3-compatible features are required (multipart upload, presigned links) so AWS S3, R2 and MinIO all pass.
+  - How the provider is checked when it is set (a connection check) and what the user sees when it is unreachable later.
+- **Spec pages:** [2.17](../spec/2.17-files-space.md), [5.2 Stack](../spec/5.2-stack.md), [5.3 Modules](../spec/5.3-modules.md), [Settings](../spec/screens/settings.md), [Project page](../spec/screens/project-page.md).
+
+## Credentials and secrets
+
+- **Question:** where are a provider's keys and passwords kept, and who and what may read them?
+- **Why it matters:** an S3 key or an SMB password is a secret of the user's; leaking it to an Agent, a log or the web is a safety failure.
+- **Inside it:**
+  - Stored in the database like a Project's Secret variables, or in an owner-only file under the Office data directory ([Owner-only files](../spec/6-permissions-and-safety.md#owner-only-files)).
+  - Whether the hook refuses Agents the credentials as it does the other [Secrets](../spec/6-permissions-and-safety.md#secrets), and whether an Agent ever gets them, or only goes through The Office.
+  - Who sets them: the user alone, or an Agent by Proposal under a Secret values row ([The trust anchor](../spec/6-permissions-and-safety.md#the-trust-anchor)).
+  - How they are hidden in output and on cards, as `[secret NAME]` is.
+- **Spec pages:** [6 Permissions and safety](../spec/6-permissions-and-safety.md), [2.17](../spec/2.17-files-space.md), [Settings](../spec/screens/settings.md).
+
+## Moving storage and backups
+
+- **Question:** what happens when the user changes a space's storage, and how is a space backed up?
+- **Why it matters:** files are the user's own data; changing storage or restoring a backup must not lose them or break links.
+- **Inside it:**
+  - Changing storage: The Office copies the files over, or the new storage starts empty and the old one is left as it is.
+  - What a running copy does to Agents and links meanwhile, and what happens when it fails halfway.
+  - Whether the local disk's files are part of the backup [installing.md](../installing.md#backups) describes, and the database's index with them.
+  - Whether The Office backs a provider up at all, or leaves that to the provider.
+- **Spec pages:** [2.17](../spec/2.17-files-space.md), [docs/installing.md](../installing.md), [5.1 Shape](../spec/5.1-shape.md).
+
+## Users: who may do what
+
+- **Question:** what may each signed-in user do in each space?
+- **Why it matters:** The Office has a few users; a space without rules lets one user delete another's files.
+- **Inside it:**
+  - Whether every user reads and writes every space, as they see every Project, or some actions are the uploader's alone, as [removing an Attachment](../spec/2.1.2-ideas-and-attachments.md#removing-an-attachment) is.
+  - Which actions are the users' alone, never an Agent's ([The user's alone](../spec/6-permissions-and-safety.md#the-users-alone)): deleting, changing storage, setting credentials.
+  - Each new write route's entry in the [write-route register](../../packages/contracts/src/write-routes.ts) or its Office action (AGENTS.md, "Every user action has its Agent tool").
+- **Spec pages:** [2.10 Users](../spec/2.10-users-and-signing-in.md), [6 Permissions and safety](../spec/6-permissions-and-safety.md).
+
+## Agents: Authority and reach
+
+- **Question:** which Office tools read and write a space, how are they ruled, and how does an Agent reach the files where it works?
+- **Why it matters:** this is how the Files space helps the work; too narrow and Agents can't use it, too wide and an Agent overwrites or leaks files.
+- **Inside it:**
+  - The [tool area](../spec/6-permissions-and-safety.md#tool-areas): a new area "Files space" or groups in an existing one; reading and writing as separate groups; own work and others' work.
+  - Defaults by role in [Authority by role](../spec/6-permissions-and-safety.md#authority-by-role); whether deleting falls under [the destructive cap](../spec/6-permissions-and-safety.md#the-destructive-cap).
+  - The tools: list, read (by lines, as `read_attachment` reads), write, upload from the worktree, move, delete, and copy into the worktree.
+  - Reach in a Task's worktree and run environment: Office tools only, a read-only mount of the space, or a copy into the worktree; what the [hook](../spec/6-permissions-and-safety.md#no-bypass) allows on the local disk's folder.
+  - Whether a Stage can narrow it, as it narrows MCP tools.
+  - Two Agents, or an Agent and a user, writing the same file: last write wins, a lock, or a refusal on a changed file.
+  - Whether chat Threads, which [only read](../spec/6-permissions-and-safety.md#chats-only-read), may write a space.
+  - What the Brief says about the spaces, and how much of a space's listing it loads ([2.5 Context policy](../spec/2.5-context-policy.md)).
+- **Spec pages:** [6 Permissions and safety](../spec/6-permissions-and-safety.md), [2.2 People](../spec/2.2-people.md), [5.4.1 Engine kinds](../spec/5.4.1-engine-kinds.md), [5.5 Git and isolation](../spec/5.5-git-and-isolation.md), [2.5 Context policy](../spec/2.5-context-policy.md).
+
+## Linking: Attachments and Mentions
+
+- **Question:** what is a link to a space's file or folder, and what does it show when the file changes, moves or goes?
+- **Why it matters:** links are how a space reaches the work; a link that silently points at a different file, or at nothing, misleads both the user and the Agents reading it.
+- **Inside it:**
+  - An Attachment picked from a space: a copy of the file as it was, or a reference to the file in the space.
+  - A link to a folder: what it shows, and what an Agent reads through it.
+  - Moving or renaming a file: links follow it (an id, not a path), or break.
+  - Deleting a file: its links show it as gone, as "Image removed" does, or the delete is refused while links remain.
+  - The `@` picker ([Thread › Mentions](../spec/screens/thread.md#mentions)): how files and folders sit beside records, how many, and how a Mention reads in the message and to the Agent.
+  - Which places link: Tasks, Initiatives, chats; also Ideas, Decisions, Descriptions, outcomes and Plans.
+  - Whether an Agent's `attach_file` can save a worktree file into a space, and the reverse.
+  - Whether existing Attachments can move into a space.
+- **Spec pages:** [2.1.2 Ideas and Attachments](../spec/2.1.2-ideas-and-attachments.md), [2.4.4 Messages](../spec/2.4.4-messages.md), [Thread](../spec/screens/thread.md#mentions), [Task page › Attachments tab](../spec/screens/task-page.md#attachments-tab), [Initiative page › Attachments](../spec/screens/initiative-page.md#attachments).
+
+## Lifecycle: deleting and removing
+
+- **Question:** what happens to files when they are deleted, and to a space when its Project goes?
+- **Why it matters:** deleting is the one action that loses data; the rules decide whether a mistake can be undone.
+- **Inside it:**
+  - Whether a delete goes to a bin the user can restore from, for how long, or is final.
+  - What happens to a Project's space when the Project is removed: kept, archived, or deleted with a warning.
+  - What Archived and Dropped work does to the files it linked.
+  - Whether a Project space is made with the Project or on first use.
+- **Spec pages:** [2.17](../spec/2.17-files-space.md), [2.1.1 Projects](../spec/2.1.1-projects.md), [Archived](../spec/screens/archived.md).
+
+## Quotas, versions, search and preview
+
+- **Question:** which of these does the first release have, and how far does each go?
+- **Why it matters:** each is a lot of work and changes the storage port; deciding them late means reworking the port.
+- **Inside it:**
+  - Quotas: a size cap per space or for The Office, and what a full space does to uploads and to Agents.
+  - Versions: whether writing a file keeps the earlier one, how many, and whether the provider's own versioning is used.
+  - Search: by name only, or the text of text files and PDFs too; whether it joins [the board's search](../spec/2.1.6-board-and-search.md).
+  - Preview: which kinds open in the app (images, Markdown in the document window, PDFs, the HTML preview), and which only download.
+  - Editing a text file in the app.
+- **Spec pages:** [2.17](../spec/2.17-files-space.md), [2.1.6 Board and search](../spec/2.1.6-board-and-search.md), [4.1 UI rules](../spec/4.1-ui-rules.md).
+
+## History, Activity and notifications
+
+- **Question:** what record does a change in a space leave, and who hears of it?
+- **Why it matters:** an Agent writing the user's files must be traceable; noisy notifications for every upload would bury what needs the user.
+- **Inside it:**
+  - A History per file or folder, or per space: who uploaded, changed, moved or deleted what, and when.
+  - Whether changes show in [Activity](../spec/2.14-activity.md) and on the Task whose Agent made them.
+  - Whether anything makes a [Notification](../spec/2.7-notifications.md), such as a full space or a provider that stopped answering.
+  - [System health](../spec/2.11.3-system-health.md) for the storage: reachable, space left.
+- **Spec pages:** [2.14 Activity](../spec/2.14-activity.md), [2.7 Notifications](../spec/2.7-notifications.md), [2.11.3 System health](../spec/2.11.3-system-health.md), [2.1.3 Tasks › History](../spec/2.1.3-tasks.md#history).
+
+## Test instances
+
+- **Question:** what does a test instance of The Office see of the spaces?
+- **Why it matters:** a test instance runs code an Agent wrote and is [kept from everything real](../spec/6-permissions-and-safety.md#test-instances); real files and provider keys must not reach it.
+- **Inside it:**
+  - An empty local space of its own, a read-only copy, or no Files space at all.
+  - Whether a test instance may be given a test provider (a MinIO in its run environment) to test the providers.
+- **Spec pages:** [2.12 Test instances](../spec/2.12-test-instances.md), [6 Test instances](../spec/6-permissions-and-safety.md#test-instances).
+
+## Installs: direct and Compose
+
+- **Question:** how do the direct and the Compose installs hold a space's files and reach the providers?
+- **Why it matters:** the local disk under Compose lives in a volume, and SMB may need system packages the installer doesn't add today.
+- **Inside it:**
+  - The local disk's folder under each install, and the volume Compose mounts for it.
+  - What SMB needs on the machine (a library in the service, or `cifs-utils` and a mount, which needs root).
+  - Whether `install.sh` or `docker-compose.yml` change, and the [install docs](../installing.md) with them.
+  - Uninstalling: whether the files are kept, as the data directory is.
+- **Spec pages:** [5.1.1 Releases and installs](../spec/5.1.1-releases-and-installs.md), [docs/installing.md](../installing.md), the README.
+
+## The UI
+
+- **Question:** where does the Files space sit in the app, and which screens does it have?
+- **Why it matters:** it is a new surface; its place decides how often the user meets it, and each screen needs its page in `docs/spec/screens/`.
+- **Inside it:**
+  - A rail item of its own ([Shell › Rail](../spec/screens/shell.md#rail)), a section of Projects, or both; a Project space on the Project page.
+  - The browser: a folder at a time, a tree, list or grid; selection and actions on several files.
+  - The picker for attaching from a space, and how it differs from the [Repository file browser](../../GLOSSARY.md).
+  - The storage settings' place on [Settings](../spec/screens/settings.md) and the [Project page](../spec/screens/project-page.md).
+  - The phone layout.
+- **Spec pages:** new screen pages, [Shell](../spec/screens/shell.md), [Settings](../spec/screens/settings.md), [Project page](../spec/screens/project-page.md), [4.1 UI rules](../spec/4.1-ui-rules.md).
+
+## Architecture
+
+- **Question:** which module owns the Files space, and what does it talk to?
+- **Why it matters:** the spec's [modules](../spec/5.3-modules.md) are bounded contexts; the Files space touches Attachments, Conversations, Projects and Authority, and a wrong owner couples them.
+- **Inside it:**
+  - A new module "Files" with the storage port and its adapters, or a part of an existing module.
+  - How Attachments and Mentions reach it: its public interface, or domain events.
+  - The contracts it adds to `packages/contracts`.
+  - Migrations that keep the previous release working (AGENTS.md, "Migrations keep the previous release working").
+- **Spec pages:** [5.3 Modules](../spec/5.3-modules.md), [5.2 Stack](../spec/5.2-stack.md).
