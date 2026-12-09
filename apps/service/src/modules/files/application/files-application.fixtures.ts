@@ -3,6 +3,7 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
+import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import type { MadeBy } from "../domain/files-space-events.js";
 import {
   FileKindsForTests,
@@ -33,8 +34,14 @@ export const ANN: MadeBy = {
   askedBy: null,
 };
 
-/** The Files module's application services on its ports' stand-ins in memory. */
-export function filesTestbed(projectFolders: { name: string; path: string }[] = []) {
+/**
+ * The Files module's application services on its ports' stand-ins in memory, as a test instance of
+ * The Office or not.
+ */
+export function filesTestbed(
+  projectFolders: { name: string; path: string }[] = [],
+  testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
+) {
   const officeDataPath = "/srv/office-data";
   const schedule = new ManualSchedule();
   schedule.setTime(new Date("2003-04-05T10:00:00Z"));
@@ -64,6 +71,7 @@ export function filesTestbed(projectFolders: { name: string; path: string }[] = 
     schedule,
     events,
     history,
+    testInstance,
   );
   const writes = new FilesSpaceWrites(
     repository,

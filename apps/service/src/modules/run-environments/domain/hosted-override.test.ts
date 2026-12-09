@@ -101,6 +101,12 @@ describe("hostedOverrideOf", () => {
     });
     expect(services["web"]).not.toHaveProperty("volumes");
     expect(services["postgres"]).not.toHaveProperty("volumes");
+    // Nothing else of the host reaches the instance, so no Files space's folder, index or
+    // credentials are ever copied or mounted into it (spec §2.17, "Test instances").
+    const mounted = Object.values(services).flatMap(
+      (service) => (service["volumes"] as unknown[] | undefined) ?? [],
+    );
+    expect(mounted).toEqual([{ type: "bind", source: CHECKOUT, target: CHECKOUT }]);
   });
 
   it("publishes the app's port alone, on 127.0.0.1, in the devcontainer's service", () => {

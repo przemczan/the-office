@@ -454,9 +454,9 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - opening, merging and closing a pull request, in Projects where each is asked of the code host;
   - starting or resuming an engine session, and reading an engine's usage windows, in Engine, so no session runs, no model is called and no account is reached;
   - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office));
-  - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space (planned, [2.17 Test instances](2.17-files-space.md#test-instances)).
+  - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
-  - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check.
+  - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check; the Files space with `FilesSpaceRefused`, answered `422` beside the local folder's other reasons.
 - `/api/health` answers `{ "database", "testInstance" }`, so the web knows without a sign-in.
 - Its UI shows the [Test instance banner](screens/shell.md#test-instance-banner) on every page, Sign in included.
 

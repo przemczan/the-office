@@ -44,6 +44,16 @@ A serial board over USB ([spec 2.13](../../../docs/spec/2.13-connected-devices.m
 5. A board whose bootloader doesn't wait for the round trip shows "The board didn't answer after its reset…"; press its reset button as the upload starts.
 6. **An ESP board** (ESP32 or ESP8266 on a USB-serial bridge whose DTR and RTS drive EN and GPIO0, as most dev boards are wired): with esptool (or PlatformIO, or arduino-cli's esp32 core) in the `.devcontainer/`, connect it the same way, and once the row shows `rfc2217://127.0.0.1:2217`, run an upload pointed at it, for example `esptool --port rfc2217://127.0.0.1:2217 --baud 460800 write_flash 0x0 <firmware>.bin`, or the Project's PlatformIO upload with `upload_port = rfc2217://127.0.0.1:2217`: esptool enters the bootloader by itself, no BOOT button held, and the upload ends well. While it runs, opening `/dev/ttyACM0` fails as busy and the row shows the board busy notice.
 
+## A Files space in a test instance of The Office
+
+A test instance of The Office ([spec 2.17](../../../docs/spec/2.17-files-space.md#test-instances)) starts with no Files space: nothing of the real ones, their index or their credentials is copied or mounted into it, as it mounts only its checkout. Its own users add the Files spaces a check needs:
+
+- **On the local disk:** in its default folder, or a named folder under the instance's own data directory's `files/`. With `OFFICE_TEST_INSTANCE` set, a folder anywhere else, a symbolic link leading out included, is refused in words naming `OFFICE_TEST_INSTANCE`.
+- **On a test provider:** an S3-compatible or an SMB service added to the Project's `.devcontainer/` compose file as a service of its own, which the instance reaches by its service name on its run environment's network.
+- **Its values are plain test values:** the provider's user, password or keys are written in the compose file or as the test target's own variables, never as the Project's Secret variables, so no real storage credential reaches the instance.
+
+Each storage kind's Task adds its test provider's service name and variables here.
+
 ## The default run and the full run
 
 `npm run test` (and `npm run verify`) runs the **default run**: only the critical and the smoke tests. Every other test is in the **full run**, run on demand with `npm run test:full` (`npm run verify:full` runs every check on it), for example before a large refactor or when a full-run test's area changes.

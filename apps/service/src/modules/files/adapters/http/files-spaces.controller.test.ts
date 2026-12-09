@@ -15,6 +15,7 @@ import { startTestApplication } from "../../../../../test/test-application.js";
 import { EventsModule } from "../../../../platform/events/events.module.js";
 import { OfficeDataModule } from "../../../../platform/office-data/office-data.module.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
+import { OfficeTestInstanceModule } from "../../../../platform/test-instance/office-test-instance.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
 import { EngineModule, ScriptedEngine, ScriptedEngineModule } from "../../../engine/index.js";
 import { FilesModule } from "../../files.module.js";
@@ -68,6 +69,11 @@ let officeData: string;
 
 beforeEach(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-files-spaces-"));
+  await start({ testInstance: false });
+});
+
+/** Starts the service on `officeData`, as a test instance of The Office or not. */
+async function start({ testInstance }: { readonly testInstance: boolean }): Promise<void> {
   ({ app, url } = await startTestApplication({
     database: true,
     imports: [
@@ -75,6 +81,7 @@ beforeEach(async () => {
       EventStreamModule,
       TelemetryModule,
       OfficeDataModule.forRoot(officeData),
+      OfficeTestInstanceModule.forRoot(testInstance),
       FilesModule.register({
         imports: [FilesPortsForTests],
         projectFolders: NoProjectFolders,
@@ -86,7 +93,7 @@ beforeEach(async () => {
       { module: EngineModule, useModule: ScriptedEngineModule.register(new ScriptedEngine([])) },
     ],
   }));
-});
+}
 
 afterEach(async () => {
   await app.close();
@@ -148,6 +155,39 @@ describe("POST /api/files-spaces", () => {
     expect(body.reasons.length).toBeGreaterThan(0);
     const listed = (await (await read("/files-spaces")).json()) as FilesSpace[];
     expect(listed.map((each) => each.name)).not.toContain(name);
+  });
+});
+
+describe("POST /api/files-spaces in a test instance of The Office", () => {
+  let outside: string;
+
+  beforeEach(async () => {
+    outside = await mkdtemp(join(tmpdir(), "office-files-outside-"));
+    await app.close();
+    await start({ testInstance: true });
+  });
+
+  afterEach(async () => {
+    await rm(outside, { recursive: true, force: true });
+  });
+
+  it("refuses a named folder outside its data directory, naming OFFICE_TEST_INSTANCE", async () => {
+    const response = await send("POST", "/files-spaces", {
+      name: `Outside ${randomUUID()}`,
+      storage: { kind: "local-disk", folder: outside },
+    });
+
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as { reasons: string[] };
+    expect(body.reasons).toEqual([
+      "A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't save a local-disk Files space outside its own data directory.",
+    ]);
+  });
+
+  it("adds one in its default folder, under its data directory", async () => {
+    const filesSpace = await addDefault();
+
+    expect(filesSpace.storage).toEqual({ kind: "local-disk", folder: null });
   });
 });
 

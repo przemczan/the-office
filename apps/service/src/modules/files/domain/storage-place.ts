@@ -35,6 +35,8 @@ export interface PlaceSurroundings {
   readonly officeDataDirectory: string;
   /** Each Project's folder, resolved through its symbolic links. */
   readonly projectFolders: readonly { readonly name: string; readonly folder: string }[];
+  /** Whether this service is a test instance of The Office (`OFFICE_TEST_INSTANCE`). */
+  readonly inTestInstance: boolean;
 }
 
 /**
@@ -72,7 +74,8 @@ export function overlaps(one: StorageIdentity, other: StorageIdentity): boolean 
 
 /**
  * The local disk's rules: an absolute folder, not inside the Office data directory other than
- * under its `files/`, not inside a Project's folder, and holding neither.
+ * under its `files/`, not inside a Project's folder, and holding neither; in a test instance of
+ * The Office, inside its own data directory too (spec §2.17, "Test instances").
  */
 function localFolderProblems(place: PlaceToJudge, around: PlaceSurroundings): string[] {
   if (place.namedFolder === null) return [];
@@ -82,6 +85,11 @@ function localFolderProblems(place: PlaceToJudge, around: PlaceSurroundings): st
   const folder = place.identity.root;
   const dataDirectory = around.officeDataDirectory;
   const problems: string[] = [];
+  if (around.inTestInstance && !isWithin(folder, dataDirectory)) {
+    problems.push(
+      "A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't save a local-disk Files space outside its own data directory.",
+    );
+  }
   // `files/` itself would hold every default folder, so only a folder below it passes.
   if (isWithin(folder, dataDirectory) && !folder.startsWith(`${dataDirectory}/files/`)) {
     problems.push(

@@ -17,6 +17,7 @@
 
 ## Traps
 
+- With `OFFICE_TEST_INSTANCE` on (`OfficeTestInstance`, injected `@Optional()` in `FilesSpaces`, off by default), the local-folder rule in `domain/storage-place.ts` refuses a root resolved outside the data directory, so adding and changing storage both refuse it, naming `OFFICE_TEST_INSTANCE`.
 - No symbolic link is ever followed: the local disk adapter leaves links and special files out of listings and checks each path through `realpath` under the root.
 - An if-free write puts the file in place with `link` + `unlink`, which fails atomically when the name was taken meanwhile; `rename` would replace it.
 - A name that isn't UTF-8 maps its stray bytes to U+F780–U+F7FF inside the local disk adapter, and back, so names above the port stay well-formed text.

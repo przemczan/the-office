@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
+import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { addFilesSpace, removeFilesSpace, type FilesSpace } from "../domain/files-space.js";
 import { FilesSpaceRenamed, type MadeBy } from "../domain/files-space-events.js";
 import type { CredentialField, StorageSettings } from "../domain/files-space-records.js";
@@ -54,6 +55,7 @@ export class FilesSpaces {
     private readonly schedule: Schedule,
     private readonly events: EventBus,
     private readonly history: FilesSpaceHistoryRepository,
+    @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
   ) {}
 
   /** Every Files space, by name. */
@@ -182,7 +184,7 @@ export class FilesSpaces {
   /**
    * What a place is judged against: the other Files spaces' places (one whose place can't be
    * found any more takes none), the Office data directory and the Projects' folders, each
-   * resolved through its symbolic links.
+   * resolved through its symbolic links, and whether this is a test instance of The Office.
    */
   private async surroundings(): Promise<PlaceSurroundings> {
     const others: PlaceTaken[] = [];
@@ -206,6 +208,7 @@ export class FilesSpaces {
       others,
       officeDataDirectory: await this.adapters.resolveLocalFolder(this.officeData.path),
       projectFolders,
+      inTestInstance: this.testInstance.on,
     };
   }
 }

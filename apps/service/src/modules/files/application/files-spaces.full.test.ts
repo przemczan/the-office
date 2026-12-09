@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import {
   FilesSpaceBecameUnreachable,
   FilesSpaceSettingsChanged,
@@ -39,6 +40,28 @@ describe("FilesSpaces, beyond the main cases", () => {
         "The folder is inside the Office data directory, which holds The Office's own files; only its files/ folder holds Files spaces.",
       ]),
     );
+  });
+
+  it("refuses, in a test instance of The Office, a folder in its data directory whose symbolic link leads outside", async () => {
+    const files = filesTestbed([], new OfficeTestInstance(true));
+    files.adapters.links.set("/srv/office-data/files/shared", "/home/ann/shared");
+
+    const adding = files.filesSpaces.add(
+      {
+        name: "Shared",
+        settings: { kind: "local-disk" },
+        rootFolder: "/srv/office-data/files/shared",
+        credentials: {},
+      },
+      ANN,
+    );
+
+    await expect(adding).rejects.toEqual(
+      new FilesSpaceRefused([
+        "A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't save a local-disk Files space outside its own data directory.",
+      ]),
+    );
+    expect(await files.filesSpaces.list()).toEqual([]);
   });
 
   it("refuses a kind of storage not offered yet", async () => {

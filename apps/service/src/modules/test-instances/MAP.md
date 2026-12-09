@@ -26,6 +26,7 @@
 - The upstream sees Host `localhost:<target port>`, not the host port.
 - A build stopped while Building is Failed by `stopped` itself; `ended` doesn't call `HostedServices.stop` for a build.
 - The sweep leaves `test-builds/` alone; the build cache volume stays.
+- Never mount or copy a Files space, its index or its credentials into an instance: it starts with none (spec §2.17, "Test instances"), and `hosted-override.test.ts` holds the checkout as its only host folder.
 - An install and its build are two rows ending apart, both written inside `oneAtATime`; Devices publishes Disconnected for the install's own `letGo` too (`letGoOf` forgets the hold's id first).
 - Open's answer carries the single-use hand-off link: never log it.
 - Tests: builds scripted via `onExec` and `ProjectTestTargetsForTests.onBuild`, installs via `onAttach` and `InstallDevicesForTests`; Running instances from `testInstancesTestbed(hostedServices, officeDataPath)`.

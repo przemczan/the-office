@@ -10,6 +10,7 @@ const around: PlaceSurroundings = {
   others: [],
   officeDataDirectory: "/var/lib/the-office",
   projectFolders: [{ name: "Site", folder: "/srv/projects/site" }],
+  inTestInstance: false,
 };
 
 function namedFolder(folder: string, resolved = folder): PlaceToJudge {
@@ -95,5 +96,44 @@ describe("storagePlaceProblems", () => {
       "The folder holds Site's folder.",
       "The root folder overlaps Shared's: two Files spaces' root folders are never the same folder, nor one inside the other.",
     ]);
+  });
+
+  describe("in a test instance of The Office", () => {
+    const inTestInstance: PlaceSurroundings = { ...around, inTestInstance: true };
+    const refusal =
+      "A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't save a local-disk Files space outside its own data directory.";
+
+    it("refuses a folder outside its data directory, naming OFFICE_TEST_INSTANCE", () => {
+      expect(storagePlaceProblems(namedFolder("/data/shared"), inTestInstance)).toEqual([refusal]);
+    });
+
+    it("judges the folder as resolved through its symbolic links", () => {
+      expect(
+        storagePlaceProblems(
+          namedFolder("/var/lib/the-office/files/link", "/data/shared"),
+          inTestInstance,
+        ),
+      ).toEqual([refusal]);
+    });
+
+    it("accepts the default folder and a named folder under its files/", () => {
+      expect(
+        storagePlaceProblems(
+          {
+            kind: "local-disk",
+            namedFolder: null,
+            identity: { storage: "local-disk", root: "/var/lib/the-office/files/1" },
+          },
+          inTestInstance,
+        ),
+      ).toEqual([]);
+      expect(
+        storagePlaceProblems(namedFolder("/var/lib/the-office/files/team"), inTestInstance),
+      ).toEqual([]);
+    });
+
+    it("accepts the same folder outside it when not a test instance", () => {
+      expect(storagePlaceProblems(namedFolder("/data/shared"), around)).toEqual([]);
+    });
   });
 });
