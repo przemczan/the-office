@@ -546,13 +546,14 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 Planned, with the Files space ([2.1.2 Files space link](../2.1.2-ideas-and-attachments.md#files-space-link)).
 
-- **Add** offers "From a Files space" beside uploading: a picker over the Files spaces' folders, the Task's Project space first, where files and folders are picked.
-- A picked file adds a Files space link; beside it, **Attach a copy** adds an ordinary file Attachment instead ([2.1.2 Attach a copy](../2.1.2-ideas-and-attachments.md#attach-a-copy)); a folder offers no copy.
-- A Files space link shows in the gallery as a chip with its file or folder icon, its name and "<Files space> › <folder path>"; a folder's adds its item count.
+- **Add** becomes a menu: **Upload files** and **From a Files space**; on a phone a Sheet.
+- **From a Files space** opens the [Files space picker](files-space-picker.md#attaching), the Task's Project spaces first under **For this work**, where files and folders are picked, many at once and across folders.
+- Its **Attach <n> links** adds a Files space link per pick; **Attach copies** adds ordinary file Attachments instead ([2.1.2 Attach a copy](../2.1.2-ideas-and-attachments.md#attach-a-copy)), disabled while a folder is picked.
+- A Files space link shows in the gallery as a chip with its file or folder icon, its name and "<Files space> › <folder path>", and a small link mark that tells it from a file Attachment; a folder's adds its item count.
 - Opening a file's link opens it as an Attachment of its kind opens; a folder's opens the folder in the Files space.
 - A link whose file is missing shows its state on the chip: "In the bin until <day>", "Deleted", "Gone", "Files space removed" or "Unreachable" with **Try again** ([2.17 What a link shows](../2.17-files-space.md#what-a-link-shows)).
 - A copy shows "Copied from <Files space> › <path>" under its name.
-- A file Attachment's viewer, document window and HTML preview offer **Save to a Files space**, which picks a folder and asks as an upload does when the name is already there ([2.1.2 Save to a Files space](../2.1.2-ideas-and-attachments.md#save-to-a-files-space)).
+- A file Attachment's viewer, document window and HTML preview offer **Save to a Files space**, which opens the [Files space picker](files-space-picker.md#choosing-a-folder) as a step of that window to choose a folder, and asks as an upload does when the name is already there ([2.1.2 Save to a Files space](../2.1.2-ideas-and-attachments.md#save-to-a-files-space)); the toast "<name> saved to <Files space> › <folder>." has **Open**.
 - Removing a Files space link removes the link alone: the Remove window says "The file stays in its Files space." in place of the file part.
 
 ## Engine tab

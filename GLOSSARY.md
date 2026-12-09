@@ -396,6 +396,10 @@ _Avoid_: workspace, space (alone), drive, office-wide space
 Where a Files space keeps the files and folders deleted in The Office, each restorable to where it was until the bin period deletes it for good. Each Files space has its own. See [2.17](docs/spec/2.17-files-space.md#the-bin) (draft).
 _Avoid_: trash, recycle bin, deleted items
 
+**Files space picker**:
+The window for picking files and folders of the Files spaces to attach, or one folder to save, move or copy to or to set as a Project space. Never the Repository file browser, which picks a file committed on a Project's base branch. See [Files space picker](docs/spec/screens/files-space-picker.md) (planned).
+_Avoid_: File picker, file chooser, Files browser
+
 **Project space**:
 A Project's setting naming one folder of a Files space, at any depth under its root, where The Office and Agents look for and write the Project's own files first. A location, not a storage of its own.
 _Avoid_: Project storage, Project folder

@@ -70,6 +70,7 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 - The actions above, then a divider.
 - **Edit…**: the window "Edit the Idea" with **Idea** (placeholder "Show battery level on the device list"), **Notes** (hint "Optional. Type @ to mention a Task, Initiative, Decision or Idea.", three rows, saved with each mention as a Markdown link to its page, as a Task's Description is) and **Where** (Office-wide or one Project, in the [Project picker](shell.md#project-picker)), the button **Save**; toast "Idea saved: <title>." The alert "The Idea can't be saved yet" shows a refusal. Closing with changes asks first.
 - **Attach…**: adds an Attachment ([2.1.2](../2.1.2-ideas-and-attachments.md)).
+- Planned, with the Files space: **Attach…** offers **From a Files space**, which opens the [Files space picker](files-space-picker.md#attaching) to attach files and folders as Files space links ([Task page › Files space links](task-page.md#files-space-links)).
 - **Remove Attachments…** (list-checks icon), after Attach…: starts a selection above the card's gallery, which is the Task page's ([Attachments tab](task-page.md#attachments-tab)) with "this Idea" for "this Task"; it is disabled when none of the Idea's Attachments was added by the signed-in user.
 - **Copy link**: copies the Idea's link ([shell.md](shell.md)).
 - A divider, then **Drop** (danger): toast "Idea dropped: <title>."; the Idea moves to Dropped.

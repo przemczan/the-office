@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, a surface's sections in the rail, the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer and its Share this tab button, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, a surface's sections in the rail, the Files spaces item and its progress panel (planned), the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer and its Share this tab button, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -18,6 +18,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - A page lays itself out by its own width (`@container page`), so an open drawer folds it; only what is on the body keeps `@media`.
 - The side panels (the chat drawer, the Needs you panel, the Activity panel, the conversation's drawer, and the Live view's People list) slide in from the window's right edge and back out to it, in each of their places, the dimmed backdrop of one lying over the page fading with it ([4.1 Defaults](../4.1-ui-rules.md#window-and-panel-motion)); under reduced motion they appear and go at once.
 - Toasts stack in the page's corner.
+- While an upload, a move or a copy of a Files space runs, the Files spaces' [progress panel](files-spaces.md#progress-panel) sits in the page's bottom-right corner, above the toasts, on every page; on a phone it is a strip above the Tab bar.
 - In a test instance of The Office the grid gets a row above the rail and the top bar for the [Test instance banner](#test-instance-banner).
 - The shell is `100dvh` high (less the banner) and pads left and right by the safe areas ([Phone](#phone)).
 
@@ -32,7 +33,8 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 ## Rail
 
 - A nav named "Surfaces", shown above 600px; on a phone the [Tab bar](#phone) replaces it. At its head the Office mark, a link to `/now` named "The Office".
-- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
+- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Files spaces** (planned, `/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
+- Files spaces has no sections in the rail: its Files spaces and Project spaces are listed on its page, as they are the user's own and come and go.
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
 - Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, the Office wordmark shown beside the mark ("the" light and muted, "office" bold, as in the official Logo), and no tooltips.
@@ -102,13 +104,13 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - **Work** pressed while a Work section shows opens the section sheet; pressed elsewhere (a Task's page and an Initiative's page included) it goes to `/work`.
 - **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens the chat drawer; pressed while lit it leaves the drawer open, and the drawer closes by its ×, Back or another tab.
 - **Needs you** shows a badge with the Needs you count, none at 0, and opens the [Needs you panel](#needs-you-panel), closing the chat drawer; pressed while lit it leaves the panel open.
-- **More** opens the [More sheet](#more-sheet); it is lit on Projects, People, Stats, Live view, Settings and Account while no drawer, panel or sheet but the section sheet covers the page. People and Stats have no tab: their section sheet opens from the top bar.
+- **More** opens the [More sheet](#more-sheet); it is lit on Projects, Files spaces, People, Stats, Live view, Settings and Account while no drawer, panel or sheet but the section sheet covers the page. People and Stats have no tab: their section sheet opens from the top bar.
 - The Tab bar is hidden while the on-screen keyboard is open ([On-screen keyboard](#on-screen-keyboard)).
 
 ### More sheet
 
 - A [Sheet](../4.1-ui-rules.md#sheets) whose head shows the user's name and email.
-- Its body lists, in order: Projects, People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
+- Its body lists, in order: Projects, Files spaces (planned), People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
 - Each item does what its rail or menu item does ([Theme menu](#theme-menu), [User menu](#user-menu)).
 - A surface or Account closes the chat drawer and the panels as it shows its page.
 - A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.
@@ -202,12 +204,13 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - ⌘K or Ctrl+K focuses and selects it from anywhere in the app and opens it.
 - It reads `GET /search` for the words typed, with the Project filter; the words are at most 12, letters and digits only, lower-cased, each once, each matched as the start of a word.
 - People are matched here, from those hired (not let go), by name or title, each word as the start of a word.
-- Results are listed in groups, in this order, a group with nothing left out: **Tasks**, **Initiatives**, **Ideas**, **People**, **Documents**.
+- Results are listed in groups, in this order, a group with nothing left out: **Tasks**, **Initiatives**, **Ideas**, **People**, **Documents**, and, once the Files space is built, **Files**.
+- **Files** holds the files and folders of every Files space whose name matches, read from the index; the Project filter doesn't narrow it, and an option shows its kind's icon, its name and "<Files space> › <folder path>" in place of Project marks ([2.17 Search](../2.17-files-space.md#search)).
 - Each option shows a kind icon, its label, a badge ("Archived" for a Task off the board) and the marks of the Projects it belongs to (none for a person or an Office-wide record).
 - Keys: arrows choose (wrapping), Enter opens the chosen one; a press (mouse down) opens one.
 - An empty result reads "Nothing matches “<query>”."
 - Matches the Project filter leaves out are counted in the note "N more matches in other Projects", with **Show all projects**.
-- Picking opens: a Task's page, an Initiative's page, Work › Ideas with `?idea=<id>`, a person's page, or a document in a window rendered as Markdown (held by the top bar so it stays once the search closes).
+- Picking opens: a Task's page, an Initiative's page, Work › Ideas with `?idea=<id>`, a person's page, a document in a window rendered as Markdown (held by the top bar so it stays once the search closes), or a file's page or a folder in [Files spaces](files-spaces.md).
 - Picking closes the search and clears the text.
 - Records are also found by their id or a pasted link ([2.1.6](../2.1.6-board-and-search.md)).
 - On a phone it runs down to the Tab bar and has a **Cancel** text button; it is one history entry ([Panels, windows and Back](#panels-windows-and-back)).
@@ -219,6 +222,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - It starts in the Project of the Project page or Task page shown, else the one Project the filter shows, else none; the user may choose otherwise.
 - Switching between Task and Idea keeps the title, the Description (the Idea's notes), the Project chosen (Office-wide kept for the Idea while the Task shows its own) and the Attachments.
 - New Task: a title, a **Kind**, a Description, the Project ([Project picker](#project-picker)), Tags, and Attachments last, as in Capture an Idea; "Add a Task to <Initiative>" has the same fields, with Must wait for before Attachments. It then opens the new Task's page.
+- Planned, with the Files space: in New Task and Capture an Idea, **Add** › **From a Files space** opens the [Files space picker](files-space-picker.md#attaching) as a step of the window, to attach files and folders as Files space links ([Task page › Files space links](task-page.md#files-space-links)).
 - A changed Project is unsaved input.
 - Kind: a segmented control of **Feature**, **Bug** and **Chore**, each with its glyph, between the title and the Description; Feature at first ([2.1.3](../2.1.3-tasks.md#task-kind)). "Add a Task to <Initiative>" has it too; an Idea has none.
   - Choosing Bug while the Description is empty fills in the Bug outline, "**Steps to reproduce**", "1. ", "**Expected**" and "**Actual**", the cursor at the end of "1. ".

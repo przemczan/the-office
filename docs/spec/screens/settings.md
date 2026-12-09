@@ -99,21 +99,27 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 ## Files spaces
 
-- **Planned:** the Files space isn't built yet; this section is as [2.17](../2.17-files-space.md#storage) (draft) decides it, and its place in the app's own Files space screens is still open ([The UI](../../files-space/open-questions.md#the-ui)).
-- A list of the Files spaces, each row with its name, its kind of storage (Local disk, S3-compatible, SMB), where its root folder is, and **Unreachable** with the storage's error and **Try again** while it is ([Connection check](../2.17-files-space.md#connection-check)).
-- **Add a Files space** opens a card: **Name**, then **Storage**, a choice of **Local disk**, **S3-compatible** or **SMB**, then the storage's fields:
+- **Planned:** the Files space isn't built yet; this section is as [2.17](../2.17-files-space.md#storage) (draft) decides it. The files themselves are browsed in [Files spaces](files-spaces.md); this section sets each Files space's storage.
+- Routes: `/settings/files-spaces`, the first Files space open; `/settings/files-spaces/$filesSpaceId`; `/settings/files-spaces/new`, the new form.
+- A `PickList` "Files spaces" with its count and **Add a Files space** in its head, beside the open Files space ([4.1 List and details](../4.1-ui-rules.md#list-and-details)).
+- Each row: its kind's icon, its name, and "<Local disk, S3-compatible or SMB> · <root folder>" under it; an Unreachable one adds a danger mark, one being copied an info mark.
+- Under 1224px, the list or the open Files space shows, with "‹ All Files spaces" to go back; on a phone the list shows alone as rows 48px high.
+- The open Files space's head: its name, its kind as a badge, **Open in Files spaces** (a go-to icon), **Rescan**, and **Remove** last.
+- Under the head, a state line: "Reachable · answered 14:02", or **Unreachable** with the storage's error and **Try again** while it is ([Connection check](../2.17-files-space.md#connection-check)).
+- A card **Storage** with the fields below, **Save** and **Discard**; then a card **Project spaces here**, a row per Project whose Project space is in it, with the Project's mark, name and folder path, each a link to its Project space section; empty: "No Project space is set here."
+- **Add a Files space** opens the new form in the item's place: **Name**, then **Storage**, a segmented control of **Local disk**, **S3-compatible** and **SMB**, then the storage's fields:
   - Local disk: **Folder**, either "A new folder in the Office data directory" (`files/<id>/`, the default) or "A folder on this computer" with an absolute path; a hint under it reads that on the Compose install the folder must be mounted into the container ([2.17 Local disk](../2.17-files-space.md#local-disk));
   - S3-compatible: **Endpoint** (empty for AWS S3), **Region**, **Bucket**, **Path-style addressing**, **Access key id**, **Secret access key**, and **Root folder** (a key prefix, empty for the whole bucket) ([2.17 S3-compatible providers](../2.17-files-space.md#s3-compatible-providers));
   - SMB: **Server**, **Share**, **Domain**, **User name**, **Password**, and **Root folder** (a path in the share, empty for the whole share) ([2.17 SMB](../2.17-files-space.md#smb)).
 - A credential field (Secret access key, Password) is a password field that is never filled back: once saved it reads "Set" with **Change**, and a save that leaves it empty keeps it ([2.17 Storage credentials](../2.17-files-space.md#storage-credentials)).
 - **Save** runs the connection check first, showing "Checking the storage…"; a failure leaves the card open with an alert "The storage didn't pass the check" and the storage's error, credentials hidden.
 - A root folder that overlaps another Files space's on the same storage, or a local folder that is refused, is refused under the card, naming why ([2.17 Storage](../2.17-files-space.md#storage), [Local disk](../2.17-files-space.md#local-disk)).
-- An open Files space's card holds the same fields, its **Rescan**, and **Remove**, which asks first and says the files stay in the storage ([2.17 Removing a Files space](../2.17-files-space.md#removing-a-files-space)).
-- Saving a changed storage or root folder asks, once the check passes, what happens to the files: **Copy the files there** (the default) or **Use what is there** ([2.17 Changing a Files space's storage](../2.17-files-space.md#changing-a-files-spaces-storage)).
-  - While the copy runs, the row and the card show "Copying to the new storage", files and bytes copied of the whole, and **Cancel**; the card's fields and **Remove** are disabled ([2.17 The copy](../2.17-files-space.md#the-copy)).
+- An open Files space's **Storage** card holds the same fields; **Remove** opens a small window "Remove <Files space>?": "The Office forgets it. Its files, its bin among them, stay in the storage. <n> Project spaces set in it are unset, and links into it show Files space removed.", **Remove** (red) and **Close** ([2.17 Removing a Files space](../2.17-files-space.md#removing-a-files-space)).
+- Saving a changed storage or root folder opens, once the check passes, the window "Change <Files space>'s storage" asking what happens to the files, a form of **Copy the files there** (picked at first; "The new place must be empty. <Files space> is read-only until every file is copied and checked.") and **Use what is there** ("It switches at once and rescans. A file not found there shows Gone in its links."), with **Change the storage** and **Close** ([2.17 Changing a Files space's storage](../2.17-files-space.md#changing-a-files-spaces-storage)).
+  - While the copy runs, the row's mark and a card above Storage show "Being copied to its new storage", a meter, files and bytes copied of the whole, and **Cancel**; the card's fields and **Remove** are disabled ([2.17 The copy](../2.17-files-space.md#the-copy)).
   - Once it ends, the card says "Copied. The old storage still holds the files; removing them is up to you."; a failed or cancelled copy says "The copy didn't finish, so <Files space> stays on its old storage" with the error.
-- With no Files space yet: "No Files space yet. Add one to keep files for your Projects in a folder, a bucket or a share."
-- Adding and removing a Files space, and changing its storage, root folder or credentials, are the users' alone, never an Office action; renaming it and Rescan follow the Agents' Authority, still open ([6](../6-permissions-and-safety.md#the-users-alone), [2.17 Who may do what](../2.17-files-space.md#who-may-do-what)).
+- With no Files space yet, the list reads "No Files space yet. Add one to keep files for your Projects in a folder, a bucket or a share." and the new form is open.
+- Adding and removing a Files space, and changing its storage, root folder or credentials, are the users' alone, never an Office action; renaming it and Rescan follow the Agents' Authority ([6](../6-permissions-and-safety.md#the-users-alone), [2.17 Who may do what](../2.17-files-space.md#who-may-do-what)).
 
 ## Users
 
@@ -167,6 +173,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
   - foot: "Lowering it stops none: the next start is refused until fewer are running.";
   - a refusal shows under the card.
   - Rules: [2.15](../2.15-actions.md#actions-at-once).
+- **Planned** with the Files space: **Upload size limit** (5 GB) and **Bin period** (30 days) ([2.17 Defaults](../2.17-files-space.md#defaults)).
 - Facts: [2.2](../2.2-people.md#limits), [2.5](../2.5-context-policy.md), [2.1.3](../2.1.3-tasks.md), [2.12](../2.12-test-instances.md#defaults), [2.15](../2.15-actions.md#defaults).
 
 ## Office instructions

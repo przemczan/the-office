@@ -686,11 +686,16 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 - **Planned:** the Files space isn't built yet; this section is as [2.17 Project space](../2.17-files-space.md#project-space) (draft) decides it.
 - It sets the Project's Project space, the one folder of a Files space where the Project's own files are looked for and written first; the Files spaces themselves, their storage and their credentials are set in [Settings › Files spaces](settings.md#files-spaces), never here.
-- With none set: "No Project space yet." and **Set Project space**.
-- **Set Project space** offers **A new folder** named after the Project, in a Files space the user chooses, or **A folder that exists**, picked from a Files space's folders.
-- Once set: the Files space's name and the folder's path, with **Change** and **Unset**; an Unreachable Files space shows so, with its error ([2.17 Connection check](../2.17-files-space.md#connection-check)).
-- A folder that is another Project's space, or inside or above it, is refused, naming that Project.
-- With no Files space in The Office: "No Files space yet." with a link to Settings › Files spaces.
+- The files themselves are browsed in [Files spaces](files-spaces.md), never on this page; the Project page's **Files** section is the repository's files, not the Project space's.
+- One card **Project space** (folder icon).
+- With none set: "No Project space yet. Set one so The Office and Agents keep <Project>'s own files there first." and **Set Project space** (primary).
+- **Set Project space** opens the [Files space picker](files-space-picker.md#setting-a-project-space) titled "Set the Project space": **A new folder** named after the Project, made in the folder the user opens, picked at first, or **The folder below**, a folder that exists.
+- Once set, rows: **Files space** (its kind's icon and name), **Folder** (its path), and **State** ("Reachable", or **Unreachable** with its error and **Try again**, [2.17 Connection check](../2.17-files-space.md#connection-check)).
+- Its actions: **Open in Files spaces** (primary, opening the folder there), **Change** (the same picker, starting at the folder set) and **Unset** last.
+- **Unset** opens a small window "Unset the Project space?": "<folder> and its files stay in <Files space> as an ordinary folder. Agents' work no longer writes there without asking.", **Unset** and **Close**.
+- A folder that is another Project's space, or inside or above it, is refused in the picker, naming that Project.
+- The toast after a change: "<Project>'s Project space is <Files space> › <folder> now."
+- With no Files space in The Office: "No Files space yet. Add one in Settings › Files spaces first." with the link, and no Set Project space.
 
 ## Features
 
