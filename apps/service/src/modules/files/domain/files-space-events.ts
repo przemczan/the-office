@@ -6,6 +6,11 @@ export interface MadeBy {
   readonly author: FilesSpaceAuthor;
   /** Null for a user's own change. */
   readonly askedBy: AskedBy | null;
+  /**
+   * The Thread whose session made an Agent's change, so Work can tell a Stage run's changes apart
+   * (spec §2.17, "Changes on the work's History"); undefined for a user's own change.
+   */
+  readonly threadId?: string;
 }
 
 /** A user added a Files space; its connection check and first full read passed. */
@@ -78,6 +83,190 @@ export class FilesSpaceFolderChanged extends DomainEvent {
 /** The Upload size limit or the Bin period changed. */
 export class FilesSpaceSettingsChanged extends DomainEvent {
   constructor(readonly madeBy: MadeBy) {
+    super();
+  }
+}
+
+/**
+ * A change The Office made in a Files space (spec §2.17, "A Files space's History"): each kind below
+ * is one, carrying who made it and who asked, with the entry and paths it changed at the time.
+ */
+export abstract class FilesSpaceChangeMade extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}
+
+/** A file was uploaded, by a user's upload in parts or an Agent's save. */
+export class FilesSpaceFileUploaded extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly path: string,
+    /** Whether it replaced the file there, which went to the bin as a version. */
+    readonly replaced: boolean,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** A file was written whole, new or over the file there (a save in the document window too). */
+export class FilesSpaceFileWritten extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly path: string,
+    readonly replaced: boolean,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** A new folder was made. */
+export class FilesSpaceFolderMade extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly path: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** A file or folder moved, within its Files space or to another, keeping its id. */
+export class FilesSpaceEntryMoved extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly fromPath: string,
+    readonly toFilesSpaceId: string,
+    readonly toPath: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** A file or folder was renamed in its folder, keeping its id. */
+export class FilesSpaceEntryRenamed extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly fromPath: string,
+    readonly toPath: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** A file or folder was copied, within its Files space or to another; the copy has an id of its own. */
+export class FilesSpaceEntryCopied extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly fromEntryId: string,
+    readonly fromPath: string,
+    readonly toFilesSpaceId: string,
+    readonly entryId: string,
+    readonly toPath: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** How far a long move or copy has gone, by the id its start was given; no change of its own. */
+export class FilesSpaceTransferProgressed extends DomainEvent {
+  constructor(
+    readonly transferId: string,
+    /** The Files space it moves or copies from. */
+    readonly filesSpaceId: string,
+    readonly files: { readonly done: number; readonly total: number },
+    readonly bytes: { readonly done: number; readonly total: number },
+  ) {
+    super();
+  }
+}
+
+/** A file or folder was deleted into the bin, keeping its id there. */
+export class FilesSpaceEntryDeletedToBin extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly path: string,
+    readonly binItemId: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** Something in the bin was put back where it was (Restore this version too), under its id. */
+export class FilesSpaceEntryRestored extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly path: string,
+    readonly binItemId: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** Something in the bin was deleted for good, by a user or the Bin period. */
+export class FilesSpaceEntryDeletedForGood extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly entryId: string,
+    readonly wasAt: string,
+    readonly binItemId: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** A user emptied the bin: everything in it is deleted for good. */
+export class FilesSpaceBinEmptied extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly binItemIds: readonly string[],
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/** The Files space was renamed. */
+export class FilesSpaceRenamed extends FilesSpaceChangeMade {
+  constructor(
+    filesSpaceId: string,
+    readonly from: string,
+    readonly name: string,
+    madeBy: MadeBy,
+  ) {
+    super(filesSpaceId, madeBy);
+  }
+}
+
+/**
+ * A write was refused as full by the storage (spec §2.17, "A full storage"): no change was made, so
+ * no History records it; Notifications raises `office.files-space.full` from it.
+ */
+export class FilesSpaceRefusedAsFull extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly name: string,
+    readonly path: string,
+    readonly madeBy: MadeBy,
+  ) {
     super();
   }
 }

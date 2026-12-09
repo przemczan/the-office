@@ -1,26 +1,56 @@
-import { Module, type DynamicModule, type ModuleMetadata, type Type } from "@nestjs/common";
+import {
+  Module,
+  RequestMethod,
+  type DynamicModule,
+  type MiddlewareConsumer,
+  type ModuleMetadata,
+  type NestModule,
+  type Type,
+} from "@nestjs/common";
+import { uploadBody } from "../../platform/http/upload-body.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { EngineModule } from "../engine/index.js";
+import { FilesSpaceBinController } from "./adapters/http/files-space-bin.controller.js";
+import { FilesSpaceDownloadsController } from "./adapters/http/files-space-downloads.controller.js";
 import { FilesSpaceEntriesController } from "./adapters/http/files-space-entries.controller.js";
+import { FilesSpaceHistoryController } from "./adapters/http/files-space-history.controller.js";
 import { FilesSpaceOfficeActionsController } from "./adapters/http/files-space-office-actions.controller.js";
 import { FilesSpaceSettingsController } from "./adapters/http/files-space-settings.controller.js";
+import {
+  FILES_SPACE_UPLOAD_PART_ROUTE,
+  FilesSpaceUploadsController,
+} from "./adapters/http/files-space-uploads.controller.js";
 import { FilesSpacesController } from "./adapters/http/files-spaces.controller.js";
 import { FilesSpaceOfficeActions } from "./adapters/office-actions/files-space-office-actions.js";
+import { PostgresFilesSpaceBin } from "./adapters/postgres/postgres-files-space-bin.js";
+import { PostgresFilesSpaceHistory } from "./adapters/postgres/postgres-files-space-history.js";
 import { PostgresFilesSpaceIndex } from "./adapters/postgres/postgres-files-space-index.js";
 import { PostgresFilesSpaceRepository } from "./adapters/postgres/postgres-files-space-repository.js";
 import { PostgresFilesSpaceSettings } from "./adapters/postgres/postgres-files-space-settings.js";
+import { PostgresFilesSpaceUploads } from "./adapters/postgres/postgres-files-space-uploads.js";
 import { StorageAdaptersByKind } from "./adapters/storage-adapters/storage-adapters-by-kind.js";
 import { FilesSpaceWebEvents } from "./adapters/websocket/files-space-web-events.js";
+import { UPLOAD_PART_BYTES } from "./domain/upload.js";
 import { ConnectionCheck } from "./application/connection-check.js";
+import { FilesSpaceBin } from "./application/files-space-bin.js";
+import { FilesSpaceDownloads } from "./application/files-space-downloads.js";
+import { FilesSpaceFiles } from "./application/files-space-files.js";
+import { FilesSpaceHistory } from "./application/files-space-history.js";
 import { FilesSpaceIndex } from "./application/files-space-index.js";
 import { FilesSpaceOfficeSettings } from "./application/files-space-office-settings.js";
 import { FilesSpaceSearch } from "./application/files-space-search.js";
 import { FilesSpaceStorages } from "./application/files-space-storages.js";
+import { FilesSpaceTransfers } from "./application/files-space-transfers.js";
+import { FilesSpaceUploads } from "./application/files-space-uploads.js";
+import { FilesSpaceWrites } from "./application/files-space-writes.js";
 import { FilesSpaces } from "./application/files-spaces.js";
 import { FileKinds } from "./ports/file-kinds.js";
+import { FilesSpaceBinRepository } from "./ports/files-space-bin-repository.js";
+import { FilesSpaceHistoryRepository } from "./ports/files-space-history-repository.js";
 import { FilesSpaceIndexRepository } from "./ports/files-space-index-repository.js";
 import { FilesSpaceRepository } from "./ports/files-space-repository.js";
 import { FilesSpaceSettingsStore } from "./ports/files-space-settings-store.js";
+import { FilesSpaceUploadRepository } from "./ports/files-space-upload-repository.js";
 import { ProjectFolders } from "./ports/project-folders.js";
 import { SessionPeople } from "./ports/session-people.js";
 import { StorageAdapters } from "./ports/storage-adapters.js";
@@ -45,7 +75,7 @@ export interface FilesModuleOptions {
  * its ports to Projects, Work and Conversations.
  */
 @Module({})
-export class FilesModule {
+export class FilesModule implements NestModule {
   static register({
     imports,
     projectFolders,
@@ -58,13 +88,19 @@ export class FilesModule {
       controllers: [
         FilesSpacesController,
         FilesSpaceEntriesController,
+        FilesSpaceDownloadsController,
+        FilesSpaceBinController,
+        FilesSpaceHistoryController,
         FilesSpaceSettingsController,
         FilesSpaceOfficeActionsController,
+        FilesSpaceUploadsController,
       ],
       providers: [
         { provide: FilesSpaceRepository, useClass: PostgresFilesSpaceRepository },
         { provide: FilesSpaceIndexRepository, useClass: PostgresFilesSpaceIndex },
         { provide: FilesSpaceSettingsStore, useClass: PostgresFilesSpaceSettings },
+        { provide: FilesSpaceBinRepository, useClass: PostgresFilesSpaceBin },
+        { provide: FilesSpaceHistoryRepository, useClass: PostgresFilesSpaceHistory },
         { provide: StorageAdapters, useClass: StorageAdaptersByKind },
         { provide: ProjectFolders, useExisting: projectFolders },
         { provide: FileKinds, useExisting: fileKinds },
@@ -75,10 +111,31 @@ export class FilesModule {
         FilesSpaceSearch,
         FilesSpaceStorages,
         FilesSpaces,
+        FilesSpaceWrites,
+        FilesSpaceFiles,
+        FilesSpaceHistory,
+        FilesSpaceDownloads,
+        FilesSpaceTransfers,
+        FilesSpaceBin,
         FilesSpaceOfficeActions,
         FilesSpaceWebEvents,
+        { provide: FilesSpaceUploadRepository, useClass: PostgresFilesSpaceUploads },
+        FilesSpaceUploads,
       ],
-      exports: [FilesSpaces, FilesSpaceIndex, FilesSpaceSearch, FilesSpaceOfficeSettings],
+      exports: [
+        FilesSpaces,
+        FilesSpaceIndex,
+        FilesSpaceSearch,
+        FilesSpaceOfficeSettings,
+        FilesSpaceBin,
+      ],
     };
+  }
+
+  configure(consumer: MiddlewareConsumer): void {
+    // One part at most, so a part over its size is refused before it is read whole.
+    consumer
+      .apply(uploadBody(UPLOAD_PART_BYTES))
+      .forRoutes({ path: FILES_SPACE_UPLOAD_PART_ROUTE, method: RequestMethod.PUT });
   }
 }

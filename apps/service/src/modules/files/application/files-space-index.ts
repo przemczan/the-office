@@ -20,6 +20,7 @@ import {
   type EntryToKeep,
   type FolderPageCursor,
   type IndexedEntry,
+  type PlacedEntry,
 } from "../ports/files-space-index-repository.js";
 import { FilesSpaceRepository } from "../ports/files-space-repository.js";
 import type { FilesSpaceStorage, StorageListing } from "../ports/files-space-storage.js";
@@ -106,6 +107,44 @@ export class FilesSpaceIndex {
     }
     if (changed) await this.events.publish(new FilesSpaceFolderChanged(filesSpace.id, folder.id));
     return (await this.index.entry(filesSpace.id, folder.id)) ?? folder;
+  }
+
+  /**
+   * Brings the index up to a change The Office made on `storage`: puts each placed entry under the
+   * id it keeps, then reads each folder given again, and each placed folder with everything below
+   * it, publishing `FilesSpaceFolderChanged` for each folder whose entries changed. The caller
+   * holds the storage, inside the write.
+   */
+  async afterChange(
+    filesSpace: FilesSpace,
+    storage: FilesSpaceStorage,
+    folderIds: readonly string[],
+    placed: readonly PlacedEntry[] = [],
+  ): Promise<void> {
+    for (const entry of placed) await this.index.place(entry);
+    const placedFolders = placed.filter(({ kind }) => kind === "folder").map(({ id }) => id);
+    const read = new Set<string>();
+    const changedFolders = new Set<string>();
+    const toRead = [
+      ...folderIds.map((id) => ({ id, deep: false })),
+      ...placedFolders.map((id) => ({ id, deep: true })),
+    ];
+    for (let next = toRead.shift(); next !== undefined; next = toRead.shift()) {
+      if (read.has(next.id)) continue;
+      read.add(next.id);
+      const folder = await this.index.entry(filesSpace.id, next.id);
+      if (folder?.kind !== "folder") continue;
+      const { children, changed } = await this.readFolder(filesSpace.id, folder, storage);
+      if (changed) changedFolders.add(folder.id);
+      if (next.deep) {
+        toRead.push(
+          ...children.filter(({ kind }) => kind === "folder").map(({ id }) => ({ id, deep: true })),
+        );
+      }
+    }
+    for (const folderId of changedFolders) {
+      await this.events.publish(new FilesSpaceFolderChanged(filesSpace.id, folderId));
+    }
   }
 
   /**
@@ -261,7 +300,10 @@ export class FilesSpaceIndex {
 }
 
 /** Every entry of a folder, page after page. */
-async function listWhole(storage: FilesSpaceStorage, path: string): Promise<StorageListing[]> {
+export async function listWhole(
+  storage: FilesSpaceStorage,
+  path: string,
+): Promise<StorageListing[]> {
   const listings: StorageListing[] = [];
   let cursor: string | undefined;
   do {

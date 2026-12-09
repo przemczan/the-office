@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Injectable, Module, type INestApplication } from "@nestjs/common";
 import {
   filesSpaceFolderPageSchema,
+  filesSpaceHistoryPageSchema,
   filesSpaceSchema,
   filesSpaceSearchResultsSchema,
   type FilesSpace,
@@ -96,7 +97,7 @@ function read(path: string): Promise<Response> {
   return fetch(`${url}/api${path}`);
 }
 
-function send(method: "POST" | "DELETE", path: string, body?: unknown): Promise<Response> {
+function send(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<Response> {
   return fetch(`${url}/api${path}`, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -215,5 +216,50 @@ describe("DELETE /api/files-spaces/:id", () => {
     expect(response.status).toBe(204);
     expect((await read(`/files-spaces/${filesSpace.id}`)).status).toBe(404);
     expect(await readFile(join(defaultFolderOf(filesSpace), "keep.txt"), "utf8")).toBe("kept");
+  });
+});
+
+describe("GET /api/files-spaces/:id/history", () => {
+  it("answers the changes newest first, narrowed to a folder, and the Files space's rename", async () => {
+    const filesSpace = await addDefault();
+    const made = await send("POST", `/files-spaces/${filesSpace.id}/folders`, {
+      folderId: null,
+      name: "Plans",
+    });
+    expect(made.status).toBe(201);
+    const { entry: plans } = (await made.json()) as { entry: { id: string } };
+    const written = await send("POST", `/files-spaces/${filesSpace.id}/files`, {
+      folderId: plans.id,
+      name: "plan.md",
+      content: "# Plan",
+    });
+    expect(written.status).toBe(200);
+    const renamed = await send("PUT", `/files-spaces/${filesSpace.id}/name`, {
+      name: `Handbook ${randomUUID()}`,
+    });
+    expect(renamed.status).toBe(200);
+
+    const whole = filesSpaceHistoryPageSchema.parse(
+      await (await read(`/files-spaces/${filesSpace.id}/history`)).json(),
+    );
+    const ofPlans = filesSpaceHistoryPageSchema.parse(
+      await (await read(`/files-spaces/${filesSpace.id}/history?folderId=${plans.id}`)).json(),
+    );
+
+    expect(whole.rows.map(({ change, path }) => [change, path])).toEqual([
+      ["rename", null],
+      ["write", "Plans/plan.md"],
+      ["new-folder", "Plans"],
+    ]);
+    expect(whole).toMatchObject({ next: null, total: 3 });
+    expect(whole.rows[0]?.by).toMatch(/^the user /);
+    expect(ofPlans.rows.map(({ change }) => change)).toEqual(["write", "new-folder"]);
+    expect(
+      (
+        await read(
+          `/files-spaces/${filesSpace.id}/history?folderId=${plans.id}&entryId=${plans.id}`,
+        )
+      ).status,
+    ).toBe(400);
   });
 });

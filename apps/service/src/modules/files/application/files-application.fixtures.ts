@@ -12,11 +12,19 @@ import {
   ProjectFoldersForTests,
   StorageAdaptersForTests,
 } from "../ports/files-ports.fixtures.js";
+import {
+  FilesSpaceBinRepositoryForTests,
+  FilesSpaceHistoryRepositoryForTests,
+} from "../ports/files-space-bin-and-history.fixtures.js";
 import { ConnectionCheck } from "./connection-check.js";
+import { FilesSpaceBin } from "./files-space-bin.js";
+import { FilesSpaceFiles } from "./files-space-files.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
 import { FilesSpaceOfficeSettings } from "./files-space-office-settings.js";
 import { FilesSpaceSearch } from "./files-space-search.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
+import { FilesSpaceTransfers } from "./files-space-transfers.js";
+import { FilesSpaceWrites } from "./files-space-writes.js";
 import { FilesSpaces } from "./files-spaces.js";
 
 /** A user's own change. */
@@ -43,6 +51,8 @@ export function filesTestbed(projectFolders: { name: string; path: string }[] = 
   const storages = new FilesSpaceStorages(adapters, repository, schedule, events);
   const connectionCheck = new ConnectionCheck();
   const filesSpaceIndex = new FilesSpaceIndex(index, repository, storages, fileKinds, events);
+  const bin = new FilesSpaceBinRepositoryForTests();
+  const history = new FilesSpaceHistoryRepositoryForTests();
   const filesSpaces = new FilesSpaces(
     repository,
     adapters,
@@ -53,9 +63,31 @@ export function filesTestbed(projectFolders: { name: string; path: string }[] = 
     new OfficeDataDirectory(officeDataPath),
     schedule,
     events,
+    history,
   );
-  return {
+  const writes = new FilesSpaceWrites(
+    repository,
+    index,
+    filesSpaceIndex,
+    storages,
+    bin,
+    history,
+    settingsStore,
     schedule,
+    events,
+  );
+  const files = new FilesSpaceFiles(writes);
+  const transfers = new FilesSpaceTransfers(writes, filesSpaceIndex, events);
+  const binService = new FilesSpaceBin(writes, bin, index, filesSpaceIndex, schedule);
+  return {
+    files,
+    transfers,
+    binService,
+    schedule,
+    events,
+    bin,
+    history,
+    writes,
     published,
     index,
     repository,

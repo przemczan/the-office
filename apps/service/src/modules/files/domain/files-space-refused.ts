@@ -20,4 +20,59 @@ export class FilesSpaceNotFound extends Error {
   static entry(filesSpaceName: string, entryId: string): FilesSpaceNotFound {
     return new FilesSpaceNotFound(`${filesSpaceName} has no file or folder "${entryId}".`);
   }
+
+  /** An unfinished upload that completed, was aborted or was dropped past its time. */
+  static upload(filesSpaceName: string, uploadId: string): FilesSpaceNotFound {
+    return new FilesSpaceNotFound(
+      `${filesSpaceName} has no unfinished upload "${uploadId}"; it completed, was cancelled or was kept past its time. Upload the file again.`,
+    );
+  }
+}
+
+/**
+ * A write onto a name its folder already holds, with no answer to it yet (spec §2.17, "A name
+ * already there"): the user is asked Replace, Keep both or Skip; an Agent repeats its call saying
+ * which.
+ */
+export class FilesSpaceNameTaken extends FilesSpaceRefused {
+  constructor(
+    readonly filesSpaceName: string,
+    /** The path already there. */
+    readonly path: string,
+  ) {
+    super([
+      `${path} is already in ${filesSpaceName}. Say whether to Replace it (it goes to the bin), Keep both, or Skip.`,
+    ]);
+    this.name = "FilesSpaceNameTaken";
+  }
+}
+
+/**
+ * A write over a file that changed since the writer read it (spec §2.17, "Two writers on one
+ * file"), in the spec's words.
+ */
+export class FilesSpaceChangedSinceRead extends FilesSpaceRefused {
+  constructor(
+    readonly filesSpaceName: string,
+    readonly path: string,
+    readonly modifiedAt: Date | null,
+  ) {
+    super([
+      `Not done: ${path} in ${filesSpaceName} changed since you read it (modified ${modifiedAt?.toISOString() ?? "at a time its storage doesn't keep"}). Read it again, then repeat the call with its new change tag.`,
+    ]);
+    this.name = "FilesSpaceChangedSinceRead";
+  }
+}
+
+/** A write the storage refused as full (spec §2.17, "A full storage"), naming the Files space. */
+export class FilesSpaceFull extends FilesSpaceRefused {
+  constructor(
+    readonly filesSpaceName: string,
+    storageMessage: string,
+  ) {
+    super([
+      `Not done: ${filesSpaceName} is full; its storage refused the write (${storageMessage}).`,
+    ]);
+    this.name = "FilesSpaceFull";
+  }
 }

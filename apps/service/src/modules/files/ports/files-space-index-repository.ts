@@ -14,6 +14,17 @@ export interface EntryToKeep extends FilesSpaceEntry {
   readonly pathKey: string;
 }
 
+/** An entry's new place, by the id it keeps. */
+export interface PlacedEntry {
+  readonly id: string;
+  readonly filesSpaceId: string;
+  readonly parentId: string;
+  readonly name: string;
+  readonly path: string;
+  readonly pathKey: string;
+  readonly kind: EntryKind;
+}
+
 /** Where a folder's page goes on: after this entry, folders first, then by key. */
 export interface FolderPageCursor {
   readonly kind: EntryKind;
@@ -69,6 +80,14 @@ export abstract class FilesSpaceIndexRepository {
     folderId: string,
     children: readonly EntryToKeep[],
   ): Promise<void>;
+
+  /**
+   * Puts an entry The Office moved, restored or made at its new place under the id it keeps, before
+   * its folder is read again (which keeps ids by name). An id the index holds moves with everything
+   * below it, to another Files space too; whatever else held the key goes, with all below it. An id
+   * it doesn't hold is added as a stub the folder's next read fills in.
+   */
+  abstract place(entry: PlacedEntry): Promise<void>;
 
   /** Deletes an entry and everything below it. */
   abstract removeSubtree(filesSpaceId: string, id: string): Promise<void>;

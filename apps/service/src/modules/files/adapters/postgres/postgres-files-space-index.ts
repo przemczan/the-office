@@ -7,6 +7,7 @@ import {
   type FolderPageCursor,
   type IndexedEntry,
   type IndexFolderPage,
+  type PlacedEntry,
 } from "../../ports/files-space-index-repository.js";
 import { filesSpaceEntries } from "./files.schema.js";
 import { nameSearchVector } from "./name-search.js";
@@ -195,6 +196,47 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
             },
           });
       }
+    });
+  }
+
+  async place(entry: PlacedEntry): Promise<void> {
+    await this.database.transaction(async (transaction) => {
+      const [held] = await transaction
+        .select({
+          filesSpaceId: filesSpaceEntries.filesSpaceId,
+          path: filesSpaceEntries.path,
+          pathKey: filesSpaceEntries.pathKey,
+        })
+        .from(filesSpaceEntries)
+        .where(eq(filesSpaceEntries.id, entry.id));
+      const inPlace = held?.filesSpaceId === entry.filesSpaceId && held.pathKey === entry.pathKey;
+      if (!inPlace) {
+        await transaction
+          .delete(filesSpaceEntries)
+          .where(
+            and(eq(filesSpaceEntries.filesSpaceId, entry.filesSpaceId), atOrBelow(entry.pathKey)),
+          );
+      }
+      if (held === undefined) {
+        await transaction.insert(filesSpaceEntries).values({
+          ...entry,
+          size: 0,
+          nameProblems: [],
+        });
+        return;
+      }
+      await transaction
+        .update(filesSpaceEntries)
+        .set({
+          filesSpaceId: entry.filesSpaceId,
+          pathKey: sql`${entry.pathKey}::text || substr(${filesSpaceEntries.pathKey}, length(${held.pathKey}::text) + 1)`,
+          path: sql`${entry.path}::text || substr(${filesSpaceEntries.path}, length(${held.path}::text) + 1)`,
+        })
+        .where(and(eq(filesSpaceEntries.filesSpaceId, held.filesSpaceId), atOrBelow(held.pathKey)));
+      await transaction
+        .update(filesSpaceEntries)
+        .set({ parentId: entry.parentId, name: entry.name })
+        .where(eq(filesSpaceEntries.id, entry.id));
     });
   }
 

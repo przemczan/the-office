@@ -1,6 +1,12 @@
 import { Catch, HttpStatus, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { Response } from "express";
-import { FilesSpaceNotFound, FilesSpaceRefused } from "../../domain/files-space-refused.js";
+import {
+  FilesSpaceChangedSinceRead,
+  FilesSpaceFull,
+  FilesSpaceNameTaken,
+  FilesSpaceNotFound,
+  FilesSpaceRefused,
+} from "../../domain/files-space-refused.js";
 import { StorageFailure, type StorageFailureKind } from "../../domain/storage-failure.js";
 
 type FilesSpaceRefusal = FilesSpaceRefused | FilesSpaceNotFound | StorageFailure;
@@ -16,7 +22,9 @@ const STORAGE_FAILURE_STATUS: Readonly<Record<StorageFailureKind, HttpStatus>> =
 };
 
 /**
- * A refused change answers 422 with every reason, joined into `message` for the web's toast; no
+ * A name already there and a change since the writer read the file answer 409, with `kind` and the
+ * path, so the web asks Replace, Keep both or Skip, or reads the file again; a full storage 507.
+ * Any other refused change answers 422 with every reason, joined into `message` for the web's toast; no
  * such Files space, file or folder answers 404; a storage's failure answers by its kind, its
  * message naming the Files space (spec §2.17, "Connection check"), never a credential.
  */
@@ -28,6 +36,23 @@ export class FilesSpaceRefusalsFilter implements ExceptionFilter<FilesSpaceRefus
       response.status(HttpStatus.NOT_FOUND).json({
         statusCode: HttpStatus.NOT_FOUND,
         message: error.message,
+      });
+      return;
+    }
+    if (error instanceof FilesSpaceNameTaken || error instanceof FilesSpaceChangedSinceRead) {
+      response.status(HttpStatus.CONFLICT).json({
+        statusCode: HttpStatus.CONFLICT,
+        message: error.message,
+        kind: error instanceof FilesSpaceNameTaken ? "name-already-there" : "changed-since-read",
+        path: error.path,
+      });
+      return;
+    }
+    if (error instanceof FilesSpaceFull) {
+      response.status(HttpStatus.INSUFFICIENT_STORAGE).json({
+        statusCode: HttpStatus.INSUFFICIENT_STORAGE,
+        message: error.message,
+        kind: "full",
       });
       return;
     }

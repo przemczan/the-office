@@ -47,6 +47,9 @@ export type BinReason = "deleted" | "replaced";
 /** What an upload does onto a name its folder already holds (spec §2.17, "A name already there"). */
 export type OnClash = "ask" | "replace" | "keep-both" | "skip";
 
+/** The answer to a name already there, once it is given. */
+export type ClashChoice = Exclude<OnClash, "ask">;
+
 /** The changes a Files space's History records (spec §2.17, "A Files space's History"). */
 export type HistoryChange =
   | "upload"
@@ -64,11 +67,13 @@ export type HistoryChange =
 export type CopyState = "copying" | "switched" | "failed" | "cancelled";
 
 /**
- * Who made a change: a user, or a person by their Role's key with the user who asked and the user
- * who allowed a held call, as a record's History names them.
+ * Who made a change: a user, a person by their Role's key with the user who asked and the user
+ * who allowed a held call, as a record's History names them, or The Office itself (the Bin period's
+ * deletes).
  */
 export type FilesSpaceAuthor =
   | { readonly kind: "user"; readonly user: UserMention }
+  | { readonly kind: "office" }
   | {
       readonly kind: "person";
       readonly roleKey: string;

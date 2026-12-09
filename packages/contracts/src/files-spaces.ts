@@ -546,11 +546,250 @@ export const RESCAN_FILES_SPACE_ACTION = officeAction({
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
+/**
+ * What a write does onto a name its folder already holds (spec §2.17, "A name already there"): ask
+ * (refused, 409, naming the path, so the user or the Agent chooses), Replace (what is there goes to
+ * the bin), Keep both (`name (2).ext`) or Skip.
+ */
+export const filesSpaceOnClashSchema = z.enum(["ask", "replace", "keep-both", "skip"]);
+export type FilesSpaceOnClash = z.infer<typeof filesSpaceOnClashSchema>;
+
+/** A change tag as a read answered it (`changeTag` of an entry), so a write over it is refused when it changed. */
+const changeTagSchema = z.string().min(1);
+
+/** The folder a write goes into, by its id; null for the root folder. */
+const intoFolderSchema = z.uuid().nullable();
+
+/** A write's answer: the file or folder written, null when it was skipped onto a name already there. */
+export const filesSpaceWrittenSchema = z.object({ entry: filesSpaceEntrySchema.nullable() });
+export type FilesSpaceWritten = z.infer<typeof filesSpaceWrittenSchema>;
+
+/** A file or folder of a Files space, as a route's path names it. */
+export const filesSpaceEntryIdSchema = z.object({ id: z.uuid(), entryId: z.uuid() });
+export type FilesSpaceEntryId = z.infer<typeof filesSpaceEntryIdSchema>;
+
+/** Office action: a new folder (spec §2.17, "Folders and files"). */
+export const MAKE_FILES_SPACE_FOLDER_ACTION = officeAction({
+  name: "make_files_space_folder",
+  title: "Make a folder in a Files space",
+  description:
+    "Makes a new folder in a folder of a Files space (folderId null for its root). A name already there asks unless onClash says keep-both or skip.",
+  input: z.object({
+    id: z.uuid(),
+    folderId: intoFolderSchema,
+    name: z.string().min(1),
+    onClash: filesSpaceOnClashSchema.default("ask"),
+  }),
+  answer: filesSpaceWrittenSchema,
+  route: { method: "POST", path: "/files-spaces/:id/folders" },
+  status: 201,
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ id }) => ({ kind: "files-space", id }),
+});
+
+/**
+ * Office action: a text file written whole, new or over the file there (a save in the document
+ * window too), at most the editable text size. Over a file, its change tag is checked and the
+ * earlier copy goes to the bin as a version.
+ */
+export const WRITE_FILES_SPACE_FILE_ACTION = officeAction({
+  name: "write_files_space_file",
+  title: "Write a file in a Files space",
+  description: `Writes a text file whole into a folder of a Files space (folderId null for its root), at most ${FILES_SPACE_EDITABLE_TEXT_BYTES} bytes. To write over a file, give the change tag you read it with; the earlier copy goes to the bin as a version. Otherwise a name already there asks unless onClash says replace, keep-both or skip.`,
+  input: z.object({
+    id: z.uuid(),
+    folderId: intoFolderSchema,
+    name: z.string().min(1),
+    content: z
+      .string()
+      .refine(
+        (content) => new TextEncoder().encode(content).length <= FILES_SPACE_EDITABLE_TEXT_BYTES,
+        {
+          error: `A file written whole is at most ${FILES_SPACE_EDITABLE_TEXT_BYTES} bytes.`,
+        },
+      ),
+    changeTag: changeTagSchema.optional(),
+    onClash: filesSpaceOnClashSchema.default("ask"),
+  }),
+  answer: filesSpaceWrittenSchema,
+  route: { method: "POST", path: "/files-spaces/:id/files" },
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ id }) => ({ kind: "files-space", id }),
+});
+
+/** What a move or a copy takes beside its entry: where it goes, under what name. */
+const transferInputSchema = filesSpaceEntryIdSchema.extend({
+  /** The Files space it goes to; its own when left out. */
+  toFilesSpaceId: z.uuid().optional(),
+  /** The folder it goes into; null for the root. */
+  toFolderId: intoFolderSchema,
+  /** Its new name; its own when left out. */
+  name: z.string().min(1).optional(),
+  onClash: filesSpaceOnClashSchema.default("ask"),
+  /** Names the `files-space-transfer.progress` events of a long move or copy. */
+  transferId: z.uuid().optional(),
+});
+
+/**
+ * Office action: a move or a rename, within a Files space or to another (spec §2.17, "Moving,
+ * renaming and copying"); the file or folder keeps its id.
+ */
+export const MOVE_IN_FILES_SPACE_ACTION = officeAction({
+  name: "move_in_files_space",
+  title: "Move or rename in a Files space",
+  description:
+    "Moves or renames a file or folder, within its Files space or to another; it keeps its id. Give the change tag you read a file with, so a change since is refused. A name already there asks unless onClash says replace, keep-both or skip.",
+  input: transferInputSchema.extend({ changeTag: changeTagSchema.optional() }),
+  answer: filesSpaceWrittenSchema,
+  route: { method: "POST", path: "/files-spaces/:id/entries/:entryId/move" },
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ entryId }) => ({ kind: "files-space-entry", id: entryId }),
+});
+
+/** Office action: a copy, within a Files space or to another; the copy has ids of its own. */
+export const COPY_IN_FILES_SPACE_ACTION = officeAction({
+  name: "copy_in_files_space",
+  title: "Copy in a Files space",
+  description:
+    "Copies a file or folder, within its Files space or to another. A name already there asks unless onClash says replace, keep-both or skip.",
+  input: transferInputSchema,
+  answer: filesSpaceWrittenSchema,
+  route: { method: "POST", path: "/files-spaces/:id/entries/:entryId/copy" },
+  status: 201,
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ entryId }) => ({ kind: "files-space-entry", id: entryId }),
+});
+
+/** Office action: a delete, into the bin (spec §2.17, "The bin"); answers what is in the bin. */
+export const DELETE_IN_FILES_SPACE_ACTION = officeAction({
+  name: "delete_in_files_space",
+  title: "Delete into a Files space's bin",
+  description:
+    "Deletes a file or folder into its Files space's bin, where it stays for the Bin period and can be restored. Give the change tag you read a file with, so a change since is refused.",
+  input: z.object({
+    id: z.uuid(),
+    entryId: z.uuid(),
+    changeTag: changeTagSchema.optional(),
+  }),
+  answer: filesSpaceBinItemSchema,
+  route: { method: "POST", path: "/files-spaces/:id/bin" },
+  status: 201,
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ entryId }) => ({ kind: "files-space-entry", id: entryId }),
+});
+
+/**
+ * Office action: puts something in the bin back where it was, its missing folders made again;
+ * a version of a file is restored over the file at its path now (Restore this version), its change
+ * tag checked.
+ */
+export const RESTORE_FROM_BIN_ACTION = officeAction({
+  name: "restore_from_bin",
+  title: "Restore from a Files space's bin",
+  description:
+    "Puts a file or folder in a Files space's bin back where it was, making missing folders again; a version of a file goes back at the file's path now. To restore a version over the file, give onClash replace and the change tag you read the file with. A name already there asks unless onClash says replace, keep-both or skip.",
+  input: z.object({
+    id: z.uuid(),
+    binItemId: z.uuid(),
+    changeTag: changeTagSchema.optional(),
+    onClash: filesSpaceOnClashSchema.default("ask"),
+  }),
+  answer: filesSpaceWrittenSchema,
+  route: { method: "POST", path: "/files-spaces/:id/bin/:binItemId/restore" },
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ id }) => ({ kind: "files-space", id }),
+});
+
+/** Office action: a Files space's name, unique among the Files spaces. */
+export const RENAME_FILES_SPACE_ACTION = officeAction({
+  name: "rename_files_space",
+  title: "Rename a Files space",
+  description: "Renames a Files space; no two Files spaces share a name. Answers the Files space.",
+  input: z.object({ id: z.uuid(), name: newFilesSpaceSchema.shape.name }),
+  answer: filesSpaceSchema,
+  route: { method: "PUT", path: "/files-spaces/:id/name" },
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ id }) => ({ kind: "files-space", id }),
+});
+
 /** The Files space's Office actions, each declared above. */
 export const FILES_SPACE_OFFICE_ACTIONS = [
   SET_FILES_SPACE_SETTINGS_ACTION,
   RESCAN_FILES_SPACE_ACTION,
+  MAKE_FILES_SPACE_FOLDER_ACTION,
+  WRITE_FILES_SPACE_FILE_ACTION,
+  MOVE_IN_FILES_SPACE_ACTION,
+  COPY_IN_FILES_SPACE_ACTION,
+  DELETE_IN_FILES_SPACE_ACTION,
+  RESTORE_FROM_BIN_ACTION,
+  RENAME_FILES_SPACE_ACTION,
 ] as const;
+
+/**
+ * POST /files-spaces/:id/uploads: begins an upload in parts of `FILES_SPACE_UPLOAD_PART_BYTES`
+ * into a folder (null for the root). Refused (422) over the Upload size limit, naming it, before
+ * any part is sent, and when the name breaks the rule; a name already there asks (409) unless
+ * `onClash` answers it, which completing applies again. Skip uploads nothing, so the web leaves the
+ * file out rather than begin it.
+ */
+export const newFilesSpaceUploadSchema = z.object({
+  folderId: intoFolderSchema,
+  name: z.string().min(1),
+  size: z.number().int().nonnegative(),
+  onClash: filesSpaceOnClashSchema.exclude(["skip"]).default("ask"),
+});
+export type NewFilesSpaceUpload = z.infer<typeof newFilesSpaceUploadSchema>;
+
+/**
+ * An unfinished upload (spec §2.17, "Writing in parts"): POST …/uploads answers it (201), each
+ * PUT …/uploads/:uploadId/parts/:part (the part's bytes as `application/octet-stream`) and GET
+ * …/uploads/:uploadId answer it as it is, so a broken upload resumes after `partsReceived`.
+ */
+export const filesSpaceUploadSchema = z.object({
+  id: z.uuid(),
+  filesSpaceId: z.uuid(),
+  path: z.string(),
+  size: z.number().int().nonnegative(),
+  partSize: z.number().int().positive(),
+  partCount: z.number().int().nonnegative(),
+  partsReceived: z.number().int().nonnegative(),
+  expiresAt: z.iso.datetime(),
+});
+export type FilesSpaceUpload = z.infer<typeof filesSpaceUploadSchema>;
+
+/** An upload by its Files space's id and its own, as its routes' paths name it. */
+export const filesSpaceUploadIdSchema = z.object({ id: z.uuid(), uploadId: z.uuid() });
+
+/** A part by its number, from 1, as PUT …/uploads/:uploadId/parts/:part names it. */
+export const filesSpaceUploadPartSchema = filesSpaceUploadIdSchema.extend({
+  part: z.coerce.number().int().positive(),
+});
+
+/**
+ * POST …/uploads/:uploadId/complete: puts the file in place once every part is there; `onClash`
+ * answers a name taken meanwhile, else the begin's answer holds. Answers the file (201), null
+ * when skipped.
+ */
+export const completeFilesSpaceUploadSchema = z.object({
+  onClash: filesSpaceOnClashSchema.optional(),
+});
+export type CompleteFilesSpaceUpload = z.infer<typeof completeFilesSpaceUploadSchema>;
+
+/**
+ * POST /files-spaces/:id/bin/deletions (the user's alone, spec §2.17 "Who may do what"): deletes
+ * these items of the bin for good; 204.
+ */
+export const filesSpaceBinDeletionsSchema = z.object({
+  binItemIds: z.array(z.uuid()).min(1),
+});
+export type FilesSpaceBinDeletions = z.infer<typeof filesSpaceBinDeletionsSchema>;
 
 /** The Files space's Notification kinds (spec §2.17, "Notifications"), in `notificationKindSchema`. */
 export const FILES_SPACE_NOTIFICATION_KINDS = [

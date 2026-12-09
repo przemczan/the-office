@@ -3,6 +3,7 @@ import { Logger, type DynamicModule, type INestApplication } from "@nestjs/commo
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { ActionRuns } from "./modules/actions/index.js";
+import { FilesSpaceBin } from "./modules/files/index.js";
 import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversations/index.js";
 import { StageRunLogs } from "./modules/pipelines/index.js";
 import { GitStateOperations } from "./modules/projects/index.js";
@@ -186,6 +187,7 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
   app.get(InitiativeArchiving).start();
   app.get(BranchCleanup).start();
   app.get(TestBuildRetention).start();
+  app.get(FilesSpaceBin).start();
   // A restart dropped every relay socket, so every open Connected device ends as tab closed.
   void app
     .get(ConnectedDevices)

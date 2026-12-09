@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { EntryBelow } from "../../domain/bin-item.js";
 import type {
   AskedBy,
   BinReason,
@@ -127,6 +128,8 @@ export const filesSpaceBin = pgTable(
     deleteForGoodAt: timestamp("delete_for_good_at", { withTimezone: true }).notNull(),
     /** When it was deleted for good, by the Bin period or a user; null while it is in the bin. */
     deletedForGoodAt: timestamp("deleted_for_good_at", { withTimezone: true }),
+    /** A deleted folder's files and folders, each by its id and path from it, so a restore keeps them. */
+    entriesBelow: jsonb("entries_below").$type<readonly EntryBelow[]>().notNull().default([]),
   },
   (table) => [
     index("files_space_bin_entry").on(table.filesSpaceId, table.entryId),
@@ -182,6 +185,8 @@ export const filesSpaceHistory = pgTable(
     madeBy: jsonb("made_by").$type<FilesSpaceAuthor>().notNull(),
     /** The work an Agent's change was made for; null for a user's own change. */
     askedBy: jsonb("asked_by").$type<AskedBy>(),
+    /** The Thread whose session made an Agent's change; null for a user's own change. */
+    threadId: text("thread_id"),
     at: timestamp("at", { withTimezone: true }).notNull(),
   },
   (table) => [

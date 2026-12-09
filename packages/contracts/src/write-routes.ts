@@ -136,6 +136,12 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   // Files spaces: adding and removing one are the user's alone.
   { route: "POST /files-spaces", specHeading: "2.17-files-space.md#who-may-do-what" },
   { route: "DELETE /files-spaces/:id", specHeading: "2.17-files-space.md#who-may-do-what" },
+  // Emptying a Files space's bin and deleting from it for good are the user's alone.
+  { route: "DELETE /files-spaces/:id/bin", specHeading: "2.17-files-space.md#who-may-do-what" },
+  {
+    route: "POST /files-spaces/:id/bin/deletions",
+    specHeading: "2.17-files-space.md#who-may-do-what",
+  },
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [
@@ -256,6 +262,22 @@ const NO_ACTION: readonly NoActionRoute[] = [
     route: "POST /files-spaces/:id/connection-check",
     reason:
       "Try again runs the connection check, which an Agent's next call to the storage runs too.",
+  },
+  {
+    route: "POST /files-spaces/:id/uploads",
+    reason: "An Agent saves a worktree file with save_to_files_space.",
+  },
+  {
+    route: "PUT /files-spaces/:id/uploads/:uploadId/parts/:part",
+    reason: "An Agent saves a worktree file with save_to_files_space.",
+  },
+  {
+    route: "POST /files-spaces/:id/uploads/:uploadId/complete",
+    reason: "An Agent saves a worktree file with save_to_files_space.",
+  },
+  {
+    route: "DELETE /files-spaces/:id/uploads/:uploadId",
+    reason: "An Agent saves a worktree file with save_to_files_space.",
   },
 ];
 

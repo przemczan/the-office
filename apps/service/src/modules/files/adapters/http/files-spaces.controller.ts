@@ -41,7 +41,7 @@ const folderParamsSchema = filesSpaceIdSchema.extend({
 type FolderParams = z.infer<typeof folderParamsSchema>;
 
 /** A user's own change, as Files records who made it. */
-function byTheUser(signedIn: SignedIn): MadeBy {
+export function byTheUser(signedIn: SignedIn): MadeBy {
   return { author: { kind: "user", user: userOf(signedIn) }, askedBy: null };
 }
 

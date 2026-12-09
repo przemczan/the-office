@@ -235,7 +235,7 @@ export class LocalDiskStorage extends FilesSpaceStorage {
     });
   }
 
-  async completeWrite(token: WriteToken): Promise<void> {
+  async completeWrite(token: WriteToken, path?: string): Promise<void> {
     return failingAsStorage(async () => {
       const upload = uploadOf(token);
       const file = await this.uploadFile(upload.id, false);
@@ -252,7 +252,7 @@ export class LocalDiskStorage extends FilesSpaceStorage {
       } finally {
         await handle.close();
       }
-      const target = await this.located(upload.path);
+      const target = await this.located(path ?? upload.path);
       await putFileInPlace(
         file,
         target.absolute,

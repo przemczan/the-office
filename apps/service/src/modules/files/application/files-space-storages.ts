@@ -52,6 +52,10 @@ export class FilesSpaceStorages {
       result = await call(storage);
     } catch (error) {
       if (!(error instanceof StorageFailure)) throw error;
+      // Another Files space's failure, from a write across two, is that one's to mark.
+      if (error instanceof FilesSpaceStorageFailure && error.filesSpaceId !== filesSpace.id) {
+        throw error;
+      }
       if (error.marksUnreachable) await this.markUnreachable(filesSpace, error.storageMessage);
       throw error instanceof FilesSpaceStorageFailure
         ? error

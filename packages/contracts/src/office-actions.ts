@@ -23,6 +23,7 @@ export type OfficeActionSubjectKind =
   | "prompt-template"
   | "office-setting"
   | "files-space"
+  | "files-space-entry"
   | "test-instance"
   | "saved-view"
   | "drop-reason"

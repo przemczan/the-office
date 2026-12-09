@@ -99,9 +99,10 @@ export abstract class FilesSpaceStorage {
 
   /**
    * Puts the written file in place: if-free fails as already there when the name is taken by then;
-   * replace puts it over the file there.
+   * replace puts it over the file there. `path`, when given, is where it goes instead of the path
+   * the write began at: an upload's Keep both answered only as it completes lands at a numbered name.
    */
-  abstract completeWrite(token: WriteToken): Promise<void>;
+  abstract completeWrite(token: WriteToken, path?: string): Promise<void>;
 
   /** Drops an unfinished write's parts. */
   abstract abortWrite(token: WriteToken): Promise<void>;

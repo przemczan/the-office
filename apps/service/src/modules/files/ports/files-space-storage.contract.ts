@@ -202,6 +202,18 @@ export function describeStoragePort(name: string, makeStorage: MakeStorage): voi
         expect((await listAll(storage, "inbox")).map((entry) => entry.name)).toEqual(["new.txt"]);
       });
 
+      it("puts the write at the path completing names, rather than the one it began at", async () => {
+        const storage = await fresh();
+        const token = await storage.beginWrite("asked.txt", start(4, "if-free"));
+        await storage.writePart(token, 1, partOf("abcd"));
+        await writeWhole(storage, "asked.txt", "other writer");
+
+        await storage.completeWrite(roundTripped(token), "asked (2).txt");
+
+        expect(await textOf(await storage.read("asked (2).txt"))).toBe("abcd");
+        expect(await textOf(await storage.read("asked.txt"))).toBe("other writer");
+      });
+
       it("drops an aborted write, leaving nothing", async () => {
         const storage = await fresh();
         const token = await storage.beginWrite("dropped.txt", start(4, "if-free"));

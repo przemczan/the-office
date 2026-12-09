@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
+import { FilesSpaceBin } from "../../application/files-space-bin.js";
+import { FilesSpaceFiles } from "../../application/files-space-files.js";
 import { FilesSpaceIndex } from "../../application/files-space-index.js";
 import { FilesSpaceOfficeSettings } from "../../application/files-space-office-settings.js";
+import { FilesSpaceTransfers } from "../../application/files-space-transfers.js";
+import { FilesSpaces } from "../../application/files-spaces.js";
 import {
   eventLike,
   filesTestbed,
@@ -55,6 +59,10 @@ beforeEach(async () => {
     providers: [
       { provide: FilesSpaceOfficeSettings, useValue: files.settings },
       { provide: FilesSpaceIndex, useValue: files.filesSpaceIndex },
+      { provide: FilesSpaces, useValue: files.filesSpaces },
+      { provide: FilesSpaceFiles, useValue: files.files },
+      { provide: FilesSpaceTransfers, useValue: files.transfers },
+      { provide: FilesSpaceBin, useValue: files.binService },
       { provide: SessionPeople, useValue: new SessionPeopleForTests() },
       { provide: OfficeToolRegistry, useValue: new OfficeToolRegistry() },
       FilesSpaceOfficeActions,
@@ -142,6 +150,7 @@ describe("set_files_space_settings as an Office tool", () => {
         new FilesSpaceSettingsChanged({
           author: { kind: "person", roleKey: "developer", askedBy: ANN },
           askedBy: { kind: "task", id: "task-7" },
+          threadId: "thread-1",
         }),
       ),
     );
@@ -206,6 +215,7 @@ describe("rescan_files_space", () => {
         new FilesSpaceRescanned(filesSpace.id, "Docs", {
           author: { kind: "person", roleKey: "developer", askedBy: ANN },
           askedBy: { kind: "task", id: "task-7" },
+          threadId: "thread-1",
         }),
       ),
     );

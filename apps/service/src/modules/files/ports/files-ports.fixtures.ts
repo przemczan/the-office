@@ -17,6 +17,7 @@ import {
   type FolderPageCursor,
   type IndexedEntry,
   type IndexFolderPage,
+  type PlacedEntry,
 } from "./files-space-index-repository.js";
 import { FilesSpaceRepository, type FilesSpaceRecordChange } from "./files-space-repository.js";
 import { FilesSpaceSettingsStore } from "./files-space-settings-store.js";
@@ -220,6 +221,37 @@ export class FilesSpaceIndexRepositoryForTests extends FilesSpaceIndexRepository
     if (new Set(keys).size !== keys.length) {
       return Promise.reject(new Error("Two entries of one Files space share a key."));
     }
+    return Promise.resolve();
+  }
+
+  place(entry: PlacedEntry): Promise<void> {
+    const held = this.entries.get(entry.id);
+    const inPlace = held?.filesSpaceId === entry.filesSpaceId && held.pathKey === entry.pathKey;
+    if (!inPlace) {
+      const there = this.of(entry.filesSpaceId).find((each) => each.pathKey === entry.pathKey);
+      if (there !== undefined) this.dropSubtree(there);
+    }
+    if (held === undefined) {
+      this.entries.set(entry.id, {
+        ...entry,
+        size: 0,
+        modifiedAt: null,
+        changeTag: null,
+        mediaType: null,
+        text: null,
+        nameProblems: [],
+      });
+      return Promise.resolve();
+    }
+    for (const below of this.below(held)) {
+      this.entries.set(below.id, {
+        ...below,
+        filesSpaceId: entry.filesSpaceId,
+        path: entry.path + below.path.slice(held.path.length),
+        pathKey: entry.pathKey + below.pathKey.slice(held.pathKey.length),
+      });
+    }
+    this.entries.set(entry.id, { ...held, ...entry });
     return Promise.resolve();
   }
 
@@ -432,17 +464,18 @@ export class FilesSpaceStorageForTests extends FilesSpaceStorage {
     });
   }
 
-  completeWrite(token: WriteToken): Promise<void> {
+  completeWrite(token: WriteToken, path?: string): Promise<void> {
     return this.call("completeWrite", () => {
       const write = this.writeOf(token);
-      if (write.start.mode === "if-free" && this.things.has(write.path)) {
-        throw new StorageFailure("already-there", `${write.path} is there already.`);
+      const target = path ?? write.path;
+      if (write.start.mode === "if-free" && this.things.has(target)) {
+        throw new StorageFailure("already-there", `${target} is there already.`);
       }
-      if (this.things.get(parentOf(write.path))?.kind !== "folder") {
-        throw new StorageFailure("not-found", `No folder for ${write.path}.`);
+      if (this.things.get(parentOf(target))?.kind !== "folder") {
+        throw new StorageFailure("not-found", `No folder for ${target}.`);
       }
       const parts = [...write.parts.entries()].toSorted(([one], [other]) => one - other);
-      this.things.set(write.path, {
+      this.things.set(target, {
         kind: "file",
         bytes: Buffer.concat(parts.map(([, bytes]) => bytes)),
         modifiedAt: this.tick(),

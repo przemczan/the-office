@@ -7,8 +7,10 @@ import {
   FilesSpaceFolderChanged,
   FilesSpaceReachableAgain,
   FilesSpaceRemoved,
+  FilesSpaceRenamed,
   FilesSpaceRescanned,
   FilesSpaceSettingsChanged,
+  FilesSpaceTransferProgressed,
 } from "../../domain/files-space-events.js";
 
 type WebEventOf<Type extends FilesSpaceWebEvent["type"]> = Omit<
@@ -25,9 +27,10 @@ function changed({
 }
 
 /**
- * A Files space added, removed, Unreachable, reachable again or read again whole reaches the web
- * as `files-space.changed`, so its lists read it again; a folder's entries changing as
- * `files-space-folder.changed`; the Upload size limit or Bin period changing as
+ * A Files space added, removed, renamed, Unreachable, reachable again or read again whole reaches
+ * the web as `files-space.changed`, so its lists read it again; a folder's entries changing as
+ * `files-space-folder.changed`; a long move's or copy's progress as
+ * `files-space-transfer.progress`; the Upload size limit or Bin period changing as
  * `files-space-settings.changed`.
  */
 @Injectable()
@@ -40,12 +43,28 @@ export class FilesSpaceWebEvents implements OnModuleInit {
     this.forwarding.forward(FilesSpaceBecameUnreachable, changed);
     this.forwarding.forward(FilesSpaceReachableAgain, changed);
     this.forwarding.forward(FilesSpaceRescanned, changed);
+    this.forwarding.forward(FilesSpaceRenamed, changed);
     this.forwarding.forward(
       FilesSpaceFolderChanged,
       ({ filesSpaceId, folderId }): WebEventOf<"files-space-folder.changed"> => ({
         type: "files-space-folder.changed",
         filesSpaceId,
         folderId,
+      }),
+    );
+    this.forwarding.forward(
+      FilesSpaceTransferProgressed,
+      ({
+        transferId,
+        filesSpaceId,
+        files,
+        bytes,
+      }): WebEventOf<"files-space-transfer.progress"> => ({
+        type: "files-space-transfer.progress",
+        transferId,
+        filesSpaceId,
+        files,
+        bytes,
       }),
     );
     this.forwarding.forward(

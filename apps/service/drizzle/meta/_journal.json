@@ -1730,6 +1730,13 @@
       "when": 1796832793744,
       "tag": "0246_files_space",
       "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1796836645315,
+      "tag": "0247_files_space_bin_entries_below",
+      "breakpoints": true
     }
   ]
 }

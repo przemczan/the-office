@@ -4,15 +4,17 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { addFilesSpace, removeFilesSpace, type FilesSpace } from "../domain/files-space.js";
-import type { MadeBy } from "../domain/files-space-events.js";
+import { FilesSpaceRenamed, type MadeBy } from "../domain/files-space-events.js";
 import type { CredentialField, StorageSettings } from "../domain/files-space-records.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
+import { sameName } from "../domain/names.js";
 import { StorageFailure } from "../domain/storage-failure.js";
 import {
   storagePlaceProblems,
   type PlaceSurroundings,
   type PlaceTaken,
 } from "../domain/storage-place.js";
+import { FilesSpaceHistoryRepository } from "../ports/files-space-history-repository.js";
 import { FilesSpaceRepository } from "../ports/files-space-repository.js";
 import { ProjectFolders } from "../ports/project-folders.js";
 import {
@@ -51,6 +53,7 @@ export class FilesSpaces {
     private readonly officeData: OfficeDataDirectory,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
+    private readonly history: FilesSpaceHistoryRepository,
   ) {}
 
   /** Every Files space, by name. */
@@ -126,6 +129,43 @@ export class FilesSpaces {
     const { event } = removeFilesSpace(await this.get(id), madeBy);
     await this.repository.remove(id);
     await this.events.publish(event);
+  }
+
+  /**
+   * Renames a Files space, refused when another Files space has the name as names compare;
+   * records the rename in its History and publishes `FilesSpaceRenamed`. Its files stay where
+   * they are.
+   */
+  async rename(id: string, name: string, madeBy: MadeBy): Promise<FilesSpace> {
+    const newName = name.trim();
+    const taken = (await this.repository.list()).find(
+      (other) => other.id !== id && sameName(other.name, newName),
+    );
+    if (taken !== undefined) {
+      throw new FilesSpaceRefused([`There is a Files space named ${taken.name} already.`]);
+    }
+    const renamed = await this.repository.update(id, (filesSpace) =>
+      filesSpace.name === newName
+        ? undefined
+        : {
+            filesSpace: { ...filesSpace, name: newName },
+            event: new FilesSpaceRenamed(id, filesSpace.name, newName, madeBy),
+          },
+    );
+    if (renamed === undefined) return this.get(id);
+    const { event } = renamed;
+    await this.history.add({
+      filesSpaceId: id,
+      change: "rename",
+      entryId: null,
+      path: null,
+      toPath: null,
+      detail: { from: event.from, name: event.name },
+      madeBy,
+      at: this.schedule.now(),
+    });
+    await this.events.publish(event);
+    return renamed.filesSpace;
   }
 
   /**
