@@ -1,14 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import type { NewIdea } from "@the-office/contracts";
-import { Field, Input, RadioGroup } from "@the-office/ui";
-import type { ReactNode } from "react";
+import { Input } from "@the-office/ui";
+import { useState, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { MentionField } from "../mentions/mention-field.tsx";
 import type { Mentions } from "../mentions/mention-picker.tsx";
-import { ProjectChip } from "../project-chip.tsx";
-
-/** The radio value for an Idea with no Project. */
-const OFFICE_WIDE = "";
+import { ProjectPicker, useProjectPicks } from "../project-picker.tsx";
 
 /**
  * An Idea's title, notes and Project, as captured and as edited. `mentions` comes from `useMentions`
@@ -24,6 +21,9 @@ export function IdeaFields({
   readonly mentions: Mentions;
 }): ReactNode {
   const projects = useQuery(projectQueries.list());
+  // Where the fields open is the starting Project, the first quick pick after Office-wide.
+  const [startingProjectId] = useState(draft.projectId);
+  const picks = useProjectPicks({ offered: projects.data, startingProjectId, officeWide: true });
   return (
     <>
       <Input
@@ -41,24 +41,12 @@ export function IdeaFields({
         onChange={(notes) => onChange({ ...draft, notes })}
         mentions={mentions}
       />
-      <Field label="Where">
-        <RadioGroup
-          options={[
-            {
-              value: OFFICE_WIDE,
-              label: <ProjectChip projectId={null} projects={projects.data} />,
-            },
-            ...(projects.data ?? []).map((project) => ({
-              value: project.id,
-              label: <ProjectChip projectId={project.id} projects={projects.data} />,
-            })),
-          ]}
-          value={draft.projectId ?? OFFICE_WIDE}
-          onChange={(value) =>
-            onChange({ ...draft, projectId: value === OFFICE_WIDE ? null : value })
-          }
-        />
-      </Field>
+      <ProjectPicker
+        label="Where"
+        picks={picks}
+        value={draft.projectId}
+        onChange={(projectId) => onChange({ ...draft, projectId })}
+      />
     </>
   );
 }

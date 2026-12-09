@@ -64,6 +64,7 @@ import {
   type TemporaryRepository,
 } from "./temporary-repository.ts";
 import { openPipelinePicker, pickPipeline } from "./pipeline-picker.ts";
+import { chooseProject } from "./project-picker.ts";
 import { asStageList } from "./stage-list.ts";
 import { screenshotScenario, TASK_SCREENSHOTS } from "./task-screenshots.ts";
 import { createFromTopBar } from "./top-bar.ts";
@@ -6322,14 +6323,7 @@ async function addTaskToInitiative(
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Add a Task to Usage exports for customers")).toBeVisible();
   await dialog.getByLabel("Title").fill(title);
-  // The design system's radios are named by their label, not by role. The label ends with the
-  // Project's whole name, after its mark: other files' Projects, such as "Dashboard overview", are
-  // in the Office too.
-  await dialog
-    .getByRole("radiogroup")
-    .locator("label")
-    .filter({ hasText: new RegExp(`${projectName}$`) })
-    .click();
+  await chooseProject(dialog, projectName);
   for (const blocker of mustWaitFor) {
     await dialog
       .getByRole("group", { name: "Must wait for" })

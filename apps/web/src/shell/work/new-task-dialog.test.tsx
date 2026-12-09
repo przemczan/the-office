@@ -28,6 +28,13 @@ vi.mock("../../api/work.ts", async (original) => ({
   addFile: api.addFile,
 }));
 
+// jsdom has no ResizeObserver; Find a Project's list only needs it to exist.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
 const PROJECT = { id: "api-service", name: "API service", mark: { label: "AP", colour: "teal" } };
 const TASK = {
   id: "7a1c2b3a-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
@@ -37,11 +44,22 @@ const TASK = {
 
 let root: Root | undefined;
 
-async function openNewTask(): Promise<void> {
+/** Fifty Projects, the first `PROJECT`, the 37th Lantern. */
+const FIFTY_PROJECTS = [
+  PROJECT,
+  ...Array.from({ length: 49 }, (_, index) => {
+    const number = index + 2;
+    return number === 37
+      ? { id: "lantern", name: "Lantern", mark: { label: "LA", colour: "violet" } }
+      : { id: `p${number}`, name: `Project ${number}`, mark: { label: "PR", colour: "gray" } };
+  }),
+];
+
+async function openNewTask(projects: readonly object[] = [PROJECT]): Promise<void> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  queryClient.setQueryData(projectQueries.list().queryKey, [PROJECT as Project]);
+  queryClient.setQueryData(projectQueries.list().queryKey, projects as Project[]);
   queryClient.setQueryData(taskQueries.list().queryKey, [] as Task[]);
   const rootRoute = createRootRoute({
     component: () => <NewTaskDialog projectId={PROJECT.id} onClose={() => undefined} />,
@@ -193,6 +211,43 @@ describe("New Task", () => {
 
     await until(() => expect(api.createTask).toHaveBeenCalledOnce());
     expect(api.createTask.mock.calls[0]?.[0]).toMatchObject({ kind: "bug" });
+  });
+
+  it("lists Attachments last, below Project and Tags", async () => {
+    await openNewTask();
+
+    const form = document.body.querySelector("form");
+    const fields = [...(form?.children ?? [])].map((field) => shownText(field));
+    expect(fields.at(-1)).toMatch(/^Attachments/);
+    expect(fields.findIndex((field) => field.startsWith("Project"))).toBeLessThan(
+      fields.length - 1,
+    );
+    expect(fields.findIndex((field) => field.startsWith("Tags"))).toBeLessThan(fields.length - 1);
+  });
+
+  it("adds the Task in the Project found by search among many", async () => {
+    await openNewTask(FIFTY_PROJECTS);
+    typed(document.body, "Title", TASK.title);
+    const box = document.body.querySelector<HTMLInputElement>('input[aria-label="Find a Project"]');
+    if (!box) throw new Error("There is no Find a Project box.");
+
+    act(() => {
+      box.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, "lant");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    await addTheTask();
+
+    await until(() => expect(api.createTask).toHaveBeenCalledOnce());
+    expect(api.createTask.mock.calls[0]?.[0]).toMatchObject({ projectId: "lantern" });
+  });
+
+  it("starts in its Project, one press away among many", async () => {
+    await openNewTask(FIFTY_PROJECTS);
+
+    const checked = document.body.querySelector<HTMLInputElement>("input[type=radio]:checked");
+    expect(checked?.value).toBe(PROJECT.id);
   });
 
   it("counts a changed Kind as unsaved input", async () => {

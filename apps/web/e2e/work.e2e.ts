@@ -47,6 +47,7 @@ import {
   type TemporaryRepositoryWithRemote,
 } from "./temporary-repository.ts";
 import { openPipelinePicker, pickPipeline } from "./pipeline-picker.ts";
+import { chooseProject } from "./project-picker.ts";
 import {
   addedBasePipeline,
   addedProjectPipeline,
@@ -1865,7 +1866,7 @@ test("a Task moves to another Project from its menu, and one whose history wasn'
   await page.getByRole("button", { name: "More for Pair the barcode scanner" }).click();
   await page.getByRole("menu").getByRole("menuitem", { name: "Move to another Project…" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radiogroup").locator("label").filter({ hasText: to.name }).click();
+  await chooseProject(dialog, to.name);
   await expect(dialog).toContainText(`It has no Pipeline in ${to.name} until one is chosen`);
   await expect(dialog).toContainText("It stays in Backlog.");
   await page.screenshot({ path: path.join(SCREENSHOTS, "light-move-task.png") });
@@ -1902,7 +1903,7 @@ test("the user tags a Task in Create › Task and on its page, and the board fin
   await createFromTopBar(page, "Task");
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Title").fill("Pair over BLE");
-  await dialog.getByRole("radiogroup").locator("label").filter({ hasText: project.name }).click();
+  await chooseProject(dialog, project.name);
   const newTags = dialog.getByRole("group", { name: "Tags" });
   await newTags.getByLabel("Add a Tag").fill("BLE");
   await newTags.getByLabel("Add a Tag").press("Enter");
@@ -1969,7 +1970,7 @@ test(
         .locator("label")
         .filter({ hasText: project.name })
         .getByRole("radio"),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toBeChecked();
     await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-new-task.png") });
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("html")).toHaveAttribute("data-palette", "dark");

@@ -26,6 +26,11 @@ export interface RadioListProps {
   readonly disabled?: boolean;
   /** Where picking is optional: pressing the picked one again clears it, `onChange("")`. */
   readonly clearable?: boolean;
+  /**
+   * Lays the options out as tiles in columns, as many as fit (two on a phone), each label on one
+   * line, for many short options such as Projects; one a line otherwise.
+   */
+  readonly columns?: boolean;
 }
 
 export function RadioList({
@@ -36,9 +41,14 @@ export function RadioList({
   onChange,
   disabled = false,
   clearable = false,
+  columns = false,
 }: RadioListProps): ReactNode {
   return (
-    <div className="radio-list" role="radiogroup" aria-label={label}>
+    <div
+      className={columns ? "radio-list columns" : "radio-list"}
+      role="radiogroup"
+      aria-label={label}
+    >
       {options.map((option) => {
         const picked = option.value === value;
         return (

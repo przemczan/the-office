@@ -61,14 +61,14 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 ### Which Project is the Task in?
 
 - A window that opens when the Idea is Office-wide and **Shape into a Task** or **Plan as a Task** is pressed: "<Idea> is Office-wide. A Task belongs to one Project."
-- A choice of Project, one radio per Project (the first chosen), and the confirming button named as the action that opened it.
+- The Project in the [Project picker](shell.md#project-picker) (the first option offered chosen), and the confirming button named as the action that opened it.
 - For Shape into a Task, a **Kind** row as in New Task, on the Kind chosen from the split button (Feature for its main part).
 - The alert "The Idea can't be shaped" shows the service's reason.
 
 ### More menu
 
 - The actions above, then a divider.
-- **Edit…**: the window "Edit the Idea" with **Idea** (placeholder "Show battery level on the device list"), **Notes** (hint "Optional. Type @ to mention a Task, Initiative, Decision or Idea.", three rows, saved with each mention as a Markdown link to its page, as a Task's Description is) and **Where** (Office-wide or one Project), the button **Save**; toast "Idea saved: <title>." The alert "The Idea can't be saved yet" shows a refusal. Closing with changes asks first.
+- **Edit…**: the window "Edit the Idea" with **Idea** (placeholder "Show battery level on the device list"), **Notes** (hint "Optional. Type @ to mention a Task, Initiative, Decision or Idea.", three rows, saved with each mention as a Markdown link to its page, as a Task's Description is) and **Where** (Office-wide or one Project, in the [Project picker](shell.md#project-picker)), the button **Save**; toast "Idea saved: <title>." The alert "The Idea can't be saved yet" shows a refusal. Closing with changes asks first.
 - **Attach…**: adds an Attachment ([2.1.2](../2.1.2-ideas-and-attachments.md)).
 - **Remove Attachments…** (list-checks icon), after Attach…: starts a selection above the card's gallery, which is the Task page's ([Attachments tab](task-page.md#attachments-tab)) with "this Idea" for "this Task"; it is disabled when none of the Idea's Attachments was added by the signed-in user.
 - **Copy link**: copies the Idea's link ([shell.md](shell.md)).

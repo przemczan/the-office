@@ -1,9 +1,9 @@
 import { useQuery, type UseMutationResult } from "@tanstack/react-query";
 import type { Idea, Task, TaskKind } from "@the-office/contracts";
-import { Button, Dialog, Field, RadioGroup } from "@the-office/ui";
+import { Button, Dialog } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
-import { ProjectChip } from "../project-chip.tsx";
+import { ProjectPicker, useProjectPicks } from "../project-picker.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
 import { KindField } from "./kind-field.tsx";
 
@@ -36,7 +36,8 @@ export function ShapeIdeaDialog({
   const projects = useQuery(projectQueries.list());
   const [chosen, setChosen] = useState<string>();
   const [kind, setKind] = useState(startingKind);
-  const projectId = chosen ?? projects.data?.[0]?.id;
+  const picks = useProjectPicks({ offered: projects.data });
+  const projectId = chosen ?? picks.firstChoice ?? undefined;
   return (
     <Dialog
       size="medium"
@@ -60,16 +61,14 @@ export function ShapeIdeaDialog({
         <p className="dialog-text">{idea.title} is Office-wide. A Task belongs to one Project.</p>
         {shaping.error && <RefusalAlert title="The Idea can't be shaped" error={shaping.error} />}
         {kind && <KindField value={kind} onChange={setKind} />}
-        <Field label="Project">
-          <RadioGroup
-            options={(projects.data ?? []).map((project) => ({
-              value: project.id,
-              label: <ProjectChip projectId={project.id} projects={projects.data} />,
-            }))}
-            value={projectId}
-            onChange={setChosen}
-          />
-        </Field>
+        <ProjectPicker
+          label="Project"
+          picks={picks}
+          value={projectId}
+          onChange={(choice) => {
+            if (choice !== null) setChosen(choice);
+          }}
+        />
       </div>
     </Dialog>
   );

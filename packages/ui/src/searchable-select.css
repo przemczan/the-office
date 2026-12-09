@@ -75,6 +75,27 @@
   stroke-linecap: round;
 }
 
+/* The chosen option's mark, before its name in the box while nothing is typed. */
+.searchable-select-box-mark {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  display: inline-flex;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.searchable-select-box.marked {
+  /* Room for a mark of up to 18px, a Project's, and a gap. */
+  padding-left: 36px;
+}
+
+.grouped-select-label.marked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .searchable-select-none {
   padding: 7px 8px;
   font: var(--type-caption);

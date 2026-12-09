@@ -13,7 +13,7 @@ import type {
   TaskKind,
   TaskSummary,
 } from "@the-office/contracts";
-import { Button, Checkbox, Dialog, Field, Input, RadioGroup } from "@the-office/ui";
+import { Button, Checkbox, Dialog, Field, Input } from "@the-office/ui";
 import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { addTaskToInitiative, createTask, initiativeQueries, taskQueries } from "../../api/work.ts";
@@ -22,6 +22,7 @@ import { PendingAttachmentsField } from "../attachments/pending-attachments-fiel
 import { MentionField } from "../mentions/mention-field.tsx";
 import { useMentions, type Mentions } from "../mentions/mention-picker.tsx";
 import { ProjectChip } from "../project-chip.tsx";
+import { ProjectPicker, useProjectPicks, type ProjectPicks } from "../project-picker.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
 import { useToast } from "../toasts.tsx";
 import { tagsInUse } from "./tag-words.ts";
@@ -64,6 +65,7 @@ export interface NewTaskForm {
   /** The Project it is added in: the one chosen, else where it starts. */
   readonly projectId: string | undefined;
   readonly projects: readonly Project[] | undefined;
+  readonly projectPicks: ProjectPicks;
   readonly blockedBy: ReadonlySet<string>;
   readonly setBlockedBy: (blockedBy: ReadonlySet<string>) => void;
   readonly mentions: Mentions;
@@ -73,15 +75,15 @@ export interface NewTaskForm {
 }
 
 /**
- * Adds a Task: a title, a Description and Attachments if the user wants, its Project and any Tags;
- * it starts in Backlog, in `projectId` unless another is chosen (else the first Project), and its
- * page opens, the Attachments added to it in the order chosen. Given an Initiative, it is "Add a
- * Task" there (prototypes/app/work.js `new-task`): in the Initiative's first Project unless another
- * is chosen (else `projectId`, the Project of the Idea it was shaped from, until it has Tasks), and
- * waiting for any of `canWaitFor`, the Initiative's Tasks that can still hold it back, the user
- * chooses; it starts in Shaping while the Initiative does, and the user stays on the Initiative to
- * add the next. The draft and the Attachments are the caller's, so Create can keep them while the
- * user switches to an Idea.
+ * Adds a Task: a title, a Description, its Project, any Tags and Attachments if the user wants; it
+ * starts in Backlog, in `projectId` unless another is chosen (else the Project picker's first
+ * choice), and its page opens, the Attachments added to it in the order chosen. Given an
+ * Initiative, it is "Add a Task" there (prototypes/app/work.js `new-task`): in the Initiative's
+ * first Project unless another is chosen (else `projectId`, the Project of the Idea it was shaped
+ * from, until it has Tasks), and waiting for any of `canWaitFor`, the Initiative's Tasks that can
+ * still hold it back, the user chooses; it starts in Shaping while the Initiative does, and the
+ * user stays on the Initiative to add the next. The draft and the Attachments are the caller's, so
+ * Create can keep them while the user switches to an Idea.
  */
 export function useNewTask({
   projectId: startingProjectId = null,
@@ -105,8 +107,11 @@ export function useNewTask({
     onChange((current) => ({ ...current, description })),
   );
   const [blockedBy, setBlockedBy] = useState<ReadonlySet<string>>(new Set());
-  const projectId =
-    draft.projectId ?? initiative?.projectIds[0] ?? startingProjectId ?? projects.data?.[0]?.id;
+  const projectPicks = useProjectPicks({
+    offered: projects.data,
+    startingProjectId: initiative?.projectIds[0] ?? startingProjectId,
+  });
+  const projectId = draft.projectId ?? projectPicks.firstChoice ?? undefined;
   const queryClient = useQueryClient();
   const showToast = useToast();
   const navigate = useNavigate();
@@ -146,6 +151,7 @@ export function useNewTask({
     onPendingChange,
     projectId,
     projects: projects.data,
+    projectPicks,
     blockedBy,
     setBlockedBy,
     mentions,
@@ -266,21 +272,20 @@ export function NewTaskBody({ form }: { readonly form: NewTaskForm }): ReactNode
         onChange={(description) => onChange({ ...draft, description })}
         mentions={mentions}
       />
-      <PendingAttachmentsField pending={form.pending} onChange={form.onPendingChange} />
-      <Field label="Project">
-        {projects?.length === 0 ? (
+      {projects?.length === 0 ? (
+        <Field label="Project">
           <p className="dialog-hint">Add a Project first: a Task belongs to one.</p>
-        ) : (
-          <RadioGroup
-            options={(projects ?? []).map((project) => ({
-              value: project.id,
-              label: <ProjectChip projectId={project.id} projects={projects} />,
-            }))}
-            value={projectId}
-            onChange={(value) => onChange({ ...draft, projectId: value })}
-          />
-        )}
-      </Field>
+        </Field>
+      ) : (
+        <ProjectPicker
+          label="Project"
+          picks={form.projectPicks}
+          value={projectId}
+          onChange={(chosen) => {
+            if (chosen !== null) onChange({ ...draft, projectId: chosen });
+          }}
+        />
+      )}
       <Field label="Tags" hint="Optional. Words to find it by, such as its area.">
         <TagsInput
           tags={draft.tags ?? []}
@@ -296,6 +301,7 @@ export function NewTaskBody({ form }: { readonly form: NewTaskForm }): ReactNode
           onChange={form.setBlockedBy}
         />
       )}
+      <PendingAttachmentsField pending={form.pending} onChange={form.onPendingChange} />
     </form>
   );
 }

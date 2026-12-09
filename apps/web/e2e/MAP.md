@@ -32,6 +32,7 @@
 ## Traps
 
 
+- Pick a Project in a window with `chooseProject` (`project-picker.ts`): the e2e Office holds more than 10 Projects, so most are found by search, not tiles.
 - The page scroller is `.shell-main`: the sideways-scroll sweep measures it as well as the document.
 - Every new route joins the sweep's `PHONE_ROUTES` list (or is named in its file as left out, with the reason).
 - `phone` runs beside `chromium` on the same Office, so a phone test narrows counts to its own data as any test does.
@@ -97,6 +98,7 @@
 - `people.e2e.ts`
 - `pipeline-picker.ts`: openPipelinePicker, pickPipeline, optionNames
 - `project-engine.e2e.ts`
+- `project-picker.ts`: chooseProject
 - `project-pipelines.ts`: addedBasePipeline, addedProjectPipeline, flaggedBrokenBeforeUpdate
 - `projects.e2e.ts`
 - `publish-a-branch.e2e.ts`

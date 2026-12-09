@@ -27,6 +27,13 @@ vi.mock("../../api/work.ts", async (original) => ({
   captureIdea: api.captureIdea,
 }));
 
+// jsdom has no ResizeObserver; Find a Project's list only needs it to exist.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
 const API = { id: "api-service", name: "API service", mark: { label: "AP", colour: "teal" } };
 const WEB = { id: "web-app", name: "Web app", mark: { label: "WE", colour: "blue" } };
 const TASK = {
@@ -40,11 +47,25 @@ let root: Root | undefined;
 let router: AnyRouter | undefined;
 const onClose = vi.fn<() => void>();
 
-async function openCreate(): Promise<void> {
+/** Fifty Projects: `API`, then `WEB` as the 37th. */
+const FIFTY_PROJECTS = [
+  API,
+  ...Array.from({ length: 49 }, (_, index) =>
+    index === 35
+      ? WEB
+      : {
+          id: `p${index + 2}`,
+          name: `Project ${index + 2}`,
+          mark: { label: "PR", colour: "gray" },
+        },
+  ),
+];
+
+async function openCreate(projects: readonly object[] = [API, WEB]): Promise<void> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  queryClient.setQueryData(projectQueries.list().queryKey, [API, WEB] as Project[]);
+  queryClient.setQueryData(projectQueries.list().queryKey, projects as Project[]);
   queryClient.setQueryData(taskQueries.list().queryKey, [] as Task[]);
   const rootRoute = createRootRoute({
     component: () => <CreateDialog projectId={API.id} onClose={onClose} />,
@@ -127,10 +148,41 @@ function written(label: string, text: string): void {
   });
 }
 
-/** The Project chosen, by the name its radio shows. */
+/** The Project chosen, by the name its tile shows, or the box's when it is found by search. */
 function chosenProject(): string {
-  const label = document.body.querySelector("[role=radio][aria-checked=true]")?.closest("label");
-  return label ? shownText(label) : "";
+  const label = document.body.querySelector("input[type=radio]:checked")?.closest("label");
+  return label ? shownText(label) : (findAProject()?.value ?? "");
+}
+
+function findAProject(): HTMLInputElement | null {
+  return document.body.querySelector<HTMLInputElement>('input[aria-label="Find a Project"]');
+}
+
+function foundProject(text: string): void {
+  const box = findAProject();
+  if (!box) throw new Error("There is no Find a Project box.");
+  act(() => {
+    box.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(box, text);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+}
+
+/** As a browser sends a press that starts and ends on the window's dimmed backdrop. */
+function pressOutside(): void {
+  const backdrop = document.body.querySelector(".dialog-backdrop");
+  if (!backdrop) throw new Error("There is no window open.");
+  for (const type of ["pointerdown", "pointerup", "click"]) {
+    act(() => backdrop.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })));
+  }
+}
+
+/** The last field of the form shown, by its words. */
+function lastField(): string {
+  const form = document.body.querySelector("form");
+  const last = form?.lastElementChild;
+  return last ? wordsOf(last) : "";
 }
 
 function chooseProject(name: string): void {
@@ -223,5 +275,36 @@ describe("Create", () => {
     });
     expect(api.createTask).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("lists Attachments last in both forms", async () => {
+    await openCreate();
+    expect(lastField()).toMatch(/^Attachments/);
+
+    choose("Idea");
+
+    expect(lastField()).toMatch(/^Attachments/);
+  });
+
+  it("counts a Project chosen as unsaved input", async () => {
+    await openCreate();
+    chooseProject(WEB.name);
+
+    pressOutside();
+
+    expect(pageText()).toContain("Close without saving?");
+  });
+
+  it("keeps a Project found by search among many when switching", async () => {
+    await openCreate(FIFTY_PROJECTS);
+    expect(chosenProject()).toContain(API.name);
+
+    foundProject("web");
+    expect(chosenProject()).toBe(WEB.name);
+    choose("Idea");
+
+    expect(chosenProject()).toContain(WEB.name);
+    choose("Task");
+    expect(chosenProject()).toContain(WEB.name);
   });
 });

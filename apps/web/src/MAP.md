@@ -58,6 +58,7 @@
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
 - A `SectionLayout` folds on a phone: give it `showingOpen` and `back`; its Back reaches the top bar through `SectionBackContext` (a page's own `parent` wins).
 - `DataTable`'s `narrow`: `stacked-rows` in Settings and Account, `own-box` elsewhere.
+- Ask for a Project with `ProjectPicker`.
 
 ## Spec
 
@@ -183,6 +184,7 @@
 - `project-chip.tsx`: ProjectChip
 - `project-image.ts`: IMAGE_PALETTES, otherPalette, versionsToTry, useShownProjectImage
 - `project-mark.tsx`: ProjectMark
+- `project-picker.tsx`: PROJECTS_SHOWN_AS_TILES, QUICK_PICKS, ProjectChoice, ProjectPicks, quickPicksFor, firstChoiceFor, useProjectPicks, ProjectPicker
 - `project-words.ts`: publishingLabel, INSTALL_LABEL, COMMAND_KINDS, COMMAND_KIND_LABELS, STARTING_COMMANDS, INSTALL_INPUTS_LABEL, installInputsLine
 - `rail-item.tsx`: RailItemFace, RailItemTooltip
 - `rail-store.ts`: RAIL_EXPANDED_STORAGE_KEY, RAIL_SECTIONS_STORAGE_KEY, railSectionsStorageKey, RailStore, createRailStore, RailSectionsStore, createRailSectionsStore, RailExpansion, useRailExpansion, RailSectionsFold, useRailSectionsFold
@@ -244,7 +246,7 @@
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
-- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, folded-list.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, on-screen-keyboard.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, rail-store.full.test.ts, rail.test.tsx, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
+- Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, folded-list.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, on-screen-keyboard.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, project-picker.test.tsx, rail-store.full.test.ts, rail.test.tsx, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 
 ### shell/activity/
 

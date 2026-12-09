@@ -218,7 +218,8 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
 - It opens one window ([task-page.md](task-page.md) for the Task it makes): **Task** or **Idea** chosen at its top by a segmented control, Task first; below it the body of "New Task" or "Capture an Idea", the window titled after it.
 - It starts in the Project of the Project page or Task page shown, else the one Project the filter shows, else none; the user may choose otherwise.
 - Switching between Task and Idea keeps the title, the Description (the Idea's notes), the Project chosen (Office-wide kept for the Idea while the Task shows its own) and the Attachments.
-- New Task: a title, a **Kind**, a Description, Attachments, the Project and Tags; it then opens the new Task's page.
+- New Task: a title, a **Kind**, a Description, the Project ([Project picker](#project-picker)), Tags, and Attachments last, as in Capture an Idea; "Add a Task to <Initiative>" has the same fields, with Must wait for before Attachments. It then opens the new Task's page.
+- A changed Project is unsaved input.
 - Kind: a segmented control of **Feature**, **Bug** and **Chore**, each with its glyph, between the title and the Description; Feature at first ([2.1.3](../2.1.3-tasks.md#task-kind)). "Add a Task to <Initiative>" has it too; an Idea has none.
   - Choosing Bug while the Description is empty fills in the Bug outline, "**Steps to reproduce**", "1. ", "**Expected**" and "**Actual**", the cursor at the end of "1. ".
   - While the Description is the untouched outline, its hint reads "Optional. Choosing Bug filled in this outline because the Description was empty. Edit it freely.", and on a Bug the field is eight rows tall rather than four.
@@ -227,6 +228,19 @@ Covers: the rail and its two states, a surface's sections in the rail, the phone
   - A changed Kind is unsaved input.
 - Tags' hint: "Optional. Words to find it by, such as its area."
 - See [2.1.3](../2.1.3-tasks.md) and [2.1.2](../2.1.2-ideas-and-attachments.md).
+
+## Project picker
+
+- Where a window asks for a Project (New Task and Add a Task, Capture an Idea, Edit the Idea, Which Project is the Task in?, Move to another Project), one picker offers the Projects.
+- Up to 10 Projects offered, each is a radio tile with its mark and name, three to a row (two on a phone, 48px high); one press picks, and the arrows move the choice.
+- More than 10: up to 6 tiles of quick picks, then a box **Find a Project** that lists every Project offered with its mark.
+- Quick picks, each once and in this order: the Project the window starts in, the Projects the Project filter shows while it is narrowed, then the Projects of the Tasks added last.
+- Typing narrows the list to the Projects whose name or Mark matches, best match first; with none it reads "No Project matches."
+- Keys in the box: Up and Down move, Enter picks, Esc closes the list alone; focusing the box selects its text.
+- The choice shows once: as the checked tile, or, picked from the box and not a tile, in the box with its mark.
+- An Idea's picker has **Office-wide** first: the first tile, counted as one of the 6 quick picks.
+- With nothing to start in, the first option offered is chosen: the first tile, or the first quick pick.
+- Move counts only the Projects it offers, which leave out the Task's own.
 
 ## Fire alarm control
 

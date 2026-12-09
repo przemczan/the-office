@@ -29,6 +29,12 @@ export interface SearchableSelectOption {
    * comes in `options`, each with its matches.
    */
   readonly group?: string;
+  /**
+   * What marks it before its name, such as a Project's mark: in its row, and in the box beside the
+   * name while it is chosen and nothing is typed. Hidden from assistive technology, as the name says
+   * it all.
+   */
+  readonly mark?: ReactNode;
   /** The second line, such as what it holds. */
   readonly line?: ReactNode;
   /** What marks it at the first line's end, such as a badge. */
@@ -70,6 +76,8 @@ export interface SearchableSelectProps {
   readonly ownValue?: { readonly maxLength?: number };
   /** The box can't be typed in or opened. */
   readonly disabled?: boolean;
+  /** Focusing the box selects its text, so typing starts a new search instead of adding to the name. */
+  readonly selectsOnFocus?: boolean;
 }
 
 const DEFAULT_LIMIT = 10;
@@ -91,6 +99,7 @@ export function SearchableSelect({
   size = "md",
   ownValue,
   disabled = false,
+  selectsOnFocus = false,
 }: SearchableSelectProps): ReactNode {
   const id = useId();
   const chosen = options.find((option) => option.value === value);
@@ -174,14 +183,20 @@ export function SearchableSelect({
     }
   };
 
+  const boxMark = typed === undefined ? chosen?.mark : undefined;
   const select = (
     <div className="searchable-select" ref={field}>
+      {boxMark !== undefined && (
+        <span className="searchable-select-box-mark" aria-hidden="true">
+          {boxMark}
+        </span>
+      )}
       <input
         ref={box}
         id={`${id}-box`}
         type="text"
         role="combobox"
-        className="searchable-select-box"
+        className={boxMark === undefined ? "searchable-select-box" : "searchable-select-box marked"}
         data-control-size={size}
         aria-label={labelHidden ? label : undefined}
         disabled={disabled}
@@ -196,6 +211,7 @@ export function SearchableSelect({
         maxLength={ownValue?.maxLength}
         onChange={onType}
         onKeyDown={onKeyDown}
+        onFocus={selectsOnFocus ? (event) => event.target.select() : undefined}
         onClick={() => {
           if (!open) openList(matches);
         }}
@@ -332,7 +348,13 @@ function SearchableSelectRow({
           </svg>
         )}
       </span>
-      <span id={`${id}-label`} className="grouped-select-label">
+      <span
+        id={`${id}-label`}
+        className={
+          option.mark === undefined ? "grouped-select-label" : "grouped-select-label marked"
+        }
+      >
+        {option.mark !== undefined && <span aria-hidden="true">{option.mark}</span>}
         {option.label}
       </span>
       {option.aside !== undefined && <span className="grouped-select-aside">{option.aside}</span>}

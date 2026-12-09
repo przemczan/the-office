@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Project, TaskState, TaskSummary } from "@the-office/contracts";
-import { Alert, Button, Dialog, Field, RadioGroup, Skeleton } from "@the-office/ui";
+import { Alert, Button, Dialog, Skeleton } from "@the-office/ui";
 import { useId, useState, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { initiativeQueries, moveTask, taskQueries } from "../../api/work.ts";
 import { ProjectChip } from "../../shell/project-chip.tsx";
+import { ProjectPicker, useProjectPicks } from "../../shell/project-picker.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { useToast } from "../../shell/toasts.tsx";
 
@@ -22,9 +23,10 @@ export function MoveTaskDialog({
   const formId = useId();
   const check = useQuery(taskQueries.moveCheck(task.id));
   const projects = useQuery(projectQueries.list());
-  const others = (projects.data ?? []).filter(({ id }) => id !== task.projectId);
+  const others = projects.data?.filter(({ id }) => id !== task.projectId);
+  const picks = useProjectPicks({ offered: others });
   const [chosen, setChosen] = useState<string | undefined>();
-  const destination = others.find(({ id }) => id === chosen) ?? others[0];
+  const destination = others?.find(({ id }) => id === (chosen ?? picks.firstChoice));
   const moving = useMovingTask(task, onClose);
   const canMove = check.data?.problems.length === 0 && destination !== undefined;
   return (
@@ -61,7 +63,7 @@ export function MoveTaskDialog({
               ))}
             </ul>
           </Alert>
-        ) : others.length === 0 ? (
+        ) : others?.length === 0 ? (
           <p className="dialog-text">
             There is no other Project to move it to. Add one on the Projects page first.
           </p>
@@ -70,16 +72,14 @@ export function MoveTaskDialog({
             <p className="dialog-text">
               It is in <ProjectChip projectId={task.projectId} projects={projects.data} /> now.
             </p>
-            <Field label="Move it to">
-              <RadioGroup
-                options={others.map((project) => ({
-                  value: project.id,
-                  label: <ProjectChip projectId={project.id} projects={projects.data} />,
-                }))}
-                value={destination?.id}
-                onChange={setChosen}
-              />
-            </Field>
+            <ProjectPicker
+              label="Move it to"
+              picks={picks}
+              value={destination?.id}
+              onChange={(choice) => {
+                if (choice !== null) setChosen(choice);
+              }}
+            />
             {destination && <WhatMovingDoes task={task} project={destination} />}
           </>
         )}

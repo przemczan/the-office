@@ -133,8 +133,7 @@ async function addAnExistingTask(page: HTMLElement): Promise<void> {
 
 function chosenProject(): string | undefined {
   return (
-    document.querySelector('[role="radio"][aria-checked="true"]')?.closest("label")?.textContent ??
-    undefined
+    document.querySelector("input[type=radio]:checked")?.closest("label")?.textContent ?? undefined
   );
 }
 

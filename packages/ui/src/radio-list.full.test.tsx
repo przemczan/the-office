@@ -79,4 +79,30 @@ describe("RadioList", () => {
     act(() => page.querySelectorAll<HTMLInputElement>("input[type=radio]")[1]?.click());
     expect(onChange).toHaveBeenCalledWith("");
   });
+
+  it("lays its radios out in columns when asked, and one a line otherwise", () => {
+    const onChange = vi.fn<(value: string) => void>();
+    act(() =>
+      root.render(
+        <RadioList label="Answers" name="answer" options={OPTIONS} value="0" onChange={onChange} />,
+      ),
+    );
+    expect(page.querySelector(".radio-list")?.classList.contains("columns")).toBe(false);
+
+    act(() =>
+      root.render(
+        <RadioList
+          label="Answers"
+          name="answer"
+          options={OPTIONS}
+          value="0"
+          onChange={onChange}
+          columns
+        />,
+      ),
+    );
+
+    expect(page.querySelector(".radio-list")?.classList.contains("columns")).toBe(true);
+    expect(page.querySelectorAll("input[type=radio]")).toHaveLength(2);
+  });
 });

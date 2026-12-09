@@ -100,7 +100,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 - Window "Move <title> to another Project", button **Move**.
 - It reads the service's check first; while it refuses, an alert "This Task can't move to another Project" lists the reasons and only Close is offered.
-- Otherwise: "It is in <Project> now.", then "Move it to" with the other Projects as radios.
+- Otherwise: "It is in <Project> now.", then "Move it to" with the other Projects in the [Project picker](shell.md#project-picker).
 - With no other Project: "There is no other Project to move it to. Add one on the Projects page first."
 - It lists what the Move does: no Pipeline in the new Project until one is chosen and Stages edited for this Task are set aside; its state (Shaping stays Shaping until its Initiative is confirmed; Ready goes back to Backlog and out of the queue; otherwise it stays in Backlog); its Plan and Definition of Done keep their words, both Not confirmed; its Initiative, dependencies, Attachments and Threads stay with it.
 - A refusal shows as "The Task can't be moved"; success toasts "<title> is in <Project> now."

@@ -230,6 +230,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Project**: [2.1.1 Project](2.1.1-projects.md#project); screen: [Projects page](screens/projects.md#projects-page-and-add-a-project)
 - **Project device, at rest, in use, Paired, Didn't answer, Not paired, Over USB**: [2.13 A Project's device](2.13-connected-devices.md#a-projects-device); [2.13 At rest and in use](2.13-connected-devices.md#at-rest-and-in-use); [2.13 A Project device over USB](2.13-connected-devices.md#a-project-device-over-usb); [2.13 One environment at a time](2.13-connected-devices.md#one-environment-at-a-time); [2.13 Removing a Project device](2.13-connected-devices.md#removing-a-project-device); screen: [Project page › Devices](screens/project-page.md#devices)
 - **Pairing a Project device, pairing environment**: [2.13 Pairing a Project device](2.13-connected-devices.md#pairing-a-project-device); [5.5 A pairing environment](5.5-git-and-isolation.md#a-pairing-environment); screen: [Project page › Devices](screens/project-page.md#devices)
+- **Project picker, Find a Project, quick picks**: screen: [Shell › Project picker](screens/shell.md#project-picker)
 - **Project filter**: [2.1.6 Saved views and the Project filter](2.1.6-board-and-search.md#saved-views-and-the-project-filter); screen: [Shell › Project filter](screens/shell.md#project-filter)
 - **Project limit, Task limit**: [2.1.1 Project limit](2.1.1-projects.md#project-limit); [2.2 Limits](2.2-people.md#limits)
 - **Project Pipeline**: [2.3.5 Project Pipelines](2.3.5-library.md#project-pipelines); screen: [Project page › Pipelines](screens/project-page.md#pipelines)
@@ -725,6 +726,9 @@ Where each default lives, by page:
   - [Needs you panel width](4.1-ui-rules.md#needs-you-panel-width)
   - [Reading width](4.1-ui-rules.md#reading-width)
   - [Picture thumbnails](4.1-ui-rules.md#picture-thumbnails)
+- Shell (screen)
+  - [Project picker](screens/shell.md#project-picker): up to 10 Projects offered show as tiles
+  - [Project picker](screens/shell.md#project-picker): past 10, at most 6 quick picks, Office-wide included
 - 5.1 Shape
   - [Linux only](5.1-shape.md#linux-only)
   - [Only The Office's own pages reach the service](5.1-shape.md#only-the-offices-own-pages-reach-the-service)

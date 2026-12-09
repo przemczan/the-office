@@ -1,0 +1,31 @@
+/* The Project picker: the tiles, then "Find a Project" when there are many (project-picker.tsx). */
+.project-picker {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.project-picker-tile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.project-picker-tile svg {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.project-picker-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A phone: the box is a 44px target with 16px text, so the browser doesn't zoom in on it. */
+@media (max-width: 600px) {
+  .project-picker .searchable-select-box {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

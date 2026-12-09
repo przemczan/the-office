@@ -309,4 +309,85 @@ describe("SearchableSelect", () => {
       expect(box().getAttribute("aria-expanded")).toBe("false");
     });
   });
+
+  describe("marks", () => {
+    const MARKED: readonly SearchableSelectOption[] = [
+      { value: "a", label: "Alpha", mark: <b className="mark">AL</b> },
+      { value: "b", label: "Beta" },
+    ];
+
+    function renderedMarked(value: string): void {
+      act(() =>
+        root.render(
+          <SearchableSelect
+            label="Project"
+            labelHidden
+            value={value}
+            options={MARKED}
+            onChange={vi.fn<(value: string) => void>()}
+            noMatches="No Project matches"
+          />,
+        ),
+      );
+    }
+
+    it("draws an option's mark before its name in the list, hidden from assistive technology", () => {
+      renderedMarked("");
+
+      act(() => box().click());
+
+      const mark = document.querySelector('[role="option"] .mark');
+      expect(mark?.textContent).toBe("AL");
+      expect(mark?.parentElement?.getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("shows the chosen option's mark in the box until something is typed", () => {
+      renderedMarked("a");
+      expect(page.querySelector(".searchable-select-box-mark")?.textContent).toBe("AL");
+      expect(box().classList.contains("marked")).toBe(true);
+
+      type("Be");
+
+      expect(page.querySelector(".searchable-select-box-mark")).toBeNull();
+      expect(box().classList.contains("marked")).toBe(false);
+    });
+
+    it("shows no mark for a chosen option without one", () => {
+      renderedMarked("b");
+
+      expect(page.querySelector(".searchable-select-box-mark")).toBeNull();
+    });
+  });
+
+  describe("selectsOnFocus", () => {
+    function focusedBox(selectsOnFocus: boolean): HTMLInputElement {
+      act(() =>
+        root.render(
+          <SearchableSelect
+            label="Initiative"
+            labelHidden
+            value="billing"
+            options={OPTIONS}
+            onChange={vi.fn<(value: string) => void>()}
+            noMatches="No Initiative matches"
+            selectsOnFocus={selectsOnFocus}
+          />,
+        ),
+      );
+      act(() => box().focus());
+      return box();
+    }
+
+    it("selects the chosen name as the box is focused, so typing starts a new search", () => {
+      const focused = focusedBox(true);
+
+      expect([focused.selectionStart, focused.selectionEnd]).toEqual([0, "Billing".length]);
+    });
+
+    it("leaves the text unselected otherwise", () => {
+      const focused = focusedBox(false);
+
+      expect(focused.selectionEnd).toBe(focused.selectionStart);
+    });
+  });
 });
