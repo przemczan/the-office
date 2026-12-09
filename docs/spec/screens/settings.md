@@ -1,6 +1,6 @@
 # Settings
 
-Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
+Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces (planned), Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
 
 ## Where it is
 
@@ -13,8 +13,8 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 - A left-hand menu named "Settings" beside the open section.
 - On a phone the menu is a list of rows 48px high, each with a chevron at its end, shown alone while no section is open; a section opens alone, with **Back to Settings** in the top bar and the section's name as its title.
-- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
-- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
+- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Files spaces** (planned, [Files spaces](#files-spaces)), **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
+- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/files-spaces` (planned), `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
 - Most sections are cards. A card with a draft has **Save** and **Discard** (disabled while nothing changed; titles "No changes to save", "No changes to discard"); a refusal shows as an alert under the card with the service's reasons.
 - A section that can't read its data shows a problem alert named "The <thing> can't be read".
 
@@ -96,6 +96,21 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - A saved engine's **Remove** opens a window: the replacement among the other engines (one of the same type suggested, else the Office default), what moves (the Office default, each Project default and Stand-in Engine list, from to; each person whose Role card names it, "The engine of <person>" (they move to "Place's engine" when it was the only engine); each Task and Initiative whose engine override names it, by name, a Done or Dropped one with its state; a note when the replacement is of another type, or when people's settings for the type go unused as its last engine leaves), problems holding Remove or the warning that the only engine moves everything to none; it saves at once and discards unsaved changes. Toast: "Engine removed. What named it moved to the replacement." An unsaved engine leaves the draft by its Remove.
 - While a price on a tab out of sight holds Save, the Save bar names its engine with **Show it**.
 - Facts: [5.4](../5.4-the-engine.md), [5.4.1](../5.4.1-engine-kinds.md), [5.4.5](../5.4.5-engines-and-cascade.md), [5.4.6](../5.4.6-stand-in-engines-and-usage-windows.md).
+
+## Files spaces
+
+- **Planned:** the Files space isn't built yet; this section is as [2.17](../2.17-files-space.md#storage) (draft) decides it, and its place in the app's own Files space screens is still open ([The UI](../../files-space/open-questions.md#the-ui)).
+- A list of the Files spaces, each row with its name, its kind of storage (Local disk, S3-compatible, SMB), where its root folder is, and **Unreachable** with the storage's error and **Try again** while it is ([Connection check](../2.17-files-space.md#connection-check)).
+- **Add a Files space** opens a card: **Name**, then **Storage**, a choice of **Local disk**, **S3-compatible** or **SMB**, then the storage's fields:
+  - Local disk: **Folder**, either "A new folder in the Office data directory" (`files/<id>/`, the default) or "A folder on this computer" with an absolute path; a hint under it reads that on the Compose install the folder must be mounted into the container ([2.17 Local disk](../2.17-files-space.md#local-disk));
+  - S3-compatible: **Endpoint** (empty for AWS S3), **Region**, **Bucket**, **Path-style addressing**, **Access key id**, **Secret access key**, and **Root folder** (a key prefix, empty for the whole bucket) ([2.17 S3-compatible providers](../2.17-files-space.md#s3-compatible-providers));
+  - SMB: **Server**, **Share**, **Domain**, **User name**, **Password**, and **Root folder** (a path in the share, empty for the whole share) ([2.17 SMB](../2.17-files-space.md#smb)).
+- A credential field (Secret access key, Password) is a password field that is never filled back: once saved it reads "Set" with **Change**, and a save that leaves it empty keeps it ([2.17 Storage credentials](../2.17-files-space.md#storage-credentials)).
+- **Save** runs the connection check first, showing "Checking the storage…"; a failure leaves the card open with an alert "The storage didn't pass the check" and the storage's error, credentials hidden.
+- A root folder that overlaps another Files space's on the same storage, or a local folder that is refused, is refused under the card, naming why ([2.17 Storage](../2.17-files-space.md#storage), [Local disk](../2.17-files-space.md#local-disk)).
+- An open Files space's card holds the same fields, its **Rescan**, and **Remove**, which asks first and says the files stay in the storage ([2.17 Removing a Files space](../2.17-files-space.md#removing-a-files-space)).
+- With no Files space yet: "No Files space yet. Add one to keep files for your Projects in a folder, a bucket or a share."
+- Adding and removing a Files space, and changing its storage, root folder or credentials, are the users' alone, never an Office action; renaming it and Rescan follow the Agents' Authority, still open ([6](../6-permissions-and-safety.md#the-users-alone), [2.17 Who may do what](../2.17-files-space.md#who-may-do-what)).
 
 ## Users
 
@@ -213,5 +228,5 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 - Duties and Roles: [2.2](../2.2-people.md). Pipelines and Stage templates: [2.3](../2.3-pipelines.md).
 - Skills: [2.6](../2.6-skills.md). Users and signing in: [2.10](../2.10-users-and-signing-in.md).
-- Office settings by Agents: every setting on these pages that isn't a credential is an Office action ruled by the person's Authority, shared with the route the page saves through ([6](../6-permissions-and-safety.md#the-users-alone)); an engine's key and sign-in and telemetry's header values and read token are the user's alone.
+- Office settings by Agents: every setting on these pages that isn't a credential is an Office action ruled by the person's Authority, shared with the route the page saves through ([6](../6-permissions-and-safety.md#the-users-alone)); an engine's key and sign-in and telemetry's header values and read token are the user's alone, as are Files spaces and their storage credentials ([2.17](../2.17-files-space.md#who-may-do-what)).
 - Engines: [5.4](../5.4-the-engine.md). Updates and installs: [5.1](../5.1-shape.md).

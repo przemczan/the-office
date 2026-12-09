@@ -116,6 +116,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### F
 
 - **Files space (draft), Project space, what a Task's work reaches of the Files spaces, storage on the local disk, S3-compatible providers or SMB, open questions**: [2.17 Files space](2.17-files-space.md#files-space); [2.17 Project space](2.17-files-space.md#project-space); [2.17 What a Task's work reaches](2.17-files-space.md#what-a-tasks-work-reaches); [2.17 Who may do what](2.17-files-space.md#who-may-do-what); [2.17 Removing a Files space](2.17-files-space.md#removing-a-files-space); [2.17 Storage](2.17-files-space.md#storage); [open questions](../files-space/open-questions.md)
+- **Files space storage: where it is set, the storage port, The Office's own folder (`.office/`), writing in parts, the local disk, S3-compatible providers and their required features, SMB and its fallback, the index of files, the connection check and Unreachable**: [2.17 Storage](2.17-files-space.md#storage); [2.17 The storage port](2.17-files-space.md#the-storage-port); [2.17 The Office's own folder](2.17-files-space.md#the-offices-own-folder); [2.17 Writing in parts](2.17-files-space.md#writing-in-parts); [2.17 Local disk](2.17-files-space.md#local-disk); [2.17 S3-compatible providers](2.17-files-space.md#s3-compatible-providers); [2.17 SMB](2.17-files-space.md#smb); [2.17 The index](2.17-files-space.md#the-index); [2.17 Connection check](2.17-files-space.md#connection-check); [Settings › Files spaces](screens/settings.md#files-spaces)
 - **Files space files: names, uploads and downloads, a name already there, moving and copying, files written outside The Office, Rescan, upload size limit**: [2.17 Names](2.17-files-space.md#names); [2.17 Uploads](2.17-files-space.md#uploads); [2.17 Downloads](2.17-files-space.md#downloads); [2.17 A name already there](2.17-files-space.md#a-name-already-there); [2.17 Moving, renaming and copying](2.17-files-space.md#moving-renaming-and-copying); [2.17 Files written outside The Office](2.17-files-space.md#files-written-outside-the-office); [2.17 Upload size limit](2.17-files-space.md#upload-size-limit)
 - **Files to change**: [2.1.4 Initiative](2.1.4-initiatives.md#initiative); screen: [Task page › Overview](screens/task-page.md#overview)
 - **Fire alarm, Sound the alarm**: [2.8 The alarm](2.8-fire-alarm.md#the-alarm); screen: [Shell › Fire alarm control](screens/shell.md#fire-alarm-control)
@@ -296,6 +297,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Start past the limit**: [2.1.5 Start past the limit](2.1.5-planning-and-start.md#start-past-the-limit); screen: [Task page › Start and the queue](screens/task-page.md#start-and-the-queue)
 - **Start Ready Tasks**: [2.1.4 Start Ready Tasks](2.1.4-initiatives.md#start-ready-tasks); screen: [Work board › Start Ready Tasks](screens/work-board.md#start-ready-tasks)
 - **Stats**: [2.11.1 What Stats shows](2.11.1-the-stats-page.md#what-stats-shows); screen: [Stats](screens/stats.md#stats)
+- **Storage credentials (of a Files space)**: [2.17 Storage credentials](2.17-files-space.md#storage-credentials); [6 Secrets](6-permissions-and-safety.md#secrets); screen: [Settings › Files spaces](screens/settings.md#files-spaces)
 
 ### T
 
@@ -432,7 +434,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.14 Activity](2.14-activity.md): active sessions per subject and the other running work, since, the count, live updates.
 - [2.15 Actions](2.15-actions.md): Action and its kinds, Leaves the workstation, what it runs from, Action runs, where they run, what The Office sets, their states, log and history, when a run stops, limits, who starts and who defines Actions, the feature switch.
 - [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
-- [2.17 Files space](2.17-files-space.md) (draft): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, names, uploads and downloads, a name already there, moving and copying, files written outside The Office, who may do what, the bin, removing a Files space, archived work, storage on the local disk, S3-compatible providers and SMB, Agents in the Files space, linking files and folders; its open questions are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
+- [2.17 Files space](2.17-files-space.md) (draft): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, names, uploads and downloads, a name already there, moving and copying, files written outside The Office, who may do what, the bin, removing a Files space, archived work, storage on the local disk, S3-compatible providers and SMB, the storage port, the index, the connection check, storage credentials, Agents in the Files space, linking files and folders; its open questions are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
 
 ### 4. UX
 
@@ -719,6 +721,8 @@ Where each default lives, by page:
   - [Defaults](2.16-page-bridge.md#defaults)
 - 2.17 Files space (draft)
   - [Agents ask before writing elsewhere](2.17-files-space.md#agents-ask-before-writing-elsewhere)
+  - [Local disk folder](2.17-files-space.md#local-disk-folder)
+  - [Upload part size](2.17-files-space.md#upload-part-size)
   - [Upload size limit](2.17-files-space.md#upload-size-limit)
   - [Unfinished uploads](2.17-files-space.md#unfinished-uploads)
   - [Bin period](2.17-files-space.md#bin-period)

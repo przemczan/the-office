@@ -32,6 +32,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Storage port and providers
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: storage is per Files space, added and set in Settings › Files spaces, and one storage may hold several Files spaces whose root folders don't overlap; there is none until a user adds one; the local disk's default folder is `files/<id>/` under the Office data directory, or a folder the user names; The Office keeps an index of files in the database as a cache of the storage; SMB goes through the `smb3-client` library, with a system mount added as a local folder as the fallback; uploads and downloads go through the service, never presigned links; The Office keeps its bin and uploads in `.office/` at each root; saving checks the storage, and a failing call marks it Unreachable until the next one succeeds. The answer is in [2.17 Storage](../spec/2.17-files-space.md#storage) through [Connection check](../spec/2.17-files-space.md#connection-check), [Settings › Files spaces](../spec/screens/settings.md#files-spaces), [Project page › Project space](../spec/screens/project-page.md#project-space) and [5.2 Backend](../spec/5.2-stack.md#backend), and its defaults in [Local disk folder](../spec/2.17-files-space.md#local-disk-folder) and [Upload part size](../spec/2.17-files-space.md#upload-part-size). The questions below are kept as a record.
 - **Question:** what is the storage port, and how do the local disk, S3-compatible providers and SMB sit behind it?
 - **Why it matters:** it is the boundary everything else is built on; a port that fits one provider badly makes every later feature work around it.
 - **Inside it:**
@@ -47,6 +48,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Credentials and secrets
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: a storage's credentials are kept in the database as Secret variables are, never sent back and never in an environment, a command line or a file; only the storage adapter reads them, so no Agent ever gets them; they show as `[secret <Files space name> <field>]` wherever they could show, and as set or not set on cards; setting them is the users' alone, never by Proposal. The answer is in [2.17 Storage credentials](../spec/2.17-files-space.md#storage-credentials), [6 Secrets](../spec/6-permissions-and-safety.md#secrets) and [6 The user's alone](../spec/6-permissions-and-safety.md#the-users-alone). The questions below are kept as a record.
 - **Question:** where are a provider's keys and passwords kept, and who and what may read them?
 - **Why it matters:** an S3 key or an SMB password is a secret of the user's; leaking it to an Agent, a log or the web is a safety failure.
 - **Inside it:**

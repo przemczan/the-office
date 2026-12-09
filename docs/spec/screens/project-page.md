@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Project space (planned), Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -22,6 +22,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Engine**: `/projects/$projectId/engine`.
   - **Skills**: `/projects/$projectId/skills`.
   - **Server values**: `/projects/$projectId/server-values`.
+  - **Project space** (planned): `/projects/$projectId/project-space` ([Project space](#project-space)).
   - **Features**: `/projects/$projectId/features`.
   - **Appearance**: `/projects/$projectId/appearance`.
 - A switched-off feature's tab (GitHub issues, Run environment, Devices, Test targets, Actions) is gone from the tabs; its address shows a note ([Features](#features)).
@@ -680,6 +681,16 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - A section per MCP server, "MCP server <name>": its name and a pencil ("Change <name>'s values for this Project"), then a row per value: its name, **Office-wide** (the value, "Set" for a secret, or "Not set") and **This Project** (the value, "Set" for a secret, or "The Office-wide value"); a required value set nowhere shows "Required: sessions leave the server out until it has a value."
 - Editing one server (Save and Cancel; one at a time): a field "<name> for this Project" per value; a plain value's hint is "Empty: the Office-wide value applies, <value>." or "Empty: no value, as none is set Office-wide."; a secret uses the secret box (shows set or not, never the value). Every value is sent back, a kept secret by its name alone, and one left out is cleared.
 - Toast "Server values saved. Sessions in <name> get them from their next start." A refusal shows under the block.
+
+## Project space
+
+- **Planned:** the Files space isn't built yet; this section is as [2.17 Project space](../2.17-files-space.md#project-space) (draft) decides it.
+- It sets the Project's Project space, the one folder of a Files space where the Project's own files are looked for and written first; the Files spaces themselves, their storage and their credentials are set in [Settings › Files spaces](settings.md#files-spaces), never here.
+- With none set: "No Project space yet." and **Set Project space**.
+- **Set Project space** offers **A new folder** named after the Project, in a Files space the user chooses, or **A folder that exists**, picked from a Files space's folders.
+- Once set: the Files space's name and the folder's path, with **Change** and **Unset**; an Unreachable Files space shows so, with its error ([2.17 Connection check](../2.17-files-space.md#connection-check)).
+- A folder that is another Project's space, or inside or above it, is refused, naming that Project.
+- With no Files space in The Office: "No Files space yet." with a link to Settings › Files spaces.
 
 ## Features
 
