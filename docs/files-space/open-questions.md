@@ -17,6 +17,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Folders, files and uploads
 
+- **Settled** on 2026-12-09 by the user: uploads go in parts and resume for 24 hours, at most 5 GB a file by default; many files and whole folders upload at once and a folder downloads as a zip; one portable name rule on every storage, case-insensitive; empty folders are kept; files and folders move, rename and copy across spaces too; a file is judged as an Attachment is; files written outside The Office show when a folder is listed, or on Rescan. The answer is in [2.17 Folders and files](../spec/2.17-files-space.md#folders-and-files) through [Files written outside The Office](../spec/2.17-files-space.md#files-written-outside-the-office), and its defaults in [Upload size limit](../spec/2.17-files-space.md#upload-size-limit) and [Unfinished uploads](../spec/2.17-files-space.md#unfinished-uploads). The questions below are kept as a record.
 - **Question:** what may a space hold, and how does a file get in and out?
 - **Why it matters:** it sets the limits the storage port, the API and the upload UI must keep, and what a user can count on.
 - **Inside it:**
@@ -69,6 +70,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Users: who may do what
 
+- **Settled** on 2026-12-09 by the user: every signed-in user reads and writes every Files space, and no file action is the uploader's alone; adding, removing or re-pointing a Files space, setting its credentials, and emptying or deleting from the bin are the users' alone. The answer is in [2.17 Who may do what](../spec/2.17-files-space.md#who-may-do-what) and [6 The user's alone](../spec/6-permissions-and-safety.md#the-users-alone); each new write route's register entry is left to the build. The questions below are kept as a record.
 - **Question:** what may each signed-in user do in each space?
 - **Why it matters:** The Office has a few users; a space without rules lets one user delete another's files.
 - **Inside it:**
@@ -110,6 +112,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Lifecycle: deleting and removing
 
+- **Settled** on 2026-12-09 by the user: a delete goes to the Files space's bin for 30 days by default, and Replace sends the replaced file there too; a Project space is never made by itself and never overlaps another; it is kept as an ordinary folder when its Project is removed, once that exists; Archived and Dropped work changes nothing; removing a Files space forgets it and leaves its files untouched. The answer is in [2.17 Project space](../spec/2.17-files-space.md#project-space), [The bin](../spec/2.17-files-space.md#the-bin), [Removing a Files space](../spec/2.17-files-space.md#removing-a-files-space) and [Archived and Dropped work](../spec/2.17-files-space.md#archived-and-dropped-work), and its default in [Bin period](../spec/2.17-files-space.md#bin-period). The questions below are kept as a record.
 - **Question:** what happens to files when they are deleted, and to a space when its Project goes?
 - **Why it matters:** deleting is the one action that loses data; the rules decide whether a mistake can be undone.
 - **Inside it:**

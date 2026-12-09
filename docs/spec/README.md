@@ -42,7 +42,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Ask me again, Asked again**: [2.4.2 Sending a Decision](2.4.2-decisions.md#sending-a-decision); screen: [Decision card › Ask me again](screens/decision-card.md#ask-me-again)
 - **Attachment**: [2.1.2 Attachment](2.1.2-ideas-and-attachments.md#attachment); screen: [Task page › Attachments tab](screens/task-page.md#attachments-tab)
 - **Authenticator**: [2.10 The authenticator](2.10-users-and-signing-in.md#the-authenticator); screen: [Account › Authenticator](screens/account.md#authenticator)
-- **Authority, authority setting (Allowed, Consult a person, Ask me, Proposal, Never), one setting per Office tool or group, Own work**: [6 Authority](6-permissions-and-safety.md#authority); [6 Authority by role](6-permissions-and-safety.md#authority-by-role); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches); screen: [People › Role card tab](screens/people.md#role-card-tab); [People › Authority tab](screens/people.md#authority-tab) (everyone's side by side)
+- **Authority, authority setting (Allowed, Consult a person, Ask me, Proposal, Never), one setting per Office tool or group, Own work**: [6 Authority](6-permissions-and-safety.md#authority); [6 Authority by role](6-permissions-and-safety.md#authority-by-role); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches); screen: [People › Role card tab](screens/people.md#role-card-tab); [People › Authority section](screens/people.md#authority-section) (everyone's side by side)
 - **Auto-align, its Undo**: screen: [Pipeline flow editor › Auto-align](screens/pipeline-flow-editor.md#auto-align)
 - **Auto mode, its remembered default, effective Auto mode, a Ready Task starting by itself, a Task Auto mode couldn't start**: [2.1.5 Auto mode](2.1.5-planning-and-start.md#auto-mode); [2.1.3 A Task's Auto mode](2.1.3-tasks.md#a-tasks-auto-mode); [2.1.4 An Initiative's Auto mode](2.1.4-initiatives.md#an-initiatives-auto-mode); [2.3.4 Publish in Auto mode](2.3.4-publish.md#publish-in-auto-mode); screens: [Task page › Auto mode](screens/task-page.md#auto-mode), [Initiative page › Auto mode](screens/initiative-page.md#auto-mode), [Work board › Marks](screens/work-board.md#marks)
 - **A Decision in Auto mode put to a person in the user's place, its topic, the critical categories, what always reaches the user, Answers for the user in Auto mode**: [2.1.5 Decisions in Auto mode](2.1.5-planning-and-start.md#decisions-in-auto-mode); [2.1.5 What always reaches the user](2.1.5-planning-and-start.md#what-always-reaches-the-user); [2.4.3 In Auto mode](2.4.3-consultations.md#in-auto-mode); [2.1.3 History](2.1.3-tasks.md#history); [2.5 The Brief](2.5-context-policy.md#the-brief); screens: [Decision card](screens/decision-card.md), [Task page › History](screens/task-page.md#history)
@@ -52,6 +52,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 - **Back to Shaping**: [2.1.4 Back to Shaping](2.1.4-initiatives.md#back-to-shaping); screen: [Initiative page › Back to Shaping](screens/initiative-page.md#back-to-shaping)
 - **Basic stats, Full stats**: [2.11.2 Basic stats](2.11.2-tokens-and-cost.md#basic-stats); [2.11.2 Full stats](2.11.2-tokens-and-cost.md#full-stats)
+- **Bin (of a Files space), bin period**: [2.17 The bin](2.17-files-space.md#the-bin); [2.17 Bin period](2.17-files-space.md#bin-period)
 - **Branch picker**: screen: [Project page › The Branch picker](screens/project-page.md#the-branch-picker); [2.15 What it runs from](2.15-actions.md#what-it-runs-from)
 - **Brief**: [2.5 The Brief](2.5-context-policy.md#the-brief)
 - **Bug Task Decision**: [2.4.2 The Bug Task Decision](2.4.2-decisions.md#the-bug-task-decision); screen: [Decision card › The Bug Task card](screens/decision-card.md#the-bug-task-card)
@@ -114,7 +115,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 ### F
 
-- **Files space (draft), Project space, what a Task's work reaches of the Files spaces, storage on the local disk, S3-compatible providers or SMB, open questions**: [2.17 Files space](2.17-files-space.md#files-space); [2.17 Project space](2.17-files-space.md#project-space); [2.17 What a Task's work reaches](2.17-files-space.md#what-a-tasks-work-reaches); [2.17 Storage](2.17-files-space.md#storage); [open questions](../files-space/open-questions.md)
+- **Files space (draft), Project space, what a Task's work reaches of the Files spaces, storage on the local disk, S3-compatible providers or SMB, open questions**: [2.17 Files space](2.17-files-space.md#files-space); [2.17 Project space](2.17-files-space.md#project-space); [2.17 What a Task's work reaches](2.17-files-space.md#what-a-tasks-work-reaches); [2.17 Who may do what](2.17-files-space.md#who-may-do-what); [2.17 Removing a Files space](2.17-files-space.md#removing-a-files-space); [2.17 Storage](2.17-files-space.md#storage); [open questions](../files-space/open-questions.md)
+- **Files space files: names, uploads and downloads, a name already there, moving and copying, files written outside The Office, Rescan, upload size limit**: [2.17 Names](2.17-files-space.md#names); [2.17 Uploads](2.17-files-space.md#uploads); [2.17 Downloads](2.17-files-space.md#downloads); [2.17 A name already there](2.17-files-space.md#a-name-already-there); [2.17 Moving, renaming and copying](2.17-files-space.md#moving-renaming-and-copying); [2.17 Files written outside The Office](2.17-files-space.md#files-written-outside-the-office); [2.17 Upload size limit](2.17-files-space.md#upload-size-limit)
 - **Files to change**: [2.1.4 Initiative](2.1.4-initiatives.md#initiative); screen: [Task page › Overview](screens/task-page.md#overview)
 - **Fire alarm, Sound the alarm**: [2.8 The alarm](2.8-fire-alarm.md#the-alarm); screen: [Shell › Fire alarm control](screens/shell.md#fire-alarm-control)
 - **Safe pause ASAP, Safe pause after the current Stages, Safe pause after the current Tasks (the fire alarm's ways)**: [2.8 Safe pause ASAP](2.8-fire-alarm.md#safe-pause-asap); [2.8 Safe pause after the current Stages](2.8-fire-alarm.md#safe-pause-after-the-current-stages); [2.8 Safe pause after the current Tasks](2.8-fire-alarm.md#safe-pause-after-the-current-tasks); [2.8 Making it stricter](2.8-fire-alarm.md#making-it-stricter); screen: [Shell › Fire alarm control](screens/shell.md#fire-alarm-control)
@@ -430,7 +432,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.14 Activity](2.14-activity.md): active sessions per subject and the other running work, since, the count, live updates.
 - [2.15 Actions](2.15-actions.md): Action and its kinds, Leaves the workstation, what it runs from, Action runs, where they run, what The Office sets, their states, log and history, when a run stops, limits, who starts and who defines Actions, the feature switch.
 - [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
-- [2.17 Files space](2.17-files-space.md) (draft): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, storage on the local disk, S3-compatible providers and SMB, Agents in the Files space, linking files and folders; its open questions are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
+- [2.17 Files space](2.17-files-space.md) (draft): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, names, uploads and downloads, a name already there, moving and copying, files written outside The Office, who may do what, the bin, removing a Files space, archived work, storage on the local disk, S3-compatible providers and SMB, Agents in the Files space, linking files and folders; its open questions are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
 
 ### 4. UX
 
@@ -717,6 +719,9 @@ Where each default lives, by page:
   - [Defaults](2.16-page-bridge.md#defaults)
 - 2.17 Files space (draft)
   - [Agents ask before writing elsewhere](2.17-files-space.md#agents-ask-before-writing-elsewhere)
+  - [Upload size limit](2.17-files-space.md#upload-size-limit)
+  - [Unfinished uploads](2.17-files-space.md#unfinished-uploads)
+  - [Bin period](2.17-files-space.md#bin-period)
 - 4 UX direction
   - [Palette](4-ux-direction.md#palette)
   - [Density](4-ux-direction.md#density)
