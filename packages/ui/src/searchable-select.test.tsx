@@ -98,6 +98,24 @@ function press(key: string): void {
   act(() => box().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
 }
 
+function focusedBox(selectsOnFocus: boolean): HTMLInputElement {
+  act(() =>
+    root.render(
+      <SearchableSelect
+        label="Initiative"
+        labelHidden
+        value="billing"
+        options={OPTIONS}
+        onChange={vi.fn<(value: string) => void>()}
+        noMatches="No Initiative matches"
+        selectsOnFocus={selectsOnFocus}
+      />,
+    ),
+  );
+  act(() => box().focus());
+  return box();
+}
+
 describe("SearchableSelect", () => {
   it("is a combobox named by its label, showing the placeholder until something is chosen", () => {
     rendered("");
@@ -360,24 +378,6 @@ describe("SearchableSelect", () => {
   });
 
   describe("selectsOnFocus", () => {
-    function focusedBox(selectsOnFocus: boolean): HTMLInputElement {
-      act(() =>
-        root.render(
-          <SearchableSelect
-            label="Initiative"
-            labelHidden
-            value="billing"
-            options={OPTIONS}
-            onChange={vi.fn<(value: string) => void>()}
-            noMatches="No Initiative matches"
-            selectsOnFocus={selectsOnFocus}
-          />,
-        ),
-      );
-      act(() => box().focus());
-      return box();
-    }
-
     it("selects the chosen name as the box is focused, so typing starts a new search", () => {
       const focused = focusedBox(true);
 

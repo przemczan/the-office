@@ -60,6 +60,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Moving storage and backups
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: changing a Files space's storage or root folder offers Copy the files there (into an empty place) or Use what is there (a switch, then a Rescan, a file it doesn't find showing Gone); during a copy the Files space is read-only, reads and links coming from the old place, and switches only once every file is copied and checked; a copy that fails, is cancelled or is cut by a restart leaves the old place in use and removes the partial copy; The Office never deletes the old place's files; a Project space follows its folder through a move, and choosing another folder moves nothing; the install's backup covers the default folders and the index, a named folder is the user's to back up, and providers back themselves up. The answer is in [2.17 Project space](../spec/2.17-files-space.md#project-space), [Changing a Files space's storage](../spec/2.17-files-space.md#changing-a-files-spaces-storage), [The copy](../spec/2.17-files-space.md#the-copy) and [Backups](../spec/2.17-files-space.md#backups), and its default in [Changing storage](../spec/2.17-files-space.md#changing-storage). The questions below are kept as a record.
 - **Question:** what happens when the user changes a space's storage, and how is a space backed up?
 - **Why it matters:** files are the user's own data; changing storage or restoring a backup must not lose them or break links.
 - **Inside it:**
@@ -156,6 +157,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Test instances
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: a test instance of The Office starts with no Files space and gets nothing real copied in; its users may add any kind there, a local disk staying under its own data directory, or a test provider in the Project's `.devcontainer/` with plain test values, never the Project's Secret variables; no real storage credential ever reaches it. The answer is in [2.17 Test instances](../spec/2.17-files-space.md#test-instances), [2.12 Safety](../spec/2.12-test-instances.md#safety) and [6 Test instances](../spec/6-permissions-and-safety.md#test-instances), and its default in [Files spaces in a test instance](../spec/2.17-files-space.md#files-spaces-in-a-test-instance). The questions below are kept as a record.
 - **Question:** what does a test instance of The Office see of the spaces?
 - **Why it matters:** a test instance runs code an Agent wrote and is [kept from everything real](../spec/6-permissions-and-safety.md#test-instances); real files and provider keys must not reach it.
 - **Inside it:**
@@ -165,6 +167,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Installs: direct and Compose
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: the local disk's default folder is in the data folder on both installs, reached in Compose through the data folder's mount, so neither `install.sh` nor `docker-compose.yml` changes; a named folder needs write access for `the-office` on the direct install, and on the Compose install a bind mount at the same path in a `docker-compose.override.yml`, writable by uid 10001; SMB needs nothing, its `cifs-utils` fallback being the administrator's; uninstalling keeps the default folders unless `--purge`, and never touches a named folder, a mount or a provider; the install docs say it once the Files space is built. The answer is in [2.17 On the direct and Compose installs](../spec/2.17-files-space.md#on-the-direct-and-compose-installs) and [5.1.1 Releases and installs](../spec/5.1.1-releases-and-installs.md). The questions below are kept as a record.
 - **Question:** how do the direct and the Compose installs hold a space's files and reach the providers?
 - **Why it matters:** the local disk under Compose lives in a volume, and SMB may need system packages the installer doesn't add today.
 - **Inside it:**

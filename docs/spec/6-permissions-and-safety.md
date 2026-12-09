@@ -452,8 +452,9 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Second layer, `OFFICE_TEST_INSTANCE=true`:** The Office sets it in every test instance, and a service started with it refuses, on the server:
   - pushing a branch or a commit, before each push in Projects' publishing, so its Publish fails in those words;
   - opening, merging and closing a pull request, in Projects where each is asked of the code host;
-  - starting or resuming an engine session, and reading an engine's usage windows, in Engine, so no session runs, no model is called and no account is reached.
-  - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office)).
+  - starting or resuming an engine session, and reading an engine's usage windows, in Engine, so no session runs, no model is called and no account is reached;
+  - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office));
+  - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space (draft, [2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
   - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check.
 - `/api/health` answers `{ "database", "testInstance" }`, so the web knows without a sign-in.

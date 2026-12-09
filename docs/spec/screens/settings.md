@@ -109,6 +109,9 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - **Save** runs the connection check first, showing "Checking the storage…"; a failure leaves the card open with an alert "The storage didn't pass the check" and the storage's error, credentials hidden.
 - A root folder that overlaps another Files space's on the same storage, or a local folder that is refused, is refused under the card, naming why ([2.17 Storage](../2.17-files-space.md#storage), [Local disk](../2.17-files-space.md#local-disk)).
 - An open Files space's card holds the same fields, its **Rescan**, and **Remove**, which asks first and says the files stay in the storage ([2.17 Removing a Files space](../2.17-files-space.md#removing-a-files-space)).
+- Saving a changed storage or root folder asks, once the check passes, what happens to the files: **Copy the files there** (the default) or **Use what is there** ([2.17 Changing a Files space's storage](../2.17-files-space.md#changing-a-files-spaces-storage)).
+  - While the copy runs, the row and the card show "Copying to the new storage", files and bytes copied of the whole, and **Cancel**; the card's fields and **Remove** are disabled ([2.17 The copy](../2.17-files-space.md#the-copy)).
+  - Once it ends, the card says "Copied. The old storage still holds the files; removing them is up to you."; a failed or cancelled copy says "The copy didn't finish, so <Files space> stays on its old storage" with the error.
 - With no Files space yet: "No Files space yet. Add one to keep files for your Projects in a folder, a bucket or a share."
 - Adding and removing a Files space, and changing its storage, root folder or credentials, are the users' alone, never an Office action; renaming it and Rescan follow the Agents' Authority, still open ([6](../6-permissions-and-safety.md#the-users-alone), [2.17 Who may do what](../2.17-files-space.md#who-may-do-what)).
 
