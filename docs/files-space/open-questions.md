@@ -131,6 +131,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Quotas, versions, search and preview
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: no size cap is set in The Office, and a write the storage refuses as full fails naming the Files space; a file's versions are its earlier copies in the bin, restored from the file's page, never the storage's own versioning; files and folders are searched by name over the index, in the Files space, the top bar's search and an Agent's `search_files_spaces`, never by their text; a file opens as an Attachment does, a PDF downloading and folders showing no thumbnails; a text file of at most 1 MB is edited in the document window. The answer is in [2.17 A full storage](../spec/2.17-files-space.md#a-full-storage), [Versions](../spec/2.17-files-space.md#versions), [Search](../spec/2.17-files-space.md#search), [Preview](../spec/2.17-files-space.md#preview), [Editing a text file](../spec/2.17-files-space.md#editing-a-text-file) and [Not in the first release](../spec/2.17-files-space.md#not-in-the-first-release), and its default in [Editable text size](../spec/2.17-files-space.md#editable-text-size). The questions below are kept as a record.
 - **Question:** which of these does the first release have, and how far does each go?
 - **Why it matters:** each is a lot of work and changes the storage port; deciding them late means reworking the port.
 - **Inside it:**
@@ -143,6 +144,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## History, Activity and notifications
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: The Office records each change it makes in a Files space, with who, who asked and when, shown per Files space and narrowed to a folder or a file, kept until the Files space is removed; an Agent's changes also show on its Task's or Initiative's History, one entry per Stage run; Activity is unchanged; a Files space Unreachable or full makes an in-app Office Notification, raised once until a call succeeds again; System health has a Files spaces block with each one's state and space left, read only while the tab is visible, which adds an optional Space left to the storage port. The answer is in [2.17 A Files space's History](../spec/2.17-files-space.md#a-files-spaces-history), [Changes on the work's History](../spec/2.17-files-space.md#changes-on-the-works-history), [Notifications](../spec/2.17-files-space.md#notifications) and [System health](../spec/2.17-files-space.md#system-health), and its defaults in [History kept](../spec/2.17-files-space.md#history-kept) and [Storage readings in System health](../spec/2.17-files-space.md#storage-readings-in-system-health). The questions below are kept as a record.
 - **Question:** what record does a change in a space leave, and who hears of it?
 - **Why it matters:** an Agent writing the user's files must be traceable; noisy notifications for every upload would bury what needs the user.
 - **Inside it:**
