@@ -11,7 +11,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
   - Whether there are only the office-wide space and one per Project, or also spaces the user adds (for a team, a customer, an Initiative).
   - Whether an Initiative or a Task gets a space or a folder of its own, such as a folder for an Initiative's research notes.
   - Whether a Task in one Project, or an Initiative spanning several, reads another Project's space, and whether a file can be shared between Projects or only copied.
-  - The term: "Files space" or "space" in the UI, and the [glossary](../../GLOSSARY.md) entry (the glossary avoids "workspace" for The Office itself).
+  - The term: "Files space" or "space" in the UI, and the [glossary](../../GLOSSARY.md) entry (the glossary avoids "workspace" for a Project, and calls The Office itself a workspace).
 - **Spec pages:** [2.17](../spec/2.17-files-space.md), [2.1.1 Projects](../spec/2.1.1-projects.md), [2.1.4 Initiatives](../spec/2.1.4-initiatives.md), the glossary.
 
 ## Folders, files and uploads
