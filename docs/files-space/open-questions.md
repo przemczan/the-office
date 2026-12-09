@@ -192,6 +192,7 @@ The decisions that stand between the [draft Files space page](../spec/2.17-files
 
 ## Architecture
 
+- **Settled** on 2026-12-09 in Auto mode, answered for the user by the CTO: a new module, Files, owns the Files spaces, the storage port and its adapters, credentials, the index, the bin, uploads, the copy, History, Project spaces and the Files space's Office tools. Work keeps Files space links in a table of its own and resolves them live through a port. Work and Conversations keep their Mentions' references and fill Files' `FilesSpaceLinkedFrom` registry. Files reads the work's places from Work through a port. People owns the Read files and Write files rows. Every change is a domain event that Work, Notifications and the web follow. The first release's migrations are new tables only. The answer is in [5.3 Files is its own module](../spec/5.3-modules.md#files-is-its-own-module) through [The Files space's first migrations](../spec/5.3-modules.md#the-files-spaces-first-migrations), [5.2 Backend](../spec/5.2-stack.md#backend) and [2.17 Architecture](../spec/2.17-files-space.md#architecture). The questions below are kept as a record.
 - **Question:** which module owns the Files space, and what does it talk to?
 - **Why it matters:** the spec's [modules](../spec/5.3-modules.md) are bounded contexts; the Files space touches Attachments, Conversations, Projects and Authority, and a wrong owner couples them.
 - **Inside it:**

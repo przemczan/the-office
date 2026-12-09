@@ -296,8 +296,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - Draft: the Files space isn't built yet ([2.17](2.17-files-space.md)).
 - The Files space area holds two groups, which tools each holds being [2.17 The Files space's Office tools](2.17-files-space.md#the-files-spaces-office-tools):
-  - **Read files:** listing a folder and the bin, searching by name, reading a file, and copying into a Task's worktree; Allowed, Consult _person_, Ask me or Never, one value;
-  - **Write files:** writing, saving from the worktree, making a folder, moving, renaming, copying, deleting into the bin and restoring from it; Allowed, Consult _person_, Ask me, Proposal or Never, with one value in the work's places and one elsewhere.
+  - **Read files:** listing a folder and the bin, searching by name, reading a file, copying into a Task's worktree, and a Rescan; Allowed, Consult _person_, Ask me or Never, one value;
+  - **Write files:** writing, saving from the worktree, making a folder, moving, renaming, copying, deleting into the bin, restoring from it, and renaming a Files space; Allowed, Consult _person_, Ask me, Proposal or Never, with one value in the work's places and one elsewhere.
 - **The work's places** take the place of own work in this group: a write is ruled by the value of the place it writes, a move or a copy by the stricter of its source's and its target's ([2.17 The work's places](2.17-files-space.md#the-works-places)).
 - Only a user's link widens the work's places, so an Agent never widens its own reach by linking a folder.
 - Deleting into the bin isn't under [the destructive cap](#the-destructive-cap): the bin keeps what goes there, and its call gives the change tag it read, so it never bins a file another writer just changed unseen ([2.17 Two writers on one file](2.17-files-space.md#two-writers-on-one-file)).
