@@ -16,6 +16,11 @@ export default defineConfig({
     // tests time out. Half the idle cores keeps the run's time and leaves the CPU to what workers
     // start and to other runs beside this one (idle-cpus.ts).
     maxWorkers: workersByIdleCpus(),
+    // A vmThreads worker (the web's jsdom files) keeps every file's modules until it is replaced;
+    // vitest reads this limit only here, and its default, a share of the run environment's memory,
+    // let the web's two threads reach 3 GB where 512 MB each keeps them near 1.5 GB at a few
+    // seconds more.
+    vmMemoryLimit: "512MB",
     // Names every test that passed only on a retry (`npm run test` runs with `--retry=1`).
     reporters: ["default", "./retried-tests-reporter.ts"],
   },

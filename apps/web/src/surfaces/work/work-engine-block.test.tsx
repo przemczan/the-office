@@ -460,7 +460,8 @@ describe("the Task's Engine fold", () => {
     expect(document.body.textContent).toContain(
       "Export Stats as CSV follows its Project's engine again.",
     );
-    expect(summaryOf(page)).toBe("Work account · from the Project");
+    // The summary follows the saved Task, which a busy worker may render a turn after the toast.
+    await vi.waitFor(() => expect(summaryOf(page)).toBe("Work account · from the Project"));
   });
 
   it("overrides models and efforts apart from the engine, a Model and Effort select for each person", async () => {

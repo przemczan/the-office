@@ -368,10 +368,13 @@ describe("the Initiative's Pipelines card", () => {
       }),
     );
     expect(page.querySelector("form")).toBeNull();
-    expect(page.textContent).toContain("initiative/usage-exports");
-    expect(blockOf(page, "Admin panel").textContent).toContain(
-      "Reviewed release · 3 Stages, 1 Gate",
-    );
+    // The saved Initiative shows once its reload settles, which a loaded run takes longer to do.
+    await vi.waitFor(() => {
+      expect(page.textContent).toContain("initiative/usage-exports");
+      expect(blockOf(page, "Admin panel").textContent).toContain(
+        "Reviewed release · 3 Stages, 1 Gate",
+      );
+    });
   });
 
   it("offers each Project's choices as a Task's picker does, with no None", async () => {

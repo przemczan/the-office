@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProjectFilterStore, PROJECT_FILTER_STORAGE_KEY } from "./project-filter-store.ts";
 

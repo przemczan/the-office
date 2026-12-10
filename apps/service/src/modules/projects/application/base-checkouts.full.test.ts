@@ -306,6 +306,35 @@ describe("BaseCheckouts", () => {
     ]);
     expect(fetches.started).toBe(2);
   });
+
+  it("waits as The Office stops for the sweep running and the one queued after it", async () => {
+    const officeData = new OfficeDataDirectory(join(repository.folder, "stopping-office-data"));
+    const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    const commands = new ProjectCommandRunner(new ShellCommandRunner());
+    const fetches = new HeldFetches(git, commands, officeData);
+    const stopping = new BaseCheckouts(
+      new ListedProjects([aProject({ id: "only", path: repository.path })]),
+      git,
+      fetches,
+      commands,
+      officeData,
+    );
+    await mkdir(join(stopping.folder, "only"), { recursive: true });
+    void stopping.refresh();
+    await expect.poll(() => fetches.started).toBe(1);
+    const queued = stopping.refresh();
+    let stopped = false;
+
+    const shutdown = stopping.beforeApplicationShutdown().then(() => (stopped = true));
+    fetches.letGo(0);
+    await expect.poll(() => fetches.started).toBe(2);
+    expect(stopped).toBe(false);
+    fetches.letGo(1);
+    await shutdown;
+
+    expect(stopped).toBe(true);
+    expect((await queued).map(({ projectId }) => projectId)).toEqual(["only"]);
+  });
 });
 
 describe("BaseCheckouts on an Initiative", () => {

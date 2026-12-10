@@ -36,6 +36,7 @@ type FailingStep = "up" | "build" | "exec" | "down" | "remove";
 interface ExecutionResult {
   readonly output?: string;
   readonly exitCode: number | undefined;
+  readonly endedBy?: ExecutionEnd["endedBy"];
 }
 
 /**
@@ -110,9 +111,9 @@ const KILLED_EXIT_CODE = 137;
  * state and the resources it made with their labels, records every step, and runs a check as
  * `onExec` says, by default printing nothing and exiting 0. For a Hosted Test instance it
  * publishes every port on `hostPort`, answers there while `answering`, keeps execs running after
- * `keepExecsRunning` until `endExecs` or the project is taken down, and writes `emitLogs`' text to
- * the project's log followers. A pairing environment's project is labelled by its device's id, and
- * a program attached in it reaches `onAttach` as one in a Task's does.
+ * `keepExecsRunning` until `endExecs`, their signal or the project is taken down, and writes
+ * `emitLogs`' text to the project's log followers. A pairing environment's project is labelled by
+ * its device's id, and a program attached in it reaches `onAttach` as one in a Task's does.
  */
 export class ScriptedContainerRuntime extends ContainerRuntime {
   readonly images = new Map<string, Date>();
@@ -212,9 +213,7 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
     }
     this.executions.push(execution);
     const { output, exitCode, endedBy } = this.holdingExecs?.(execution)
-      ? await new Promise<ExecutionResult & { endedBy?: undefined }>((end) =>
-          this.heldExecs.push({ projectName: project.name, end }),
-        )
+      ? await this.heldRunning(project.name, execution.signal)
       : await this.onExec(execution);
     // As the runtime streams it: masked, chunk by chunk.
     await write(outputFile, masked(execution.mask, output ?? ""));
@@ -337,8 +336,9 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
   }
 
   /**
-   * From now on an exec keeps running, as an entry point does, until `endExecs` or `down`; only
-   * those `which` picks when given (as an entry point, which has arguments), the rest by `onExec`.
+   * From now on an exec keeps running, as an entry point does, until `endExecs`, `down` or its
+   * signal aborts, as the compose CLI's does; only those `which` picks when given (as an entry
+   * point, which has arguments), the rest by `onExec`.
    */
   keepExecsRunning(which: (execution: Execution) => boolean = () => true): void {
     this.holdingExecs = which;
@@ -357,6 +357,30 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
   /** A resource left from another run of The Office, as the startup sweep finds it. */
   leave(resource: LabelledResource): void {
     this.resources.push(resource);
+  }
+
+  /** Runs until `endExecs`, `down`, or its signal aborts, which ends it as stopped. */
+  private heldRunning(
+    projectName: string,
+    signal: AbortSignal | undefined,
+  ): Promise<ExecutionResult> {
+    if (signal?.aborted) return Promise.resolve({ exitCode: undefined, endedBy: "stop" });
+    return new Promise((resolve) => {
+      const stopped = (): void => {
+        const index = this.heldExecs.indexOf(held);
+        if (index >= 0) this.heldExecs.splice(index, 1);
+        resolve({ exitCode: undefined, endedBy: "stop" });
+      };
+      const held = {
+        projectName,
+        end: (result: ExecutionResult): void => {
+          signal?.removeEventListener("abort", stopped);
+          resolve(result);
+        },
+      };
+      this.heldExecs.push(held);
+      signal?.addEventListener("abort", stopped, { once: true });
+    });
   }
 
   private endHeld(projectName: string, result: ExecutionResult): void {

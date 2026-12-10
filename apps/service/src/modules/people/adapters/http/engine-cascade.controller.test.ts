@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Injectable, Module, type INestApplication } from "@nestjs/common";
 import { roleEngineCascadeSchema } from "@the-office/contracts";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
+import { freshTestDatabase, type FreshTestDatabase } from "../../../../../test/test-database.js";
 import { EventsModule } from "../../../../platform/events/events.module.js";
 import { OfficeDataModule } from "../../../../platform/office-data/office-data.module.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
@@ -66,14 +67,25 @@ class NoChecks implements ProjectLevelsSaves {
 })
 class TwoProjectsModule {}
 
+// What applies outside any Project follows the Office's default engine and stand-ins, which other
+// files change on the run's shared database.
+let database: FreshTestDatabase;
 let officeData: string;
 let app: INestApplication;
 let url: string;
 
+beforeAll(async () => {
+  database = await freshTestDatabase();
+});
+
+afterAll(async () => {
+  await database.drop();
+});
+
 beforeEach(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-engine-cascade-"));
   ({ app, url } = await startTestApplication({
-    database: true,
+    database: { url: database.url },
     imports: [
       EventsModule,
       EventStreamModule,

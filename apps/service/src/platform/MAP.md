@@ -29,6 +29,7 @@
 - The sign-in guard judges by the route Nest matched, never the path; open routes are `@OpenWithoutSignIn()`.
 - Start a user-named program through `startProgram`, never the SDK's stdio transport; `ProgramStdioTransport` ends the tree and waits for `close` (at most 2 s). A local MCP server gets no Office variables. Test MCP servers are `mcp/fake-*.fixtures.ts`.
 - A tree is ended by the `startedProcess` noted as `spawn` returns, never a bare id, so an id an ended process had is never another's tree.
+- An AsyncLocalStorage lives at module level, one per concern, never one per instance: on Node 22 each stays enabled and every promise copies its store (`locks/keyed-locks.ts`).
 - A test checking a process ended later than right after uses `isMarkedRunning` with a `processMark`.
 - `TimerSchedule` waits for a running job in `beforeApplicationShutdown`, before the database closes. `OFFICE_UPDATE_FOLDER` is set by the launcher alone.
 - The bundled Grafana starts or stops only from `office.ts` and the telemetry routes; tests bind `ScriptedBundledGrafana`. It touches only `the-office-grafana`; without its compose file `state()` is `absent` with no Docker call.
