@@ -10,6 +10,7 @@ import {
   pressAttachment,
   type AttachmentSelection,
 } from "../../shell/attachments/attachment-selection.ts";
+import { removeAttachmentsWords } from "../../shell/attachments/files-space-link-attachment-words.ts";
 import { useAttachmentAuthors } from "../../shell/attachments/use-attachment-authors.ts";
 import { useRemoveAttachments } from "../../shell/attachments/use-remove-attachments.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
@@ -221,7 +222,6 @@ function RemoveAttachmentsDialog({
 }): ReactNode {
   const removing = useRemoveAttachments();
   const one = attachments.length === 1;
-  const anyFile = attachments.some(({ kind }) => kind !== "link");
   const shown = attachments.slice(0, SHOWN_NAMES);
   const more = attachments.length - shown.length;
   return (
@@ -247,11 +247,7 @@ function RemoveAttachmentsDialog({
       }
     >
       <div className="dialog-stack">
-        <p className="dialog-text">
-          {one ? "It leaves" : "They leave"} this {ownerWord} for everyone
-          {anyFile && `, and ${one ? "its file is" : "their files are"} deleted`}. This can't be
-          undone.
-        </p>
+        <p className="dialog-text">{removeAttachmentsWords(ownerWord, attachments)}</p>
         <ul className="remove-attachments-names">
           {shown.map(({ id, name }) => (
             <li key={id}>

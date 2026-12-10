@@ -87,7 +87,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 
 ## Composer
 
-- A box named "Message" (2 lines, 4 while a Handover note is prefilled; it grows with the text up to 10 lines or 40% of the window's height, then scrolls, and has no resize grip) with a strip of tools inside its foot: on the left an `@` icon button "Mention a Task, Decision or Idea" and, in the chat drawer's Thread only, **Share this tab** ([shell.md](shell.md#share-this-tab)); on the right Stop while the person answers, then a round send button.
+- A box named "Message" (2 lines, 4 while a Handover note is prefilled; it grows with the text up to 10 lines or 40% of the window's height, then scrolls, and has no resize grip) with a strip of tools inside its foot: on the left an `@` icon button "Mention a record or file" and, in the chat drawer's Thread only, **Share this tab** ([shell.md](shell.md#share-this-tab)); on the right Stop while the person answers, then a round send button.
 - Placeholder: "Write to <name>…", or "Write to <name>… (lands at the next safe point)" while the person answers.
 - The send button reads "Send (Enter)", or "Remove the images that can't be sent first" while an image breaks a rule, or the busy hint "You write here while a Stage runs".
 - Keys: Enter sends, Shift+Enter breaks the line; Enter that confirms an input method's word is no send. While nothing can be sent, Enter shows the reason under the field instead of doing nothing.
@@ -103,16 +103,16 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 
 ### Mentions
 
-- Typing `@` at the start or after a space (up to 40 characters on the line), or the `@` button, opens the picker "Mention a record": Tasks, Initiatives, open Decisions and Ideas whose words hold the query or whose kind (Task, Initiative, Decision, Idea) starts with it, 8 at most. Dropped records are left out; a Decision on no Task isn't offered; a Decision is labelled "Decision on <Task>".
+- Typing `@` at the start or after a space (up to 40 characters on the line), or the `@` button, opens the picker "Mention a record or file": Tasks, Initiatives, open Decisions and Ideas whose words hold the query or whose kind (Task, Initiative, Decision, Idea) starts with it, 8 at most. Dropped records are left out; a Decision on no Task isn't offered; a Decision is labelled "Decision on <Task>".
 - Rows show the kind icon, the label and the kind.
 - Arrows move (wrapping), Enter or Tab picks, Esc closes the picker only; a press picks and keeps the field's focus.
-- The text shows `@<name>`; on send, each record still in the text becomes a Markdown link to its page, which The Office reads as a Mention.
-- Empty: "Reading The Office's records…" while loading, then "Nothing matches “<query>”."
+- The text shows `@<name>`; on send, each record, file or folder still in the text becomes a Markdown link to its page, which The Office reads as a Mention.
+- Picks sharing a name link its places in the text in the order they were picked, the last one again for any more; a name already a link stays as it is.
+- Empty: "Reading The Office's records…" while the records, or the first files found, are read, then "Nothing matches “<query>”."
 - A Mention of a waiting Decision in a chat opens its window.
 - A Task's Description in New Task and on the Task page, an Idea's notes (Capture an Idea, Edit the Idea) and an Initiative's outcome use the same picker ([2.4.4](../2.4.4-messages.md#mentions)).
-- Planned, with the Files space ([2.4.4 Mentioning a file or folder](../2.4.4-messages.md#mentioning-a-file-or-folder)): the picker is named "Mention a record or file"; after the records (8 at most, as above) comes a group "Files" of up to 5 files and folders whose name holds the query, those in the work's Project spaces first.
-- Planned, with the Files space: the composer's `@` button is named "Mention a record or file" in place of "Mention a Task, Decision or Idea".
-- The group "Files" is under its own heading after the records, and left out while The Office has no Files space; it reads the index, so it shows at once ([2.17 Search](../2.17-files-space.md#search)).
+- After the records comes a group "Files" of up to 5 files and folders whose name holds the query, those in the work's Project spaces first ([2.4.4 Mentioning a file or folder](../2.4.4-messages.md#mentioning-a-file-or-folder)).
+- The group "Files" has its own heading, and is left out while The Office has no Files space; it reads the index, so it shows at once ([2.17 Search](../2.17-files-space.md#search)).
 - A file or folder row shows its file or folder icon, its name and "<Files space> › <folder path>"; a press or Enter puts `@<name>` in the text, as a record's does.
 - A file or folder link in a message shows as a chip with its icon and name, and "<Files space> › <path>" in the tooltip; a folder's chip adds its item count.
 - A chip whose file is missing shows its state instead of opening: "In the bin until <day>", "Deleted", "Gone", "Files space removed", or "Unreachable" with **Try again** ([2.17 What a link shows](../2.17-files-space.md#what-a-link-shows)).

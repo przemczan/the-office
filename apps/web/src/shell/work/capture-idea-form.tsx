@@ -5,6 +5,10 @@ import { useId, useState, type Dispatch, type ReactNode, type SetStateAction } f
 import { captureIdea, ideaQueries } from "../../api/work.ts";
 import { attachAll, type PendingAttachment } from "../attachments/pending-attachment.ts";
 import { PendingAttachmentsField } from "../attachments/pending-attachments-field.tsx";
+import {
+  usePendingFilesSpacePicks,
+  type PendingFilesSpacePicks,
+} from "../attachments/use-pending-files-space-picks.ts";
 import { useMentions, type Mentions } from "../mentions/mention-picker.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
 import { useToast } from "../toasts.tsx";
@@ -18,6 +22,8 @@ export interface CaptureIdeaForm {
   readonly mentions: Mentions;
   readonly pending: readonly PendingAttachment[];
   readonly onPendingChange: Dispatch<SetStateAction<readonly PendingAttachment[]>>;
+  /** Add › From a Files space, the picker a step of the window that shows the form. */
+  readonly filesSpace: PendingFilesSpacePicks;
   readonly capturing: UseMutationResult<Idea, Error, NewIdea>;
   readonly captured: Idea | undefined;
 }
@@ -40,7 +46,10 @@ export function useCaptureIdea({
   readonly onClose: () => void;
 }): CaptureIdeaForm {
   const formId = useId();
-  const mentions = useMentions(draft.notes, (notes) => onChange({ ...draft, notes }));
+  const mentions = useMentions(draft.notes, (notes) => onChange({ ...draft, notes }), {
+    projectIds: draft.projectId === null ? [] : [draft.projectId],
+  });
+  const filesSpace = usePendingFilesSpacePicks(draft.projectId, onPendingChange);
   const queryClient = useQueryClient();
   const showToast = useToast();
   // Once captured, a failed Attachment is tried again without capturing the Idea twice.
@@ -60,7 +69,17 @@ export function useCaptureIdea({
       onClose();
     },
   });
-  return { formId, draft, onChange, mentions, pending, onPendingChange, capturing, captured };
+  return {
+    formId,
+    draft,
+    onChange,
+    mentions,
+    pending,
+    onPendingChange,
+    filesSpace,
+    capturing,
+    captured,
+  };
 }
 
 /** Capture an Idea's submit. */
@@ -98,7 +117,11 @@ export function CaptureIdeaBody({ form }: { readonly form: CaptureIdeaForm }): R
         />
       )}
       <IdeaFields draft={form.draft} onChange={form.onChange} mentions={form.mentions} />
-      <PendingAttachmentsField pending={form.pending} onChange={form.onPendingChange} />
+      <PendingAttachmentsField
+        pending={form.pending}
+        onChange={form.onPendingChange}
+        onFromFilesSpace={form.filesSpace.open}
+      />
     </form>
   );
 }

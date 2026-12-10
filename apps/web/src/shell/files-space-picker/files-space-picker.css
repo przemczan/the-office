@@ -1,11 +1,19 @@
 /* The Files space picker (screens/files-space-picker.md): the Places list, 200px, beside the folder,
-   filling the window's body edge to edge. */
+   filling the window's body edge to edge, with the picked strip and a step of its own at its foot. */
 .dialog-body:has(> .files-space-picker) {
   display: flex;
   padding: 0;
 }
 
 .files-space-picker {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.files-space-picker-columns {
   display: grid;
   flex: 1;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -14,8 +22,12 @@
 
 .files-space-picker > .alert,
 .files-space-picker > [role="alert"] {
-  grid-column: 1 / -1;
+  flex: none;
   margin: var(--space-3);
+}
+
+.files-space-picker-none {
+  padding: var(--space-4) var(--space-5);
 }
 
 .files-space-picker-places {
@@ -151,9 +163,13 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.files-space-picker-top {
+  flex-wrap: wrap;
+}
+
 .files-space-picker-crumbs {
   display: flex;
-  flex: 1;
+  flex: 1 1 160px;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 4px;
@@ -210,6 +226,11 @@ button.files-space-picker-crumb:hover {
   list-style: none;
 }
 
+.files-space-picker-find {
+  flex: 0 1 180px;
+  min-width: 120px;
+}
+
 .files-space-picker-row {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) 72px 92px;
@@ -218,6 +239,54 @@ button.files-space-picker-crumb:hover {
   min-height: 42px;
   padding: 0 14px;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Attaching: a box before the kind's icon. */
+.files-space-picker-row.picking {
+  grid-template-columns: 18px 18px minmax(0, 1fr) 72px 92px;
+}
+
+.files-space-picker-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg-on-accent);
+  cursor: pointer;
+}
+
+.files-space-picker-box.on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.files-space-picker-box:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.files-space-picker-box:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.files-space-picker-name-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A match's folder, under its name. */
+.files-space-picker-under {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-caption);
+  color: var(--fg-3);
 }
 
 /* A file can't be chosen: it shows dimmed. */
@@ -271,7 +340,80 @@ button.files-space-picker-crumb:hover {
   padding: var(--space-2);
 }
 
-.files-space-picker-new-folder {
+/* What is picked, above the bar. */
+.files-space-picker-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+}
+
+.files-space-picker-chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 64px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.files-space-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font: var(--type-body-sm);
+  color: var(--fg-1);
+}
+
+.files-space-picker-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-space-picker-chip > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+
+.files-space-picker-chip > button:hover {
+  background: var(--control-hover);
+  color: var(--fg-1);
+}
+
+.files-space-picker-count {
+  flex: none;
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+/* A step of the picker's own while the picker is itself a step: at its foot, over the bar. */
+.files-space-picker-inner-step {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.files-space-picker-step {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -283,8 +425,55 @@ button.files-space-picker-crumb:hover {
 }
 
 /* A phone (screens/files-space-picker.md, "Phone"): the folder or the Places alone, fills the screen. */
-.files-space-picker.phone {
+.files-space-picker.phone .files-space-picker-columns {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.files-space-picker.phone .files-space-picker-place > button > svg:last-child {
+  margin-left: auto;
+  color: var(--fg-3);
+}
+
+.files-space-picker.phone .files-space-picker-row.picking {
+  grid-template-columns: 44px 22px minmax(0, 1fr) auto;
+  padding-left: 0;
+}
+
+/* The box's press is 44px; the box itself stays small inside it. */
+.files-space-picker.phone .files-space-picker-box {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+}
+
+.files-space-picker.phone .files-space-picker-box::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.files-space-picker.phone .files-space-picker-box.on {
+  color: var(--fg-on-accent);
+}
+
+.files-space-picker.phone .files-space-picker-box.on::before {
+  z-index: -1;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.files-space-picker.phone .files-space-picker-chip > button {
+  width: 44px;
+  height: 44px;
+}
+
+.files-space-picker.phone .files-space-picker-find {
+  flex: 1 1 100%;
 }
 
 .files-space-picker.phone .files-space-picker-places {

@@ -82,6 +82,8 @@ import {
   type MarkReadyRequest,
   type NewIdea,
   type NewInitiativeTask,
+  type FilesSpaceAddress,
+  type NewFilesSpaceAttachments,
   type NewLink,
   type NewSavedView,
   type NewTask,
@@ -147,7 +149,8 @@ const INITIATIVES = ["initiatives"] as const;
 export const TASKS = ["tasks"] as const;
 /** The Tasks of people's Work tabs: under the Tasks' key, and read again as Threads start or rename. */
 export const PERSON_TASKS = [...TASKS, "person"] as const;
-const ATTACHMENTS = ["attachments"] as const;
+/** Every owner's Attachment list and every shown text: a Files space link's file changes under it. */
+export const ATTACHMENTS = ["attachments"] as const;
 const OFFICE_WIDE_LIMIT = ["settings", "office-wide-limit"] as const;
 const ARCHIVE_PERIOD = ["settings", "archive-period"] as const;
 const USAGE_SETTINGS = ["settings", "usage"] as const;
@@ -986,6 +989,37 @@ export function restoreTask(id: string): Promise<Task> {
 
 export function addLink(owner: AttachmentOwner, link: NewLink): Promise<Attachment> {
   return sendToApi("POST", `${ownerPath(owner)}/attachments/links`, link, attachmentSchema);
+}
+
+/** The work a Files space link or copy is attached to: a Thread's owner never takes one. */
+export type FilesSpaceAttachmentOwner = Exclude<AttachmentOwner, { readonly kind: "thread" }>;
+
+/** Files space links to files and folders, each by its address, all or none. */
+export function addFilesSpaceLinks(
+  owner: FilesSpaceAttachmentOwner,
+  entries: readonly FilesSpaceAddress[],
+): Promise<Attachment[]> {
+  const body: NewFilesSpaceAttachments = { entries: [...entries] };
+  return sendToApi(
+    "POST",
+    `${ownerPath(owner)}/attachments/files-space-links`,
+    body,
+    attachmentListSchema,
+  );
+}
+
+/** Attach a copy: file Attachments copied from files of a Files space, all or none; never a folder. */
+export function addFilesSpaceCopies(
+  owner: FilesSpaceAttachmentOwner,
+  entries: readonly FilesSpaceAddress[],
+): Promise<Attachment[]> {
+  const body: NewFilesSpaceAttachments = { entries: [...entries] };
+  return sendToApi(
+    "POST",
+    `${ownerPath(owner)}/attachments/files-space-copies`,
+    body,
+    attachmentListSchema,
+  );
 }
 
 export function addFile(owner: AttachmentOwner, file: File): Promise<Attachment> {

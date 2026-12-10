@@ -315,6 +315,7 @@ function FirstMessage({
         busyHint=""
         startingDraft={startingDraft}
         autoFocus={false}
+        mentionProjectIds={[task.projectId]}
         onDraftChange={leaveDraft}
         onSend={(text, _fromNote, uploadImages) => mutateAsync({ text, uploadImages })}
       />

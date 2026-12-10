@@ -544,7 +544,8 @@ test("an Idea with Attachments is shaped into a Task in Backlog, and another is 
   const capture = page.getByRole("dialog").filter({ hasText: "Capture an Idea" });
   await capture.getByLabel("Idea").fill("Export usage as CSV");
   await capture.getByLabel("Notes").fill("Monthly, per Project, for the accountant.");
-  await capture.getByRole("button", { name: "Add a file, screenshot or link" }).click();
+  await capture.getByRole("button", { name: "Add", exact: true }).click();
+  await capture.getByRole("button", { name: "Upload files" }).click();
   await capture.getByLabel("File to attach").setInputFiles({
     name: "format.md",
     mimeType: "text/markdown",
@@ -1408,6 +1409,7 @@ test("a Task's More menu keeps its own items, and an Idea's holds the actions of
         ...(await rowWords()),
         "Edit…",
         "Attach…",
+        "Attach from a Files space…",
         "Remove Attachments…",
         "Copy link",
         "Drop",
@@ -2757,10 +2759,12 @@ test(
     const addAttachment = attachments.getByRole("button", { name: "Add" });
     for (const file of files) {
       await addAttachment.click();
+      await page.getByRole("menuitem", { name: "Upload files" }).click();
       await page.getByRole("dialog").getByLabel("File to attach").setInputFiles(file);
       await expect(page.getByText(`${file.name} attached.`)).toBeVisible();
     }
     await addAttachment.click();
+    await page.getByRole("menuitem", { name: "Upload files" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByText("Link", { exact: true }).click();
     await dialog.getByLabel("Address").fill("https://example.com/sign-in");

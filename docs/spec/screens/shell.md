@@ -222,7 +222,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 - It starts in the Project of the Project page or Task page shown, else the one Project the filter shows, else none; the user may choose otherwise.
 - Switching between Task and Idea keeps the title, the Description (the Idea's notes), the Project chosen (Office-wide kept for the Idea while the Task shows its own) and the Attachments.
 - New Task: a title, a **Kind**, a Description, the Project ([Project picker](#project-picker)), Tags, and Attachments last, as in Capture an Idea; "Add a Task to <Initiative>" has the same fields, with Must wait for before Attachments. It then opens the new Task's page.
-- Planned, with the Files space: in New Task and Capture an Idea, **Add** › **From a Files space** opens the [Files space picker](files-space-picker.md#attaching) as a step of the window, to attach files and folders as Files space links ([Task page › Files space links](task-page.md#files-space-links)).
+- In New Task and Capture an Idea, **Add** › **From a Files space** opens the [Files space picker](files-space-picker.md#attaching) as a step of the window, to attach files and folders as Files space links ([Task page › Files space links](task-page.md#files-space-links)).
 - A changed Project is unsaved input.
 - Kind: a segmented control of **Feature**, **Bug** and **Chore**, each with its glyph, between the title and the Description; Feature at first ([2.1.3](../2.1.3-tasks.md#task-kind)). "Add a Task to <Initiative>" has it too; an Idea has none.
   - Choosing Bug while the Description is empty fills in the Bug outline, "**Steps to reproduce**", "1. ", "**Expected**" and "**Actual**", the cursor at the end of "1. ".

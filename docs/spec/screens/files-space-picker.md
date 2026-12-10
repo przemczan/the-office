@@ -4,7 +4,7 @@ Covers: the Files space picker window, what opens it and its titles, picking fil
 
 ## Where it is
 
-- **Planned:** the Files space isn't built yet; this page is as [2.17](../2.17-files-space.md) decides it, drawn in the Files space screens prototype attached to its design Task.
+- **Built**, except **Set the Project space**, which is planned with Settings › Files spaces and the Project page's Project space; this page is as [2.17](../2.17-files-space.md) decides it.
 - The Files space picker picks from the Files spaces; it is never the [Repository file browser](project-page.md#files), which picks one file committed on a Project's base branch, read from one commit. They share no component and never open each other.
 - A medium window, keeping 640px of height as its folders change ([4.1 Windows](../4.1-ui-rules.md#windows)).
 - It opens in one of five uses, each with its title:
@@ -12,7 +12,7 @@ Covers: the Files space picker window, what opens it and its titles, picking fil
   - **Save to a Files space**: on a file Attachment's viewer, document window or HTML preview ([2.1.2 Save to a Files space](../2.1.2-ideas-and-attachments.md#save-to-a-files-space));
   - **Move <n> items to** and **Copy <n> items to** ("Move <name> to" for one): Move to… and Copy to… in [Files spaces](files-spaces.md#listing);
   - **Set the Project space**: Set Project space and Change on the [Project page](project-page.md#project-space).
-- Opened from inside a window (the viewer, the document window, the HTML preview, New Task, Capture an Idea, Edit the Idea), it is a step of that window rather than a window over it ([4.1 A step before an action](../4.1-ui-rules.md#a-step-before-an-action)).
+- Opened from inside a window (the viewer, the document window, the HTML preview, New Task, Capture an Idea), it is a step of that window rather than a window over it ([4.1 A step before an action](../4.1-ui-rules.md#a-step-before-an-action)).
 - As a step it takes the window's body and its bar.
 - **Cancel**, in place of Close, goes back to what the window showed.
 

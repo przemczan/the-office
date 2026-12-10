@@ -500,7 +500,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Moved from Planning to Backlog by …", "Title edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
 - A Decision routed in Auto mode is one entry: when and to whom it was put, each pass-on with its category, and who answered ([2.1.5](../2.1.5-planning-and-start.md#decisions-in-auto-mode)).
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
-- Planned, with the Files space: the changes the Task's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
+- The changes the Task's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
 - A Task's git-state operations on its worktree are rows too, merged by when each started ([5.5](../5.5-git-and-isolation.md#the-record-of-git-state-operations)):
   - "Worktree released by <who>, asked by <user>, allowed by <user>: <why>", and "Uncommitted changes discarded (<n> files) by …: <why>"; the asked and allowed clauses are left out when nobody;
   - while it runs, "Worktree release by …: <why> — running" (a discard: "Discard of uncommitted changes (<n> files) by …"); failed, "… — failed: <git's words>"; interrupted, "… — didn't finish: The Office stopped while it ran";
@@ -545,7 +545,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ### Files space links
 
-Planned, with the Files space ([2.1.2 Files space link](../2.1.2-ideas-and-attachments.md#files-space-link)).
+The Attachments' Files space links ([2.1.2 Files space link](../2.1.2-ideas-and-attachments.md#files-space-link)).
 
 - **Add** becomes a menu: **Upload files** and **From a Files space**; on a phone a Sheet.
 - **From a Files space** opens the [Files space picker](files-space-picker.md#attaching), the Task's Project spaces first under **For this work**, where files and folders are picked, many at once and across folders.
@@ -555,7 +555,8 @@ Planned, with the Files space ([2.1.2 Files space link](../2.1.2-ideas-and-attac
 - A link whose file is missing shows its state on the chip: "In the bin until <day>", "Deleted", "Gone", "Files space removed" or "Unreachable" with **Try again** ([2.17 What a link shows](../2.17-files-space.md#what-a-link-shows)).
 - A copy shows "Copied from <Files space> › <path>" under its name.
 - A file Attachment's viewer, document window and HTML preview offer **Save to a Files space**, which opens the [Files space picker](files-space-picker.md#choosing-a-folder) as a step of that window to choose a folder, and asks as an upload does when the name is already there ([2.1.2 Save to a Files space](../2.1.2-ideas-and-attachments.md#save-to-a-files-space)); the toast "<name> saved to <Files space> › <folder>." has **Open**.
-- Removing a Files space link removes the link alone: the Remove window says "The file stays in its Files space." in place of the file part.
+- Removing a Files space link removes the link alone: the Remove window says "The file stays in its Files space." in place of the file part ("The folder stays …" for a folder; "The files stay in their Files spaces." for several, naming folders, or files and folders, as they are).
+- Removing uploaded files and links together keeps the file part for the uploaded ones, "… and the uploaded files are deleted.", then "The linked files stay in their Files spaces."
 
 ## Engine tab
 

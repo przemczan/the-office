@@ -22,7 +22,9 @@ export function EditIdeaDialog({
     notes: idea.notes,
     projectId: idea.projectId,
   });
-  const mentions = useMentions(draft.notes, (notes) => setDraft({ ...draft, notes }));
+  const mentions = useMentions(draft.notes, (notes) => setDraft({ ...draft, notes }), {
+    projectIds: draft.projectId === null ? [] : [draft.projectId],
+  });
   const queryClient = useQueryClient();
   const showToast = useToast();
   const editing = useMutation({

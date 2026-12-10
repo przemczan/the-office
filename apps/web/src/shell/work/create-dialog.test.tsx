@@ -7,12 +7,25 @@ import {
   RouterProvider,
   type AnyRouter,
 } from "@tanstack/react-router";
-import type { Idea, Project, Task } from "@the-office/contracts";
+import type {
+  Attachment,
+  FilesSpace,
+  FilesSpaceEntry,
+  FilesSpaceFolderPage,
+  Idea,
+  Project,
+  Task,
+} from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectQueries } from "../../api/projects.ts";
-import { type captureIdea, type createTask, taskQueries } from "../../api/work.ts";
+import {
+  type addFilesSpaceCopies,
+  type captureIdea,
+  type createTask,
+  taskQueries,
+} from "../../api/work.ts";
 import { shownText, typed, until } from "../page.fixtures.tsx";
 import { ToastProvider } from "../toasts.tsx";
 import { CreateDialog } from "./create-dialog.tsx";
@@ -20,11 +33,13 @@ import { CreateDialog } from "./create-dialog.tsx";
 const api = vi.hoisted(() => ({
   createTask: vi.fn<typeof createTask>(),
   captureIdea: vi.fn<typeof captureIdea>(),
+  addFilesSpaceCopies: vi.fn<typeof addFilesSpaceCopies>(),
 }));
 vi.mock("../../api/work.ts", async (original) => ({
   ...(await original<typeof import("../../api/work.ts")>()),
   createTask: api.createTask,
   captureIdea: api.captureIdea,
+  addFilesSpaceCopies: api.addFilesSpaceCopies,
 }));
 
 // jsdom has no ResizeObserver; Find a Project's list only needs it to exist.
@@ -42,6 +57,59 @@ const TASK = {
   state: "backlog",
 };
 const IDEA = { id: "0b6c1d2e-3f4a-4b5c-8d6e-7f8a9b0c1d2e", title: "Fix the login" };
+
+const DESIGN = "0b6f8f9e-4c1a-4d1e-9a51-0e3c7d2a1b01";
+const NOTES: FilesSpaceEntry = {
+  id: "1c6f8f9e-4c1a-4d1e-9a51-0e3c7d2a1b02",
+  filesSpaceId: DESIGN,
+  name: "notes.md",
+  path: "notes.md",
+  kind: "file",
+  size: 2400,
+  modifiedAt: null,
+  changeTag: null,
+  mediaType: "text/markdown",
+  text: true,
+  nameProblems: [],
+  itemCount: null,
+};
+const DESIGN_DOCS: FilesSpace = {
+  id: DESIGN,
+  name: "Design docs",
+  storage: { kind: "local-disk", folder: null },
+  credentials: {},
+  unreachable: null,
+  lastAnsweredAt: null,
+  copy: null,
+  projectSpaces: [],
+  addedAt: "2026-12-01T09:00:00.000Z",
+};
+const ROOT_PAGE: FilesSpaceFolderPage = {
+  folder: {
+    ...NOTES,
+    id: "1c6f8f9e-4c1a-4d1e-9a51-0e3c7d2a1b00",
+    name: "",
+    path: "",
+    kind: "folder",
+  },
+  ancestors: [],
+  entries: [NOTES],
+  next: null,
+};
+
+/** The service as the Files space picker reads it: one Files space holding notes.md. */
+function filesSpaceAnswers(input: RequestInfo | URL): Promise<Response> {
+  const path = String(input);
+  if (path === "/api/files-spaces") return Promise.resolve(Response.json([DESIGN_DOCS]));
+  if (path === `/api/files-spaces/${DESIGN}/folders/root`) {
+    return Promise.resolve(Response.json(ROOT_PAGE));
+  }
+  return Promise.resolve(Response.json([]));
+}
+
+function pickNotes(): HTMLButtonElement | null {
+  return document.body.querySelector("button[aria-label='Pick notes.md']");
+}
 
 let root: Root | undefined;
 let router: AnyRouter | undefined;
@@ -275,6 +343,32 @@ describe("Create", () => {
     });
     expect(api.createTask).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("holds a copy picked from a Files space until the Idea is captured, then attaches it", async () => {
+    vi.stubGlobal("fetch", filesSpaceAnswers);
+    api.addFilesSpaceCopies.mockResolvedValue([{ name: "notes.md" } as Attachment]);
+    await openCreate();
+    choose("Idea");
+    typed(document.body, "Idea", IDEA.title);
+
+    await press("Add");
+    await press("From a Files space");
+    await until(() => expect(pickNotes()).not.toBeNull());
+    act(() => pickNotes()?.click());
+    await press("Attach copies");
+
+    await until(() => expect(pageText()).toContain("Capture an Idea"));
+    expect(document.querySelector(".pending-attachments .files-space-link-mark")).toBeNull();
+    expect(api.addFilesSpaceCopies).not.toHaveBeenCalled();
+    expect(pageText()).not.toContain("1 copy attached");
+
+    await press("Capture");
+
+    await until(() => expect(pageText()).toContain(`Idea captured: ${IDEA.title}.`));
+    expect(api.addFilesSpaceCopies).toHaveBeenCalledWith({ kind: "idea", ideaId: IDEA.id }, [
+      { filesSpaceId: DESIGN, entryId: NOTES.id },
+    ]);
   });
 
   it("lists Attachments last in both forms", async () => {

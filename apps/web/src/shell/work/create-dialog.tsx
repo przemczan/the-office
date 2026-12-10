@@ -84,6 +84,7 @@ export function CreateDialog({
         (draft.tags?.length ?? 0) > 0 ||
         pending.length > 0
       }
+      step={creating === "task" ? task.filesSpace.step : idea.filesSpace.step}
       onClose={onClose}
       actions={
         creating === "task" ? <NewTaskActions form={task} /> : <CaptureIdeaActions form={idea} />

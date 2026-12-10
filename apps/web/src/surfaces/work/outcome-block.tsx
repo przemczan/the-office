@@ -49,6 +49,7 @@ export function OutcomeBlock({ initiative }: { readonly initiative: Initiative }
           hint="What must be true once the Initiative is done, in Markdown; type @ to mention a record."
           initial={initiative.outcome}
           mentions
+          projectIds={initiative.projectIds}
           saving={writing.isPending}
           onSave={(outcome) => writing.mutate(outcome, { onSuccess: () => setEditing(false) })}
           onCancel={() => setEditing(false)}

@@ -1,21 +1,30 @@
 import {
-  FILES_SPACE_HTML_MEDIA_TYPE,
   FILES_SPACE_NAME_PROBLEM_WORDS,
-  FILES_SPACE_PICTURE_MEDIA_TYPES,
   type FilesSpace,
   type FilesSpaceBinReason,
-  type FilesSpaceChange,
   type FilesSpaceEntry,
   type FilesSpaceLinkPlace,
   type FilesSpaceNameProblem,
   type FilesSpaceStorageKind,
 } from "@the-office/contracts";
-import { sizeWords } from "../../shell/files-spaces/files-space-words.ts";
+import { sizeWords, type EntryKindShown } from "../../shell/files-spaces/files-space-words.ts";
 import { dayAndClockOf, dayOf, sameDay } from "../../shell/time.ts";
 
-// Every word the Files spaces page shows (spec screens/files-spaces.md). Sizes, a name already there
-// and the progress panel's are the shell's (`shell/files-spaces/files-space-words.ts`), as uploads
-// and their progress panel go on over every page.
+// Every word the Files spaces page shows (spec screens/files-spaces.md). Sizes, kinds, a name already
+// there and the progress panel's are the shell's (`shell/files-spaces/files-space-words.ts`), as
+// uploads, their progress panel and the Files space picker show over every page.
+
+export {
+  ENTRY_KIND_ICONS,
+  entryKindShown,
+  entrySizeWords,
+  itemCountWords,
+  modifiedWords,
+  STORAGE_KIND_ICONS,
+  CHANGE_ICONS,
+  CHANGE_VERBS,
+  type EntryKindShown,
+} from "../../shell/files-spaces/files-space-words.ts";
 
 export const PAGE_TITLE = "Files spaces";
 export const PLACES_NAV = "Places";
@@ -28,13 +37,6 @@ export const STORAGE_KIND_WORDS: Readonly<Record<FilesSpaceStorageKind, string>>
   "local-disk": "Local disk",
   "s3-compatible": "S3-compatible",
   smb: "SMB",
-};
-
-/** Each storage kind's icon in the Places column and the select. */
-export const STORAGE_KIND_ICONS: Readonly<Record<FilesSpaceStorageKind, string>> = {
-  "local-disk": "hard-drive",
-  "s3-compatible": "cloud",
-  smb: "server",
 };
 
 /** "Specs › Archive", the Places column's line under a Project space. */
@@ -113,19 +115,6 @@ export function sortLabel(column: string, direction: "ascending" | "descending")
   return `Sort by ${column}, ${direction === "ascending" ? "A to Z" : "Z to A"}`;
 }
 
-/** The kinds a file or folder shows as, by its icon and the Details' Kind. */
-export type EntryKindShown = "folder" | "text" | "picture" | "html" | "pdf" | "archive" | "file";
-
-export const ENTRY_KIND_ICONS: Readonly<Record<EntryKindShown, string>> = {
-  folder: "folder",
-  text: "file-text",
-  picture: "file-image",
-  html: "file-code",
-  pdf: "file-type",
-  archive: "file-archive",
-  file: "file",
-};
-
 export const ENTRY_KIND_WORDS: Readonly<Record<EntryKindShown, string>> = {
   folder: "Folder",
   text: "Text file",
@@ -136,58 +125,9 @@ export const ENTRY_KIND_WORDS: Readonly<Record<EntryKindShown, string>> = {
   file: "File",
 };
 
-const ARCHIVE_TYPES = new Set([
-  "application/zip",
-  "application/x-zip-compressed",
-  "application/gzip",
-  "application/x-gzip",
-  "application/x-tar",
-  "application/x-7z-compressed",
-  "application/x-bzip2",
-  "application/x-xz",
-  "application/vnd.rar",
-]);
-
-/** What kind a file or folder shows as, from its media type and whether it is text. */
-export function entryKindShown(
-  entry: Pick<FilesSpaceEntry, "kind" | "mediaType" | "text">,
-): EntryKindShown {
-  if (entry.kind === "folder") return "folder";
-  const mediaType = entry.mediaType ?? "";
-  if (mediaType === FILES_SPACE_HTML_MEDIA_TYPE) return "html";
-  // Only the pictures the content route serves as themselves open in the viewer, so an SVG isn't one.
-  if (FILES_SPACE_PICTURE_MEDIA_TYPES.has(mediaType)) return "picture";
-  if (mediaType === "application/pdf") return "pdf";
-  if (ARCHIVE_TYPES.has(mediaType)) return "archive";
-  if (entry.text === true) return "text";
-  return "file";
-}
-
 /** Whether a file opens in the app (a picture, a text file, an HTML file), or only downloads. */
 export function opensInTheApp(kind: EntryKindShown): boolean {
   return kind === "picture" || kind === "text" || kind === "html";
-}
-
-/** "12 items", the Size column's for a folder. */
-export function itemCountWords(count: number): string {
-  return `${count.toLocaleString("en")} ${count === 1 ? "item" : "items"}`;
-}
-
-/** The Size column: a file's size, a folder's number of items. */
-export function entrySizeWords(
-  entry: Pick<FilesSpaceEntry, "kind" | "size" | "itemCount">,
-): string {
-  return entry.kind === "folder" ? itemCountWords(entry.itemCount ?? 0) : sizeWords(entry.size);
-}
-
-/** "18 min ago" within the day, "3 Dec, 10:05" before; "—" when the storage keeps no time. */
-export function modifiedWords(modifiedAt: string | null, now: Date = new Date()): string {
-  if (modifiedAt === null) return "—";
-  if (!sameDay(modifiedAt, now)) return dayAndClockOf(modifiedAt, now);
-  const minutes = Math.floor((now.getTime() - new Date(modifiedAt).getTime()) / 60_000);
-  if (minutes < 1) return "<1 min ago";
-  if (minutes < 60) return `${minutes} min ago`;
-  return `${Math.floor(minutes / 60)}h ago`;
 }
 
 /** The full time, the Modified column's tooltip. */
@@ -536,35 +476,6 @@ export function historyEmptyWords(narrowedTo?: string): string {
     ? "No change yet. Uploads, moves, deletes and restores made in The Office show here."
     : `No change yet. Uploads, moves, deletes and restores made in The Office in ${narrowedTo} show here.`;
 }
-
-export const CHANGE_ICONS: Readonly<Record<FilesSpaceChange, string>> = {
-  upload: "upload",
-  write: "pencil",
-  "new-folder": "folder-plus",
-  move: "folder-input",
-  rename: "pencil-line",
-  copy: "copy",
-  delete: "trash-2",
-  restore: "undo-2",
-  "delete-for-good": "trash",
-  "bin-emptied": "trash",
-  "storage-changed": "hard-drive",
-};
-
-/** What a change did, before its file or folder's name: "uploaded", "moved". */
-export const CHANGE_VERBS: Readonly<Record<FilesSpaceChange, string>> = {
-  upload: "uploaded",
-  write: "wrote",
-  "new-folder": "made the folder",
-  move: "moved",
-  rename: "renamed",
-  copy: "copied",
-  delete: "deleted",
-  restore: "restored",
-  "delete-for-good": "deleted for good",
-  "bin-emptied": "emptied the bin",
-  "storage-changed": "changed the storage",
-};
 
 /** Between a move's or copy's file and where it was: "moved spec.md from Specs to Archive". */
 export const CHANGE_SOURCE_WORD = "from";

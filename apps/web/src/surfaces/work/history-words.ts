@@ -1,4 +1,5 @@
 import type { EditedField, History, HistoryEntry } from "@the-office/contracts";
+import { CHANGE_VERBS } from "../../shell/files-spaces/files-space-words.ts";
 import { TASK_STATE_NAMES } from "../../shell/work/work-words.ts";
 import { autoModeWords } from "./auto-mode-words.ts";
 import { momentWords } from "../../shell/time.ts";
@@ -35,12 +36,29 @@ export function historyEntryWords(entry: HistoryEntry): string {
     : `Moved from ${TASK_STATE_NAMES[entry.from]} to ${to} by ${entry.by}`;
 }
 
-type FilesSpaceChangesEntry = Extract<HistoryEntry, { kind: "files-space-changes" }>;
+export type FilesSpaceChangesEntry = Extract<HistoryEntry, { kind: "files-space-changes" }>;
+export type FilesSpaceChangeShown = FilesSpaceChangesEntry["changes"][number];
 
-/** An Agent's changes in the Files spaces in one Stage run or turn: who, and how many. */
+/**
+ * An Agent's changes in the Files spaces in one Stage run or turn, without its files: "the person
+ * in the Role developer changed 3 files in the Files spaces". Each file counts once, however often
+ * it changed; changes that name no file (the bin emptied, a storage changed) aren't counted.
+ */
 function filesSpaceChangesWords({ by, changes }: FilesSpaceChangesEntry): string {
-  const count = changes.length === 1 ? "1 change" : `${changes.length} changes`;
-  return `${count} in the Files spaces by ${by}`;
+  const files = new Set(
+    changes.flatMap(({ filesSpaceId, entryId, path }) =>
+      path === null ? [] : [entryId ?? `${filesSpaceId}/${path}`],
+    ),
+  ).size;
+  if (files === 0) return `${by} changed the Files spaces`;
+  return `${by} changed ${filesWords(files)} in the Files spaces`;
+}
+
+/** One change's words, as its row lists it: "uploaded Specs/a.md", "moved a.md to Archive/a.md". */
+export function filesSpaceChangeWords({ change, path, toPath }: FilesSpaceChangeShown): string {
+  const verb = CHANGE_VERBS[change];
+  if (path === null) return verb;
+  return toPath === null ? `${verb} ${path}` : `${verb} ${path} to ${toPath}`;
 }
 
 type AutoModeActionEntry = Extract<HistoryEntry, { kind: "auto-mode-action" }>;

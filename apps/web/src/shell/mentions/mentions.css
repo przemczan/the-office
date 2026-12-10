@@ -63,6 +63,39 @@
   color: var(--fg-3);
 }
 
+/* The group "Files", under its own heading after the records */
+.mention-picker li.mention-picker-group {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  cursor: default;
+}
+
+.mention-picker li.mention-picker-group:hover,
+.mention-picker li.mention-picker-title:hover {
+  background: none;
+}
+
+/* The group's heading, a row of its list that is no option */
+.mention-picker li.mention-picker-title {
+  display: block;
+  padding: 4px 8px 6px;
+  border-radius: 0;
+  font: var(--type-overline);
+  color: var(--fg-3);
+  cursor: default;
+}
+
+/* "<Files space> › <folder path>", on the right where a record's kind is */
+.mention-picker-where {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The Open page's chip, on the right where a record's kind is */
 .mention-picker-open-page {
   flex: 0 1 auto;

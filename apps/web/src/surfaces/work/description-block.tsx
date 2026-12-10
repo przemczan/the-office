@@ -75,6 +75,7 @@ export function DescriptionBlock({ task }: { readonly task: Task }): ReactNode {
           hint="What you want, in your own words, in Markdown; type @ to mention a Task, Initiative, Decision or Idea. The title alone is enough to plan from."
           initial={task.description}
           mentions
+          projectIds={[task.projectId]}
           saving={changing.isPending}
           onSave={(text) => changing.mutate(text, { onSuccess: () => setEditing(false) })}
           onCancel={() => setEditing(false)}

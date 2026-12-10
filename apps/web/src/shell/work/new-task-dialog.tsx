@@ -19,6 +19,10 @@ import { projectQueries } from "../../api/projects.ts";
 import { addTaskToInitiative, createTask, initiativeQueries, taskQueries } from "../../api/work.ts";
 import { attachAll, type PendingAttachment } from "../attachments/pending-attachment.ts";
 import { PendingAttachmentsField } from "../attachments/pending-attachments-field.tsx";
+import {
+  usePendingFilesSpacePicks,
+  type PendingFilesSpacePicks,
+} from "../attachments/use-pending-files-space-picks.ts";
 import { MentionField } from "../mentions/mention-field.tsx";
 import { useMentions, type Mentions } from "../mentions/mention-picker.tsx";
 import { ProjectChip } from "../project-chip.tsx";
@@ -62,6 +66,8 @@ export interface NewTaskForm {
   readonly onChange: Dispatch<SetStateAction<NewTaskDraft>>;
   readonly pending: readonly PendingAttachment[];
   readonly onPendingChange: Dispatch<SetStateAction<readonly PendingAttachment[]>>;
+  /** Add › From a Files space, the picker a step of the window that shows the form. */
+  readonly filesSpace: PendingFilesSpacePicks;
   /** The Project it is added in: the one chosen, else where it starts. */
   readonly projectId: string | undefined;
   readonly projects: readonly Project[] | undefined;
@@ -103,15 +109,18 @@ export function useNewTask({
 }): NewTaskForm {
   const formId = useId();
   const projects = useQuery(projectQueries.list());
-  const mentions = useMentions(draft.description, (description) =>
-    onChange((current) => ({ ...current, description })),
-  );
   const [blockedBy, setBlockedBy] = useState<ReadonlySet<string>>(new Set());
   const projectPicks = useProjectPicks({
     offered: projects.data,
     startingProjectId: initiative?.projectIds[0] ?? startingProjectId,
   });
   const projectId = draft.projectId ?? projectPicks.firstChoice ?? undefined;
+  const mentions = useMentions(
+    draft.description,
+    (description) => onChange((current) => ({ ...current, description })),
+    { projectIds: projectId === undefined ? [] : [projectId] },
+  );
+  const filesSpace = usePendingFilesSpacePicks(projectId, onPendingChange);
   const queryClient = useQueryClient();
   const showToast = useToast();
   const navigate = useNavigate();
@@ -149,6 +158,7 @@ export function useNewTask({
     onChange,
     pending,
     onPendingChange,
+    filesSpace,
     projectId,
     projects: projects.data,
     projectPicks,
@@ -189,6 +199,7 @@ export function NewTaskDialog({
       size="medium"
       title={form.initiative ? `Add a Task to ${form.initiative.name}` : "New Task"}
       unsavedChanges={form.unsavedChanges}
+      step={form.filesSpace.step}
       onClose={onClose}
       actions={<NewTaskActions form={form} />}
     >
@@ -301,7 +312,11 @@ export function NewTaskBody({ form }: { readonly form: NewTaskForm }): ReactNode
           onChange={form.setBlockedBy}
         />
       )}
-      <PendingAttachmentsField pending={form.pending} onChange={form.onPendingChange} />
+      <PendingAttachmentsField
+        pending={form.pending}
+        onChange={form.onPendingChange}
+        onFromFilesSpace={form.filesSpace.open}
+      />
     </form>
   );
 }

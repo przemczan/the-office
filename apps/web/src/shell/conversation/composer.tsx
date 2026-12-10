@@ -17,6 +17,7 @@ import {
 import { pastedFiles } from "../attachments/pasted-files.ts";
 import { useCommands } from "../commands/command-picker.tsx";
 import { useMentions } from "../mentions/mention-picker.tsx";
+import { MENTION_PICKER_NAME } from "../mentions/mention-words.ts";
 import { useKeptInViewOnFocus } from "../on-screen-keyboard.ts";
 import { MessageField } from "./message-field.tsx";
 import { useMessageImages, type UploadMessageImages } from "./message-images.ts";
@@ -30,7 +31,7 @@ export interface PrefilledNote {
 
 /**
  * Writes the next message, with the keys every message field has; `@` mentions a Task, an open
- * Decision or an Idea, which the person then reads, or the Open page where one is given. A Handover
+ * Decision, an Idea or a file or folder of a Files space, which the person then reads, or the Open page where one is given. A Handover
  * note a Link card gave starts the draft, for the user to edit or leave out (spec §2.2). Given
  * `onOfficeCommand`, "/" lists the commands, and an Office command is carried out here rather than
  * sent (spec §2.4). Images pasted or dropped into the box wait over the field until Send, which
@@ -44,6 +45,7 @@ export function Composer({
   startingDraft,
   autoFocus = true,
   openPage,
+  mentionProjectIds,
   onSend,
   onLeaveNoteOut,
   onDrafting,
@@ -69,6 +71,8 @@ export function Composer({
   readonly autoFocus?: boolean;
   /** The page open beside the chat drawer, which the `@` picker offers first (spec §2.4). */
   readonly openPage?: OpenPage | undefined;
+  /** The Projects of the work it writes in, whose Project spaces' files `@` offers first. */
+  readonly mentionProjectIds?: readonly string[] | undefined;
   /**
    * Resolves once the message is taken; the draft and its images are kept when it rejects.
    * `fromNote` says the message started from the prefilled Handover note. `uploadImages` uploads
@@ -105,7 +109,7 @@ export function Composer({
   const [noteKept, setNoteKept] = useState(prefilledNote !== undefined);
   const note = noteKept ? prefilledNote : undefined;
   const [sending, setSending] = useState(false);
-  const mentions = useMentions(draft, setDraft, openPage);
+  const mentions = useMentions(draft, setDraft, { openPage, projectIds: mentionProjectIds });
   const commands = useCommands(
     draft,
     setDraft,
@@ -251,7 +255,7 @@ export function Composer({
             <span className="composer-tools-start">
               <IconButton
                 icon={<Icon name="at-sign" size={16} />}
-                label="Mention a Task, Decision or Idea"
+                label={MENTION_PICKER_NAME}
                 variant="ghost"
                 onClick={mentions.start}
               />

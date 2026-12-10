@@ -6,12 +6,24 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { Attachment, Project, Task } from "@the-office/contracts";
+import type {
+  Attachment,
+  FilesSpace,
+  FilesSpaceEntry,
+  FilesSpaceFolderPage,
+  Project,
+  Task,
+} from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectQueries } from "../../api/projects.ts";
-import { type addFile, type createTask, taskQueries } from "../../api/work.ts";
+import {
+  type addFile,
+  type addFilesSpaceLinks,
+  type createTask,
+  taskQueries,
+} from "../../api/work.ts";
 import { paste, screenshot } from "../attachments/pasted-files.fixtures.ts";
 import { buttonNamed, shownText, typed, until } from "../page.fixtures.tsx";
 import { ToastProvider } from "../toasts.tsx";
@@ -21,11 +33,13 @@ import { BUG_DESCRIPTION_OUTLINE } from "./work-words.ts";
 const api = vi.hoisted(() => ({
   createTask: vi.fn<typeof createTask>(),
   addFile: vi.fn<typeof addFile>(),
+  addFilesSpaceLinks: vi.fn<typeof addFilesSpaceLinks>(),
 }));
 vi.mock("../../api/work.ts", async (original) => ({
   ...(await original<typeof import("../../api/work.ts")>()),
   createTask: api.createTask,
   addFile: api.addFile,
+  addFilesSpaceLinks: api.addFilesSpaceLinks,
 }));
 
 // jsdom has no ResizeObserver; Find a Project's list only needs it to exist.
@@ -41,6 +55,55 @@ const TASK = {
   title: "Fix the login",
   state: "backlog",
 };
+
+const DESIGN = "0b6f8f9e-4c1a-4d1e-9a51-0e3c7d2a1b01";
+const NOTES: FilesSpaceEntry = {
+  id: "1c6f8f9e-4c1a-4d1e-9a51-0e3c7d2a1b02",
+  filesSpaceId: DESIGN,
+  name: "notes.md",
+  path: "notes.md",
+  kind: "file",
+  size: 2400,
+  modifiedAt: null,
+  changeTag: null,
+  mediaType: "text/markdown",
+  text: true,
+  nameProblems: [],
+  itemCount: null,
+};
+const DESIGN_DOCS: FilesSpace = {
+  id: DESIGN,
+  name: "Design docs",
+  storage: { kind: "local-disk", folder: null },
+  credentials: {},
+  unreachable: null,
+  lastAnsweredAt: null,
+  copy: null,
+  projectSpaces: [],
+  addedAt: "2026-12-01T09:00:00.000Z",
+};
+const ROOT_PAGE: FilesSpaceFolderPage = {
+  folder: {
+    ...NOTES,
+    id: "1c6f8f9e-4c1a-4d1e-9a51-0e3c7d2a1b00",
+    name: "",
+    path: "",
+    kind: "folder",
+  },
+  ancestors: [],
+  entries: [NOTES],
+  next: null,
+};
+
+/** The service as the Files space picker reads it: one Files space holding notes.md. */
+function filesSpaceAnswers(input: RequestInfo | URL): Promise<Response> {
+  const path = String(input);
+  if (path === "/api/files-spaces") return Promise.resolve(Response.json([DESIGN_DOCS]));
+  if (path === `/api/files-spaces/${DESIGN}/folders/root`) {
+    return Promise.resolve(Response.json(ROOT_PAGE));
+  }
+  return Promise.resolve(Response.json([]));
+}
 
 let root: Root | undefined;
 
@@ -91,6 +154,13 @@ async function openNewTask(projects: readonly object[] = [PROJECT]): Promise<voi
 
 function chipNames(): string[] {
   return [...document.querySelectorAll(".pending-attachments .attachment-open")].map(shownText);
+}
+
+/** The link mark on a held pick, which tells a Files space link from a copy. */
+function heldLinkMark(): Element | null {
+  return document.querySelector(
+    '.pending-attachments [aria-label="A link to a file in a Files space"]',
+  );
 }
 
 /** As a browser sends a press that starts and ends on the window's dimmed backdrop. */
@@ -161,6 +231,53 @@ describe("New Task", () => {
     await until(() => expect(api.addFile).toHaveBeenCalledTimes(3));
     expect(api.createTask).toHaveBeenCalledOnce();
     expect(api.addFile.mock.calls[2]?.[1].name).toBe("second.png");
+  });
+
+  it("holds a Files space pick until the Task is added, then attaches it as a link", async () => {
+    vi.stubGlobal("fetch", filesSpaceAnswers);
+    api.addFilesSpaceLinks.mockResolvedValue([{ name: "notes.md" } as Attachment]);
+    await openNewTask();
+    typed(document.body, "Title", TASK.title);
+
+    act(() => buttonNamed(document.body, "Add")?.click());
+    act(() => buttonNamed(document.body, "From a Files space")?.click());
+    await until(() => expect(buttonNamed(document.body, "Pick notes.md")).toBeDefined());
+    act(() => buttonNamed(document.body, "Pick notes.md")?.click());
+    act(() => buttonNamed(document.body, "Attach 1 link")?.click());
+
+    await until(() => expect(chipNames()).toEqual(["notes.md"]));
+    expect(heldLinkMark()).not.toBeNull();
+    expect(api.addFilesSpaceLinks).not.toHaveBeenCalled();
+    expect(shownText(document.body)).not.toContain("1 link attached");
+
+    await addTheTask();
+
+    await until(() => expect(api.addFilesSpaceLinks).toHaveBeenCalledOnce());
+    expect(api.addFilesSpaceLinks).toHaveBeenCalledWith({ kind: "task", taskId: TASK.id }, [
+      { filesSpaceId: DESIGN, entryId: NOTES.id },
+    ]);
+    await until(() => expect(chipNames()).toEqual([]));
+    expect(shownText(document.body)).not.toContain("not every Attachment yet");
+  });
+
+  it("takes a link the Task has already as attached, as when a lost answer is tried again", async () => {
+    vi.stubGlobal("fetch", filesSpaceAnswers);
+    api.addFilesSpaceLinks.mockResolvedValue([]);
+    await openNewTask();
+    typed(document.body, "Title", TASK.title);
+    act(() => buttonNamed(document.body, "Add")?.click());
+    act(() => buttonNamed(document.body, "From a Files space")?.click());
+    await until(() => expect(buttonNamed(document.body, "Pick notes.md")).toBeDefined());
+    act(() => buttonNamed(document.body, "Pick notes.md")?.click());
+    act(() => buttonNamed(document.body, "Attach 1 link")?.click());
+    await until(() => expect(chipNames()).toEqual(["notes.md"]));
+
+    await addTheTask();
+
+    await until(() => expect(api.addFilesSpaceLinks).toHaveBeenCalledOnce());
+    await until(() => expect(chipNames()).toEqual([]));
+    expect(shownText(document.body)).not.toContain("not every Attachment yet");
+    expect(shownText(document.body)).not.toContain("wasn't attached");
   });
 
   it("leaves a paste of text to the field, attaching nothing", async () => {

@@ -5,8 +5,9 @@
 - The shell (`shell/`): rail (`rail.tsx`, `rail-store.ts`), top bar, status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
 - The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `section-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
 - Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
-- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors (`main.tsx`), and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
-- Also shared: Files space uploads, Branch picker (`shell/branch-picker/`), conversation views and cards (`shell/conversation/`), `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view.
+- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button, the console and network collectors (`main.tsx`) and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent.
+- Files spaces: the picker (`shell/files-space-picker/`, a step taking its Dialog's window with `step.takesWindow`), link chips (`shell/attachments/`), file Mentions.
+- Also shared: Files space uploads, Branch picker (`shell/branch-picker/`), conversation views and cards (`shell/conversation/`), `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown.
 - A surface's sections (`WORK_SECTIONS`, `PEOPLE_SECTIONS`, `STATS_SECTIONS`; Work's counts in `shell/work/`): one list each for the rail, the section sheet and the pages.
 - Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
@@ -51,7 +52,7 @@
 - jsdom runs `*.test.tsx` and a `.test.ts` opening `// @vitest-environment jsdom`; it has `matchMedia`, not tabs' inline styles (read words without `shownText`).
 - History, one entry per layer (window, step, Sheet, panel, Search): copy `history.state` and add the layer id, never overwrite it (the chat drawers use the same).
 - Only a user close (×, Close, Esc, press outside) goes back, and only when the layer's entry is on top; a parent's close (Submit, a link) only clears its marker with a replace; a `replace` never closes a layer.
-- `useBackCloses` and `BackClosesProvider` are in `@the-office/ui`; the shell provides `browserHistoryLayers(() => router.history.flush())`: the router queues its push to a microtask, and a layer's `replaceState` landing first leaves the router on the old page. Layers use raw `pushState` (the router reloads on it, but the page keeps its scroll: `usePageScrollReset` keys on the path).
+- `useBackCloses` and `BackClosesProvider` are in `@the-office/ui`; the shell provides `browserHistoryLayers(() => router.history.flush())`: the router queues its push to a microtask, and a layer's `replaceState` landing first leaves the router on the old page. Layers use raw `pushState`.
 - The phone strip is chosen by `usePhone()` (a hook, not CSS): both rows would duplicate button names, and jsdom applies no CSS.
 - `--shell-tab-bar-height` is the offset for anything fixed above the tab bar.
 - Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is current, else replaces (`useShellPanel`).
@@ -96,7 +97,7 @@
 - `engine.ts`: engineSettingsQuery, addEngine, changeEngine, changeEngineSettings, placeStandInEngine, removeStandInEngine, engineRemovalQuery, removeEngine, engineAccountQuery, startEngineSignIn, enterEngineSignInCode, pasteEngineToken, setEngineApiKey, refreshEngineModels, signOutOfEngine, useEngineAccountChanged, engineEventInvalidations, engineEventCacheUpdates
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
-- `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, deleteForGood, emptyBin, rescan, tryConnectionAgain, filesSpaceEventInvalidations
+- `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, deleteForGood, emptyBin, rescan, tryConnectionAgain, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient
 - `linked-identities.ts`: LINKED_IDENTITIES, linkedIdentityQueries, continueWith, startLinking, unlinkIdentity
@@ -122,7 +123,7 @@
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
 - `users.ts`: ACCOUNT, USERS, FIRST_RUN_SETUP, userQueries, userEventInvalidations, addUser, newOneTimePassword, removeUser, setFirstPassword, changeProfile, changePassword, saveAppearance, createFirstUser, closeFirstRunSetup, signInWithPassword, signInWithCode, setUpAuthenticator, confirmAuthenticator, turnOffAuthenticator, makeNewRecoveryCodes, signOut, signOutDevice, SIGN_IN_PATH, SIGN_IN_CODE_PATH, returnPathOf
-- `work.ts`: TASKS, PERSON_TASKS, FIRE_ALARM, ideaQueries, ArchiveAsked, initiativeQueries, officeWideLimitQuery, changeOfficeWideLimit, archivePeriodQuery, changeArchivePeriod, autoModeQuery, usageSettingsQuery, changeUsageMeasure, changeEngineCaps, soundTheAlarm, giveTheAllClear, savedViewsQuery, saveView, removeView, dropReasonQueries, addDropReason, renameDropReason, removeDropReason, searchQuery, taskQueries, EveryTask, useEveryTask, onboardingsQuery, attachmentQueries, SHOWN_TEXT_LIMIT, ShownText, captureIdea, editIdea, shapeIdea, planIdea, shapeIntoInitiative, startShapingThread, planInitiative, planInitiativeWith, startReadyTasks, confirmInitiative, initiativeBackToShaping, pauseInitiative, resumeInitiative, dropInitiative, archiveInitiative, restoreInitiative, writeInitiativeOutcome, setInitiativePipelines, addTaskToInitiative, dropIdea, restoreIdea, createTask, changePriority, chooseTargetBranch, changeKind, changeCausedBy, changeFoundInVersion, changeTags, placeTask, changeTitle, changeDescription, changeCommitMessage, changeTaskEngine, setTaskAutoMode, setInitiativeAutoMode, changeInitiativeEngine, planTask, moveBackToBacklog, makeAPlan, PlanSaving, savePlan, confirmPlan, saveDefinitionOfDone, confirmDefinitionOfDone, setPipeline, addDependency, removeDependency, addToInitiative, takeOutOfInitiative, markReady, startTask, resolveConflicts, takeOutOfQueue, moveUpInQueue, moveToTopOfQueue, pauseTask, parkTask, unparkTask, stopTask, resumeTask, restartTask, startTaskOver, reopenTask, moveTask, dropTask, archiveTask, restoreTask, addLink, addFile, removeAttachments, attachmentContentUrl, workEventInvalidations, workEventCacheUpdates
+- `work.ts`: TASKS, PERSON_TASKS, ATTACHMENTS, FIRE_ALARM, ideaQueries, ArchiveAsked, initiativeQueries, officeWideLimitQuery, changeOfficeWideLimit, archivePeriodQuery, changeArchivePeriod, autoModeQuery, usageSettingsQuery, changeUsageMeasure, changeEngineCaps, soundTheAlarm, giveTheAllClear, savedViewsQuery, saveView, removeView, dropReasonQueries, addDropReason, renameDropReason, removeDropReason, searchQuery, taskQueries, EveryTask, useEveryTask, onboardingsQuery, attachmentQueries, SHOWN_TEXT_LIMIT, ShownText, captureIdea, editIdea, shapeIdea, planIdea, shapeIntoInitiative, startShapingThread, planInitiative, planInitiativeWith, startReadyTasks, confirmInitiative, initiativeBackToShaping, pauseInitiative, resumeInitiative, dropInitiative, archiveInitiative, restoreInitiative, writeInitiativeOutcome, setInitiativePipelines, addTaskToInitiative, dropIdea, restoreIdea, createTask, changePriority, chooseTargetBranch, changeKind, changeCausedBy, changeFoundInVersion, changeTags, placeTask, changeTitle, changeDescription, changeCommitMessage, changeTaskEngine, setTaskAutoMode, setInitiativeAutoMode, changeInitiativeEngine, planTask, moveBackToBacklog, makeAPlan, PlanSaving, savePlan, confirmPlan, saveDefinitionOfDone, confirmDefinitionOfDone, setPipeline, addDependency, removeDependency, addToInitiative, takeOutOfInitiative, markReady, startTask, resolveConflicts, takeOutOfQueue, moveUpInQueue, moveToTopOfQueue, pauseTask, parkTask, unparkTask, stopTask, resumeTask, restartTask, startTaskOver, reopenTask, moveTask, dropTask, archiveTask, restoreTask, addLink, FilesSpaceAttachmentOwner, addFilesSpaceLinks, addFilesSpaceCopies, addFile, removeAttachments, attachmentContentUrl, workEventInvalidations, workEventCacheUpdates
 - `workstation.ts`: WORKSTATION_REFRESH_MS, workstationQueries
 - Tests: api-client.test.ts, appearance-ids.test.ts, conversations-deleted.test.ts, conversations.full.test.ts, days.test.ts, device-relay.test.ts, engine.full.test.ts, event-stream-provider.full.test.tsx, event-stream.full.test.ts, projects.full.test.ts, skills.full.test.ts, users.full.test.ts
 
@@ -157,6 +158,7 @@
 - `engine-words.ts`: ENGINE_KIND_LABELS, ENGINE_KIND_ICONS, ENGINE_KINDS, EFFORT_LABELS, modelLabel, noLongerOfferedModelLabel, runEngineWords, standInForWords
 - `environment-check-words.ts`: ENVIRONMENT_CHECK_STATE_WORDS
 - `figures-sheet.tsx`: FiguresSheet
+- `files-space-mention.tsx`: FilesSpaceMention
 - `floating-menu.tsx`: FloatingMenu
 - `folded-list.tsx`: FOLDED_LIST_SHOWN, foldedMoreWords, FoldedList
 - `github-permissions-prompt.tsx`: permissionWords, GitHubPermissionsPrompt
@@ -265,6 +267,7 @@
 
 ### shell/attachments/
 
+- `add-attachment-menu.tsx`: UPLOAD_FILES, FROM_A_FILES_SPACE, AddAttachmentMenu
 - `attachment-chips.tsx`: AttachmentChips, DocumentDialog
 - `attachment-download-link.tsx`: AttachmentDownloadLink
 - `attachment-gallery.tsx`: AttachmentGallery
@@ -272,18 +275,23 @@
 - `attachment-rounds.ts`: AttachmentRound, attachmentRounds, attachmentsOfGateRun, oneRound, roundName
 - `attachment-selection.ts`: AttachmentSelection, NOTHING_PICKED, AttachmentPicking, pressAttachment, pickedAmong, pickedMark, pressAll, AttachmentChoice
 - `attachment-viewer.tsx`: MessageImageShown, ViewedImage, IMAGE_REMOVED, AttachmentViewer
+- `files-space-link-attachment-words.ts`: linkMarkWords, filesSpaceLinkIcon, copiedFromWords, staysInFilesSpaceWords, removeAttachmentsWords, SAVE_TO_FILES_SPACE
+- `files-space-link-chip.tsx`: FilesSpaceLinkAttachment, FilesSpaceLinkChipContent, FilesSpaceLinkMark
+- `files-space-link-window.tsx`: LinkWindowKind, linkWindowKindOf, LinkedFile, FilesSpaceLinkWindow, LinkedFileDownload
 - `html-preview-dialog.tsx`: HtmlPreviewDialog
 - `image-thumbnail.tsx`: ImageThumbnail
 - `pasted-files.fixtures.ts`: clipboardOf, paste, screenshot
 - `pasted-files.ts`: pastedFiles, pastedImageName, usePastedFiles
-- `pending-attachment.ts`: PendingAttachment, attach, attachAll, pendingName
+- `pending-attachment.ts`: PendingAttachment, attach, pendingPicks, attachAll, pendingName
 - `pending-attachments-field.tsx`: PendingAttachmentsField
 - `plain-text-file.tsx`: PlainTextFile
 - `remove-attachment-step.tsx`: AttachmentRemoval, RemovableAttachment, AddedByTip, RemoveParts, NO_REMOVAL, WithRemoveStep
 - `use-attachment-authors.ts`: AttachmentAuthors, useAttachmentAuthors
 - `use-attachment-content-url.ts`: useAttachmentContentUrl
+- `use-pending-files-space-picks.ts`: PendingFilesSpacePicks, usePendingFilesSpacePicks
 - `use-remove-attachments.ts`: removedToast, useRemoveAttachments
-- Tests: attachment-chips-removal.test.tsx, attachment-chips.test.tsx, attachment-gallery.full.test.tsx, attachment-rounds.full.test.ts, attachment-selection.test.ts, attachment-viewer.full.test.tsx, pasted-files.full.test.ts, replaced-attachment.test.tsx
+- `window-steps.tsx`: SavableAttachment, WindowParts, NO_WINDOW_STEPS, WithWindowSteps
+- Tests: attachment-chips-removal.test.tsx, attachment-chips.test.tsx, attachment-gallery.full.test.tsx, attachment-rounds.full.test.ts, attachment-selection.test.ts, attachment-viewer.full.test.tsx, files-space-link-attachment-words.full.test.ts, files-space-link-chips.test.tsx, pasted-files.full.test.ts, replaced-attachment.test.tsx
 
 ### shell/branch-picker/
 
@@ -396,14 +404,26 @@
 - `webusb-adb.ts`: AndroidUsbOptions, androidUsbTransport
 - Tests: adb-packets.test.ts, webusb-adb.test.ts
 
+### shell/files-space-picker/
+
+- `files-space-picker-use.ts`: FilesSpacePickerWork, READING_WORK, FilesSpacePickerWorkOrReading, PickedEntry, PickedFolder, PickedFolderAt, AttachedAs, FilesSpacePickerAttach, FilesSpacePickerSave, FilesSpacePickerChoose, FilesSpacePickerUse, addressesOf
+- `files-space-picker-words.ts`: ATTACH_TITLE, SAVE_TITLE, PLACES, FOR_THIS_WORK_GROUP, FILES_SPACES_GROUP, PROJECT_SPACES_GROUP, FOLDER_CRUMB, FIND_BY_NAME, NEW_FOLDER, NAME_FIELD, MAKE_FOLDER, SHOW_MORE, EMPTY_FOLDER, NO_FILES_SPACE, OPEN_SETTINGS, TRY_AGAIN, TRYING_AGAIN, FILES_SPACES_UNREADABLE, listingLabel, unreachableWords, beingCopiedWords, readingFolder, cantBeRead, unreachableTitle, newFolderIn, nameAlreadyInFolder, NAME_NEEDED, pickerFolderPathWords, matchesLabel, findingWords, noMatchWords, FIND_UNREADABLE, attachLinksLabel, ATTACH_COPIES, PICK_FIRST, FOLDER_IS_A_LINK, overAttachLimit, pickLabel, leaveOutLabel, PICKED_STRIP, pickedWords, linksAttachedToast, copiesAttachedToast, NOT_ATTACHED, SAVE_HERE, savedToast, OPEN, NOT_SAVED
+- `files-space-picker.tsx`: FilesSpacePickerProps, FilesSpacePicker, useFilesSpacePickerStep, addressesOf, READING_WORK, AttachedAs, FilesSpacePickerAttach, FilesSpacePickerChoose, FilesSpacePickerSave, FilesSpacePickerUse, FilesSpacePickerWork, FilesSpacePickerWorkOrReading, PickedEntry, PickedFolder, PickedFolderAt
+- `folder-rows.tsx`: RowPicking, FolderRowsProps, FolderRows
+- `picker-start.ts`: ProjectSpacePlace, PickerPlace, lastFolderStorageKey, rememberLastFolder, forgetLastFolder, lastFolder, byName, everyProjectSpace, workSpaces, PickerStart, startOf, rootOfFirst
+- `places-list.tsx`: PlacesList
+- `use-picker-view.tsx`: FIND_BY_NAME_PAUSE_MS, PickerView, usePickerView
+- Tests: files-space-picker.test.tsx
+
 ### shell/files-spaces/
 
+- `files-space-link-words.ts`: filesSpaceWhereWords, folderPathOf, filesSpaceLinkStateWords, filesSpaceLinkName, filesSpaceLinkKind, filesSpaceLinkTooltip, filesSpaceLinkItemCount, TRY_AGAIN
 - `files-space-progress-context.ts`: UploadTarget, FileToUpload, TrackedTransfer, TransferToTrack, Clash, ClashAnswer, FilesSpaceProgress, FilesSpaceProgressContext, useFilesSpaceProgress, onClashOf
 - `files-space-progress-panel.tsx`: FilesSpaceProgressPanel
-- `files-space-progress-provider.tsx`: FilesSpaceProgressProvider, ClashWindow
-- `files-space-words.ts`: sizeWords, ClashWrite, ClashChoice, clashTitle, KEEP_BOTH, REPLACE, SKIP, CONTINUE, CLOSE, CLASH_CHOICES, keepBothWords, REPLACE_WORDS, skipWords, forTheRestWords, keepBothName, PROGRESS_PANEL, FOLD, UNFOLD, WAITING, CONNECTION_LOST, UPLOADED, MOVED, COPIED, SKIPPED, TRY_AGAIN, ProgressKind, progressHead, progressHeadOfFolders, progressStrip, percentWords, toFolderWords, bytesOfWords, cancelLabel, tryAgainLabel, notUploaded, overSizeLimit, breaksNameRule, filesSpaceFull, answerLost, progressSheetTitle
+- `files-space-progress-provider.tsx`: FilesSpaceProgressProvider, ClashWindow, ClashOptions
+- `files-space-words.ts`: sizeWords, STORAGE_KIND_ICONS, EntryKindShown, ENTRY_KIND_ICONS, entryKindShown, itemCountWords, entrySizeWords, modifiedWords, ClashWrite, ClashChoice, clashTitle, KEEP_BOTH, REPLACE, SKIP, CONTINUE, CLOSE, CLASH_CHOICES, keepBothWords, REPLACE_WORDS, skipWords, forTheRestWords, keepBothName, PROGRESS_PANEL, FOLD, UNFOLD, WAITING, CONNECTION_LOST, UPLOADED, MOVED, COPIED, SKIPPED, TRY_AGAIN, ProgressKind, progressHead, progressHeadOfFolders, progressStrip, percentWords, toFolderWords, bytesOfWords, cancelLabel, tryAgainLabel, notUploaded, overSizeLimit, breaksNameRule, filesSpaceFull, answerLost, progressSheetTitle, CHANGE_ICONS, CHANGE_VERBS
 - `upload-queue.ts`: UploadApi, UnfinishedUpload, UnfinishedUploads, UploadQueueOptions, ProgressRowState, ProgressRow, ProgressSummary, isActive, canTryAgain, canCancel, progressSummary, refusalBeforeSending, unfinishedUploadKey, storedUnfinishedUploads, isConnectionLost, UploadQueue
-- Tests: files-space-progress-provider.test.tsx, upload-queue.test.ts
+- Tests: files-space-link-words.full.test.ts, files-space-progress-provider.test.tsx, upload-queue.test.ts
 
 ### shell/fire-alarm/
 
@@ -422,8 +442,8 @@
 ### shell/mentions/
 
 - `mention-field.tsx`: MentionField
-- `mention-picker.tsx`: Mentions, useMentions
-- `mention-words.ts`: MENTION_KINDS, MentionKind, Mentionable, OPEN_PAGE_MENTION, offersOpenPage, mentionsOpenPage, MentionQuery, MENTIONS_SHOWN, mentionQueryAt, mentionables, matchingMentionables, withMentionLinks
+- `mention-picker.tsx`: Mentions, MentionsOptions, useMentions, useWorkProjectIds
+- `mention-words.ts`: MENTION_KINDS, MentionKind, Mentionable, MENTION_PICKER_NAME, FILES_GROUP, FileMentionable, OPEN_PAGE_MENTION, offersOpenPage, mentionsOpenPage, MentionQuery, MENTIONS_SHOWN, mentionQueryAt, mentionables, matchingMentionables, FILES_SHOWN, fileMentionables, withMentionLinks
 - Tests: mention-words.full.test.ts
 
 ### shell/notifications/

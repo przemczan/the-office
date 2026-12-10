@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { FilesSpaceLinkState } from "@the-office/contracts";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -8,6 +9,7 @@ import {
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
+import { filesSpaceQueries } from "../api/files.ts";
 import { documentOf, rendered } from "./markdown-text.fixtures.tsx";
 import { MarkdownDocument, MarkdownText } from "./markdown-text.tsx";
 import { ToastProvider } from "./toasts.tsx";
@@ -18,13 +20,20 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const TASK_ID = "8c7ba0c3-5174-4244-86c6-5ffcfadbebef";
+const FILES_SPACE_ID = "2b9c0f43-8f0a-4d5e-9b7a-3c1e5f6a7b8c";
+const ENTRY_ID = "1f2e3d4c-5b6a-4987-8a6b-5c4d3e2f1a0b";
+const FOLDER_LINK = `[@Specs](/files-spaces/${FILES_SPACE_ID}/folders/${ENTRY_ID})`;
+const FILE_LINK = `[@plan.md](/files-spaces/${FILES_SPACE_ID}/files/${ENTRY_ID})`;
 
-/** The text mounted as the app shows it, in a router and with toasts. */
+/** The text mounted as the app shows it, in a router and with toasts; `link` is its file link's state, read. */
 async function mounted(
   text: string,
   as: "message" | "document" = "message",
+  link?: FilesSpaceLinkState,
 ): Promise<{ readonly page: HTMLElement; readonly pathname: () => string }> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+  if (link)
+    queryClient.setQueryData(filesSpaceQueries.linkState(FILES_SPACE_ID, ENTRY_ID).queryKey, link);
   const rootRoute = createRootRoute({
     component: () =>
       as === "message" ? <MarkdownText text={text} /> : <MarkdownDocument text={text} />,
@@ -210,6 +219,109 @@ describe("MarkdownText", () => {
   });
 });
 
+function chipOf(page: HTMLElement): HTMLElement {
+  const chip = page.querySelector<HTMLElement>(".record-mention");
+  if (chip === null) throw new Error("No chip.");
+  return chip;
+}
+
+/** The folder Specs 2026 of 3 items, there. */
+const SPECS_THERE: FilesSpaceLinkState = {
+  state: "there",
+  filesSpaceName: "Design docs",
+  entry: {
+    id: ENTRY_ID,
+    filesSpaceId: FILES_SPACE_ID,
+    name: "Specs 2026",
+    path: "Projects/Specs 2026",
+    kind: "folder",
+    size: 0,
+    modifiedAt: null,
+    changeTag: null,
+    mediaType: null,
+    text: null,
+    nameProblems: [],
+    itemCount: 3,
+  },
+};
+
+describe("a file or folder of a Files space mentioned", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the words written until its state is read, linking its page", async () => {
+    const { page } = await mounted(`See ${FILE_LINK}.`);
+
+    const chip = chipOf(page);
+    expect(chip.getAttribute("href")).toBe(`/files-spaces/${FILES_SPACE_ID}/files/${ENTRY_ID}`);
+    expect(chip.textContent).toBe("plan.md");
+  });
+
+  it("shows a folder by its name now, its item count, and where it is in the tooltip", async () => {
+    const { page } = await mounted(`See ${FOLDER_LINK}.`, "message", SPECS_THERE);
+
+    const chip = chipOf(page);
+    expect(chip.tagName).toBe("A");
+    expect(chip.getAttribute("href")).toBe(`/files-spaces/${FILES_SPACE_ID}/folders/${ENTRY_ID}`);
+    expect(chip.textContent).toBe("Specs 2026, 3 items");
+    expect(chip.title).toBe("Design docs › Projects › Specs 2026");
+  });
+
+  it("shows its state instead of opening once it isn't there", async () => {
+    const { page } = await mounted(`See ${FILE_LINK}.`, "message", {
+      state: "deleted",
+      name: "plan-old.md",
+    });
+
+    const chip = chipOf(page);
+    expect(chip.tagName).toBe("SPAN");
+    expect(chip.textContent).toBe("plan-old.md, Deleted");
+    expect(chip.dataset.markdownHref).toBe(`/files-spaces/${FILES_SPACE_ID}/files/${ENTRY_ID}`);
+  });
+
+  it("keeps the words written where The Office knows no name, as in a removed Files space", async () => {
+    const { page } = await mounted(`See ${FILE_LINK}.`, "message", {
+      state: "files-space-removed",
+    });
+
+    expect(chipOf(page).textContent).toBe("plan.md, Files space removed");
+  });
+
+  it("offers Try again while its Files space is Unreachable, with the error in the tooltip", async () => {
+    const { page } = await mounted(`See ${FILE_LINK}.`, "message", {
+      state: "unreachable",
+      filesSpaceName: "Design docs",
+      unreachable: { error: "Connection refused", since: "2026-12-10T11:00:00.000Z" },
+    });
+
+    const chip = chipOf(page);
+    expect(chip.textContent).toBe("plan.md, UnreachableTry again");
+    expect(chip.title).toBe("Design docs: Connection refused");
+    expect(chip.querySelector("button")?.textContent).toBe("Try again");
+  });
+
+  it("runs the connection check on Try again, waiting on it", async () => {
+    const fetched = vi.fn<typeof fetch>(() => new Promise<Response>(() => undefined));
+    vi.stubGlobal("fetch", fetched);
+    const { page } = await mounted(`See ${FILE_LINK}.`, "message", {
+      state: "unreachable",
+      filesSpaceName: "Design docs",
+      unreachable: { error: "Connection refused", since: "2026-12-10T11:00:00.000Z" },
+    });
+    const tryAgain = chipOf(page).querySelector("button");
+
+    await act(async () => tryAgain?.click());
+    // The mutation tells the page it is pending on its next tick, more of them on a busy machine.
+    await act(() => vi.waitFor(() => expect(tryAgain?.disabled).toBe(true)));
+
+    expect(fetched.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([
+      [`/api/files-spaces/${FILES_SPACE_ID}/connection-check`, "POST"],
+    ]);
+  });
+});
+
 describe("copying a selection of a message", () => {
   afterEach(() => {
     document.getSelection()?.removeAllRanges();
@@ -228,6 +340,16 @@ describe("copying a selection of a message", () => {
       `## Plan\n\n- **Fix** [the Task](/tasks/${TASK_ID})\n- Run it\n\n\`\`\`sh\nnpm test\n\`\`\``,
     );
     expect(data["text/html"]).toContain("<strong>Fix</strong>");
+  });
+
+  it("puts a file's chip on it as its link named alone, without its item count", async () => {
+    const { page } = await mounted(`See ${FOLDER_LINK} now.`, "message", SPECS_THERE);
+
+    const { data } = copiedSelection(page);
+
+    expect(data["text/plain"]).toBe(
+      `See [Specs 2026](/files-spaces/${FILES_SPACE_ID}/folders/${ENTRY_ID}) now.`,
+    );
   });
 
   it("leaves words with no formatting to the browser's own copy", async () => {

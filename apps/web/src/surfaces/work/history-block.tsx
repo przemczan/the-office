@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import type { History, HistoryEntry } from "@the-office/contracts";
+import { Link } from "@tanstack/react-router";
 import { Alert, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { ideaQueries, initiativeQueries, taskQueries } from "../../api/work.ts";
 import { FoldedList } from "../../shell/folded-list.tsx";
+import { CHANGE_ICONS } from "../../shell/files-spaces/files-space-words.ts";
 import { dayAndClockOf } from "../../shell/time.ts";
-import { historyEntryWords, historySummary } from "./history-words.ts";
+import { filesSpaceChangeWords, historyEntryWords, historySummary } from "./history-words.ts";
 import { RecordFold } from "./record-fold.tsx";
 import { useFold } from "./record-folds.ts";
 
@@ -21,6 +23,7 @@ export function HistoryList({ history }: { readonly history: History }): ReactNo
             · {dayAndClockOf(entry.at)}
           </time>
           {entry.kind === "git-state-operation" && <GitStateOperationMore entry={entry} />}
+          {entry.kind === "files-space-changes" && <FilesSpaceChangesMore entry={entry} />}
         </li>
       ))}
     </ol>
@@ -51,6 +54,55 @@ function GitStateOperationMore({
         <p className="task-quiet">{entry.detail}</p>
       )}
     </>
+  );
+}
+
+/** Below a Files space changes line: each change, its file a link to its page when it has one. */
+function FilesSpaceChangesMore({
+  entry,
+}: {
+  readonly entry: Extract<HistoryEntry, { kind: "files-space-changes" }>;
+}): ReactNode {
+  return (
+    <FoldedList
+      className="record-history-paths"
+      aria-label="Changes"
+      items={entry.changes}
+      keyOf={(change, index) => `${index}-${change.change}`}
+      render={(change) => <FilesSpaceChangeRow change={change} />}
+    />
+  );
+}
+
+function FilesSpaceChangeRow({
+  change,
+}: {
+  readonly change: Extract<HistoryEntry, { kind: "files-space-changes" }>["changes"][number];
+}): ReactNode {
+  const words = filesSpaceChangeWords(change);
+  const icon = <Icon name={CHANGE_ICONS[change.change]} size={13} />;
+  // One deleted for good keeps its id, but no page shows it any more.
+  if (change.entryId === null || change.change === "delete-for-good")
+    return (
+      <span>
+        {icon} {words}
+      </span>
+    );
+  // A new folder opens as a folder; the rest open the file's page, which sends a folder on to its own.
+  return change.change === "new-folder" ? (
+    <Link
+      to="/files-spaces/$filesSpaceId/folders/$folderId"
+      params={{ filesSpaceId: change.filesSpaceId, folderId: change.entryId }}
+    >
+      {icon} {words}
+    </Link>
+  ) : (
+    <Link
+      to="/files-spaces/$filesSpaceId/files/$fileId"
+      params={{ filesSpaceId: change.filesSpaceId, fileId: change.entryId }}
+    >
+      {icon} {words}
+    </Link>
   );
 }
 

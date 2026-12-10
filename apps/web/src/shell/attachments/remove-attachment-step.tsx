@@ -1,6 +1,7 @@
-import type { Attachment } from "@the-office/contracts";
+import type { Attachment, FilesSpaceEntryKind } from "@the-office/contracts";
 import { Alert, Button, Icon, Tooltip, type DialogStep } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
+import { staysInFilesSpaceWords } from "./files-space-link-attachment-words.ts";
 import { useRemoveAttachments } from "./use-remove-attachments.ts";
 
 /**
@@ -15,6 +16,8 @@ export interface AttachmentRemoval {
 export interface RemovableAttachment extends AttachmentRemoval {
   readonly kind: Attachment["kind"];
   readonly lockedBy: string | undefined;
+  /** For a Files space link, what it is to, where The Office knows. */
+  readonly linksTo?: FilesSpaceEntryKind | undefined;
 }
 
 const ONLY_THE_ADDER_REMOVES = "Only the user who added an Attachment can remove it.";
@@ -93,8 +96,10 @@ export function WithRemoveStep({
             <>
               <strong>Remove “{attachment.name}” for good?</strong> It leaves this {removal.owner}{" "}
               for everyone.
-              {removal.kind === "image" && " A message that carried it shows “Image removed”."} This
-              can't be undone.
+              {removal.kind === "image" && " A message that carried it shows “Image removed”."}
+              {removal.kind === "files-space-link" &&
+                ` ${staysInFilesSpaceWords(removal.linksTo)}`}{" "}
+              This can't be undone.
               {removing.error && (
                 <Alert tone="danger" title="It wasn't removed">
                   {removing.error.message}

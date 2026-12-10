@@ -20,7 +20,7 @@
 - settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
-- files: `files-spaces.e2e.ts`, `files-spaces.phone.e2e.ts` (phone project); hires none.
+- files: `files-spaces.e2e.ts`, `files-space-links.e2e.ts`, `files-spaces.phone.e2e.ts` (phone project); hires none.
 - queue and updates: `queue.e2e.ts` and `updates.e2e.ts`, each alone and last.
 
 ## Running
@@ -52,6 +52,7 @@
 - Only `settings.e2e.ts` saves the Office instructions and Resolve's Brief, resetting them after; only `test-instances.e2e.ts` changes `test_instance_settings` and Proxy ports (4396–4399), restoring them in `finally`; only `signing-in.e2e.ts` saves a Google client.
 - Agent-only records (Consultations, Proposals, Link cards) are seeded in the service's own shape with their `thread_messages` row; a seeded Proposal sends no event, so reload.
 - `serve-office.ts` starts without `OTEL_*`: telemetry follows Settings › Telemetry. Appearance is per user; seeding local storage sets nothing.
+- A `FloatingMenu`'s items are `menuitem`s (`getByRole("menuitem")`), while the design system's `Menu` items are buttons.
 - Playwright puts no files on the clipboard: dispatch a `ClipboardEvent("paste")` with a `DataTransfer`.
 - `packages/ui`'s `Switch` has no accessible name: click its label text or the switch inside a named group. One held off is only out of the tab order and drops a click, so wait for `tabindex="0"` (its card loaded) before clicking. A `type="time"` field shows the locale: check `toHaveValue`.
 - Every run is under reduced motion (`reducedMotion: "reduce"` in `playwright.config.ts`), so windows and drawers come and go at once and a box is read at its full size; a test of motion asks for `no-preference` itself (endless animations, the live dot, the Live view's walks).
@@ -84,6 +85,7 @@
 - `e2e-user.ts`: E2E_USER, E2E_STORAGE_STATE, NOT_SIGNED_IN, signInWithPassword
 - `fake-github.ts`: FAKE_GITHUB_URL, FAKE_GITHUB_API_URL, fakeGitHubVariables, InstalledRepository, startFakeGitHub, installApp, PullRequestControl, controlPullRequest, FakeWorkflowRun, addRun, setRun, FakeWorkflow, FakeDispatch, addWorkflow, addRef, dispatches, grantPermissions, issueUserToken, FakeIssue, addIssue
 - `fake-mcp-server.ts`: FAKE_MCP_SERVER, FAKE_MCP_TOOLS, CONNECTING, addFakeMcpServer, addFakeMcpServerTurnedOn
+- `files-space-links.e2e.ts`
 - `files-space.ts`: SeededFilesSpace, addLocalDiskFilesSpace, makeFolderIn, writeFileIn, deleteIntoBin
 - `files-spaces.e2e.ts`
 - `files-spaces.phone.e2e.ts`

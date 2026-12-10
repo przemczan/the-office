@@ -28,6 +28,7 @@ import {
   useEveryTask,
 } from "../../api/work.ts";
 import { AddAttachmentDialog } from "./add-attachment-dialog.tsx";
+import { AttachFromFilesSpace } from "./attach-from-files-space.tsx";
 import { oneRound } from "../../shell/attachments/attachment-rounds.ts";
 import {
   NOTHING_PICKED,
@@ -149,6 +150,9 @@ function useScrolledToLinked(
   return page;
 }
 
+/** The Idea card's More item that opens the Files space picker (spec screens/ideas.md, "More menu"). */
+const ATTACH_FROM_A_FILES_SPACE = "Attach from a Files space…";
+
 /** What a new Idea can become from its card: a Task in Backlog, or one planned at once. */
 type IdeaAction = "shape" | "plan";
 
@@ -185,7 +189,8 @@ function IdeaCard({
   const owner = { kind: "idea", ideaId: idea.id } as const;
   const attachments = useQuery(attachmentQueries.of(owner));
   const [menuOpen, setMenuOpen] = useState(false);
-  const [attaching, setAttaching] = useState(false);
+  /** What Attach… opens: the Attach window to upload, or the Files space picker. */
+  const [attaching, setAttaching] = useState<"upload" | "files-space">();
   /** What is picked to remove, once More › Remove Attachments… starts it. */
   const [selection, setSelection] = useState<AttachmentSelection>();
   const [editing, setEditing] = useState(false);
@@ -304,7 +309,12 @@ function IdeaCard({
             {
               icon: <Icon name="paperclip" size={14} />,
               label: "Attach…",
-              onSelect: () => setAttaching(true),
+              onSelect: () => setAttaching("upload"),
+            },
+            {
+              icon: <Icon name="folder" size={14} />,
+              label: ATTACH_FROM_A_FILES_SPACE,
+              onSelect: () => setAttaching("files-space"),
             },
             {
               icon: <Icon name="list-checks" size={14} />,
@@ -345,11 +355,18 @@ function IdeaCard({
       <RecordActions actions={options} size="sm" align="start" className="idea-card-options" />
       <IdeaHistory ideaId={idea.id} />
       {editing && <EditIdeaDialog idea={idea} onClose={() => setEditing(false)} />}
-      {attaching && (
+      {attaching === "upload" && (
         <AddAttachmentDialog
           owner={owner}
           ownerTitle={idea.title}
-          onClose={() => setAttaching(false)}
+          onClose={() => setAttaching(undefined)}
+        />
+      )}
+      {attaching === "files-space" && (
+        <AttachFromFilesSpace
+          owner={owner}
+          projectIds={projectIdsOfIdea(idea)}
+          onClose={() => setAttaching(undefined)}
         />
       )}
       {choosingFor && (

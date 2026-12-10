@@ -1,0 +1,44 @@
+/* A chip whose name has a line under it (a Files space link's place, a copy's "Copied from"), so it
+   grows past one line. */
+.attachment-chip.attachment-chip-two-lines {
+  height: auto;
+  min-height: 28px;
+  padding-block: 3px;
+  gap: 6px;
+}
+
+.attachment-chip-lines {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.attachment-chip-caption {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.attachment-open:hover .attachment-chip-caption {
+  text-decoration: none;
+}
+
+.files-space-link-mark,
+.files-space-link-error {
+  display: inline-flex;
+  color: var(--fg-3);
+}
+
+.files-space-link-missing {
+  cursor: default;
+  color: var(--fg-3);
+}
+
+.files-space-link-missing:hover {
+  text-decoration: none;
+}
+
+.files-space-link-state {
+  font: var(--type-caption);
+  color: var(--warning-fg);
+}

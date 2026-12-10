@@ -1,10 +1,15 @@
 import {
+  filesSpaceEntryPath,
   recordPath,
   type Decision,
+  type FilesSpaceSearchHit,
   type Idea,
   type Initiative,
+  type ProjectSpace,
   type TaskSummary,
 } from "@the-office/contracts";
+import { filesSpaceWhereWords, folderPathOf } from "../files-spaces/files-space-link-words.ts";
+import { ENTRY_KIND_ICONS, entryKindShown } from "../files-spaces/files-space-words.ts";
 
 /** The kinds of record a message can mention, in the UI's words. */
 export const MENTION_KINDS = {
@@ -21,6 +26,22 @@ export interface Mentionable {
   readonly kind: MentionKind;
   readonly label: string;
   readonly path: string;
+}
+
+/** The picker's name, and the composer's `@` button's (spec screens/thread.md, "Mentions"). */
+export const MENTION_PICKER_NAME = "Mention a record or file";
+
+/** The heading of the files and folders the picker offers after the records. */
+export const FILES_GROUP = "Files";
+
+/** A file or folder of a Files space the `@` picker offers: its name, where it is, and its link. */
+export interface FileMentionable {
+  readonly kind: "file" | "folder";
+  readonly label: string;
+  readonly path: string;
+  readonly icon: string;
+  /** "<Files space> › <folder path>", the folder it is in. */
+  readonly where: string;
 }
 
 /**
@@ -124,20 +145,64 @@ export function matchingMentionables(
     .slice(0, MENTIONS_SHOWN);
 }
 
+/** How many files and folders the picker shows at once. */
+export const FILES_SHOWN = 5;
+
 /**
- * The message as sent: each record picked with `@` and still in the text becomes a Markdown link to
- * its page, which The Office reads as a mention.
+ * The files and folders search found, as the picker offers them: those inside the work's Project
+ * spaces first, each group in search's order, best first.
  */
-export function withMentionLinks(draft: string, picked: readonly Mentionable[]): string {
+export function fileMentionables(
+  hits: readonly FilesSpaceSearchHit[],
+  projectSpaces: readonly Pick<ProjectSpace, "filesSpaceId" | "path">[],
+): FileMentionable[] {
+  const inProjectSpace = ({ entry }: FilesSpaceSearchHit): boolean =>
+    projectSpaces.some(
+      ({ filesSpaceId, path }) =>
+        filesSpaceId === entry.filesSpaceId &&
+        path !== null &&
+        (path === "" || entry.path === path || entry.path.startsWith(`${path}/`)),
+    );
+  return [...hits.filter(inProjectSpace), ...hits.filter((hit) => !inProjectSpace(hit))]
+    .slice(0, FILES_SHOWN)
+    .map(({ filesSpaceName, entry }) => ({
+      kind: entry.kind,
+      label: entry.name,
+      path: filesSpaceEntryPath({
+        kind: entry.kind,
+        filesSpaceId: entry.filesSpaceId,
+        entryId: entry.id,
+      }),
+      icon: ENTRY_KIND_ICONS[entryKindShown(entry)],
+      where: filesSpaceWhereWords(filesSpaceName, folderPathOf(entry.path)),
+    }));
+}
+
+/**
+ * The message as sent: each record, file or folder picked with `@` and still in the text becomes a
+ * Markdown link to its page, which The Office reads as a mention. Picks sharing a label, as two
+ * README.md in different folders, link the label's places in the text in the order they were
+ * picked, the last one again for any place after; a label already a link's words stays as it is.
+ */
+export function withMentionLinks(
+  draft: string,
+  picked: readonly Pick<Mentionable | FileMentionable, "label" | "path">[],
+): string {
   if (picked.length === 0) return draft;
-  const pathOf = new Map(picked.map(({ label, path }) => [label, path]));
+  const pathsOf = new Map<string, string[]>();
+  for (const { label, path } of picked) pathsOf.set(label, [...(pathsOf.get(label) ?? []), path]);
+  const linkedSoFar = new Map<string, number>();
   // One pass, the longest label first, so a label inside another's is never linked in its place.
-  const labels = [...pathOf.keys()].toSorted((first, second) => second.length - first.length);
+  const labels = [...pathsOf.keys()].toSorted((first, second) => second.length - first.length);
   const pattern = new RegExp(`@(${labels.map(escapedForPattern).join("|")})`, "g");
-  return draft.replace(
-    pattern,
-    (_, label: string) => `[@${escapedForMarkdown(label)}](${pathOf.get(label) ?? ""})`,
-  );
+  return draft.replace(pattern, (mention: string, label: string, at: number) => {
+    if (draft[at - 1] === "[" && draft.startsWith("](", at + mention.length)) return mention;
+    const paths = pathsOf.get(label) ?? [];
+    const linked = linkedSoFar.get(label) ?? 0;
+    linkedSoFar.set(label, linked + 1);
+    const path = paths[Math.min(linked, paths.length - 1)] ?? "";
+    return `[@${escapedForMarkdown(label)}](${path})`;
+  });
 }
 
 function escapedForPattern(label: string): string {

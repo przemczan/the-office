@@ -232,7 +232,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Summary: "None" or "<n> Attachments".
 - The Initiative's Attachments in one gallery ([2.1.2](../2.1.2-ideas-and-attachments.md)).
 - **Select** picks the Attachments the signed-in user added to remove them, and everything about it, from the selection bar to the window, its refusal, the toast and Remove in the viewer, is the Task page's ([Attachments tab](task-page.md#attachments-tab)), with "this Initiative" for "this Task".
-- Planned, with the Files space: **Add** is a menu of **Upload files** and **From a Files space**, which opens the [Files space picker](files-space-picker.md#attaching) with the Project spaces of the Projects the Initiative spans first, under **For this work**; links, copies and their states show as on the Task page ([Task page › Files space links](task-page.md#files-space-links)).
+- **Add** is a menu of **Upload files** and **From a Files space**, which opens the [Files space picker](files-space-picker.md#attaching) with the Project spaces of the Projects the Initiative spans first, under **For this work**; links, copies and their states show as on the Task page ([Task page › Files space links](task-page.md#files-space-links)).
 
 ## Origin
 
@@ -244,7 +244,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - A fold "History" (history icon), after Origin, starting folded.
 - Summary: "Nothing yet", or "<n> changes · last <when>".
 - One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Title edited by …", each with its day and clock.
-- Planned, with the Files space: the changes the Initiative's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
+- The changes the Initiative's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
 - Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
 - Rules: [2.1.3](../2.1.3-tasks.md#history).

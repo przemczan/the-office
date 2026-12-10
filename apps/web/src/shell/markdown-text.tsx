@@ -1,9 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
-import { recordLinkOf } from "@the-office/contracts";
+import { filesSpaceEntryLinkOf, recordLinkOf } from "@the-office/contracts";
 import type { ClipboardEvent, MouseEvent, ReactNode } from "react";
 import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import { FilesSpaceMention } from "./files-space-mention.tsx";
 import { CopyableCodeBlock, CopyableQuote } from "./markdown-copy-blocks.tsx";
 import { selectionAsMarkdown } from "./markdown-copy.ts";
 import "./markdown-text.css";
@@ -45,7 +46,8 @@ function copiedAsMarkdown(event: ClipboardEvent<HTMLElement>): void {
 }
 
 /**
- * A link to a Task, Initiative, Decision or Idea shows as its chip; one to another page of the app
+ * A link to a Task, Initiative, Decision or Idea, or to a file or folder of a Files space, shows as
+ * its chip; one to another page of the app
  * opens it here; any other opens in a new tab.
  */
 function MarkdownLink({
@@ -57,6 +59,8 @@ function MarkdownLink({
 }): ReactNode {
   const record = href === undefined ? undefined : recordLinkOf(href);
   if (record) return <RecordMention link={record} written={children} />;
+  const entry = href === undefined ? undefined : filesSpaceEntryLinkOf(href);
+  if (entry) return <FilesSpaceMention link={entry} written={children} />;
   if (href !== undefined && isAppPath(href))
     return <AppPageLink href={href}>{children}</AppPageLink>;
   return (
@@ -149,7 +153,7 @@ const DOCUMENT_COMPONENTS: Components = {
  * Text written by people and The Office, in Markdown. Raw HTML shows as text (there is no raw HTML
  * plugin) and unsafe link targets are dropped by the renderer's URL check. An image shows only
  * from The Office itself, any other as a link (`MarkdownImage`). A link to a Task, Initiative,
- * Decision or Idea shows as a chip for it, one to another page of the app opens it in place, and
+ * Decision or Idea, or to a file or folder of a Files space, shows as a chip for it, one to another page of the app opens it in place, and
  * any other opens in a new tab. A code block or a quote has Copy, and copying a
  * selection copies it as Markdown. An inline one holds no blocks, for a line inside a row. A
  * single line break stays a break, as typed in a message.

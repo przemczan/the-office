@@ -37,9 +37,12 @@ import {
   type FilesSpaceProgress,
   type TrackedTransfer,
 } from "../../shell/files-spaces/files-space-progress-context.ts";
+import {
+  FilesSpacePicker,
+  type PickedFolder,
+} from "../../shell/files-space-picker/files-space-picker.tsx";
 import type { ClashWrite } from "../../shell/files-spaces/files-space-words.ts";
 import { useNotices, useToast } from "../../shell/toasts.tsx";
-import { FilesSpacePicker, type PickedFolder } from "./files-space-picker/files-space-picker.tsx";
 import {
   ALREADY_THERE,
   copiedToast,
@@ -460,23 +463,26 @@ export function useEntryActions(
         const names = entries.map(({ name }) => name);
         return (
           <FilesSpacePicker
-            title={kind === "move" ? moveTitle(names) : copyTitle(names)}
-            chooseLabel={kind === "move" ? MOVE_HERE : COPY_HERE}
-            startAt={{ filesSpaceId: filesSpace.id, folderId }}
-            refuse={(folder) => {
-              if (folder.filesSpaceId !== filesSpace.id) return undefined;
-              if (entries.some((entry) => isAtOrBelow(folder.path, entry))) return INTO_ITSELF;
-              if (
-                kind === "move" &&
-                entries.every((entry) => parentPathOf(entry.path) === folder.path)
-              ) {
-                return ALREADY_THERE;
-              }
-              return undefined;
-            }}
-            onChoose={(folder) => {
-              close();
-              void transfer(kind, entries, folder);
+            use={{
+              kind,
+              title: kind === "move" ? moveTitle(names) : copyTitle(names),
+              chooseLabel: kind === "move" ? MOVE_HERE : COPY_HERE,
+              startAt: { filesSpaceId: filesSpace.id, folderId },
+              refuse: (folder) => {
+                if (folder.filesSpaceId !== filesSpace.id) return undefined;
+                if (entries.some((entry) => isAtOrBelow(folder.path, entry))) return INTO_ITSELF;
+                if (
+                  kind === "move" &&
+                  entries.every((entry) => parentPathOf(entry.path) === folder.path)
+                ) {
+                  return ALREADY_THERE;
+                }
+                return undefined;
+              },
+              onChoose: (folder) => {
+                close();
+                void transfer(kind, entries, folder);
+              },
             }}
             onClose={close}
           />

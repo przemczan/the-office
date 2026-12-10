@@ -3,14 +3,11 @@ import { Button, Dialog, Icon } from "@the-office/ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { dayAndClockOf } from "../time.ts";
 import { AttachmentDownloadLink } from "./attachment-download-link.tsx";
-import {
-  NO_REMOVAL,
-  WithRemoveStep,
-  type AttachmentRemoval,
-  type RemoveParts,
-} from "./remove-attachment-step.tsx";
+import { copiedFromWords } from "./files-space-link-attachment-words.ts";
+import type { AttachmentRemoval } from "./remove-attachment-step.tsx";
 import { useAttachmentAuthors } from "./use-attachment-authors.ts";
 import { useAttachmentContentUrl } from "./use-attachment-content-url.ts";
+import { NO_WINDOW_STEPS, WithWindowSteps, type WindowParts } from "./window-steps.tsx";
 
 /**
  * An image a message carried, which isn't an Attachment of a Task: its Attachment's id for its
@@ -35,8 +32,9 @@ export const IMAGE_REMOVED = "Image removed";
 
 /**
  * One image at full size, stepping through `images` by Previous and Next or the ← → keys; Esc
- * closes it. Opened from its record's list (`removal`), it ends with Remove: for the signed-in
- * user's own image, which then steps on to the next image or closes after the last.
+ * closes it. Opened from its record's list (`removal`), it offers Save to a Files space and ends
+ * with Remove: for the signed-in user's own image, which then steps on to the next image or closes
+ * after the last.
  */
 export function AttachmentViewer({
   images,
@@ -58,16 +56,6 @@ export function AttachmentViewer({
   const [failed, setFailed] = useState<string>();
   const hasPrevious = index > 0;
   const hasNext = index < images.length - 1;
-  useEffect(() => {
-    const step = (event: KeyboardEvent): void => {
-      // Alt+← is the browser's Back, not a step.
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key === "ArrowLeft" && hasPrevious) onStep(index - 1);
-      if (event.key === "ArrowRight" && hasNext) onStep(index + 1);
-    };
-    window.addEventListener("keydown", step);
-    return () => window.removeEventListener("keydown", step);
-  }, [index, hasPrevious, hasNext, onStep]);
   if (!viewed) return null;
   const { image, roundName } = viewed;
   // Only a message's image can point at an Attachment removed since; one listed with its owner
@@ -77,80 +65,118 @@ export function AttachmentViewer({
     image.kind === "message-image"
       ? `Sent by ${image.writer}, ${dayAndClockOf(image.at)}`
       : `Added by ${authors.whoAdded(image)}, ${dayAndClockOf(image.addedAt)}`;
-  const dialog = ({ removeButton, step }: RemoveParts): ReactNode => (
-    <Dialog
-      size="extra-large"
-      maximizable
-      title={image.name}
-      onClose={onClose}
-      {...(step && { step })}
-      actions={
-        <>
-          <Button
-            variant="secondary"
-            iconLeft={<Icon name="chevron-left" size={14} />}
-            disabled={!hasPrevious}
-            onClick={() => onStep(index - 1)}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="secondary"
-            iconRight={<Icon name="chevron-right" size={14} />}
-            disabled={!hasNext}
-            onClick={() => onStep(index + 1)}
-          >
-            Next
-          </Button>
-          {removeButton}
-          <span className="dialog-hint">← → to step, Esc to close</span>
-        </>
-      }
-    >
-      <figure className="attachment-viewer">
-        {removed ? (
-          <p className="attachment-viewer-removed">
-            <Icon name="image-off" size={16} />
-            {IMAGE_REMOVED}
-          </p>
-        ) : (
-          <img
-            className="attachment-viewer-image"
-            src={original}
-            alt={image.name}
-            onError={() => setFailed(original)}
-          />
-        )}
-        <figcaption className="attachment-viewer-caption">
-          <span>
-            {index + 1} of {images.length}
-            {roundName !== undefined && ` · ${roundName}`} · {by}
-          </span>
-          {!removed && (
-            <span className="attachment-viewer-links">
-              <a href={original} target="_blank" rel="noopener noreferrer">
-                <Icon name="external-link" size={14} />
-                Open the original
-              </a>
-              <AttachmentDownloadLink file={image} />
-            </span>
+  const copied =
+    image.kind === "image" && image.copiedFrom ? copiedFromWords(image.copiedFrom) : undefined;
+  const dialog = ({ removeButton, saveButton, step }: WindowParts): ReactNode => (
+    <>
+      {/* A step (Save's picker, Remove) takes the window: stepping would throw it away. */}
+      <ArrowKeySteps index={index} count={images.length} onStep={step ? undefined : onStep} />
+      <Dialog
+        size="extra-large"
+        maximizable
+        title={image.name}
+        onClose={onClose}
+        {...(step && { step })}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              iconLeft={<Icon name="chevron-left" size={14} />}
+              disabled={!hasPrevious}
+              onClick={() => onStep(index - 1)}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="secondary"
+              iconRight={<Icon name="chevron-right" size={14} />}
+              disabled={!hasNext}
+              onClick={() => onStep(index + 1)}
+            >
+              Next
+            </Button>
+            {saveButton}
+            {removeButton}
+            <span className="dialog-hint">← → to step, Esc to close</span>
+          </>
+        }
+      >
+        <figure className="attachment-viewer">
+          {removed ? (
+            <p className="attachment-viewer-removed">
+              <Icon name="image-off" size={16} />
+              {IMAGE_REMOVED}
+            </p>
+          ) : (
+            <img
+              className="attachment-viewer-image"
+              src={original}
+              alt={image.name}
+              onError={() => setFailed(original)}
+            />
           )}
-        </figcaption>
-      </figure>
-    </Dialog>
+          <figcaption className="attachment-viewer-caption">
+            <span>
+              {index + 1} of {images.length}
+              {roundName !== undefined && ` · ${roundName}`} · {by}
+              {copied !== undefined && ` · ${copied}`}
+            </span>
+            {!removed && (
+              <span className="attachment-viewer-links">
+                <a href={original} target="_blank" rel="noopener noreferrer">
+                  <Icon name="external-link" size={14} />
+                  Open the original
+                </a>
+                <AttachmentDownloadLink file={image} />
+              </span>
+            )}
+          </figcaption>
+        </figure>
+      </Dialog>
+    </>
   );
   return removal && image.kind !== "message-image" ? (
-    <WithRemoveStep
-      attachment={image}
+    <WithWindowSteps
+      file={image}
       removal={{
         ...removal,
         kind: image.kind,
         lockedBy: authors.isYours(image) ? undefined : authors.whoAdded(image),
       }}
+      saving={image}
     >
       {dialog}
-    </WithRemoveStep>
+    </WithWindowSteps>
   ) : (
-    dialog(NO_REMOVAL)
+    dialog(NO_WINDOW_STEPS)
   );
+}
+
+/** ← → step to the previous and next image while `onStep` is given. */
+function ArrowKeySteps({
+  index,
+  count,
+  onStep,
+}: {
+  readonly index: number;
+  readonly count: number;
+  readonly onStep: ((index: number) => void) | undefined;
+}): null {
+  useEffect(() => {
+    if (!onStep) return;
+    const step = (event: KeyboardEvent): void => {
+      // Alt+← is the browser's Back, not a step; in a field the arrows are the field's own.
+      if (event.altKey || event.ctrlKey || event.metaKey || takesArrows(event.target)) return;
+      if (event.key === "ArrowLeft" && index > 0) onStep(index - 1);
+      if (event.key === "ArrowRight" && index < count - 1) onStep(index + 1);
+    };
+    window.addEventListener("keydown", step);
+    return () => window.removeEventListener("keydown", step);
+  }, [index, count, onStep]);
+  return null;
+}
+
+function takesArrows(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || target.matches("input, textarea, select");
 }

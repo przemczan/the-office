@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Attachment, AttachmentOwner, Initiative } from "@the-office/contracts";
-import { Button } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { pipelineQueries } from "../../api/pipelines.ts";
-import { attachmentQueries } from "../../api/work.ts";
+import { attachmentQueries, type FilesSpaceAttachmentOwner } from "../../api/work.ts";
+import { AddAttachmentMenu } from "../../shell/attachments/add-attachment-menu.tsx";
 import { BlockLoaderOrProblem } from "../../shell/block-loader.tsx";
 import { AddAttachmentDialog } from "./add-attachment-dialog.tsx";
+import { AttachFromFilesSpace } from "./attach-from-files-space.tsx";
 import {
   attachmentRounds,
   oneRound,
@@ -21,16 +22,22 @@ import { RecordFold } from "./record-fold.tsx";
 import { useFold } from "./record-folds.ts";
 import { SelectableAttachments, SelectButton } from "./select-attachments.tsx";
 
+/** What Add opens: the Attach window to upload, or the Files space picker. */
+type Adding = "upload" | "files-space";
+
 /** A Task's Attachments in their tab, by round, with Select and Add. */
 export function AttachmentsBlock({
   owner,
   ownerTitle,
+  projectIds,
 }: {
-  readonly owner: AttachmentOwner;
+  readonly owner: FilesSpaceAttachmentOwner;
   readonly ownerTitle: string;
+  /** Its Projects, whose Project spaces the Files space picker offers first. */
+  readonly projectIds: readonly string[];
 }): ReactNode {
   const attachments = useQuery(attachmentQueries.of(owner));
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Adding>();
   const [selection, setSelection] = useState<AttachmentSelection>();
   return (
     <RecordBlock
@@ -44,7 +51,7 @@ export function AttachmentsBlock({
               attachments={attachments.data}
               onSelect={() => setSelection(NOTHING_PICKED)}
             />
-            <AddButton onClick={() => setAdding(true)} />
+            <AddButton onAdd={setAdding} />
           </>
         )
       }
@@ -52,8 +59,9 @@ export function AttachmentsBlock({
       <AttachmentsBody
         owner={owner}
         ownerTitle={ownerTitle}
+        projectIds={projectIds}
         adding={adding}
-        onAdded={() => setAdding(false)}
+        onAdded={() => setAdding(undefined)}
         selection={selection}
         onSelection={setSelection}
       />
@@ -67,10 +75,10 @@ export function InitiativeAttachments({
 }: {
   readonly initiative: Initiative;
 }): ReactNode {
-  const owner: AttachmentOwner = { kind: "initiative", initiativeId: initiative.id };
+  const owner: FilesSpaceAttachmentOwner = { kind: "initiative", initiativeId: initiative.id };
   const fold = useFold({ kind: "initiative", id: initiative.id }, "attachments", true);
   const attachments = useQuery(attachmentQueries.of(owner));
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<Adding>();
   const [selection, setSelection] = useState<AttachmentSelection>();
   return (
     <RecordFold
@@ -89,9 +97,9 @@ export function InitiativeAttachments({
               }}
             />
             <AddButton
-              onClick={() => {
+              onAdd={(chosen) => {
                 fold.open();
-                setAdding(true);
+                setAdding(chosen);
               }}
             />
           </>
@@ -101,8 +109,9 @@ export function InitiativeAttachments({
       <AttachmentsBody
         owner={owner}
         ownerTitle={initiative.name}
+        projectIds={initiative.projectIds}
         adding={adding}
-        onAdded={() => setAdding(false)}
+        onAdded={() => setAdding(undefined)}
         selection={selection}
         onSelection={setSelection}
       />
@@ -110,25 +119,28 @@ export function InitiativeAttachments({
   );
 }
 
-function AddButton({ onClick }: { readonly onClick: () => void }): ReactNode {
+function AddButton({ onAdd }: { readonly onAdd: (adding: Adding) => void }): ReactNode {
   return (
-    <Button size="sm" variant="secondary" onClick={onClick}>
-      Add
-    </Button>
+    <AddAttachmentMenu
+      onUpload={() => onAdd("upload")}
+      onFromFilesSpace={() => onAdd("files-space")}
+    />
   );
 }
 
 function AttachmentsBody({
   owner,
   ownerTitle,
+  projectIds,
   adding,
   onAdded,
   selection,
   onSelection,
 }: {
-  readonly owner: AttachmentOwner;
+  readonly owner: FilesSpaceAttachmentOwner;
   readonly ownerTitle: string;
-  readonly adding: boolean;
+  readonly projectIds: readonly string[];
+  readonly adding: Adding | undefined;
   readonly onAdded: () => void;
   readonly selection: AttachmentSelection | undefined;
   readonly onSelection: (selection: AttachmentSelection | undefined) => void;
@@ -154,7 +166,12 @@ function AttachmentsBody({
           label="Loading the Attachments…"
         />
       )}
-      {adding && <AddAttachmentDialog owner={owner} ownerTitle={ownerTitle} onClose={onAdded} />}
+      {adding === "upload" && (
+        <AddAttachmentDialog owner={owner} ownerTitle={ownerTitle} onClose={onAdded} />
+      )}
+      {adding === "files-space" && (
+        <AttachFromFilesSpace owner={owner} projectIds={projectIds} onClose={onAdded} />
+      )}
     </>
   );
 }

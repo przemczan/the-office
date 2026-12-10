@@ -96,6 +96,17 @@ describe("copying rendered Markdown as Markdown", () => {
     );
   });
 
+  it("writes a file's chip back with its name alone, without its item count or state", () => {
+    const root = view(
+      `<p>See <a class="record-mention" href="/files-spaces/a/folders/b" ` +
+        `data-markdown-href="/files-spaces/a/folders/b"><svg></svg>` +
+        `<span data-markdown-words="">Specs 2026</span><span>, 3 items</span></a> now.</p>`,
+    );
+    expect(selectionAsMarkdown(root, selectAll(root))?.markdown).toBe(
+      "See [Specs 2026](/files-spaces/a/folders/b) now.",
+    );
+  });
+
   it("writes a table back as a table", () => {
     const root = view(
       "<table><thead><tr><th>Name</th><th>State</th></tr></thead>" +

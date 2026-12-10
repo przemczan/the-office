@@ -11,6 +11,7 @@ import { chooseContextOverride, sendMessage, threadQueries } from "../../api/con
 import { CommandHelp, CommandNote } from "../commands/command-notes.tsx";
 import { roleQueries } from "../../api/people.ts";
 import { AlarmNote } from "../fire-alarm/alarm-note.tsx";
+import { useWorkProjectIds } from "../mentions/mention-picker.tsx";
 import { mentionsOpenPage } from "../mentions/mention-words.ts";
 import { roleName } from "../person-name.ts";
 import { RefusalAlert } from "../refusal-alert.tsx";
@@ -97,6 +98,7 @@ export function ThreadComposer({
   const stopping = useStopping(thread);
   const commands = useOfficeCommands(thread, personName, stopping);
   const closed = !takesMessages(thread);
+  const workProjectIds = useWorkProjectIds(thread.home);
   return (
     <>
       {sending.error && <RefusalAlert title="The message wasn't sent" error={sending.error} />}
@@ -133,6 +135,7 @@ export function ThreadComposer({
           startingDraft={startingDraft}
           autoFocus={focusOnOpening}
           openPage={openPage}
+          mentionProjectIds={workProjectIds}
           extraActions={extraActions}
           onDrafting={onDrafting}
           onDraftChange={keepsDraft ? leaveDraft : undefined}

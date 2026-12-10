@@ -337,6 +337,90 @@ describe("a press outside a window holding unsaved input", () => {
   });
 });
 
+/** New Task with the Files space picker taking the window, as its Add › From a Files space opens it. */
+function NewTaskPicking({
+  picking,
+  unsavedChanges,
+  onCancel,
+  onClose,
+}: {
+  readonly picking: boolean;
+  readonly unsavedChanges?: boolean;
+  readonly onCancel: () => void;
+  readonly onClose: () => void;
+}): ReactNode {
+  return (
+    <Dialog
+      size="medium"
+      title="New Task"
+      actions={<button>Create</button>}
+      step={
+        picking
+          ? {
+              content: <input aria-label="Find by name" />,
+              actions: <button>Attach 2 links</button>,
+              onCancel,
+              takesWindow: { title: "Attach from a Files space", unsavedChanges },
+            }
+          : undefined
+      }
+      onClose={onClose}
+    >
+      <input aria-label="Title" />
+    </Dialog>
+  );
+}
+
+describe("a step that takes the whole window", () => {
+  it("leaves what is typed in it out of the window's input, which the step says itself", () => {
+    const onClose = vi.fn<() => void>();
+    const onCancel = vi.fn<() => void>();
+    show(<NewTaskPicking picking onCancel={onCancel} onClose={onClose} />);
+    typeInto(document.querySelector("input[aria-label='Find by name']"));
+    show(<NewTaskPicking picking={false} onCancel={onCancel} onClose={onClose} />);
+
+    pressFrom(backdrop());
+
+    expect(stepText()).toBeUndefined();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks for the window's own input typed before the step opened", () => {
+    const onClose = vi.fn<() => void>();
+    const onCancel = vi.fn<() => void>();
+    show(<NewTaskPicking picking={false} onCancel={onCancel} onClose={onClose} />);
+    typeInto(document.querySelector("input[aria-label='Title']"));
+    show(<NewTaskPicking picking onCancel={onCancel} onClose={onClose} />);
+
+    pressFrom(backdrop());
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(stepText()).toContain("Close without saving?");
+  });
+
+  it("shows the confirmation's Cancel alone, and Escape cancels the confirmation first", () => {
+    const onClose = vi.fn<() => void>();
+    const onCancel = vi.fn<() => void>();
+    show(<NewTaskPicking picking unsavedChanges onCancel={onCancel} onClose={onClose} />);
+    pressFrom(backdrop());
+
+    expect(stepText()).toContain("Close without saving?");
+    expect(barButtons()).toEqual(["Close without saving", "Cancel"]);
+
+    pressEscape();
+
+    expect(document.querySelector(".dialog-step")).toBeNull();
+    expect(barButtons()).toEqual(["Attach 2 links", "Cancel"]);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    pressEscape();
+
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe("a press outside a window over another", () => {
   it("closes only the Attachment viewer over a window", () => {
     const onCloseUnder = vi.fn<() => void>();
@@ -421,6 +505,42 @@ describe("Dialog's frame", () => {
     );
 
     expect(document.querySelector(".dialog-body")?.textContent).toBe("Waits for your review");
+  });
+
+  it("gives a step that takes the window its title, body and bar, Cancel in Close's place", () => {
+    const onCancel = vi.fn<() => void>();
+    const onClose = vi.fn<() => void>();
+    show(
+      <Dialog
+        size="medium"
+        title="New Task"
+        actions={<button>Create</button>}
+        step={{
+          content: <p>Pick a folder</p>,
+          actions: <button>Attach 2 links</button>,
+          onCancel,
+          takesWindow: { title: "Attach from a Files space", keepsHeight: true },
+        }}
+        onClose={onClose}
+      >
+        <p>The Task&apos;s fields</p>
+      </Dialog>,
+    );
+
+    const dialog = document.querySelector("[role=dialog]");
+    expect(dialog?.querySelector(".dialog-head h2")?.textContent).toBe("Attach from a Files space");
+    expect(dialog?.className).toBe("dialog-frame medium keeps-height");
+    const bodies = [...document.querySelectorAll<HTMLElement>(".dialog-body")];
+    expect(bodies.map((body) => [body.textContent, body.hidden])).toEqual([
+      ["The Task's fields", true],
+      ["Pick a folder", false],
+    ]);
+    expect(barButtons()).toEqual(["Attach 2 links", "Cancel"]);
+
+    pressOn(button(".dialog-bar", "Cancel"));
+
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it.each(["small", "medium", "large", "extra-large"] as const)("takes its size: %s", (size) => {
@@ -1038,6 +1158,41 @@ describe("a window's More actions", () => {
     act(() => (rows[0] as HTMLElement).click());
     expect(choose).toHaveBeenCalledOnce();
     expect(document.querySelector(".sheet-action")).toBeNull();
+  });
+
+  it("say why one is disabled: its tooltip on a wide screen, under the sheet's title on a phone", () => {
+    const withReason = [
+      {
+        label: "Attach copies",
+        disabled: true,
+        disabledReason: "A folder is always attached as a link.",
+        onSelect: () => {},
+      },
+    ];
+    stubScreen(new Set());
+    show(
+      <Dialog size="large" title="Attach" moreActions={withReason} onClose={() => {}}>
+        body
+      </Dialog>,
+    );
+
+    expect(button(".dialog-bar", "Attach copies")?.getAttribute("title")).toBe(
+      "A folder is always attached as a link.",
+    );
+
+    act(() => root.render(null));
+    stubScreen(new Set([PHONE_QUERY]));
+    show(
+      <Dialog size="large" title="Attach" moreActions={withReason} onClose={() => {}}>
+        body
+      </Dialog>,
+    );
+    act(() => document.querySelector<HTMLElement>("[aria-label='More actions']")?.click());
+
+    expect(document.querySelector(".sheet-heading p")?.textContent).toBe(
+      "A folder is always attached as a link.",
+    );
+    expect(document.querySelector<HTMLButtonElement>(".sheet-action")?.disabled).toBe(true);
   });
 
   it("offers no Maximize on a phone", () => {

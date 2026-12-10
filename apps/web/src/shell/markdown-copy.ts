@@ -97,9 +97,17 @@ function prepared(container: Element): void {
   for (const chip of container.querySelectorAll<HTMLElement>("[data-markdown-href]")) {
     const link = document.createElement("a");
     link.setAttribute("href", chip.dataset.markdownHref ?? "");
-    link.textContent = chip.textContent;
+    link.textContent = linkWordsOf(chip);
     chip.replaceWith(link);
   }
+}
+
+/**
+ * A chip's words as its link's text: its `data-markdown-words` part when it marks one, as a file's
+ * chip does to leave out its item count or state; all of its words otherwise.
+ */
+function linkWordsOf(chip: HTMLElement): string {
+  return (chip.querySelector("[data-markdown-words]") ?? chip).textContent;
 }
 
 /**

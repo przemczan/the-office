@@ -143,6 +143,11 @@
   color: var(--fg-2);
 }
 
+/* Hidden while a step takes the whole window, whatever a window's own styles make of its body. */
+.dialog-body[hidden] {
+  display: none;
+}
+
 .dialog-step {
   flex: none;
   padding: var(--space-3) var(--space-5);

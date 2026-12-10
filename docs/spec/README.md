@@ -464,7 +464,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Thread](screens/thread.md) and [Decision card](screens/decision-card.md): shared by the chat drawer, the Task page and the Initiative page.
 - [Projects](screens/projects.md) and [Project page](screens/project-page.md)
 - [Pipeline flow editor](screens/pipeline-flow-editor.md): shared by Settings › Pipelines, Project Pipelines and a Task's Stages.
-- [Files spaces](screens/files-spaces.md) (planned): one folder at a time, a file's page, the Bin and History tabs; and the [Files space picker](screens/files-space-picker.md) (planned), the window other screens pick files and folders with.
+- [Files spaces](screens/files-spaces.md) (planned): one folder at a time, a file's page, the Bin and History tabs; and the [Files space picker](screens/files-space-picker.md), the window other screens pick files and folders with (Set the Project space planned).
 - [People](screens/people.md)
 - [Settings](screens/settings.md)
 - [Stats](screens/stats.md)

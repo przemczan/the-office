@@ -200,18 +200,8 @@ export function ClashWindow({
   readonly clash: Clash;
   readonly onAnswer: (answer: ClashAnswer) => void;
 }): ReactNode {
-  const name = useId();
   const [choice, setChoice] = useState<ClashChoice>("keep-both");
   const [forTheRest, setForTheRest] = useState(false);
-  const options: { value: ClashChoice; title: string; words: string }[] = [
-    {
-      value: "keep-both",
-      title: KEEP_BOTH,
-      words: keepBothWords(keepBothName(clash.name, clash.entryKind)),
-    },
-    { value: "replace", title: REPLACE, words: REPLACE_WORDS },
-    { value: "skip", title: SKIP, words: skipWords(clash.write) },
-  ];
   return (
     <Dialog
       size="small"
@@ -224,30 +214,68 @@ export function ClashWindow({
         </Button>
       }
     >
-      <div className="dialog-stack">
-        <RadioList
-          label={CLASH_CHOICES}
-          name={name}
-          value={choice}
-          onChange={(value) => setChoice(value as ClashChoice)}
-          options={options.map((option) => ({
-            value: option.value,
-            label: (
-              <span className="files-space-clash-option">
-                <strong>{option.title}</strong>
-                <span>{option.words}</span>
-              </span>
-            ),
-          }))}
-        />
-        {clash.moreCount > 0 && (
-          <Checkbox
-            checked={forTheRest}
-            onChange={setForTheRest}
-            label={forTheRestWords(clash.moreCount)}
-          />
-        )}
-      </div>
+      <ClashOptions
+        clash={clash}
+        choice={choice}
+        onChoice={setChoice}
+        forTheRest={forTheRest}
+        onForTheRest={setForTheRest}
+      />
     </Dialog>
+  );
+}
+
+/**
+ * The form of "A name already there", for its window or a step of another window (the Files space
+ * picker's Save): Keep both, Replace or Skip, and the box for the rest while more wait.
+ */
+export function ClashOptions({
+  clash,
+  choice,
+  onChoice,
+  forTheRest = false,
+  onForTheRest,
+}: {
+  readonly clash: Clash;
+  readonly choice: ClashChoice;
+  readonly onChoice: (choice: ClashChoice) => void;
+  readonly forTheRest?: boolean;
+  readonly onForTheRest?: (forTheRest: boolean) => void;
+}): ReactNode {
+  const name = useId();
+  const options: { value: ClashChoice; title: string; words: string }[] = [
+    {
+      value: "keep-both",
+      title: KEEP_BOTH,
+      words: keepBothWords(keepBothName(clash.name, clash.entryKind)),
+    },
+    { value: "replace", title: REPLACE, words: REPLACE_WORDS },
+    { value: "skip", title: SKIP, words: skipWords(clash.write) },
+  ];
+  return (
+    <div className="dialog-stack">
+      <RadioList
+        label={CLASH_CHOICES}
+        name={name}
+        value={choice}
+        onChange={(value) => onChoice(value as ClashChoice)}
+        options={options.map((option) => ({
+          value: option.value,
+          label: (
+            <span className="files-space-clash-option">
+              <strong>{option.title}</strong>
+              <span>{option.words}</span>
+            </span>
+          ),
+        }))}
+      />
+      {clash.moreCount > 0 && onForTheRest !== undefined && (
+        <Checkbox
+          checked={forTheRest}
+          onChange={onForTheRest}
+          label={forTheRestWords(clash.moreCount)}
+        />
+      )}
+    </div>
   );
 }

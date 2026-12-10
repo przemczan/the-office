@@ -160,6 +160,7 @@ export {
   type DialogProps,
   type DialogSize,
   type DialogStep,
+  type DialogWholeStep,
   type TooltipProps,
 } from "./overlays.tsx";
 export { Sheet, SheetAction, type SheetProps } from "./sheet.tsx";

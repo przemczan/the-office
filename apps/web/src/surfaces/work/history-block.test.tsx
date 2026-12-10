@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { History } from "@the-office/contracts";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -47,6 +53,45 @@ function render(node: React.ReactNode): HTMLElement {
   );
   return page;
 }
+
+const SPACE_ID = "00000000-0000-4000-8000-000000000051";
+const FILE_ID = "00000000-0000-4000-8000-000000000052";
+const FOLDER_ID = "00000000-0000-4000-8000-000000000053";
+
+const filesSpaceChanges: History[number] = {
+  kind: "files-space-changes",
+  at: "2026-11-21T10:00:00.000Z",
+  by: "the person in the Role developer",
+  stageRunId: null,
+  threadId: null,
+  changes: [
+    {
+      change: "upload",
+      filesSpaceId: SPACE_ID,
+      entryId: FILE_ID,
+      path: "Specs/a.md",
+      toPath: null,
+    },
+    {
+      change: "new-folder",
+      filesSpaceId: SPACE_ID,
+      entryId: FOLDER_ID,
+      path: "Specs",
+      toPath: null,
+    },
+    { change: "move", filesSpaceId: SPACE_ID, entryId: null, path: "a.md", toPath: "Old/a.md" },
+    { change: "bin-emptied", filesSpaceId: SPACE_ID, entryId: null, path: null, toPath: null },
+  ],
+};
+
+/** A file written in the Files space, at `path`, by its id when it has one. */
+const write = (path: string, entryId: string | null) => ({
+  change: "write" as const,
+  filesSpaceId: SPACE_ID,
+  entryId,
+  path,
+  toPath: null,
+});
 
 const autoModeEntry = (autoMode: boolean | null) =>
   historyEntryWords({
@@ -225,6 +270,93 @@ describe("a record's History", () => {
     expect(line?.querySelectorAll("ul[aria-label='Paths'] > li")).toHaveLength(20);
     expect(line?.querySelector("details summary")?.textContent).toBe("and 5 more");
     expect(line?.querySelector("details")?.textContent).toContain("src/file-25.ts");
+  });
+
+  it("words Files space changes by how many files, then lists each change with its file linked", async () => {
+    expect(historyEntryWords(filesSpaceChanges)).toBe(
+      "the person in the Role developer changed 3 files in the Files spaces",
+    );
+    expect(
+      historyEntryWords({ ...filesSpaceChanges, changes: filesSpaceChanges.changes.slice(3) }),
+    ).toBe("the person in the Role developer changed the Files spaces");
+    const rootRoute = createRootRoute({
+      component: () => <HistoryList history={[filesSpaceChanges]} />,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    const page = document.createElement("div");
+    document.body.append(page);
+    await act(async () => {
+      createRoot(page).render(<RouterProvider router={router} />);
+    });
+
+    const rows = [...page.querySelectorAll("ul[aria-label='Changes'] > li")];
+    expect(rows.map((row) => row.textContent?.trim())).toEqual([
+      "uploaded Specs/a.md",
+      "made the folder Specs",
+      "moved a.md to Old/a.md",
+      "emptied the bin",
+    ]);
+    expect(rows[0]?.querySelector("a")?.getAttribute("href")).toBe(
+      `/files-spaces/${SPACE_ID}/files/${FILE_ID}`,
+    );
+    expect(rows[1]?.querySelector("a")?.getAttribute("href")).toBe(
+      `/files-spaces/${SPACE_ID}/folders/${FOLDER_ID}`,
+    );
+    expect(rows[2]?.querySelector("a")).toBeNull();
+  });
+
+  it("counts a file changed more than once as one file", () => {
+    expect(
+      historyEntryWords({
+        ...filesSpaceChanges,
+        changes: [
+          write("Specs/a.md", FILE_ID),
+          write("Specs/a.md", FILE_ID),
+          { ...write("Specs/a.md", FILE_ID), change: "rename", toPath: "Specs/b.md" },
+          write("c.md", null),
+          write("c.md", null),
+        ],
+      }),
+    ).toBe("the person in the Role developer changed 2 files in the Files spaces");
+  });
+
+  it("leaves a file deleted for good unlinked, as no page shows it", async () => {
+    const rootRoute = createRootRoute({
+      component: () => (
+        <HistoryList
+          history={[
+            {
+              ...filesSpaceChanges,
+              changes: [
+                {
+                  change: "delete-for-good",
+                  filesSpaceId: SPACE_ID,
+                  entryId: FILE_ID,
+                  path: "Specs/a.md",
+                  toPath: null,
+                },
+              ],
+            },
+          ]}
+        />
+      ),
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    const page = document.createElement("div");
+    document.body.append(page);
+    await act(async () => {
+      createRoot(page).render(<RouterProvider router={router} />);
+    });
+
+    const row = page.querySelector("ul[aria-label='Changes'] > li");
+    expect(row?.textContent).toContain("Specs/a.md");
+    expect(row?.querySelector("a")).toBeNull();
   });
 
   it("shows no paths for a release", () => {

@@ -242,8 +242,10 @@ function BugTaskFieldsForm({ form }: { readonly form: BugTaskForm }): ReactNode 
   const { fields, setFields } = form;
   const projects = useQuery(projectQueries.list()).data;
   const tasks = useEveryTask().data ?? [];
-  const mentions = useMentions(fields.description, (description) =>
-    setFields({ ...fields, description }),
+  const mentions = useMentions(
+    fields.description,
+    (description) => setFields({ ...fields, description }),
+    { projectIds: fields.projectId === "" ? [] : [fields.projectId] },
   );
   const disabled = form.sending.isPending;
   return (

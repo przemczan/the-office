@@ -46,6 +46,22 @@ export interface DialogStep {
   /** The step's confirming action; the frame adds Cancel after it. */
   readonly actions: ReactNode;
   readonly onCancel: () => void;
+  /**
+   * A step that takes the window's body and its bar rather than opening over the bar, such as a
+   * picker opened from inside a window: its title and further actions show in the window's, and
+   * Cancel takes Close's place, going back to what the window showed.
+   */
+  readonly takesWindow?: DialogWholeStep;
+}
+
+/** What a step that takes the whole window shows in the window's head and bar. */
+export interface DialogWholeStep {
+  readonly title: ReactNode;
+  readonly moreActions?: readonly DialogMoreAction[];
+  /** Whether the window keeps its height while the step's content changes, as `keepsHeight`. */
+  readonly keepsHeight?: boolean;
+  /** Whether cancelling the step loses what the user entered in it. */
+  readonly unsavedChanges?: boolean;
 }
 
 /** One of a window's further actions. */
@@ -53,6 +69,8 @@ export interface DialogMoreAction {
   readonly label: string;
   readonly danger?: boolean;
   readonly disabled?: boolean;
+  /** Why it is disabled: its tooltip on a wide screen, a line under the sheet's title on a phone. */
+  readonly disabledReason?: string;
   readonly onSelect: () => void;
 }
 
@@ -138,6 +156,14 @@ export function Drawer(props: DrawerProps): ReactNode {
 
 function closeNothing(): void {}
 
+/** Why the disabled ones are, as a sheet's one line: a sheet's rows have no hover to say it. */
+function disabledReasons(actions: readonly DialogMoreAction[]): string | undefined {
+  const reasons = actions.flatMap(({ disabled, disabledReason }) =>
+    disabled === true && disabledReason !== undefined ? [disabledReason] : [],
+  );
+  return reasons.length > 0 ? reasons.join(" ") : undefined;
+}
+
 export function Dialog({
   open = true,
   size,
@@ -166,7 +192,14 @@ export function Dialog({
   const cancelStepByUser = useBackCloses(open && step !== undefined, () => step?.onCancel());
   const cancelConfirmation = useCallback(() => setConfirmingClose(false), []);
   const cancelConfirmationByUser = useBackCloses(open && confirmingClose, cancelConfirmation);
-  useCloseOnEscape(open, closeByUser, frame);
+  const wholeStep = step?.takesWindow;
+  // Esc cancels the confirmation first, then goes back from a step that took the whole window, as
+  // its Cancel does.
+  useCloseOnEscape(
+    open,
+    confirmingClose ? cancelConfirmationByUser : wholeStep ? cancelStepByUser : closeByUser,
+    frame,
+  );
   const backdropElement = useCallback(() => backdrop.current, []);
   const pressedOutside = usePressOutside(open, frame, backdropElement);
   // A window kept mounted while closed opens again at its own size, with nothing entered.
@@ -176,16 +209,17 @@ export function Dialog({
     setConfirmingClose(false);
   }
   if (!open) return null;
-  const holdsUnsavedInput = unsavedChanges ?? entered;
+  const holdsUnsavedInput = (unsavedChanges ?? entered) || wholeStep?.unsavedChanges === true;
   const closeOnPressOutside = (event: MouseEvent<HTMLDivElement>): void => {
     if (event.target !== event.currentTarget || !pressedOutside()) return;
     if (holdsUnsavedInput) setConfirmingClose(true);
     else closeByUser();
   };
   // In the capture phase, so a field that stops its events still counts; a picker portalled out of
-  // the window still bubbles through it in React's tree.
+  // the window still bubbles through it in React's tree. A step that took the whole window says for
+  // itself what it holds, so typing there, such as a search, isn't the window's input.
   const noteInput = (): void => {
-    if (!entered) setEntered(true);
+    if (!entered && !wholeStep) setEntered(true);
   };
   const closeStep: DialogStep | undefined = confirmingClose
     ? {
@@ -203,10 +237,12 @@ export function Dialog({
       }
     : undefined;
   // A step's Cancel goes back too, so its entry never outlives it.
-  const barStep = closeStep ?? (step && { ...step, onCancel: cancelStepByUser });
+  const barStep =
+    closeStep ?? (step && !step.takesWindow ? { ...step, onCancel: cancelStepByUser } : undefined);
+  const shownMoreActions = wholeStep ? wholeStep.moreActions : moreActions;
   const isMaximized = maximizable && maximized;
   const frameClasses = ["dialog-frame", size];
-  if (keepsHeight) frameClasses.push("keeps-height");
+  if (keepsHeight || wholeStep?.keepsHeight) frameClasses.push("keeps-height");
   if (isMaximized) frameClasses.push("maximized");
   if (barStep) frameClasses.push("has-step");
   // On the body, so a window opened from inside a card is over the whole page and takes none of the
@@ -227,7 +263,7 @@ export function Dialog({
         onChangeCapture={noteInput}
       >
         <header className="dialog-head">
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId}>{wholeStep ? wholeStep.title : title}</h2>
           {maximizable && !phone && (
             <IconButton
               icon={<Icon name={isMaximized ? "minimize-2" : "maximize-2"} />}
@@ -243,9 +279,13 @@ export function Dialog({
             onClick={closeByUser}
           />
         </header>
-        <div className="dialog-body">{children}</div>
+        {/* Kept while a step takes the window, so Cancel brings it back as it was. */}
+        <div className="dialog-body" hidden={wholeStep !== undefined}>
+          {children}
+        </div>
+        {wholeStep && <div className="dialog-body">{step?.content}</div>}
         {/* Kept while the confirmation is over it, so Cancel brings it back as it was. */}
-        {step && (
+        {step && !step.takesWindow && (
           <div className="dialog-step" hidden={confirmingClose}>
             {step.content}
           </div>
@@ -261,9 +301,9 @@ export function Dialog({
             </>
           ) : (
             <>
-              {actions}
-              {moreActions &&
-                moreActions.length > 0 &&
+              {wholeStep ? step?.actions : actions}
+              {shownMoreActions &&
+                shownMoreActions.length > 0 &&
                 (phone ? (
                   <IconButton
                     icon={<Icon name="ellipsis" />}
@@ -272,11 +312,12 @@ export function Dialog({
                     onClick={() => setSeeingMoreActions(true)}
                   />
                 ) : (
-                  moreActions.map(({ label, danger, disabled, onSelect }) => (
+                  shownMoreActions.map(({ label, danger, disabled, disabledReason, onSelect }) => (
                     <Button
                       key={label}
                       variant={danger ? "danger" : "secondary"}
                       disabled={disabled}
+                      title={disabled === true ? disabledReason : undefined}
                       onClick={onSelect}
                     >
                       {label}
@@ -286,17 +327,27 @@ export function Dialog({
             </>
           )}
           <span className="dialog-bar-gap" />
-          <Button variant="secondary" onClick={closeByUser}>
-            Close
-          </Button>
+          {/* The confirmation's own Cancel stands for the step's while it asks. */}
+          {wholeStep ? (
+            !closeStep && (
+              <Button variant="secondary" onClick={cancelStepByUser}>
+                Cancel
+              </Button>
+            )
+          ) : (
+            <Button variant="secondary" onClick={closeByUser}>
+              Close
+            </Button>
+          )}
         </footer>
-        {phone && moreActions && (
+        {phone && shownMoreActions && (
           <Sheet
             open={seeingMoreActions}
             title="More actions"
+            description={disabledReasons(shownMoreActions)}
             onClose={() => setSeeingMoreActions(false)}
           >
-            {moreActions.map(({ label, danger, disabled, onSelect }) => (
+            {shownMoreActions.map(({ label, danger, disabled, onSelect }) => (
               <SheetAction
                 key={label}
                 danger={danger}

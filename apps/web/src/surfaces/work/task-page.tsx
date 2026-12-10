@@ -394,7 +394,11 @@ function RecordTabContent({
     case "attachments":
       return (
         <div className="task-record">
-          <AttachmentsBlock owner={{ kind: "task", taskId: task.id }} ownerTitle={task.title} />
+          <AttachmentsBlock
+            owner={{ kind: "task", taskId: task.id }}
+            ownerTitle={task.title}
+            projectIds={[task.projectId]}
+          />
         </div>
       );
     case "engine":

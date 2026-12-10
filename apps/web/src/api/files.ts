@@ -10,6 +10,7 @@ import {
   filesSpaceHistoryPageSchema,
   filesSpaceLinkedCountsSchema,
   filesSpaceLinkedFromSchema,
+  filesSpaceLinkListSchema,
   filesSpaceListSchema,
   filesSpaceSchema,
   filesSpaceSettingsSchema,
@@ -20,9 +21,13 @@ import {
   MOVE_IN_FILES_SPACE_ACTION,
   RESCAN_FILES_SPACE_ACTION,
   RESTORE_FROM_BIN_ACTION,
+  SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
+  filesSpaceSearchResultsSchema,
   type CompleteFilesSpaceUpload,
   type FilesSpace,
+  type FilesSpaceAddress,
   type FilesSpaceBinItem,
+  type FilesSpaceLinkState,
   type FilesSpaceOnClash,
   type FilesSpaceUpload,
   type FilesSpaceWebEvent,
@@ -40,6 +45,7 @@ import {
 } from "./api-client.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
 import { pagedQueryOptions } from "./pages.ts";
+import { ATTACHMENTS } from "./work.ts";
 
 // The Files module's routes (spec §5.3, "The Files space's contracts"). Each kind of read has a key
 // root of its own, so a folder's change reads its Files space's folders again, not every Files space.
@@ -132,6 +138,15 @@ export const filesSpaceQueries = {
           signal,
         ),
     }),
+  /**
+   * What a link to a file or folder shows now (spec §2.17, "What a link shows"), by its address;
+   * the links read together, such as a message's chips, are asked in one call.
+   */
+  linkState: (filesSpaceId: string, entryId: string) =>
+    queryOptions({
+      queryKey: [...WHEREABOUTS, "link", filesSpaceId, entryId],
+      queryFn: () => linkStateOf({ filesSpaceId, entryId }),
+    }),
   /** Newest deleted first; `name` finds what holds it, any case. */
   bin: (filesSpaceId: string, narrowing: FilesSpaceNarrowing = {}, name = "") =>
     pagedQueryOptions(
@@ -157,6 +172,21 @@ export const filesSpaceQueries = {
       `${filesSpacePath(filesSpaceId)}/history${queryOf(narrowingParameters(narrowing))}`,
       filesSpaceHistoryPageSchema,
     ),
+  /** Files and folders by name, best match first, in one Files space or, without one, in all. */
+  search: (name: string, filesSpaceId?: string) =>
+    queryOptions({
+      queryKey: [...ENTRIES, "search", filesSpaceId ?? "all", name.trim()],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/files-space-entries/search${queryOf([
+            ["q", name.trim()],
+            ["filesSpaceId", filesSpaceId ?? ""],
+          ])}`,
+          filesSpaceSearchResultsSchema,
+          signal,
+        ),
+      enabled: name.trim() !== "",
+    }),
   /** The Upload size limit and the Bin period. */
   settings: () =>
     queryOptions({
@@ -257,6 +287,23 @@ export function makeFolder(
   );
 }
 
+/**
+ * Save to a Files space: a file Attachment's file into `folderId` (null for the root), under the
+ * Attachment's name; a name already there is refused as `name-already-there` while `onClash` asks.
+ */
+export function saveAttachmentToFilesSpace(
+  attachmentId: string,
+  filesSpaceId: string,
+  folderId: string | null,
+  onClash: FilesSpaceOnClash = "ask",
+): Promise<FilesSpaceWritten> {
+  return callOfficeAction(
+    SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
+    { attachmentId, id: filesSpaceId, folderId, onClash },
+    filesSpaceWriteRefusalSchema,
+  );
+}
+
 /** What a move or a copy takes: where it goes, under what name, and what a clash does. */
 export interface Transfer {
   readonly toFolderId: string | null;
@@ -350,14 +397,20 @@ export function tryConnectionAgain(filesSpaceId: string): Promise<FilesSpace> {
 /**
  * A Files space's change reads it and the list again, and its folders, pages, bin and History, as
  * a Rescan or its being reachable again reach the web only so; a folder's change reads its Files
- * space's folders, pages, bin and History again, since one write can touch each. A move's or copy's
- * progress is heard by the progress panel (`useOfficeEvent`), and reads nothing again.
+ * space's folders, pages, bin and History again, since one write can touch each. Both read the
+ * Attachment lists again too: a link's file renamed, moved or binned fires no Attachment event. A
+ * move's or copy's progress is heard by the progress panel (`useOfficeEvent`), and reads nothing again.
  */
 export const filesSpaceEventInvalidations: Readonly<
   Record<FilesSpaceWebEvent["type"], EventInvalidations[string]>
 > = {
-  "files-space.changed": (event) => [FILES_SPACES, WHEREABOUTS, ...readsOfFilesSpace(event)],
-  "files-space-folder.changed": (event) => [WHEREABOUTS, ...readsOfFilesSpace(event)],
+  "files-space.changed": (event) => [
+    FILES_SPACES,
+    WHEREABOUTS,
+    ATTACHMENTS,
+    ...readsOfFilesSpace(event),
+  ],
+  "files-space-folder.changed": (event) => [WHEREABOUTS, ATTACHMENTS, ...readsOfFilesSpace(event)],
   "files-space-transfer.progress": () => [],
   "files-space-settings.changed": () => [SETTINGS],
 };
@@ -376,6 +429,43 @@ function readsOfFilesSpace(event: Parameters<EventInvalidations[string]>[0]): re
 
 function filesSpacePath(filesSpaceId: string): `/${string}` {
   return `/files-spaces/${encodeURIComponent(filesSpaceId)}`;
+}
+
+/** The most links one call asks for, which keeps its address short. */
+const LINKS_A_CALL = 40;
+
+interface WaitingLink {
+  readonly address: FilesSpaceAddress;
+  readonly resolve: (link: FilesSpaceLinkState) => void;
+  readonly reject: (error: unknown) => void;
+}
+
+let waitingLinks: WaitingLink[] = [];
+
+/** Waits for the links asked for in the same turn, then reads them together. */
+function linkStateOf(address: FilesSpaceAddress): Promise<FilesSpaceLinkState> {
+  return new Promise((resolve, reject) => {
+    if (waitingLinks.length === 0) queueMicrotask(readWaitingLinks);
+    waitingLinks.push({ address, resolve, reject });
+  });
+}
+
+function readWaitingLinks(): void {
+  const asked = waitingLinks;
+  waitingLinks = [];
+  for (let from = 0; from < asked.length; from += LINKS_A_CALL) {
+    const call = asked.slice(from, from + LINKS_A_CALL);
+    const ids = call.map(({ address }) => `${address.filesSpaceId}:${address.entryId}`);
+    getFromApi(`/files-space-entries?ids=${idList(ids)}`, filesSpaceLinkListSchema).then(
+      (links) =>
+        call.forEach(({ resolve, reject }, at) => {
+          const answered = links[at];
+          if (answered) resolve(answered.link);
+          else reject(new Error("The service answered fewer links than asked."));
+        }),
+      (error: unknown) => call.forEach(({ reject }) => reject(error)),
+    );
+  }
 }
 
 function entryPath(filesSpaceId: string, entryId: string): `/${string}` {

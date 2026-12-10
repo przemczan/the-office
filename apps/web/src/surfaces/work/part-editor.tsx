@@ -6,7 +6,7 @@ import { useMentions } from "../../shell/mentions/mention-picker.tsx";
 /**
  * The user's own version of a record's text part, such as a Task's Plan or an Initiative's outcome.
  * `note` is what saving does beyond the words, read beside Save. With `mentions`, `@` mentions a record,
- * saved as a link to its page.
+ * a file or a folder, saved as a link to its page.
  */
 export function PartEditor({
   label,
@@ -14,6 +14,7 @@ export function PartEditor({
   initial,
   note,
   mentions = false,
+  projectIds,
   saving,
   onSave,
   onCancel,
@@ -23,12 +24,14 @@ export function PartEditor({
   readonly initial: string;
   readonly note?: ReactNode;
   readonly mentions?: boolean;
+  /** The Projects of the record it is written in, whose Project spaces' files `@` offers first. */
+  readonly projectIds?: readonly string[];
   readonly saving: boolean;
   readonly onSave: (text: string) => void;
   readonly onCancel: () => void;
 }): ReactNode {
   const [text, setText] = useState(initial);
-  const mentioning = useMentions(text, setText);
+  const mentioning = useMentions(text, setText, { projectIds });
   const field = { "aria-label": label, hint, rows: 6, value: text, autoFocus: true };
   return (
     <form

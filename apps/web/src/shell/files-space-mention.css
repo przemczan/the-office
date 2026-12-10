@@ -1,0 +1,29 @@
+/* A file or folder of a Files space mentioned in a text, beside a record's chip (record-mention.css). */
+.files-space-mention-count,
+.files-space-mention-state {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.files-space-mention-missing {
+  color: var(--fg-2);
+}
+
+.files-space-mention-missing .files-space-mention-state {
+  color: var(--warning-fg);
+}
+
+.files-space-mention-try-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--type-caption);
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.files-space-mention-try-again:disabled {
+  color: var(--fg-3);
+  cursor: progress;
+}

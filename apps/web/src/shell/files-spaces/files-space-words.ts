@@ -1,6 +1,16 @@
-// The Files space's words the shell draws (spec screens/files-spaces.md): sizes, a name already there
-// and the progress panel, which uploads, moves and copies show over every page. The Files spaces
-// page's own words are in `surfaces/files-spaces/files-spaces-words.ts`.
+import {
+  FILES_SPACE_HTML_MEDIA_TYPE,
+  FILES_SPACE_PICTURE_MEDIA_TYPES,
+  type FilesSpaceChange,
+  type FilesSpaceEntry,
+  type FilesSpaceStorageKind,
+} from "@the-office/contracts";
+import { dayAndClockOf, sameDay } from "../time.ts";
+
+// The Files space's words the shell draws (spec screens/files-spaces.md): sizes, kinds, a name
+// already there and the progress panel, which uploads, moves, copies and the Files space picker
+// show over every page. The Files spaces page's own words are in
+// `surfaces/files-spaces/files-spaces-words.ts`.
 
 const KB = 1000;
 const MB = 1000 * KB;
@@ -18,9 +28,80 @@ function trimmed(amount: number): string {
   return amount.toFixed(1).replace(/\.0$/, "");
 }
 
+// Kinds, sizes and times, as the listing and the picker show them.
+
+/** Each storage kind's icon in the Places column and the select. */
+export const STORAGE_KIND_ICONS: Readonly<Record<FilesSpaceStorageKind, string>> = {
+  "local-disk": "hard-drive",
+  "s3-compatible": "cloud",
+  smb: "server",
+};
+
+/** The kinds a file or folder shows as, by its icon and the Details' Kind. */
+export type EntryKindShown = "folder" | "text" | "picture" | "html" | "pdf" | "archive" | "file";
+
+export const ENTRY_KIND_ICONS: Readonly<Record<EntryKindShown, string>> = {
+  folder: "folder",
+  text: "file-text",
+  picture: "file-image",
+  html: "file-code",
+  pdf: "file-type",
+  archive: "file-archive",
+  file: "file",
+};
+
+const ARCHIVE_TYPES = new Set([
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/gzip",
+  "application/x-gzip",
+  "application/x-tar",
+  "application/x-7z-compressed",
+  "application/x-bzip2",
+  "application/x-xz",
+  "application/vnd.rar",
+]);
+
+/** What kind a file or folder shows as, from its media type and whether it is text. */
+export function entryKindShown(
+  entry: Pick<FilesSpaceEntry, "kind" | "mediaType" | "text">,
+): EntryKindShown {
+  if (entry.kind === "folder") return "folder";
+  const mediaType = entry.mediaType ?? "";
+  if (mediaType === FILES_SPACE_HTML_MEDIA_TYPE) return "html";
+  // Only the pictures the content route serves as themselves open in the viewer, so an SVG isn't one.
+  if (FILES_SPACE_PICTURE_MEDIA_TYPES.has(mediaType)) return "picture";
+  if (mediaType === "application/pdf") return "pdf";
+  if (ARCHIVE_TYPES.has(mediaType)) return "archive";
+  if (entry.text === true) return "text";
+  return "file";
+}
+
+/** "12 items", the Size column's for a folder. */
+export function itemCountWords(count: number): string {
+  return `${count.toLocaleString("en")} ${count === 1 ? "item" : "items"}`;
+}
+
+/** The Size column: a file's size, a folder's number of items. */
+export function entrySizeWords(
+  entry: Pick<FilesSpaceEntry, "kind" | "size" | "itemCount">,
+): string {
+  return entry.kind === "folder" ? itemCountWords(entry.itemCount ?? 0) : sizeWords(entry.size);
+}
+
+/** "18 min ago" within the day, "3 Dec, 10:05" before; "—" when the storage keeps no time. */
+export function modifiedWords(modifiedAt: string | null, now: Date = new Date()): string {
+  if (modifiedAt === null) return "—";
+  if (!sameDay(modifiedAt, now)) return dayAndClockOf(modifiedAt, now);
+  const minutes = Math.floor((now.getTime() - new Date(modifiedAt).getTime()) / 60_000);
+  if (minutes < 1) return "<1 min ago";
+  if (minutes < 60) return `${minutes} min ago`;
+  return `${Math.floor(minutes / 60)}h ago`;
+}
+
 // A name already there (spec screens/files-spaces.md, "A name already there").
 
-export type ClashWrite = "upload" | "move" | "copy" | "restore";
+export type ClashWrite = "upload" | "move" | "copy" | "restore" | "save";
 export type ClashChoice = "keep-both" | "replace" | "skip";
 
 export function clashTitle(name: string, folderName: string): string {
@@ -45,6 +126,7 @@ const SKIPPED_VERB: Readonly<Record<ClashWrite, string>> = {
   move: "moved",
   copy: "copied",
   restore: "restored",
+  save: "saved",
 };
 
 export function skipWords(write: ClashWrite): string {
@@ -152,3 +234,34 @@ export function answerLost(folderName: string): string {
 export function progressSheetTitle(head: string, share: number): string {
   return `${head} · ${percentWords(share)}`;
 }
+
+// Changes, as the Files spaces page's History and the work's History word them.
+
+export const CHANGE_ICONS: Readonly<Record<FilesSpaceChange, string>> = {
+  upload: "upload",
+  write: "pencil",
+  "new-folder": "folder-plus",
+  move: "folder-input",
+  rename: "pencil-line",
+  copy: "copy",
+  delete: "trash-2",
+  restore: "undo-2",
+  "delete-for-good": "trash",
+  "bin-emptied": "trash",
+  "storage-changed": "hard-drive",
+};
+
+/** What a change did, before its file or folder's name: "uploaded", "moved". */
+export const CHANGE_VERBS: Readonly<Record<FilesSpaceChange, string>> = {
+  upload: "uploaded",
+  write: "wrote",
+  "new-folder": "made the folder",
+  move: "moved",
+  rename: "renamed",
+  copy: "copied",
+  delete: "deleted",
+  restore: "restored",
+  "delete-for-good": "deleted for good",
+  "bin-emptied": "emptied the bin",
+  "storage-changed": "changed the storage",
+};
