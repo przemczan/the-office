@@ -292,6 +292,7 @@ export function toSearchResultsResponse(results: SearchResults): SearchResultsRe
       owner: toOwnerResponse(record.owner),
       projectIds: [...projectIds],
     })),
+    files: results.files.map((found) => ({ ...found })),
     inOtherProjects: {
       tasks: results.inOtherProjects.tasks,
       ideas: results.inOtherProjects.ideas,

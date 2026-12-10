@@ -7,6 +7,7 @@ import { binFolderOf, binPathOf, deleteForGoodAt, type BinItem } from "../domain
 import type { FilesSpace } from "../domain/files-space.js";
 import {
   FilesSpaceRefusedAsFull,
+  FilesSpaceWriteSucceeded,
   type FilesSpaceChangeMade,
   type MadeBy,
 } from "../domain/files-space-events.js";
@@ -157,18 +158,20 @@ export class FilesSpaceWrites {
    * Runs one write on a Files space's storage, holding each path it touches, so the writes to one
    * path run one at a time. Refused while the Files space is being copied to its new storage
    * (`FilesSpaceBeingCopied`). A write the storage refuses as full is refused naming the Files space,
-   * and publishes `FilesSpaceRefusedAsFull`.
+   * and publishes `FilesSpaceRefusedAsFull`; one that succeeds publishes `FilesSpaceWriteSucceeded`.
    */
-  write<Result>(
+  async write<Result>(
     place: WritePlace,
     madeBy: MadeBy,
     work: (storage: FilesSpaceStorage) => Promise<Result>,
   ): Promise<Result> {
-    return this.copyGate.writing([place.filesSpace.id], () =>
+    const result = await this.copyGate.writing([place.filesSpace.id], () =>
       this.locks.holding(lockKeys([place]), () =>
         this.refusingFull([place], madeBy, () => this.storages.withStorage(place.filesSpace, work)),
       ),
     );
+    await this.succeeded([place]);
+    return result;
   }
 
   /**
@@ -176,14 +179,14 @@ export class FilesSpaceWrites {
    * storages open; the same Files space twice is opened once. A place only read from is let through
    * while its Files space is being copied.
    */
-  writeAcross<Result>(
+  async writeAcross<Result>(
     from: WritePlace,
     to: WritePlace,
     madeBy: MadeBy,
     work: (fromStorage: FilesSpaceStorage, toStorage: FilesSpaceStorage) => Promise<Result>,
   ): Promise<Result> {
     const written = [from, to].filter((place) => place.readOnly !== true);
-    return this.copyGate.writing(
+    const result = await this.copyGate.writing(
       written.map((place) => place.filesSpace.id),
       () =>
         this.locks.holding(lockKeys([from, to]), () =>
@@ -198,6 +201,16 @@ export class FilesSpaceWrites {
           ),
         ),
     );
+    await this.succeeded(written);
+    return result;
+  }
+
+  /** Tells each Files space written to that a write to it succeeded, each once. */
+  private async succeeded(places: readonly WritePlace[]): Promise<void> {
+    const ids = new Set(
+      places.filter(({ readOnly }) => readOnly !== true).map(({ filesSpace }) => filesSpace.id),
+    );
+    for (const id of ids) await this.events.publish(new FilesSpaceWriteSucceeded(id));
   }
 
   /**

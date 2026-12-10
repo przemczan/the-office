@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { projectSchema, taskSchema, type NewProject, type Task } from "@the-office/contracts";
+import { addLocalDiskFilesSpace } from "./files-space.ts";
 import { screenshotScenario } from "./task-screenshots.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
@@ -124,6 +125,37 @@ test.describe("the Stats", () => {
       await sections.getByRole("link", { name: "Tokens and cost" }).click();
       await expect(page).toHaveURL(/\/stats$/);
       await expect(page.getByRole("region", { name: "Tokens per day", exact: true })).toBeVisible();
+    },
+  );
+
+  test(
+    "lists a local-disk Files space in System health as OK, with its space left, on every range",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      // Other files add Files spaces of their own: this reads only its own row.
+      const name = `Stats space ${crypto.randomUUID().slice(0, 8)}`;
+      await addLocalDiskFilesSpace(page.request, name);
+
+      await page.goto("/stats/system-health");
+      const block = page.getByRole("region", { name: "Files spaces", exact: true });
+      await expect(block).toBeVisible();
+      await expect(block.getByText("Office-wide", { exact: true })).toBeVisible();
+      await expect(block).toContainText("the same on every range");
+      const row = block.locator(".stats-files-space").filter({ hasText: name });
+      await expect(row.getByText("OK", { exact: true })).toBeVisible();
+      await expect(row).toContainText(/Last answered \d\d:\d\d/);
+      // The local disk reports its free space by statfs.
+      await expect(row).toContainText(/\d+(\.\d)? (bytes|KB|MB|GB) left/);
+      await expect(row).not.toContainText("Not reported");
+      await screenshotScenario(page, "stats-files-spaces-block", { inView: block });
+
+      await page.getByRole("group", { name: "Range" }).getByRole("tab", { name: "24 h" }).click();
+      await expect(
+        page
+          .getByRole("region", { name: "Files spaces", exact: true })
+          .locator(".stats-files-space")
+          .filter({ hasText: name }),
+      ).toContainText("OK");
     },
   );
 });

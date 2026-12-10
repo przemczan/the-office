@@ -1,7 +1,11 @@
 import { Logger } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 import { setUp as officeLoggerForTests } from "../../../platform/telemetry/office-logger.fixtures.js";
-import { FilesSpaceFileUploaded, FilesSpaceRefusedAsFull } from "../domain/files-space-events.js";
+import {
+  FilesSpaceFileUploaded,
+  FilesSpaceRefusedAsFull,
+  FilesSpaceWriteSucceeded,
+} from "../domain/files-space-events.js";
 import {
   FilesSpaceFull,
   FilesSpaceNameTaken,
@@ -186,9 +190,22 @@ describe("FilesSpaceUploads", () => {
     await expect(sending).rejects.toBeInstanceOf(FilesSpaceFull);
     expect(repository.uploads.size).toBe(0);
     expect(storage.unfinishedWrites).toBe(0);
-    expect(files.published).toContainEqual(
+    const refusedAt = files.published.findIndex(
+      (event) => event instanceof FilesSpaceRefusedAsFull,
+    );
+    expect(files.published[refusedAt]).toEqual(
       eventLike(new FilesSpaceRefusedAsFull(filesSpace.id, "Docs", "full.bin", ANN)),
     );
+    expect(
+      files.published.slice(refusedAt).some((event) => event instanceof FilesSpaceWriteSucceeded),
+    ).toBe(false);
+
+    // The next write that lands says so, which handles the Notification of a full storage.
+    await files.files.makeFolder(
+      { filesSpaceId: filesSpace.id, folderId: null, name: "Room", onClash: "ask" },
+      ANN,
+    );
+    expect(files.published.at(-1)).toEqual(eventLike(new FilesSpaceWriteSucceeded(filesSpace.id)));
   });
 
   it("drops uploads begun over 24 hours ago, hourly", async () => {

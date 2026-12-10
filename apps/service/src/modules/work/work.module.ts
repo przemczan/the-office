@@ -162,6 +162,7 @@ import { ZipFiles } from "./ports/zip-files.js";
 import { AttachmentRepository } from "./ports/attachment-repository.js";
 import { FilesSpaceLinkRepository } from "./ports/files-space-link-repository.js";
 import { FilesSpaceEntries } from "./application/files-space-entries.js";
+import { FilesSpaceEntriesFound } from "./application/files-space-entries-found.js";
 import { FilesSpaceLinkService } from "./application/files-space-link-service.js";
 import { FireAlarmRepository } from "./ports/fire-alarm-repository.js";
 import { IdeaCards } from "./ports/idea-cards.js";
@@ -414,6 +415,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         HeldBranches,
         AttachmentService,
         FilesSpaceEntries,
+        FilesSpaceEntriesFound,
         FilesSpaceLinkService,
         SearchService,
         SavedViewService,
@@ -518,6 +520,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         WorkLinkedFrom,
         FilesSpaceWorkChanges,
         FilesSpaceEntries,
+        FilesSpaceEntriesFound,
       ],
     };
   }

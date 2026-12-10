@@ -345,6 +345,17 @@ export class FilesSpaceRefusedAsFull extends DomainEvent {
   }
 }
 
+/**
+ * A write to the Files space's storage succeeded (spec §2.17, "A full storage"): published by the
+ * write gate after each one, so Notifications handles `office.files-space.full`; no change of its
+ * own, so no History records it.
+ */
+export class FilesSpaceWriteSucceeded extends DomainEvent {
+  constructor(readonly filesSpaceId: string) {
+    super();
+  }
+}
+
 /** A Project's Project space was set to a folder of a Files space, or to another folder. */
 export class ProjectSpaceSet extends DomainEvent {
   constructor(

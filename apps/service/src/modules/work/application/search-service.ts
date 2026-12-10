@@ -6,9 +6,11 @@ import { tasksByInitiative } from "../domain/initiative-changes.js";
 import { isInProjectFilter, type ProjectFilter } from "../domain/project-filter.js";
 import { idPrefixOf, SEARCH_RESULT_LIMIT, searchWords, taskMatchOf } from "../domain/search.js";
 import type { Task, TaskSummary } from "../domain/task.js";
+import type { FilesSpaceEntryFound } from "../ports/files-space-entries-found.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
 import { TaskRepository } from "../ports/task-repository.js";
 import { WorkSearch, type IdMatches, type SearchMatches } from "../ports/work-search.js";
+import { FilesSpaceEntriesFound } from "./files-space-entries-found.js";
 
 /** A record a search found, with the Projects it is in: none for one Office-wide. */
 export interface Found<Record> {
@@ -34,6 +36,11 @@ export interface SearchResults {
   readonly initiatives: readonly Found<Initiative>[];
   /** Document Attachments, in their owner's Projects. */
   readonly documents: readonly Found<Attachment>[];
+  /**
+   * Files and folders of every Files space, by name. Files spaces are in no Project, so the Project
+   * filter narrows none and `inOtherProjects` counts none.
+   */
+  readonly files: readonly FilesSpaceEntryFound[];
   readonly inOtherProjects: InOtherProjects;
 }
 
@@ -42,6 +49,7 @@ const NOTHING_FOUND: SearchResults = {
   ideas: [],
   initiatives: [],
   documents: [],
+  files: [],
   inOtherProjects: { tasks: 0, ideas: 0, initiatives: 0, documents: 0 },
 };
 
@@ -52,6 +60,7 @@ export class SearchService {
     private readonly search: WorkSearch,
     private readonly tasks: TaskRepository,
     private readonly ideas: IdeaRepository,
+    private readonly filesSpaceEntries: FilesSpaceEntriesFound,
   ) {}
 
   /**
@@ -69,10 +78,11 @@ export class SearchService {
   async everything(query: string, filter: ProjectFilter): Promise<SearchResults> {
     const words = searchWords(query);
     if (words.length === 0) return NOTHING_FOUND;
-    const [byId, byWords, ideas] = await Promise.all([
+    const [byId, byWords, ideas, files] = await Promise.all([
       this.startingWithId(query),
       this.search.matches(words),
       this.ideas.list(),
+      this.filesSpaceEntries.byName(query),
     ]);
     const projects = new ProjectsOf(await this.tasksNamedBy(byId, byWords), ideas);
     const tasks = narrowed(
@@ -108,6 +118,7 @@ export class SearchService {
       ideas: foundIdeas.shown,
       initiatives: initiatives.shown,
       documents: documents.shown,
+      files: files.slice(0, SEARCH_RESULT_LIMIT),
       inOtherProjects: {
         tasks: tasks.inOtherProjects,
         ideas: foundIdeas.inOtherProjects,

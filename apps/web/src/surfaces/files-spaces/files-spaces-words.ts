@@ -95,6 +95,29 @@ export const FOLDED_PARTS = "…";
 export const FOLDED_PARTS_LABEL = "Folders between";
 export const PROJECT_SPACE_OF = "Project space of";
 
+// Find by name, at the folder bar's end (spec screens/files-spaces.md, "Search").
+
+export const FIND_BY_NAME = "Find by name";
+export const FIND_SCOPE = "Where to find";
+export const IN_ALL_FILES_SPACES = "In all Files spaces";
+export const WHERE_COLUMN = "Where";
+export const FIND_BY_NAME_NOTE = "Names only, as of each folder's last listing or Rescan.";
+export const FIND_NOT_READ = "The matches couldn't be read";
+
+/** "In Design docs", the scope that finds in the Files space shown. */
+export function inFilesSpaceWords(filesSpaceName: string): string {
+  return `In ${filesSpaceName}`;
+}
+
+export function findEmptyWords(query: string): string {
+  return `Nothing matches “${query}”.`;
+}
+
+/** "Design docs › Specs › 2026", the Where of a match: its Files space and the folder it is in. */
+export function foundWhere(filesSpaceName: string, path: string): string {
+  return projectSpaceWhere(filesSpaceName, parentPathOf(path));
+}
+
 // The listing.
 
 export const NAME_COLUMN = "Name";

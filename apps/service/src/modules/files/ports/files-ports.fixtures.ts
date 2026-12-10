@@ -427,6 +427,8 @@ export class FilesSpaceStorageForTests extends FilesSpaceStorage {
   readonly notUtf8 = new Set<string>();
   private readonly writes = new Map<string, WriteInParts>();
   fail: StorageFailure | undefined;
+  /** What `spaceLeft` answers: none reported unless a test sets it. */
+  spaceLeftAnswer: SpaceLeft = "not-reported";
   /** Every call made, by its operation and path. */
   readonly calls: string[] = [];
   /** How many entries a page of a listing holds. */
@@ -587,7 +589,7 @@ export class FilesSpaceStorageForTests extends FilesSpaceStorage {
   }
 
   spaceLeft(): Promise<SpaceLeft> {
-    return this.call("spaceLeft", () => "not-reported" as const);
+    return this.call("spaceLeft", () => this.spaceLeftAnswer);
   }
 
   /** How many writes are begun and not yet completed or aborted. */

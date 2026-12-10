@@ -1,17 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { isHtmlFile, isPlainTextFile, type Attachment } from "@the-office/contracts";
-import { Alert, Dialog, Icon, IconButton } from "@the-office/ui";
+import { Icon, IconButton } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { attachmentQueries, SHOWN_TEXT_LIMIT } from "../../api/work.ts";
+import { attachmentQueries } from "../../api/work.ts";
 import { filesSpaceLinkKind } from "../files-spaces/files-space-link-words.ts";
-import { MarkdownDocument } from "../markdown-text.tsx";
 import { AttachmentDownloadLink } from "./attachment-download-link.tsx";
 import type { AttachmentChoice } from "./attachment-selection.ts";
+import { DocumentWindow, type DocumentShownAs } from "./document-window.tsx";
 import { copiedFromWords, filesSpaceLinkIcon } from "./files-space-link-attachment-words.ts";
 import { FilesSpaceLinkChipContent } from "./files-space-link-chip.tsx";
 import { FilesSpaceLinkWindow, linkWindowKindOf } from "./files-space-link-window.tsx";
 import { HtmlPreviewDialog } from "./html-preview-dialog.tsx";
-import { PlainTextFile } from "./plain-text-file.tsx";
 import {
   AddedByTip,
   type AttachmentRemoval,
@@ -260,7 +259,7 @@ export function DocumentDialog({
 }: {
   /** With the work it belongs to, when Save to a Files space may save it. */
   readonly document: Pick<Attachment, "id" | "name"> & Partial<Pick<Attachment, "owner">>;
-  readonly shownAs: "markdown" | "plain-text";
+  readonly shownAs: DocumentShownAs;
   /**
    * Offers Remove, the last action in the bar, and Save to a Files space, when opened from its
    * record's list.
@@ -270,10 +269,10 @@ export function DocumentDialog({
 }): ReactNode {
   const shown = useQuery(attachmentQueries.text(document.id));
   const dialog = ({ removeButton, saveButton, step }: WindowParts): ReactNode => (
-    <Dialog
-      size="extra-large"
-      maximizable
+    <DocumentWindow
       title={document.name}
+      shown={{ text: shown.data?.text, cut: shown.data?.cut ?? false, error: shown.error }}
+      shownAs={shownAs}
       onClose={onClose}
       {...(step && { step })}
       actions={
@@ -283,20 +282,7 @@ export function DocumentDialog({
           {removeButton}
         </>
       }
-    >
-      {shown.error && <Alert tone="danger" title={shown.error.message} />}
-      {shown.data !== undefined &&
-        (shownAs === "markdown" ? (
-          <MarkdownDocument text={shown.data.text} />
-        ) : (
-          <PlainTextFile text={shown.data.text} />
-        ))}
-      {shown.data?.cut && (
-        <p className="dialog-text">
-          This is the file's first {SHOWN_TEXT_LIMIT / 1024 / 1024} MB; the rest is in the download.
-        </p>
-      )}
-    </Dialog>
+    />
   );
   const { owner } = document;
   return removal ? (

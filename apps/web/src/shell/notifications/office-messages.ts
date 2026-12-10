@@ -88,6 +88,8 @@ const NOTIFICATION_LOOKS: Readonly<
   "office.alarm-lifted": { tone: "success", icon: "siren" },
   "office.update.done": { tone: "success", icon: "check" },
   "office.update.failed": { tone: "danger", icon: "triangle-alert" },
+  "office.files-space.unreachable": { tone: "danger", icon: "triangle-alert" },
+  "office.files-space.full": { tone: "warning", icon: "hard-drive" },
 };
 
 /** `now` words the time a Notification names: on its day by the clock, with the day otherwise. */

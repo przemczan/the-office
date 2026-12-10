@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { tokenTotalsSchema } from "./conversations.js";
 import { engineIdSchema } from "./engines.js";
+import { filesSpaceUnreachableSchema } from "./files-space-links.js";
+import { filesSpaceStorageKindSchema } from "./files-spaces.js";
 import { officeAction } from "./office-actions.js";
 import { usageWindowSchema } from "./notifications.js";
 import { projectFilterParamSchema } from "./project-filter.js";
@@ -388,6 +390,35 @@ export const systemHealthSchema = z.object({
   readings: z.discriminatedUnion("state", [...grafanaUnreadSchemas, systemHealthReadSchema]),
 });
 export type SystemHealth = z.infer<typeof systemHealthSchema>;
+
+/**
+ * How often the System health tab reads the Files spaces block while it is visible (spec §2.17,
+ * "Storage readings in System health"); never in the background.
+ */
+export const FILES_SPACES_HEALTH_READ_EVERY_MS = 60_000;
+
+/** One Files space's row of System health's Files spaces block (spec §2.11.3, "Files spaces"). */
+export const filesSpaceHealthSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  kind: filesSpaceStorageKindSchema,
+  state: z.discriminatedUnion("state", [
+    z.object({ state: z.literal("ok") }),
+    z.object({ state: z.literal("unreachable"), unreachable: filesSpaceUnreachableSchema }),
+  ]),
+  /** The last call to its storage that succeeded; null when none has. */
+  lastAnsweredAt: z.iso.datetime().nullable(),
+  /** In bytes; `not-reported` for S3, or when the storage didn't answer. */
+  spaceLeft: z.union([z.number().int().nonnegative(), z.literal("not-reported")]),
+});
+export type FilesSpaceHealth = z.infer<typeof filesSpaceHealthSchema>;
+
+/**
+ * GET /stats/system-health/files-spaces: each Files space's state and space left, read from its
+ * storage now whatever the range; empty when The Office has none.
+ */
+export const filesSpacesHealthSchema = z.array(filesSpaceHealthSchema);
+export type FilesSpacesHealth = z.infer<typeof filesSpacesHealthSchema>;
 
 /**
  * POST /stats/grafana-check (Settings › Telemetry, Test): the user's own Grafana to check, its read

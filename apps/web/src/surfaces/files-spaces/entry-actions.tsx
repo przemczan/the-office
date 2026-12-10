@@ -411,7 +411,8 @@ export function useEntryActions(
     copyTo: (entries) => setOpen({ kind: "copy", entries }),
     delete: (entries) => setOpen({ kind: "delete", entries }),
     copyLink: (entry) => {
-      const url = new URL(entryPath(filesSpace.id, entry), window.location.origin).href;
+      // By the entry's own Files space: search by name in all of them lists others' entries too.
+      const url = new URL(entryPath(entry.filesSpaceId, entry), window.location.origin).href;
       copyText(url, { copied: LINK_COPIED, notCopied: linkNotCopied(url) });
     },
     moveInto: (entries, folder) => {
@@ -428,12 +429,13 @@ export function useEntryActions(
     },
     newFolder: (folder) => setOpen({ kind: "new-folder", folder }),
     download: (entries) => {
-      if (entries.length > 0) startDownload(downloadUrl(filesSpace.id, entries));
+      const [first] = entries;
+      if (first !== undefined) startDownload(downloadUrl(first.filesSpaceId, entries));
     },
     openHistory: (entry) =>
       void navigate({
         to: "/files-spaces/$filesSpaceId/history",
-        params: { filesSpaceId: filesSpace.id },
+        params: { filesSpaceId: entry.filesSpaceId },
         search: entry.kind === "folder" ? { folder: entry.id } : { file: entry.id },
       }),
   };

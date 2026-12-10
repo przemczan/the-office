@@ -19,9 +19,8 @@ export const OFFICE_TITLE = "The Office";
  * Where opening a Notification goes: the Task or the Initiative it is about (for a Decision on no
  * Task, the Initiative's Thread it waits in, at its card), a test instance's row in the Test
  * instances fold of its Initiative or, linked to none, its Project's Test targets, an Action run's
- * log in its Action's History, Settings ›
- * Updates for an Office update,
- * or Now for the Office's own state, with the chat of the person who speaks over it, and for the
+ * log in its Action's History, Settings › Updates for an Office update, a Files space at its root
+ * for one Unreachable or full, or Now for the Office's own state, with the chat of the person who speaks over it, and for the
  * Stages waiting for a Stand-in Engine, whose card is in Now's Needs you.
  */
 export type NotificationTarget =
@@ -44,7 +43,11 @@ export type NotificationTarget =
       readonly search: { readonly run: string };
     }
   | { readonly to: "/now"; readonly search?: { readonly chat: string } }
-  | { readonly to: "/settings/updates" };
+  | { readonly to: "/settings/updates" }
+  | {
+      readonly to: "/files-spaces/$filesSpaceId";
+      readonly params: { readonly filesSpaceId: string };
+    };
 
 /**
  * An Office kind opens Now even when it opens its speaker's chat, since opening Now is what
@@ -62,6 +65,9 @@ export function targetOf({
     return { to: "/now" };
   }
   if (pointsTo.kind === "office-update") return { to: "/settings/updates" };
+  if (pointsTo.kind === "files-space") {
+    return { to: "/files-spaces/$filesSpaceId", params: { filesSpaceId: pointsTo.filesSpaceId } };
+  }
   if (pointsTo.kind === "initiative") {
     const { initiativeId, threadId, decisionId } = pointsTo;
     return {

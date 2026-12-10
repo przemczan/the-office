@@ -30,6 +30,13 @@ import {
   UsageWindowsChanged,
   UsageWindowUsedUp,
 } from "../../engine/index.js";
+import {
+  FilesSpaceBecameUnreachable,
+  FilesSpaceReachableAgain,
+  FilesSpaceRefusedAsFull,
+  FilesSpaceRemoved,
+  FilesSpaceWriteSucceeded,
+} from "../../files/index.js";
 import { OfficeUpdated, OfficeUpdateFailed } from "../../office-updates/index.js";
 import { CARETAKER } from "../../people/index.js";
 import { ActionRunStateChanged } from "../../actions/index.js";
@@ -312,6 +319,12 @@ describe("NotificationService", () => {
   async function ownOpen(instanceId: string): Promise<Notification[]> {
     return (await openNotifications()).filter(
       ({ pointsTo }) => pointsTo.kind === "test-instance" && pointsTo.instanceId === instanceId,
+    );
+  }
+
+  async function filesSpaceOpen(filesSpaceId: string): Promise<Notification[]> {
+    return (await openNotifications()).filter(
+      ({ pointsTo }) => pointsTo.kind === "files-space" && pointsTo.filesSpaceId === filesSpaceId,
     );
   }
 
@@ -901,6 +914,76 @@ describe("NotificationService", () => {
     expect(cleared).not.toContain(home);
     await events.publish(turnEndedOn("home-account"));
     expect(cleared).toContain(home);
+  });
+
+  describe("a Files space", () => {
+    const BY_USER = {
+      author: { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } },
+      askedBy: null,
+    } as const;
+
+    it("tells it Unreachable once, at its Files space, until a call to it succeeds", async () => {
+      // A Files space of its own, as the database is shared.
+      const docs = randomUUID();
+      await events.publish(
+        new FilesSpaceBecameUnreachable(docs, "Docs", "ECONNREFUSED", new Date()),
+      );
+      await events.publish(new FilesSpaceBecameUnreachable(docs, "Docs", "ETIMEDOUT", new Date()));
+
+      expect(raised.map(({ notification }) => notification.line)).toEqual([
+        "I can't reach the Files space Docs: ECONNREFUSED",
+      ]);
+      expect(
+        (await filesSpaceOpen(docs)).map(({ kind, pointsTo, shortLine }) => [
+          kind,
+          pointsTo,
+          shortLine,
+        ]),
+      ).toEqual([
+        [
+          "office.files-space.unreachable",
+          { kind: "files-space", filesSpaceId: docs },
+          "Docs can't be reached",
+        ],
+      ]);
+      await events.publish(new FilesSpaceWriteSucceeded(docs));
+      expect(await filesSpaceOpen(docs)).toHaveLength(1);
+      await events.publish(new FilesSpaceReachableAgain(docs, "Docs"));
+      expect(await filesSpaceOpen(docs)).toEqual([]);
+    });
+
+    it("tells it full once, until a write to it succeeds", async () => {
+      const docs = randomUUID();
+      await events.publish(new FilesSpaceRefusedAsFull(docs, "Docs", "big.iso", BY_USER));
+      await events.publish(new FilesSpaceRefusedAsFull(docs, "Docs", "bigger.iso", BY_USER));
+
+      expect(raised.map(({ notification }) => [notification.kind, notification.line])).toEqual([
+        [
+          "office.files-space.full",
+          "The Files space Docs is full: its storage refused a write, so nothing more goes in until it has room.",
+        ],
+      ]);
+      await events.publish(new FilesSpaceReachableAgain(docs, "Docs"));
+      expect(await filesSpaceOpen(docs)).toHaveLength(1);
+      await events.publish(new FilesSpaceWriteSucceeded(docs));
+      expect(await filesSpaceOpen(docs)).toEqual([]);
+    });
+
+    it("handles both once the Files space is removed, and only its own", async () => {
+      const docs = randomUUID();
+      const archive = randomUUID();
+      await events.publish(
+        new FilesSpaceBecameUnreachable(docs, "Docs", "ECONNREFUSED", new Date()),
+      );
+      await events.publish(new FilesSpaceRefusedAsFull(docs, "Docs", "big.iso", BY_USER));
+      await events.publish(new FilesSpaceRefusedAsFull(archive, "Archive", "big.iso", BY_USER));
+
+      await events.publish(new FilesSpaceRemoved(docs, "Docs", BY_USER));
+
+      expect(await filesSpaceOpen(docs)).toEqual([]);
+      expect(await filesSpaceOpen(archive)).toHaveLength(1);
+      await events.publish(new FilesSpaceRemoved(archive, "Archive", BY_USER));
+    });
   });
 
   describe("an Action run's end", () => {

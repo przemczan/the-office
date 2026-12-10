@@ -11,6 +11,7 @@ import { Alert, Button, Icon, Skeleton } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { statsQueries, telemetryQueries } from "../../api/telemetry.ts";
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
+import { FilesSpacesBlock } from "./files-spaces-block.tsx";
 import { FullStatsAlert, SettingsLink } from "./full-stats.tsx";
 import {
   CpuAndMemoryBlock,
@@ -76,9 +77,10 @@ export function healthRangeOf(value: unknown): SystemHealthRange {
 
 /**
  * Stats' System health tab (spec 2.11, System health), at /stats/system-health: Load now on every
- * range, then Responsiveness, CPU and memory, Requests and Database, every block Office-wide. 1 h
- * comes from The Office's own Health readings, read every 5 s while the tab is visible; the longer
- * ranges from Grafana, every minute, in Tokens and cost's words when Grafana can't answer.
+ * range, then Responsiveness, CPU and memory, Requests and Database, and Files spaces on every
+ * range, every block Office-wide. 1 h comes from The Office's own Health readings, read every 5 s
+ * while the tab is visible; the longer ranges from Grafana, every minute, in Tokens and cost's
+ * words when Grafana can't answer. The Files spaces block reads its own, every minute.
  */
 export function SystemHealthPage(): ReactNode {
   const [range, setRange] = useHealthRange();
@@ -166,6 +168,7 @@ export function SystemHealthPage(): ReactNode {
               />
             )
           )}
+          <FilesSpacesBlock filtered={filter !== "all"} />
         </div>
       )}
     </StatsFrame>

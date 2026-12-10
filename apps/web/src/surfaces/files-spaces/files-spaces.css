@@ -194,6 +194,20 @@
   min-height: 44px;
 }
 
+/* Find by name, at the folder bar's end. */
+.files-find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.files-find-note {
+  margin: 0 0 var(--space-2);
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
 .files-crumbs {
   display: flex;
   flex: 1;
@@ -344,6 +358,14 @@ button.files-crumb:hover {
   --files-columns: minmax(0, 1fr) 96px 120px 40px;
 }
 
+.files-listing.finding {
+  --files-columns: 40px minmax(0, 1fr) minmax(0, 0.8fr) 96px 120px 40px;
+}
+
+.files-listing.finding.without-boxes {
+  --files-columns: minmax(0, 1fr) minmax(0, 0.8fr) 96px 120px 40px;
+}
+
 .files-listing.dropping {
   outline: 2px dashed var(--accent);
   outline-offset: 4px;
@@ -424,8 +446,18 @@ button.files-crumb:hover {
   white-space: nowrap;
 }
 
+.files-cell.where {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
 .files-head-row .files-cell.size,
-.files-head-row .files-cell.modified {
+.files-head-row .files-cell.modified,
+.files-head-row .files-cell.where {
   font: inherit;
 }
 
@@ -681,6 +713,14 @@ button.files-crumb:hover {
     --files-columns: minmax(0, 1fr) 40px;
   }
 
+  .files-listing.finding {
+    --files-columns: 40px minmax(0, 1fr) 40px;
+  }
+
+  .files-listing.finding.without-boxes {
+    --files-columns: minmax(0, 1fr) 40px;
+  }
+
   .files-row {
     height: 52px;
   }
@@ -690,8 +730,13 @@ button.files-crumb:hover {
   }
 
   .files-cell.size,
-  .files-cell.modified {
+  .files-cell.modified,
+  .files-cell.where {
     display: none;
+  }
+
+  .files-find {
+    flex: 1 1 100%;
   }
 
   .files-name-second {
@@ -759,11 +804,13 @@ button.files-crumb:hover {
     min-height: 44px;
   }
 
-  .files-listing {
+  .files-listing,
+  .files-listing.finding {
     --files-columns: 44px minmax(0, 1fr) 44px;
   }
 
-  .files-listing.without-boxes {
+  .files-listing.without-boxes,
+  .files-listing.finding.without-boxes {
     --files-columns: minmax(0, 1fr) 44px;
   }
 

@@ -25,6 +25,7 @@ import {
   SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
   SET_FILES_SPACE_SETTINGS_ACTION,
   SET_PROJECT_SPACE_ACTION,
+  WRITE_FILES_SPACE_FILE_ACTION,
   filesSpaceSearchResultsSchema,
   type CompleteFilesSpaceUpload,
   type FilesSpace,
@@ -369,6 +370,34 @@ export function restoreFromBin(
   return callOfficeAction(
     RESTORE_FROM_BIN_ACTION,
     { id: filesSpaceId, binItemId, onClash, ...(changeTag !== undefined && { changeTag }) },
+    filesSpaceWriteRefusalSchema,
+  );
+}
+
+/**
+ * A text file written whole (spec §2.17, "Editing a text file"): over the file with the change tag
+ * it was read with, so a change since is refused (`changed-since-read`), its earlier copy going to
+ * the bin as a version.
+ */
+export function writeFile(
+  filesSpaceId: string,
+  file: {
+    readonly folderId: string | null;
+    readonly name: string;
+    readonly content: string;
+    readonly changeTag: string;
+  },
+): Promise<FilesSpaceWritten> {
+  return callOfficeAction(
+    WRITE_FILES_SPACE_FILE_ACTION,
+    {
+      id: filesSpaceId,
+      folderId: file.folderId,
+      name: file.name,
+      content: file.content,
+      changeTag: file.changeTag,
+      onClash: "ask",
+    },
     filesSpaceWriteRefusalSchema,
   );
 }

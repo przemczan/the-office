@@ -50,7 +50,12 @@ export type Pointer =
       readonly runId: string;
       readonly projectId: string;
       readonly actionKey: string;
-    };
+    }
+  /**
+   * A Files space, opened at its root: an Unreachable or full one's (spec §2.17, "Notifications").
+   * A release before the one that leaves out unknown pointers can't read it.
+   */
+  | { readonly kind: "files-space"; readonly filesSpaceId: string };
 
 /**
  * A Notification that stands for others rather than for a kind (spec §2.7 Defaults): Outcomes
@@ -82,6 +87,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   "stand-in-choice": true,
   "test-instance": true,
   "action-run": true,
+  "files-space": true,
 };
 
 /**
@@ -680,6 +686,64 @@ export function officeUpdateFailed(
   };
 }
 
+/** A Files space, as its Notifications name it. */
+export interface NamedFilesSpace {
+  readonly id: string;
+  readonly name: string;
+}
+
+/**
+ * A call to the Files space's storage failed as unreachable or not allowed (spec §2.17,
+ * "Connection check"); raised once until a call to it succeeds.
+ */
+export function filesSpaceUnreachable(
+  filesSpace: NamedFilesSpace,
+  error: string,
+  defaultPerson: string | undefined,
+): NotificationDraft {
+  return filesSpaceKind(
+    filesSpace,
+    "office.files-space.unreachable",
+    defaultPerson,
+    `I can't reach the Files space ${filesSpace.name}: ${error}`,
+    `The Files space ${filesSpace.name} can't be reached: ${error}`,
+    `${filesSpace.name} can't be reached`,
+  );
+}
+
+/**
+ * The Files space's storage refused a write as full (spec §2.17, "A full storage"); raised once
+ * until a write to it succeeds.
+ */
+export function filesSpaceFull(
+  filesSpace: NamedFilesSpace,
+  defaultPerson: string | undefined,
+): NotificationDraft {
+  return filesSpaceKind(
+    filesSpace,
+    "office.files-space.full",
+    defaultPerson,
+    `The Files space ${filesSpace.name} is full: its storage refused a write, so nothing more goes in until it has room.`,
+    `The Files space ${filesSpace.name} is full: its storage refused a write.`,
+    `${filesSpace.name} is full`,
+  );
+}
+
+/** An Office kind about one Files space, kept and handled apart from every other one's. */
+function filesSpaceKind(
+  filesSpace: NamedFilesSpace,
+  kind: NotificationKind,
+  defaultPerson: string | undefined,
+  firstPerson: string,
+  officeVoice: string,
+  shortLine: string,
+): NotificationDraft {
+  return {
+    ...officeKind(kind, defaultPerson, firstPerson, officeVoice, shortLine),
+    pointsTo: { kind: "files-space", filesSpaceId: filesSpace.id },
+  };
+}
+
 interface NamedEngine {
   readonly id: string;
   readonly name: string;
@@ -810,7 +874,13 @@ export type Handling =
   /** The user opened Settings › Updates, or a newer update's result replaces the last one's. */
   | { readonly kind: "office-update-opened" }
   /** No Stage waits for the choice of a Stand-in Engine any longer: each was switched or left. */
-  | { readonly kind: "stand-in-choices-made" };
+  | { readonly kind: "stand-in-choices-made" }
+  /** A call to the Files space's storage succeeded, so it is reachable again. */
+  | { readonly kind: "files-space-answered"; readonly filesSpaceId: string }
+  /** A write to the Files space succeeded, so its storage has room again. */
+  | { readonly kind: "files-space-written"; readonly filesSpaceId: string }
+  /** The Files space was removed, so nothing about it is left to act on. */
+  | { readonly kind: "files-space-removed"; readonly filesSpaceId: string };
 
 export function handles(handling: Handling, { kind, pointsTo }: Notification): boolean {
   switch (handling.kind) {
@@ -868,6 +938,12 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
       return pointsTo.kind === "office-update";
     case "stand-in-choices-made":
       return pointsTo.kind === "stand-in-choice";
+    case "files-space-answered":
+      return kind === "office.files-space.unreachable" && isFilesSpace(pointsTo, handling);
+    case "files-space-written":
+      return kind === "office.files-space.full" && isFilesSpace(pointsTo, handling);
+    case "files-space-removed":
+      return isFilesSpace(pointsTo, handling);
   }
 }
 
@@ -884,6 +960,13 @@ export function samePointer(
     fields.length === otherFields.size &&
     fields.every(([field, value]) => otherFields.get(field) === value)
   );
+}
+
+function isFilesSpace(
+  pointsTo: Pointer,
+  { filesSpaceId }: { readonly filesSpaceId: string },
+): boolean {
+  return pointsTo.kind === "files-space" && pointsTo.filesSpaceId === filesSpaceId;
 }
 
 /** An engine's Notification raised before engines were named stands for any engine. */

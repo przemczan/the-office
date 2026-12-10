@@ -2,6 +2,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { FilesSpace } from "@the-office/contracts";
 import { E2E_USER } from "./e2e-user.ts";
+import { screenshotScenario } from "./task-screenshots.ts";
 import {
   addLocalDiskFilesSpace,
   deleteIntoBin,
@@ -13,7 +14,7 @@ import {
 // The Files spaces page (docs/spec/screens/files-spaces.md) on local-disk Files spaces each test
 // adds through the API under a name of its own, as every file runs on one Office: uploading by the
 // picker and by a drop, a name already there, New folder, Rename, Move by the picker and by a drag,
-// Delete with Undo, the Bin, the History tab, a file's page, and Unreachable.
+// Delete with Undo, the Bin, the History tab, finding by name, a file's page, and Unreachable.
 
 // Wide enough for the Places column beside the open Files space (narrower shows a select instead).
 test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
@@ -350,6 +351,70 @@ test("the History tab lists the changes by day, and narrows to a folder", async 
   await narrowed.getByRole("button", { name: "Show the whole Files space" }).click();
   await expect(narrowed).toBeHidden();
   await expect(changes.getByRole("link", { name: "elsewhere.md" })).toBeVisible();
+});
+
+/** A file named by a word of the test's own, in a folder Guides, as every file runs on one Office. */
+async function fileToFind(page: Page, label: string) {
+  const seeded = await newFilesSpace(page, label);
+  const word = `ledger${crypto.randomUUID().slice(0, 8)}`;
+  const guides = await makeFolderIn(page.request, seeded.filesSpace.id, "Guides");
+  const file = await writeFileIn(
+    page.request,
+    seeded.filesSpace.id,
+    `${word} notes.md`,
+    "# Notes\n",
+    guides.id,
+  );
+  return { filesSpace: seeded.filesSpace, word, file };
+}
+
+test.describe("finding by name", () => {
+  test("the folder bar's Find by name lists the matches with where they are, and opens one", async ({
+    page,
+  }) => {
+    const { filesSpace, word, file } = await fileToFind(page, "Find by name");
+    await openFilesSpace(page, filesSpace);
+    await expect(row(page, "Guides")).toBeVisible();
+
+    await page.getByRole("searchbox", { name: "Find by name" }).fill(word);
+
+    await expect(row(page, file.name)).toBeVisible();
+    await expect(row(page, "Guides")).toHaveCount(0);
+    await expect(row(page, file.name)).toContainText(`${filesSpace.name} › Guides`);
+    await expect(
+      page.getByText("Names only, as of each folder's last listing or Rescan."),
+    ).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`\\?q=${word}`));
+    await screenshotScenario(page, "files-space-find-by-name");
+
+    // Esc brings the folder back.
+    await page.getByRole("searchbox", { name: "Find by name" }).press("Escape");
+    await expect(row(page, "Guides")).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Find by name" })).toHaveValue("");
+
+    await page.getByRole("searchbox", { name: "Find by name" }).fill(word);
+    await row(page, file.name).getByRole("link", { name: file.name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/files-spaces/${filesSpace.id}/files/${file.id}$`));
+    await expect(page.getByRole("heading", { name: file.name, level: 2 })).toBeVisible();
+  });
+
+  test("the top bar's search finds a file under Files and opens its page @smoke", async ({
+    page,
+  }) => {
+    const { filesSpace, word, file } = await fileToFind(page, "Top bar find");
+    await page.goto("/");
+    const search = page.getByRole("combobox", { name: "Search The Office" });
+
+    await search.fill(word);
+
+    const files = page.getByRole("group", { name: "Files" });
+    const option = files.getByRole("option", { name: new RegExp(file.name) });
+    await expect(option).toContainText(`${filesSpace.name} › Guides`);
+    await screenshotScenario(page, "top-bar-search-files");
+    await option.click();
+    await expect(page).toHaveURL(new RegExp(`/files-spaces/${filesSpace.id}/files/${file.id}$`));
+    await expect(page.getByRole("heading", { name: file.name, level: 2 })).toBeVisible();
+  });
 });
 
 test("a file's page shows its Preview, Details, Linked from, Versions and History @smoke", async ({

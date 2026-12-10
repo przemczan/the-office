@@ -128,6 +128,7 @@ describe("an Attachment an Agent replaced", () => {
       ideas: [],
       initiatives: [],
       attachments: [],
+      files: [],
       inOtherProjects: { tasks: 0, ideas: 0, initiatives: 0, attachments: 0 },
     });
     queryClient.setQueryData(attachments, []);

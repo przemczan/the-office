@@ -1,4 +1,6 @@
 import type { Role, SearchResults } from "@the-office/contracts";
+import { pickerFolderPathWords } from "../files-space-picker/files-space-picker-words.ts";
+import { ENTRY_KIND_ICONS, entryKindShown } from "../files-spaces/files-space-words.ts";
 import { personName } from "../person-name.ts";
 
 /** A search reads at most this many words, as the service does. */
@@ -32,7 +34,13 @@ export type SearchPick =
   | { readonly kind: "initiative"; readonly initiativeId: string }
   | { readonly kind: "idea"; readonly ideaId: string }
   | { readonly kind: "person"; readonly roleKey: string }
-  | { readonly kind: "document"; readonly id: string; readonly name: string };
+  | { readonly kind: "document"; readonly id: string; readonly name: string }
+  | {
+      readonly kind: "file";
+      readonly filesSpaceId: string;
+      readonly entryId: string;
+      readonly entryKind: "file" | "folder";
+    };
 
 export interface SearchOption {
   readonly key: string;
@@ -41,6 +49,10 @@ export interface SearchOption {
   readonly projectIds: readonly string[];
   /** Said beside the label: "Archived" for a Task off the board. */
   readonly mark?: string;
+  /** The icon in place of its kind's: a file's or folder's own kind. */
+  readonly icon?: string;
+  /** "<Files space> › <folder path>" in place of Project marks, for a file or folder. */
+  readonly where?: string;
   readonly pick: SearchPick;
 }
 
@@ -51,8 +63,8 @@ export interface SearchGroup {
 }
 
 /**
- * What the search found, in the spec's order (§2.1): Tasks, Initiatives, Ideas, people, then
- * documents; a kind with nothing found is left out.
+ * What the search found, in the spec's order (§2.1): Tasks, Initiatives, Ideas, people, documents,
+ * then the Files spaces' files and folders; a kind with nothing found is left out.
  */
 export function searchGroups(
   results: SearchResults | undefined,
@@ -108,6 +120,23 @@ export function searchGroups(
         label: name,
         projectIds,
         pick: { kind: "document", id, name },
+      })),
+    },
+    {
+      kind: "file",
+      heading: "Files",
+      options: (results?.files ?? []).map((found) => ({
+        key: `file-${found.id}`,
+        label: found.name,
+        projectIds: [],
+        icon: ENTRY_KIND_ICONS[entryKindShown(found)],
+        where: pickerFolderPathWords(found.filesSpaceName, found.folderPath),
+        pick: {
+          kind: "file",
+          filesSpaceId: found.filesSpaceId,
+          entryId: found.id,
+          entryKind: found.kind,
+        },
       })),
     },
   ];

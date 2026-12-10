@@ -82,6 +82,37 @@ describe("officeMessageWords", () => {
     });
   });
 
+  it("shows a Files space Unreachable in red and full in amber, by its short line", () => {
+    const pointsTo = {
+      kind: "files-space",
+      filesSpaceId: "6f1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60",
+    } as const;
+    const unreachable: Notification = {
+      ...notification(
+        "n5",
+        "office.files-space.unreachable",
+        "Docs can't be reached: gone.",
+        "Docs can't be reached",
+      ),
+      pointsTo,
+    };
+    const full: Notification = {
+      ...notification("n6", "office.files-space.full", "Docs is full.", "Docs is full"),
+      pointsTo,
+    };
+
+    expect(officeMessageWords({ kind: "notification", notification: unreachable })).toMatchObject({
+      shortLine: "Docs can't be reached",
+      tone: "danger",
+      icon: "triangle-alert",
+    });
+    expect(officeMessageWords({ kind: "notification", notification: full })).toMatchObject({
+      shortLine: "Docs is full",
+      tone: "warning",
+      icon: "hard-drive",
+    });
+  });
+
   it("shows a Notification raised before short lines by its whole line", () => {
     const older = notification("n4", "office.window.nearly-used", "We've used 91% of it.");
 

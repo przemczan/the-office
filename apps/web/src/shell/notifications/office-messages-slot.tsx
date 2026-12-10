@@ -197,6 +197,16 @@ function MessageAction({
       </p>
     );
   }
+  const pointsTo = message.kind === "notification" ? message.notification.pointsTo : undefined;
+  if (pointsTo?.kind === "files-space") {
+    return (
+      <p className="shell-office-message-action">
+        <Link to="/files-spaces/$filesSpaceId" params={{ filesSpaceId: pointsTo.filesSpaceId }}>
+          Open the Files space
+        </Link>
+      </p>
+    );
+  }
   if (message.kind === "updated") {
     return (
       <p className="shell-office-message-action">

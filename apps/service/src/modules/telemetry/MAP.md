@@ -3,12 +3,12 @@
 ## Owns
 
 - Stats (`StatsModule`, no table of its own): the basic stats (`BasicStats`, `GET /stats/basic`, pure `domain/basic-stats.ts`).
-- The full stats from the Grafana in use (`FullStats`, `GET /stats/full`, pure `domain/full-stats.ts`), System health (`SystemHealth`, `GET /stats/system-health`, pure `domain/system-health.ts`), the Grafana check (`GrafanaCheck`, `POST /stats/grafana-check`; here, as the platform can't import a module).
+- The full stats from the Grafana in use (`FullStats`, `GET /stats/full`, pure `domain/full-stats.ts`), System health (`SystemHealth`, `GET /stats/system-health`, pure `domain/system-health.ts`; its Files spaces, `GET /stats/system-health/files-spaces`), the Grafana check (`GrafanaCheck`, `POST /stats/grafana-check`; here, as the platform can't import a module).
 - The Office action `save_telemetry` (`TelemetryOfficeActions`). The telemetry plumbing every module uses (exporters, `Telemetry`, the logger, Settings › Telemetry, the bundled Grafana) is in `src/platform/telemetry/`, not here.
 
 ## Talks to
 
-- Nothing calls it but its Office tools. It reads Notifications' `DayTokenHistory`, Pipelines' `StageRunTotals`, `RunningStageRuns`, `StageRunEngines`, Engine's windows (`EngineWindows`), Work's Tasks, the platform's Health readings and the Grafana in use through `StatsSource` (`GrafanaInUse`→`SettingsGrafanaInUse`).
+- Nothing calls it but its Office tools. It reads Notifications' `DayTokenHistory`, Pipelines' `StageRunTotals`, `RunningStageRuns`, `StageRunEngines`, Engine's windows (`EngineWindows`), Work's Tasks, the platform's Health readings, Files' `FilesSpacesHealthReadings` (`FilesSpacesHealth`) and the Grafana in use through `StatsSource` (`GrafanaInUse`→`SettingsGrafanaInUse`).
 
 ## Traps
 
@@ -23,6 +23,7 @@
 - Grafana metric, label and data source names live only in `adapters/grafana/grafana-queries.ts`; on every pin bump run the Grafana live check (`grafana-stats-source.live.test.ts`, [testing](../../../docs/testing.md#the-grafana-live-check)) and re-record `recorded/*.json`.
 - System health histogram buckets are costly: each block reads them once (`bucketsQuery`) and takes every p95 and Max from that answer; never add a query over `_bucket` or read them over the whole range.
 - 1 h never asks Grafana; nothing of it is stored.
+- A Files space's storage is read only by `GET /stats/system-health/files-spaces`, which the tab asks as it opens and each minute while visible; never on the 5-second Health reading, and never by a poll here.
 
 ## Spec
 
@@ -39,6 +40,7 @@ GrafanaStatsSource, ScriptedStatsSource, BrowserConnections, HealthReadings, Ses
 - `GET /stats/basic`: StatsController.readBasic
 - `GET /stats/full`: StatsController.readFull
 - `GET /stats/system-health`: StatsController.readSystemHealth
+- `GET /stats/system-health/files-spaces`: StatsController.readFilesSpacesHealth
 - `GET /settings/telemetry`: TelemetrySettingsController.settings
 
 ## Files
@@ -61,7 +63,7 @@ GrafanaStatsSource, ScriptedStatsSource, BrowserConnections, HealthReadings, Ses
 
 ### adapters/http/
 
-- `stats-responses.ts`: toBasicStatsResponse, toFullStatsResponse, toSystemHealthResponse
+- `stats-responses.ts`: toBasicStatsResponse, toFullStatsResponse, toSystemHealthResponse, toFilesSpacesHealthResponse
 - `stats.controller.ts`: StatsController
 - `telemetry-office-actions.controller.ts`: TelemetryOfficeActionsController
 - `telemetry-settings.controller.ts`: TelemetrySettingsController
@@ -102,6 +104,7 @@ GrafanaStatsSource, ScriptedStatsSource, BrowserConnections, HealthReadings, Ses
 - `browser-connections.ts`: BrowserConnections
 - `day-tokens.ts`: StatsDay, DayTokens
 - `engine-windows.ts`: StatsUsageWindow, StatsEngineWindows, StatsEngine, EngineWindows
+- `files-spaces-health.ts`: StatsFilesSpaceKind, StatsFilesSpaceHealth, FilesSpacesHealth
 - `grafana-in-use.ts`: GrafanaNow, GrafanaInUse
 - `health-readings.ts`: HealthReadings
 - `office-initiatives.ts`: OfficeInitiatives

@@ -58,6 +58,7 @@ import { FilesSpaceLocalRoots } from "./application/files-space-local-roots.js";
 import { FilesSpaceOfficeSettings } from "./application/files-space-office-settings.js";
 import { FilesSpaceSearch } from "./application/files-space-search.js";
 import { FilesSpaceStorages } from "./application/files-space-storages.js";
+import { FilesSpacesHealthReadings } from "./application/files-spaces-health-readings.js";
 import { FilesSpaceTransfers } from "./application/files-space-transfers.js";
 import { FilesSpaceUploads } from "./application/files-space-uploads.js";
 import { FilesSpaceWhereabouts } from "./application/files-space-whereabouts.js";
@@ -191,9 +192,11 @@ export class FilesModule implements NestModule {
         { provide: FilesSpaceCopyRepository, useClass: PostgresFilesSpaceCopies },
         FilesSpaceCopyGate,
         FilesSpaceCopies,
+        FilesSpacesHealthReadings,
       ],
       exports: [
         FilesSpaces,
+        FilesSpacesHealthReadings,
         FilesSpaceCredentialMasks,
         FilesSpaceIndex,
         FilesSpaceSearch,

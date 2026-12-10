@@ -397,7 +397,7 @@ Where a Files space keeps the files and folders deleted in The Office, each rest
 _Avoid_: trash, recycle bin, deleted items
 
 **Files space picker**:
-The window for picking files and folders of the Files spaces to attach, or one folder to save, move or copy to or to set as a Project space. Never the Repository file browser, which picks a file committed on a Project's base branch. See [Files space picker](docs/spec/screens/files-space-picker.md) (planned).
+The window for picking files and folders of the Files spaces to attach, or one folder to save, move or copy to or to set as a Project space. Never the Repository file browser, which picks a file committed on a Project's base branch. See [Files space picker](docs/spec/screens/files-space-picker.md).
 _Avoid_: File picker, file chooser, Files browser
 
 **Project space**:

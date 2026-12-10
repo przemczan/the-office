@@ -47,7 +47,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Folder bar
 
-- On the Files tab, above the listing, one row: the folder's path as a crumb, then the search field at the row's end (planned, [Search](#search)).
+- On the Files tab, above the listing, one row: the folder's path as a crumb, then the search field at the row's end ([Search](#search)).
 - The crumb starts with the Files space's name; each part is a link to its folder and a drop target ([Dragging](#dragging)); a long path folds its middle parts into a "…" menu.
 - While the folder shown is a Project space or inside one, a line under the crumb reads "Project space of <Project mark> <Project>", the Project a link to its page.
 
@@ -140,7 +140,6 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Search
 
-- **Planned:** the search by name isn't built yet.
 - The folder bar's field, "Find by name", searches the Files space shown; a select beside it, **In <Files space>** or **In all Files spaces**, widens it ([2.17 Search](../2.17-files-space.md#search)).
 - Typing shows the matches in place of the listing, with a **Where** column after Name holding "<Files space> › <folder path>"; the selection, the rows' More and their presses work as in the listing.
 - Its note: "Names only, as of each folder's last listing or Rescan."
@@ -189,7 +188,6 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Editing in the document window
 
-- **Planned:** Edit isn't built yet; a text file opens read-only.
 - A text file the index judges editable, at most 1 MB, has **Edit** in the document window's bar; a larger one opens read-only with its first 1 MB ([2.17 Editing a text file](../2.17-files-space.md#editing-a-text-file)).
 - Edit turns the window's body into a plain monospace text editor and its bar into **Save**, **Discard** and **Close**.
 - Save writes the file whole with the change tag read as the window opened; a file changed meanwhile is refused with the [two writers](../2.17-files-space.md#two-writers-on-one-file) words, the edit kept, and **Read it again** replacing the window's text after asking.

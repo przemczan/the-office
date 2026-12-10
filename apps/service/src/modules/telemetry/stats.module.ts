@@ -13,6 +13,7 @@ import { SystemHealth } from "./application/system-health.js";
 import { BrowserConnections } from "./ports/browser-connections.js";
 import { DayTokens } from "./ports/day-tokens.js";
 import { EngineWindows } from "./ports/engine-windows.js";
+import { FilesSpacesHealth } from "./ports/files-spaces-health.js";
 import { GrafanaInUse } from "./ports/grafana-in-use.js";
 import { HealthReadings } from "./ports/health-readings.js";
 import { OfficeInitiatives } from "./ports/office-initiatives.js";
@@ -28,8 +29,8 @@ import { StatsSource } from "./ports/stats-source.js";
 export interface StatsModuleOptions {
   /**
    * The modules that provide the ports below but `statsSource`: Notifications, the Engine,
-   * Pipelines, Work, Projects and Conversations; the System health recorder and the event stream
-   * are global.
+   * Pipelines, Work, Projects, Conversations and Files; the System health recorder and the event
+   * stream are global.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   readonly dayTokens: Type<DayTokens>;
@@ -46,6 +47,8 @@ export interface StatsModuleOptions {
   readonly sessionsRunning: Type<SessionsRunning>;
   readonly stageRunsRunning: Type<StageRunsRunning>;
   readonly browserConnections: Type<BrowserConnections>;
+  /** System health's Files spaces block: Files, read from each storage as the tab asks. */
+  readonly filesSpacesHealth: Type<FilesSpacesHealth>;
   /** Where the full stats' and System health's data is read, made here: Grafana's adapter, or a scripted one. */
   readonly statsSource: Type<StatsSource>;
 }
@@ -72,6 +75,7 @@ export class StatsModule {
     sessionsRunning,
     stageRunsRunning,
     browserConnections,
+    filesSpacesHealth,
     statsSource,
   }: StatsModuleOptions): DynamicModule {
     return {
@@ -91,6 +95,7 @@ export class StatsModule {
         { provide: SessionsRunning, useExisting: sessionsRunning },
         { provide: StageRunsRunning, useExisting: stageRunsRunning },
         { provide: BrowserConnections, useExisting: browserConnections },
+        { provide: FilesSpacesHealth, useExisting: filesSpacesHealth },
         { provide: StatsSource, useClass: statsSource },
         { provide: GrafanaInUse, useClass: SettingsGrafanaInUse },
         BasicStats,

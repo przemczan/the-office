@@ -470,3 +470,235 @@ describe("a file's page: versions, links and History", () => {
     );
   });
 });
+
+const NOTES = {
+  ...LOGO,
+  name: "notes.txt",
+  path: "Specs/notes.txt",
+  mediaType: "text/plain",
+  text: true,
+  size: 13,
+};
+const NOTES_PAGE: FilesSpaceEntryPage = { ...LOGO_PAGE, entry: NOTES };
+const CONTENT_PATH = `${ENTRY_PATH}/content`;
+const WRITE_PATH = `POST /api/files-spaces/${DESIGN}/files`;
+const CHANGED_WORDS =
+  "Not done: Specs/notes.txt in Design docs changed since you read it (modified 2026-12-09 10:00). Read it again, then repeat the call with its new change tag.";
+
+/** The file's text as the stub serves it: its answers are JSON, so the text is quoted. */
+const SERVED = JSON.stringify("first words");
+
+async function openNotes(extra: Answers = {}, page: FilesSpaceEntryPage = NOTES_PAGE) {
+  const sent = stubService({
+    ...answers(page),
+    [`GET ${CONTENT_PATH}`]: () => ({ status: 206, body: "first words" }),
+    ...extra,
+  });
+  const { page: shown } = await openPage(`/files-spaces/${DESIGN}/files/${LOGO_ID}`, {
+    "/files-spaces/$filesSpaceId/files/$fileId": ShownFilePage,
+  });
+  await until(() => expect(shown.querySelector("h2")?.textContent).toBe(page.entry.name));
+  act(() => buttonNamed(shown, "Open")?.click());
+  await until(() => expect(dialog().textContent).toContain(SERVED));
+  return sent;
+}
+
+function dialog(): HTMLElement {
+  const found = document.querySelector<HTMLElement>('[role="dialog"]');
+  if (found === null) throw new Error("No window is open.");
+  return found;
+}
+
+function bar(): string[] {
+  return [...dialog().querySelectorAll(".dialog-bar button, .dialog-bar a")].map((element) =>
+    shownText(element),
+  );
+}
+
+function editor(): HTMLTextAreaElement {
+  const found = dialog().querySelector("textarea");
+  if (found === null) throw new Error("No editor is open.");
+  return found;
+}
+
+function typeInEditor(text: string): void {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  act(() => {
+    setValue?.call(editor(), text);
+    editor().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function press(name: string): void {
+  const button = buttonNamed(dialog(), name);
+  if (button === undefined) throw new Error(`There is no button ${name}.`);
+  act(() => button.click());
+}
+
+function written(): { readonly status: number; readonly body: unknown } {
+  return { status: 200, body: { entry: { ...NOTES, changeTag: "tag-2", size: 14 } } };
+}
+
+describe("a file's page: Edit in the document window", () => {
+  it("saves the edit whole with the change tag it read, and reads Versions and History again", async () => {
+    let content = "first words";
+    const sent = await openNotes({
+      [`GET ${CONTENT_PATH}`]: () => ({ status: 206, body: content }),
+      [WRITE_PATH]: (body) => {
+        content = (body as { content: string }).content;
+        return written();
+      },
+    });
+    expect(bar()).toEqual(["Edit", "Download", "Close"]);
+
+    press("Edit");
+    expect(editor().value).toBe(SERVED);
+    expect(bar()).toEqual(["Save", "Discard", "Close"]);
+    typeInEditor("second words");
+    const readsBefore = sent.filter(({ request }) => request === `GET ${ENTRY_PATH}`).length;
+    press("Save");
+
+    await until(() =>
+      expect(document.body.textContent).toContain(
+        "notes.txt saved. The earlier copy is one of its versions.",
+      ),
+    );
+    expect(sent.find(({ request }) => request === WRITE_PATH)?.body).toMatchObject({
+      folderId: SPECS_ID,
+      name: "notes.txt",
+      content: "second words",
+      changeTag: "tag-1",
+    });
+    await until(() => expect(dialog().querySelector("textarea")).toBeNull());
+    expect(dialog().textContent).toContain("second words");
+    expect(bar()).toEqual(["Edit", "Download", "Close"]);
+    // The save's own read of where the file is, then Versions read again.
+    expect(sent.filter(({ request }) => request === `GET ${ENTRY_PATH}`).length).toBeGreaterThan(
+      readsBefore + 1,
+    );
+    expect(
+      sent.filter(
+        ({ request }) => request === `GET /api/files-spaces/${DESIGN}/history?entryId=${LOGO_ID}`,
+      ).length,
+    ).toBeGreaterThan(1);
+  });
+
+  it("keeps the edit and says so when the file changed meanwhile", async () => {
+    await openNotes({
+      [WRITE_PATH]: () => ({
+        status: 409,
+        body: { kind: "changed-since-read", message: CHANGED_WORDS, path: "Specs/notes.txt" },
+      }),
+    });
+    press("Edit");
+    typeInEditor("my edit");
+    press("Save");
+
+    await until(() => expect(dialog().textContent).toContain("notes.txt wasn't saved"));
+    expect(dialog().textContent).toContain("changed since you read it");
+    expect(editor().value).toBe("my edit");
+    expect(bar()).toEqual(["Save", "Read it again", "Discard", "Close"]);
+  });
+
+  it("reads the file again after asking, and saves over it with its new change tag", async () => {
+    let entryReads = 0;
+    const sent = await openNotes({
+      [`GET ${ENTRY_PATH}`]: () => {
+        entryReads += 1;
+        // The file as another writer left it, from the save's read on.
+        return {
+          status: 200,
+          body:
+            entryReads > 1
+              ? { ...NOTES_PAGE, entry: { ...NOTES, changeTag: "tag-9" } }
+              : NOTES_PAGE,
+        };
+      },
+      [WRITE_PATH]: (body) =>
+        (body as { changeTag?: string }).changeTag === "tag-9"
+          ? written()
+          : {
+              status: 409,
+              body: { kind: "changed-since-read", message: CHANGED_WORDS, path: "Specs/notes.txt" },
+            },
+    });
+    press("Edit");
+    typeInEditor("my edit");
+    press("Save");
+    await until(() => expect(bar()).toContain("Read it again"));
+
+    press("Read it again");
+    expect(dialog().querySelector(".dialog-step")?.textContent).toContain("Read it again?");
+    expect(editor().value).toBe("my edit");
+    const step = dialog().querySelector<HTMLElement>(".dialog-bar");
+    act(() => (step && buttonNamed(step, "Read it again"))?.click());
+
+    await until(() => expect(editor().value).toBe(SERVED));
+    expect(dialog().textContent).not.toContain("wasn't saved");
+    expect(bar()).toEqual(["Save", "Discard", "Close"]);
+    typeInEditor("after reading again");
+    press("Save");
+    await until(() => expect(document.body.textContent).toContain("notes.txt saved."));
+    expect(sent.filter(({ request }) => request === WRITE_PATH).at(-1)?.body).toMatchObject({
+      changeTag: "tag-9",
+      content: "after reading again",
+    });
+  });
+
+  it("closes at once on a press outside while the edit changes nothing", async () => {
+    await openNotes();
+    press("Edit");
+    const backdrop = dialog().parentElement;
+    const pressOutside = (): void => {
+      for (const type of ["pointerdown", "pointerup", "click"]) {
+        act(() =>
+          backdrop?.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })),
+        );
+      }
+    };
+    // Nothing edited yet: it closes at once.
+    typeInEditor(SERVED);
+    pressOutside();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("asks before a press outside closes an edit that isn't saved", async () => {
+    await openNotes();
+    press("Edit");
+    typeInEditor("unsaved");
+    const backdrop = dialog().parentElement;
+    for (const type of ["pointerdown", "pointerup", "click"]) {
+      act(() => backdrop?.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true })));
+    }
+    expect(dialog().querySelector(".dialog-step")?.textContent).toContain("Close without saving?");
+    press("Cancel");
+    expect(editor().value).toBe("unsaved");
+  });
+
+  it("opens a text file over 1 MB read-only, with its first 1 MB", async () => {
+    await openNotes({}, { ...NOTES_PAGE, entry: { ...NOTES, size: 2 * 1024 * 1024 } });
+    expect(bar()).toEqual(["Download", "Close"]);
+    expect(dialog().textContent).toContain(
+      "Only its first 1 MB shows here. The rest is in the download.",
+    );
+  });
+
+  it("offers no Edit on a version", async () => {
+    stubService({
+      ...answers(NOTES_PAGE),
+      [`GET /api/files-spaces/${DESIGN}/bin/${NEWER_VERSION}/content`]: () => ({
+        status: 206,
+        body: "older words",
+      }),
+    });
+    const { page } = await openPage(`/files-spaces/${DESIGN}/files/${LOGO_ID}`, {
+      "/files-spaces/$filesSpaceId/files/$fileId": ShownFilePage,
+    });
+    await until(() => expect(page.querySelector("h2")?.textContent).toBe("notes.txt"));
+    act(() =>
+      versionAction(page, openVersionLabel(LOGO_PAGE.versions[0]?.replacedAt ?? ""))?.click(),
+    );
+    await until(() => expect(dialog().textContent).toContain("older words"));
+    expect(bar()).toEqual(["Download", "Close"]);
+  });
+});

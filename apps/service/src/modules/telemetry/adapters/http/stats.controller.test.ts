@@ -2,6 +2,7 @@ import { Injectable, Module, type INestApplication } from "@nestjs/common";
 import {
   BASIC_STATS_DAYS,
   basicStatsSchema,
+  filesSpacesHealthSchema,
   fullStatsReadSchema,
   fullStatsSchema,
   grafanaCheckAnswerSchema,
@@ -31,6 +32,7 @@ import type {
 import type { HealthHour } from "../../domain/system-health.js";
 import type { StatsDay } from "../../ports/day-tokens.js";
 import type { StatsEngine } from "../../ports/engine-windows.js";
+import type { StatsFilesSpaceHealth } from "../../ports/files-spaces-health.js";
 import { GrafanaInUse, type GrafanaNow } from "../../ports/grafana-in-use.js";
 import { StatsSource } from "../../ports/stats-source.js";
 import { StatsModule } from "../../stats.module.js";
@@ -216,6 +218,20 @@ class ConnectionsForTests {
   }
 }
 
+const DOCS_ID = "6f1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60";
+const BUCKET_ID = "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a";
+
+@Injectable()
+class FilesSpacesHealthForTests {
+  reads = 0;
+  filesSpaces: readonly StatsFilesSpaceHealth[] = [];
+
+  async read(): Promise<readonly StatsFilesSpaceHealth[]> {
+    this.reads += 1;
+    return this.filesSpaces;
+  }
+}
+
 class StageRunEnginesForTests {
   async of(): Promise<readonly StatsStageRunEngines[]> {
     return [
@@ -236,6 +252,7 @@ const SOURCES = [
   SessionsForTests,
   StageRunsRunningForTests,
   ConnectionsForTests,
+  FilesSpacesHealthForTests,
   DaysForTests,
   EnginesForTests,
   RunsForTests,
@@ -288,6 +305,7 @@ beforeAll(async () => {
         sessionsRunning: SessionsForTests,
         stageRunsRunning: StageRunsRunningForTests,
         browserConnections: ConnectionsForTests,
+        filesSpacesHealth: FilesSpacesHealthForTests,
         statsSource: ScriptedStatsSource,
       }),
     ],
@@ -626,6 +644,69 @@ describe("GET /stats/system-health", () => {
     const response = await fetch(`${url}/api/stats/system-health?range=1y`);
 
     expect(response.status).toBe(400);
+  });
+});
+
+describe("GET /stats/system-health/files-spaces", () => {
+  it("answers each Files space's state and space left, read when asked", async () => {
+    const filesSpacesHealth = app.get(FilesSpacesHealthForTests);
+    filesSpacesHealth.filesSpaces = [
+      {
+        id: DOCS_ID,
+        name: "Docs",
+        kind: "local-disk",
+        unreachable: null,
+        lastAnsweredAt: new Date("2026-11-17T10:24:00.000Z"),
+        spaceLeft: 42_000_000_000,
+      },
+      {
+        id: BUCKET_ID,
+        name: "Bucket",
+        kind: "s3-compatible",
+        unreachable: {
+          error: "getaddrinfo ENOTFOUND",
+          since: new Date("2026-11-17T10:20:00.000Z"),
+        },
+        lastAnsweredAt: null,
+        spaceLeft: "not-reported",
+      },
+    ];
+    const before = filesSpacesHealth.reads;
+
+    const response = await fetch(`${url}/api/stats/system-health/files-spaces`);
+
+    expect(response.status).toBe(200);
+    expect(filesSpacesHealthSchema.parse(await response.json())).toEqual([
+      {
+        id: DOCS_ID,
+        name: "Docs",
+        kind: "local-disk",
+        state: { state: "ok" },
+        lastAnsweredAt: "2026-11-17T10:24:00.000Z",
+        spaceLeft: 42_000_000_000,
+      },
+      {
+        id: BUCKET_ID,
+        name: "Bucket",
+        kind: "s3-compatible",
+        state: {
+          state: "unreachable",
+          unreachable: { error: "getaddrinfo ENOTFOUND", since: "2026-11-17T10:20:00.000Z" },
+        },
+        lastAnsweredAt: null,
+        spaceLeft: "not-reported",
+      },
+    ]);
+    expect(filesSpacesHealth.reads).toBe(before + 1);
+  });
+
+  it("never reads the Files spaces for System health's own reading", async () => {
+    const filesSpacesHealth = app.get(FilesSpacesHealthForTests);
+    const before = filesSpacesHealth.reads;
+
+    await fetch(`${url}/api/stats/system-health`);
+
+    expect(filesSpacesHealth.reads).toBe(before);
   });
 });
 

@@ -227,16 +227,15 @@
   font: var(--type-mono);
 }
 
-.files-document {
+/* Edit's plain text editor fills the document window's body. */
+.files-document-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-.files-document-rest {
-  margin: 0;
-  color: var(--fg-3);
-  font: var(--type-caption);
+.files-document-editor-text {
+  min-height: 60dvh;
 }
 
 @media (max-width: 600px) {

@@ -350,8 +350,8 @@ export const notificationKindSchema = z.enum([
   "office.alarm-lifted",
   "office.update.done",
   "office.update.failed",
-  // The Files space's (`FILES_SPACE_NOTIFICATION_KINDS`); nothing raises them until a release after
-  // the one whose Notifications leave out kinds they don't know (spec §5.3).
+  // The Files space's (`FILES_SPACE_NOTIFICATION_KINDS`), raised only by a release after the one
+  // whose Notifications leave out kinds they don't know, so a rollback reads past them (spec §5.3).
   "office.files-space.unreachable",
   "office.files-space.full",
 ]);
@@ -419,6 +419,11 @@ export const pointerSchema = z.discriminatedUnion("kind", [
     projectId: z.string().min(1),
     actionKey: z.string().min(1),
   }),
+  /**
+   * A Files space, opened at its root: an Unreachable or full one's Notification (spec §2.17,
+   * "Notifications"). A release before the one that leaves out unknown pointers can't read it.
+   */
+  z.object({ kind: z.literal("files-space"), filesSpaceId: z.uuid() }),
 ]);
 export type Pointer = z.infer<typeof pointerSchema>;
 

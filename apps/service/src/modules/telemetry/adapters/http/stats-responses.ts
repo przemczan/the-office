@@ -1,5 +1,6 @@
 import type {
   BasicStats as BasicStatsResponse,
+  FilesSpacesHealth as FilesSpacesHealthResponse,
   FullStats as FullStatsResponse,
   StatsEngineWindows as StatsEngineWindowsResponse,
   StatsRanOn,
@@ -13,6 +14,7 @@ import type { HealthReadingsRead, SystemHealthRead } from "../../application/sys
 import type { StatsTokens } from "../../domain/basic-stats.js";
 import type { RanOn, Spend, WindowPoint } from "../../domain/full-stats.js";
 import type { StatsEngineWindows, StatsUsageWindow } from "../../ports/engine-windows.js";
+import type { StatsFilesSpaceHealth } from "../../ports/files-spaces-health.js";
 
 export function toBasicStatsResponse(stats: BasicStatsRead): BasicStatsResponse {
   return {
@@ -182,4 +184,24 @@ function toHealthReadings(read: HealthReadingsRead): SystemHealthReadResponse {
     unansweredBlocks: [...read.unansweredBlocks],
     ...(read.address === undefined ? {} : { address: read.address }),
   };
+}
+
+/** System health's Files spaces block, each as its storage answered now. */
+export function toFilesSpacesHealthResponse(
+  filesSpaces: readonly StatsFilesSpaceHealth[],
+): FilesSpacesHealthResponse {
+  return filesSpaces.map(({ id, name, kind, unreachable, lastAnsweredAt, spaceLeft }) => ({
+    id,
+    name,
+    kind,
+    state:
+      unreachable === null
+        ? { state: "ok" }
+        : {
+            state: "unreachable",
+            unreachable: { error: unreachable.error, since: unreachable.since.toISOString() },
+          },
+    lastAnsweredAt: lastAnsweredAt?.toISOString() ?? null,
+    spaceLeft,
+  }));
 }

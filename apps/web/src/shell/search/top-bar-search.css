@@ -111,6 +111,16 @@
   white-space: nowrap;
 }
 
+.top-search-where {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
 .top-search-marks {
   display: inline-flex;
   flex: none;

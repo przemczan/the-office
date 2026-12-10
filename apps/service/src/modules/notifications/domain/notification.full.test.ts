@@ -5,8 +5,11 @@ import { channelsOf, DEFAULT_ROUTING } from "./notification-kinds.js";
 import {
   decisionWaiting,
   engineDown,
+  filesSpaceFull,
+  filesSpaceUnreachable,
   gateWaiting,
   handles,
+  isKnownNotification,
   notificationOf,
   officeUpdated,
   officeUpdateFailed,
@@ -32,6 +35,9 @@ import {
 
 const CLAUDE_CODE = { id: "claude-code", name: "Claude Code" };
 const WORK_ACCOUNT = { id: "work-account", name: "Work account" };
+
+const DOCS = { id: "6f1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60", name: "Docs" };
+const ARCHIVE = { id: "0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d", name: "Archive" };
 
 const AT = new Date("2026-10-27T09:00:00Z");
 
@@ -179,6 +185,8 @@ describe("the Notifications' content", () => {
         engineDown(WORK_ACCOUNT, "connection refused", defaultPerson),
         officeUpdated("1.8.0", defaultPerson),
         officeUpdateFailed("install", "1.7.2", defaultPerson),
+        filesSpaceUnreachable(DOCS, "connect ECONNREFUSED", defaultPerson),
+        filesSpaceFull(DOCS, defaultPerson),
       ].map(({ shortLine }) => shortLine);
 
     const expected = [
@@ -188,10 +196,49 @@ describe("the Notifications' content", () => {
       "Work account is down",
       "Updated to 1.8.0",
       "Update failed, back on 1.7.2",
+      "Docs can't be reached",
+      "Docs is full",
     ];
     expect(shortLines("office-manager")).toEqual(expected);
     expect(shortLines(undefined)).toEqual(expected);
     expect(taskDone("t1", "developer").shortLine).toBeUndefined();
+  });
+
+  it("tells of a Files space Unreachable or full, in the first person or the UI's voice", () => {
+    expect(
+      [
+        filesSpaceUnreachable(DOCS, "connect ECONNREFUSED", "office-manager"),
+        filesSpaceFull(DOCS, "office-manager"),
+        filesSpaceUnreachable(DOCS, "connect ECONNREFUSED", undefined),
+        filesSpaceFull(DOCS, undefined),
+      ].map(content),
+    ).toEqual([
+      [
+        "office.files-space.unreachable",
+        "office-manager",
+        "I can't reach the Files space Docs: connect ECONNREFUSED",
+      ],
+      [
+        "office.files-space.full",
+        "office-manager",
+        "The Files space Docs is full: its storage refused a write, so nothing more goes in until it has room.",
+      ],
+      [
+        "office.files-space.unreachable",
+        null,
+        "The Files space Docs can't be reached: connect ECONNREFUSED",
+      ],
+      [
+        "office.files-space.full",
+        null,
+        "The Files space Docs is full: its storage refused a write.",
+      ],
+    ]);
+    expect(filesSpaceFull(DOCS, undefined).pointsTo).toEqual({
+      kind: "files-space",
+      filesSpaceId: DOCS.id,
+    });
+    expect(raised(filesSpaceUnreachable(DOCS, "refused", undefined)).channels).toEqual(["in-app"]);
   });
 
   it("tells a test instance's state in the UI's voice, naming its Initiative or its branch", () => {
@@ -284,6 +331,31 @@ describe("handles", () => {
     expect(handles({ kind: "engine-removed", engineId: "claude-code" }, nearlyUsed)).toBe(true);
     expect(handles({ kind: "engine-removed", engineId: "work-account" }, down)).toBe(false);
     expect(handles({ kind: "engine-removed", engineId: "claude-code" }, unnamed)).toBe(false);
+  });
+
+  it("clears a Files space's Unreachable once a call answers, full once a write lands, both once removed", () => {
+    const unreachable = raised(filesSpaceUnreachable(DOCS, "refused", undefined));
+    const full = raised(filesSpaceFull(DOCS, undefined));
+    const otherFull = raised(filesSpaceFull(ARCHIVE, undefined));
+    const answered = { kind: "files-space-answered", filesSpaceId: DOCS.id } as const;
+    const written = { kind: "files-space-written", filesSpaceId: DOCS.id } as const;
+    const removed = { kind: "files-space-removed", filesSpaceId: DOCS.id } as const;
+
+    expect([unreachable, full, otherFull].map((each) => handles(answered, each))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect([unreachable, full, otherFull].map((each) => handles(written, each))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect([unreachable, full, otherFull].map((each) => handles(removed, each))).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
 
   it("clears a test instance's Notification on the page it opens, or once the instance moves on", () => {
@@ -436,6 +508,19 @@ describe("the time a Notification names", () => {
       line: "Resets at 02:10, 02:10.",
       shortLine: "resets 02:10",
     });
+  });
+});
+
+describe("isKnownNotification", () => {
+  it("knows the Files space's kinds and pointer, and leaves out a kind or pointer it doesn't know", () => {
+    expect(isKnownNotification("office.files-space.unreachable", { kind: "files-space" })).toBe(
+      true,
+    );
+    expect(isKnownNotification("office.files-space.full", { kind: "files-space" })).toBe(true);
+    expect(isKnownNotification("office.files-space.gone", { kind: "files-space" })).toBe(false);
+    expect(isKnownNotification("office.files-space.full", { kind: "files-space-folder" })).toBe(
+      false,
+    );
   });
 });
 

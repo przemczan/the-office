@@ -1,6 +1,6 @@
 # Stats
 
-Covers: the Stats page and its two sections (Tokens and cost, System health), the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables, Files spaces block (planned) and states.
+Covers: the Stats page and its two sections (Tokens and cost, System health), the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables, Files spaces block and states.
 
 ## Where it is
 
@@ -162,8 +162,9 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 
 ## Files spaces block
 
-- Planned: this block isn't built yet ([2.11.3 Files spaces](../2.11.3-system-health.md#files-spaces)).
-- Block **Files spaces**, the same on every range: one row per Files space, with its name, its state (**OK**, or **Unreachable** with the error and **Try again**), when it last answered, and its space left, or "Not reported" for an S3-compatible one ([2.17 System health](../2.17-files-space.md#system-health)).
+- Block **Files spaces**, the same on every range, after the other blocks: one row per Files space, with its storage kind's icon and name, its state (**OK**, or **Unreachable** with the error and **Try again**), when it last answered ("Last answered 14:04", or "Never answered"), and its space left ("42 GB left"), or "Not reported" for an SMB or S3-compatible one ([2.17 System health](../2.17-files-space.md#system-health)).
+- Left out while The Office has no Files space.
+- A read that fails shows an `Alert` in the block, with **Try again**.
 - Read as the tab opens and each minute while it is visible, never in the background.
 
 ## Charts of System health

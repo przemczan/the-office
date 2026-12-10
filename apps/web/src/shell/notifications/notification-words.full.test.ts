@@ -84,6 +84,16 @@ describe("targetOf", () => {
     });
   });
 
+  it("opens a Files space at its root", () => {
+    const filesSpaceId = "6f1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60";
+    expect(
+      targetOf({ pointsTo: { kind: "files-space", filesSpaceId }, roleKey: "receptionist" }),
+    ).toEqual({
+      to: "/files-spaces/$filesSpaceId",
+      params: { filesSpaceId },
+    });
+  });
+
   it("opens an Action run's log in its Action's History", () => {
     const runId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
     expect(

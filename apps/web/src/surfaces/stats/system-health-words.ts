@@ -277,3 +277,23 @@ export function stepWords(range: SystemHealthRange, at: number, stepSeconds: num
 export function atStepWords(range: SystemHealthRange, at: number, stepSeconds: number): string {
   return range === "1h" ? ` at ${clockSecondsWords(at)}` : `, ${stepWords(range, at, stepSeconds)}`;
 }
+
+// ---- Files spaces (spec §2.17, "System health")
+export const FILES_SPACES = "Files spaces";
+export const LOADING_FILES_SPACES = "Loading the Files spaces…";
+export const COULDNT_READ_FILES_SPACES = "Couldn't read the Files spaces";
+export const FILES_SPACE_OK = "OK";
+export const FILES_SPACE_UNREACHABLE = "Unreachable";
+export const NOT_REPORTED = "Not reported";
+export const NEVER_ANSWERED = "Never answered";
+export const SPACE_LEFT = "Space left";
+export const TRYING_AGAIN = "Trying again…";
+export const spaceLeftWords = (size: string): string => `${size} left`;
+
+/** When a Files space last answered: by the clock today, with the day otherwise. */
+export function lastAnsweredWords(isoTime: string, now: Date = new Date()): string {
+  const at = new Date(isoTime);
+  const sameDay = at.toDateString() === now.toDateString();
+  const clock = clockWords(at.getTime());
+  return `Last answered ${sameDay ? clock : `${SHORT_DAY.format(at)}, ${clock}`}`;
+}

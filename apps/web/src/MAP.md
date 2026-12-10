@@ -6,8 +6,9 @@
 - The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `section-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
 - Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button, the console and network collectors (`main.tsx`) and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent.
-- Files spaces: the picker (`shell/files-space-picker/`, a step taking its Dialog's window with `step.takesWindow`), link chips (`shell/attachments/`), file Mentions.
-- Also shared: Files space uploads, Branch picker (`shell/branch-picker/`), conversation views and cards (`shell/conversation/`), `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown.
+- Files spaces: the picker (`shell/files-space-picker/`, a step taking its Dialog's window with `step.takesWindow`), link chips (`shell/attachments/`), file Mentions, search's Files group.
+- One document window and HTML preview (`document-window.tsx`, `HtmlPreviewWindow`) for any text or HTML file.
+- Also shared: Files space uploads, Branch picker, conversation views and cards, `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown.
 - A surface's sections (`WORK_SECTIONS`, `PEOPLE_SECTIONS`, `STATS_SECTIONS`; Work's counts in `shell/work/`): one list each for the rail, the section sheet and the pages.
 - Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
@@ -21,8 +22,8 @@
 ## Traps
 
 - The router's `Link` sets `aria-current` on every page under its path; lists of sections use `CurrentLink`.
-- `public/` goes to `dist/` as is, served signed out; `npm run app-icons` draws its icons from the mark.
-- Text with a time mark (queue reasons, the start check's waits, refusals and passes, a refused Start's reasons, a run's `outcome.error`, `standInFor.reason`, the stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it); a new place showing such a field must do the same.
+- `public/` goes to `dist/` as is, served signed out; `npm run app-icons` draws its icons.
+- Text with a time mark (queue reasons, start check waits, refusals, a run's `outcome.error`, `standInFor.reason`, stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it); a new place showing one must too.
 - A new action on a record is called with `callOfficeAction` from its contracts declaration.
 - Signed out is learned only from a 401 (`SignedOut`, `sendToSignIn`); the event stream starts only once `GET /account` answered (`useConnectedEventStream`), and close code 4401 stops it.
 - `RootLayout` chooses bare vs shell by the matches shown, never the location; routes stay the root's children (the Open page's route ids expect it).
@@ -38,7 +39,7 @@
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
 - Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
 - Images pasted in a message box go to the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
-- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card), so other windows need no ToastProvider.
+- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card): other windows need no ToastProvider.
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
 - On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (what the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`.
 - The chat composer isn't autofocused on a phone; a press on the message box raises the keyboard, on `.message-list` hides it.
@@ -97,7 +98,7 @@
 - `engine.ts`: engineSettingsQuery, addEngine, changeEngine, changeEngineSettings, placeStandInEngine, removeStandInEngine, engineRemovalQuery, removeEngine, engineAccountQuery, startEngineSignIn, enterEngineSignInCode, pasteEngineToken, setEngineApiKey, refreshEngineModels, signOutOfEngine, useEngineAccountChanged, engineEventInvalidations, engineEventCacheUpdates
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
-- `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, deleteForGood, emptyBin, rescan, tryConnectionAgain, addFilesSpace, renameFilesSpace, changeFilesSpaceStorage, cancelFilesSpaceCopy, removeFilesSpace, setFilesSpaceSettings, setProjectSpace, filesSpaceEventInvalidations
+- `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, writeFile, deleteForGood, emptyBin, rescan, tryConnectionAgain, addFilesSpace, renameFilesSpace, changeFilesSpaceStorage, cancelFilesSpaceCopy, removeFilesSpace, setFilesSpaceSettings, setProjectSpace, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient
 - `linked-identities.ts`: LINKED_IDENTITIES, linkedIdentityQueries, continueWith, startLinking, unlinkIdentity
@@ -120,7 +121,7 @@
 - `pull-requests.ts`: pullRequestQueries, refreshPullRequests, mergePullRequest, closePullRequest, pullRequestRefusalOf, pullRequestEventInvalidations
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
-- `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
+- `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, FILES_SPACES_HEALTH, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
 - `users.ts`: ACCOUNT, USERS, FIRST_RUN_SETUP, userQueries, userEventInvalidations, addUser, newOneTimePassword, removeUser, setFirstPassword, changeProfile, changePassword, saveAppearance, createFirstUser, closeFirstRunSetup, signInWithPassword, signInWithCode, setUpAuthenticator, confirmAuthenticator, turnOffAuthenticator, makeNewRecoveryCodes, signOut, signOutDevice, SIGN_IN_PATH, SIGN_IN_CODE_PATH, returnPathOf
 - `work.ts`: TASKS, PERSON_TASKS, ATTACHMENTS, FIRE_ALARM, ideaQueries, ArchiveAsked, initiativeQueries, officeWideLimitQuery, changeOfficeWideLimit, archivePeriodQuery, changeArchivePeriod, autoModeQuery, usageSettingsQuery, changeUsageMeasure, changeEngineCaps, soundTheAlarm, giveTheAllClear, savedViewsQuery, saveView, removeView, dropReasonQueries, addDropReason, renameDropReason, removeDropReason, searchQuery, taskQueries, EveryTask, useEveryTask, onboardingsQuery, attachmentQueries, SHOWN_TEXT_LIMIT, ShownText, captureIdea, editIdea, shapeIdea, planIdea, shapeIntoInitiative, startShapingThread, planInitiative, planInitiativeWith, startReadyTasks, confirmInitiative, initiativeBackToShaping, pauseInitiative, resumeInitiative, dropInitiative, archiveInitiative, restoreInitiative, writeInitiativeOutcome, setInitiativePipelines, addTaskToInitiative, dropIdea, restoreIdea, createTask, changePriority, chooseTargetBranch, changeKind, changeCausedBy, changeFoundInVersion, changeTags, placeTask, changeTitle, changeDescription, changeCommitMessage, changeTaskEngine, setTaskAutoMode, setInitiativeAutoMode, changeInitiativeEngine, planTask, moveBackToBacklog, makeAPlan, PlanSaving, savePlan, confirmPlan, saveDefinitionOfDone, confirmDefinitionOfDone, setPipeline, addDependency, removeDependency, addToInitiative, takeOutOfInitiative, markReady, startTask, resolveConflicts, takeOutOfQueue, moveUpInQueue, moveToTopOfQueue, pauseTask, parkTask, unparkTask, stopTask, resumeTask, restartTask, startTaskOver, reopenTask, moveTask, dropTask, archiveTask, restoreTask, addLink, FilesSpaceAttachmentOwner, addFilesSpaceLinks, addFilesSpaceCopies, addFile, removeAttachments, attachmentContentUrl, workEventInvalidations, workEventCacheUpdates
@@ -275,10 +276,11 @@
 - `attachment-rounds.ts`: AttachmentRound, attachmentRounds, attachmentsOfGateRun, oneRound, roundName
 - `attachment-selection.ts`: AttachmentSelection, NOTHING_PICKED, AttachmentPicking, pressAttachment, pickedAmong, pickedMark, pressAll, AttachmentChoice
 - `attachment-viewer.tsx`: MessageImageShown, ViewedImage, IMAGE_REMOVED, AttachmentViewer
+- `document-window.tsx`: DocumentShownAs, shownAsOf, DocumentText, DocumentWindow
 - `files-space-link-attachment-words.ts`: linkMarkWords, filesSpaceLinkIcon, copiedFromWords, staysInFilesSpaceWords, removeAttachmentsWords, SAVE_TO_FILES_SPACE
 - `files-space-link-chip.tsx`: FilesSpaceLinkAttachment, FilesSpaceLinkChipContent, FilesSpaceLinkMark
 - `files-space-link-window.tsx`: LinkWindowKind, linkWindowKindOf, LinkedFile, FilesSpaceLinkWindow, LinkedFileDownload
-- `html-preview-dialog.tsx`: HtmlPreviewDialog
+- `html-preview-dialog.tsx`: HtmlPreviewDialog, OpenTheOriginal, HtmlPreviewWindow
 - `image-thumbnail.tsx`: ImageThumbnail
 - `pasted-files.fixtures.ts`: clipboardOf, paste, screenshot
 - `pasted-files.ts`: pastedFiles, pastedImageName, usePastedFiles

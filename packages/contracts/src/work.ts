@@ -4,6 +4,7 @@ import { engineIdSchema } from "./engines.js";
 import {
   filesSpaceChangeSchema,
   filesSpaceCopyOriginSchema,
+  filesSpaceEntryKindSchema,
   filesSpaceLinkStateSchema,
   newFilesSpaceAttachmentsSchema,
 } from "./files-space-links.js";
@@ -1995,6 +1996,24 @@ const foundFields = { id: z.uuid(), projectIds: z.array(z.string()) };
 const countOfKind = z.number().int().nonnegative();
 
 /**
+ * A file or folder the top bar's search found: its entry's id, its Files space, and what its icon
+ * and "<Files space> › <folder path>" line show. `folderPath` is the folder it is in, "" for the root.
+ */
+export const filesSpaceFoundSchema = z.object({
+  id: z.uuid(),
+  filesSpaceId: z.uuid(),
+  filesSpaceName: z.string(),
+  kind: filesSpaceEntryKindSchema,
+  /** Null for a folder. */
+  mediaType: z.string().nullable(),
+  /** Whether a file is a text file; null for a folder. */
+  text: z.boolean().nullable(),
+  name: z.string(),
+  folderPath: z.string(),
+});
+export type FilesSpaceFound = z.infer<typeof filesSpaceFoundSchema>;
+
+/**
  * GET /search: what the top bar's search found in the Projects the Project filter shows, by kind,
  * the best matches first; and how many more of each kind match in other Projects.
  */
@@ -2011,6 +2030,11 @@ export const searchResultsSchema = z.object({
   attachments: z.array(
     z.object({ ...foundFields, name: z.string(), owner: attachmentOwnerSchema }),
   ),
+  /**
+   * Files and folders of every Files space, by name from the index (spec §2.17, "Search"). Files
+   * spaces are in no Project, so the Project filter narrows none and `inOtherProjects` counts none.
+   */
+  files: z.array(filesSpaceFoundSchema),
   inOtherProjects: z.object({
     tasks: countOfKind,
     ideas: countOfKind,

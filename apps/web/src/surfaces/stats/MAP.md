@@ -4,13 +4,13 @@
 
 - The Stats page ([the design](../../../../../docs/design/stats.html) is its UI spec): two sections, listed in the rail (`stats-frame.tsx`).
 - **Tokens and cost** at `/stats` (`stats-page.tsx`: basic stats always, full stats from Grafana once it answers, laid out by `GET /stats/full`'s `state`)
-- **System health** at `/stats/system-health` (`system-health.tsx`, `health-blocks.tsx`, `slowest-table.tsx`, `statement-fold.tsx`).
+- **System health** at `/stats/system-health` (`system-health.tsx`, `health-blocks.tsx`, `slowest-table.tsx`, `statement-fold.tsx`, and `files-spaces-block.tsx`, the Files spaces block on every range).
 - Full blocks: `usage-over-time.tsx`, `costliest-work.tsx`, `windows-over-time.tsx`; basic blocks: Tokens per day, top Tasks, Usage windows now, This week.
 - Shared parts: `stats-parts.tsx` (`StatsBlock`, `BarsChart`, `Picker`), `line-chart.tsx` (`LineChart`), `useChartPick`, `FullStatsAlert`, `statsMessageOf`; words in `stats-words.ts` and `system-health-words.ts`; `stats.css` (tokens only).
 
 ## Talks to
 
-- `api/telemetry.ts` (`statsQueries.basic`, `.full`, `.systemHealth`, `telemetryQueries.settings()`), `projectQueries.list()`; the shell's `useProjectFilter`, `TokenCount`, `tokensShort`, `ProjectChip`, `BlockLoader`, strip window words, `time.ts`. See [the web app's map](../../MAP.md).
+- `api/telemetry.ts` (`statsQueries.basic`, `.full`, `.systemHealth`, `.filesSpacesHealth`, `telemetryQueries.settings()`), `projectQueries.list()`, `tryConnectionAgain`; the shell's `useTabVisible`, `sizeWords`; the shell's `useProjectFilter`, `TokenCount`, `tokensShort`, `ProjectChip`, `BlockLoader`, strip window words, `time.ts`. See [the web app's map](../../MAP.md).
 
 ## Traps
 
@@ -20,6 +20,7 @@
 - The contract has no first data point date: nothing is hatched "Nothing sent yet" on the full stats.
 - The slowest table is a plain `table` (`DataTable` can't carry `aria-sort`).
 - Estimated cost is always called estimated, in US dollars (`usdWords`).
+- The Files spaces block reads each storage: only as the tab opens and each minute while it is visible (`useTabVisible`, `refetchIntervalInBackground: false`), never on the 5-second reading; left out when the answer is empty.
 - Tests stub `ResizeObserver` for Tooltips; segmented controls' inline styles break jsdom's `cloneNode`, so find buttons without `shownText`.
 
 ## Spec
@@ -33,6 +34,7 @@
 ### ./
 
 - `costliest-work.tsx`: CostliestWork
+- `files-spaces-block.tsx`: FilesSpacesBlock
 - `full-stats.tsx`: useStatsRange, statsRangeOf, RangePicker, CoverageLine, SettingsLink, FullStatsAlert, FullStatsBlocks
 - `health-blocks.tsx`: HealthBlockProps, ResponsivenessBlock, CpuAndMemoryBlock, RequestsBlock, DatabaseBlock
 - `line-chart.tsx`: LineSeries, LineGuide, TimeTick, LineChart
@@ -42,7 +44,7 @@
 - `stats-page.tsx`: StatsPage
 - `stats-parts.tsx`: StatsBlock, OfficeWideBadge, TableToggle, PickerOption, Picker, TipRow, ChartPick, useChartPick, niceStep, projectColourClass, projectColourStyle, ChartStep, ChartSegment, ChartUnder, BarsChart
 - `stats-words.ts`: STATS_TITLE, STATS_SUB, OFFICE_WIDE, OFFICE_WIDE_WORDS, TOKENS_PER_DAY, KIND_NAMES, CACHE_READS, TOTAL, DAY, TODAY, SHOW_AS_TABLE, SHOW_AS_CHART, TOKENS_IN_DAYS, TOP_TASKS, TOP_TASKS_EMPTY, TOP_TASKS_HINT, USAGE_WINDOWS_NOW, NO_USAGE_WINDOWS, NOT_READ_YET, FIVE_HOUR_WINDOW, SEVEN_DAY_WINDOW, THIS_WEEK, TASKS_DONE, TASKS_DONE_TEXT, STAGE_RETRIES, STAGE_RETRIES_TEXT, LOADING, FULL_STATS, FULL_STATS_ADD, SETTINGS_TELEMETRY, StatsMessage, statsMessageOf, MESSAGE_WORDS, ENVIRONMENT_STEP, LOADING_FULL, RANGE, RANGE_LABELS, RANGE_WORDS, COVERAGE, USAGE_OVER_TIME, MEASURE, MEASURE_LABELS, Measure, SPLIT_BY, SPLIT_LABELS, EMPTY_GROUP_WORDS, OTHER, ESTIMATED, ESTIMATED_COST, TOKENS, NOTHING_RAN, noEngineCallWords, COSTLIEST, SHOW, COSTLIEST_LABELS, CostliestList, TASK, INITIATIVE, costliestWhenWords, costliestEmptyWords, costPerStageLabel, OUTSIDE_A_STAGE, INITIATIVE_THREADS, runWords, plural, runsWords, retriesCostWords, tasksWords, WINDOWS_OVER_TIME, ENGINE, WHEN, GUIDE_90, GUIDE_100, NO_WINDOW_READING, runningOnWords, nothingRanWords, STAGE, STILL_RUNNING, GRAFANA_STARTING, GRAFANA_STARTING_TEXT, GRAFANA_FAILED, unreachableWords, UNREACHABLE_TEXT, TRY_AGAIN, GRAFANA_REJECTED, rejectedWords, NO_DATA, NO_DATA_TEXT, usdWords, usdAxisWords, DAY_MS, stepLabel, stepLong, axisLabel, whenLong, stretchWords, dayLabel, dayLong, sinceWords, windowResetWords
-- `system-health-words.ts`: HEALTH_RANGE_LABELS, HEALTH_RANGE_WORDS, LOADING_HEALTH, sourceHourWords, SOURCE_LONGER, updatedWords, lastAnswerWords, COULDNT_READ, couldntReadWords, LONGER_RANGES, LONGER_WORDS, LONGER_UNTIL_GRAFANA, LONGER_UNTIL_EXPORT, SHOW_THE_LAST_HOUR, NO_DATA_HEALTH_TEXT, LOAD_NOW, LOAD_NOW_WHEN, LOAD_FIGURES, RESPONSIVENESS, RESPONSIVENESS_NOTE, EVENT_LOOP_LAG, GUIDE_100_MS, CPU_AND_MEMORY, CPU_AND_MEMORY_NOTE, OFFICE_CPU, OF_ONE_CORE, OF_THE_WORKSTATION, OFFICE_MEMORY, WORKSTATION, REQUESTS, REQUESTS_FOOT, DATABASE, DATABASE_FOOT_HOUR, DATABASE_FOOT_LONGER, NOTHING_READ_YET, BEFORE_THIS_START, NOTHING_SENT_YET, READING, STEP, MEASURE_WORDS, HealthMeasure, REQUESTS_A_MINUTE, QUERIES_A_MINUTE, P95_TIME, WAITING_FOR_A_CONNECTION, miniFigureLead, lagLeadWords, longestWaitWords, countHeadWords, REQUESTS_NOUN, QUERIES_NOUN, waitedWords, summaryWords, SLOWEST_ROUTES, SLOWEST_ROUTES_WHEN, SLOWEST_QUERIES, SLOWEST_QUERIES_WHEN, SLOWEST_QUERIES_BY_TABLE, SLOWEST_QUERIES_BY_TABLE_WHEN, ROUTE, STATEMENT_SHAPE, WHOLE_SHAPE, COPY_SHAPE, SHAPE_COPIED, SHAPE_NOT_COPIED, CALLED_FROM, CALLED_FROM_NONE, OPERATION_AND_TABLE, REQUESTS_COLUMN, QUERIES_COLUMN, SORT_LABELS, SlowestSort, sortByWords, ROUTE_NOUNS, SHAPE_NOUNS, TABLE_NOUNS, UNMATCHED, showAllWords, SHOW_FIRST_10, slowestFootWords, noRequestWords, noQueryWords, msWords, msAxisWords, durationWords, mbWords, mbAxisWords, percentWords, countWords, countShortWords, NO_FIGURE, clockWords, clockSecondsWords, shortDayWords, stepWords, atStepWords
+- `system-health-words.ts`: HEALTH_RANGE_LABELS, HEALTH_RANGE_WORDS, LOADING_HEALTH, sourceHourWords, SOURCE_LONGER, updatedWords, lastAnswerWords, COULDNT_READ, couldntReadWords, LONGER_RANGES, LONGER_WORDS, LONGER_UNTIL_GRAFANA, LONGER_UNTIL_EXPORT, SHOW_THE_LAST_HOUR, NO_DATA_HEALTH_TEXT, LOAD_NOW, LOAD_NOW_WHEN, LOAD_FIGURES, RESPONSIVENESS, RESPONSIVENESS_NOTE, EVENT_LOOP_LAG, GUIDE_100_MS, CPU_AND_MEMORY, CPU_AND_MEMORY_NOTE, OFFICE_CPU, OF_ONE_CORE, OF_THE_WORKSTATION, OFFICE_MEMORY, WORKSTATION, REQUESTS, REQUESTS_FOOT, DATABASE, DATABASE_FOOT_HOUR, DATABASE_FOOT_LONGER, NOTHING_READ_YET, BEFORE_THIS_START, NOTHING_SENT_YET, READING, STEP, MEASURE_WORDS, HealthMeasure, REQUESTS_A_MINUTE, QUERIES_A_MINUTE, P95_TIME, WAITING_FOR_A_CONNECTION, miniFigureLead, lagLeadWords, longestWaitWords, countHeadWords, REQUESTS_NOUN, QUERIES_NOUN, waitedWords, summaryWords, SLOWEST_ROUTES, SLOWEST_ROUTES_WHEN, SLOWEST_QUERIES, SLOWEST_QUERIES_WHEN, SLOWEST_QUERIES_BY_TABLE, SLOWEST_QUERIES_BY_TABLE_WHEN, ROUTE, STATEMENT_SHAPE, WHOLE_SHAPE, COPY_SHAPE, SHAPE_COPIED, SHAPE_NOT_COPIED, CALLED_FROM, CALLED_FROM_NONE, OPERATION_AND_TABLE, REQUESTS_COLUMN, QUERIES_COLUMN, SORT_LABELS, SlowestSort, sortByWords, ROUTE_NOUNS, SHAPE_NOUNS, TABLE_NOUNS, UNMATCHED, showAllWords, SHOW_FIRST_10, slowestFootWords, noRequestWords, noQueryWords, msWords, msAxisWords, durationWords, mbWords, mbAxisWords, percentWords, countWords, countShortWords, NO_FIGURE, clockWords, clockSecondsWords, shortDayWords, stepWords, atStepWords, FILES_SPACES, LOADING_FILES_SPACES, COULDNT_READ_FILES_SPACES, FILES_SPACE_OK, FILES_SPACE_UNREACHABLE, NOT_REPORTED, NEVER_ANSWERED, SPACE_LEFT, TRYING_AGAIN, spaceLeftWords, lastAnsweredWords
 - `system-health.tsx`: useHealthRange, healthRangeOf, SystemHealthPage
 - `usage-over-time.tsx`: UsageOverTime
 - `windows-over-time.tsx`: WindowsOverTime

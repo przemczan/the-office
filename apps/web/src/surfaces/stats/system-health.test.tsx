@@ -1,4 +1,5 @@
 import type {
+  FilesSpacesHealth,
   SystemHealth,
   SystemHealthPoint,
   SystemHealthRead,
@@ -147,6 +148,7 @@ const pages = {
 function openHealth(answers: Answers = {}, path = "/stats/system-health") {
   const sent = stubService({
     "GET /api/stats/system-health?range=1h": () => ({ status: 200, body: HEALTH }),
+    "GET /api/stats/system-health/files-spaces": () => ({ status: 200, body: [] }),
     "GET /api/settings/telemetry": () => ({ status: 200, body: OFF }),
     "GET /api/stats/basic": () => ({ status: 404 }),
     "GET /api/stats/full?range=7d&split=model": () => ({ status: 200, body: { state: "not-on" } }),
@@ -534,5 +536,128 @@ describe("reading System health again", () => {
         readings: { state: "starting", address: "http://127.0.0.1:3300" },
       }),
     ).toBe(3_000);
+  });
+});
+
+const DOCS_ID = "6f1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60";
+const BUCKET_ID = "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a";
+
+const FILES_SPACES: FilesSpacesHealth = [
+  {
+    id: DOCS_ID,
+    name: "Docs",
+    kind: "local-disk",
+    state: { state: "ok" },
+    lastAnsweredAt: new Date().toISOString(),
+    spaceLeft: 42_000_000_000,
+  },
+  {
+    id: BUCKET_ID,
+    name: "Bucket",
+    kind: "s3-compatible",
+    state: {
+      state: "unreachable",
+      unreachable: { error: "getaddrinfo ENOTFOUND s3.example", since: new Date().toISOString() },
+    },
+    lastAnsweredAt: null,
+    spaceLeft: "not-reported",
+  },
+];
+
+const FILES_SPACES_READ = "GET /api/stats/system-health/files-spaces";
+
+describe("System health's Files spaces block", () => {
+  it("lists each Files space as OK or Unreachable, when it last answered and its space left", async () => {
+    const { opened } = openHealth({
+      [FILES_SPACES_READ]: () => ({ status: 200, body: FILES_SPACES }),
+    });
+    const { page } = await opened;
+    await until(() => expect(page.textContent).toContain("Bucket"));
+
+    const filesSpaces = block(page, "Files spaces");
+    expect(filesSpaces.textContent).toContain("Office-wide");
+    expect(filesSpaces.textContent).toContain("the same on every range");
+    const [docs, bucket] = [...filesSpaces.querySelectorAll("li")];
+    expect(docs?.textContent).toContain("OK");
+    expect(docs?.textContent).toMatch(/Last answered \d\d:\d\d/);
+    expect(docs?.textContent).toContain("42 GB left");
+    expect(bucket?.textContent).toContain("Unreachable");
+    expect(bucket?.textContent).toContain("getaddrinfo ENOTFOUND s3.example");
+    expect(bucket?.textContent).toContain("Never answered");
+    expect(bucket?.textContent).toContain("Not reported");
+  });
+
+  it("runs the connection check on Try again, then reads the block again", async () => {
+    let checked = false;
+    const { sent, opened } = openHealth({
+      [FILES_SPACES_READ]: () => ({
+        status: 200,
+        body: checked
+          ? FILES_SPACES.map((each) => ({ ...each, state: { state: "ok" } }))
+          : FILES_SPACES,
+      }),
+      [`POST /api/files-spaces/${BUCKET_ID}/connection-check`]: () => {
+        checked = true;
+        return { status: 200, body: { id: BUCKET_ID } };
+      },
+    });
+    const { page } = await opened;
+    await until(() => expect(page.textContent).toContain("getaddrinfo ENOTFOUND"));
+
+    await act(async () => button(block(page, "Files spaces"), "Try again").click());
+
+    await until(() => expect(page.textContent).not.toContain("getaddrinfo ENOTFOUND"));
+    expect(sent.map(({ request }) => request)).toContain(
+      `POST /api/files-spaces/${BUCKET_ID}/connection-check`,
+    );
+  });
+
+  it("is left out while The Office has no Files space", async () => {
+    const { sent, opened } = openHealth();
+    const { page } = await opened;
+    await until(() => expect(page.textContent).toContain("Sessions running"));
+    await until(() => expect(sent.map(({ request }) => request)).toContain(FILES_SPACES_READ));
+
+    expect(page.textContent).not.toContain("Files spaces");
+  });
+
+  it("reads again each minute while the tab is visible, and never while it is hidden", async () => {
+    let visibility: DocumentVisibilityState = "visible";
+    const visibilitySpy = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockImplementation(() => visibility);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { sent, opened } = openHealth({
+        [FILES_SPACES_READ]: () => ({ status: 200, body: FILES_SPACES }),
+      });
+      const { page } = await opened;
+      await until(() => expect(page.textContent).toContain("Bucket"));
+      const reads = (): number =>
+        sent.filter(({ request }) => request === FILES_SPACES_READ).length;
+      expect(reads()).toBe(1);
+
+      await act(async () => vi.advanceTimersByTimeAsync(59_000));
+      expect(reads()).toBe(1);
+      await act(async () => vi.advanceTimersByTimeAsync(1_000));
+      await until(() => expect(reads()).toBe(2));
+
+      visibility = "hidden";
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(3 * 60_000));
+      expect(reads()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      visibilitySpy.mockRestore();
+    }
+  });
+
+  it("is read every minute, never in the background", () => {
+    const visible = statsQueries.filesSpacesHealth(true);
+    expect(visible.refetchInterval).toBe(60_000);
+    expect(visible.refetchIntervalInBackground).toBe(false);
+    expect(statsQueries.filesSpacesHealth(false).refetchInterval).toBe(false);
   });
 });

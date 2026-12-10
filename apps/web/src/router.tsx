@@ -32,7 +32,7 @@ import { BinTab } from "./surfaces/files-spaces/bin/bin-tab.tsx";
 import { FilePage } from "./surfaces/files-spaces/file-page/file-page.tsx";
 import { FilesSpaceLayout } from "./surfaces/files-spaces/files-space-layout.tsx";
 import { FilesSpacesHome, FilesSpacesPage } from "./surfaces/files-spaces/files-spaces-page.tsx";
-import { historySearchOf } from "./surfaces/files-spaces/files-spaces-search.ts";
+import { folderSearchOf, historySearchOf } from "./surfaces/files-spaces/files-spaces-search.ts";
 import { FolderView } from "./surfaces/files-spaces/folder-view.tsx";
 import { HistoryTab } from "./surfaces/files-spaces/history/history-tab.tsx";
 import { LiveViewPage } from "./surfaces/live-view/live-view-page.tsx";
@@ -600,6 +600,7 @@ const filesSpaceRootFolderRoute = createRoute({
   getParentRoute: () => filesSpaceRoute,
   path: "/",
   component: FolderView,
+  validateSearch: folderSearchOf,
   staticData: { title: "Files spaces" },
 });
 
@@ -607,6 +608,7 @@ const filesSpaceFolderRoute = createRoute({
   getParentRoute: () => filesSpaceRoute,
   path: "folders/$folderId",
   component: FolderView,
+  validateSearch: folderSearchOf,
   staticData: { title: "Files spaces" },
 });
 

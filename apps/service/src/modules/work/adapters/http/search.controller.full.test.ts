@@ -130,6 +130,7 @@ describe("GET /search", () => {
       ideas: [],
       initiatives: [],
       attachments: [],
+      files: [],
       inOtherProjects: NONE_IN_OTHER_PROJECTS,
     };
     expect(await searched("")).toEqual(nothing);

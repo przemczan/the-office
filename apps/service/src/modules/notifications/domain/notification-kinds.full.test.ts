@@ -61,6 +61,9 @@ describe("ROUTING_LEVELS", () => {
       "office.update",
       "office.update.done",
       "office.update.failed",
+      "office.files-space",
+      "office.files-space.unreachable",
+      "office.files-space.full",
     ]);
   });
 });
@@ -94,6 +97,8 @@ describe("channelsOf", () => {
       "office.alarm-lifted": ["in-app"],
       "office.update.done": ["in-app"],
       "office.update.failed": ["in-app"],
+      "office.files-space.unreachable": ["in-app"],
+      "office.files-space.full": ["in-app"],
     });
   });
 

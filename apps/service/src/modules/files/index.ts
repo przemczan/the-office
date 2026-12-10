@@ -42,9 +42,15 @@ export {
   FilesSpaceBecameUnreachable,
   FilesSpaceFolderChanged,
   FilesSpaceReachableAgain,
+  FilesSpaceRefusedAsFull,
   FilesSpaceRemoved,
   FilesSpaceRescanned,
   FilesSpaceSettingsChanged,
+  FilesSpaceWriteSucceeded,
   type MadeBy,
 } from "./domain/files-space-events.js";
 export { FilesSpaceCredentialMasks } from "./application/files-space-credential-masks.js";
+export {
+  FilesSpacesHealthReadings,
+  type FilesSpaceHealthReading,
+} from "./application/files-spaces-health-readings.js";

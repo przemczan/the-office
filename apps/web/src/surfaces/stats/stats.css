@@ -1833,3 +1833,64 @@ th[aria-sort] .stats-sort svg {
     min-width: 160px;
   }
 }
+
+/* ---- Files spaces */
+.stats-files-spaces {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-files-space {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.stats-files-space + .stats-files-space {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.stats-files-space-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.stats-files-space-name {
+  display: inline-flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: 600;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.stats-files-space-figure {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-files-space-unreachable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.stats-files-space-error {
+  flex: 1 1 16rem;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--danger-fg);
+  overflow-wrap: anywhere;
+}

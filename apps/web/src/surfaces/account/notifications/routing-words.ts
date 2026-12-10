@@ -53,6 +53,7 @@ export const ROUTING_GROUPS: readonly RoutingGroup[] = [
       { level: "office.alarm-lifted", label: "Alarm lifted with work waiting" },
       { level: "office.update.done", label: "The Office updated" },
       { level: "office.update.failed", label: "An Office update failed" },
+      { level: "office.files-space", label: "A Files space unreachable or full" },
     ],
   },
 ];

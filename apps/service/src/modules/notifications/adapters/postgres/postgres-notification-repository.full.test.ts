@@ -48,7 +48,7 @@ describe("PostgresNotificationRepository, rows of a newer release", () => {
   it("leaves out an unknown kind or pointer from open and received Notifications, keeping the rows", async () => {
     const known = notification();
     const unknownKind = notification({
-      kind: "office.files-space.full" as Notification["kind"],
+      kind: "office.later-release.kind" as Notification["kind"],
       pointsTo: { kind: "office" },
     });
     const unknownPointer = notification({

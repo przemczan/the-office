@@ -47,6 +47,7 @@ import {
   type FolderTarget,
 } from "./entry-actions.tsx";
 import { FileWindow, windowKindOf, type FileWindowKind } from "./file-page/file-windows.tsx";
+import { FindByNameField, useFindByName } from "./find-by-name.tsx";
 import { EntryElsewhere, FilesSpaceLoading, NotFound, Unreadable } from "./files-space-states.tsx";
 import {
   cantBeRead,
@@ -62,6 +63,10 @@ import {
   ENTRY_KIND_ICONS,
   entryKindShown,
   entrySizeWords,
+  FIND_BY_NAME_NOTE,
+  FIND_NOT_READ,
+  findEmptyWords,
+  foundWhere,
   FOLDED_PARTS,
   FOLDED_PARTS_LABEL,
   folderNameShown,
@@ -89,6 +94,7 @@ import {
   SIZE_COLUMN,
   sortLabel,
   TRY_AGAIN,
+  WHERE_COLUMN,
   writesDisabledWords,
 } from "./files-spaces-words.ts";
 import { LinkedMark } from "./linked-mark.tsx";
@@ -117,7 +123,8 @@ import {
 import { useWindowedRows } from "./windowed-rows.ts";
 
 // The Files tab of a folder (spec screens/files-spaces.md, "Folder bar", "Listing", "Selecting",
-// "Dragging"): its path, then its folders and files, read a page at a time as they scroll into view.
+// "Dragging", "Search"): its path, then its folders and files, read a page at a time as they scroll
+// into view; or, while Find by name holds words, the files and folders whose name matches.
 
 /** A row's height before one is measured; the CSS sets it. */
 const ROW_HEIGHT = 44;
@@ -232,8 +239,13 @@ export function FolderContents({
     onGone: (gone) => setSelection((was) => unpicked(was, gone)),
   });
   const [sort, setSort] = useState<ListingSort>(() => readSort(localStorage));
-  const rows = sortedEntries(entries, sort);
-  const order = rows.map(({ id }) => id);
+  const find = useFindByName(filesSpace);
+  // The matches stand in place of the listing, best match first.
+  const found = find.finding ? (find.hits ?? []).map(({ entry }) => entry) : undefined;
+  const rows = found ?? sortedEntries(entries, sort);
+  // Only the shown Files space's rows are picked: another's are opened, downloaded or linked.
+  const own = (entry: FilesSpaceEntry): boolean => entry.filesSpaceId === filesSpace.id;
+  const order = rows.filter(own).map(({ id }) => id);
   const selection = keptListed(heldSelection, order);
   const picked = pickedInOrder(selection, rows);
   const [drop, setDrop] = useState<DropTarget | null>(null);
@@ -265,8 +277,21 @@ export function FolderContents({
     return () => window.removeEventListener("keydown", clearOnEscape);
   }, [selection.picked.size]);
 
+  // Esc with nothing picked brings the folder back, as the field's own Esc does.
+  const findClear = find.clear;
+  useEffect(() => {
+    if (!find.finding || selection.picked.size > 0) return;
+    const clearOnEscape = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="menu"]') !== null) return;
+      findClear();
+    };
+    window.addEventListener("keydown", clearOnEscape);
+    return () => window.removeEventListener("keydown", clearOnEscape);
+  }, [find.finding, findClear, selection.picked.size]);
+
   const open = (entry: FilesSpaceEntry): void => {
-    const params = { filesSpaceId: filesSpace.id };
+    const params = { filesSpaceId: entry.filesSpaceId };
     if (entry.kind === "folder") {
       void navigate({
         to: "/files-spaces/$filesSpaceId/folders/$folderId",
@@ -288,7 +313,8 @@ export function FolderContents({
   };
 
   const press = (entry: FilesSpaceEntry, event: MouseEvent): void => {
-    if (event.shiftKey) setSelection(rangeToggled(selection, order, entry.id));
+    if (!own(entry)) open(entry);
+    else if (event.shiftKey) setSelection(rangeToggled(selection, order, entry.id));
     else if (event.ctrlKey || event.metaKey || (phone && selectMode.on)) {
       setSelection(toggled(selection, entry.id));
     } else open(entry);
@@ -377,8 +403,10 @@ export function FolderContents({
       ) : (
         <div className="files-folder-bar">
           <Crumbs filesSpace={filesSpace} parts={parts} drop={drop} dropProps={folderDrop} />
+          <FindByNameField filesSpace={filesSpace} find={find} />
         </div>
       )}
+      {find.finding && <p className="files-find-note">{FIND_BY_NAME_NOTE}</p>}
       {projectSpace !== undefined && (
         <div className="files-project-space-line">
           {PROJECT_SPACE_OF}
@@ -388,7 +416,7 @@ export function FolderContents({
           </Link>
         </div>
       )}
-      {reading && (
+      {(found === undefined ? reading : find.reading) && (
         <div
           className="files-reading"
           role="progressbar"
@@ -405,7 +433,21 @@ export function FolderContents({
         drop={drop}
         linkedPlaces={linkedPlaces}
         actions={actions}
-        readMore={readMore}
+        readMore={found === undefined ? readMore : undefined}
+        found={
+          found === undefined
+            ? undefined
+            : {
+                where: new Map(
+                  (find.hits ?? []).map(({ filesSpaceName, entry }) => [
+                    entry.id,
+                    foundWhere(filesSpaceName, entry.path),
+                  ]),
+                ),
+                empty: find.hits === undefined ? undefined : findEmptyWords(find.text.trim()),
+              }
+        }
+        own={own}
         onPressSort={pressSort}
         onPickAll={() => setSelection(allToggled(selection, order))}
         onPickBox={(entry, shift) =>
@@ -424,6 +466,7 @@ export function FolderContents({
         folderDrop={folderDrop}
         listingDrop={{
           onDragOver: (event) => {
+            if (found !== undefined) return;
             if (held !== undefined || !carriesFiles(event.dataTransfer)) return;
             event.preventDefault();
             event.dataTransfer.dropEffect = "copy";
@@ -436,6 +479,7 @@ export function FolderContents({
             if (!(next instanceof Node) || !event.currentTarget.contains(next)) setDrop(null);
           },
           onDrop: (event) => {
+            if (found !== undefined) return;
             if (held !== undefined || !carriesFiles(event.dataTransfer)) return;
             event.preventDefault();
             setDrop(null);
@@ -443,7 +487,12 @@ export function FolderContents({
           },
         }}
       />
-      {readError !== undefined && (
+      {found !== undefined && find.error !== null && (
+        <div className="files-read-more-error" role="alert">
+          <RefusalAlert title={FIND_NOT_READ} error={find.error} />
+        </div>
+      )}
+      {found === undefined && readError !== undefined && (
         <div className="files-read-more-error" role="alert">
           <RefusalAlert
             title={cantBeRead(shown.folderName)}
@@ -708,6 +757,8 @@ function Listing({
   linkedPlaces,
   actions,
   readMore,
+  found,
+  own,
   onPressSort,
   onPickAll,
   onPickBox,
@@ -727,6 +778,14 @@ function Listing({
   readonly linkedPlaces: ReadonlyMap<string, number>;
   readonly actions: EntryActions;
   readonly readMore?: () => void;
+  /** Find by name's matches in place of the folder's rows: each one's Where, by its id. */
+  readonly found?: {
+    readonly where: ReadonlyMap<string, string>;
+    /** The empty state's words; undefined until the first answer. */
+    readonly empty: string | undefined;
+  };
+  /** Whether an entry is the shown Files space's, so picked, dragged and dropped on. */
+  readonly own: (entry: FilesSpaceEntry) => boolean;
   readonly onPressSort: (column: SortColumn) => void;
   readonly onPickAll: () => void;
   readonly onPickBox: (entry: FilesSpaceEntry, shift: boolean) => void;
@@ -743,12 +802,20 @@ function Listing({
   const phone = usePhone();
   const body = useRef<HTMLDivElement>(null);
   const shown = useWindowedRows(body, rows.length, ROW_HEIGHT);
-  const order = rows.map(({ id }) => id);
+  const order = rows.filter(own).map(({ id }) => id);
   const nearTheEnd = shown.end >= rows.length - READ_AHEAD_ROWS;
   useEffect(() => {
     if (nearTheEnd) readMore?.();
   }, [nearTheEnd, readMore]);
   const header = (column: SortColumn, label: string): ReactNode => {
+    // The matches keep the best first, so their headers don't sort.
+    if (found !== undefined) {
+      return (
+        <span role="columnheader" className={`files-cell ${column}`}>
+          {label}
+        </span>
+      );
+    }
     const sorted = sort.column === column;
     const next = sorted && sort.direction === "ascending" ? "descending" : "ascending";
     return (
@@ -774,6 +841,7 @@ function Listing({
   const classes = [
     "files-listing",
     boxesShown ? "with-boxes" : "without-boxes",
+    found !== undefined && "finding",
     drop?.uploadingTo !== undefined && drop.folderId === undefined && "dropping",
   ].filter(Boolean);
   return (
@@ -798,13 +866,22 @@ function Listing({
             </span>
           )}
           {header("name", NAME_COLUMN)}
+          {found !== undefined && (
+            <span role="columnheader" className="files-cell where">
+              {WHERE_COLUMN}
+            </span>
+          )}
           {header("size", SIZE_COLUMN)}
           {header("modified", MODIFIED_COLUMN)}
           <span role="columnheader" className="files-cell more" />
         </div>
       )}
       {rows.length === 0 ? (
-        <EmptyState compact icon="folder-open" title={EMPTY_FOLDER} />
+        found === undefined ? (
+          <EmptyState compact icon="folder-open" title={EMPTY_FOLDER} />
+        ) : (
+          found.empty !== undefined && <EmptyState compact icon="search" title={found.empty} />
+        )
       ) : (
         <div ref={body} className="files-body" role="rowgroup">
           <div aria-hidden style={{ height: shown.start * shown.rowHeight }} />
@@ -814,7 +891,9 @@ function Listing({
               index={shown.start + offset}
               entry={entry}
               filesSpace={filesSpace}
-              project={projectOf(filesSpace, entry, projects)}
+              project={own(entry) ? projectOf(filesSpace, entry, projects) : undefined}
+              own={own(entry)}
+              where={found?.where.get(entry.id)}
               picked={selection.picked.has(entry.id)}
               boxShown={boxesShown}
               ringed={drop?.folderId === entry.id}
@@ -859,6 +938,8 @@ function Row({
   entry,
   filesSpace,
   project,
+  own,
+  where,
   picked,
   boxShown,
   ringed,
@@ -874,6 +955,10 @@ function Row({
   readonly entry: FilesSpaceEntry;
   readonly filesSpace: FilesSpace;
   readonly project: { readonly name: string; readonly project?: Project } | undefined;
+  /** Whether it is the shown Files space's; another's is only opened, downloaded or linked. */
+  readonly own: boolean;
+  /** A match's "<Files space> › <folder path>"; undefined in a folder's listing. */
+  readonly where?: string;
   readonly picked: boolean;
   readonly boxShown: boolean;
   readonly ringed: boolean;
@@ -891,7 +976,7 @@ function Row({
   const size = entrySizeWords(entry);
   const modified = modifiedWords(entry.modifiedAt);
   const classes = ["files-row", picked && "picked", ringed && "ringed"].filter(Boolean);
-  const params = { filesSpaceId: filesSpace.id };
+  const params = { filesSpaceId: entry.filesSpaceId };
   const nameLink =
     entry.kind === "folder" ? (
       <Link
@@ -923,11 +1008,11 @@ function Row({
       data-row-index={index}
       data-testid="files-space-row"
       data-entry-id={entry.id}
-      draggable={!phone}
+      draggable={!phone && own}
       onDragStart={(event) => {
-        if (inRow(event)) onDragStart(entry, event);
+        if (own && inRow(event)) onDragStart(entry, event);
       }}
-      {...(entry.kind === "folder" && folderDrop(entry))}
+      {...(own && entry.kind === "folder" && folderDrop(entry))}
       onClick={(event) => {
         if (!inRow(event)) return;
         if (event.target instanceof Element && event.target.closest("button, a, input") !== null) {
@@ -938,11 +1023,13 @@ function Row({
     >
       {boxShown && (
         <span role="cell" className="files-cell box">
-          <PickBox
-            state={picked ? "all" : "none"}
-            label={selectRowLabel(entry.name)}
-            onPick={(shift) => onPickBox(entry, shift)}
-          />
+          {own && (
+            <PickBox
+              state={picked ? "all" : "none"}
+              label={selectRowLabel(entry.name)}
+              onPick={(shift) => onPickBox(entry, shift)}
+            />
+          )}
         </span>
       )}
       <span role="cell" className="files-cell name">
@@ -960,10 +1047,16 @@ function Row({
             />
           </span>
           <span className="files-name-second">
+            {where !== undefined && `${where} · `}
             {size} · {modified}
           </span>
         </span>
       </span>
+      {where !== undefined && (
+        <span role="cell" className="files-cell where" title={where}>
+          {where}
+        </span>
+      )}
       <span role="cell" className="files-cell size">
         {size}
       </span>
@@ -985,7 +1078,11 @@ function Row({
               aria-haspopup="menu"
             />
           }
-          items={rowMenu(entry, kind, filesSpace, actions, onOpen)}
+          items={
+            own
+              ? rowMenu(entry, kind, filesSpace, actions, onOpen)
+              : otherFilesSpaceMenu(entry, kind, actions, onOpen)
+          }
         />
       </span>
     </div>
@@ -1048,6 +1145,44 @@ function Marks({
       )}
     </span>
   );
+}
+
+/**
+ * The More of a match in another Files space, found In all Files spaces: what needs no write there,
+ * in the listing's order. Its writes are on its own Files space's page.
+ */
+function otherFilesSpaceMenu(
+  entry: FilesSpaceEntry,
+  kind: ReturnType<typeof entryKindShown>,
+  actions: EntryActions,
+  onOpen: (entry: FilesSpaceEntry) => void,
+): MenuItem[] {
+  return [
+    ...(entry.kind === "folder" || opensInTheApp(kind)
+      ? [
+          {
+            label: OPEN,
+            icon: <Icon name="external-link" size={14} />,
+            onSelect: () => onOpen(entry),
+          },
+        ]
+      : []),
+    {
+      label: entry.kind === "folder" ? DOWNLOAD_AS_ZIP : DOWNLOAD,
+      icon: <Icon name="download" size={14} />,
+      onSelect: () => actions.download([entry]),
+    },
+    {
+      label: COPY_LINK,
+      icon: <Icon name="link" size={14} />,
+      onSelect: () => actions.copyLink(entry),
+    },
+    {
+      label: HISTORY_TAB,
+      icon: <Icon name="history" size={14} />,
+      onSelect: () => actions.openHistory(entry),
+    },
+  ];
 }
 
 /** A row's More, in the spec's order, Delete last in the danger look. */

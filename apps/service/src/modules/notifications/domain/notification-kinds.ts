@@ -26,6 +26,8 @@ export const NOTIFICATION_KINDS = [
   "office.alarm-lifted",
   "office.update.done",
   "office.update.failed",
+  "office.files-space.unreachable",
+  "office.files-space.full",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

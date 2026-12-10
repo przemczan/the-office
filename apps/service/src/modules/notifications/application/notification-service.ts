@@ -25,6 +25,13 @@ import {
   officeVersionWords,
 } from "../../office-updates/index.js";
 import { ActionRunStateChanged } from "../../actions/index.js";
+import {
+  FilesSpaceBecameUnreachable,
+  FilesSpaceReachableAgain,
+  FilesSpaceRefusedAsFull,
+  FilesSpaceRemoved,
+  FilesSpaceWriteSucceeded,
+} from "../../files/index.js";
 import { CARETAKER } from "../../people/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
@@ -49,6 +56,8 @@ import {
   decisionWaiting,
   decisionWaitingOnInitiative,
   engineDown,
+  filesSpaceFull,
+  filesSpaceUnreachable,
   gateWaiting,
   handles,
   initiativeDone,
@@ -157,6 +166,7 @@ export class NotificationService implements OnModuleInit {
     this.subscribeToTestInstances();
     this.subscribeToActionRuns();
     this.subscribeToOffice();
+    this.subscribeToFilesSpaces();
   }
 
   /**
@@ -445,6 +455,31 @@ export class NotificationService implements OnModuleInit {
       if (thread.session)
         await this.handle({ kind: "engine-answered", engineId: thread.session.engineId });
     });
+  }
+
+  /**
+   * A Files space Unreachable or full (spec §2.17, "Notifications"): each raised once for it, as an
+   * open one with the same pointer keeps a second away; Unreachable is handled by the next call
+   * that succeeds, full by the next write that succeeds, and both once it is removed.
+   */
+  private subscribeToFilesSpaces(): void {
+    this.events.subscribe(FilesSpaceBecameUnreachable, async ({ filesSpaceId, name, error }) =>
+      this.raise(
+        filesSpaceUnreachable({ id: filesSpaceId, name }, error, await this.defaultPerson()),
+      ),
+    );
+    this.events.subscribe(FilesSpaceReachableAgain, ({ filesSpaceId }) =>
+      this.handle({ kind: "files-space-answered", filesSpaceId }),
+    );
+    this.events.subscribe(FilesSpaceRefusedAsFull, async ({ filesSpaceId, name }) =>
+      this.raise(filesSpaceFull({ id: filesSpaceId, name }, await this.defaultPerson())),
+    );
+    this.events.subscribe(FilesSpaceWriteSucceeded, ({ filesSpaceId }) =>
+      this.handle({ kind: "files-space-written", filesSpaceId }),
+    );
+    this.events.subscribe(FilesSpaceRemoved, ({ filesSpaceId }) =>
+      this.handle({ kind: "files-space-removed", filesSpaceId }),
+    );
   }
 
   /**

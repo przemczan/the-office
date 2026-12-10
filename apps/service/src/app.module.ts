@@ -30,7 +30,7 @@ import {
   UsageWindowsNow,
   UsageWindowState,
 } from "./modules/engine/index.js";
-import { FilesModule } from "./modules/files/index.js";
+import { FilesModule, FilesSpacesHealthReadings } from "./modules/files/index.js";
 import { GitHubAccess, GitHubModule } from "./modules/github/index.js";
 import {
   DayFigures,
@@ -397,6 +397,7 @@ export class AppModule {
             projects,
             conversations,
             pipelines,
+            files,
           ],
           dayTokens: DayTokenHistory,
           engineWindows: UsageWindowsNow,
@@ -410,6 +411,7 @@ export class AppModule {
           sessionsRunning: ThreadsAtWork,
           stageRunsRunning: StageRunsRunningNow,
           browserConnections: EventStream,
+          filesSpacesHealth: FilesSpacesHealthReadings,
           statsSource: GrafanaStatsSource,
         }),
         SystemHealthModule,

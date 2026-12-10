@@ -93,6 +93,7 @@ describe("GET /search", () => {
       attachments: [
         { id: document.id, name: "notes.md", owner: document.owner, projectIds: [projectId] },
       ],
+      files: [],
       inOtherProjects: NONE_IN_OTHER_PROJECTS,
     });
   });

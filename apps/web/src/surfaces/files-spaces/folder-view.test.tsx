@@ -24,6 +24,11 @@ import {
   cantBeRead,
   deleteLinkedWords,
   EMPTY_FOLDER,
+  FIND_BY_NAME,
+  FIND_BY_NAME_NOTE,
+  FIND_SCOPE,
+  findEmptyWords,
+  IN_ALL_FILES_SPACES,
   linkedMarkLabel,
   LISTING_LABEL,
   nameRuleWarning,
@@ -102,8 +107,11 @@ async function opened(
     next = null,
     linked = {},
     answers = {},
+    search = "",
   }: {
     selectMode?: boolean;
+    /** The address's search, such as `?q=notes`. */
+    search?: string;
     next?: string | null;
     /** The places linking each entry, by its id; none for one left out. */
     linked?: Readonly<Record<string, FilesSpaceLinkedFrom>>;
@@ -137,7 +145,7 @@ async function opened(
     "GET /api/projects": () => ({ status: 200, body: [] }),
     ...answers,
   });
-  return openPage(`/files-spaces/${FILES_SPACE_ID}`, {
+  return openPage(`/files-spaces/${FILES_SPACE_ID}${search}`, {
     "/files-spaces/$filesSpaceId": () => (
       <FilesSpaceProgressContext value={PROGRESS}>
         <OpenFilesSpaceContext value={FILES_SPACE}>
@@ -398,5 +406,131 @@ describe("a folder's listing", () => {
     act(() => name?.click());
     expect(selectionBar(page)?.textContent).toContain("1 selected");
     expect(router.state.location.pathname).toBe(`/files-spaces/${FILES_SPACE_ID}`);
+  });
+});
+
+const OTHER_SPACE_ID = "7a4e2d3b-2c3d-4e5f-9a0b-6c7d8e9f0a11";
+
+function searchPath(q: string, filesSpaceId?: string): string {
+  const narrowed = filesSpaceId === undefined ? "" : `&filesSpaceId=${filesSpaceId}`;
+  return `GET /api/files-space-entries/search?q=${q}${narrowed}`;
+}
+
+function field(page: HTMLElement): HTMLInputElement {
+  const found = page.querySelector<HTMLInputElement>(`input[aria-label="${FIND_BY_NAME}"]`);
+  if (found === null) throw new Error("There is no Find by name field.");
+  return found;
+}
+
+function typedIn(page: HTMLElement, text: string): void {
+  const input = field(page);
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  act(() => {
+    setValue?.call(input, text);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function whereOf(page: HTMLElement): string[] {
+  return [...page.querySelectorAll('[data-testid="files-space-row"] .files-cell.where')].map(
+    (cell) => cell.textContent ?? "",
+  );
+}
+
+describe("Find by name", () => {
+  afterEach(() => {
+    closePage();
+    localStorage.clear();
+  });
+
+  it("shows the matches in the Files space shown in place of the folder, and Esc brings it back", async () => {
+    const found = entry("notes.md", "file", { path: "Specs/2026/notes.md" });
+    const { page, router } = await opened([entry("a.md", "file"), entry("Specs", "folder")], {
+      answers: {
+        [searchPath("notes", FILES_SPACE_ID)]: () => ({
+          status: 200,
+          body: [{ filesSpaceName: "Design docs", entry: found }],
+        }),
+      },
+    });
+    await until(() => expect(rowNames(page)).toEqual(["Specs", "a.md"]));
+
+    typedIn(page, "notes");
+
+    await until(() => expect(rowNames(page)).toEqual(["notes.md"]));
+    expect(whereOf(page)).toEqual(["Design docs › Specs › 2026"]);
+    expect(page.textContent).toContain(FIND_BY_NAME_NOTE);
+    expect(page.querySelector('[role="columnheader"].where')?.textContent).toBe("Where");
+    expect(router.state.location.search).toEqual({ q: "notes" });
+
+    act(() => {
+      field(page).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+
+    await until(() => expect(rowNames(page)).toEqual(["Specs", "a.md"]));
+    expect(field(page).value).toBe("");
+    expect(page.textContent).not.toContain(FIND_BY_NAME_NOTE);
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it("finds in all Files spaces from the address, another's match opened by a press, never picked", async () => {
+    const elsewhere = entry("plan.md", "file", { filesSpaceId: OTHER_SPACE_ID, path: "plan.md" });
+    const { page, router } = await opened([entry("a.md", "file")], {
+      search: "?q=plan&all=1",
+      answers: {
+        [searchPath("plan")]: () => ({
+          status: 200,
+          body: [{ filesSpaceName: "Handbook", entry: elsewhere }],
+        }),
+      },
+    });
+
+    await until(() => expect(rowNames(page)).toEqual(["plan.md"]));
+    expect(field(page).value).toBe("plan");
+    const scope = page.querySelector<HTMLSelectElement>(`select[aria-label="${FIND_SCOPE}"]`);
+    expect(scope?.selectedOptions[0]?.textContent).toBe(IN_ALL_FILES_SPACES);
+    expect(whereOf(page)).toEqual(["Handbook"]);
+    expect(page.querySelector(`[aria-label="${selectRowLabel("plan.md")}"]`)).toBeNull();
+
+    const row = page.querySelector<HTMLElement>('[data-testid="files-space-row"]');
+    act(() => row?.click());
+
+    await until(() =>
+      expect(router.state.location.pathname).toBe(
+        `/files-spaces/${OTHER_SPACE_ID}/files/${elsewhere.id}`,
+      ),
+    );
+  });
+
+  it("widens to all Files spaces from the scope's select, keeping it in the address", async () => {
+    const { page, router } = await opened([entry("a.md", "file")], {
+      search: "?q=plan",
+      answers: {
+        [searchPath("plan", FILES_SPACE_ID)]: () => ({ status: 200, body: [] }),
+        [searchPath("plan")]: () => ({ status: 200, body: [] }),
+      },
+    });
+    await until(() => expect(page.textContent).toContain(findEmptyWords("plan")));
+    const scope = page.querySelector<HTMLSelectElement>(`select[aria-label="${FIND_SCOPE}"]`);
+    if (scope === null) throw new Error("There is no scope select.");
+
+    act(() => {
+      scope.value = "all";
+      scope.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    await until(() => expect(router.state.location.search).toEqual({ q: "plan", all: 1 }));
+  });
+
+  it("says when nothing matches", async () => {
+    const { page } = await opened([entry("a.md", "file")], {
+      answers: { [searchPath("zzz", FILES_SPACE_ID)]: () => ({ status: 200, body: [] }) },
+    });
+    await until(() => expect(rowNames(page)).toEqual(["a.md"]));
+
+    typedIn(page, "zzz");
+
+    await until(() => expect(page.textContent).toContain(findEmptyWords("zzz")));
+    expect(rowNames(page)).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@ import {
   FilesSpaceFileWritten,
   FilesSpaceFolderMade,
   FilesSpaceRenamed,
+  FilesSpaceWriteSucceeded,
 } from "../domain/files-space-events.js";
 import {
   FilesSpaceChangedSinceRead,
@@ -42,9 +43,10 @@ describe("FilesSpaceFiles", () => {
         detail: { folderId: made?.parentId },
       }),
     ]);
-    expect(files.published.at(-1)).toEqual(
+    expect(files.published.slice(-2)).toEqual([
       eventLike(new FilesSpaceFolderMade(filesSpace.id, made?.id ?? "", "Plans", ANN)),
-    );
+      eventLike(new FilesSpaceWriteSucceeded(filesSpace.id)),
+    ]);
     expect(files.published.map((event) => event.constructor.name)).toContain(
       "FilesSpaceFolderChanged",
     );
@@ -86,9 +88,10 @@ describe("FilesSpaceFiles", () => {
       ["write", first?.id],
       ["write", first?.id],
     ]);
-    expect(files.published.at(-1)).toEqual(
+    expect(files.published.slice(-2)).toEqual([
       eventLike(new FilesSpaceFileWritten(filesSpace.id, first?.id ?? "", "notes.md", true, ANN)),
-    );
+      eventLike(new FilesSpaceWriteSucceeded(filesSpace.id)),
+    ]);
   });
 
   it("refuses a write with a change tag the file no longer has, in the spec's words", async () => {

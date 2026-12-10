@@ -35,15 +35,16 @@ const KIND_ICONS: Readonly<Record<SearchPick["kind"], string>> = {
   idea: MENTION_KINDS.idea.icon,
   person: "user",
   document: "file-text",
+  file: "file",
 };
 
 const SHORTCUT = /mac|iphone|ipad/i.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
 /**
  * The top bar's search (spec §2.1): Tasks, Initiatives, Ideas, people and documents by their text,
- * and records by their ID or a pasted link, in the Projects the Project filter shows. ⌘K or Ctrl+K
- * focuses it; the arrows choose, Enter opens. A document opens over the page, so the top bar holds
- * it once the search closes.
+ * and records by their ID or a pasted link, in the Projects the Project filter shows; and every
+ * Files space's files and folders by name. ⌘K or Ctrl+K focuses it; the arrows choose, Enter opens.
+ * A document opens over the page, so the top bar holds it once the search closes.
  */
 export function TopBarSearch({
   onOpenDocument,
@@ -93,6 +94,19 @@ export function TopBarSearch({
         return;
       case "document":
         onOpenDocument({ id: pick.id, name: pick.name });
+        return;
+      case "file":
+        if (pick.entryKind === "folder") {
+          void navigate({
+            to: "/files-spaces/$filesSpaceId/folders/$folderId",
+            params: { filesSpaceId: pick.filesSpaceId, folderId: pick.entryId },
+          });
+        } else {
+          void navigate({
+            to: "/files-spaces/$filesSpaceId/files/$fileId",
+            params: { filesSpaceId: pick.filesSpaceId, fileId: pick.entryId },
+          });
+        }
         return;
     }
   };
@@ -198,10 +212,16 @@ function FoundGroup({
               onPick(option.pick);
             }}
           >
-            <Icon name={KIND_ICONS[option.pick.kind]} size={14} />
+            <Icon name={option.icon ?? KIND_ICONS[option.pick.kind]} size={14} />
             <span className="top-search-label">{option.label}</span>
             {option.mark && <Badge size="sm">{option.mark}</Badge>}
-            <ProjectMarks projectIds={option.projectIds} projects={projects.data} />
+            {option.where === undefined ? (
+              <ProjectMarks projectIds={option.projectIds} projects={projects.data} />
+            ) : (
+              <span className="top-search-where" title={option.where}>
+                {option.where}
+              </span>
+            )}
           </div>
         );
       })}

@@ -78,6 +78,60 @@ describe("searchGroups", () => {
       },
     ]);
   });
+
+  it("lists the Files spaces' files and folders last, by their kind's icon and where they are", () => {
+    const groups = searchGroups(
+      {
+        ...NOTHING,
+        attachments: [
+          { id: "d", name: "brief.md", owner: { kind: "task", taskId: "t" }, projectIds: [] },
+        ],
+        files: [
+          {
+            id: "f",
+            filesSpaceId: "s",
+            filesSpaceName: "Design docs",
+            kind: "file",
+            mediaType: "application/pdf",
+            text: false,
+            name: "brief.pdf",
+            folderPath: "Specs/2026",
+          },
+          {
+            id: "g",
+            filesSpaceId: "s",
+            filesSpaceName: "Design docs",
+            kind: "folder",
+            mediaType: null,
+            text: null,
+            name: "Briefs",
+            folderPath: "",
+          },
+        ],
+      },
+      [],
+    );
+
+    expect(groups.map(({ heading }) => heading)).toEqual(["Documents", "Files"]);
+    expect(groups[1]?.options).toEqual([
+      {
+        key: "file-f",
+        label: "brief.pdf",
+        projectIds: [],
+        icon: "file-type",
+        where: "Design docs › Specs › 2026",
+        pick: { kind: "file", filesSpaceId: "s", entryId: "f", entryKind: "file" },
+      },
+      {
+        key: "file-g",
+        label: "Briefs",
+        projectIds: [],
+        icon: "folder",
+        where: "Design docs",
+        pick: { kind: "file", filesSpaceId: "s", entryId: "g", entryKind: "folder" },
+      },
+    ]);
+  });
 });
 
 describe("matchesInOtherProjects", () => {
@@ -96,6 +150,7 @@ const NOTHING: SearchResults = {
   ideas: [],
   initiatives: [],
   attachments: [],
+  files: [],
   inOtherProjects: { tasks: 0, ideas: 0, initiatives: 0, attachments: 0 },
 };
 

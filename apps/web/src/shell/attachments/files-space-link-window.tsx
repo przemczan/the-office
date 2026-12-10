@@ -1,14 +1,14 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { FilesSpaceEntry } from "@the-office/contracts";
-import { Alert, Dialog, Icon } from "@the-office/ui";
+import { Dialog, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { SignedOut } from "../../api/api-client.ts";
 import { fileContentUrl, filesSpaceQueries } from "../../api/files.ts";
 import { SHOWN_TEXT_LIMIT, type ShownText } from "../../api/work.ts";
 import { entryKindShown } from "../files-spaces/files-space-words.ts";
 import { filesSpaceWhereWords } from "../files-spaces/files-space-link-words.ts";
-import { MarkdownDocument } from "../markdown-text.tsx";
-import { PlainTextFile } from "./plain-text-file.tsx";
+import { DocumentWindow, shownAsOf } from "./document-window.tsx";
+import { HtmlPreviewWindow, OpenTheOriginal } from "./html-preview-dialog.tsx";
 import {
   NO_REMOVAL,
   WithRemoveStep,
@@ -53,7 +53,7 @@ export function FilesSpaceLinkWindow({
       case "picture":
         return <PictureWindow file={file} parts={parts} onClose={onClose} />;
       case "text":
-        return <DocumentWindow file={file} parts={parts} onClose={onClose} />;
+        return <DocumentWindowOfLink file={file} parts={parts} onClose={onClose} />;
       case "html":
         return <HtmlWindow file={file} parts={parts} onClose={onClose} />;
     }
@@ -103,15 +103,6 @@ export function LinkedFileDownload({
   );
 }
 
-function OpenTheOriginal({ file }: { readonly file: LinkedFile }): ReactNode {
-  return (
-    <a className="link-button" href={contentOf(file)} target="_blank" rel="noopener noreferrer">
-      <Icon name="external-link" size={14} />
-      Open the original
-    </a>
-  );
-}
-
 function PictureWindow({ file, parts, onClose }: WindowProps): ReactNode {
   const { entry } = file;
   return (
@@ -145,19 +136,14 @@ function PictureWindow({ file, parts, onClose }: WindowProps): ReactNode {
   );
 }
 
-function isMarkdown(entry: FilesSpaceEntry): boolean {
-  const essence = entry.mediaType?.split(";")[0]?.trim().toLowerCase();
-  return essence === "text/markdown" || /\.(md|markdown)$/i.test(entry.name);
-}
-
-function DocumentWindow({ file, parts, onClose }: WindowProps): ReactNode {
+function DocumentWindowOfLink({ file, parts, onClose }: WindowProps): ReactNode {
   const { entry } = file;
   const shown = useQuery(linkedTextQuery(entry));
   return (
-    <Dialog
-      size="extra-large"
-      maximizable
+    <DocumentWindow
       title={entry.name}
+      shown={{ text: shown.data?.text, cut: shown.data?.cut ?? false, error: shown.error }}
+      shownAs={shownAsOf(entry)}
       onClose={onClose}
       {...(parts.step && { step: parts.step })}
       actions={
@@ -166,50 +152,27 @@ function DocumentWindow({ file, parts, onClose }: WindowProps): ReactNode {
           {parts.removeButton}
         </>
       }
-    >
-      {shown.error && <Alert tone="danger" title={shown.error.message} />}
-      {shown.data !== undefined &&
-        (isMarkdown(entry) ? (
-          <MarkdownDocument text={shown.data.text} />
-        ) : (
-          <PlainTextFile text={shown.data.text} />
-        ))}
-      {shown.data?.cut && (
-        <p className="dialog-text">
-          This is the file's first {SHOWN_TEXT_LIMIT / 1024 / 1024} MB; the rest is in the download.
-        </p>
-      )}
-    </Dialog>
+    />
   );
 }
 
 function HtmlWindow({ file, parts, onClose }: WindowProps): ReactNode {
   const { entry } = file;
   return (
-    <Dialog
-      size="extra-large"
-      keepsHeight
-      maximizable
+    <HtmlPreviewWindow
       title={entry.name}
+      address={contentOf(file)}
+      frameKey={entry.changeTag ?? ""}
       onClose={onClose}
       {...(parts.step && { step: parts.step })}
       actions={
         <>
-          <OpenTheOriginal file={file} />
+          <OpenTheOriginal address={contentOf(file)} />
           <LinkedFileDownload className="link-button" entry={entry} />
           {parts.removeButton}
         </>
       }
-    >
-      {/* A new frame for a new copy: moving a frame to another address adds to the page's history. */}
-      <iframe
-        key={entry.changeTag ?? ""}
-        className="attachment-html-preview"
-        src={contentOf(file)}
-        sandbox="allow-scripts"
-        title={entry.name}
-      />
-    </Dialog>
+    />
   );
 }
 

@@ -7,6 +7,7 @@ import {
   type BasicStatsQuery,
   type FullStats as FullStatsResponse,
   type FullStatsQuery,
+  type FilesSpacesHealth as FilesSpacesHealthResponse,
   type SystemHealth as SystemHealthResponse,
   type SystemHealthQuery,
 } from "@the-office/contracts";
@@ -15,8 +16,10 @@ import { BasicStats } from "../../application/basic-stats.js";
 import { FullStats } from "../../application/full-stats.js";
 import { GrafanaCheck } from "../../application/grafana-check.js";
 import { SystemHealth } from "../../application/system-health.js";
+import { FilesSpacesHealth } from "../../ports/files-spaces-health.js";
 import {
   toBasicStatsResponse,
+  toFilesSpacesHealthResponse,
   toFullStatsResponse,
   toSystemHealthResponse,
 } from "./stats-responses.js";
@@ -28,6 +31,7 @@ export class StatsController {
     private readonly fullStats: FullStats,
     private readonly grafanaCheck: GrafanaCheck,
     private readonly systemHealth: SystemHealth,
+    private readonly filesSpacesHealth: FilesSpacesHealth,
   ) {}
 
   /** The basic stats; the Project filter narrows only the figures that belong to a Task. */
@@ -58,5 +62,14 @@ export class StatsController {
     @Query(new ContractPipe(systemHealthQuerySchema)) { range }: SystemHealthQuery,
   ): Promise<SystemHealthResponse> {
     return toSystemHealthResponse(await this.systemHealth.read(range));
+  }
+
+  /**
+   * System health's Files spaces block: each Files space's state and space left, read from its
+   * storage now whatever the range; the tab asks as it opens and each minute while it is visible.
+   */
+  @Get("system-health/files-spaces")
+  async readFilesSpacesHealth(): Promise<FilesSpacesHealthResponse> {
+    return toFilesSpacesHealthResponse(await this.filesSpacesHealth.read());
   }
 }

@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
   basicStatsSchema,
+  FILES_SPACES_HEALTH_READ_EVERY_MS,
+  filesSpacesHealthSchema,
   fullStatsSchema,
   grafanaCheckAnswerSchema,
   systemHealthSchema,
@@ -40,7 +42,24 @@ export const SYSTEM_HEALTH_HOUR_REFRESH_MS = 5_000;
 /** How long System health waits for the service before it says it couldn't read. */
 export const SYSTEM_HEALTH_TIMEOUT_MS = 10_000;
 
+/** System health's Files spaces block: each Files space's state and space left, read from its storage. */
+export const FILES_SPACES_HEALTH = ["stats", "system-health", "files-spaces"] as const;
+
 export const statsQueries = {
+  /**
+   * The Files spaces block, the same on every range: read as the tab opens and each minute while it
+   * is visible, never in the background (spec §2.17, "System health"); `visible` stops the minute's
+   * read while the tab is hidden, as `refetchIntervalInBackground` does too.
+   */
+  filesSpacesHealth: (visible: boolean) =>
+    queryOptions({
+      queryKey: FILES_SPACES_HEALTH,
+      queryFn: ({ signal }) =>
+        getFromApi("/stats/system-health/files-spaces", filesSpacesHealthSchema, signal),
+      refetchInterval: visible ? FILES_SPACES_HEALTH_READ_EVERY_MS : false,
+      refetchIntervalInBackground: false,
+      retry: false,
+    }),
   /**
    * System health for the range: the last hour every 5 s, the longer ranges every minute (every few
    * seconds while Grafana starts), only while the tab is visible (`refetchIntervalInBackground` is
