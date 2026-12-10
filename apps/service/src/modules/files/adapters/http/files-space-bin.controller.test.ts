@@ -28,6 +28,7 @@ import { FilesModule } from "../../files.module.js";
 import { FilesSpaceHistoryRepository } from "../../ports/files-space-history-repository.js";
 import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
+import { ProjectNamesForTests } from "../../ports/project-spaces.fixtures.js";
 import { SessionPeople } from "../../ports/session-people.js";
 
 @Injectable()
@@ -65,8 +66,8 @@ class NobodyInSessions extends SessionPeople {
 
 /** What the composition root binds Files' ports to, as stand-ins. */
 @Module({
-  providers: [NoProjectFolders, JudgedFileKinds, NobodyInSessions],
-  exports: [NoProjectFolders, JudgedFileKinds, NobodyInSessions],
+  providers: [NoProjectFolders, JudgedFileKinds, NobodyInSessions, ProjectNamesForTests],
+  exports: [NoProjectFolders, JudgedFileKinds, NobodyInSessions, ProjectNamesForTests],
 })
 class FilesPortsForTests {}
 
@@ -86,6 +87,7 @@ beforeEach(async () => {
       FilesModule.register({
         imports: [FilesPortsForTests],
         projectFolders: NoProjectFolders,
+        projectNames: ProjectNamesForTests,
         fileKinds: JudgedFileKinds,
         sessionPeople: NobodyInSessions,
       }),

@@ -119,6 +119,7 @@ import {
   OfficeIdentityHttpModule,
 } from "./modules/office-identity/index.js";
 import { WorkstationFigureModule } from "./modules/workstation/index.js";
+import { ProjectSpacesRegistration } from "./project-spaces-registration.js";
 import type { OfficeConfig } from "./platform/config/office-config.js";
 import { DatabaseModule } from "./platform/database/database.module.js";
 import { EarlierRecordsModule } from "./platform/earlier-records/earlier-records.module.js";
@@ -321,6 +322,7 @@ export class AppModule {
     const files = FilesModule.register({
       imports: [projects, work, conversations],
       projectFolders: ProjectService,
+      projectNames: ProjectService,
       fileKinds: FileJudgements,
       sessionPeople: SessionThreads,
     });
@@ -415,6 +417,8 @@ export class AppModule {
         work,
         WorkstationFigureModule,
       ],
+      // Projects reads the Project spaces Files keeps through a port of its own.
+      providers: [ProjectSpacesRegistration],
     };
   }
 }

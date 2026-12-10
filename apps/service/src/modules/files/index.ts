@@ -11,6 +11,8 @@ export {
 export { FilesSpaceOfficeSettings } from "./application/files-space-office-settings.js";
 export { FilesSpaceSearch, type FilesSpaceSearchHit } from "./application/files-space-search.js";
 export { FilesSpaces, type NewFilesSpaceGiven } from "./application/files-spaces.js";
+export { ProjectSpaces, type ProjectSpaceChoice } from "./application/project-spaces.js";
+export type { ProjectSpaceShown, ProjectSpaceState } from "./domain/project-space.js";
 export type { FilesSpace, Unreachable } from "./domain/files-space.js";
 export {
   FilesSpaceAdded,

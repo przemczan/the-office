@@ -67,6 +67,7 @@ import {
 import { ProjectOfficeActionsController } from "../http/project-office-actions.controller.js";
 import { GitStateOperations } from "../../application/git-state-operations.js";
 import { ProjectGitStateOfficeActions } from "./project-git-state-office-actions.js";
+import { ProjectResponder } from "../http/project-responder.js";
 import { ProjectOfficeActions } from "./project-office-actions.js";
 
 const USER: SignedInUser = { userId: SIGNED_IN_FOR_TESTS.userId, name: SIGNED_IN_FOR_TESTS.name };
@@ -691,6 +692,7 @@ const UNUSED = [
   ProjectServerValues,
   RunEnvironmentSetUpRegistry,
   GitStateOperations,
+  ProjectResponder,
 ];
 
 describe("close_pull_request", () => {

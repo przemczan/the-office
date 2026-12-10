@@ -116,6 +116,7 @@ function aProject(id: string, name: string, defaultPipeline = "full"): Project {
       chore: defaultPipeline,
     },
     pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
+    projectSpace: null,
     issueSettings: {
       autoImportLabel: null,
       closeOnDone: true,

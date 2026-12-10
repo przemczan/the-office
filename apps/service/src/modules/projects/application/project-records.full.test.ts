@@ -7,6 +7,7 @@ import type { Project } from "../domain/project.js";
 import type { TestTarget } from "../domain/test-target.js";
 import type { Action } from "../domain/action.js";
 import type { ActionRepository } from "../ports/action-repository.js";
+import type { ProjectSpaceOfProject, ProjectSpaceSource } from "../ports/project-space-source.js";
 import type { TestTargetRepository } from "../ports/test-target-repository.js";
 import type { BaseCheckouts } from "./base-checkouts.js";
 import type { EnvironmentChecks } from "./environment-checks.js";
@@ -23,6 +24,8 @@ interface Surroundings {
   readonly devices?: Readonly<Record<string, readonly ProjectDeviceLine[]>>;
   /** Each Project's Actions' last runs by key, read through a registered stand-in of Actions'. */
   readonly lastRuns?: Readonly<Record<string, Readonly<Record<string, ActionLastRun>>>>;
+  /** Each Project's Project space, read through Projects' own port that Files fills. */
+  readonly projectSpaces?: Readonly<Record<string, ProjectSpaceOfProject>>;
 }
 
 function recordsOver(projects: Project[], surroundings: Surroundings = {}): ProjectRecords {
@@ -64,6 +67,9 @@ function recordsOver(projects: Project[], surroundings: Surroundings = {}): Proj
     const kept = surroundings.lastRuns;
     lastRuns.register((id) => Promise.resolve(new Map(Object.entries(kept[id] ?? {}))));
   }
+  const projectSpaces: Pick<ProjectSpaceSource, "of"> = {
+    of: (id) => Promise.resolve(surroundings.projectSpaces?.[id]),
+  };
   return new ProjectRecords(
     service as ProjectService,
     bases as BaseCheckouts,
@@ -74,6 +80,7 @@ function recordsOver(projects: Project[], surroundings: Surroundings = {}): Proj
     devices,
     engines as EngineModels,
     lastRuns,
+    projectSpaces as ProjectSpaceSource,
   );
 }
 
@@ -118,6 +125,7 @@ describe("ProjectRecords.of", () => {
         "- Pipeline for publishing a branch: publish-a-branch, Stages unticked by default: none",
         "- Project limit: 1 Task started at once",
         "- Run environment: off",
+        "- Project space: none",
         "- Features: Connected devices off (needs Run environment), Test targets on, GitHub issues on, Run environment off, Actions on",
         "- Variables to set: none",
         "- Secret variables (values never shown): none",
@@ -495,6 +503,34 @@ describe("ProjectRecords.of", () => {
         androidPhone: false,
       },
     ]);
+  });
+
+  it("gives the Project space's folder and Files space, and its state when not there", async () => {
+    const records = recordsOver([aProject(), aProject({ id: "shop", name: "Shop" })], {
+      projectSpaces: {
+        "admin-panel": {
+          filesSpaceId: "4f0c6a8e-6f1e-4c55-9d43-0b1f6f3f6a01",
+          filesSpaceName: "Team files",
+          folderId: "9a7c2b1d-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+          path: "Projects/Admin panel",
+          state: "there",
+        },
+        shop: {
+          filesSpaceId: "4f0c6a8e-6f1e-4c55-9d43-0b1f6f3f6a01",
+          filesSpaceName: "Team files",
+          folderId: "0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e",
+          path: "Projects/Shop",
+          state: "in-the-bin",
+        },
+      },
+    });
+
+    expect((await records.of("admin-panel"))?.split("\n")).toContain(
+      "- Project space: Projects/Admin panel of Team files (Files space 4f0c6a8e-6f1e-4c55-9d43-0b1f6f3f6a01, folder 9a7c2b1d-3e4f-4a5b-8c6d-7e8f9a0b1c2d)",
+    );
+    expect((await records.of("shop"))?.split("\n")).toContain(
+      "- Project space: Projects/Shop of Team files (Files space 4f0c6a8e-6f1e-4c55-9d43-0b1f6f3f6a01, folder 0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e), its folder in the bin",
+    );
   });
 
   it("is undefined for a Project The Office doesn't have", async () => {

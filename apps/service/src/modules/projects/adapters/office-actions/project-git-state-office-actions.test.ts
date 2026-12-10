@@ -38,6 +38,7 @@ import { ProjectRepository } from "../../ports/project-repository.js";
 import { PullRequestRepository } from "../../ports/pull-request-repository.js";
 import { ProjectOfficeActionsController } from "../http/project-office-actions.controller.js";
 import { ProjectGitStateOfficeActions } from "./project-git-state-office-actions.js";
+import { ProjectResponder } from "../http/project-responder.js";
 import { ProjectOfficeActions } from "./project-office-actions.js";
 
 const PROJECT = { id: "shop", name: "Shop", path: "/office/repositories/github.com/acme/shop" };
@@ -188,6 +189,7 @@ describe("discard_clone_changes, detach_office_clone and fast_forward_branch", (
           ProjectServerValues,
           PullRequestActions,
           PullRequestRepository,
+          ProjectResponder,
         ].map((provide) => ({ provide, useValue: {} })),
         {
           provide: ProjectService,

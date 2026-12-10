@@ -12,6 +12,7 @@ import type { FolderPage } from "../../application/files-space-index.js";
 import type { FilesSpace } from "../../domain/files-space.js";
 import type { AskedBy, CredentialField, StorageKind } from "../../domain/files-space-records.js";
 import type { ListedEntry } from "../../domain/files-space-entry.js";
+import type { NamedProjectSpace } from "../../domain/project-space.js";
 
 /** The credentials each kind of storage has. */
 const CREDENTIAL_FIELDS: Readonly<Record<StorageKind, readonly CredentialField[]>> = {
@@ -22,9 +23,13 @@ const CREDENTIAL_FIELDS: Readonly<Record<StorageKind, readonly CredentialField[]
 
 /**
  * A Files space as the API answers it: its storage with its root folder, each credential its kind
- * has as set or not set, never its value. Project spaces and a copy come with their own Tasks.
+ * has as set or not set, never its value, and the Project spaces set in it. A copy comes with its
+ * own Task.
  */
-export function toFilesSpaceResponse(filesSpace: FilesSpace): FilesSpaceResponse {
+export function toFilesSpaceResponse(
+  filesSpace: FilesSpace,
+  projectSpaces: readonly NamedProjectSpace[],
+): FilesSpaceResponse {
   const credentials: FilesSpaceCredentials = {};
   for (const field of CREDENTIAL_FIELDS[filesSpace.settings.kind]) {
     credentials[field] = { set: filesSpace.credentialsSet.includes(field) };
@@ -43,7 +48,11 @@ export function toFilesSpaceResponse(filesSpace: FilesSpace): FilesSpaceResponse
           },
     lastAnsweredAt: filesSpace.lastAnsweredAt?.toISOString() ?? null,
     copy: null,
-    projectSpaces: [],
+    projectSpaces: projectSpaces.map(({ projectId, projectName, folderId }) => ({
+      projectId,
+      projectName,
+      folderId,
+    })),
     addedAt: filesSpace.addedAt.toISOString(),
   };
 }

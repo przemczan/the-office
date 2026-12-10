@@ -17,6 +17,10 @@ import {
   FilesSpaceBinRepositoryForTests,
   FilesSpaceHistoryRepositoryForTests,
 } from "../ports/files-space-bin-and-history.fixtures.js";
+import {
+  ProjectNamesForTests,
+  ProjectSpaceRepositoryForTests,
+} from "../ports/project-spaces.fixtures.js";
 import { ConnectionCheck } from "./connection-check.js";
 import { FilesSpaceBin } from "./files-space-bin.js";
 import { FilesSpaceFiles } from "./files-space-files.js";
@@ -27,6 +31,7 @@ import { FilesSpaceStorages } from "./files-space-storages.js";
 import { FilesSpaceTransfers } from "./files-space-transfers.js";
 import { FilesSpaceWrites } from "./files-space-writes.js";
 import { FilesSpaces } from "./files-spaces.js";
+import { ProjectSpaces } from "./project-spaces.js";
 
 /** A user's own change. */
 export const ANN: MadeBy = {
@@ -51,7 +56,8 @@ export function filesTestbed(
     published.push(event);
   });
   const index = new FilesSpaceIndexRepositoryForTests();
-  const repository = new FilesSpaceRepositoryForTests(index);
+  const projectSpaceRepository = new ProjectSpaceRepositoryForTests(index);
+  const repository = new FilesSpaceRepositoryForTests(index, projectSpaceRepository);
   const adapters = new StorageAdaptersForTests(officeDataPath);
   const fileKinds = new FileKindsForTests();
   const settingsStore = new FilesSpaceSettingsStoreForTests();
@@ -87,7 +93,22 @@ export function filesTestbed(
   const files = new FilesSpaceFiles(writes);
   const transfers = new FilesSpaceTransfers(writes, filesSpaceIndex, events);
   const binService = new FilesSpaceBin(writes, bin, index, filesSpaceIndex, schedule);
+  const projectNames = new ProjectNamesForTests();
+  const projectSpaces = new ProjectSpaces(
+    projectSpaceRepository,
+    repository,
+    index,
+    bin,
+    files,
+    projectNames,
+    schedule,
+    events,
+  );
+  projectSpaces.onModuleInit();
   return {
+    projectSpaces,
+    projectSpaceRepository,
+    projectNames,
     files,
     transfers,
     binService,

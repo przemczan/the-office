@@ -1,5 +1,9 @@
 import type { INestApplication } from "@nestjs/common";
-import { RESCAN_FILES_SPACE_ACTION, SET_FILES_SPACE_SETTINGS_ACTION } from "@the-office/contracts";
+import {
+  RESCAN_FILES_SPACE_ACTION,
+  SET_FILES_SPACE_SETTINGS_ACTION,
+  SET_PROJECT_SPACE_ACTION,
+} from "@the-office/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
@@ -10,12 +14,14 @@ import { FilesSpaceIndex } from "../../application/files-space-index.js";
 import { FilesSpaceOfficeSettings } from "../../application/files-space-office-settings.js";
 import { FilesSpaceTransfers } from "../../application/files-space-transfers.js";
 import { FilesSpaces } from "../../application/files-spaces.js";
+import { ProjectSpaces } from "../../application/project-spaces.js";
 import {
   eventLike,
   filesTestbed,
   type FilesTestbed,
 } from "../../application/files-application.fixtures.js";
 import { FilesSpaceRescanned, FilesSpaceSettingsChanged } from "../../domain/files-space-events.js";
+import { ProjectNames } from "../../ports/project-names.js";
 import { SessionPeople } from "../../ports/session-people.js";
 import { FilesSpaceOfficeActionsController } from "../http/files-space-office-actions.controller.js";
 import { FilesSpaceSettingsController } from "../http/files-space-settings.controller.js";
@@ -63,6 +69,8 @@ beforeEach(async () => {
       { provide: FilesSpaceFiles, useValue: files.files },
       { provide: FilesSpaceTransfers, useValue: files.transfers },
       { provide: FilesSpaceBin, useValue: files.binService },
+      { provide: ProjectSpaces, useValue: files.projectSpaces },
+      { provide: ProjectNames, useValue: files.projectNames },
       { provide: SessionPeople, useValue: new SessionPeopleForTests() },
       { provide: OfficeToolRegistry, useValue: new OfficeToolRegistry() },
       FilesSpaceOfficeActions,
@@ -230,5 +238,69 @@ describe("rescan_files_space", () => {
 
     expect(response.status).toBe(404);
     expect(result).toEqual({ text: `There is no Files space "${id}".`, isError: true });
+  });
+});
+
+async function teamFiles() {
+  files.projectNames.names.set("shop", "Shop");
+  const { filesSpace } = await files.addLocal("Team files", "/data/team", (disk) => {
+    disk.putFolder("projects/shop");
+  });
+  const folder = files.index.atPath(filesSpace.id, "projects/shop");
+  if (folder === undefined) throw new Error("No projects/shop.");
+  return { filesSpace, folderId: folder.id };
+}
+
+describe("set_project_space", () => {
+  it("is under Projects and settings › Project settings, with the Project as its subject", () => {
+    const tool = toolNamed(SET_PROJECT_SPACE_ACTION.name);
+
+    expect(tool.authority?.group).toBe("projectSettings");
+    expect(SET_PROJECT_SPACE_ACTION.area).toBe("projectsAndSettings");
+    expect(SET_PROJECT_SPACE_ACTION.subject({ projectId: "shop", projectSpace: null })).toEqual({
+      kind: "project",
+      id: "shop",
+    });
+  });
+
+  it("sets and unsets through its route, answering the setting", async () => {
+    const { filesSpace, folderId } = await teamFiles();
+
+    const set = await send("PUT", "/projects/shop/project-space", {
+      projectSpace: { filesSpaceId: filesSpace.id, folderId },
+    });
+
+    expect(set.status).toBe(200);
+    expect(await set.json()).toEqual({
+      projectId: "shop",
+      projectSpace: {
+        filesSpaceId: filesSpace.id,
+        filesSpaceName: "Team files",
+        folderId,
+        path: "projects/shop",
+        state: "there",
+      },
+    });
+    const unset = await send("PUT", "/projects/shop/project-space", { projectSpace: null });
+    expect(await unset.json()).toEqual({ projectId: "shop", projectSpace: null });
+    expect(await files.projectSpaces.of("shop")).toBeUndefined();
+  });
+
+  it("drafts the change beside the setting now and applies it through the same handler", async () => {
+    const { filesSpace, folderId } = await teamFiles();
+    const tool = toolNamed(SET_PROJECT_SPACE_ACTION.name);
+    const input = tool.input.parse({
+      projectId: "shop",
+      projectSpace: { filesSpaceId: filesSpace.id, folderId },
+    });
+
+    const draft = await tool.draft?.(input);
+
+    expect(draft?.subject).toMatchObject({ kind: "project", id: "shop", title: "Shop" });
+    expect(draft?.fields).toHaveLength(1);
+    const applied = await tool.applyFor?.(input, { user: ANN, proposedBy: "devops" });
+    expect(applied?.isError).toBe(false);
+    expect(await files.projectSpaces.of("shop")).toMatchObject({ folderId });
+    expect((await tool.draft?.(input))?.fingerprint).not.toEqual(draft?.fingerprint);
   });
 });

@@ -37,6 +37,12 @@ export {
   type RunEnvironmentSetUp,
 } from "./application/run-environment-set-up-registry.js";
 export { SessionPeople } from "./application/session-people.js";
+export { ProjectSpaceRegistry } from "./application/project-space-registry.js";
+export {
+  ProjectSpaceSource,
+  type ProjectSpaceOfProject,
+  type ProjectSpaceState,
+} from "./ports/project-space-source.js";
 export type { SessionPeopleSource } from "./ports/session-people-source.js";
 export type { ActedBy, ActingPerson, ActingUser } from "./domain/acted-by.js";
 export {

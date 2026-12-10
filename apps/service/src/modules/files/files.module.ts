@@ -28,6 +28,7 @@ import { PostgresFilesSpaceIndex } from "./adapters/postgres/postgres-files-spac
 import { PostgresFilesSpaceRepository } from "./adapters/postgres/postgres-files-space-repository.js";
 import { PostgresFilesSpaceSettings } from "./adapters/postgres/postgres-files-space-settings.js";
 import { PostgresFilesSpaceUploads } from "./adapters/postgres/postgres-files-space-uploads.js";
+import { PostgresProjectSpaces } from "./adapters/postgres/postgres-project-spaces.js";
 import { StorageAdaptersByKind } from "./adapters/storage-adapters/storage-adapters-by-kind.js";
 import { FilesSpaceWebEvents } from "./adapters/websocket/files-space-web-events.js";
 import { UPLOAD_PART_BYTES } from "./domain/upload.js";
@@ -47,6 +48,7 @@ import { FilesSpaceUploads } from "./application/files-space-uploads.js";
 import { FilesSpaceWhereabouts } from "./application/files-space-whereabouts.js";
 import { FilesSpaceWrites } from "./application/files-space-writes.js";
 import { FilesSpaces } from "./application/files-spaces.js";
+import { ProjectSpaces } from "./application/project-spaces.js";
 import { FileKinds } from "./ports/file-kinds.js";
 import { FilesSpaceBinRepository } from "./ports/files-space-bin-repository.js";
 import { FilesSpaceHistoryRepository } from "./ports/files-space-history-repository.js";
@@ -55,6 +57,8 @@ import { FilesSpaceRepository } from "./ports/files-space-repository.js";
 import { FilesSpaceSettingsStore } from "./ports/files-space-settings-store.js";
 import { FilesSpaceUploadRepository } from "./ports/files-space-upload-repository.js";
 import { ProjectFolders } from "./ports/project-folders.js";
+import { ProjectNames } from "./ports/project-names.js";
+import { ProjectSpaceRepository } from "./ports/project-space-repository.js";
 import { SessionPeople } from "./ports/session-people.js";
 import { StorageAdapters } from "./ports/storage-adapters.js";
 
@@ -66,6 +70,8 @@ export interface FilesModuleOptions {
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** Projects' `ProjectService`: the Projects' folders, which no local-disk Files space may touch. */
   readonly projectFolders: Type<ProjectFolders>;
+  /** Projects' `ProjectService`: the Projects' names, for their Project spaces. */
+  readonly projectNames: Type<ProjectNames>;
   /** Work's `FileJudgements`: a file's kind and text, judged as an Attachment's are. */
   readonly fileKinds: Type<FileKinds>;
   /** Conversations' `SessionThreads`: the person at work in an engine session, and on what. */
@@ -74,7 +80,7 @@ export interface FilesModuleOptions {
 
 /**
  * The Files module (spec §5.3, "Files is its own module"): the Files spaces, their index and
- * search, and their Office settings. It imports no other module's code: the composition root binds
+ * search, their Office settings and the Projects' Project spaces. It imports no other module's code: the composition root binds
  * its ports to Projects, Work and Conversations.
  */
 @Module({})
@@ -82,6 +88,7 @@ export class FilesModule implements NestModule {
   static register({
     imports,
     projectFolders,
+    projectNames,
     fileKinds,
     sessionPeople,
   }: FilesModuleOptions): DynamicModule {
@@ -105,7 +112,9 @@ export class FilesModule implements NestModule {
         { provide: FilesSpaceBinRepository, useClass: PostgresFilesSpaceBin },
         { provide: FilesSpaceHistoryRepository, useClass: PostgresFilesSpaceHistory },
         { provide: StorageAdapters, useClass: StorageAdaptersByKind },
+        { provide: ProjectSpaceRepository, useClass: PostgresProjectSpaces },
         { provide: ProjectFolders, useExisting: projectFolders },
+        { provide: ProjectNames, useExisting: projectNames },
         { provide: FileKinds, useExisting: fileKinds },
         { provide: SessionPeople, useExisting: sessionPeople },
         ConnectionCheck,
@@ -120,6 +129,7 @@ export class FilesModule implements NestModule {
         FilesSpaceDownloads,
         FilesSpaceTransfers,
         FilesSpaceBin,
+        ProjectSpaces,
         FilesSpaceLinkedFrom,
         FilesSpaceLinkedCounts,
         FilesSpaceWhereabouts,
@@ -134,6 +144,7 @@ export class FilesModule implements NestModule {
         FilesSpaceSearch,
         FilesSpaceOfficeSettings,
         FilesSpaceBin,
+        ProjectSpaces,
         FilesSpaceLinkedFrom,
       ],
     };

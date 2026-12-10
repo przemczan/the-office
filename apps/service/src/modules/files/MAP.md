@@ -5,6 +5,7 @@
 - The Files spaces (add, remove, Try again), their index (a folder's page, Rescan), search by name, where an entry is now (`FilesSpaceWhereabouts`) and the Office settings (Upload size limit, Bin period); routes under `/files-spaces`, `/files-space-entries` and `/settings/files-spaces`, and the Office actions `set_files_space_settings` and `rescan_files_space`.
 - Folders and files: uploads in parts with their hourly sweep (`FilesSpaceUploads`), downloads and zips (`FilesSpaceDownloads`), new folders and whole-file writes (`FilesSpaceFiles`), moves, renames and copies (`FilesSpaceTransfers`).
 - The bin and versions with the daily bin-period sweep (`FilesSpaceBin`), a bin item's content (`FilesSpaceDownloads`), the linked counts of entries and bin items (`FilesSpaceLinkedCounts`), renaming a Files space, each Files space's History (`FilesSpaceHistory`), and the Office actions of Files space › Write files.
+- The Project spaces (`ProjectSpaces` on `project_spaces`, by the folder's entry id) and the Office action `set_project_space`, whose route `PUT /projects/:projectId/project-space` `FilesSpaceOfficeActionsController` serves with the same handler.
 - Its tables (migrations `0246_files_space`, `0247_files_space_bin_entries_below` and `0248_files_space_bin_deleted_for`) and the words they keep (`domain/files-space-records.ts`).
 - `files_spaces` (storage kind, plain settings, root folder, Unreachable, last answered), `files_space_credentials` (by `place`: `current`, or `new` for a copy's target), `files_space_settings` (one row, `id = 1`: Upload size limit, Bin period).
 - The index `files_space_entries` (the root folder is an entry with an empty path; `path_key` is NFC and case-folded, unique per Files space; `files_space_entries_name_search` is a GIN index on `nameSearchVector(name)`).
@@ -12,7 +13,8 @@
 
 ## Talks to
 
-- Ports bound in `app.module.ts` (`FilesModule.register`), never an import: `ProjectFolders` to Projects' `ProjectService`, `FileKinds` to Work's `FileJudgements`, `SessionPeople` to Conversations' `SessionThreads`.
+- Ports bound in `app.module.ts` (`FilesModule.register`), never an import: `ProjectFolders` to Projects' `ProjectService`, `FileKinds` to Work's `FileJudgements`, `SessionPeople` to Conversations' `SessionThreads`, `ProjectNames` to Projects' `ProjectService`.
+- Fills Projects' `ProjectSpaceSource` through the composition root's `ProjectSpacesRegistration` (`src/project-spaces-registration.ts`), which hands `ProjectSpaces` to Projects' `ProjectSpaceRegistry`.
 - Work's `files_space_links`, `work_files_space_mentions` and `files_space_changes`, and Conversations' `thread_files_space_mentions`, name a Files space and an entry by id alone: no foreign key reaches these tables from another module.
 
 ## Traps
@@ -39,6 +41,8 @@
 - A folder's History is the entries whose `entry_id` is the folder or below it now, or whose `path`/`to_path` is at or below its path now (`starts_with`, never `LIKE`), so it follows a rename by id and keeps what left it; History pages by `id`, not `at`.
 - Kinds and states are text with no CHECK (`$type<>` only), so a later value needs no contracting migration; keep it so.
 - A name search must use `nameSearchVector` unchanged, or Postgres won't read `files_space_entries_name_search`.
+- Project spaces: sets are judged for overlap under one advisory lock (`files.project-spaces`) in a transaction; a folder not in the index (in the bin, gone) overlaps nothing, and a later move nesting one in another isn't refused. `followFolders` moves `files_space_id` after a move between Files spaces; removing a Files space deletes its rows in its own transaction.
+- A Project's removal leaves its Project space row: Projects has no removal event yet.
 - Migration `0246_files_space` is on the Initiative's branch: if main gains migrations before the Initiative publishes, generate it again on top of main's journal.
 
 ## Spec
@@ -49,11 +53,11 @@
 
 ## Public entry (`index.ts`)
 
-FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, FilesSpaceLinkedFrom, LinkedFrom, LinkedFromFiller, LinkPlace, PlaceLinking, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, MadeBy
+FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, FilesSpaceLinkedFrom, LinkedFrom, LinkedFromFiller, LinkPlace, PlaceLinking, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, ProjectSpaces, ProjectSpaceChoice, ProjectSpaceShown, ProjectSpaceState, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, MadeBy
 
 ## Domain events
 
-- `domain/files-space-events.ts`: FilesSpaceAdded, FilesSpaceRemoved, FilesSpaceBecameUnreachable, FilesSpaceReachableAgain, FilesSpaceRescanned, FilesSpaceFolderChanged, FilesSpaceSettingsChanged, FilesSpaceTransferProgressed, FilesSpaceRefusedAsFull
+- `domain/files-space-events.ts`: FilesSpaceAdded, FilesSpaceRemoved, FilesSpaceBecameUnreachable, FilesSpaceReachableAgain, FilesSpaceRescanned, FilesSpaceFolderChanged, FilesSpaceSettingsChanged, FilesSpaceTransferProgressed, FilesSpaceRefusedAsFull, ProjectSpaceSet, ProjectSpaceUnset
 
 ## HTTP routes (under `/api`)
 
@@ -135,7 +139,8 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `postgres-files-space-repository.ts`: PostgresFilesSpaceRepository
 - `postgres-files-space-settings.ts`: PostgresFilesSpaceSettings
 - `postgres-files-space-uploads.ts`: PostgresFilesSpaceUploads
-- Tests: postgres-files-space-bin.test.ts, postgres-files-space-history.test.ts, postgres-files-space-index.test.ts, postgres-files-space-repository.test.ts, postgres-files-space-settings.test.ts
+- `postgres-project-spaces.ts`: PostgresProjectSpaces
+- Tests: postgres-files-space-bin.test.ts, postgres-files-space-history.test.ts, postgres-files-space-index.test.ts, postgres-files-space-repository.test.ts, postgres-files-space-settings.test.ts, postgres-project-spaces.test.ts
 
 ### adapters/s3/
 
@@ -176,7 +181,8 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `files-space-writes.ts`: WritePlace, Landing, ToBin, HistoryOfChange, FilesSpaceWrites, childPath, parentPath
 - `files-spaces.ts`: NewFilesSpaceGiven, FilesSpaces
 - `path-locks.ts`: PathLocks
-- Tests: files-space-bin.test.ts, files-space-downloads.test.ts, files-space-files.test.ts, files-space-index.full.test.ts, files-space-index.test.ts, files-space-linked-counts.test.ts, files-space-search.test.ts, files-space-transfers.full.test.ts, files-space-transfers.test.ts, files-space-uploads.test.ts, files-space-whereabouts.test.ts, files-spaces.full.test.ts, files-spaces.test.ts
+- `project-spaces.ts`: ProjectSpaceChoice, ProjectSpaces
+- Tests: files-space-bin.test.ts, files-space-downloads.test.ts, files-space-files.test.ts, files-space-index.full.test.ts, files-space-index.test.ts, files-space-linked-counts.test.ts, files-space-search.test.ts, files-space-transfers.full.test.ts, files-space-transfers.test.ts, files-space-uploads.test.ts, files-space-whereabouts.test.ts, files-spaces.full.test.ts, files-spaces.test.ts, project-spaces.test.ts
 
 ### domain/
 
@@ -184,7 +190,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `bin-item.ts`: EntryBelow, BinItem, binPathOf, binFolderOf, deleteForGoodAt
 - `byte-ranges.ts`: ByteRange, RangeAsked, RangeNotSatisfiable, resolveRange, parseRangeHeader
 - `files-space-entry.ts`: FilesSpaceEntry, ListedEntry
-- `files-space-events.ts`: MadeBy, FilesSpaceAdded, FilesSpaceRemoved, FilesSpaceBecameUnreachable, FilesSpaceReachableAgain, FilesSpaceRescanned, FilesSpaceFolderChanged, FilesSpaceSettingsChanged, FilesSpaceChangeMade, FilesSpaceFileUploaded, FilesSpaceFileWritten, FilesSpaceFolderMade, FilesSpaceEntryMoved, FilesSpaceEntryRenamed, FilesSpaceEntryCopied, FilesSpaceTransferProgressed, FilesSpaceEntryDeletedToBin, FilesSpaceEntryRestored, FilesSpaceEntryDeletedForGood, FilesSpaceBinEmptied, FilesSpaceRenamed, FilesSpaceRefusedAsFull
+- `files-space-events.ts`: MadeBy, FilesSpaceAdded, FilesSpaceRemoved, FilesSpaceBecameUnreachable, FilesSpaceReachableAgain, FilesSpaceRescanned, FilesSpaceFolderChanged, FilesSpaceSettingsChanged, FilesSpaceChangeMade, FilesSpaceFileUploaded, FilesSpaceFileWritten, FilesSpaceFolderMade, FilesSpaceEntryMoved, FilesSpaceEntryRenamed, FilesSpaceEntryCopied, FilesSpaceTransferProgressed, FilesSpaceEntryDeletedToBin, FilesSpaceEntryRestored, FilesSpaceEntryDeletedForGood, FilesSpaceBinEmptied, FilesSpaceRenamed, FilesSpaceRefusedAsFull, ProjectSpaceSet, ProjectSpaceUnset
 - `files-space-records.ts`: StorageKind, StorageSettings, CredentialField, CredentialPlace, EntryKind, NameProblem, BinReason, OnClash, ClashChoice, HistoryChange, CopyState, FilesSpaceAuthor, UserMention, AskedBy
 - `files-space-refused.ts`: FilesSpaceRefused, FilesSpaceNotFound, FilesSpaceNameTaken, FilesSpaceChangedSinceRead, FilesSpaceFull
 - `files-space-settings.ts`: FilesSpaceSettings, UPLOAD_SIZE_LIMIT_RANGE, BIN_PERIOD_DAYS_RANGE, DEFAULT_FILES_SPACE_SETTINGS, filesSpaceSettingsProblems
@@ -196,6 +202,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `name-search-words.ts`: MAX_NAME_SEARCH_WORDS, NAME_SEARCH_RESULT_LIMIT, nameSearchWords, nameWords
 - `names.ts`: NAME_BYTES_LIMIT, PATH_BYTES_LIMIT, NAME_PROBLEM_WORDS, storedName, nameKey, pathKey, sameName, nameProblems, pathProblems, pathRefusals
 - `office-folder.ts`: OFFICE_FOLDER, OFFICE_BIN_FOLDER, OFFICE_UPLOADS_FOLDER, isInOfficeFolder
+- `project-space.ts`: ProjectSpace, PlacedProjectSpace, ProjectSpaceState, ProjectSpaceShown, NamedProjectSpace, overlappingProjectSpace
 - `storage-failure.ts`: StorageFailureKind, StorageFailure
 - `storage-place.ts`: StorageIdentity, s3StorageIdentity, PlaceTaken, PlaceToJudge, PlaceSurroundings, storagePlaceProblems, overlapProblems, overlaps
 - `upload.ts`: UPLOAD_PART_BYTES, UNFINISHED_UPLOAD_HOURS, UNFINISHED_UPLOADS_SWEEP_EVERY_MS, UploadOnClash, FilesSpaceUpload, partCount, partBytes, uploadExpiresAt, partRefusals, completeRefusals, readableSize
@@ -216,5 +223,8 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `files-space-upload-repository.ts`: FilesSpaceUploadRepository
 - `files-space-uploads.fixtures.ts`: FilesSpaceUploadRepositoryForTests
 - `project-folders.ts`: ProjectFolders
+- `project-names.ts`: ProjectNames
+- `project-space-repository.ts`: ProjectSpaceRepository
+- `project-spaces.fixtures.ts`: ProjectSpaceRepositoryForTests, ProjectNamesForTests
 - `session-people.ts`: SessionPeople
 - `storage-adapters.ts`: StoragePlace, StorageCredentials, StorageAdapters

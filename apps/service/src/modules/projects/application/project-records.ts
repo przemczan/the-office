@@ -38,6 +38,11 @@ import {
   type ActionSetter,
 } from "../domain/action.js";
 import { ActionRepository } from "../ports/action-repository.js";
+import {
+  ProjectSpaceSource,
+  type ProjectSpaceOfProject,
+  type ProjectSpaceState,
+} from "../ports/project-space-source.js";
 import { TestTargetRepository } from "../ports/test-target-repository.js";
 import { ActionLastRuns, type ActionLastRun } from "./action-last-runs.js";
 import { BaseCheckouts } from "./base-checkouts.js";
@@ -57,7 +62,15 @@ interface ProjectSurroundings {
   readonly devices: readonly ProjectDeviceLine[];
   /** The engines listed now, which name the Project default's account. */
   readonly engines: readonly Engine[];
+  readonly projectSpace: ProjectSpaceOfProject | undefined;
 }
+
+const PROJECT_SPACE_STATE_WORDS: Readonly<Record<ProjectSpaceState, string>> = {
+  there: "",
+  "in-the-bin": ", its folder in the bin",
+  gone: ", its folder gone",
+  unreachable: ", its Files space Unreachable",
+};
 
 const RUN_ENVIRONMENT_WORDS: Readonly<Record<RunEnvironmentSetting, string>> = {
   on: "on",
@@ -81,6 +94,7 @@ export class ProjectRecords {
     private readonly devices: ProjectDeviceLines,
     private readonly engines: EngineModels,
     private readonly lastRuns: ActionLastRuns,
+    private readonly projectSpaces: ProjectSpaceSource,
   ) {}
 
   /** Every Project's record, or that there is none. */
@@ -105,16 +119,25 @@ export class ProjectRecords {
     project: Project,
     checkouts: ReadonlyMap<string, string>,
   ): Promise<ProjectSurroundings> {
-    const [environmentCheck, serverValues, testTargets, actions, lastRuns, devices, engines] =
-      await Promise.all([
-        this.environmentChecks.latest(project.id),
-        this.serverValues.of(project.id),
-        this.testTargets.listOf(project.id),
-        this.actions.listOf(project.id),
-        this.lastRuns.of(project.id),
-        this.devices.of(project.id),
-        this.engines.engines(),
-      ]);
+    const [
+      environmentCheck,
+      serverValues,
+      testTargets,
+      actions,
+      lastRuns,
+      devices,
+      engines,
+      projectSpace,
+    ] = await Promise.all([
+      this.environmentChecks.latest(project.id),
+      this.serverValues.of(project.id),
+      this.testTargets.listOf(project.id),
+      this.actions.listOf(project.id),
+      this.lastRuns.of(project.id),
+      this.devices.of(project.id),
+      this.engines.engines(),
+      this.projectSpaces.of(project.id),
+    ]);
     return {
       checkout: checkouts.get(project.id),
       environmentCheck,
@@ -124,6 +147,7 @@ export class ProjectRecords {
       lastRuns,
       devices,
       engines,
+      projectSpace,
     };
   }
 
@@ -155,6 +179,7 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     `- Pipeline for publishing a branch: ${project.pipelineForPublishingABranch.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE}, Stages unticked by default: ${listed(project.pipelineForPublishingABranch.untickedStages)}`,
     `- Project limit: ${project.projectLimit} Task${project.projectLimit === 1 ? "" : "s"} started at once`,
     `- Run environment: ${RUN_ENVIRONMENT_WORDS[project.runEnvironment]}`,
+    `- Project space: ${projectSpaceWords(surroundings.projectSpace)}`,
     `- Features: ${featuresWords(project)}`,
     ...environmentLines(project.environment),
     `- Environment check: ${environmentCheckWords(environmentCheck)}`,
@@ -165,6 +190,14 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     ...actionLines(actions, lastRuns, devices),
     ...deviceLines(devices),
   ].join("\n");
+}
+
+/** Its Project space's Files space and folder, by name and id, and its state when not there. */
+function projectSpaceWords(projectSpace: ProjectSpaceOfProject | undefined): string {
+  if (projectSpace === undefined) return "none";
+  const { filesSpaceId, filesSpaceName, folderId, path, state } = projectSpace;
+  const folder = path === null ? "a folder" : path === "" ? "the root folder" : path;
+  return `${folder} of ${filesSpaceName} (Files space ${filesSpaceId}, folder ${folderId})${PROJECT_SPACE_STATE_WORDS[state]}`;
 }
 
 /** Each of its devices by id, name, kind and state, never its address or Port (spec §2.13). */

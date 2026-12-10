@@ -48,7 +48,6 @@ import { CiRunWatch } from "../../application/ci-run-watch.js";
 import { IssueImport } from "../../application/issue-import.js";
 import { ProjectFeatures } from "../../application/project-features.js";
 import { ProjectImages } from "../../application/project-images.js";
-import { ProjectIssueHosts } from "../../application/project-issue-hosts.js";
 import { ProjectService } from "../../application/project-service.js";
 import { PullRequestActions } from "../../application/pull-request-actions.js";
 import { RepositoryFiles } from "../../application/repository-files.js";
@@ -66,7 +65,7 @@ import type { PullRequest } from "../../domain/pull-request.js";
 import { CodeHostRefused, type CiRunOnHost } from "../../ports/code-host.js";
 import { ProjectRepository } from "../../ports/project-repository.js";
 import { PullRequestRepository } from "../../ports/pull-request-repository.js";
-import { toProjectResponse } from "../http/project-responses.js";
+import { ProjectResponder } from "../http/project-responder.js";
 import { toProjectMcpServerValuesResponse } from "../http/project-server-values-responses.js";
 import { handler, type AnyProjectActionHandler, type CallFrom } from "./project-action-handler.js";
 import { ProjectGitStateOfficeActions } from "./project-git-state-office-actions.js";
@@ -96,7 +95,7 @@ export class ProjectOfficeActions implements OnModuleInit {
     private readonly projectService: ProjectService,
     private readonly features: ProjectFeatures,
     private readonly images: ProjectImages,
-    private readonly issueHosts: ProjectIssueHosts,
+    private readonly responder: ProjectResponder,
     private readonly issueImport: IssueImport,
     private readonly files: RepositoryFiles,
     private readonly pullRequestActions: PullRequestActions,
@@ -259,13 +258,8 @@ export class ProjectOfficeActions implements OnModuleInit {
     });
   }
 
-  /** The Project as the API shows it, with its code host read from git's config. */
-  private async respond(project: Project): Promise<ProjectResponse> {
-    return toProjectResponse(
-      project,
-      await this.issueHosts.codeHostNameOf(project),
-      await this.projectService.publishingPipelineIdOf(project),
-    );
+  private respond(project: Project): Promise<ProjectResponse> {
+    return this.responder.respond(project);
   }
 
   private changeProjectLimit(): AnyProjectActionHandler {

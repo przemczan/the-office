@@ -29,6 +29,7 @@ import { GitHubCodeHost } from "./adapters/github/github-code-host.js";
 import { CiRunsController } from "./adapters/http/ci-runs.controller.js";
 import { ProjectOfficeActionsController } from "./adapters/http/project-office-actions.controller.js";
 import { ProjectGitStateOfficeActions } from "./adapters/office-actions/project-git-state-office-actions.js";
+import { ProjectResponder } from "./adapters/http/project-responder.js";
 import { ProjectOfficeActions } from "./adapters/office-actions/project-office-actions.js";
 import { GitStateOperations } from "./application/git-state-operations.js";
 import { CI_RUN_WATCH, CiRunWatch } from "./application/ci-run-watch.js";
@@ -124,6 +125,7 @@ export class CiRunTestbed {
           PullRequestRepository,
           ProjectServerValues,
           GitStateOperations,
+          ProjectResponder,
         ].map((provide) => ({ provide, useValue: {} })),
         RunEnvironmentSetUpRegistry,
         SessionPeople,

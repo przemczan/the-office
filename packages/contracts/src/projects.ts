@@ -435,6 +435,24 @@ export const defaultPipelineOfKindSchema = z.object({
 });
 export type DefaultPipelineOfKind = z.infer<typeof defaultPipelineOfKindSchema>;
 
+/**
+ * Where a Project space's folder is now (spec §2.17, "Project space"): there, in the bin, gone
+ * (deleted for good, or deleted outside The Office), or in a Files space that is Unreachable.
+ */
+export const projectSpaceStateSchema = z.enum(["there", "in-the-bin", "gone", "unreachable"]);
+export type ProjectSpaceState = z.infer<typeof projectSpaceStateSchema>;
+
+/** A Project's Project space: one folder of a Files space, followed by its id. */
+export const projectSpaceSchema = z.object({
+  filesSpaceId: z.uuid(),
+  filesSpaceName: z.string(),
+  folderId: z.uuid(),
+  /** Its folder's path from the Files space's root ("" for the root), where it was while in the bin; null once gone. */
+  path: z.string().nullable(),
+  state: projectSpaceStateSchema,
+});
+export type ProjectSpace = z.infer<typeof projectSpaceSchema>;
+
 export const projectSchema = newProjectSchema.extend({
   id: z.string().min(1),
   /** Shown in place of the mark's label and colour, in the version for the palette shown. */
@@ -473,6 +491,8 @@ export const projectSchema = newProjectSchema.extend({
   pipelineForPublishingABranch: pipelineForPublishingABranchSchema,
   issueSettings: issueSettingsSchema,
   features: projectFeaturesSchema,
+  /** Its Project space (spec §2.17, "Project space"); null when none is set. */
+  projectSpace: projectSpaceSchema.nullable(),
 });
 export type Project = z.infer<typeof projectSchema>;
 

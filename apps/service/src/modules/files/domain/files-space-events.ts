@@ -270,3 +270,29 @@ export class FilesSpaceRefusedAsFull extends DomainEvent {
     super();
   }
 }
+
+/** A Project's Project space was set to a folder of a Files space, or to another folder. */
+export class ProjectSpaceSet extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly filesSpaceId: string,
+    readonly folderEntryId: string,
+    readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}
+
+/**
+ * A Project's Project space was unset, by a user or an Agent, or as its Files space was removed; the
+ * folder and its files stay.
+ */
+export class ProjectSpaceUnset extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly filesSpaceId: string,
+    readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}

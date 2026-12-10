@@ -26,6 +26,8 @@ import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { FilesSpaceIndex } from "../../application/files-space-index.js";
 import { FilesSpaces } from "../../application/files-spaces.js";
+import { ProjectSpaces } from "../../application/project-spaces.js";
+import type { FilesSpace as FilesSpaceRecord } from "../../domain/files-space.js";
 import type { MadeBy } from "../../domain/files-space-events.js";
 import { FilesSpaceRefusalsFilter } from "./files-space-refusals.filter.js";
 import {
@@ -56,18 +58,22 @@ export class FilesSpacesController {
   constructor(
     private readonly filesSpaces: FilesSpaces,
     private readonly index: FilesSpaceIndex,
+    private readonly projectSpaces: ProjectSpaces,
   ) {}
 
   @Get()
   async list(): Promise<FilesSpaceList> {
-    return (await this.filesSpaces.list()).map(toFilesSpaceResponse);
+    const named = await this.projectSpaces.named();
+    return (await this.filesSpaces.list()).map((filesSpace) =>
+      toFilesSpaceResponse(filesSpace, named.get(filesSpace.id) ?? []),
+    );
   }
 
   @Get(":id")
   async read(
     @Param(new ContractPipe(filesSpaceIdSchema)) { id }: FilesSpaceId,
   ): Promise<FilesSpace> {
-    return toFilesSpaceResponse(await this.filesSpaces.get(id));
+    return this.respond(await this.filesSpaces.get(id));
   }
 
   /** A page of a folder; `root` names the Files space's root folder, whose id the web doesn't know. */
@@ -88,7 +94,7 @@ export class FilesSpacesController {
     @Body(new ContractPipe(newFilesSpaceSchema)) given: NewFilesSpace,
     @SignedIn() signedIn: SignedIn,
   ): Promise<FilesSpace> {
-    return toFilesSpaceResponse(
+    return this.respond(
       await this.filesSpaces.add(toNewFilesSpaceGiven(given), byTheUser(signedIn)),
     );
   }
@@ -109,6 +115,10 @@ export class FilesSpacesController {
   async tryAgain(
     @Param(new ContractPipe(filesSpaceIdSchema)) { id }: FilesSpaceId,
   ): Promise<FilesSpace> {
-    return toFilesSpaceResponse(await this.filesSpaces.tryAgain(id));
+    return this.respond(await this.filesSpaces.tryAgain(id));
+  }
+
+  private async respond(filesSpace: FilesSpaceRecord): Promise<FilesSpace> {
+    return toFilesSpaceResponse(filesSpace, await this.projectSpaces.namedIn(filesSpace.id));
   }
 }

@@ -32,6 +32,7 @@ import {
   type WriteToken,
 } from "./files-space-storage.js";
 import { ProjectFolders } from "./project-folders.js";
+import type { ProjectSpaceRepositoryForTests } from "./project-spaces.fixtures.js";
 import { StorageAdapters, type StorageCredentials, type StoragePlace } from "./storage-adapters.js";
 
 /** The Files spaces in memory, credentials by place beside them. */
@@ -41,7 +42,10 @@ export class FilesSpaceRepositoryForTests extends FilesSpaceRepository {
   /** Whatever other rows the Files space had, as `remove` forgets them: the index's among them. */
   readonly removed: string[] = [];
 
-  constructor(private readonly index?: FilesSpaceIndexRepositoryForTests) {
+  constructor(
+    private readonly index?: FilesSpaceIndexRepositoryForTests,
+    private readonly projectSpaces?: ProjectSpaceRepositoryForTests,
+  ) {
     super();
   }
 
@@ -75,12 +79,12 @@ export class FilesSpaceRepositoryForTests extends FilesSpaceRepository {
     return result;
   }
 
-  remove(id: string): Promise<void> {
+  remove(id: string): Promise<readonly string[]> {
     this.filesSpaces.delete(id);
     for (const place of ["current", "new"]) this.storedCredentials.delete(`${id}/${place}`);
     this.index?.forget(id);
     this.removed.push(id);
-    return Promise.resolve();
+    return Promise.resolve(this.projectSpaces?.forgetIn(id) ?? []);
   }
 
   credentials(id: string, place: CredentialPlace): Promise<StorageCredentials> {

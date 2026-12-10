@@ -37,6 +37,7 @@ import { ProjectTestTargetsController } from "./adapters/http/project-test-targe
 import { ProjectActionsController } from "./adapters/http/project-actions.controller.js";
 import { ProjectSettingChangesController } from "./adapters/http/project-setting-changes.controller.js";
 import { ProjectsController } from "./adapters/http/projects.controller.js";
+import { ProjectResponder } from "./adapters/http/project-responder.js";
 import { PullRequestsController } from "./adapters/http/pull-requests.controller.js";
 import { RepositoryClonesController } from "./adapters/http/repository-clones.controller.js";
 import { TaskChangesController } from "./adapters/http/task-changes.controller.js";
@@ -71,6 +72,8 @@ import { CommittedFiles } from "./application/committed-files.js";
 import { EngineLevelsChecks } from "./application/engine-levels-checks.js";
 import { FirstCommits } from "./application/first-commits.js";
 import { RunEnvironmentSetUpRegistry } from "./application/run-environment-set-up-registry.js";
+import { ProjectSpaceRegistry } from "./application/project-space-registry.js";
+import { ProjectSpaceSource } from "./ports/project-space-source.js";
 import { SessionPeople } from "./application/session-people.js";
 import { RunEnvironmentSwitchRegistry } from "./application/run-environment-switch-registry.js";
 import { DevcontainerServices } from "./application/devcontainer-services.js";
@@ -249,6 +252,8 @@ export class ProjectsModule implements NestModule {
         FirstCommits,
         EngineLevelsChecks,
         RunEnvironmentSetUpRegistry,
+        ProjectSpaceRegistry,
+        { provide: ProjectSpaceSource, useExisting: ProjectSpaceRegistry },
         SessionPeople,
         RunEnvironmentSwitchRegistry,
         DevcontainerServices,
@@ -298,6 +303,7 @@ export class ProjectsModule implements NestModule {
         ProjectWebEvents,
         PullRequestWebEvents,
         CiRunWebEvents,
+        ProjectResponder,
         ProjectOfficeTools,
         ProjectGitStateOfficeActions,
         ProjectOfficeActions,
@@ -319,6 +325,7 @@ export class ProjectsModule implements NestModule {
         GitStates,
         GitStateOperations,
         RunEnvironmentSetUpRegistry,
+        ProjectSpaceRegistry,
         SessionPeople,
         RunEnvironmentSwitchRegistry,
         DevcontainerServices,

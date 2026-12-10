@@ -8,6 +8,7 @@ import { defaultPipelineOfKind } from "../../domain/kind-default-pipeline.js";
 import type { Project, ProjectEngine } from "../../domain/project.js";
 import { featureStatesOf } from "../../domain/project-features.js";
 import type { ProjectImageVersions } from "../../domain/project-image.js";
+import type { ProjectSpaceOfProject } from "../../ports/project-space-source.js";
 import { shownEnvironment, type ProjectEnvironment } from "../../domain/project-environment.js";
 
 function toImageVersionsResponse({
@@ -19,11 +20,13 @@ function toImageVersionsResponse({
 
 /**
  * `publishingPipelineId` is the Pipeline for publishing a branch resolved (`ProjectService.publishingPipelineIdOf`),
- * null when the library has none and the Project names none. `codeHost` is the name of the code host holding the base branch's remote, null when none does. */
+ * null when the library has none and the Project names none. `codeHost` is the name of the code host holding the base branch's remote, null when none does.
+ * `projectSpace` is its Project space read now, null when none is set. */
 export function toProjectResponse(
   project: Project,
   codeHost: string | null,
   publishingPipelineId: string | null,
+  projectSpace: ProjectSpaceOfProject | null,
 ): ProjectResponse {
   return {
     id: project.id,
@@ -69,6 +72,7 @@ export function toProjectResponse(
       closeOnDrop: project.issueSettings.closeOnDrop,
     },
     features: { ...featureStatesOf(project) },
+    projectSpace: projectSpace && { ...projectSpace },
   };
 }
 

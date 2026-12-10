@@ -5,7 +5,7 @@ import { OfficeDataDirectory } from "../../../platform/office-data/office-data-d
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { addFilesSpace, removeFilesSpace, type FilesSpace } from "../domain/files-space.js";
-import { FilesSpaceRenamed, type MadeBy } from "../domain/files-space-events.js";
+import { FilesSpaceRenamed, ProjectSpaceUnset, type MadeBy } from "../domain/files-space-events.js";
 import type { CredentialField, StorageSettings } from "../domain/files-space-records.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
 import { sameName } from "../domain/names.js";
@@ -129,8 +129,11 @@ export class FilesSpaces {
    */
   async remove(id: string, madeBy: MadeBy): Promise<void> {
     const { event } = removeFilesSpace(await this.get(id), madeBy);
-    await this.repository.remove(id);
+    const unsetProjects = await this.repository.remove(id);
     await this.events.publish(event);
+    for (const projectId of unsetProjects) {
+      await this.events.publish(new ProjectSpaceUnset(projectId, id, madeBy));
+    }
   }
 
   /**

@@ -69,6 +69,7 @@ function aProject(id: string, name: string): Project {
     kindDefaultPipelines: { feature: null, bug: null, chore: null },
     defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
     pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
+    projectSpace: null,
     issueSettings: {
       autoImportLabel: null,
       closeOnDone: true,

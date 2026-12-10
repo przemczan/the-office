@@ -12,6 +12,7 @@ import {
   createTemporaryRepository,
   type TemporaryRepository,
 } from "../git/temporary-repository.fixtures.js";
+import { ProjectSpaceRegistry } from "../../application/project-space-registry.js";
 import { projectsHttp, startProjectsApplication } from "../../projects.controller.fixtures.js";
 
 let repository: TemporaryRepository;
@@ -98,6 +99,39 @@ describe("GET /api/projects", () => {
       statusCode: 404,
       message: 'There is no Project "nowhere".',
     });
+  });
+
+  it("shows each Project's Project space from the source registered, and none without one", async () => {
+    const spaced = await addProject();
+    const plain = await addProject();
+    const readBoth = async () => {
+      const listed = projectListSchema.parse(await (await fetch(`${url}/api/projects`)).json());
+      const read = projectSchema.parse(
+        await (await fetch(`${url}/api/projects/${spaced.id}`)).json(),
+      );
+      return { listed, read };
+    };
+
+    const before = await readBoth();
+    expect(before.read.projectSpace).toBeNull();
+
+    const projectSpace = {
+      filesSpaceId: "8d0c1e52-7d1c-4a43-9f0e-0f3c1c7d2a11",
+      filesSpaceName: "Team files",
+      folderId: "1b6a7f0e-2c55-4c36-b0f3-62b4a1f8d9e0",
+      path: "Projects/Website",
+      state: "in-the-bin",
+    } as const;
+    app.get(ProjectSpaceRegistry).register({
+      of: async (projectId) => (projectId === spaced.id ? projectSpace : undefined),
+      all: async () => new Map([[spaced.id, projectSpace]]),
+    });
+
+    const after = await readBoth();
+    expect(after.read.projectSpace).toEqual(projectSpace);
+    const shown = new Map(after.listed.map((project) => [project.id, project.projectSpace]));
+    expect(shown.get(spaced.id)).toEqual(projectSpace);
+    expect(shown.get(plain.id)).toBeNull();
   });
 });
 

@@ -24,12 +24,11 @@ import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { ProjectSkills } from "../../../skills/index.js";
 import type { RemoteNeeds } from "../../../office-identity/index.js";
-import { ProjectIssueHosts } from "../../application/project-issue-hosts.js";
 import { ProjectRemotes } from "../../application/project-remotes.js";
 import { ProjectService } from "../../application/project-service.js";
 import type { Project } from "../../domain/project.js";
 import { ProjectRefusalsFilter } from "./project-refusals.filter.js";
-import { toProjectResponse } from "./project-responses.js";
+import { ProjectResponder } from "./project-responder.js";
 import { byUser } from "./setting-changed-by.js";
 
 @Controller("projects")
@@ -39,16 +38,11 @@ export class ProjectsController {
     private readonly projects: ProjectService,
     private readonly projectSkills: ProjectSkills,
     private readonly remotes: ProjectRemotes,
-    private readonly issueHosts: ProjectIssueHosts,
+    private readonly responder: ProjectResponder,
   ) {}
 
-  /** The Project as the API shows it, with its code host read from git's config. */
-  private async respond(project: Project): Promise<ProjectResponse> {
-    return toProjectResponse(
-      project,
-      await this.issueHosts.codeHostNameOf(project),
-      await this.projects.publishingPipelineIdOf(project),
-    );
+  private respond(project: Project): Promise<ProjectResponse> {
+    return this.responder.respond(project);
   }
 
   @Post()
@@ -66,7 +60,7 @@ export class ProjectsController {
 
   @Get()
   async list(): Promise<ProjectResponse[]> {
-    return Promise.all((await this.projects.list()).map((project) => this.respond(project)));
+    return this.responder.respondAll(await this.projects.list());
   }
 
   @Get(":id")

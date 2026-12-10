@@ -9,6 +9,7 @@ import {
   RESCAN_FILES_SPACE_ACTION,
   RESTORE_FROM_BIN_ACTION,
   SET_FILES_SPACE_SETTINGS_ACTION,
+  SET_PROJECT_SPACE_ACTION,
   WRITE_FILES_SPACE_FILE_ACTION,
   type FilesSpace as FilesSpaceResponse,
   type FilesSpaceBinItem,
@@ -16,6 +17,7 @@ import {
   type FilesSpaceSettings,
   type FilesSpaceWritten,
   type OfficeAction,
+  type ProjectSpaceSetting,
 } from "@the-office/contracts";
 import type { z } from "zod";
 import type { SignedInUser } from "../../../../platform/http/signed-in-requests.js";
@@ -23,6 +25,7 @@ import {
   officeActionDraft,
   officeActionTool,
   OfficeToolRegistry,
+  type OfficeActionSubjectSnapshot,
   type OfficeToolResult,
   type OfficeToolUser,
 } from "../../../engine/index.js";
@@ -32,13 +35,16 @@ import { FilesSpaceIndex } from "../../application/files-space-index.js";
 import { FilesSpaceOfficeSettings } from "../../application/files-space-office-settings.js";
 import { FilesSpaceTransfers } from "../../application/files-space-transfers.js";
 import { FilesSpaces } from "../../application/files-spaces.js";
+import { ProjectSpaces } from "../../application/project-spaces.js";
 import type { BinItem } from "../../domain/bin-item.js";
 import type { FilesSpace } from "../../domain/files-space.js";
 import type { MadeBy } from "../../domain/files-space-events.js";
 import type { AskedBy } from "../../domain/files-space-records.js";
+import type { ProjectSpaceShown } from "../../domain/project-space.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../../domain/files-space-refused.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
 import type { IndexedEntry } from "../../ports/files-space-index-repository.js";
+import { ProjectNames } from "../../ports/project-names.js";
 import { SessionPeople } from "../../ports/session-people.js";
 import { toBinItemResponse } from "../http/files-space-bin-responses.js";
 import { toEntryResponse, toFilesSpaceResponse } from "../http/files-space-responses.js";
@@ -46,13 +52,15 @@ import { toEntryResponse, toFilesSpaceResponse } from "../http/files-space-respo
 /**
  * One of the Files space's Office actions as Files carries it out: `handle` for the user's request,
  * an Agent's call and a Proposal applied alike, in the name `madeBy` reads, its result answered to
- * the web by `response` and worded to the Agent by `words`.
+ * the web by `response` and worded to the Agent by `words`. One with a `snapshot` of its subject
+ * can be drafted as a Proposal.
  */
 interface FilesSpaceActionHandler<Action extends OfficeAction, Result> {
   readonly action: Action;
   handle(input: z.output<Action["input"]>, madeBy: () => Promise<MadeBy>): Promise<Result>;
-  response(result: Result): z.input<Action["answer"]>;
+  response(result: Result): z.input<Action["answer"]> | Promise<z.input<Action["answer"]>>;
   words(result: Result): string;
+  snapshot?(input: z.output<Action["input"]>): Promise<OfficeActionSubjectSnapshot>;
 }
 
 type AnyFilesSpaceActionHandler = FilesSpaceActionHandler<OfficeAction, unknown>;
@@ -88,6 +96,8 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
     private readonly files: FilesSpaceFiles,
     private readonly transfers: FilesSpaceTransfers,
     private readonly bin: FilesSpaceBin,
+    private readonly projectSpaces: ProjectSpaces,
+    private readonly projectNames: ProjectNames,
   ) {
     this.handlers = new Map(
       [
@@ -100,6 +110,7 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
         this.deleteInFilesSpace(),
         this.restoreFromBin(),
         this.renameFilesSpace(),
+        this.setProjectSpace(),
       ].map((each) => [each.action.name, each]),
     );
     const unhandled = FILES_SPACE_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
@@ -110,18 +121,12 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
 
   onModuleInit(): void {
     for (const each of this.handlers.values()) {
+      const { snapshot } = each;
       const draft =
-        each.action === SET_FILES_SPACE_SETTINGS_ACTION
+        snapshot !== undefined
           ? {
-              draft: async (input: never) => {
-                const { uploadSizeLimit, binPeriodDays } = await this.settings.read();
-                const now = { uploadSizeLimit, binPeriodDays };
-                return officeActionDraft(each.action, input, {
-                  title: "Files space settings",
-                  decidedBy: { ...now },
-                  values: { ...now },
-                });
-              },
+              draft: async (input: never) =>
+                officeActionDraft(each.action, input, await snapshot(input)),
               applyFor: (input: never, { user }: { readonly user: OfficeToolUser }) =>
                 answered(async () =>
                   each.words(await each.handle(input, () => Promise.resolve(byTheUser(user)))),
@@ -147,7 +152,7 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   async answer(action: OfficeAction, input: unknown, signedIn: SignedInUser): Promise<unknown> {
     const each = this.handlers.get(action.name);
     if (!each) throw new Error(`Files carries out no Office action ${action.name}.`);
-    return each.response(
+    return await each.response(
       await each.handle(input as never, () => Promise.resolve(byTheUser(signedIn))),
     );
   }
@@ -162,6 +167,11 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
       }),
       words: ({ uploadSizeLimit, binPeriodDays }) =>
         `The Upload size limit is ${uploadSizeLimit} bytes and the Bin period ${binPeriodDays} days from now on.`,
+      snapshot: async () => {
+        const { uploadSizeLimit, binPeriodDays } = await this.settings.read();
+        const now = { uploadSizeLimit, binPeriodDays };
+        return { title: "Files space settings", decidedBy: { ...now }, values: { ...now } };
+      },
     });
   }
 
@@ -169,7 +179,7 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
     return handler({
       action: RESCAN_FILES_SPACE_ACTION,
       handle: async ({ id }: FilesSpaceId, madeBy) => this.index.rescan(id, await madeBy()),
-      response: (filesSpace: FilesSpace): FilesSpaceResponse => toFilesSpaceResponse(filesSpace),
+      response: (filesSpace: FilesSpace) => this.filesSpaceResponse(filesSpace),
       words: ({ name }: FilesSpace) =>
         `${name} was read again whole from its storage; its index shows files written outside The Office.`,
     });
@@ -267,9 +277,52 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
     return handler({
       action: RENAME_FILES_SPACE_ACTION,
       handle: async ({ id, name }, madeBy) => this.filesSpaces.rename(id, name, await madeBy()),
-      response: (filesSpace: FilesSpace): FilesSpaceResponse => toFilesSpaceResponse(filesSpace),
+      response: (filesSpace: FilesSpace) => this.filesSpaceResponse(filesSpace),
       words: ({ name }: FilesSpace) => `The Files space is named ${name} from now on.`,
     });
+  }
+
+  /**
+   * Sets or unsets a Project's Project space (spec §2.17, "Project space"). Drafted for a Proposal
+   * with the setting now as its fingerprint, so a change since refuses applying it.
+   */
+  private setProjectSpace(): AnyFilesSpaceActionHandler {
+    return handler({
+      action: SET_PROJECT_SPACE_ACTION,
+      handle: async ({ projectId, projectSpace }, madeBy) => {
+        if (projectSpace === null) {
+          await this.projectSpaces.unset(projectId, await madeBy());
+          return { projectId, shown: undefined };
+        }
+        return {
+          projectId,
+          shown: await this.projectSpaces.set(projectId, projectSpace, await madeBy()),
+        };
+      },
+      response: ({ projectId, shown }): ProjectSpaceSetting => ({
+        projectId,
+        projectSpace: shown === undefined ? null : toProjectSpaceResponse(shown),
+      }),
+      words: ({ shown }) =>
+        shown === undefined
+          ? "The Project has no Project space now; the folder and its files stay."
+          : `The Project space is ${shown.path === "" ? "the root folder" : shown.path} of ${shown.filesSpaceName} (folder id ${shown.folderId}).`,
+      snapshot: async ({ projectId }) => {
+        const [project] = await this.projectNames.namesOf([projectId]);
+        const now = await this.projectSpaces.of(projectId);
+        const projectSpace =
+          now === undefined ? null : { filesSpaceId: now.filesSpaceId, folderId: now.folderId };
+        return {
+          title: project?.name ?? projectId,
+          decidedBy: { projectSpace },
+          values: { projectSpace },
+        };
+      },
+    });
+  }
+
+  private async filesSpaceResponse(filesSpace: FilesSpace): Promise<FilesSpaceResponse> {
+    return toFilesSpaceResponse(filesSpace, await this.projectSpaces.namedIn(filesSpace.id));
   }
 
   /**
@@ -307,6 +360,17 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
     const threadId = await this.sessionPeople.threadInSession(sessionId);
     return threadId === undefined ? null : { kind: "chat", id: threadId };
   }
+}
+
+/** A Project space as the Project's response shows it. */
+function toProjectSpaceResponse({
+  filesSpaceId,
+  filesSpaceName,
+  folderId,
+  path,
+  state,
+}: ProjectSpaceShown): NonNullable<ProjectSpaceSetting["projectSpace"]> {
+  return { filesSpaceId, filesSpaceName, folderId, path, state };
 }
 
 /** A write's answer: the entry written, null when skipped. */

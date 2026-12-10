@@ -3,7 +3,7 @@ import { webEventSchema } from "./events.js";
 import type { NotificationKind } from "./notifications.js";
 import { officeAction } from "./office-actions.js";
 import { pageQuerySchema, pageSchemaOf } from "./paging.js";
-import { FILE_PREVIEW_BYTES } from "./projects.js";
+import { FILE_PREVIEW_BYTES, projectSpaceSchema } from "./projects.js";
 
 // The Files space's shapes (spec §5.3, "The Files space's contracts"); each write body comes with
 // the Task that builds its route.
@@ -850,6 +850,43 @@ export const RENAME_FILES_SPACE_ACTION = officeAction({
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
+/**
+ * A Project space to set (spec §2.17, "Project space"): a folder that exists, or a new folder named
+ * after the Project, made in the folder `newFolderIn`.
+ */
+export const projectSpaceChoiceSchema = z.union([
+  z.strictObject({ filesSpaceId: z.uuid(), folderId: z.uuid() }),
+  z.strictObject({ filesSpaceId: z.uuid(), newFolderIn: z.uuid() }),
+]);
+export type ProjectSpaceChoice = z.infer<typeof projectSpaceChoiceSchema>;
+
+/** A Project's Project space as it is set now; null when none is. */
+export const projectSpaceSettingSchema = z.object({
+  projectId: z.string().min(1),
+  projectSpace: projectSpaceSchema.nullable(),
+});
+export type ProjectSpaceSetting = z.infer<typeof projectSpaceSettingSchema>;
+
+/**
+ * Office action: sets a Project's Project space, or unsets it with null. Two Projects' spaces never
+ * overlap; the setting follows its folder through moves and renames. Answers the setting.
+ */
+export const SET_PROJECT_SPACE_ACTION = officeAction({
+  name: "set_project_space",
+  title: "Set a Project's Project space",
+  description:
+    "Sets a Project's Project space, the folder of a Files space where its own files are looked for and written first: { filesSpaceId, folderId } for a folder that exists, { filesSpaceId, newFolderIn } for a new folder named after the Project, made in that folder, or null to unset it (the folder and its files stay). A folder that is another Project's space, or inside or above it, is refused. Answers the setting.",
+  input: z.object({
+    projectId: z.string().min(1),
+    projectSpace: projectSpaceChoiceSchema.nullable(),
+  }),
+  answer: projectSpaceSettingSchema,
+  route: { method: "PUT", path: "/projects/:projectId/project-space" },
+  area: "projectsAndSettings",
+  group: "projectSettings",
+  subject: ({ projectId }) => ({ kind: "project", id: projectId }),
+});
+
 /** The Files space's Office actions, each declared above. */
 export const FILES_SPACE_OFFICE_ACTIONS = [
   SET_FILES_SPACE_SETTINGS_ACTION,
@@ -861,6 +898,7 @@ export const FILES_SPACE_OFFICE_ACTIONS = [
   DELETE_IN_FILES_SPACE_ACTION,
   RESTORE_FROM_BIN_ACTION,
   RENAME_FILES_SPACE_ACTION,
+  SET_PROJECT_SPACE_ACTION,
 ] as const;
 
 /**

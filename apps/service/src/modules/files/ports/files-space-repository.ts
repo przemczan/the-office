@@ -36,9 +36,9 @@ export abstract class FilesSpaceRepository {
   /**
    * Forgets a Files space: its record and every row of its own (the index, the bin, unfinished
    * uploads, its History, its credentials, its copies and the Project spaces set in it), in one
-   * transaction. Its files stay in the storage.
+   * transaction. Its files stay in the storage. Answers the Projects whose Project space it unset.
    */
-  abstract remove(id: string): Promise<void>;
+  abstract remove(id: string): Promise<readonly string[]>;
 
   /** The credentials of one place of a Files space, by field; none set answers `{}`. */
   abstract credentials(id: string, place: CredentialPlace): Promise<StorageCredentials>;

@@ -684,7 +684,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 ## Project space
 
-- **Planned:** the Files space isn't built yet; this section is as [2.17 Project space](../2.17-files-space.md#project-space) decides it.
+- **Planned:** the service sets the Project space (`set_project_space`) and the Project's API shows it; this section of the page isn't built yet, and is as [2.17 Project space](../2.17-files-space.md#project-space) decides it.
 - It sets the Project's Project space, the one folder of a Files space where the Project's own files are looked for and written first; the Files spaces themselves, their storage and their credentials are set in [Settings › Files spaces](settings.md#files-spaces), never here.
 - The files themselves are browsed in [Files spaces](files-spaces.md), never on this page; the Project page's **Files** section is the repository's files, not the Project space's.
 - One card **Project space** (folder icon).

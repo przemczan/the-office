@@ -62,9 +62,12 @@ export class PostgresFilesSpaceRepository extends FilesSpaceRepository {
     });
   }
 
-  async remove(id: string): Promise<void> {
-    await this.database.transaction(async (transaction) => {
-      await transaction.delete(projectSpaces).where(eq(projectSpaces.filesSpaceId, id));
+  async remove(id: string): Promise<readonly string[]> {
+    return this.database.transaction(async (transaction) => {
+      const unset = await transaction
+        .delete(projectSpaces)
+        .where(eq(projectSpaces.filesSpaceId, id))
+        .returning({ projectId: projectSpaces.projectId });
       await transaction.delete(filesSpaceEntries).where(eq(filesSpaceEntries.filesSpaceId, id));
       await transaction.delete(filesSpaceBin).where(eq(filesSpaceBin.filesSpaceId, id));
       await transaction.delete(filesSpaceUploads).where(eq(filesSpaceUploads.filesSpaceId, id));
@@ -74,6 +77,7 @@ export class PostgresFilesSpaceRepository extends FilesSpaceRepository {
         .delete(filesSpaceCredentials)
         .where(eq(filesSpaceCredentials.filesSpaceId, id));
       await transaction.delete(filesSpaces).where(eq(filesSpaces.id, id));
+      return unset.map(({ projectId }) => projectId);
     });
   }
 

@@ -94,15 +94,16 @@ describe("PostgresFilesSpaceRepository", () => {
       madeBy: ANN,
       at: since,
     });
+    const projectId = `project-${randomUUID()}`;
     await database.insert(projectSpaces).values({
-      projectId: `project-${randomUUID()}`,
+      projectId,
       filesSpaceId: filesSpace.id,
       folderEntryId: randomUUID(),
       setBy: ANN,
       setAt: since,
     });
 
-    await repository.remove(filesSpace.id);
+    expect(await repository.remove(filesSpace.id)).toEqual([projectId]);
 
     expect(await repository.get(filesSpace.id)).toBeUndefined();
     expect(await repository.credentials(filesSpace.id, "current")).toEqual({});
