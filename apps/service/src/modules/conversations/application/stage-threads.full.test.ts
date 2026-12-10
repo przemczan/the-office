@@ -91,6 +91,7 @@ import {
   type SessionMcpServersStandIn,
 } from "./session-mcp-servers.fixtures.js";
 import { ProjectOutputMasks } from "../ports/project-output-masks.js";
+import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
 import { ProjectOutputMasksForTests } from "../ports/project-output-masks.fixtures.js";
 import { SubAgentsAndProcesses } from "./sub-agents-and-processes.js";
 import { SessionStops } from "./session-stops.js";
@@ -198,6 +199,7 @@ async function startOn(
       { provide: EngineCascade, useValue: cascade },
       { provide: ProjectBases, useValue: bases },
       { provide: ProjectOutputMasks, useValue: outputMasks },
+      FilesSpaceOutputMaskRegistry,
       { provide: SessionSkills, useValue: sessionSkills },
       skillCommandsProvider(),
       { provide: SessionMcpServers, useValue: mcpServers.service },

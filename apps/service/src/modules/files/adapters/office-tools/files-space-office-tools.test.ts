@@ -7,6 +7,7 @@ import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures
 import { OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
 import { filesTestbed, type FilesTestbed } from "../../application/files-application.fixtures.js";
 import type { FilesSpace } from "../../domain/files-space.js";
+import { StorageCredential } from "../../domain/storage-credential.js";
 import type { FilesSpaceStorageForTests } from "../../ports/files-ports.fixtures.js";
 import { WorkWorktreesForTests } from "../../ports/work-places.fixtures.js";
 import { SessionPeople } from "../../ports/session-people.js";
@@ -160,7 +161,7 @@ describe("list_files_spaces", () => {
         addedBy: { kind: "office" },
         addedAt: new Date("2003-04-05T10:00:00Z"),
       },
-      { secretAccessKey: "s3cr3t-value" },
+      { secretAccessKey: StorageCredential.of("s3cr3t-value")! },
     );
 
     const { text, isError } = await run(FILES_SPACE_TOOL_NAMES.listFilesSpaces, {});

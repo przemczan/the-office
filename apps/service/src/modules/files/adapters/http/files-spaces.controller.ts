@@ -7,18 +7,21 @@ import {
   HttpStatus,
   Param,
   Post,
+  Put,
   Query,
   UseFilters,
 } from "@nestjs/common";
 import {
   filesSpaceFolderQuerySchema,
   filesSpaceIdSchema,
+  filesSpaceStorageChangeSchema,
   newFilesSpaceSchema,
   type FilesSpace,
   type FilesSpaceFolderPage,
   type FilesSpaceFolderQuery,
   type FilesSpaceId,
   type FilesSpaceList,
+  type FilesSpaceStorageChange,
   type NewFilesSpace,
 } from "@the-office/contracts";
 import { z } from "zod";
@@ -34,6 +37,7 @@ import {
   toFilesSpaceResponse,
   toFolderPageResponse,
   toNewFilesSpaceGiven,
+  toSignInChangeGiven,
 } from "./files-space-responses.js";
 
 /** A folder of a Files space by its entry's id, or `root` for its root folder. */
@@ -96,6 +100,21 @@ export class FilesSpacesController {
   ): Promise<FilesSpace> {
     return this.respond(
       await this.filesSpaces.add(toNewFilesSpaceGiven(given), byTheUser(signedIn)),
+    );
+  }
+
+  /**
+   * Changing a Files space's credentials and sign-in settings, the user's alone (spec §6, "The
+   * user's alone"): answers the Files space once the connection check passes with them.
+   */
+  @Put(":id/storage")
+  async changeStorage(
+    @Param(new ContractPipe(filesSpaceIdSchema)) { id }: FilesSpaceId,
+    @Body(new ContractPipe(filesSpaceStorageChangeSchema)) given: FilesSpaceStorageChange,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<FilesSpace> {
+    return this.respond(
+      await this.filesSpaces.changeSignIn(id, toSignInChangeGiven(given), byTheUser(signedIn)),
     );
   }
 

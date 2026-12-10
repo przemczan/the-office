@@ -1,4 +1,5 @@
-import type { CredentialField, StorageSettings } from "../domain/files-space-records.js";
+import type { StorageSettings } from "../domain/files-space-records.js";
+import type { StorageCredentials } from "../domain/storage-credential.js";
 import type { StorageIdentity } from "../domain/storage-place.js";
 import type { FilesSpaceStorage } from "./files-space-storage.js";
 
@@ -10,11 +11,8 @@ export interface StoragePlace {
   readonly rootFolder: string | null;
 }
 
-/** A storage's credentials by field, which only its adapter reads. */
-export type StorageCredentials = Readonly<Partial<Record<CredentialField, string>>>;
-
 /**
- * The storage adapters by kind: where a place is, for the rule that judges it
+ * The storage factory, its adapters by kind: where a place is, for the rule that judges it
  * (`storagePlaceProblems`), and its storage opened on its root folder. A kind not offered yet is
  * refused (`FilesSpaceRefused`).
  */
@@ -33,9 +31,25 @@ export abstract class StorageAdapters {
 
   /**
    * The place's storage, opened on its root folder, which it never makes: one gone, a default
-   * local folder too, fails as unreachable.
+   * local folder too, fails as unreachable. The only caller of `StorageCredential.reveal`, handing
+   * the values to the adapter alone. A kind that holds a connection keeps one per Files space,
+   * opened again when its place or credentials change.
    */
   abstract open(place: StoragePlace, credentials: StorageCredentials): Promise<FilesSpaceStorage>;
+
+  /**
+   * Runs `work` on the place's storage opened apart from the connection kept for its Files space,
+   * and lets go of it after: the connection check of settings or credentials not saved yet, which
+   * leaves the storage the Files space is using undisturbed.
+   */
+  abstract withStorageApart<Result>(
+    place: StoragePlace,
+    credentials: StorageCredentials,
+    work: (storage: FilesSpaceStorage) => Promise<Result>,
+  ): Promise<Result>;
+
+  /** Lets go of the connection a Files space's storage holds, as it is removed or fails to be added. */
+  abstract close(filesSpaceId: string): void;
 
   /** A folder of this computer resolved through its symbolic links; as given when it isn't there. */
   abstract resolveLocalFolder(folder: string): Promise<string>;

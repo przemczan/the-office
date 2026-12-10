@@ -3,6 +3,7 @@ import {
   FilesSpaceBecameUnreachable,
   FilesSpaceReachableAgain,
   FilesSpaceRemoved,
+  FilesSpaceSignInChanged,
   type MadeBy,
 } from "./files-space-events.js";
 import type { CredentialField, StorageSettings } from "./files-space-records.js";
@@ -102,4 +103,65 @@ export function answered(
         ? undefined
         : new FilesSpaceReachableAgain(filesSpace.id, filesSpace.name),
   };
+}
+
+/** A storage's sign-in settings, which change with its credentials while its place stays. */
+const SIGN_IN_SETTINGS = ["accessKeyId", "userName", "domain"] as const;
+
+/**
+ * Its credentials and sign-in settings changed (spec §2.17, "Storage credentials"), once the
+ * connection check passed with them: it answered now, which clears Unreachable. Refused with the
+ * reason when the storage or its root folder would change, which isn't offered yet.
+ */
+export function changeSignIn(
+  filesSpace: FilesSpace,
+  settings: StorageSettings,
+  credentialsGiven: readonly CredentialField[],
+  madeBy: MadeBy,
+  now: Date,
+): {
+  readonly filesSpace: FilesSpace;
+  readonly events: readonly (FilesSpaceSignInChanged | FilesSpaceReachableAgain)[];
+} {
+  const credentialsSet = [
+    ...new Set([...filesSpace.credentialsSet, ...credentialsGiven]),
+  ].toSorted();
+  const reachable = answered({ ...filesSpace, settings, credentialsSet }, now);
+  return {
+    filesSpace: reachable.filesSpace,
+    events: [
+      new FilesSpaceSignInChanged(filesSpace.id, filesSpace.name, credentialsSet, madeBy),
+      ...(reachable.event === undefined ? [] : [reachable.event]),
+    ],
+  };
+}
+
+/**
+ * Why the settings given change more than the sign-in: another storage, place or root folder, which
+ * a later change offers (spec §2.17, "Changing a Files space's storage"); none when they don't.
+ */
+export function storageChangeProblems(
+  filesSpace: FilesSpace,
+  settings: StorageSettings,
+  rootFolder: string | null,
+): string[] {
+  const samePlace =
+    rootFolder === filesSpace.rootFolder && placeOf(settings) === placeOf(filesSpace.settings);
+  return samePlace
+    ? []
+    : [
+        "Changing a Files space's storage or root folder isn't offered yet: change only its credentials and sign-in.",
+      ];
+}
+
+/**
+ * The settings that name a storage's place, sign-in left out, sorted by key, as a record read back
+ * from jsonb keeps its keys in another order.
+ */
+function placeOf(settings: StorageSettings): string {
+  return JSON.stringify(
+    Object.entries(settings)
+      .filter(([key]) => !(SIGN_IN_SETTINGS as readonly string[]).includes(key))
+      .toSorted(([one], [other]) => one.localeCompare(other)),
+  );
 }

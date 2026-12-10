@@ -150,7 +150,8 @@ import {
 } from "./session-mcp-servers.fixtures.js";
 import { GitHubModule } from "../../github/index.js";
 import { signedInWithGitHubForTests } from "../../github/index.fixtures.js";
-import { ProjectOutputMasks } from "../ports/project-output-masks.js";
+import { NO_MASK, ProjectOutputMasks } from "../ports/project-output-masks.js";
+import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
 import { ProjectOutputMasksForTests } from "../ports/project-output-masks.fixtures.js";
 import { SubAgentsAndProcesses } from "./sub-agents-and-processes.js";
 import { SessionStops } from "./session-stops.js";
@@ -408,6 +409,7 @@ async function startOn(
       { provide: EngineCascade, useValue: cascade },
       { provide: ProjectBases, useValue: bases },
       { provide: ProjectOutputMasks, useValue: outputMasks },
+      FilesSpaceOutputMaskRegistry,
       { provide: SessionSkills, useValue: sessionSkills },
       skillCommandsProvider(skillCommands),
       { provide: SessionMcpServers, useValue: mcpServers.service },
@@ -764,6 +766,51 @@ describe("a new Thread's first message", () => {
         full: false,
       },
     });
+  });
+});
+
+describe("a chat's Files spaces credentials", () => {
+  it("are hidden in the person's words and tool calls, stored and live, though a chat has no Project", async () => {
+    await startWith(
+      started(
+        {
+          step: "event",
+          event: {
+            kind: "tool-call",
+            callId: "c-1",
+            tool: "Bash",
+            officeTool: false,
+            input: { command: "aws configure set aws_secret_access_key s3_k3y" },
+            withinToolCall: undefined,
+          },
+        },
+        ...aTurn("brief", "The key s3_k3y works."),
+      ),
+    );
+    app.get(FilesSpaceOutputMaskRegistry).register({
+      mask: (text) => text.replaceAll("s3_k3y", "[secret Archive secret access key]"),
+    });
+    const live: DomainEvent[] = [];
+    app.get(EventBus).subscribeToEveryEvent((event: DomainEvent) => void live.push(event));
+
+    try {
+      const thread = await threads.startInChat(roleKey);
+      await runner.send(thread.id, "Check the archive's key.", ANN_LEE);
+      const log = await answered(thread.id, 4);
+
+      expect(drafts(log).slice(2)).toEqual([
+        {
+          kind: "tool-activity",
+          roleKey,
+          tool: "Bash",
+          summary: "aws configure set aws_secret_access_key [secret Archive secret access key]",
+        },
+        { kind: "person", roleKey, text: "The key [secret Archive secret access key] works." },
+      ]);
+      expect(JSON.stringify(live)).not.toContain("s3_k3y");
+    } finally {
+      app.get(FilesSpaceOutputMaskRegistry).register(NO_MASK);
+    }
   });
 });
 
@@ -2186,6 +2233,32 @@ describe("a Thread on a Task", () => {
       expect(JSON.stringify(live)).not.toContain("npm_s3cret");
     } finally {
       outputMasks.masks.clear();
+    }
+  });
+
+  it("hides the Files spaces' credentials besides the Project's Secret variables", async () => {
+    const taskId = randomUUID();
+    outputMasks.masks.set("admin-panel", {
+      mask: (text) => text.replaceAll("npm_s3cret", "[secret NPM_TOKEN]"),
+    });
+    await startWith(started(...aTurn("brief", "The token npm_s3cret and the key s3_k3y work.")));
+    app.get(FilesSpaceOutputMaskRegistry).register({
+      mask: (text) => text.replaceAll("s3_k3y", "[secret Archive secret access key]"),
+    });
+
+    try {
+      const opened = await planningThread(taskId);
+      await runner.send(opened.id, PLAN_IT, ANN_LEE);
+      const log = await answered(opened.id, 3);
+
+      expect(drafts(log).at(-1)).toEqual({
+        kind: "person",
+        roleKey,
+        text: "The token [secret NPM_TOKEN] and the key [secret Archive secret access key] work.",
+      });
+    } finally {
+      outputMasks.masks.clear();
+      app.get(FilesSpaceOutputMaskRegistry).register(NO_MASK);
     }
   });
 

@@ -528,6 +528,22 @@ export const newFilesSpaceSchema = z.object({
 });
 export type NewFilesSpace = z.infer<typeof newFilesSpaceSchema>;
 
+/**
+ * PUT /files-spaces/:id/storage (the user's alone, spec §6 "The user's alone"): the storage as it
+ * is, but for its sign-in settings (access key id, user name, domain) and credentials; a credential
+ * left out or empty keeps the one set. Answers the Files space changed once the connection check
+ * passes; refused (422) with the storage's error, credentials masked, or as not offered yet when the
+ * storage or root folder changes.
+ */
+export const filesSpaceStorageChangeSchema = z.object({
+  storage: z.discriminatedUnion("kind", [
+    localDiskStorageSchema,
+    s3CompatibleStorageSchema.extend({ secretAccessKey: z.string().optional() }),
+    smbStorageSchema.extend({ password: z.string().optional() }),
+  ]),
+});
+export type FilesSpaceStorageChange = z.infer<typeof filesSpaceStorageChangeSchema>;
+
 /** A Files space by its id, as a route's path names it. */
 export const filesSpaceIdSchema = z.object({ id: z.uuid() });
 export type FilesSpaceId = z.infer<typeof filesSpaceIdSchema>;

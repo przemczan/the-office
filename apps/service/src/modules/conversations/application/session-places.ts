@@ -46,7 +46,8 @@ import { cascadeLocationOf, type Thread } from "../domain/thread.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
 import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js";
 import { ProjectBases, type InitiativeBranchReads } from "../ports/project-bases.js";
-import { NO_MASK, ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
+import { combinedMask, ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
+import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
 import type { BriefWork } from "../ports/brief-files-spaces.js";
 import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
 import { Briefs } from "./briefs.js";
@@ -162,6 +163,7 @@ export class SessionPlaces {
     private readonly initiativeThreads: InitiativeThreadSetups,
     private readonly changesAllowed: ChangesAllowedRepository,
     private readonly masks: ProjectOutputMasks,
+    private readonly filesSpaceMasks: FilesSpaceOutputMaskRegistry,
     private readonly chains: CallChains,
     private readonly duties: Duties,
     private readonly tools: OfficeToolRegistry,
@@ -315,7 +317,7 @@ export class SessionPlaces {
       environment: setup.environment,
       taskWorktree: setup.folder !== undefined,
       homeAreas: thread.consultation || thread.stageThread ? "all" : ["work"],
-      mask: await this.masks.outputMaskOf(setup.projectId),
+      mask: combinedMask(await this.masks.outputMaskOf(setup.projectId), this.filesSpaceMasks),
       workstation: false,
       readsEngineTranscripts: false,
       refusalAdvice: undefined,
@@ -467,7 +469,7 @@ export class SessionPlaces {
       readableFolders: [],
       environment: serviceEnvironment(),
       project: undefined,
-      mask: NO_MASK,
+      mask: this.filesSpaceMasks,
       workstation: true,
       readsEngineTranscripts: true,
       refusalAdvice: undefined,
@@ -568,7 +570,7 @@ export class SessionPlaces {
       // The service's own: such a session runs no Project command, so no Project's changes to it.
       environment: serviceEnvironment(),
       project: undefined,
-      mask: NO_MASK,
+      mask: this.filesSpaceMasks,
       ready: async () => {
         const projects = await this.bases.refresh();
         this.logger.log(`Thread ${thread.id} reads ${projects.length} Projects' base branches.`);

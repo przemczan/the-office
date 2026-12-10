@@ -36,7 +36,7 @@ function constructed<T>(type: abstract new (...args: never[]) => T, args: readon
 
 function sessionPlaces(registry: BriefFilesSpaceRegistry | undefined) {
   const places = constructed(SessionPlaces, [
-    ...Array.from({ length: 9 }, () => ({})),
+    ...Array.from({ length: 10 }, () => ({})),
     { textsOf: () => Promise.resolve(PROMPTS) },
     ...Array.from({ length: 4 }, () => ({})),
     registry,
@@ -100,7 +100,7 @@ describe("the Files spaces in a person's Brief", () => {
 });
 
 function stageThreads(registry: BriefFilesSpaceRegistry) {
-  const threads = constructed(StageThreads, [...Array.from({ length: 20 }, () => ({})), registry]);
+  const threads = constructed(StageThreads, [...Array.from({ length: 21 }, () => ({})), registry]);
   return threads as unknown as {
     withFilesSpaces(
       prompts: typeof PROMPTS,

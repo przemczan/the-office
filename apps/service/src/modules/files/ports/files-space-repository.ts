@@ -1,6 +1,7 @@
 import type { FilesSpace } from "../domain/files-space.js";
+import type { CredentialShown } from "../domain/credential-mask.js";
 import type { CredentialPlace } from "../domain/files-space-records.js";
-import type { StorageCredentials } from "./storage-adapters.js";
+import type { StorageCredentials } from "../domain/storage-credential.js";
 
 /**
  * A change to a Files space: the Files space as it becomes, with what else the change carries
@@ -11,9 +12,9 @@ export type FilesSpaceRecordChange<Result extends { readonly filesSpace: FilesSp
 ) => Result | undefined;
 
 /**
- * The Files spaces and their storage credentials, which only the storage adapters read (spec
- * §2.17, "Storage credentials"). A Files space's `credentialsSet` is read from its `current`
- * credentials; saving the record never changes them.
+ * The Files spaces and their storage credentials (spec §2.17, "Storage credentials"), read back as
+ * `StorageCredential`s, which only the storage factory reveals. A Files space's `credentialsSet`
+ * is read from its `current` credentials; saving the record never changes them.
  */
 export abstract class FilesSpaceRepository {
   /** Adds a new Files space with its storage's credentials, in one transaction. */
@@ -40,13 +41,29 @@ export abstract class FilesSpaceRepository {
    */
   abstract remove(id: string): Promise<readonly string[]>;
 
+  /**
+   * Applies `change` as `update` does and sets the credentials given for its `current` place, a
+   * field left out keeping the value set, in one transaction.
+   */
+  abstract updateWithCredentials<Result extends { readonly filesSpace: FilesSpace }>(
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+    credentials: StorageCredentials,
+  ): Promise<Result | undefined>;
+
   /** The credentials of one place of a Files space, by field; none set answers `{}`. */
   abstract credentials(id: string, place: CredentialPlace): Promise<StorageCredentials>;
 
-  /** Sets the credentials given; a field left out or empty keeps the value set. */
+  /** Sets the credentials given; a field left out keeps the value set. */
   abstract storeCredentials(
     id: string,
     place: CredentialPlace,
     credentials: StorageCredentials,
   ): Promise<void>;
+
+  /**
+   * Every credential kept, of every place, with its Files space's name now, for the
+   * `CredentialMask` of what The Office shows.
+   */
+  abstract everyCredential(): Promise<readonly CredentialShown[]>;
 }

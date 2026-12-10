@@ -27,6 +27,7 @@ import { ConnectionCheck } from "./connection-check.js";
 import { FilesSpaceAttachmentSaves } from "./files-space-attachment-saves.js";
 import { FilesSpaceBin } from "./files-space-bin.js";
 import { FilesSpaceChangeNotices } from "./files-space-change-notices.js";
+import { FilesSpaceCredentialMasks } from "./files-space-credential-masks.js";
 import { FilesSpaceFileReads } from "./files-space-file-reads.js";
 import { FilesSpaceFiles } from "./files-space-files.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
@@ -77,6 +78,7 @@ export function filesTestbed(
   const bin = new FilesSpaceBinRepositoryForTests();
   const history = new FilesSpaceHistoryRepositoryForTests();
   const notices = new FilesSpaceChangeNotices();
+  const credentialMasks = new FilesSpaceCredentialMasks(repository);
   const filesSpaces = new FilesSpaces(
     repository,
     adapters,
@@ -88,6 +90,7 @@ export function filesTestbed(
     schedule,
     events,
     history,
+    credentialMasks,
     testInstance,
   );
   const writes = new FilesSpaceWrites(
@@ -158,6 +161,7 @@ export function filesTestbed(
     storages,
     filesSpaceIndex,
     filesSpaces,
+    credentialMasks,
     search: new FilesSpaceSearch(index, repository),
     settings: new FilesSpaceOfficeSettings(settingsStore, events),
     /** Adds a local-disk Files space on a named folder, its storage filled by `fill` first. */

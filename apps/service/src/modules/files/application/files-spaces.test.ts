@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setUp as telemetryForTests } from "../../../platform/telemetry/telemetry.fixtures.js";
 import {
   FilesSpaceAdded,
   FilesSpaceBecameUnreachable,
@@ -7,6 +8,7 @@ import {
 } from "../domain/files-space-events.js";
 import { FilesSpaceRefused } from "../domain/files-space-refused.js";
 import { FilesSpaceStorageFailure } from "../domain/files-space-storage-failure.js";
+import { StorageCredential } from "../domain/storage-credential.js";
 import { StorageFailure } from "../domain/storage-failure.js";
 import { ANN, eventLike, filesTestbed } from "./files-application.fixtures.js";
 
@@ -143,5 +145,94 @@ describe("FilesSpaces", () => {
     expect(files.published.at(-1)).toEqual(
       eventLike(new FilesSpaceReachableAgain(filesSpace.id, "Docs")),
     );
+  });
+
+  describe("with a storage credential kept", () => {
+    const SECRET = "hunter2-very-secret";
+
+    async function withCredential() {
+      const files = filesTestbed();
+      const { filesSpace, storage } = await files.addLocal("Docs", "/data/docs");
+      await files.repository.storeCredentials(filesSpace.id, "current", {
+        password: StorageCredential.of(SECRET)!,
+      });
+      await files.credentialMasks.refresh();
+      return { files, filesSpace, storage };
+    }
+
+    it("masks the credential in a storage's error before it is thrown, marked Unreachable or told", async () => {
+      const { files, filesSpace, storage } = await withCredential();
+      storage.fail = new StorageFailure("not-allowed", `Logon failed for office:${SECRET} on nas`);
+
+      const failed = await files.storages
+        .withStorage(filesSpace, (opened) => opened.list(""))
+        .catch((error: unknown) => error);
+
+      expect(failed).toBeInstanceOf(FilesSpaceStorageFailure);
+      expect(failed).toMatchObject({
+        message: "Docs: Logon failed for office:[secret Docs password] on nas",
+      });
+      expect((failed as Error).stack).not.toContain(SECRET);
+      expect((await files.filesSpaces.get(filesSpace.id)).unreachable?.error).toBe(
+        "Logon failed for office:[secret Docs password] on nas",
+      );
+      expect(files.published.at(-1)).toBeInstanceOf(FilesSpaceBecameUnreachable);
+      expect(JSON.stringify(files.published)).not.toContain(SECRET);
+    });
+
+    it("masks it in an error that isn't the storage's, its stack and cause too", async () => {
+      const { files, filesSpace } = await withCredential();
+
+      const failed = await files.storages
+        .withStorage(filesSpace, () =>
+          Promise.reject(
+            new Error(`The client broke on ${SECRET}`, { cause: new Error(`inner ${SECRET}`) }),
+          ),
+        )
+        .catch((error: unknown) => error);
+
+      expect(failed).toBeInstanceOf(Error);
+      const error = failed as Error;
+      expect(error.message).toBe("The client broke on [secret Docs password]");
+      expect(error.stack).not.toContain(SECRET);
+      expect((error.cause as Error).message).toBe("inner [secret Docs password]");
+      expect((await files.filesSpaces.get(filesSpace.id)).unreachable).toBeNull();
+    });
+
+    it("records the error in its span masked, message and stack", async () => {
+      const { files, filesSpace, storage } = await withCredential();
+      const { telemetry, spans } = telemetryForTests();
+      storage.fail = new StorageFailure("unreachable", `Timed out signing in with ${SECRET}`);
+
+      await telemetry
+        .inSpan("files-space.list", {}, () =>
+          files.storages.withStorage(filesSpace, (opened) => opened.list("")),
+        )
+        .catch(() => undefined);
+
+      const [span] = spans.getFinishedSpans();
+      const recorded = JSON.stringify({
+        status: span?.status,
+        events: span?.events,
+      });
+      expect(span?.events.map(({ name }) => name)).toEqual(["exception"]);
+      expect(recorded).toContain("[secret Docs password]");
+      expect(recorded).not.toContain(SECRET);
+    });
+
+    it("keeps the masks over every credential, following a rename and a removal", async () => {
+      const { files, filesSpace } = await withCredential();
+
+      expect(files.credentialMasks.mask(`output with ${SECRET} in it`)).toBe(
+        "output with [secret Docs password] in it",
+      );
+
+      await files.filesSpaces.rename(filesSpace.id, "Papers", ANN);
+      expect(files.credentialMasks.mask(SECRET)).toBe("[secret Papers password]");
+
+      await files.filesSpaces.remove(filesSpace.id, ANN);
+      expect(files.credentialMasks.mask(SECRET)).toBe(SECRET);
+      expect(files.adapters.closed).toEqual([filesSpace.id]);
+    });
   });
 });

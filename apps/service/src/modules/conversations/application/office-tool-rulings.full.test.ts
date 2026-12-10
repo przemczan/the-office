@@ -720,6 +720,7 @@ describe("the tools a session is offered", () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
       { heldBy: () => Promise.resolve(duties) } as unknown as Duties,
       registry,
       {} as never,

@@ -1,13 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
+import type { CredentialShown } from "../../domain/credential-mask.js";
 import type { FilesSpace } from "../../domain/files-space.js";
 import type { CredentialField, CredentialPlace } from "../../domain/files-space-records.js";
+import { StorageCredential, type StorageCredentials } from "../../domain/storage-credential.js";
 import {
   FilesSpaceRepository,
   type FilesSpaceRecordChange,
 } from "../../ports/files-space-repository.js";
-import type { StorageCredentials } from "../../ports/storage-adapters.js";
 import {
   filesSpaceBin,
   filesSpaceCopies,
@@ -47,18 +48,21 @@ export class PostgresFilesSpaceRepository extends FilesSpaceRepository {
     id: string,
     change: FilesSpaceRecordChange<Result>,
   ): Promise<Result | undefined> {
+    return this.database.transaction((transaction) => this.changed(transaction, id, change));
+  }
+
+  updateWithCredentials<Result extends { readonly filesSpace: FilesSpace }>(
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+    credentials: StorageCredentials,
+  ): Promise<Result | undefined> {
     return this.database.transaction(async (transaction) => {
-      const [row] = await transaction
-        .select()
-        .from(filesSpaces)
-        .where(eq(filesSpaces.id, id))
-        .for("update");
-      if (row === undefined) return undefined;
-      const result = change(await this.withCredentials(transaction, row));
+      const result = await this.changed(transaction, id, change);
       if (result === undefined) return undefined;
-      const { id: _id, ...changed } = rowOf(result.filesSpace);
-      await transaction.update(filesSpaces).set(changed).where(eq(filesSpaces.id, id));
-      return result;
+      await storeCredentials(transaction, id, "current", credentials);
+      // Read again, so the record answered shows the credentials set now.
+      const set = await this.credentialsSet(transaction, [id]);
+      return { ...result, filesSpace: { ...result.filesSpace, credentialsSet: set.get(id) ?? [] } };
     });
   }
 
@@ -88,7 +92,7 @@ export class PostgresFilesSpaceRepository extends FilesSpaceRepository {
       .where(
         and(eq(filesSpaceCredentials.filesSpaceId, id), eq(filesSpaceCredentials.place, place)),
       );
-    return Object.fromEntries(rows.map(({ field, value }) => [field, value]));
+    return Object.fromEntries(rows.map(({ field, value }) => [field, StorageCredential.of(value)]));
   }
 
   async storeCredentials(
@@ -97,6 +101,40 @@ export class PostgresFilesSpaceRepository extends FilesSpaceRepository {
     credentials: StorageCredentials,
   ): Promise<void> {
     await storeCredentials(this.database, id, place, credentials);
+  }
+
+  async everyCredential(): Promise<readonly CredentialShown[]> {
+    const rows = await this.database
+      .select({
+        filesSpaceName: filesSpaces.name,
+        field: filesSpaceCredentials.field,
+        value: filesSpaceCredentials.value,
+      })
+      .from(filesSpaceCredentials)
+      .innerJoin(filesSpaces, eq(filesSpaces.id, filesSpaceCredentials.filesSpaceId));
+    return rows.flatMap(({ filesSpaceName, field, value }) => {
+      const credential = StorageCredential.of(value);
+      return credential === undefined ? [] : [{ filesSpaceName, field, credential }];
+    });
+  }
+
+  /** Applies `change` to the Files space held for the transaction. */
+  private async changed<Result extends { readonly filesSpace: FilesSpace }>(
+    transaction: Executor,
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+  ): Promise<Result | undefined> {
+    const [row] = await transaction
+      .select()
+      .from(filesSpaces)
+      .where(eq(filesSpaces.id, id))
+      .for("update");
+    if (row === undefined) return undefined;
+    const result = change(await this.withCredentials(transaction, row));
+    if (result === undefined) return undefined;
+    const { id: _id, ...changed } = rowOf(result.filesSpace);
+    await transaction.update(filesSpaces).set(changed).where(eq(filesSpaces.id, id));
+    return result;
   }
 
   /** The Files spaces by these ids, or all of them, by name. */
@@ -153,9 +191,9 @@ async function storeCredentials(
   place: CredentialPlace,
   credentials: StorageCredentials,
 ): Promise<void> {
-  const rows = (Object.entries(credentials) as [CredentialField, string | undefined][])
-    .filter((entry): entry is [CredentialField, string] => (entry[1] ?? "") !== "")
-    .map(([field, value]) => ({ filesSpaceId: id, place, field, value }));
+  const rows = (Object.entries(credentials) as [CredentialField, StorageCredential | undefined][])
+    .filter((entry): entry is [CredentialField, StorageCredential] => entry[1] !== undefined)
+    .map(([field, credential]) => ({ filesSpaceId: id, place, field, value: credential.reveal() }));
   if (rows.length === 0) return;
   await executor
     .insert(filesSpaceCredentials)

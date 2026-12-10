@@ -9,6 +9,7 @@ import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js
 import { ProjectBases } from "../ports/project-bases.js";
 import { projectBasesOver } from "../ports/project-bases.fixtures.js";
 import { NO_MASK, ProjectOutputMasks } from "../ports/project-output-masks.js";
+import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
 import { Briefs } from "./briefs.js";
 import { CallChains } from "./call-chains.js";
 import { dutiesProvider } from "./duties.fixtures.js";
@@ -76,6 +77,7 @@ beforeAll(async () => {
       },
       { provide: ChangesAllowedRepository, useValue: { isAllowed: () => Promise.resolve(false) } },
       { provide: ProjectOutputMasks, useValue: { outputMaskOf: () => Promise.resolve(NO_MASK) } },
+      FilesSpaceOutputMaskRegistry,
       { provide: CallChains, useValue: { ofCaller: () => Promise.resolve([]) } },
       { provide: RoleCards, useValue: { find: () => Promise.resolve(undefined) } },
       // No engine is listed, so no Brief names Office tool areas.

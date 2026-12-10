@@ -30,10 +30,14 @@ import { PostgresFilesSpaceRepository } from "./adapters/postgres/postgres-files
 import { PostgresFilesSpaceSettings } from "./adapters/postgres/postgres-files-space-settings.js";
 import { PostgresFilesSpaceUploads } from "./adapters/postgres/postgres-files-space-uploads.js";
 import { PostgresProjectSpaces } from "./adapters/postgres/postgres-project-spaces.js";
-import { StorageAdaptersByKind } from "./adapters/storage-adapters/storage-adapters-by-kind.js";
+import {
+  ConnectedStorageMakers,
+  StorageAdaptersByKind,
+} from "./adapters/storage-adapters/storage-adapters-by-kind.js";
 import { FilesSpaceWebEvents } from "./adapters/websocket/files-space-web-events.js";
 import { UPLOAD_PART_BYTES } from "./domain/upload.js";
 import { ConnectionCheck } from "./application/connection-check.js";
+import { FilesSpaceCredentialMasks } from "./application/files-space-credential-masks.js";
 import { FilesSpaceAttachmentSaves } from "./application/files-space-attachment-saves.js";
 import { FilesSpaceBin } from "./application/files-space-bin.js";
 import { FilesSpaceBriefs } from "./application/files-space-briefs.js";
@@ -138,7 +142,9 @@ export class FilesModule implements NestModule {
         { provide: FilesSpaceSettingsStore, useClass: PostgresFilesSpaceSettings },
         { provide: FilesSpaceBinRepository, useClass: PostgresFilesSpaceBin },
         { provide: FilesSpaceHistoryRepository, useClass: PostgresFilesSpaceHistory },
+        ConnectedStorageMakers,
         { provide: StorageAdapters, useClass: StorageAdaptersByKind },
+        FilesSpaceCredentialMasks,
         { provide: ProjectSpaceRepository, useClass: PostgresProjectSpaces },
         { provide: ProjectFolders, useExisting: projectFolders },
         { provide: ProjectNames, useExisting: projectNames },
@@ -181,6 +187,7 @@ export class FilesModule implements NestModule {
       ],
       exports: [
         FilesSpaces,
+        FilesSpaceCredentialMasks,
         FilesSpaceIndex,
         FilesSpaceSearch,
         FilesSpaceOfficeSettings,

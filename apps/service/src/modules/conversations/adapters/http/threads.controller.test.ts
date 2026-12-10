@@ -119,6 +119,7 @@ import { ChatThreadDeletions } from "../../application/chat-thread-deletions.js"
 import { ChatActivityRepository } from "../../ports/chat-activity-repository.js";
 import { PostgresChatActivityRepository } from "../postgres/postgres-chat-activity-repository.js";
 import { ProjectOutputMasks } from "../../ports/project-output-masks.js";
+import { FilesSpaceOutputMaskRegistry } from "../../application/files-space-output-mask-registry.js";
 import { ProjectOutputMasksForTests } from "../../ports/project-output-masks.fixtures.js";
 import { SubAgentsAndProcesses } from "../../application/sub-agents-and-processes.js";
 import { SessionStops } from "../../application/session-stops.js";
@@ -294,6 +295,7 @@ function setUpEachTest(): void {
         { provide: EngineCascade, useValue: new EngineCascadeStandIn() },
         { provide: ProjectBases, useValue: bases },
         { provide: ProjectOutputMasks, useValue: outputMasks },
+        FilesSpaceOutputMaskRegistry,
         { provide: ConversationsSettings, useValue: new ConversationsSettingsForTests() },
         { provide: OfficeInstructionsRepository, useClass: OfficeInstructionsRepositoryForTests },
         OfficeInstructions,

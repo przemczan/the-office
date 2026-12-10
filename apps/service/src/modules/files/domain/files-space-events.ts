@@ -1,5 +1,5 @@
 import { DomainEvent } from "../../../platform/events/domain-event.js";
-import type { AskedBy, FilesSpaceAuthor } from "./files-space-records.js";
+import type { AskedBy, CredentialField, FilesSpaceAuthor } from "./files-space-records.js";
 
 /** Who made a change and, for an Agent's, the work it was made for (spec §5.3, "Domain events"). */
 export interface MadeBy {
@@ -29,6 +29,21 @@ export class FilesSpaceRemoved extends DomainEvent {
   constructor(
     readonly filesSpaceId: string,
     readonly name: string,
+    readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}
+
+/**
+ * A user changed a Files space's credentials or sign-in settings, its place staying; each credential
+ * comes only as set, never its value (spec §2.17, "Storage credentials").
+ */
+export class FilesSpaceSignInChanged extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly name: string,
+    readonly credentialsSet: readonly CredentialField[],
     readonly madeBy: MadeBy,
   ) {
     super();

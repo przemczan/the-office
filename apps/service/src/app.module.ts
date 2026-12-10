@@ -124,6 +124,7 @@ import {
 import { WorkstationFigureModule } from "./modules/workstation/index.js";
 import { ProjectSpacesRegistration } from "./project-spaces-registration.js";
 import { BriefFilesSpacesRegistration } from "./brief-files-spaces-registration.js";
+import { FilesSpaceOutputMasksRegistration } from "./files-space-output-masks-registration.js";
 import { FilesSpaceWorkRegistration } from "./files-space-work-registration.js";
 import type { OfficeConfig } from "./platform/config/office-config.js";
 import { DatabaseModule } from "./platform/database/database.module.js";
@@ -427,10 +428,12 @@ export class AppModule {
         WorkstationFigureModule,
       ],
       // Projects reads the Project spaces Files keeps through a port of its own; Work and
-      // Conversations read files and folders through registries of their own.
+      // Conversations read files and folders, and Conversations the credentials it hides, through
+      // registries of their own.
       providers: [
         ProjectSpacesRegistration,
         BriefFilesSpacesRegistration,
+        FilesSpaceOutputMasksRegistration,
         FilesSpaceWorkRegistration,
       ],
     };

@@ -13,12 +13,16 @@ import {
 } from "@the-office/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
+import type { DomainEvent } from "../../../../platform/events/domain-event.js";
+import { EventBus } from "../../../../platform/events/event-bus.js";
 import { EventsModule } from "../../../../platform/events/events.module.js";
 import { OfficeDataModule } from "../../../../platform/office-data/office-data.module.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
 import { OfficeTestInstanceModule } from "../../../../platform/test-instance/office-test-instance.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
+import { WebEventForwarding } from "../../../../platform/websocket/web-event-forwarding.js";
 import { EngineModule, ScriptedEngine, ScriptedEngineModule } from "../../../engine/index.js";
+import { StorageFailure } from "../../domain/storage-failure.js";
 import { FilesModule } from "../../files.module.js";
 import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
@@ -30,6 +34,8 @@ import {
   WorkPlacesForTests,
   WorkWorktreesForTests,
 } from "../../ports/work-places.fixtures.js";
+import { ConnectedStorageMakers } from "../storage-adapters/storage-adapters-by-kind.js";
+import { ConnectedStorageMakersForTests } from "../storage-adapters/storage-adapters-by-kind.fixtures.js";
 
 @Injectable()
 class NoProjectFolders extends ProjectFolders {
@@ -92,6 +98,9 @@ class FilesPortsForTests {}
 let app: INestApplication;
 let url: string;
 let officeData: string;
+let makers: ConnectedStorageMakersForTests;
+/** Every domain event published since the service started. */
+let published: DomainEvent[];
 
 beforeEach(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-files-spaces-"));
@@ -100,6 +109,7 @@ beforeEach(async () => {
 
 /** Starts the service on `officeData`, as a test instance of The Office or not. */
 async function start({ testInstance }: { readonly testInstance: boolean }): Promise<void> {
+  makers = new ConnectedStorageMakersForTests();
   ({ app, url } = await startTestApplication({
     database: true,
     imports: [
@@ -120,10 +130,15 @@ async function start({ testInstance }: { readonly testInstance: boolean }): Prom
         roleAuthorities: RoleAuthoritiesForTests,
       }),
     ],
+    overrides: [{ provide: ConnectedStorageMakers, useValue: makers }],
     moduleOverrides: [
       { module: EngineModule, useModule: ScriptedEngineModule.register(new ScriptedEngine([])) },
     ],
   }));
+  published = [];
+  app.get(EventBus).subscribeToEveryEvent((event) => {
+    published.push(event);
+  });
 }
 
 afterEach(async () => {
@@ -372,5 +387,287 @@ describe("GET /api/files-spaces/:id/history", () => {
         )
       ).status,
     ).toBe(400);
+  });
+});
+
+/** An S3-compatible storage on a bucket no other test uses, with its secret access key. */
+function s3Storage(secretAccessKey?: string) {
+  return {
+    kind: "s3-compatible",
+    endpoint: "https://s3.example.com",
+    region: "eu-central-1",
+    bucket: `files-${randomUUID()}`,
+    pathStyle: true,
+    accessKeyId: "AKIAEXAMPLE",
+    rootFolder: "team",
+    ...(secretAccessKey !== undefined && { secretAccessKey }),
+  } as const;
+}
+
+/** An SMB storage on a share no other test uses, with its password. */
+function smbStorage(password?: string) {
+  return {
+    kind: "smb",
+    server: "nas.example.com",
+    share: `files-${randomUUID()}`,
+    domain: "OFFICE",
+    userName: "office",
+    rootFolder: "",
+    ...(password !== undefined && { password }),
+  } as const;
+}
+
+/** The events published so far, and as the web receives them, as one text. */
+function eventsSerialised(): string {
+  const forwarding = app.get(WebEventForwarding);
+  return JSON.stringify([published, published.map((event) => forwarding.toWebEvent(event))]);
+}
+
+describe("S3-compatible and SMB Files spaces", () => {
+  const SECRET = "wJalrXUtnFEMI-K7MDENG-bPxRfiCY";
+
+  async function addS3(): Promise<FilesSpace> {
+    const response = await send("POST", "/files-spaces", {
+      name: `Bucket ${randomUUID()}`,
+      storage: s3Storage(SECRET),
+    });
+    expect(response.status).toBe(201);
+    return filesSpaceSchema.parse(await response.json());
+  }
+
+  it("adds an S3-compatible Files space, its secret access key handed to the adapter and shown only as set", async () => {
+    const storage = s3Storage(SECRET);
+    const response = await send("POST", "/files-spaces", {
+      name: `Bucket ${randomUUID()}`,
+      storage,
+    });
+
+    expect(response.status).toBe(201);
+    const text = await response.text();
+    const filesSpace = filesSpaceSchema.parse(JSON.parse(text));
+    expect(filesSpace).toMatchObject({
+      storage: { kind: "s3-compatible", bucket: storage.bucket, rootFolder: "team" },
+      credentials: { secretAccessKey: { set: true } },
+      unreachable: null,
+    });
+    expect(text).not.toContain(SECRET);
+    expect(makers.made.map(({ kind, options }) => [kind, options])).toEqual([
+      [
+        "s3-compatible",
+        expect.objectContaining({ bucket: storage.bucket, secretAccessKey: SECRET }),
+      ],
+    ]);
+    expect(makers.made[0]?.storage.things.get(".office")?.kind).toBe("folder");
+
+    const listed = await (await read("/files-spaces")).text();
+    expect(listed).toContain(filesSpace.id);
+    expect(listed).not.toContain(SECRET);
+    const one = await (await read(`/files-spaces/${filesSpace.id}`)).text();
+    expect(JSON.parse(one)).toEqual(filesSpace);
+    expect(one).not.toContain(SECRET);
+    expect(published.map((event) => event.constructor.name)).toContain("FilesSpaceAdded");
+    expect(eventsSerialised()).not.toContain(SECRET);
+  });
+
+  it("adds an SMB Files space, its password handed to the adapter and shown only as set", async () => {
+    const storage = smbStorage(SECRET);
+    const response = await send("POST", "/files-spaces", {
+      name: `Share ${randomUUID()}`,
+      storage,
+    });
+
+    expect(response.status).toBe(201);
+    const text = await response.text();
+    expect(filesSpaceSchema.parse(JSON.parse(text))).toMatchObject({
+      storage: { kind: "smb", share: storage.share, userName: "office" },
+      credentials: { password: { set: true } },
+    });
+    expect(text).not.toContain(SECRET);
+    expect(makers.made.map(({ kind, options }) => [kind, options])).toEqual([
+      ["smb", expect.objectContaining({ share: storage.share, password: SECRET, rootPath: "" })],
+    ]);
+    expect(eventsSerialised()).not.toContain(SECRET);
+  });
+
+  it("refuses the add with the storage's error, its credential masked, keeping nothing", async () => {
+    makers.prepare = (storage) => {
+      storage.fail = new StorageFailure("not-allowed", `Signature does not match for ${SECRET}`);
+    };
+    const name = `Bucket ${randomUUID()}`;
+
+    const response = await send("POST", "/files-spaces", { name, storage: s3Storage(SECRET) });
+
+    expect(response.status).toBe(422);
+    const text = await response.text();
+    expect(JSON.parse(text)).toMatchObject({
+      reasons: [`Signature does not match for [secret ${name} secret access key]`],
+    });
+    expect(text).not.toContain(SECRET);
+    expect(makers.made[0]?.storage.destroyed).toBe(true);
+    const listed = (await (await read("/files-spaces")).json()) as FilesSpace[];
+    expect(listed.map((each) => each.name)).not.toContain(name);
+  });
+
+  it("answers a storage's error masked, and keeps it masked as the Files space's Unreachable error", async () => {
+    const filesSpace = await addS3();
+    const [made] = makers.made;
+    if (made === undefined) throw new Error("No storage was made.");
+    made.storage.fail = new StorageFailure("not-allowed", `Access denied to key ${SECRET}`);
+
+    const response = await send("POST", `/files-spaces/${filesSpace.id}/connection-check`);
+
+    expect(response.status).toBe(502);
+    const text = await response.text();
+    expect(text).toContain(`[secret ${filesSpace.name} secret access key]`);
+    expect(text).not.toContain(SECRET);
+    const unreachable = await (await read(`/files-spaces/${filesSpace.id}`)).text();
+    expect(filesSpaceSchema.parse(JSON.parse(unreachable)).unreachable?.error).toBe(
+      `Access denied to key [secret ${filesSpace.name} secret access key]`,
+    );
+    expect(unreachable).not.toContain(SECRET);
+    expect(published.map((event) => event.constructor.name)).toContain(
+      "FilesSpaceBecameUnreachable",
+    );
+    expect(eventsSerialised()).not.toContain(SECRET);
+  });
+});
+
+describe("PUT /api/files-spaces/:id/storage", () => {
+  const FIRST = "first-secret-of-the-share";
+  const SECOND = "second-secret-of-the-share";
+
+  async function addSmb(): Promise<{
+    filesSpace: FilesSpace;
+    storage: ReturnType<typeof smbStorage>;
+  }> {
+    const storage = smbStorage();
+    const response = await send("POST", "/files-spaces", {
+      name: `Share ${randomUUID()}`,
+      storage: { ...storage, password: FIRST },
+    });
+    expect(response.status).toBe(201);
+    return { filesSpace: filesSpaceSchema.parse(await response.json()), storage };
+  }
+
+  it("changes the credentials and sign-in once the check passes with them, one left out or empty kept", async () => {
+    const { filesSpace, storage } = await addSmb();
+    const inUse = makers.made.at(-1);
+
+    const changed = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+      storage: { ...storage, userName: "ann", domain: "HOME", password: SECOND },
+    });
+
+    expect(changed.status).toBe(200);
+    const text = await changed.text();
+    expect(filesSpaceSchema.parse(JSON.parse(text))).toMatchObject({
+      id: filesSpace.id,
+      storage: { kind: "smb", userName: "ann", domain: "HOME", share: storage.share },
+      credentials: { password: { set: true } },
+      unreachable: null,
+    });
+    expect(text).not.toContain(SECOND);
+    expect(makers.made.at(-1)?.options).toMatchObject({
+      userName: "ann",
+      domain: "HOME",
+      password: SECOND,
+    });
+    expect(makers.made.at(-1)?.storage.calls[0]).toBe("list ");
+    // The check ran on a connection of its own, leaving the one in use until the next call.
+    expect(makers.made.at(-1)?.storage.destroyed).toBe(true);
+    expect(inUse?.storage.destroyed).toBe(false);
+    expect(published.map((event) => event.constructor.name)).toContain("FilesSpaceSignInChanged");
+    const forwarding = app.get(WebEventForwarding);
+    const signInChanged = published.filter(
+      (event) => event.constructor.name === "FilesSpaceSignInChanged",
+    );
+    expect(signInChanged.map((event) => forwarding.toWebEvent(event))).toEqual([
+      expect.objectContaining({ type: "files-space.changed", filesSpaceId: filesSpace.id }),
+    ]);
+    expect(eventsSerialised()).not.toContain(SECOND);
+    expect(eventsSerialised()).not.toContain(FIRST);
+
+    const leftOut = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+      storage: { ...storage, userName: "bob", domain: "HOME" },
+    });
+    expect(leftOut.status).toBe(200);
+    expect(makers.made.at(-1)?.options).toMatchObject({ userName: "bob", password: SECOND });
+
+    const empty = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+      storage: { ...storage, userName: "carol", domain: "HOME", password: "" },
+    });
+    expect(empty.status).toBe(200);
+    expect(makers.made.at(-1)?.options).toMatchObject({ userName: "carol", password: SECOND });
+    expect(
+      filesSpaceSchema.parse(await (await read(`/files-spaces/${filesSpace.id}`)).json()),
+    ).toMatchObject({
+      storage: { userName: "carol" },
+      credentials: { password: { set: true } },
+    });
+
+    const check = await send("POST", `/files-spaces/${filesSpace.id}/connection-check`);
+    expect(check.status).toBe(200);
+    expect(inUse?.storage.destroyed).toBe(true);
+    expect(makers.made.at(-1)?.options).toMatchObject({ userName: "carol", password: SECOND });
+    expect(makers.made.at(-1)?.storage.destroyed).toBe(false);
+  });
+
+  it("refuses with the storage's error, the credentials masked, keeping the ones saved", async () => {
+    const { filesSpace, storage } = await addSmb();
+    const inUse = makers.made.at(-1);
+    const madeBefore = makers.made.length;
+    makers.prepare = (made) => {
+      made.fail = new StorageFailure("not-allowed", `Logon failure: bad password ${SECOND}`);
+    };
+
+    const refused = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+      storage: { ...storage, password: SECOND },
+    });
+
+    expect(refused.status).toBe(422);
+    const text = await refused.text();
+    expect(JSON.parse(text)).toMatchObject({
+      reasons: [`Logon failure: bad password [secret ${filesSpace.name} password]`],
+    });
+    expect(text).not.toContain(SECOND);
+    expect(makers.made.at(-1)?.storage.destroyed).toBe(true);
+    expect(published.map((event) => event.constructor.name)).not.toContain(
+      "FilesSpaceSignInChanged",
+    );
+
+    makers.prepare = () => undefined;
+    const callsBefore = inUse?.storage.calls.length ?? 0;
+    const check = await send("POST", `/files-spaces/${filesSpace.id}/connection-check`);
+    expect(check.status).toBe(200);
+    expect(makers.made).toHaveLength(madeBefore + 1);
+    expect(inUse?.options).toMatchObject({ password: FIRST });
+    expect(inUse?.storage.destroyed).toBe(false);
+    expect(inUse?.storage.calls.length).toBeGreaterThan(callsBefore);
+  });
+
+  it("refuses a change of the storage or its root folder as not offered yet", async () => {
+    const { filesSpace, storage } = await addSmb();
+    const local = await addDefault();
+    const made = makers.made.length;
+    const notOffered = {
+      reasons: [
+        "Changing a Files space's storage or root folder isn't offered yet: change only its credentials and sign-in.",
+      ],
+    };
+
+    for (const [id, changed] of [
+      [filesSpace.id, { ...storage, share: "elsewhere" }],
+      [filesSpace.id, { ...storage, rootFolder: "team" }],
+      [filesSpace.id, s3Storage(SECOND)],
+      [local.id, { kind: "local-disk", folder: officeData }],
+    ] as const) {
+      const response = await send("PUT", `/files-spaces/${id}/storage`, { storage: changed });
+
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject(notOffered);
+    }
+    expect(makers.made).toHaveLength(made);
+    expect(
+      filesSpaceSchema.parse(await (await read(`/files-spaces/${filesSpace.id}`)).json()).storage,
+    ).toMatchObject({ share: storage.share, rootFolder: "" });
   });
 });

@@ -101,6 +101,7 @@ import {
   type SessionMcpServersStandIn,
 } from "./session-mcp-servers.fixtures.js";
 import { ProjectOutputMasks } from "../ports/project-output-masks.js";
+import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
 import { ProjectOutputMasksForTests } from "../ports/project-output-masks.fixtures.js";
 import { SubAgentsAndProcesses } from "./sub-agents-and-processes.js";
 import { SessionStops } from "./session-stops.js";
@@ -241,6 +242,7 @@ async function startOn(
       { provide: EngineCascade, useValue: cascade },
       { provide: ProjectBases, useValue: bases },
       { provide: ProjectOutputMasks, useValue: outputMasks },
+      FilesSpaceOutputMaskRegistry,
       { provide: SessionSkills, useValue: sessionSkills },
       skillCommandsProvider(),
       { provide: SessionMcpServers, useValue: mcpServers.service },
@@ -622,6 +624,32 @@ describe("StageThreads", () => {
       { kind: "person", roleKey: ada, text: "Working on it." },
       { kind: "handover-note", roleKey: ada, text: "Left: nothing." },
     ]);
+  });
+
+  it("hides the Files spaces' credentials and the Project's Secret variables in what the person writes", async () => {
+    await startWith(
+      started(...aTurn({ status: "done" }, "The token npm_s3cret and the key s3_k3y work.")),
+    );
+    outputMasks.masks.set("admin-panel", {
+      mask: (text) => text.replaceAll("npm_s3cret", "[secret NPM_TOKEN]"),
+    });
+    app.get(FilesSpaceOutputMaskRegistry).register({
+      mask: (text) => text.replaceAll("s3_k3y", "[secret Archive secret access key]"),
+    });
+    const ada = aPerson("Ada");
+
+    try {
+      const { stageThread } = await aStageRun(aStage({ roleKey: ada }));
+
+      const log = drafts(await repository.messages(stageThread.threadId));
+      expect(log).toContainEqual({
+        kind: "person",
+        roleKey: ada,
+        text: "The token [secret NPM_TOKEN] and the key [secret Archive secret access key] work.",
+      });
+    } finally {
+      outputMasks.masks.clear();
+    }
   });
 
   it("reads the other Projects' base branches, refreshed meanwhile as the session opens, and names them in the Brief", async () => {

@@ -46,3 +46,4 @@ export {
   FilesSpaceSettingsChanged,
   type MadeBy,
 } from "./domain/files-space-events.js";
+export { FilesSpaceCredentialMasks } from "./application/files-space-credential-masks.js";

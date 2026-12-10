@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
+import type { CredentialShown } from "../domain/credential-mask.js";
 import type { FilesSpace } from "../domain/files-space.js";
 import type { CredentialPlace } from "../domain/files-space-records.js";
 import { FilesSpaceRefused } from "../domain/files-space-refused.js";
@@ -33,12 +34,13 @@ import {
 } from "./files-space-storage.js";
 import { ProjectFolders } from "./project-folders.js";
 import type { ProjectSpaceRepositoryForTests } from "./project-spaces.fixtures.js";
-import { StorageAdapters, type StorageCredentials, type StoragePlace } from "./storage-adapters.js";
+import type { StorageCredential, StorageCredentials } from "../domain/storage-credential.js";
+import { StorageAdapters, type StoragePlace } from "./storage-adapters.js";
 
 /** The Files spaces in memory, credentials by place beside them. */
 export class FilesSpaceRepositoryForTests extends FilesSpaceRepository {
   readonly filesSpaces = new Map<string, FilesSpace>();
-  readonly storedCredentials = new Map<string, Record<string, string>>();
+  readonly storedCredentials = new Map<string, Record<string, StorageCredential>>();
   /** Whatever other rows the Files space had, as `remove` forgets them: the index's among them. */
   readonly removed: string[] = [];
 
@@ -87,6 +89,31 @@ export class FilesSpaceRepositoryForTests extends FilesSpaceRepository {
     return Promise.resolve(this.projectSpaces?.forgetIn(id) ?? []);
   }
 
+  async updateWithCredentials<Result extends { readonly filesSpace: FilesSpace }>(
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+    credentials: StorageCredentials,
+  ): Promise<Result | undefined> {
+    const result = await this.update(id, change);
+    if (result === undefined) return undefined;
+    await this.storeCredentials(id, "current", credentials);
+    return { ...result, filesSpace: (await this.get(id)) ?? result.filesSpace };
+  }
+
+  everyCredential(): Promise<readonly CredentialShown[]> {
+    return Promise.resolve(
+      [...this.storedCredentials].flatMap(([key, credentials]) => {
+        const filesSpace = this.filesSpaces.get(key.slice(0, key.indexOf("/")));
+        if (filesSpace === undefined) return [];
+        return Object.entries(credentials).map(([field, credential]) => ({
+          filesSpaceName: filesSpace.name,
+          field: field as CredentialShown["field"],
+          credential,
+        }));
+      }),
+    );
+  }
+
   credentials(id: string, place: CredentialPlace): Promise<StorageCredentials> {
     return Promise.resolve({ ...this.storedCredentials.get(`${id}/${place}`) });
   }
@@ -110,10 +137,10 @@ export class FilesSpaceRepositoryForTests extends FilesSpaceRepository {
   }
 }
 
-function withValues(credentials: StorageCredentials): Record<string, string> {
+function withValues(credentials: StorageCredentials): Record<string, StorageCredential> {
   return Object.fromEntries(
     Object.entries(credentials).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined && entry[1] !== "",
+      (entry): entry is [string, StorageCredential] => entry[1] !== undefined,
     ),
   );
 }
@@ -641,8 +668,23 @@ export class StorageAdaptersForTests extends StorageAdapters {
     return Promise.resolve(this.storageAt(this.folderOf(place)));
   }
 
+  async withStorageApart<Result>(
+    place: StoragePlace,
+    credentials: StorageCredentials,
+    work: (storage: FilesSpaceStorage) => Promise<Result>,
+  ): Promise<Result> {
+    return work(await this.open(place, credentials));
+  }
+
   resolveLocalFolder(folder: string): Promise<string> {
     return Promise.resolve(this.resolved(folder));
+  }
+
+  /** The Files spaces whose connection was let go of, in order. */
+  readonly closed: string[] = [];
+
+  close(filesSpaceId: string): void {
+    this.closed.push(filesSpaceId);
   }
 
   private resolved(folder: string): string {

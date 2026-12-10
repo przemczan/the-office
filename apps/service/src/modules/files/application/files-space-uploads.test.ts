@@ -1,4 +1,6 @@
+import { Logger } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
+import { setUp as officeLoggerForTests } from "../../../platform/telemetry/office-logger.fixtures.js";
 import { FilesSpaceFileUploaded, FilesSpaceRefusedAsFull } from "../domain/files-space-events.js";
 import {
   FilesSpaceFull,
@@ -6,6 +8,7 @@ import {
   FilesSpaceNotFound,
   FilesSpaceRefused,
 } from "../domain/files-space-refused.js";
+import { StorageCredential } from "../domain/storage-credential.js";
 import { StorageFailure } from "../domain/storage-failure.js";
 import { UNFINISHED_UPLOAD_HOURS, UPLOAD_PART_BYTES } from "../domain/upload.js";
 import { FilesSpaceUploadRepositoryForTests } from "../ports/files-space-uploads.fixtures.js";
@@ -205,6 +208,34 @@ describe("FilesSpaceUploads", () => {
     expect(repository.uploads.size).toBe(0);
     expect(storage.unfinishedWrites).toBe(0);
     await expect(uploads.get(filesSpace.id, begun.id)).rejects.toBeInstanceOf(FilesSpaceNotFound);
+  });
+
+  it("logs a sweep's storage error with the Files space's credentials masked", async () => {
+    const secret = "pa55-word-of-the-share";
+    const { files, repository, uploads, filesSpace, storage } = await uploadsTestbed();
+    await files.repository.storeCredentials(filesSpace.id, "current", {
+      password: StorageCredential.of(secret)!,
+    });
+    await uploads.begin(
+      { filesSpaceId: filesSpace.id, folderId: null, name: "old.txt", size: 3, onClash: "ask" },
+      ANN,
+    );
+    storage.fail = new StorageFailure("not-allowed", `Session setup refused for ${secret}`);
+    await files.schedule.advanceBy(UNFINISHED_UPLOAD_HOURS * 60 * 60 * 1000);
+    const { logger, records } = officeLoggerForTests();
+    Logger.overrideLogger(logger);
+    try {
+      await uploads.sweep();
+    } finally {
+      Logger.overrideLogger(false);
+    }
+
+    const logged = JSON.stringify(
+      records.getFinishedLogRecords().map(({ body, attributes }) => ({ body, attributes })),
+    );
+    expect(logged).toContain("Session setup refused for [secret Docs password]");
+    expect(logged).not.toContain(secret);
+    expect(repository.uploads.size).toBe(1);
   });
 
   describe("onto a name already there", () => {

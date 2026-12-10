@@ -5,6 +5,7 @@ import {
   FilesSpaceSettingsChanged,
 } from "../domain/files-space-events.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
+import { StorageCredential } from "../domain/storage-credential.js";
 import { StorageFailure } from "../domain/storage-failure.js";
 import { ANN, filesTestbed } from "./files-application.fixtures.js";
 
@@ -72,7 +73,7 @@ describe("FilesSpaces, beyond the main cases", () => {
         name: "Share",
         settings: { kind: "smb", server: "nas", share: "docs", domain: "", userName: "ann" },
         rootFolder: "",
-        credentials: { password: "secret" },
+        credentials: { password: StorageCredential.of("secret")! },
       },
       ANN,
     );
@@ -105,11 +106,13 @@ describe("FilesSpaces, beyond the main cases", () => {
   it("opens the storage with the credentials kept for it", async () => {
     const files = filesTestbed();
     const { filesSpace } = await files.addLocal("Docs", "/data/docs");
-    await files.repository.storeCredentials(filesSpace.id, "current", { password: "kept" });
+    await files.repository.storeCredentials(filesSpace.id, "current", {
+      password: StorageCredential.of("kept")!,
+    });
 
     await files.storages.withStorage(filesSpace, (storage) => storage.spaceLeft());
 
-    expect(files.adapters.opened.at(-1)?.credentials).toEqual({ password: "kept" });
+    expect(files.adapters.opened.at(-1)?.credentials.password?.reveal()).toBe("kept");
   });
 
   it("marks it Unreachable once for one error, keeps the first time with a newer error, and not for a missing file", async () => {

@@ -114,7 +114,8 @@ import { SubAgentsAndProcesses, type FollowedSession } from "./sub-agents-and-pr
 import { ContextPolicySettingsService } from "./context-policy-settings.js";
 import { OfficeInstructions } from "./office-instructions.js";
 import { ProjectBases } from "../ports/project-bases.js";
-import { ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
+import { combinedMask, ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
+import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
 
 type EngineSession = Awaited<ReturnType<EngineSessions["start"]>>;
 type SessionSettings = Parameters<EngineSessions["start"]>[0]["settings"];
@@ -335,6 +336,7 @@ export class StageThreads {
     private readonly approvalHolds: ApprovalHolds,
     private readonly officeInstructions: OfficeInstructions,
     private readonly masks: ProjectOutputMasks,
+    private readonly filesSpaceMasks: FilesSpaceOutputMaskRegistry,
     private readonly subAgentsAndProcesses: SubAgentsAndProcesses,
     private readonly duties: Duties,
     private readonly schedule: Schedule,
@@ -645,7 +647,7 @@ export class StageThreads {
         reopening,
         model: applying.model,
         folder: request.folder,
-        mask: await this.masks.outputMaskOf(request.projectId),
+        mask: combinedMask(await this.masks.outputMaskOf(request.projectId), this.filesSpaceMasks),
         taskId: request.taskId,
         began: now,
         subAgentsLabel: `${role.card.name}'s Sub-agents in the Stage ${request.stageName}`,
@@ -711,7 +713,7 @@ export class StageThreads {
         reopening: started.reopening,
         model: applying.model,
         folder: request.folder,
-        mask: await this.masks.outputMaskOf(request.projectId),
+        mask: combinedMask(await this.masks.outputMaskOf(request.projectId), this.filesSpaceMasks),
         taskId: request.taskId,
         began: now,
         subAgentsLabel: `${role.card.name}'s Sub-agents in the Stage ${request.stageName}`,

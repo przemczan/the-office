@@ -48,6 +48,8 @@ export { SessionStops } from "./application/session-stops.js";
 export { SessionThreads } from "./application/session-threads.js";
 export { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
 export { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
+export { FilesSpaceOutputMaskRegistry } from "./application/files-space-output-mask-registry.js";
+export type { FilesSpaceOutputMasks } from "./ports/files-space-output-masks.js";
 export { ThreadLinkedFrom } from "./application/thread-linked-from.js";
 export type { FilesSpaceMentionSource, MentionReader } from "./ports/files-space-mentions.js";
 export type {

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
+import { CredentialMask } from "../domain/credential-mask.js";
 import { answered, markUnreachable, type FilesSpace } from "../domain/files-space.js";
 import { FilesSpaceStorageFailure } from "../domain/files-space-storage-failure.js";
 import { StorageFailure } from "../domain/storage-failure.js";
@@ -40,17 +41,20 @@ export class FilesSpaceStorages {
   /**
    * Opens the Files space's storage with its credentials and runs `call` on it. A storage failure
    * comes back as a `FilesSpaceStorageFailure`, its kind kept; any other error as it was thrown.
+   * Either has the Files space's credentials masked first, before it marks Unreachable or goes on.
    */
   async withStorage<Result>(
     filesSpace: FilesSpace,
     call: (storage: FilesSpaceStorage) => Promise<Result>,
   ): Promise<Result> {
+    const credentials = await this.repository.credentials(filesSpace.id, "current");
+    const mask = CredentialMask.of(filesSpace.name, credentials);
     let result: Result;
     try {
-      const credentials = await this.repository.credentials(filesSpace.id, "current");
       const storage = await this.adapters.open(storagePlaceOf(filesSpace), credentials);
       result = await call(storage);
-    } catch (error) {
+    } catch (thrown) {
+      const error = mask.maskedError(thrown);
       if (!(error instanceof StorageFailure)) throw error;
       // Another Files space's failure, from a write across two, is that one's to mark.
       if (error instanceof FilesSpaceStorageFailure && error.filesSpaceId !== filesSpace.id) {

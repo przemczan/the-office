@@ -5,9 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import type { StorageSettings } from "../../domain/files-space-records.js";
 import { FilesSpaceRefused } from "../../domain/files-space-refused.js";
+import { StorageCredential } from "../../domain/storage-credential.js";
+import { StorageFailure } from "../../domain/storage-failure.js";
+import { smbStorageIdentity } from "../../domain/storage-place.js";
 import type { StoragePlace } from "../../ports/storage-adapters.js";
 import { LocalDiskStorage } from "../local-disk/local-disk-storage.js";
 import { StorageAdaptersByKind } from "./storage-adapters-by-kind.js";
+import { ConnectedStorageMakersForTests } from "./storage-adapters-by-kind.fixtures.js";
 
 const LOCAL_DISK: StorageSettings = { kind: "local-disk" };
 
@@ -79,29 +83,147 @@ describe("StorageAdaptersByKind", () => {
       join(temporary, "missing"),
     );
   });
+});
 
-  it("refuses the kinds not offered yet", async () => {
-    const s3 = place(null, {
-      kind: "s3-compatible",
-      endpoint: null,
+const S3: StorageSettings = {
+  kind: "s3-compatible",
+  endpoint: "https://S3.Example.com/",
+  region: "eu-central-1",
+  bucket: "files",
+  pathStyle: true,
+  accessKeyId: "AKIAEXAMPLE",
+};
+
+const SMB: StorageSettings = {
+  kind: "smb",
+  server: "NAS:445",
+  share: "Files",
+  domain: "OFFICE",
+  userName: "office",
+};
+
+function credential(value: string): StorageCredential {
+  return StorageCredential.of(value)!;
+}
+
+describe("StorageAdaptersByKind, S3-compatible and SMB", () => {
+  let makers: ConnectedStorageMakersForTests;
+  let adapters: StorageAdaptersByKind;
+
+  beforeEach(() => {
+    makers = new ConnectedStorageMakersForTests();
+    adapters = new StorageAdaptersByKind(new OfficeDataDirectory("/srv/office-data"), makers);
+  });
+
+  it("locates an S3-compatible place by its endpoint, bucket and prefix, making nothing", async () => {
+    expect(await adapters.locate(place("/team/docs/", S3))).toEqual({
+      storage: "s3:https://s3.example.com/files",
+      root: "team/docs",
+    });
+    await adapters.makeRoot(place("team", S3));
+    expect(makers.made).toEqual([]);
+  });
+
+  it("locates an SMB place by its server and share, making nothing", async () => {
+    expect(await adapters.locate(place("team\\docs", SMB))).toEqual(
+      smbStorageIdentity({ server: "nas", share: "Files" }, "team/docs"),
+    );
+    await adapters.makeRoot(place("team", SMB));
+    expect(makers.made).toEqual([]);
+  });
+
+  it("opens an S3-compatible storage with its secret access key revealed to the adapter alone", async () => {
+    const storage = await adapters.open(place("team", S3), {
+      secretAccessKey: credential("s3cr3t-key"),
+    });
+
+    expect(makers.made).toHaveLength(1);
+    expect(makers.made[0]?.storage).toBe(storage);
+    expect(makers.made[0]?.options).toEqual({
+      endpoint: "https://S3.Example.com/",
       region: "eu-central-1",
       bucket: "files",
-      pathStyle: false,
-      accessKeyId: "key",
+      forcePathStyle: true,
+      accessKeyId: "AKIAEXAMPLE",
+      secretAccessKey: "s3cr3t-key",
+      rootPrefix: "team",
     });
-    const smb = place(null, {
-      kind: "smb",
-      server: "nas",
-      share: "files",
-      domain: "",
-      userName: "office",
-    });
+  });
 
-    await expect(adapters.locate(s3)).rejects.toEqual(
-      new FilesSpaceRefused(["S3-compatible Files spaces aren't offered yet."]),
+  it("opens an SMB storage with its password revealed to the adapter alone", async () => {
+    await adapters.open(place(null, SMB), { password: credential("pa55word") });
+
+    expect(makers.made.map(({ kind, options }) => [kind, options])).toEqual([
+      [
+        "smb",
+        {
+          server: "NAS:445",
+          share: "Files",
+          domain: "OFFICE",
+          userName: "office",
+          password: "pa55word",
+          rootPath: "",
+        },
+      ],
+    ]);
+  });
+
+  it("keeps one connection per Files space, opening it again when its credentials change", async () => {
+    const first = await adapters.open(place(null, S3), { secretAccessKey: credential("one") });
+    const again = await adapters.open(place(null, S3), { secretAccessKey: credential("one") });
+
+    expect(again).toBe(first);
+    expect(makers.made).toHaveLength(1);
+
+    // Settings read back from the database keep their keys in another order: the same place.
+    const reordered = Object.fromEntries(Object.entries(S3).toReversed()) as StorageSettings;
+    expect(
+      await adapters.open(place(null, reordered), { secretAccessKey: credential("one") }),
+    ).toBe(first);
+
+    const changed = await adapters.open(place(null, S3), { secretAccessKey: credential("two") });
+
+    expect(changed).not.toBe(first);
+    expect(makers.made.map(({ storage }) => storage.destroyed)).toEqual([true, false]);
+    expect(makers.made[1]?.options).toMatchObject({ secretAccessKey: "two" });
+  });
+
+  it("shares one connection between two opens at once", async () => {
+    const [one, other] = await Promise.all([
+      adapters.open(place(null, SMB), { password: credential("pa55word") }),
+      adapters.open(place(null, SMB), { password: credential("pa55word") }),
+    ]);
+
+    expect(one).toBe(other);
+    expect(makers.made).toHaveLength(1);
+  });
+
+  it("refuses a storage with no credential set as not allowed, keeping no connection", async () => {
+    await expect(adapters.open(place(null, S3), {})).rejects.toEqual(
+      new StorageFailure("not-allowed", "No secret access key is set."),
     );
-    await expect(adapters.open(smb, {})).rejects.toEqual(
-      new FilesSpaceRefused(["SMB Files spaces aren't offered yet."]),
+    await expect(adapters.open(place(null, SMB), {})).rejects.toEqual(
+      new StorageFailure("not-allowed", "No password is set."),
     );
+    expect(makers.made).toEqual([]);
+
+    await adapters.open(place(null, SMB), { password: credential("pa55word") });
+    expect(makers.made).toHaveLength(1);
+  });
+
+  it("lets go of a Files space's connection on close and as the service stops", async () => {
+    await adapters.open(place(null, S3), { secretAccessKey: credential("one") });
+    adapters.close(place(null).filesSpaceId);
+    await Promise.resolve();
+
+    expect(makers.made[0]?.storage.destroyed).toBe(true);
+
+    await adapters.open(place(null, S3), { secretAccessKey: credential("one") });
+    expect(makers.made).toHaveLength(2);
+    adapters.close("another-files-space");
+    adapters.onModuleDestroy();
+    await Promise.resolve();
+
+    expect(makers.made[1]?.storage.destroyed).toBe(true);
   });
 });

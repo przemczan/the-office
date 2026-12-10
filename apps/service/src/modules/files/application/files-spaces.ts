@@ -4,11 +4,19 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
-import { addFilesSpace, removeFilesSpace, type FilesSpace } from "../domain/files-space.js";
+import { CredentialMask } from "../domain/credential-mask.js";
+import {
+  addFilesSpace,
+  changeSignIn,
+  removeFilesSpace,
+  storageChangeProblems,
+  type FilesSpace,
+} from "../domain/files-space.js";
 import { FilesSpaceRenamed, ProjectSpaceUnset, type MadeBy } from "../domain/files-space-events.js";
-import type { CredentialField, StorageSettings } from "../domain/files-space-records.js";
+import type { StorageSettings } from "../domain/files-space-records.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
 import { sameName } from "../domain/names.js";
+import { credentialsSetOf, type StorageCredentials } from "../domain/storage-credential.js";
 import { StorageFailure } from "../domain/storage-failure.js";
 import {
   storagePlaceProblems,
@@ -18,12 +26,9 @@ import {
 import { FilesSpaceHistoryRepository } from "../ports/files-space-history-repository.js";
 import { FilesSpaceRepository } from "../ports/files-space-repository.js";
 import { ProjectFolders } from "../ports/project-folders.js";
-import {
-  StorageAdapters,
-  type StorageCredentials,
-  type StoragePlace,
-} from "../ports/storage-adapters.js";
+import { StorageAdapters, type StoragePlace } from "../ports/storage-adapters.js";
 import { ConnectionCheck } from "./connection-check.js";
+import { FilesSpaceCredentialMasks } from "./files-space-credential-masks.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
 import { FilesSpaceStorages, storagePlaceOf } from "./files-space-storages.js";
 
@@ -34,6 +39,16 @@ export interface NewFilesSpaceGiven {
   /** A local-disk Files space's named folder, null for the default; an S3 key prefix; a share path. */
   readonly rootFolder: string | null;
   /** The storage's credentials, by field; none for the local disk. */
+  readonly credentials: StorageCredentials;
+}
+
+/**
+ * What a user gives to change a Files space's sign-in: its storage's settings and root folder as
+ * they are, but for the sign-in settings, and the credentials to set; one left out keeps its value.
+ */
+export interface SignInChangeGiven {
+  readonly settings: StorageSettings;
+  readonly rootFolder: string | null;
   readonly credentials: StorageCredentials;
 }
 
@@ -55,6 +70,7 @@ export class FilesSpaces {
     private readonly schedule: Schedule,
     private readonly events: EventBus,
     private readonly history: FilesSpaceHistoryRepository,
+    private readonly credentialMasks: FilesSpaceCredentialMasks,
     @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
   ) {}
 
@@ -95,12 +111,7 @@ export class FilesSpaces {
     );
     if (problems.length > 0) throw new FilesSpaceRefused(problems);
 
-    const storage = await refusedOnFailure(async () => {
-      await this.adapters.makeRoot(place);
-      const opened = await this.adapters.open(place, given.credentials);
-      await this.connectionCheck.run(opened);
-      return opened;
-    });
+    const mask = CredentialMask.of(given.name.trim(), given.credentials);
     const { filesSpace, event } = addFilesSpace(
       {
         id,
@@ -112,15 +123,72 @@ export class FilesSpaces {
       madeBy,
       this.schedule.now(),
     );
-    await this.repository.add(filesSpace, given.credentials);
     try {
-      await refusedOnFailure(() => this.index.readWhole(filesSpace, storage));
+      const storage = await refusedOnFailure(mask, async () => {
+        await this.adapters.makeRoot(place);
+        const opened = await this.adapters.open(place, given.credentials);
+        await this.connectionCheck.run(opened);
+        return opened;
+      });
+      await this.repository.add(filesSpace, given.credentials);
+      try {
+        await refusedOnFailure(mask, () => this.index.readWhole(filesSpace, storage));
+      } catch (error) {
+        await this.repository.remove(id);
+        throw error;
+      }
     } catch (error) {
-      await this.repository.remove(id);
+      // A Files space not kept lets go of the connection its storage opened.
+      this.adapters.close(id);
       throw error;
     }
+    await this.credentialMasks.refresh();
     await this.events.publish(event);
     return this.get(id);
+  }
+
+  /**
+   * Changes a Files space's credentials and sign-in settings (spec §2.17, "Storage credentials"),
+   * the users' alone: the connection check runs with them first, its failure refusing with the
+   * storage's error, credentials masked; then the settings and credentials are saved in one
+   * transaction, a credential left out keeping its value. Its storage and root folder stay: a change
+   * to either is refused as not offered yet.
+   */
+  async changeSignIn(id: string, given: SignInChangeGiven, madeBy: MadeBy): Promise<FilesSpace> {
+    const filesSpace = await this.get(id);
+    const problems = storageChangeProblems(filesSpace, given.settings, given.rootFolder);
+    if (problems.length > 0) throw new FilesSpaceRefused(problems);
+    const credentials = {
+      ...(await this.repository.credentials(id, "current")),
+      ...given.credentials,
+    };
+    const place: StoragePlace = {
+      filesSpaceId: id,
+      settings: given.settings,
+      rootFolder: given.rootFolder,
+    };
+    // Checked apart, so the connection the Files space is using stays until the change is saved.
+    await refusedOnFailure(CredentialMask.of(filesSpace.name, credentials), () =>
+      this.adapters.withStorageApart(place, credentials, (storage) =>
+        this.connectionCheck.run(storage),
+      ),
+    );
+    const changed = await this.repository.updateWithCredentials(
+      id,
+      (held) =>
+        changeSignIn(
+          held,
+          given.settings,
+          credentialsSetOf(given.credentials),
+          madeBy,
+          this.schedule.now(),
+        ),
+      given.credentials,
+    );
+    if (changed === undefined) throw FilesSpaceNotFound.filesSpace(id);
+    await this.credentialMasks.refresh();
+    for (const event of changed.events) await this.events.publish(event);
+    return changed.filesSpace;
   }
 
   /**
@@ -130,6 +198,8 @@ export class FilesSpaces {
   async remove(id: string, madeBy: MadeBy): Promise<void> {
     const { event } = removeFilesSpace(await this.get(id), madeBy);
     const unsetProjects = await this.repository.remove(id);
+    this.adapters.close(id);
+    await this.credentialMasks.refresh();
     await this.events.publish(event);
     for (const projectId of unsetProjects) {
       await this.events.publish(new ProjectSpaceUnset(projectId, id, madeBy));
@@ -158,6 +228,7 @@ export class FilesSpaces {
           },
     );
     if (renamed === undefined) return this.get(id);
+    await this.credentialMasks.refresh();
     const { event } = renamed;
     await this.history.add({
       filesSpaceId: id,
@@ -216,18 +287,19 @@ export class FilesSpaces {
   }
 }
 
-/** Runs `work`, a storage's failure answered as a refusal with the storage's own message. */
-async function refusedOnFailure<Result>(work: () => Promise<Result>): Promise<Result> {
+/**
+ * Runs `work` on a storage not saved yet, its failure masked and answered as a refusal with the
+ * storage's own message.
+ */
+async function refusedOnFailure<Result>(
+  mask: CredentialMask,
+  work: () => Promise<Result>,
+): Promise<Result> {
   try {
     return await work();
-  } catch (error) {
+  } catch (thrown) {
+    const error = mask.maskedError(thrown);
     if (error instanceof StorageFailure) throw new FilesSpaceRefused([error.storageMessage]);
     throw error;
   }
-}
-
-function credentialsSetOf(credentials: StorageCredentials): CredentialField[] {
-  return (Object.keys(credentials) as CredentialField[]).filter(
-    (field) => (credentials[field] ?? "") !== "",
-  );
 }
