@@ -113,6 +113,31 @@ describe("PRESETS", () => {
     expect(presetAuthority("reviewer").changeProjectSettings).toEqual({ kind: "never" });
   });
 
+  // Spec §6 › Authority by role: Files space › Read files, and Write files in the work's places ·
+  // elsewhere; a Never is a pair Never on both halves.
+  it.each([
+    ["planner", "allowed", ["never", "never"]],
+    ["developer", "allowed", ["allowed", "ask-me"]],
+    ["reviewer", "allowed", ["never", "never"]],
+    ["cto", "allowed", ["allowed", "ask-me"]],
+    ["devops", "allowed", ["allowed", "ask-me"]],
+    ["office-manager", "allowed", ["ask-me", "ask-me"]],
+    ["scratch-built", "ask-me", ["ask-me", "ask-me"]],
+    ["caretaker", "allowed", ["never", "never"]],
+  ] as const)(
+    "give the %s Read files %s and Write files %o",
+    (roleKey, readFiles, [places, elsewhere]) => {
+      const authority = presetAuthority(roleKey);
+
+      expect(authority.readFiles).toEqual({ kind: readFiles });
+      expect(authority.writeFiles).toEqual({
+        kind: "places-and-elsewhere",
+        places: { kind: places },
+        elsewhere: { kind: elsewhere },
+      });
+    },
+  );
+
   it("work with each engine's default model, and their effort on each type that takes it", () => {
     expect(presetFor("developer")?.card.engineSettings).toEqual({
       "claude-code": { model: null, effort: "high" },

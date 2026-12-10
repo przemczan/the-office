@@ -21,14 +21,20 @@ import {
   ProjectNamesForTests,
   ProjectSpaceRepositoryForTests,
 } from "../ports/project-spaces.fixtures.js";
+import { FilesSpaceUploadRepositoryForTests } from "../ports/files-space-uploads.fixtures.js";
+import { WorkPlacesForTests } from "../ports/work-places.fixtures.js";
 import { ConnectionCheck } from "./connection-check.js";
 import { FilesSpaceBin } from "./files-space-bin.js";
+import { FilesSpaceFileReads } from "./files-space-file-reads.js";
 import { FilesSpaceFiles } from "./files-space-files.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
 import { FilesSpaceOfficeSettings } from "./files-space-office-settings.js";
 import { FilesSpaceSearch } from "./files-space-search.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 import { FilesSpaceTransfers } from "./files-space-transfers.js";
+import { FilesSpaceUploads } from "./files-space-uploads.js";
+import { FilesSpaceWorksPlaces } from "./files-space-works-places.js";
+import { FilesSpaceWorktrees } from "./files-space-worktrees.js";
 import { FilesSpaceWrites } from "./files-space-writes.js";
 import { FilesSpaces } from "./files-spaces.js";
 import { ProjectSpaces } from "./project-spaces.js";
@@ -105,7 +111,20 @@ export function filesTestbed(
     events,
   );
   projectSpaces.onModuleInit();
+  const workPlaces = new WorkPlacesForTests();
+  const uploads = new FilesSpaceUploads(
+    writes,
+    storages,
+    new FilesSpaceUploadRepositoryForTests(),
+    settingsStore,
+    schedule,
+  );
   return {
+    workPlaces,
+    worksPlaces: new FilesSpaceWorksPlaces(workPlaces, projectSpaceRepository, index, bin),
+    uploads,
+    worktrees: new FilesSpaceWorktrees(writes, storages, uploads, files, settingsStore),
+    fileReads: new FilesSpaceFileReads(writes, storages, filesSpaceIndex, fileKinds),
     projectSpaces,
     projectSpaceRepository,
     projectNames,

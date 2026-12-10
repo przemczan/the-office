@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
@@ -26,7 +26,8 @@ import {
 } from "../../people/index.js";
 import { ApprovalHolds } from "./approval-holds.js";
 import { SessionSkills } from "../../skills/index.js";
-import { taskThreadBrief, type Brief } from "../domain/brief.js";
+import { taskThreadBrief, withFilesSpaces, type Brief } from "../domain/brief.js";
+import { COPY_TO_WORKTREE_TOOL, withWorktreeTools } from "../domain/files-space-tool-names.js";
 import { BRIEF_TEMPLATES } from "../domain/brief-templates.js";
 import {
   decideContext,
@@ -46,8 +47,9 @@ import type {
   MessageDraft,
   StageWorkClosing,
 } from "../domain/message.js";
-import { handWrittenGroupOf } from "../domain/hand-written-tool-groups.js";
-import { offeredTools } from "../domain/office-tool-ruling.js";
+import { handWrittenGroupOf, offeredFilesSpaceTools } from "../domain/hand-written-tool-groups.js";
+import { isOffered, offeredTools } from "../domain/office-tool-ruling.js";
+import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
 import { SessionMemory } from "./session-memory.js";
 import {
   openingMessage,
@@ -194,7 +196,7 @@ type StageSessionRequest = Pick<
   StageThreadRequest,
   "taskId" | "projectId" | "roleKey" | "declared" | "previousThreadId" | "record" | "engineStandIns"
 > &
-  Partial<Pick<StageThreadRequest, "effort">>;
+  Partial<Pick<StageThreadRequest, "effort" | "session">>;
 
 /** What a Stage's session would be were it to begin now. */
 export interface StageSessionAhead {
@@ -341,7 +343,30 @@ export class StageThreads {
     private readonly promptTemplates: PromptTemplates,
     private readonly lives: LiveSessions,
     private readonly bases: ProjectBases,
+    // Left out by test apps that don't give the Brief its Files spaces part.
+    @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
   ) {}
+
+  /**
+   * The Stage's Brief followed by the Files spaces and the Task's places (spec 2.5 › The Brief),
+   * where the person's Read files isn't Never and Files gives the part; it says a copy is for
+   * reading or building where the Stage's session has copy_to_worktree.
+   */
+  private async withFilesSpaces(
+    prompts: PromptTexts,
+    brief: Brief,
+    request: Pick<StageThreadRequest, "taskId"> & Partial<Pick<StageThreadRequest, "session">>,
+    authority: AuthorityInEffect,
+  ): Promise<Brief> {
+    if (!isOffered(authority.readFiles) || this.filesSpaces === undefined) return brief;
+    const part = await this.filesSpaces.forWork({ kind: "task", id: request.taskId });
+    if (part === undefined) return brief;
+    const tools = request.session === undefined ? [] : stageListTools(request.session, authority);
+    return withFilesSpaces(prompts, brief, part, {
+      onWork: true,
+      copiesToWorktree: tools.includes(COPY_TO_WORKTREE_TOOL),
+    });
+  }
 
   /** The Projects the Stage's session reads at their base branch: every one but the Task's own. */
   private async otherProjects(ownProjectId: string) {
@@ -463,17 +488,22 @@ export class StageThreads {
       ...BRIEF_TEMPLATES,
       ...SESSION_INSTRUCTION_TEMPLATES,
     ]);
-    const brief = taskThreadBrief(prompts, {
-      record: request.record,
-      continuing: false,
-      answered: await this.repository.answeredOn(request.taskId),
-      open: undefined,
-      memory: await this.memory.forBrief(request.roleKey, {
-        kind: "project",
-        projectId: request.projectId,
+    const brief = await this.withFilesSpaces(
+      prompts,
+      taskThreadBrief(prompts, {
+        record: request.record,
+        continuing: false,
+        answered: await this.repository.answeredOn(request.taskId),
+        open: undefined,
+        memory: await this.memory.forBrief(request.roleKey, {
+          kind: "project",
+          projectId: request.projectId,
+        }),
+        otherProjects: await this.otherProjects(request.projectId),
       }),
-      otherProjects: await this.otherProjects(request.projectId),
-    });
+      request,
+      current.authority,
+    );
     const move = decideContext(
       {
         now,
@@ -968,7 +998,7 @@ export class StageThreads {
       },
       officeTools: sessionOfficeTools(
         [
-          ...request.session.officeTools,
+          ...stageListTools(request.session, authority),
           ...stageAuthorityTools(authority),
           ...stageCapabilityOfficeTools(card.capabilities),
         ],
@@ -1259,20 +1289,27 @@ export class StageThreads {
         ...BRIEF_TEMPLATES,
         ...SESSION_INSTRUCTION_TEMPLATES,
       ]);
-      // Briefed as the Stage's first session is, with the Memory and answered Decisions as they are now.
-      const brief = taskThreadBrief(prompts, {
-        record: fresh.record,
-        continuing: true,
-        answered: await this.repository.answeredOn(request.taskId),
-        open: undefined,
-        memory: await this.memory.forBrief(roleKey, {
-          kind: "project",
-          projectId: request.projectId,
-        }),
-        otherProjects: await this.otherProjects(request.projectId),
-      }).text;
-      const first = openingMessage(brief, fresh.work);
       const role = await this.roleCards.forNewSession(roleKey);
+      // Briefed as the Stage's first session is, with the Memory and answered Decisions as they are now.
+      const brief = (
+        await this.withFilesSpaces(
+          prompts,
+          taskThreadBrief(prompts, {
+            record: fresh.record,
+            continuing: true,
+            answered: await this.repository.answeredOn(request.taskId),
+            open: undefined,
+            memory: await this.memory.forBrief(roleKey, {
+              kind: "project",
+              projectId: request.projectId,
+            }),
+            otherProjects: await this.otherProjects(request.projectId),
+          }),
+          request,
+          role.authority,
+        )
+      ).text;
+      const first = openingMessage(brief, fresh.work);
       const started = await this.startSession(
         {
           threadId,
@@ -1686,6 +1723,21 @@ export function stageThreadTelemetry(
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The Stage's list as its session is offered it: its Files space tools narrowed by the person's
+ * Authority (spec 2.3.1 › An Agent Stage's Office tools), and copy_to_worktree only where the
+ * Stage's profile edits, as a copy writes a worktree file (spec 2.17 › Threads that write).
+ */
+function stageListTools(
+  { officeTools, profile }: Pick<StageSessionSettings, "officeTools" | "profile">,
+  authority: AuthorityInEffect,
+): string[] {
+  return withWorktreeTools(offeredFilesSpaceTools(officeTools, authority), {
+    taskWorktree: true,
+    edits: profile.edit,
+  });
 }
 
 /**

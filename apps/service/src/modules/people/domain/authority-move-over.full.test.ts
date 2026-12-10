@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { PROPOSAL, type AuthoritySetting } from "./authority.js";
-import { authorityMovedOver, instructionsMovedOver } from "./authority-move-over.js";
+import {
+  authorityInEffect,
+  placesAndElsewhere,
+  PROPOSAL,
+  type AuthoritySetting,
+} from "./authority.js";
+import {
+  authorityMovedOver,
+  instructionsMovedOver,
+  placesAndElsewhereMovedOver,
+} from "./authority-move-over.js";
 import { DUTIES, type DutyKey } from "./duties.js";
 import { ALLOWED, ASK_ME, consult, NEVER, type HardSwitches } from "./hard-switches.js";
 import { CARETAKER } from "./known-roles.js";
@@ -160,6 +169,39 @@ const PLANNER_BEFORE = [
   "Consult the CTO first: a Plan that touches architecture.",
   "Ask the user: marking a Task Ready, splitting a Task in two, Dropping a Task or an Idea somebody else created. A started Task is the user's to Drop.",
 ].join("\n\n");
+
+describe("placesAndElsewhereMovedOver", () => {
+  // Spec §6 › The Files space by Agents: Write files saved as one value, when every write was ruled
+  // by it, reads as the preset's value in the work's places and that value elsewhere.
+  it.each([
+    ["developer", NEVER, placesAndElsewhere(ALLOWED, NEVER)],
+    ["office-manager", ALLOWED, placesAndElsewhere(ASK_ME, ALLOWED)],
+    ["reviewer", ASK_ME, placesAndElsewhere(NEVER, ASK_ME)],
+    ["release-manager", consult("cto"), placesAndElsewhere(ASK_ME, consult("cto"))],
+  ])("moves the %s's Write files %o over to %o", (roleKey, saved, moved) => {
+    expect(
+      placesAndElsewhereMovedOver(roleKey, { runInstalls: ALLOWED, writeFiles: saved }),
+    ).toEqual({ runInstalls: ALLOWED, writeFiles: moved });
+  });
+
+  it("leaves a card saved before Write files at the preset's pair", () => {
+    const savedBefore = { runInstalls: ALLOWED };
+
+    expect(placesAndElsewhereMovedOver("developer", savedBefore)).toEqual(savedBefore);
+    expect(authorityInEffect("developer", savedBefore).writeFiles).toEqual(
+      placesAndElsewhere(ALLOWED, ASK_ME),
+    );
+  });
+
+  it("keeps a pair as it is, and leaves the Caretaker's fixed Authority alone", () => {
+    const pair = { writeFiles: placesAndElsewhere(NEVER, ALLOWED) };
+
+    expect(placesAndElsewhereMovedOver("developer", pair)).toBe(pair);
+    expect(placesAndElsewhereMovedOver(CARETAKER, { writeFiles: ALLOWED })).toEqual({
+      writeFiles: ALLOWED,
+    });
+  });
+});
 
 describe("instructionsMovedOver", () => {
   it("gives a card still holding the preset's earlier instructions word for word the preset's now", () => {

@@ -78,6 +78,7 @@ describe("McpConfigFile", () => {
       new OfficeDataDirectory(officeData),
       { sessionId: SESSION_ID, configFolder: join(officeData, "engines", "claude-code") },
       options,
+      undefined,
     );
     const decide = (tool: string, input: unknown) => toolDecision(rules, {}, tool, input);
 

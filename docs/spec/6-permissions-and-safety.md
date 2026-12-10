@@ -189,7 +189,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
   | Test instances and devices | Test instances; Project devices |
   | Page bridge | Read the page; Operate the page |
-  | Files space (planned) | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
+  | Files space | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
   | Operations | Fire alarm; Checks; Updates and restarts; Workstation commands |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -294,12 +294,12 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## The Files space by Agents
 
-- Planned: the Files space isn't built yet ([2.17](2.17-files-space.md)).
 - The Files space area holds two groups, which tools each holds being [2.17 The Files space's Office tools](2.17-files-space.md#the-files-spaces-office-tools):
   - **Read files:** listing a folder and the bin, searching by name, reading a file, copying into a Task's worktree, and a Rescan; Allowed, Consult _person_, Ask me or Never, one value;
   - **Write files:** writing, saving from the worktree, making a folder, moving, renaming, copying, deleting into the bin, restoring from it, and renaming a Files space; Allowed, Consult _person_, Ask me, Proposal or Never, with one value in the work's places and one elsewhere.
 - **The work's places** take the place of own work in this group: a write is ruled by the value of the place it writes, a move or a copy by the stricter of its source's and its target's ([2.17 The work's places](2.17-files-space.md#the-works-places)).
 - Only a user's link widens the work's places, so an Agent never widens its own reach by linking a folder.
+- `copy_to_worktree` is offered only where the session's permission profile edits the worktree, and neither it nor `save_to_files_space` in a Thread with no Task's worktree ([2.17 Threads that write](2.17-files-space.md#threads-that-write)).
 - Deleting into the bin isn't under [the destructive cap](#the-destructive-cap): the bin keeps what goes there, and its call gives the change tag it read, so it never bins a file another writer just changed unseen ([2.17 Two writers on one file](2.17-files-space.md#two-writers-on-one-file)).
 - Adding and removing a Files space, its storage, root folder and credentials, emptying a bin and deleting from it for good are [the user's alone](#the-users-alone).
 - **The hook** refuses every local-disk Files space's root folder, and all below it, to every session's file tools and shell, read and write alike, as it refuses The Office's own data: only the Caretaker with Allow changes on reaches it ([No bypass](#no-bypass)).
@@ -588,7 +588,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - **`publish_branch`** is Ask me wherever the preset has it, so the user approves each Publish a branch Task on its card; the Reviewer, who never starts work, has it Never.
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
-- **Files space › Write files** (planned) gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
+- **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed, and Moving work, Gates and runs, `publish_branch`, Branches and worktrees, Discard uncommitted changes, Initiative records and Running an Initiative at Ask me.
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.

@@ -5,6 +5,7 @@
 - The Files spaces (add, remove, Try again), their index (a folder's page, Rescan), search by name, where an entry is now (`FilesSpaceWhereabouts`) and the Office settings (Upload size limit, Bin period); routes under `/files-spaces`, `/files-space-entries` and `/settings/files-spaces`, and the Office actions `set_files_space_settings` and `rescan_files_space`.
 - Folders and files: uploads in parts with their hourly sweep (`FilesSpaceUploads`), downloads and zips (`FilesSpaceDownloads`), new folders and whole-file writes (`FilesSpaceFiles`), moves, renames and copies (`FilesSpaceTransfers`).
 - The bin and versions with the daily bin-period sweep (`FilesSpaceBin`), a bin item's content (`FilesSpaceDownloads`), the linked counts of entries and bin items (`FilesSpaceLinkedCounts`), renaming a Files space, each Files space's History (`FilesSpaceHistory`), and the Office actions of Files space › Write files.
+- Agents' reach: the work's places (`FilesSpaceWorksPlaces`, each Write files action's `placesOf`), the hand-written tools (`FilesSpaceOfficeTools`; stand-ins in `index.fixtures.ts`), worktree copies and saves (`FilesSpaceWorktrees`), the Brief's part (`FilesSpaceBriefs`) and the local roots the hook refuses (`FilesSpaceLocalRoots`).
 - The Project spaces (`ProjectSpaces` on `project_spaces`, by the folder's entry id) and the Office action `set_project_space`, whose route `PUT /projects/:projectId/project-space` `FilesSpaceOfficeActionsController` serves with the same handler.
 - Its tables (migrations `0246_files_space`, `0247_files_space_bin_entries_below` and `0248_files_space_bin_deleted_for`) and the words they keep (`domain/files-space-records.ts`).
 - `files_spaces` (storage kind, plain settings, root folder, Unreachable, last answered), `files_space_credentials` (by `place`: `current`, or `new` for a copy's target), `files_space_settings` (one row, `id = 1`: Upload size limit, Bin period).
@@ -14,6 +15,7 @@
 ## Talks to
 
 - Ports bound in `app.module.ts` (`FilesModule.register`), never an import: `ProjectFolders` to Projects' `ProjectService`, `FileKinds` to Work's `FileJudgements`, `SessionPeople` to Conversations' `SessionThreads`, `ProjectNames` to Projects' `ProjectService`.
+- `WorkPlaces` and `WorkWorktrees` to Work's `ThreadWorkPlaces` and `ThreadWorktrees`; fills Engine's `FilesSpaceRoots` and, through `src/brief-files-spaces-registration.ts`, Conversations' `BriefFilesSpaceRegistry`; reads files as `read_attachment` does through `platform/file-reading/`.
 - Fills Projects' `ProjectSpaceSource` through the composition root's `ProjectSpacesRegistration` (`src/project-spaces-registration.ts`), which hands `ProjectSpaces` to Projects' `ProjectSpaceRegistry`.
 - Work's `files_space_links`, `work_files_space_mentions` and `files_space_changes`, and Conversations' `thread_files_space_mentions`, name a Files space and an entry by id alone: no foreign key reaches these tables from another module.
 
@@ -26,7 +28,10 @@
 - An S3 write of one part is staged in `.office/uploads/` and sent to its name by completing; a multipart write lands in place only when its key was free at begin, else it is staged and copied in parts. In place, a key taken meanwhile can't complete at another name (Keep both): it fails as already there, to be sent again.
 - Each `S3Storage` has its own client and sockets: cache the opened storage, or call `destroy()`.
 - A name that isn't UTF-8 maps its stray bytes to U+F780–U+F7FF inside the local disk adapter, and back, so names above the port stay well-formed text.
-- Work and Files never import each other, nor Projects and Files: Work reaches Files only through its own ports bound in `app.module.ts`, and Files reads `WorkPlaces` and `FilesSpaceLinkedFrom` through registries Work fills (as the Tasks that need them add them); `ProjectFolders`, `FileKinds` and `SessionPeople` are bound in `app.module.ts` through `FilesModule.register`.
+- Work and Files never import each other, nor Projects and Files: Work reaches Files only through its own ports bound in `app.module.ts`, and Files reads `FilesSpaceLinkedFrom` through a registry Work fills; its other ports are bound in `app.module.ts` through `FilesModule.register`.
+- Only a user's link widens the work's places (`WorkPlaces` gives no Agent's link); read at each call, so an unset Project space or a removed link counts from the next call.
+- `worktree-paths.ts` refuses a path out of the worktree, in any `.git` (any case), or through any symbolic link; a copy makes its folders one at a time, checks the real path, writes with `wx` and removes only what it made; a save opens with `O_NOFOLLOW` and checks the inode. Sizes and names are checked before anything is carried.
+- A later storage or folder change must call `FilesSpaceLocalRoots.refresh()`; only adding and removing a Files space refresh it now.
 - `path_key` is unique per Files space: a name clashing by case with a sibling gets the key `<plain key>\u0001<exact name>`, its children inherit it, and the group is marked `same-name-but-case`.
 - Every storage call goes through `FilesSpaceStorages.withStorage`, which marks the Files space Unreachable or clears it.
 - Every write goes through the one gate, `FilesSpaceWrites`: an in-process lock per Files space and case-folded path (several taken in sorted order), the change tag, a name already there, a full storage, then History before the event. T7's read-only refusal and its bin-period wait plug in there.
@@ -53,7 +58,7 @@
 
 ## Public entry (`index.ts`)
 
-FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, FilesSpaceLinkedFrom, LinkedFrom, LinkedFromFiller, LinkPlace, PlaceLinking, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, ProjectSpaces, ProjectSpaceChoice, ProjectSpaceShown, ProjectSpaceState, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, MadeBy
+FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceBriefs, BriefedFilesSpace, BriefedWorkPlace, FilesSpacesBriefed, FilesSpaceIndex, FolderPage, FilesSpaceLinkedFrom, LinkedFrom, LinkedFromFiller, LinkPlace, PlaceLinking, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, ProjectSpaces, ProjectSpaceChoice, WorkOfThread, ProjectSpaceShown, ProjectSpaceState, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, MadeBy
 
 ## Domain events
 
@@ -95,6 +100,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 ### ./
 
 - `files.module.ts`: FilesModuleOptions, FilesModule
+- `index.fixtures.ts`: FilesSpaceToolStandIns, registerFilesSpaceToolStandIns
 
 ### adapters/
 
@@ -128,6 +134,12 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 
 - `files-space-office-actions.ts`: FilesSpaceOfficeActions
 - Tests: files-space-office-actions.test.ts
+
+### adapters/office-tools/
+
+- `files-space-office-tools.ts`: READ_WHOLE_LIMIT, FilesSpaceOfficeTools
+- `files-space-tool-stand-ins.fixtures.ts`: registerFilesSpaceToolStandIns, FilesSpaceToolStandIns
+- Tests: files-space-office-tools.test.ts
 
 ### adapters/postgres/
 
@@ -166,22 +178,29 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `connection-check.ts`: ConnectionCheck, makeOfficeFolder
 - `files-application.fixtures.ts`: ANN, filesTestbed, FilesTestbed, eventLike
 - `files-space-bin.ts`: BIN_PERIOD_SWEEP, BIN_PAGE_SIZE, DeleteGiven, RestoreGiven, BinNarrowingGiven, BinPage, EntryPage, FilesSpaceBin
+- `files-space-briefs.ts`: BriefedFilesSpace, BriefedWorkPlace, FilesSpacesBriefed, FilesSpaceBriefs
 - `files-space-downloads.ts`: FileContent, ZipDownload, FilesSpaceDownloads
+- `files-space-file-reads.ts`: FileAsked, FileToRead, FilesSpaceFileReads
 - `files-space-files.ts`: NewFolderGiven, FileWrittenGiven, FilesSpaceFiles
 - `files-space-history.ts`: HistoryOf, HistoryPage, FilesSpaceHistory
 - `files-space-index.ts`: FOLDER_PAGE_SIZE, JUDGED_BYTES, FolderPage, FilesSpaceIndex, listWhole, judgeFile
 - `files-space-linked-counts.ts`: FilesSpaceLinkedCounts
 - `files-space-linked-from.ts`: LinkPlace, LinkedFrom, PlaceLinking, LinkedFromFiller, EntryToCount, LinkedCounts, FilesSpaceLinkedFrom
+- `files-space-local-roots.ts`: FilesSpaceLocalRoots
 - `files-space-office-settings.ts`: FilesSpaceOfficeSettings
 - `files-space-search.ts`: FilesSpaceSearchHit, FilesSpaceSearch
 - `files-space-storages.ts`: LAST_ANSWERED_KEPT_EVERY_MS, storagePlaceOf, FilesSpaceStorages
 - `files-space-transfers.ts`: TransferGiven, MoveGiven, FilesSpaceTransfers
 - `files-space-uploads.ts`: UNFINISHED_UPLOADS_SWEEP, UploadToBegin, UploadPart, FilesSpaceUploads
 - `files-space-whereabouts.ts`: Whereabouts, FilesSpaceWhereabouts
+- `files-space-works-places.ts`: IntoFolder, TransferPlaces, FilesSpaceWorksPlaces
+- `files-space-worktrees.ts`: CopyToWorktreeGiven, CopiedToWorktree, SaveToFilesSpaceGiven, SavedToFilesSpace, FilesSpaceWorktrees
 - `files-space-writes.ts`: WritePlace, Landing, ToBin, HistoryOfChange, FilesSpaceWrites, childPath, parentPath
 - `files-spaces.ts`: NewFilesSpaceGiven, FilesSpaces
 - `path-locks.ts`: PathLocks
 - `project-spaces.ts`: ProjectSpaceChoice, ProjectSpaces
+- `session-made-by.ts`: madeByInSession
+- `worktree-paths.ts`: WorktreePath, worktreePath, isGitFolderName, madeFoldersUpTo, isMissing
 - Tests: files-space-bin.test.ts, files-space-downloads.test.ts, files-space-files.test.ts, files-space-index.full.test.ts, files-space-index.test.ts, files-space-linked-counts.test.ts, files-space-search.test.ts, files-space-transfers.full.test.ts, files-space-transfers.test.ts, files-space-uploads.test.ts, files-space-whereabouts.test.ts, files-spaces.full.test.ts, files-spaces.test.ts, project-spaces.test.ts
 
 ### domain/
@@ -202,10 +221,11 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `name-search-words.ts`: MAX_NAME_SEARCH_WORDS, NAME_SEARCH_RESULT_LIMIT, nameSearchWords, nameWords
 - `names.ts`: NAME_BYTES_LIMIT, PATH_BYTES_LIMIT, NAME_PROBLEM_WORDS, storedName, nameKey, pathKey, sameName, nameProblems, pathProblems, pathRefusals
 - `office-folder.ts`: OFFICE_FOLDER, OFFICE_BIN_FOLDER, OFFICE_UPLOADS_FOLDER, isInOfficeFolder
-- `project-space.ts`: ProjectSpace, PlacedProjectSpace, ProjectSpaceState, ProjectSpaceShown, NamedProjectSpace, overlappingProjectSpace
+- `project-space.ts`: ProjectSpace, PlacedProjectSpace, ProjectSpaceState, ProjectSpaceShown, NamedProjectSpace, overlappingProjectSpace, isAtOrBelow
 - `storage-failure.ts`: StorageFailureKind, StorageFailure
 - `storage-place.ts`: StorageIdentity, s3StorageIdentity, PlaceTaken, PlaceToJudge, PlaceSurroundings, storagePlaceProblems, overlapProblems, overlaps
 - `upload.ts`: UPLOAD_PART_BYTES, UNFINISHED_UPLOAD_HOURS, UNFINISHED_UPLOADS_SWEEP_EVERY_MS, UploadOnClash, FilesSpaceUpload, partCount, partBytes, uploadExpiresAt, partRefusals, completeRefusals, readableSize
+- `works-places.ts`: WritePlaceKind, WorksPlace, PlaceTouched, placeOf, childKey
 - Tests: files-space-settings.test.ts, index-keys.full.test.ts, names.test.ts, storage-place.test.ts
 
 ### ports/
@@ -228,3 +248,6 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `project-spaces.fixtures.ts`: ProjectSpaceRepositoryForTests, ProjectNamesForTests
 - `session-people.ts`: SessionPeople
 - `storage-adapters.ts`: StoragePlace, StorageCredentials, StorageAdapters
+- `work-places.fixtures.ts`: WorkPlacesForTests, WorkWorktreesForTests
+- `work-places.ts`: WorkOfThread, LinkedEntry, WorkPlacesOfWork, WorkPlaces
+- `work-worktrees.ts`: WorktreeOfSession, WorkWorktrees

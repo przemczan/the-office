@@ -887,6 +887,20 @@ export const SET_PROJECT_SPACE_ACTION = officeAction({
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
+/**
+ * The Files space's hand-written Office tools, those with no route (spec §2.17, "The Files space's
+ * Office tools"), by name, so the modules that offer them name them without importing Files.
+ */
+export const FILES_SPACE_TOOL_NAMES = {
+  listFilesSpaces: "list_files_spaces",
+  listFolder: "list_files_space_folder",
+  readFile: "read_files_space_file",
+  search: "search_files_spaces",
+  listBin: "list_files_space_bin",
+  copyToWorktree: "copy_to_worktree",
+  saveToFilesSpace: "save_to_files_space",
+} as const;
+
 /** The Files space's Office actions, each declared above. */
 export const FILES_SPACE_OFFICE_ACTIONS = [
   SET_FILES_SPACE_SETTINGS_ACTION,

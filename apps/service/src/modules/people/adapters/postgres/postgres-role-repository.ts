@@ -6,12 +6,16 @@ import {
   authorityWithHardSwitches,
   hardSwitchesOf,
   isAuthorityGroup,
+  isPlacesAndElsewhereGroup,
   RETIRED_AUTHORITY_GROUPS,
   withoutRetiredRows,
+  type AuthoritySetting,
 } from "../../domain/authority.js";
+import { placesAndElsewhereMovedOver } from "../../domain/authority-move-over.js";
 import { ASK_ME, type HardSwitches } from "../../domain/hard-switches.js";
 import type { Role, RoleCardVersion } from "../../domain/role.js";
 import type { RoleCard } from "../../domain/role-card.js";
+import type { RoleCardFieldChange, RoleCardValue } from "../../domain/role-card-changes.js";
 import type { EarlierEngineFields, RoleChange } from "../../domain/role-changes.js";
 import type {
   RoleAvatarChanged,
@@ -429,7 +433,9 @@ function earlierFieldsOf({ roleOverride, effort }: StoredRoleCard): EarlierEngin
  * request schema, or changed switches the Authority doesn't say, and reads the same way. Migration
  * 0212 gave every stored card Change Project settings, but the release before it drops the switch on
  * any save after a rollback: a missing one reads as Ask me, as a Role hired from scratch starts. The
- * Caretaker's reads as its fixed Authority, whatever it keeps.
+ * Caretaker's reads as its fixed Authority, whatever it keeps. Write files saved as one value, before
+ * it took a value in the work's places and one elsewhere, reads as that pair
+ * (`placesAndElsewhereMovedOver`).
  */
 function cardOf(
   roleKey: string,
@@ -447,7 +453,7 @@ function cardOf(
     engineSettings: card.engineSettings ?? {},
     authority: authorityWithHardSwitches(
       roleKey,
-      withoutRetiredRows(authority ?? {}),
+      placesAndElsewhereMovedOver(roleKey, withoutRetiredRows(authority ?? {})),
       hardSwitches,
     ),
   };
@@ -475,11 +481,30 @@ function inTheCatalog({ field }: { readonly field: string }): boolean {
   return !field.startsWith("authority.") || isAuthorityGroup(field.slice("authority.".length));
 }
 
+/**
+ * A change of a row that takes a value in the work's places and one elsewhere, saved when it took one
+ * value, read with each side as that pair (`placesAndElsewhereMovedOver`), as the card is.
+ */
+function withPairsMovedOver(roleKey: string, change: RoleCardFieldChange): RoleCardFieldChange {
+  const group = change.field.startsWith("authority.")
+    ? change.field.slice("authority.".length)
+    : "";
+  if (!isAuthorityGroup(group) || !isPlacesAndElsewhereGroup(group)) return change;
+  const moved = (value: RoleCardValue): RoleCardValue =>
+    value === null || typeof value !== "object" || !("kind" in value)
+      ? value
+      : (placesAndElsewhereMovedOver(roleKey, { [group]: value as AuthoritySetting })[group] ??
+        value);
+  return { ...change, from: moved(change.from), to: moved(change.to) };
+}
+
 function toVersion(row: RoleCardVersionRow): RoleCardVersion {
   return {
     version: row.version,
     card: cardOf(row.roleKey, row.card),
-    changes: row.changes.filter(inTheCatalog),
+    changes: row.changes
+      .filter(inTheCatalog)
+      .map((change) => withPairsMovedOver(row.roleKey, change)),
     savedAt: row.savedAt,
     proposedBy: row.proposedBy ?? undefined,
     savedBy: row.savedBy,

@@ -21,6 +21,7 @@ import {
   cappedNote,
   ENFORCEMENT_LABELS,
   ownAndOthersOf,
+  placesSettingOf,
   presetDefaultWords,
   sameAuthoritySetting,
   settingOf,
@@ -41,6 +42,11 @@ export function withAuthorityRow(
   return setting === undefined || sameAuthoritySetting(setting, defaults[group])
     ? rest
     : { ...rest, [group]: setting };
+}
+
+/** Whether the row's setting is two values (own and others', or in the work's places and elsewhere). */
+export function pairedRow(row: AuthorityRow): boolean {
+  return row.ownAndOthers || row.placesAndElsewhere;
 }
 
 /** Whether a Consult in the setting names a Role nobody fills, so it asks the user meanwhile. */
@@ -142,13 +148,21 @@ export function AuthorityRowSelects({
     <ValueSelect
       label={label}
       subject={subject}
-      hint={row.ownAndOthers ? undefined : hint}
+      hint={pairedRow(row) ? undefined : hint}
       value={value}
       choices={authorityChoices(row.values, consultable, value)}
       disabled={disabled}
       onPick={pick}
     />
   );
+  if (row.placesAndElsewhere) {
+    return (
+      <div className="role-card-form-pair">
+        {select("In the work's places", own, (picked) => onChange(placesSettingOf(picked, others)))}
+        {select("Elsewhere", others, (picked) => onChange(placesSettingOf(own, picked)))}
+      </div>
+    );
+  }
   if (!row.ownAndOthers) return select(row.label, own, (picked) => onChange(picked));
   return (
     <div className="role-card-form-pair">

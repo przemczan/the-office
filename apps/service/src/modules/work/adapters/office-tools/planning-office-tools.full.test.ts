@@ -489,7 +489,7 @@ describe("mark_planned", () => {
     const accepted = await call(MARK_PLANNED, {});
 
     expect(waiting).toEqual({
-      text: "The Task isn't marked planned: a Decision on it is still open. End your turn; the user's answer comes as your next message. Carry on from it, then call mark_planned again.",
+      text: "The Task isn't marked planned: a Decision on it is still open. End your turn; the answer comes as your next message. Carry on from it, then call mark_planned again.",
       isError: true,
     });
     expect(accepted).toEqual({

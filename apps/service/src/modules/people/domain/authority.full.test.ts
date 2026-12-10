@@ -5,6 +5,7 @@ import {
   authorityWithHardSwitches,
   FROM_SCRATCH_AUTHORITY,
   keptAuthority,
+  placesAndElsewhere,
   presetAuthority,
   PROPOSAL,
   rowsAskingYouUntilHired,
@@ -52,8 +53,8 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   readThePage: ["N", "N", "N", "N", "N", "N", "N"],
   operateThePage: ["N", "N", "N", "N", "N", "N", "N"],
   readFiles: ["A", "A", "A", "A", "A", "A", "Q"],
-  // The elsewhere value of the spec's "in the work's places · elsewhere" pair, for now.
-  writeFiles: ["N", "Q", "N", "Q", "Q", "Q", "Q"],
+  // In the work's places | elsewhere.
+  writeFiles: ["N|N", "A|Q", "N|N", "A|Q", "A|Q", "Q|Q", "Q|Q"],
   fireAlarm: ["N", "N", "N", "A", "A", "A", "Q"],
   checks: ["N", "N", "N", "A", "A", "A", "Q"],
   updatesAndRestarts: ["N", "N", "N", "N", "Q", "Q", "Q"],
@@ -71,6 +72,10 @@ function valueOf(cell: string): AuthorityValue {
 }
 
 function settingOf(cell: string): AuthoritySetting {
+  const [places, elsewhere] = cell.split("|");
+  if (places !== undefined && elsewhere !== undefined) {
+    return { kind: "places-and-elsewhere", places: valueOf(places), elsewhere: valueOf(elsewhere) };
+  }
   const [own, others] = cell.split("·");
   return own !== undefined && others !== undefined
     ? { kind: "own-and-others", own: valueOf(own), others: valueOf(others) }
@@ -127,6 +132,12 @@ describe("keeping an Authority", () => {
         movingWork: NEVER,
       }),
     ).toEqual({ ideas: ASK_ME, movingWork: NEVER });
+  });
+
+  it("keeps a pair in the work's places and elsewhere as its pair, both halves alike too", () => {
+    expect(keptAuthority({ writeFiles: placesAndElsewhere(ASK_ME, ASK_ME) })).toEqual({
+      writeFiles: placesAndElsewhere(ASK_ME, ASK_ME),
+    });
   });
 
   it("leaves out what equals the preset's default when asked to", () => {
@@ -239,18 +250,20 @@ describe("authorityWithHardSwitches", () => {
     const savedBefore = { runInstalls: ALLOWED, testInstances: NEVER };
     expect(authorityInEffect("developer", savedBefore)).toMatchObject({
       readFiles: ALLOWED,
-      writeFiles: ASK_ME,
+      writeFiles: placesAndElsewhere(ALLOWED, ASK_ME),
     });
     expect(authorityInEffect("reviewer", savedBefore)).toMatchObject({
       readFiles: ALLOWED,
-      writeFiles: NEVER,
+      writeFiles: placesAndElsewhere(NEVER, NEVER),
     });
   });
 
   it("gives the Caretaker Read files Allowed and Write files Never, whatever its card holds", () => {
-    const inEffect = authorityInEffect(CARETAKER, { writeFiles: ALLOWED });
+    const inEffect = authorityInEffect(CARETAKER, {
+      writeFiles: placesAndElsewhere(ALLOWED, ALLOWED),
+    });
     expect(inEffect.readFiles).toEqual(ALLOWED);
-    expect(inEffect.writeFiles).toEqual(NEVER);
+    expect(inEffect.writeFiles).toEqual(placesAndElsewhere(NEVER, NEVER));
   });
 
   it("gives the Caretaker no row, whatever its switches", () => {

@@ -441,6 +441,80 @@ List an area's tools with \`list_office_tools\` (its \`area\`), then call one wi
 `,
 });
 
+/**
+ * The part of a Brief that names the Files spaces and the work's places (spec 2.5 › The Brief),
+ * shown only where the person's Read files isn't Never and Files gives the part.
+ */
+export const BRIEF_FILES_SPACES = promptTemplate({
+  key: "conversations.brief-files-spaces",
+  domain: "conversations",
+  name: "Brief: Files spaces",
+  description:
+    "The part of a Brief that names each Files space, marking one that is Unreachable, and the work's places, or says the Thread has none.",
+  variables: {
+    hasFilesSpaces: { kind: "flag", description: "The Office has at least one Files space." },
+    filesSpaces: {
+      kind: "list",
+      description: "The Files spaces, by name.",
+      fields: {
+        name: "The Files space's name.",
+        unreachable: "Not empty when its storage can't be reached now.",
+      },
+    },
+    onWork: {
+      kind: "flag",
+      description: "The Thread is on a Task or an Initiative; a chat isn't.",
+    },
+    hasWorkPlaces: { kind: "flag", description: "The work has at least one place." },
+    workPlaces: {
+      kind: "list",
+      description: "The work's places, each a folder or file of a Files space.",
+      fields: {
+        filesSpace: "The Files space's name.",
+        path: "The place's path from the Files space's root.",
+      },
+    },
+    copiesToWorktree: {
+      kind: "flag",
+      description: "The session has copy_to_worktree.",
+    },
+  },
+  text: `## The Files spaces
+
+{{^hasFilesSpaces}}
+The Office has no Files space yet.
+{{/hasFilesSpaces}}
+{{#hasFilesSpaces}}
+You reach the Files spaces only through their Office tools, never with your file tools or the shell:
+
+{{#filesSpaces}}
+- {{name}}{{#unreachable}}: Unreachable, its storage can't be reached now{{/unreachable}}
+{{/filesSpaces}}
+{{/hasFilesSpaces}}
+
+{{#onWork}}
+{{#hasWorkPlaces}}
+The work's places, where a write is ruled by your Role card's value for the work's places; a write anywhere else is elsewhere:
+
+{{#workPlaces}}
+- {{filesSpace}}: {{path}}
+{{/workPlaces}}
+{{/hasWorkPlaces}}
+{{^hasWorkPlaces}}
+The work has no places: its Projects have no Project space and no Files space file or folder is linked to it, so every write in a Files space is elsewhere.
+{{/hasWorkPlaces}}
+{{/onWork}}
+{{^onWork}}
+This Thread is on no Task or Initiative, so it has no work's places: every write in a Files space is elsewhere.
+{{/onWork}}
+
+No listing is loaded here: list a folder with the Files space's tools when the work needs it.
+{{#copiesToWorktree}}
+A file copied into the worktree with copy_to_worktree is for reading or building: commit it only when the work means to.
+{{/copiesToWorktree}}
+`,
+});
+
 /** Every Brief template, which `Briefs` loads together. */
 export const BRIEF_TEMPLATES = [
   NEW_CHAT_THREAD_BRIEF,
@@ -455,4 +529,5 @@ export const BRIEF_TEMPLATES = [
   BRIEF_OPEN_DECISION,
   BRIEF_OPEN_DECISION_ON_INITIATIVE,
   BRIEF_OFFICE_TOOLS,
+  BRIEF_FILES_SPACES,
 ] as const;

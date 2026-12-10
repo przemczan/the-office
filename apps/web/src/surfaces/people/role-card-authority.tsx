@@ -17,6 +17,7 @@ import {
   AuthorityValuesTip,
   CappedNote,
   FollowedMark,
+  pairedRow,
   SettingText,
   withAuthorityRow,
 } from "./authority-row-parts.tsx";
@@ -226,7 +227,7 @@ function AuthorityRowField({
       Reset to the preset's default
     </Button>
   );
-  if (!row.ownAndOthers) {
+  if (!pairedRow(row)) {
     return (
       <div className="role-card-authority-field">
         {selects}
@@ -254,10 +255,10 @@ function AuthorityRowStatus({
   readonly row: AuthorityRow;
   readonly children: ReactNode;
 }): ReactNode {
-  if (row.ownAndOthers && !children && !row.cap) return null;
+  if (pairedRow(row) && !children && !row.cap) return null;
   return (
     <div className="role-card-authority-status">
-      {!row.ownAndOthers && <AuthorityTip words={row.description} />}
+      {!pairedRow(row) && <AuthorityTip words={row.description} />}
       {children}
       {row.cap && <CappedNote cap={row.cap} />}
     </div>

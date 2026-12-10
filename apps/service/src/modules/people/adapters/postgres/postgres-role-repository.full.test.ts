@@ -4,7 +4,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
-import { authorityInEffect, PROPOSAL } from "../../domain/authority.js";
+import { authorityInEffect, placesAndElsewhere, PROPOSAL } from "../../domain/authority.js";
 import { CARETAKER_FIXED_PARTS } from "../../domain/caretaker.js";
 import { ALLOWED, ASK_ME, consult, NEVER } from "../../domain/hard-switches.js";
 import { CARETAKER } from "../../domain/known-roles.js";
@@ -238,13 +238,30 @@ describe("PostgresRoleRepository", () => {
     // A Role from scratch starts both at Ask me; the Caretaker's are fixed.
     expect(authorityInEffect(role.key, found?.card.authority ?? {})).toMatchObject({
       readFiles: ASK_ME,
-      writeFiles: ASK_ME,
+      writeFiles: placesAndElsewhere(ASK_ME, ASK_ME),
     });
     const caretaker = await repository.find(CARETAKER);
     expect(authorityInEffect(CARETAKER, caretaker?.card.authority ?? {})).toMatchObject({
       readFiles: ALLOWED,
-      writeFiles: NEVER,
+      writeFiles: placesAndElsewhere(NEVER, NEVER),
     });
+  });
+
+  it("reads Write files saved as one value as the preset's work's places and that value elsewhere", async () => {
+    const role = aRoleOfItsOwn({ card: aRoleCard({ authority: { runInstalls: ALLOWED } }) });
+    await repository.add(role);
+    // Saved before Write files took a value in the work's places and one elsewhere.
+    await database()
+      .update(roleCardVersions)
+      .set({
+        card: sql`jsonb_set(${roleCardVersions.card}, '{authority,writeFiles}', '{"kind":"allowed"}')`,
+      })
+      .where(eq(roleCardVersions.roleKey, role.key));
+
+    // A Role from scratch writes its work's places at Ask me.
+    const moved = { runInstalls: ALLOWED, writeFiles: placesAndElsewhere(ASK_ME, ALLOWED) };
+    expect((await repository.find(role.key))?.card.authority).toEqual(moved);
+    expect((await repository.version(role.key, 1))?.card.authority).toEqual(moved);
   });
 
   it("reads changed Hard switches over the Authority, as a save after a rollback leaves them", async () => {

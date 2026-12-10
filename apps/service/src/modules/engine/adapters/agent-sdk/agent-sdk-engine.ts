@@ -7,6 +7,7 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 import { Injectable } from "@nestjs/common";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { PathRules } from "../../../../platform/os/path-rules.js";
 import { hasUsageWindows, type Engine } from "../../domain/engines.js";
@@ -77,7 +78,10 @@ export class AgentSdkEngine extends AgentEngine {
 
   private readonly operatingSystem = currentOperatingSystem();
 
-  constructor(private readonly officeData: OfficeDataDirectory) {
+  constructor(
+    private readonly officeData: OfficeDataDirectory,
+    private readonly filesSpaceRoots: FilesSpaceRoots,
+  ) {
     super();
   }
 
@@ -163,6 +167,7 @@ export class AgentSdkEngine extends AgentEngine {
         this.officeData,
         { sessionId: id, configFolder },
         options,
+        this.filesSpaceRoots,
       ),
       holds: { toolHold: options.toolHold, approvalHold: options.approvalHold },
       rewrites: { subAgentsInForeground: options.subAgentsInForeground },

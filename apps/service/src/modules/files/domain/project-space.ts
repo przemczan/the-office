@@ -65,6 +65,6 @@ export function overlappingProjectSpace(
 }
 
 /** Whether the folder at `pathKey` is the folder at `folderKey` or inside it; the root's key is "". */
-function isAtOrBelow(pathKey: string, folderKey: string): boolean {
+export function isAtOrBelow(pathKey: string, folderKey: string): boolean {
   return folderKey === "" || pathKey === folderKey || pathKey.startsWith(`${folderKey}/`);
 }

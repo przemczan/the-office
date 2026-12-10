@@ -138,9 +138,14 @@ function standing(roleKey: string, authority: Authority, group: AuthorityGroup):
 }
 
 function authoritySettingInWords(setting: AuthoritySetting): string {
-  return setting.kind === "own-and-others"
-    ? `${authorityValueInWords(setting.own)} on own · ${authorityValueInWords(setting.others)} on others'`
-    : authorityValueInWords(setting);
+  switch (setting.kind) {
+    case "own-and-others":
+      return `${authorityValueInWords(setting.own)} on own · ${authorityValueInWords(setting.others)} on others'`;
+    case "places-and-elsewhere":
+      return `${authorityValueInWords(setting.places)} in the work's places · ${authorityValueInWords(setting.elsewhere)} elsewhere`;
+    default:
+      return authorityValueInWords(setting);
+  }
 }
 
 function authorityValueInWords(value: AuthorityValue): string {

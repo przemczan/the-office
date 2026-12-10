@@ -11,6 +11,7 @@ import {
   HAND_WRITTEN_TOOL_GROUPS,
   offeredToPerson,
 } from "./hand-written-tool-groups.js";
+import { FILES_SPACE_TOOL_GROUPS } from "./files-space-tool-names.js";
 import {
   caretakerChatOfficeTools,
   chatOfficeTools,
@@ -106,8 +107,9 @@ const FORMER_DUTY_TOOLS = {
 } as const;
 
 describe("the Office tools a person is offered", () => {
-  it("name every hand-written tool's group in one place, each tool a candidate in a person's chat", () => {
+  it("name every hand-written tool's group in one place, each tool a candidate in a person's chat or a Files space tool its registry lists with the Office actions", () => {
     for (const tool of Object.keys(HAND_WRITTEN_TOOL_GROUPS)) {
+      if (FILES_SPACE_TOOL_GROUPS[tool] !== undefined) continue;
       expect(PERSON_OFFICE_TOOLS).toContain(tool);
     }
   });
@@ -258,6 +260,8 @@ describe("the Caretaker's tools", () => {
       ...OLD.filter((name) => !retired.includes(name)),
       // Core reading tools: git state, the repository, a Source's skills and an installed skill's update.
       "read_git_state",
+      // The Files spaces, offered while Read files isn't Never.
+      "list_files_spaces",
       "read_repository",
       "list_source_skills",
       "read_skill_update",

@@ -14,6 +14,7 @@ import { APPROVAL_OPTIONS, approvalQuestion } from "../domain/consult.js";
 import { isApproval, onlyChoice, type Decision, type HeldCallCard } from "../domain/decision.js";
 import { heldCallRuling } from "../domain/held-call.js";
 import { mcpToolCallWords } from "../domain/mcp-tool-call.js";
+import { valueOnSubject } from "../domain/office-tool-ruling.js";
 import type { Thread } from "../domain/thread.js";
 import type { UserRef } from "../domain/user.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
@@ -231,10 +232,11 @@ export class HeldCalls implements OnModuleInit {
 /**
  * A group's setting as a held call reads it: one value, held to its row's cap (`heldToCap`), so a
  * hand-edited Proposal on a row that takes none, such as Workstation commands, is held as Ask me.
- * A Proposal on a row that takes one is read as Never: the person drafts the change instead.
+ * A Proposal on a row that takes one is read as Never: the person drafts the change instead. A
+ * row with own and others' values reads others', one in the work's places and elsewhere elsewhere.
  */
 function valueOf(group: AuthorityGroup, setting: AuthoritySetting): HardSwitchValue {
-  const value = heldToCap(group, setting.kind === "own-and-others" ? setting.others : setting);
+  const value = heldToCap(group, valueOnSubject(setting, false));
   return value.kind === "proposal" ? { kind: "never" } : value;
 }
 

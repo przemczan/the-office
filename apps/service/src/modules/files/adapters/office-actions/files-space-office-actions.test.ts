@@ -1,8 +1,15 @@
 import type { INestApplication } from "@nestjs/common";
 import {
+  COPY_IN_FILES_SPACE_ACTION,
+  DELETE_IN_FILES_SPACE_ACTION,
+  MAKE_FILES_SPACE_FOLDER_ACTION,
+  MOVE_IN_FILES_SPACE_ACTION,
+  RENAME_FILES_SPACE_ACTION,
   RESCAN_FILES_SPACE_ACTION,
+  RESTORE_FROM_BIN_ACTION,
   SET_FILES_SPACE_SETTINGS_ACTION,
   SET_PROJECT_SPACE_ACTION,
+  WRITE_FILES_SPACE_FILE_ACTION,
 } from "@the-office/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
@@ -13,6 +20,7 @@ import { FilesSpaceFiles } from "../../application/files-space-files.js";
 import { FilesSpaceIndex } from "../../application/files-space-index.js";
 import { FilesSpaceOfficeSettings } from "../../application/files-space-office-settings.js";
 import { FilesSpaceTransfers } from "../../application/files-space-transfers.js";
+import { FilesSpaceWorksPlaces } from "../../application/files-space-works-places.js";
 import { FilesSpaces } from "../../application/files-spaces.js";
 import { ProjectSpaces } from "../../application/project-spaces.js";
 import {
@@ -71,6 +79,7 @@ beforeEach(async () => {
       { provide: FilesSpaceBin, useValue: files.binService },
       { provide: ProjectSpaces, useValue: files.projectSpaces },
       { provide: ProjectNames, useValue: files.projectNames },
+      { provide: FilesSpaceWorksPlaces, useValue: files.worksPlaces },
       { provide: SessionPeople, useValue: new SessionPeopleForTests() },
       { provide: OfficeToolRegistry, useValue: new OfficeToolRegistry() },
       FilesSpaceOfficeActions,
@@ -302,5 +311,135 @@ describe("set_project_space", () => {
     expect(applied?.isError).toBe(false);
     expect(await files.projectSpaces.of("shop")).toMatchObject({ folderId });
     expect((await tool.draft?.(input))?.fingerprint).not.toEqual(draft?.fingerprint);
+  });
+});
+
+/** Docs, with Projects/Alpha the Project space of the Task's Project and Shared/brief.md linked. */
+async function docsOfTheWork() {
+  const { filesSpace } = await files.addLocal("Docs", "/data/docs", (disk) => {
+    disk.putFile("Projects/Alpha/plan.md", "# Plan");
+    disk.putFile("Other/notes.md", "notes");
+    disk.putFile("Shared/brief.md", "brief");
+  });
+  const idAt = (path: string): string => {
+    const entry = files.index.atPath(filesSpace.id, path);
+    if (!entry) throw new Error(`Nothing at ${path}.`);
+    return entry.id;
+  };
+  files.projectNames.names.set("alpha", "Alpha");
+  await files.projectSpaces.set(
+    "alpha",
+    { filesSpaceId: filesSpace.id, folderId: idAt("Projects/Alpha") },
+    { author: { kind: "office" }, askedBy: null },
+  );
+  files.workPlaces.sessions.set("session-1", {
+    work: { kind: "task", id: "task-7" },
+    projectIds: ["alpha"],
+    linkedEntries: [{ filesSpaceId: filesSpace.id, entryId: idAt("Shared/brief.md") }],
+  });
+  return { id: filesSpace.id, idAt };
+}
+
+function placesOf(name: string, input: Record<string, unknown>, sessionId = "session-1") {
+  const tool = toolNamed(name);
+  return tool.authority?.placesOf?.(input, anOfficeToolCall(sessionId));
+}
+
+describe("the Write files actions' places", () => {
+  it("rules a write in the Project space as the work's places, and the root as elsewhere", async () => {
+    const { id, idAt } = await docsOfTheWork();
+
+    expect(
+      await placesOf(MAKE_FILES_SPACE_FOLDER_ACTION.name, {
+        id,
+        folderId: idAt("Projects/Alpha"),
+        name: "drafts",
+      }),
+    ).toEqual(["works-places"]);
+    expect(
+      await placesOf(WRITE_FILES_SPACE_FILE_ACTION.name, {
+        id,
+        folderId: null,
+        name: "loose.md",
+        content: "x",
+      }),
+    ).toEqual(["elsewhere"]);
+  });
+
+  it("counts a file a user linked, written over in its own folder", async () => {
+    const { id, idAt } = await docsOfTheWork();
+
+    expect(
+      await placesOf(WRITE_FILES_SPACE_FILE_ACTION.name, {
+        id,
+        folderId: idAt("Shared"),
+        name: "brief.md",
+        content: "x",
+      }),
+    ).toEqual(["works-places"]);
+    expect(
+      await placesOf(DELETE_IN_FILES_SPACE_ACTION.name, { id, entryId: idAt("Shared/brief.md") }),
+    ).toEqual(["works-places"]);
+  });
+
+  it("rules a Keep both onto a linked file's name as elsewhere, as it lands beside it", async () => {
+    const { id, idAt } = await docsOfTheWork();
+    const input = { id, folderId: idAt("Shared"), name: "brief.md", content: "x" };
+
+    expect(
+      await placesOf(WRITE_FILES_SPACE_FILE_ACTION.name, { ...input, onClash: "keep-both" }),
+    ).toEqual(["elsewhere"]);
+    expect(
+      await placesOf(WRITE_FILES_SPACE_FILE_ACTION.name, { ...input, onClash: "replace" }),
+    ).toEqual(["works-places"]);
+    expect(
+      await placesOf(MAKE_FILES_SPACE_FOLDER_ACTION.name, {
+        id,
+        folderId: idAt("Projects/Alpha"),
+        name: "drafts",
+        onClash: "keep-both",
+      }),
+    ).toEqual(["works-places"]);
+  });
+
+  it("rules a move from elsewhere into the work's places by both its places", async () => {
+    const { id, idAt } = await docsOfTheWork();
+    const input = { id, entryId: idAt("Other/notes.md"), toFolderId: idAt("Projects/Alpha") };
+
+    expect(await placesOf(MOVE_IN_FILES_SPACE_ACTION.name, input)).toEqual([
+      "elsewhere",
+      "works-places",
+    ]);
+    expect(await placesOf(COPY_IN_FILES_SPACE_ACTION.name, input)).toEqual([
+      "elsewhere",
+      "works-places",
+    ]);
+  });
+
+  it("rules a restore by where it goes back", async () => {
+    const { id, idAt } = await docsOfTheWork();
+    const item = await files.binService.delete(
+      { filesSpaceId: id, entryId: idAt("Projects/Alpha/plan.md") },
+      { author: { kind: "office" }, askedBy: null },
+    );
+
+    expect(await placesOf(RESTORE_FROM_BIN_ACTION.name, { id, binItemId: item.id })).toEqual([
+      "works-places",
+    ]);
+  });
+
+  it("rules everything as elsewhere in a Thread on no work, and a Files space's rename always", async () => {
+    const { id, idAt } = await docsOfTheWork();
+
+    expect(
+      await placesOf(
+        DELETE_IN_FILES_SPACE_ACTION.name,
+        { id, entryId: idAt("Projects/Alpha/plan.md") },
+        "chat-1",
+      ),
+    ).toEqual(["elsewhere"]);
+    expect(await placesOf(RENAME_FILES_SPACE_ACTION.name, { id, name: "Renamed" })).toEqual([
+      "elsewhere",
+    ]);
   });
 });

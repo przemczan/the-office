@@ -65,6 +65,7 @@ import { UsageWindowSamples } from "./usage-window-samples.js";
 import { UsageWindowReadings } from "./usage-window-readings.js";
 import { UsageWindowState } from "./usage-window-state.js";
 import { RUN_EVERY_CALL } from "../ports/office-tool-ruling.fixtures.js";
+import { FilesSpaceRoots } from "./files-space-roots.js";
 
 // What engine-sessions.test.ts and engine-sessions.full.test.ts share.
 
@@ -921,6 +922,7 @@ describe("EngineSessions on each engine's adapter", () => {
           "openai-compatible-api": new ScriptedEngine([]),
           codex: new CodexAppServerEngine(
             new OfficeDataDirectory(officeData),
+            new FilesSpaceRoots(),
             new SdkMcpClient(),
             defaultEnginePromptTemplates(),
           ),

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   READ_STAGE_HISTORY_TOOL,
   READ_THREADS_TOOL,
+  FILES_SPACE_STAGE_TOOLS,
   READING_OFFICE_TOOLS,
 } from "../../conversations/index.js";
 import type { AgentStage } from "../domain/stage.js";
@@ -94,6 +95,8 @@ describe("AgentStageRunner", () => {
           "update_branch",
           "run_project_command",
           "propose_bug_task",
+          // The Files spaces' tools, which the Stage Thread narrows by the person's Authority.
+          ...FILES_SPACE_STAGE_TOOLS,
         ],
         outputSchema: STAGE_RESULT_SCHEMA,
       },

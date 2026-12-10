@@ -1,6 +1,6 @@
 import type { OfficeAction } from "@the-office/contracts";
 import type { z } from "zod";
-import type { OfficeTool } from "../../ports/office-tool.js";
+import type { OfficeTool, OfficeToolCall, OfficeToolPlace } from "../../ports/office-tool.js";
 
 /**
  * The Office tool of a declared Office action (the Office action convention): its name, input and
@@ -15,9 +15,13 @@ export function officeActionTool<Input extends z.ZodObject>(
   run: OfficeTool<Input>["run"],
   proposal?: Pick<OfficeTool<Input>, "draft" | "applyFor" | "redact"> & {
     readonly groupsOf?: (input: z.output<Input>) => Promise<readonly string[]>;
+    readonly placesOf?: (
+      input: z.output<Input>,
+      call: OfficeToolCall,
+    ) => Promise<readonly OfficeToolPlace[]>;
   },
 ): OfficeTool<Input> {
-  const { groupsOf, ...drafting } = proposal ?? {};
+  const { groupsOf, placesOf, ...drafting } = proposal ?? {};
   return {
     name: action.name,
     area: action.area,
@@ -29,6 +33,10 @@ export function officeActionTool<Input extends z.ZodObject>(
       title: action.title,
       subject: (input) => action.subject(action.input.parse(input)),
       ...(groupsOf && { groupsOf: (input: unknown) => groupsOf(action.input.parse(input)) }),
+      ...(placesOf && {
+        placesOf: (input: unknown, call: OfficeToolCall) =>
+          placesOf(action.input.parse(input), call),
+      }),
     },
     run,
     ...drafting,

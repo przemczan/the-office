@@ -127,6 +127,22 @@ describe("the Role card's words", () => {
         roleTitles,
       ),
     ).toBe("Never");
+    expect(
+      authoritySettingLabel(
+        {
+          kind: "places-and-elsewhere",
+          places: { kind: "allowed" },
+          elsewhere: { kind: "ask-me" },
+        },
+        roleTitles,
+      ),
+    ).toBe("In the work's places: Allowed · Elsewhere: Ask me");
+    expect(
+      authoritySettingLabel(
+        { kind: "places-and-elsewhere", places: { kind: "never" }, elsewhere: { kind: "never" } },
+        roleTitles,
+      ),
+    ).toBe("In the work's places: Never · Elsewhere: Never");
     expect(presetDefaultWords("Ask me")).toBe("Preset default (Ask me)");
     expect(followedWords({ enforcedOn: "run_environment_check" })).toBe(
       "Followed by the Agent, enforced on run_environment_check",
@@ -162,6 +178,7 @@ describe("the Role card's words", () => {
     ).toEqual(pair);
     expect(authoritySummaryLines(AUTHORITY_AREAS.slice(1), NEVER_EVERYWHERE, roleTitles)).toEqual([
       "People and Roles: Never",
+      "Files space: Never",
       "Operations: Never",
       "Run installs: Never",
       "Publish outside the Pipeline: Never",

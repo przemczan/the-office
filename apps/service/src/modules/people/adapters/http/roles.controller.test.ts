@@ -256,11 +256,23 @@ describe("GET /api/role-card-options", () => {
       description: expect.stringContaining("Hiring"),
       cap: "trust-anchor",
       ownAndOthers: false,
+      placesAndElsewhere: false,
       followed: false,
       enforcedOn: null,
       values: ["proposal", "ask-me", "never"],
     });
+    expect(
+      options.authority
+        .flatMap(({ rows }) => rows)
+        .filter((row) => row.placesAndElsewhere)
+        .map(({ group }) => group),
+    ).toEqual(["writeFiles"]);
     expect(options.fromScratchAuthority).toMatchObject({
+      writeFiles: {
+        kind: "places-and-elsewhere",
+        places: { kind: "ask-me" },
+        elsewhere: { kind: "ask-me" },
+      },
       taskRecords: { kind: "ask-me" },
       skills: { kind: "proposal" },
       secretValues: { kind: "never" },
@@ -595,6 +607,12 @@ describe("PUT /api/roles/:key/card", () => {
       authority: {
         changeRoles: { kind: "allowed" },
         publishOutsideThePipeline: { kind: "consult", role: "janitor" },
+        writeFiles: { kind: "allowed" },
+        readFiles: {
+          kind: "places-and-elsewhere",
+          places: { kind: "allowed" },
+          elsewhere: { kind: "ask-me" },
+        },
       },
     });
 
@@ -602,6 +620,8 @@ describe("PUT /api/roles/:key/card", () => {
       "A Task limit is 1 to 6 Tasks at once, or none.",
       "Change Roles takes Proposal, Ask me or Never only.",
       "Publish outside the Pipeline consults a Role The Office doesn't know.",
+      "Write files takes a value in the work's places and one elsewhere.",
+      "Read files takes no value in the work's places apart from elsewhere.",
     ]);
   });
 

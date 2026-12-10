@@ -33,7 +33,7 @@
 
 ### ./
 
-- `authority-row-parts.tsx`: withAuthorityRow, asksYouUntilHired, SettingText, AuthorityTip, AuthorityValuesTip, CappedNote, FollowedMark, AuthorityRowSelects
+- `authority-row-parts.tsx`: withAuthorityRow, pairedRow, asksYouUntilHired, SettingText, AuthorityTip, AuthorityValuesTip, CappedNote, FollowedMark, AuthorityRowSelects
 - `authority-tab.tsx`: AuthorityTab
 - `authority-table.ts`: AuthorityEdits, authorityColumns, authorityOf, settingInEffect, atPresetDefault, isChanged, ValueCount, valueCounts, valueCountWords, areasWhereTheyDiffer, changedCards
 - `avatar-block.tsx`: AvatarBlock

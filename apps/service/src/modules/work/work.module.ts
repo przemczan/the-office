@@ -115,6 +115,7 @@ import { SavedDropReasonService } from "./application/saved-drop-reason-service.
 import { SavedViewService } from "./application/saved-view-service.js";
 import { SearchService } from "./application/search-service.js";
 import { StageScreenshots } from "./application/stage-screenshots.js";
+import { ThreadWorkPlaces, ThreadWorktrees } from "./application/thread-work-places.js";
 import { FileJudgements } from "./application/file-judgements.js";
 import { UsageWindowResumes } from "./application/usage-window-resumes.js";
 import { QueueService } from "./application/queue-service.js";
@@ -428,6 +429,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         IdeaRecords,
         StageScreenshots,
         FileJudgements,
+        ThreadWorkPlaces,
+        ThreadWorktrees,
         WorkWebEvents,
         TaskResponses,
         WorkPromptTemplates,
@@ -487,6 +490,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskEngineChecks,
         StageScreenshots,
         FileJudgements,
+        ThreadWorkPlaces,
+        ThreadWorktrees,
       ],
     };
   }

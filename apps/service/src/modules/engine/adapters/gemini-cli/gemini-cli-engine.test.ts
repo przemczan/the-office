@@ -29,6 +29,7 @@ import {
 } from "./fake-gemini-cli.fixtures.js";
 import { GEMINI_CLI_CAPABILITIES } from "./gemini-cli-capabilities.js";
 import { GeminiCliHeadlessEngine } from "./gemini-cli-engine.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 
 const KEY = "AIza-not-a-real-key";
 
@@ -122,6 +123,7 @@ describe("GeminiCliHeadlessEngine on a fake CLI", () => {
   function engine(): GeminiCliHeadlessEngine {
     return new GeminiCliHeadlessEngine(
       new OfficeDataDirectory(officeData),
+      new FilesSpaceRoots(),
       new SdkMcpClient(),
       defaultEnginePromptTemplates(),
       entry,
@@ -605,6 +607,7 @@ describe.runIf(MODE === "live" && LIVE_KEY !== undefined)(
         Promise.resolve(
           new GeminiCliHeadlessEngine(
             officeData,
+            new FilesSpaceRoots(),
             new SdkMcpClient(),
             defaultEnginePromptTemplates(),
           ),

@@ -35,6 +35,7 @@ import { NoLanguageServers } from "../scripted/no-language-servers.js";
 import { RecordingEngine } from "../scripted/recording-engine.js";
 import { AgentSdkEngine } from "./agent-sdk-engine.js";
 import { RUN_EVERY_CALL } from "../../ports/office-tool-ruling.fixtures.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 
 /**
  * Task 06's check on the Test Project: a read-only session in a worktree of it reads a file, is
@@ -86,7 +87,10 @@ describe.runIf((MODE === "live" || MODE === "record") && TEST_PROJECT !== undefi
       try {
         const head = (await run("git", ["rev-parse", "HEAD"], { cwd: worktree })).stdout.trim();
         const engine = new RecordingEngine(
-          new AgentSdkEngine(new OfficeDataDirectory(join(folder, "office-data"))),
+          new AgentSdkEngine(
+            new OfficeDataDirectory(join(folder, "office-data")),
+            new FilesSpaceRoots(),
+          ),
         );
         const events = new EventBus();
         const windowsChanged: UsageWindowsChanged[] = [];

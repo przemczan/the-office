@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { Injectable, Logger } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { linesPartOf, wholeOf } from "../../../platform/file-reading/lines-part.js";
+import { pdfTextOf } from "../../../platform/file-reading/pdf-text.js";
+import type { LineReading, LinesPart } from "../../../platform/file-reading/text-lines.js";
+import { zipEntryLine } from "../../../platform/file-reading/zip-reading.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import {
   ATTACHMENT_SIZE_LIMIT,
@@ -10,7 +13,6 @@ import {
   isText,
   isTextFile,
   mediaTypeOf,
-  zipEntryLine,
   zipEntryReadingOf,
   type Attachment,
   type AttachmentOwner,
@@ -35,11 +37,9 @@ import type { Idea } from "../domain/idea.js";
 import { attachingToIdeaProblems } from "../domain/idea-changes.js";
 import { IdeaNotFound } from "../domain/idea-not-found.js";
 import { InitiativeNotFound } from "../domain/initiative-not-found.js";
-import { pdfTextOf } from "../domain/pdf-text.js";
 import type { PersonAuthor } from "../domain/state-change.js";
 import { SEARCHED_TEXT_LIMIT, searchedText } from "../domain/search.js";
 import { TaskNotFound } from "../domain/task-not-found.js";
-import { lineReader, type LineReading, type LinesPart } from "../domain/text-lines.js";
 import { AttachmentFiles } from "../ports/attachment-files.js";
 import { AttachmentRepository } from "../ports/attachment-repository.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
@@ -471,36 +471,6 @@ async function documentTextOf(
   content: Uint8Array,
 ): Promise<string | undefined> {
   return file.kind === "document" ? searchedTextOf(Readable.from([content])) : undefined;
-}
-
-/**
- * Reads a text by its lines, as UTF-8, within `budget` characters. The text is streamed line by
- * line, as it can be far larger than any answer, and every line is counted.
- */
-async function linesPartOf(
-  content: Readable,
-  reading: LineReading,
-  budget: number,
-): Promise<LinesPart> {
-  const reader = lineReader(reading, budget);
-  const lines = createInterface({ input: content, crlfDelay: Infinity });
-  try {
-    for await (const line of lines) reader.take(line);
-  } finally {
-    lines.close();
-    content.destroy();
-  }
-  return reader.part();
-}
-
-async function wholeOf(content: Readable): Promise<Uint8Array> {
-  const chunks: Uint8Array[] = [];
-  try {
-    for await (const chunk of content) chunks.push(chunk as Uint8Array);
-  } finally {
-    content.destroy();
-  }
-  return Buffer.concat(chunks);
 }
 
 async function searchedTextOf(content: Readable): Promise<string> {

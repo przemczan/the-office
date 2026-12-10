@@ -26,6 +26,7 @@ import {
   officeActionTool,
   OfficeToolRegistry,
   type OfficeActionSubjectSnapshot,
+  type OfficeToolPlace,
   type OfficeToolResult,
   type OfficeToolUser,
 } from "../../../engine/index.js";
@@ -34,12 +35,13 @@ import { FilesSpaceFiles } from "../../application/files-space-files.js";
 import { FilesSpaceIndex } from "../../application/files-space-index.js";
 import { FilesSpaceOfficeSettings } from "../../application/files-space-office-settings.js";
 import { FilesSpaceTransfers } from "../../application/files-space-transfers.js";
+import { FilesSpaceWorksPlaces } from "../../application/files-space-works-places.js";
+import { madeByInSession } from "../../application/session-made-by.js";
 import { FilesSpaces } from "../../application/files-spaces.js";
 import { ProjectSpaces } from "../../application/project-spaces.js";
 import type { BinItem } from "../../domain/bin-item.js";
 import type { FilesSpace } from "../../domain/files-space.js";
 import type { MadeBy } from "../../domain/files-space-events.js";
-import type { AskedBy } from "../../domain/files-space-records.js";
 import type { ProjectSpaceShown } from "../../domain/project-space.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../../domain/files-space-refused.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
@@ -61,6 +63,14 @@ interface FilesSpaceActionHandler<Action extends OfficeAction, Result> {
   response(result: Result): z.input<Action["answer"]> | Promise<z.input<Action["answer"]>>;
   words(result: Result): string;
   snapshot?(input: z.output<Action["input"]>): Promise<OfficeActionSubjectSnapshot>;
+  /**
+   * For a Write files action: where each place the call writes falls for the session, a move's
+   * and a copy's source and target both (spec §2.17, "The work's places").
+   */
+  placesOf?(
+    input: z.output<Action["input"]>,
+    sessionId: string,
+  ): Promise<readonly OfficeToolPlace[]>;
 }
 
 type AnyFilesSpaceActionHandler = FilesSpaceActionHandler<OfficeAction, unknown>;
@@ -98,6 +108,7 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
     private readonly bin: FilesSpaceBin,
     private readonly projectSpaces: ProjectSpaces,
     private readonly projectNames: ProjectNames,
+    private readonly worksPlaces: FilesSpaceWorksPlaces,
   ) {
     this.handlers = new Map(
       [
@@ -121,7 +132,7 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
 
   onModuleInit(): void {
     for (const each of this.handlers.values()) {
-      const { snapshot } = each;
+      const { snapshot, placesOf } = each;
       const draft =
         snapshot !== undefined
           ? {
@@ -139,10 +150,18 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
           (input: never, { sessionId, allowedBy }) =>
             answered(async () =>
               each.words(
-                await each.handle(input, () => this.personInSession(sessionId, allowedBy)),
+                await each.handle(input, () =>
+                  madeByInSession(this.sessionPeople, sessionId, allowedBy),
+                ),
               ),
             ),
-          draft,
+          {
+            ...draft,
+            ...(placesOf && {
+              placesOf: (input: unknown, { sessionId }: { readonly sessionId: string }) =>
+                placesOf(input as never, sessionId),
+            }),
+          },
         ),
       );
     }
@@ -188,6 +207,9 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   private makeFilesSpaceFolder(): AnyFilesSpaceActionHandler {
     return handler({
       action: MAKE_FILES_SPACE_FOLDER_ACTION,
+      placesOf: async ({ id, folderId, name, onClash }, sessionId) => [
+        await this.worksPlaces.ofFolder(sessionId, { filesSpaceId: id, folderId, name, onClash }),
+      ],
       handle: async ({ id, folderId, name, onClash }, madeBy) =>
         this.files.makeFolder({ filesSpaceId: id, folderId, name, onClash }, await madeBy()),
       response: written,
@@ -201,6 +223,9 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   private writeFilesSpaceFile(): AnyFilesSpaceActionHandler {
     return handler({
       action: WRITE_FILES_SPACE_FILE_ACTION,
+      placesOf: async ({ id, folderId, name, onClash }, sessionId) => [
+        await this.worksPlaces.ofFolder(sessionId, { filesSpaceId: id, folderId, name, onClash }),
+      ],
       handle: async ({ id, folderId, name, content, changeTag, onClash }, madeBy) =>
         this.files.writeFile(
           { filesSpaceId: id, folderId, name, content, onClash, ...(changeTag && { changeTag }) },
@@ -217,6 +242,15 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   private moveInFilesSpace(): AnyFilesSpaceActionHandler {
     return handler({
       action: MOVE_IN_FILES_SPACE_ACTION,
+      placesOf: ({ id, entryId, toFilesSpaceId, toFolderId, name, onClash }, sessionId) =>
+        this.worksPlaces.ofTransfer(sessionId, {
+          filesSpaceId: id,
+          entryId,
+          toFilesSpaceId: toFilesSpaceId ?? id,
+          toFolderId,
+          onClash,
+          ...(name !== undefined && { name }),
+        }),
       handle: async ({ id, changeTag, ...given }, madeBy) =>
         this.transfers.move(
           { filesSpaceId: id, ...given, ...(changeTag && { changeTag }) },
@@ -233,6 +267,15 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   private copyInFilesSpace(): AnyFilesSpaceActionHandler {
     return handler({
       action: COPY_IN_FILES_SPACE_ACTION,
+      placesOf: ({ id, entryId, toFilesSpaceId, toFolderId, name, onClash }, sessionId) =>
+        this.worksPlaces.ofTransfer(sessionId, {
+          filesSpaceId: id,
+          entryId,
+          toFilesSpaceId: toFilesSpaceId ?? id,
+          toFolderId,
+          onClash,
+          ...(name !== undefined && { name }),
+        }),
       handle: async ({ id, ...given }, madeBy) =>
         this.transfers.copy({ filesSpaceId: id, ...given }, await madeBy()),
       response: written,
@@ -246,6 +289,9 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   private deleteInFilesSpace(): AnyFilesSpaceActionHandler {
     return handler({
       action: DELETE_IN_FILES_SPACE_ACTION,
+      placesOf: async ({ id, entryId }, sessionId) => [
+        await this.worksPlaces.ofEntry(sessionId, id, entryId),
+      ],
       handle: async ({ id, entryId, changeTag }, madeBy) =>
         this.bin.delete(
           { filesSpaceId: id, entryId, ...(changeTag && { changeTag }) },
@@ -260,6 +306,9 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   private restoreFromBin(): AnyFilesSpaceActionHandler {
     return handler({
       action: RESTORE_FROM_BIN_ACTION,
+      placesOf: async ({ id, binItemId }, sessionId) => [
+        await this.worksPlaces.ofRestore(sessionId, id, binItemId),
+      ],
       handle: async ({ id, binItemId, changeTag, onClash }, madeBy) =>
         this.bin.restore(
           { filesSpaceId: id, binItemId, onClash, ...(changeTag && { changeTag }) },
@@ -276,6 +325,8 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   private renameFilesSpace(): AnyFilesSpaceActionHandler {
     return handler({
       action: RENAME_FILES_SPACE_ACTION,
+      // No Files space is one of the work's places, so renaming one is always elsewhere.
+      placesOf: () => Promise.resolve(["elsewhere"]),
       handle: async ({ id, name }, madeBy) => this.filesSpaces.rename(id, name, await madeBy()),
       response: (filesSpace: FilesSpace) => this.filesSpaceResponse(filesSpace),
       words: ({ name }: FilesSpace) => `The Files space is named ${name} from now on.`,
@@ -323,42 +374,6 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
 
   private async filesSpaceResponse(filesSpace: FilesSpace): Promise<FilesSpaceResponse> {
     return toFilesSpaceResponse(filesSpace, await this.projectSpaces.namedIn(filesSpace.id));
-  }
-
-  /**
-   * The session's person, with the user who asked them, the user who allowed a held call and the
-   * work the session is on; refused when nobody keeps the session.
-   */
-  private async personInSession(
-    sessionId: string,
-    allowedBy: OfficeToolUser | undefined,
-  ): Promise<MadeBy> {
-    const roleKey = await this.sessionPeople.personInSession(sessionId);
-    if (roleKey === undefined) {
-      throw new FilesSpaceRefused(["The Office doesn't know whose session this is."]);
-    }
-    const asked = await this.sessionPeople.askedByInSession(sessionId);
-    const threadId = await this.sessionPeople.threadInSession(sessionId);
-    return {
-      author: {
-        kind: "person",
-        roleKey,
-        ...(asked && { askedBy: { userId: asked.userId, name: asked.name } }),
-        ...(allowedBy && { allowedBy: { userId: allowedBy.userId, name: allowedBy.name } }),
-      },
-      askedBy: await this.workInSession(sessionId),
-      ...(threadId !== undefined && { threadId }),
-    };
-  }
-
-  /** The Task, the Initiative or the chat the session works on; null for a session no Thread has. */
-  private async workInSession(sessionId: string): Promise<AskedBy | null> {
-    const taskId = await this.sessionPeople.taskInSession(sessionId);
-    if (taskId !== undefined) return { kind: "task", id: taskId };
-    const initiativeId = await this.sessionPeople.initiativeInSession(sessionId);
-    if (initiativeId !== undefined) return { kind: "initiative", id: initiativeId };
-    const threadId = await this.sessionPeople.threadInSession(sessionId);
-    return threadId === undefined ? null : { kind: "chat", id: threadId };
   }
 }
 

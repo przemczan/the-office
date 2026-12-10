@@ -4,6 +4,7 @@
 
 - Roles hired from presets or from scratch (`roleKeyFor`, never a preset's key), Role cards and their versions (`roles`, `role_card_versions`, `proposed_by`, `saved_by`), let go and hire back, Avatars, Memory notes.
 - The Authority (`domain/authority.ts`: a setting per Office tool area, group or tool; capped rows (trust anchor, users alone, destructive: Ask me or Never only), rows with `onlyValues` (no Proposal) and followed rows; `heldToCap`, `valuesTakenBy`; the four Hard switches as named groups, `hardSwitchesOf`), capabilities, Task limits, each person's engine settings per engine type.
+- Write files' setting, always a pair in the work's places · elsewhere (`PLACES_AND_ELSEWHERE_GROUPS`, `placesAndElsewhere`); its Never is Never on both halves.
 - The duties (`domain/duties.ts`, `DUTIES`; `duty_assignments`; `Duties`: `holderOf`, `heldBy`, `holders`, `changeAll`, `DutyChangeChecks`), the Caretaker (`CARETAKER`, seeded by migration 0087), the office set-up (`OfficeSetup`).
 - The engine and model cascades (`EngineCascade`, `EngineCascadeModule`, `standInsApplying`) and the capability check (`PipelineRoleCapabilityChecks`, `PipelineRoleSources`, `newlyNamedRolesProblems`).
 - Move-overs at start (`AuthorityMoveOver`, `giveDutiesJobs`, `ProjectSettingProposalsMoveOver`), Office actions (`PeopleOfficeActions`: `hire_role`, `change_role_card`, `let_go_role`, `hire_back_role`, `delete_memory_note`, `set_avatar_from_attachment`, `remove_avatar`).
@@ -18,7 +19,8 @@
 ## Traps
 
 - Rollback shims: the stored card keeps `roleOverride`, `effort` and `hardSwitches` written in step with `authority`, marked `ROLLBACK SHIM (Authority)` / `ROLLBACK SHIM (engine settings)` (grep it, here and in Conversations); each comes out in the first release after the one that ships its change, never the same one. A missing `changeProjectSettings` switch reads Ask me.
-- `PostgresRoleRepository` reads Authority as stored `authority` with stored Hard switches over it; strips retired rows (`RETIRED_AUTHORITY_GROUPS`, `withoutRetiredRows`).
+- `PostgresRoleRepository` reads Authority as stored `authority` with stored Hard switches over it; strips retired rows (`RETIRED_AUTHORITY_GROUPS`, `withoutRetiredRows`); reads Write files stored as one value as the preset's work's places value and that value elsewhere (`placesAndElsewhereMovedOver`), in cards and history alike, never writing a version.
+- `keptSetting` collapses an own and others' pair of equal sides, never a places · elsewhere pair; where People needs one value of that pair it takes the stricter (`oneValueOf`, `stricterValue`).
 - The Caretaker's card (capabilities, profile, Authority, Task limit) is fixed and refused by `builtInCardProblems`; after move-overs it is at version 3, so tests don't count its versions.
 - Test cards: `aRoleCard` (domain), `aCardToSend` (HTTP), `aCardSavedBeforeAuthority` (stored by the release before). Only `adapters/http/roles.controller.test.ts` hires from presets (fixed keys, [testing](../../../docs/testing.md)).
 - Every test file shares `duty_assignments`: tests use `DutyRepositoryForTests`/`dutiesOver`; office set-up tests bind `OfficeSetupRepositoryForTests`. Stand-ins for People's cascade use `EngineCascadeStandIn`; for `SessionRole`, `MCP_TOOL_DEFAULT_STAND_IN`.
@@ -147,8 +149,8 @@ RoleCards, sessionRole, Consultant, HiredPerson, SessionRole, RoleService, Perso
 
 ### domain/
 
-- `authority-move-over.ts`: authorityMovedOver, instructionsMovedOver
-- `authority.ts`: AUTHORITY_GROUPS, AuthorityGroup, RETIRED_AUTHORITY_GROUPS, withoutRetiredRows, isAuthorityGroup, AuthorityValue, AuthorityValueKind, OwnAndOthers, AuthoritySetting, Authority, AuthorityInEffect, PROPOSAL, AuthorityCap, AuthorityRow, AuthorityArea, AUTHORITY_AREAS, authorityRow, heldToCap, valuesTakenBy, FROM_SCRATCH_AUTHORITY, CARETAKER_AUTHORITY, presetAuthority, authorityInEffect, valuesOf, sameAuthorityValue, sameAuthoritySetting, keptSetting, keptAuthority, withoutPresetDefaults, authorityProblems, rowsAskingYouUntilHired, hardSwitchesOf, authorityWithHardSwitches
+- `authority-move-over.ts`: authorityMovedOver, placesAndElsewhereMovedOver, instructionsMovedOver
+- `authority.ts`: AUTHORITY_GROUPS, AuthorityGroup, RETIRED_AUTHORITY_GROUPS, withoutRetiredRows, isAuthorityGroup, AuthorityValue, AuthorityValueKind, OwnAndOthers, PlacesAndElsewhere, AuthoritySetting, PLACES_AND_ELSEWHERE_GROUPS, isPlacesAndElsewhereGroup, placesAndElsewhere, Authority, AuthorityInEffect, PROPOSAL, AuthorityCap, AuthorityRow, AuthorityArea, AUTHORITY_AREAS, authorityRow, heldToCap, valuesTakenBy, FROM_SCRATCH_AUTHORITY, CARETAKER_AUTHORITY, presetAuthority, authorityInEffect, valuesOf, sidesOf, withSides, sameAuthorityValue, stricterValue, oneValueOf, sameAuthoritySetting, keptSetting, keptAuthority, withoutPresetDefaults, authorityProblems, rowsAskingYouUntilHired, hardSwitchesOf, authorityWithHardSwitches
 - `auto-mode-answerers.ts`: AUTO_MODE_FALLBACK_DUTY, DECISION_TOPICS, DecisionTopicKey, OTHER_TOPIC, CRITICAL_CATEGORIES, CriticalCategoryKey, ALWAYS_THE_USERS, isDecisionTopic, decisionTopicFor, isCriticalCategory, criticalCategoryFor, criticalCategoriesList, decisionTopicsList, alwaysTheUsersList, PassedOverAnswerer, PASSED_OVER_AS_ASKER, PASSED_OVER_AS_WORKER, PASSED_OVER_AS_NOT_A_CONSULTANT, ExcludedAnswerer, AutoModeAnswer, AutoModeAnswerers, autoModeAnswerer
 - `avatar.ts`: AvatarMediaType, Avatar, AvatarNotFound
 - `caretaker.ts`: CARETAKER_FIXED_PARTS, isBuiltIn, builtInCardProblems

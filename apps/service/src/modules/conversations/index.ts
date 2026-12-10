@@ -46,6 +46,15 @@ export {
 export { ThreadRunner } from "./application/thread-runner.js";
 export { SessionStops } from "./application/session-stops.js";
 export { SessionThreads } from "./application/session-threads.js";
+export { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
+export { FILES_SPACE_STAGE_TOOLS } from "./domain/files-space-tool-names.js";
+export type {
+  BriefFilesSpace,
+  BriefFilesSpaceSource,
+  BriefFilesSpaces,
+  BriefWork,
+  BriefWorkPlace,
+} from "./ports/brief-files-spaces.js";
 export { ShareableThreads, type ShareableThread } from "./application/shareable-threads.js";
 export { ThreadCards } from "./application/thread-cards.js";
 export { ActivitySessions } from "./application/activity-sessions.js";

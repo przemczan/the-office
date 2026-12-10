@@ -125,6 +125,7 @@ import { MessageImageRules } from "./ports/message-image-rules.js";
 import { ConversationsSettings } from "./ports/conversations-settings.js";
 import { OfficeInstructionsRepository } from "./ports/office-instructions-repository.js";
 import { ProjectBases } from "./ports/project-bases.js";
+import { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
 import { ProjectOutputMasks } from "./ports/project-output-masks.js";
 import { ProjectRecordSource } from "./ports/project-record-source.js";
 import { ThreadRepository } from "./ports/thread-repository.js";
@@ -203,6 +204,7 @@ export class ConversationsModule implements NestModule {
         WaitingOnTheUser,
         WorkThreads,
         Briefs,
+        BriefFilesSpaceRegistry,
         TaskThreadSetups,
         InitiativeThreadSetups,
         WorkRecords,
@@ -271,6 +273,7 @@ export class ConversationsModule implements NestModule {
         LiveViewWebEvents,
       ],
       exports: [
+        BriefFilesSpaceRegistry,
         ContextPolicySettingsService,
         ConsultationsOnTasks,
         DecisionService,

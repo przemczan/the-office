@@ -24,7 +24,7 @@ const CONSULT_CTO = { kind: "consult", role: "cto" } as const;
 
 const TOOL_NAME = "change_task_title";
 
-type ToolHooks = Pick<OfficeToolAuthority, "check" | "approvalLines" | "groupsOf">;
+type ToolHooks = Pick<OfficeToolAuthority, "check" | "approvalLines" | "groupsOf" | "placesOf">;
 
 /** A stand-in for the tool of an Office action of Task records, whose subject is its Task. */
 function aTaskTool(
@@ -104,6 +104,18 @@ function toolOf(
       return aTaskTool(ran, calls, name, hooks);
     case "gatesAndRuns":
       return aGateTool(ran, calls, name);
+    case "writeFiles":
+      return {
+        ...aTaskTool(ran, calls, name),
+        area: "filesSpace",
+        authority: {
+          group,
+          title: "Write a file",
+          // A write's subject is the place it writes, never a Task (spec 5.4.1 › Office actions).
+          subject: () => ({ kind: "files-space", id: "space-1" }),
+          ...hooks,
+        },
+      };
     case "branchesAndWorktrees":
     case "discardUncommittedChanges":
       return {
@@ -580,6 +592,103 @@ describe("the ruling of an Office tool call", () => {
   });
 });
 
+/** A Write files tool's hook saying where a call writes. */
+const writing = (...places: ("works-places" | "elsewhere")[]) => ({
+  placesOf: () => Promise.resolve(places),
+});
+
+describe("a Write files call, ruled by the places it writes (spec 6 › The Files space by Agents)", () => {
+  /** Write files as a Developer's card has it: Allowed in the work's places, Ask me elsewhere. */
+  const developers = { kind: "places-and-elsewhere", places: ALLOWED, elsewhere: ASK_ME } as const;
+  const filesRulings = (
+    hooks: ToolHooks,
+    thread?: Rulings["thread"],
+    setting: AuthoritySetting = developers,
+  ) =>
+    rulingsWith({
+      setting,
+      group: "writeFiles",
+      toolName: "write_files_space_file",
+      hooks,
+      ...(thread && { thread }),
+    });
+
+  it("runs a Developer's write in the work's places", async () => {
+    const { callWith, ran, opened } = filesRulings(writing("works-places"));
+
+    await expect(callWith(input)).resolves.toMatchObject({ isError: false });
+    expect(ran).toEqual([input]);
+    expect(opened).toHaveLength(0);
+  });
+
+  it("holds a write elsewhere at Ask me", async () => {
+    const { callWith, ran, opened } = filesRulings(writing("elsewhere"));
+
+    const held = await callWith(input);
+
+    expect(held.text).toContain("waits on the user");
+    expect(ran).toEqual([]);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("holds a move from elsewhere into the work's places, by the stricter of the two", async () => {
+    const { callWith, ran, opened } = filesRulings(writing("elsewhere", "works-places"));
+
+    await callWith(input);
+
+    expect(ran).toEqual([]);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("rules a chat's write as elsewhere, whatever the tool says", async () => {
+    const chat = { home: { kind: "chat", roleKey: "planner" } } as const;
+    const { callWith, ran, opened } = filesRulings(writing("works-places"), chat);
+
+    await callWith(input);
+
+    expect(ran).toEqual([]);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("rules a tool that doesn't say where it writes, or names no place, as elsewhere", async () => {
+    const silent = filesRulings({});
+    const none = filesRulings(writing());
+
+    await silent.callWith(input);
+    await none.callWith(input);
+
+    expect([...silent.ran, ...none.ran]).toEqual([]);
+    expect(silent.opened).toHaveLength(1);
+    expect(none.opened).toHaveLength(1);
+  });
+
+  it("runs an Agent Stage's write in its Task's places by that half alone", async () => {
+    const { callWith, ran } = rulingsWith({
+      setting: developers,
+      group: "writeFiles",
+      toolName: "write_files_space_file",
+      hooks: writing("works-places"),
+      thread: { stageThread: true },
+    });
+
+    await expect(callWith(input)).resolves.toMatchObject({ isError: false });
+    expect(ran).toEqual([input]);
+  });
+
+  it("refuses a write as no such tool where both halves are Never", async () => {
+    const { callWith, ran } = filesRulings(writing("works-places"), undefined, {
+      kind: "places-and-elsewhere",
+      places: NEVER,
+      elsewhere: NEVER,
+    });
+
+    const refused = await callWith(input);
+
+    expect(refused.isError).toBe(true);
+    expect(ran).toEqual([]);
+  });
+});
+
 describe("the tools a session is offered", () => {
   const ADD_DEPENDENCY = "add_dependency";
   const CHANGE_PROJECT_SETTINGS = "change_project_settings";
@@ -654,6 +763,18 @@ describe("the tools a session is offered", () => {
     await expect(allowed.offered(false, ["post_link_card", "read_repository"])).resolves.toEqual(
       expect.arrayContaining(["post_link_card", "read_repository"]),
     );
+  });
+
+  it("offers list_files_spaces, a Core tool, unless Read files is Never", async () => {
+    const never = placesWith(NEVER, [], "readFiles");
+    const allowed = placesWith(ALLOWED, [], "readFiles");
+
+    const left = await never.offered(false, ["list_files_spaces", "read_repository"]);
+    expect(left).toContain("read_repository");
+    expect(left).not.toContain("list_files_spaces");
+    await expect(allowed.offered(true, ["list_files_spaces"])).resolves.toEqual([
+      "list_files_spaces",
+    ]);
   });
 
   it("gives a Stage's Thread only its Stage's tools, narrowed by the Authority, never widened", async () => {

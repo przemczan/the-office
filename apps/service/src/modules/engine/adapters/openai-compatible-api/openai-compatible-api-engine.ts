@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { McpClient } from "../../../../platform/mcp/mcp-client.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
 import { withoutContainerRuntimeVariables } from "../../domain/container-runtime-commands.js";
@@ -88,6 +89,7 @@ export class OpenAiCompatibleApiEngine extends AgentEngine {
   constructor(
     private readonly settings: EngineSettingsRepository,
     private readonly officeData: OfficeDataDirectory,
+    private readonly filesSpaceRoots: FilesSpaceRoots,
     private readonly mcpClient: McpClient,
     private readonly promptTemplates: PromptTemplates,
   ) {
@@ -160,10 +162,14 @@ export class OpenAiCompatibleApiEngine extends AgentEngine {
       paths,
     );
     const environment = withoutContainerRuntimeVariables(options.environment);
-    const rules = sessionOfficeRules(this.operatingSystem, this.officeData, id, options, {
-      readableFolders: [],
-      environment,
-    });
+    const rules = sessionOfficeRules(
+      this.operatingSystem,
+      this.officeData,
+      id,
+      options,
+      { readableFolders: [], environment },
+      this.filesSpaceRoots,
+    );
     const judge = (tool: string, input: unknown): Promise<ToolDecision> =>
       toolDecision(rules, options, tool, input);
     const instructions = await projectInstructions(options.folder);

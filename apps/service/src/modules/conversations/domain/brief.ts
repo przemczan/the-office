@@ -1,6 +1,7 @@
 import { flagField, renderedPart, type PromptTexts } from "../../prompt-templates/index.domain.js";
 import {
   BRIEF_ANSWERED_DECISIONS,
+  BRIEF_FILES_SPACES,
   BRIEF_LATEST_EXCHANGES,
   BRIEF_MEMORY,
   BRIEF_OFFICE_TOOLS,
@@ -404,6 +405,43 @@ export function withOfficeToolAreas(
     })),
   });
   return briefOf(`${brief.text.trimEnd()}\n\n${part}`);
+}
+
+/** What the Brief's Files spaces part names (spec 2.5 › The Brief), as Files gives it. */
+export interface BriefFilesSpacesPart {
+  readonly filesSpaces: readonly { readonly name: string; readonly unreachable: boolean }[];
+  readonly workPlaces: readonly { readonly filesSpaceName: string; readonly path: string }[];
+}
+
+/**
+ * `brief` followed by the Files spaces and the work's places, or that the Thread has none (`onWork`
+ * false for a chat, which has no work); where the session has copy_to_worktree, it says a copy is
+ * for reading or building. No listing is loaded. Left as it is when there is no part to show.
+ */
+export function withFilesSpaces(
+  prompts: PromptTexts,
+  brief: Brief,
+  part: BriefFilesSpacesPart | undefined,
+  { onWork, copiesToWorktree }: { readonly onWork: boolean; readonly copiesToWorktree: boolean },
+): Brief {
+  if (part === undefined) return brief;
+  const text = renderedPart(prompts, BRIEF_FILES_SPACES, {
+    hasFilesSpaces: part.filesSpaces.length > 0,
+    filesSpaces: part.filesSpaces.map(({ name, unreachable }) => ({
+      name,
+      unreachable: flagField(unreachable),
+    })),
+    onWork,
+    hasWorkPlaces: onWork && part.workPlaces.length > 0,
+    workPlaces: onWork
+      ? part.workPlaces.map(({ filesSpaceName, path }) => ({
+          filesSpace: filesSpaceName,
+          path: path === "" ? "/" : path,
+        }))
+      : [],
+    copiesToWorktree,
+  });
+  return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
 }
 
 const NO_REMOVED_IMAGES: ReadonlySet<string> = new Set();

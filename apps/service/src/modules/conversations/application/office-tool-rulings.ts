@@ -21,7 +21,9 @@ import {
   ownWorkValue,
   strictestValue,
   toolRuling,
+  valueInPlaces,
   valueOnSubject,
+  type WritePlace,
 } from "../domain/office-tool-ruling.js";
 import { ProposalRefused } from "../domain/proposal-refused.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
@@ -91,10 +93,17 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     const ownWork =
       (ownWorkGroup !== undefined || setting.kind === "own-and-others") &&
       (await this.work.isOwnWork(thread.roleKey, subject));
+    // Write files is ruled by the places the call writes, never by own work (spec 6 › The Files
+    // space by Agents).
     const value =
-      ownWork && ownWorkGroup !== undefined
-        ? ownWorkValue(ownWorkGroup, session.authority[ownWorkGroup])
-        : heldToCap(authority.group, valueOnSubject(setting, ownWork));
+      setting.kind === "places-and-elsewhere"
+        ? heldToCap(
+            authority.group,
+            valueInPlaces(setting, await writePlaces(thread, authority, input, call)),
+          )
+        : ownWork && ownWorkGroup !== undefined
+          ? ownWorkValue(ownWorkGroup, session.authority[ownWorkGroup])
+          : heldToCap(authority.group, valueOnSubject(setting, ownWork));
     const touched = await this.touchedGroups(name, authority.group, authority.groupsOf, input);
     const touchedValues = touched.map(({ group }) => ({
       group,
@@ -203,6 +212,21 @@ function approvalContext(name: string, lines: readonly string[]): string {
   const asks = `Your Role card asks for approval of each call of ${name}.`;
   if (lines.length === 0) return asks;
   return `${asks} This call changes:\n${lines.map((line) => `- ${line}`).join("\n")}`;
+}
+
+/**
+ * Where a Write files call writes, as its tool says: a Thread on no work, a chat's, writes
+ * elsewhere only, whatever the tool answers (spec §2.17 › The work's places). A tool that doesn't
+ * say is ruled as elsewhere.
+ */
+async function writePlaces(
+  { home }: Thread,
+  authority: NonNullable<Parameters<OfficeToolRuling["rule"]>[1]["authority"]>,
+  input: unknown,
+  call: OfficeToolCall,
+): Promise<readonly WritePlace[]> {
+  if (home.kind === "chat" || authority.placesOf === undefined) return ["elsewhere"];
+  return authority.placesOf(input, call);
 }
 
 function taskOf({ home }: Thread): string | undefined {

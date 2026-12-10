@@ -201,11 +201,6 @@ export function zipEntryReadingOf(entry: ZipEntry, content: Uint8Array): ZipEntr
   return "unreadable";
 }
 
-/** A zip's file as an Agent reads its list: its path and size, on a line of its own. */
-export function zipEntryLine(entry: ZipEntry): string {
-  return `${entry.path} (${entry.size} bytes)`;
-}
-
 /**
  * Every Attachment on a line of its own, as an Agent reads a record, with the id it reads one by;
  * "None." for none.

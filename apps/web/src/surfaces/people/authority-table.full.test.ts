@@ -60,6 +60,18 @@ describe("the Authority table", () => {
     );
   });
 
+  it("words a Write files pair as both of its values, even when they are equal", () => {
+    const pair = {
+      kind: "places-and-elsewhere",
+      places: { kind: "allowed" },
+      elsewhere: { kind: "ask-me" },
+    } as const;
+    const withPair = person("dee", { presetAuthority: { ...NEVER_EVERYWHERE, writeFiles: pair } });
+    expect(valueCountWords(valueCounts([withPair], "writeFiles", new Map()), TITLES)).toBe(
+      "In the work's places: Allowed · Elsewhere: Ask me 1",
+    );
+  });
+
   it("keeps only the rows where people differ, and drops the areas left empty", () => {
     const areas = areasWhereTheyDiffer(AUTHORITY_AREAS, [CARETAKER, ADA], new Map());
 

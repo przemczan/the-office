@@ -30,6 +30,7 @@ import { CLAUDE_CODE_P_CAPABILITIES, ClaudeCodePEngine } from "./claude-code-p-e
 import { OfficeToolServer } from "./office-tool-server.js";
 import { pinnedBinaryPath } from "./pinned-binary.js";
 import { StreamJson } from "./stream-json.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 
 /**
  * These tests run real sessions on the user's login, which cost quota, so they run only when asked:
@@ -53,7 +54,8 @@ describe.runIf(MODE === "live")("ClaudeCodePEngine on a live session", () => {
     await served.app.close();
   });
 
-  const liveEngine = () => new ClaudeCodePEngine(OFFICE_DATA, served.endpoints);
+  const liveEngine = () =>
+    new ClaudeCodePEngine(OFFICE_DATA, new FilesSpaceRoots(), served.endpoints);
 
   describeAgentEngineContract("ClaudeCodePEngine", {
     capabilities: CLAUDE_CODE_P_CAPABILITIES,

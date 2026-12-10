@@ -18,13 +18,39 @@ export type ToolRuling =
   /** A Proposal is drafted for the user to apply, and the call is answered at once. */
   | { readonly kind: "propose" };
 
+/** A Write files setting: one value in the work's places and one elsewhere (spec 6). */
+export type PlacesAndElsewhereSetting = Extract<
+  AuthoritySetting,
+  { readonly kind: "places-and-elsewhere" }
+>;
+
+/** Where a Files space place a call writes falls (spec §2.17 › The work's places). */
+export type WritePlace = "works-places" | "elsewhere";
+
 /**
  * The value that rules a call: a row's one value, or its own or others' value by whose work the
- * call's subject is.
+ * call's subject is. A setting in the work's places and elsewhere reads as elsewhere here: only
+ * `valueInPlaces`, given where the call writes, reads its work's places half.
  */
 export function valueOnSubject(setting: AuthoritySetting, ownWork: boolean): AuthorityValue {
+  if (setting.kind === "places-and-elsewhere") return setting.elsewhere;
   if (setting.kind !== "own-and-others") return setting;
   return ownWork ? setting.own : setting.others;
+}
+
+/**
+ * The value that rules a Write files call by the places it writes: the strictest of their halves,
+ * so a move or a copy is ruled by the stricter of its source and target. A call that names no place
+ * is ruled as elsewhere (spec 6 › The Files space by Agents).
+ */
+export function valueInPlaces(
+  setting: PlacesAndElsewhereSetting,
+  places: readonly WritePlace[],
+): AuthorityValue {
+  if (places.length === 0) return setting.elsewhere;
+  return strictestValue(
+    places.map((place) => (place === "works-places" ? setting.places : setting.elsewhere)),
+  );
 }
 
 /** The value of a row that rules calls on the person's own work, held to the row's cap. */
@@ -32,10 +58,13 @@ export function ownWorkValue(group: AuthorityGroup, setting: AuthoritySetting): 
   return heldToCap(group, valueOnSubject(setting, true));
 }
 
-/** Whether the tool is offered at all: unless its setting is Never on every subject. */
+/** Whether the tool is offered at all: unless its setting is Never on every subject and place. */
 export function isOffered(setting: AuthoritySetting): boolean {
   if (setting.kind === "own-and-others") {
     return setting.own.kind !== "never" || setting.others.kind !== "never";
+  }
+  if (setting.kind === "places-and-elsewhere") {
+    return setting.places.kind !== "never" || setting.elsewhere.kind !== "never";
   }
   return setting.kind !== "never";
 }

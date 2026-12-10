@@ -205,6 +205,9 @@ export class OfficeRules {
   private secretRefusal(word: string, directory?: string): string | undefined {
     const secret = this.secrets.namedBy(word, directory);
     if (secret === undefined) return undefined;
+    if (!this.rules.workstation && (this.rules.filesSpaceRoots?.() ?? []).includes(secret)) {
+      return `Refused by The Office: ${secret} is a Files space's folder, which Agents reach only through the Office tools, such as copy_to_worktree and save_to_files_space.`;
+    }
     return this.rules.workstation
       ? `Refused by The Office: ${secret} holds secrets, which Agents never read or change, even with changes allowed.`
       : `Refused by The Office: ${secret} holds the user's secrets or The Office's own files, which Agents never read or change.`;

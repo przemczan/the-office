@@ -1,3 +1,4 @@
+import { ReadingRefused } from "../../../../platform/file-reading/reading-answers.js";
 import { withTimeMarksWordedInUtc, type OfficeToolRegistry } from "../../../engine/index.js";
 import { ProjectNotFound } from "../../../projects/index.js";
 import { AttachmentNotFound } from "../../domain/attachment-not-found.js";
@@ -87,5 +88,6 @@ function isWorkRefusal(error: unknown): error is Error {
     AttachmentNotFound,
     ProjectNotFound,
     WorkToolRefused,
+    ReadingRefused,
   ].some((refusal) => error instanceof refusal);
 }

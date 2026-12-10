@@ -6,6 +6,7 @@ import { EngineSettingsForTests } from "../../ports/engine-settings-repository.f
 import { FakeChatCompletionsServer } from "./fake-chat-completions-server.fixtures.js";
 import { defaultEnginePromptTemplates } from "../prompt-templates/engine-prompt-templates.fixtures.js";
 import { OpenAiCompatibleApiEngine } from "./openai-compatible-api-engine.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 
 /** The OpenAI-compatible API engine itself, its one API endpoint a fake server. */
 export interface ApiEngineOnFakeServer {
@@ -35,6 +36,7 @@ export async function apiEngineOnFakeServer(officeData: string): Promise<ApiEngi
   const engine = new OpenAiCompatibleApiEngine(
     new EngineSettingsForTests({ engines: [endpoint], searchEndpoint: null, modelPrices: [] }),
     new OfficeDataDirectory(officeData),
+    new FilesSpaceRoots(),
     new SdkMcpClient(),
     defaultEnginePromptTemplates(),
   );

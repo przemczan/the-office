@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { KnowledgeBase } from "../../../platform/knowledge-base/knowledge-base.js";
 import {
   CORE_AREA,
@@ -9,8 +9,18 @@ import {
 } from "../../engine/index.js";
 import { CARETAKER, Duties, EngineCascade, RoleCards } from "../../people/index.js";
 import { PromptTemplates, type PromptTexts } from "../../prompt-templates/index.js";
-import { withOfficeToolAreas, type Brief, type BriefToolArea } from "../domain/brief.js";
-import { BRIEF_OFFICE_TOOLS } from "../domain/brief-templates.js";
+import {
+  withFilesSpaces,
+  withOfficeToolAreas,
+  type Brief,
+  type BriefToolArea,
+} from "../domain/brief.js";
+import { BRIEF_FILES_SPACES, BRIEF_OFFICE_TOOLS } from "../domain/brief-templates.js";
+import {
+  COPY_TO_WORKTREE_TOOL,
+  LIST_FILES_SPACES_TOOL,
+  withWorktreeTools,
+} from "../domain/files-space-tool-names.js";
 import { canCall } from "../domain/consult.js";
 import { offeredToPerson } from "../domain/hand-written-tool-groups.js";
 import {
@@ -37,6 +47,8 @@ import { ThreadRefused } from "../domain/thread-refused.js";
 import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js";
 import { ProjectBases, type InitiativeBranchReads } from "../ports/project-bases.js";
 import { NO_MASK, ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
+import type { BriefWork } from "../ports/brief-files-spaces.js";
+import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
 import { Briefs } from "./briefs.js";
 import { CallChains } from "./call-chains.js";
 import { InitiativeThreadSetups } from "./initiative-thread-setups.js";
@@ -115,6 +127,8 @@ const NO_PROJECT_METRIC: SessionMetric = { "office.project": "", "office.pipelin
  * instructions render with.
  */
 type HomePlace = Omit<SessionPlace, "heldDuties" | "instructions"> & {
+  /** The session works in its Task's worktree, so it may carry files to and from a Files space. */
+  readonly taskWorktree?: boolean;
   instructions(
     prompts: PromptTexts,
     person: SessionPerson,
@@ -156,6 +170,8 @@ export class SessionPlaces {
     private readonly roleCards: RoleCards,
     private readonly engineCascade: EngineCascade,
     private readonly engineSessions: EngineSessions,
+    // Left out by test apps that don't give the Brief its Files spaces part.
+    @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
   ) {}
 
   /**
@@ -170,10 +186,17 @@ export class SessionPlaces {
     const held = await this.duties.heldBy(thread.roleKey);
     const home = await this.homePlace(thread, held, logBefore);
     const prompts = await this.promptTemplates.textsOf(SESSION_INSTRUCTION_TEMPLATES);
-    const officeTools = await this.offeredTools(thread, home.officeTools);
+    // A Thread with no Task's worktree carries no file to or from a Files space, and a Thread a
+    // person talks in edits no worktree, so it copies none in (spec 2.17 › Threads that write).
+    // An Agent Stage's session starts in `StageThreads`, which offers it by the Stage's profile.
+    const officeTools = withWorktreeTools(await this.offeredTools(thread, home.officeTools), {
+      taskWorktree: home.taskWorktree === true,
+      edits: false,
+    });
+    const brief = await this.briefWithToolAreas(thread, home, officeTools);
     return {
       ...home,
-      brief: await this.briefWithToolAreas(thread, home, officeTools),
+      brief: await this.briefWithFilesSpaces(thread, brief, officeTools),
       readableFolders: [...this.knowledgeBase.readableFolders, ...home.readableFolders],
       officeTools,
       heldDuties: held,
@@ -206,6 +229,28 @@ export class SessionPlaces {
       home.brief,
       { loading, homeAreas, others: this.otherAreas(offeredTools, homeAreas) },
     );
+  }
+
+  /**
+   * `brief` followed by the Files spaces and the work's places (spec 2.5 › The Brief), where the
+   * person's Read files isn't Never, which leaves `list_files_spaces` offered, and Files gives the
+   * part.
+   */
+  private async briefWithFilesSpaces(
+    thread: Thread,
+    brief: Brief,
+    officeTools: readonly string[],
+  ): Promise<Brief> {
+    if (!officeTools.includes(LIST_FILES_SPACES_TOOL) || this.filesSpaces === undefined) {
+      return brief;
+    }
+    const work = briefWorkOf(thread);
+    const part = await this.filesSpaces.forWork(work);
+    if (part === undefined) return brief;
+    return withFilesSpaces(await this.promptTemplates.textsOf([BRIEF_FILES_SPACES]), brief, part, {
+      onWork: work !== undefined,
+      copiesToWorktree: officeTools.includes(COPY_TO_WORKTREE_TOOL),
+    });
   }
 
   /** The offered tools outside Core and `homeAreas`, by area in the order the registry has them. */
@@ -268,6 +313,7 @@ export class SessionPlaces {
         ? await this.checkoutsPlace(thread, setup)
         : this.worktreePlace(setup, setup.folder)),
       environment: setup.environment,
+      taskWorktree: setup.folder !== undefined,
       homeAreas: thread.consultation || thread.stageThread ? "all" : ["work"],
       mask: await this.masks.outputMaskOf(setup.projectId),
       workstation: false,
@@ -528,6 +574,18 @@ export class SessionPlaces {
         this.logger.log(`Thread ${thread.id} reads ${projects.length} Projects' base branches.`);
       },
     };
+  }
+}
+
+/** A Thread's work, as the Brief's Files spaces part reads it: none for a chat's. */
+function briefWorkOf({ home }: Thread): BriefWork | undefined {
+  switch (home.kind) {
+    case "chat":
+      return undefined;
+    case "task":
+      return { kind: "task", id: home.taskId };
+    case "initiative":
+      return { kind: "initiative", id: home.initiativeId };
   }
 }
 

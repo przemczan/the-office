@@ -23,6 +23,7 @@ import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
 import { ProjectNamesForTests } from "../../ports/project-spaces.fixtures.js";
 import { SessionPeople } from "../../ports/session-people.js";
+import { WorkPlacesForTests, WorkWorktreesForTests } from "../../ports/work-places.fixtures.js";
 
 @Injectable()
 class NoProjectFolders extends ProjectFolders {
@@ -59,8 +60,22 @@ class NobodyInSessions extends SessionPeople {
 
 /** What the composition root binds Files' ports to, as stand-ins. */
 @Module({
-  providers: [NoProjectFolders, JudgedFileKinds, NobodyInSessions, ProjectNamesForTests],
-  exports: [NoProjectFolders, JudgedFileKinds, NobodyInSessions, ProjectNamesForTests],
+  providers: [
+    NoProjectFolders,
+    JudgedFileKinds,
+    NobodyInSessions,
+    ProjectNamesForTests,
+    WorkPlacesForTests,
+    WorkWorktreesForTests,
+  ],
+  exports: [
+    NoProjectFolders,
+    JudgedFileKinds,
+    NobodyInSessions,
+    ProjectNamesForTests,
+    WorkPlacesForTests,
+    WorkWorktreesForTests,
+  ],
 })
 class FilesPortsForTests {}
 
@@ -89,6 +104,8 @@ async function start({ testInstance }: { readonly testInstance: boolean }): Prom
         projectNames: ProjectNamesForTests,
         fileKinds: JudgedFileKinds,
         sessionPeople: NobodyInSessions,
+        workPlaces: WorkPlacesForTests,
+        workWorktrees: WorkWorktreesForTests,
       }),
     ],
     moduleOverrides: [

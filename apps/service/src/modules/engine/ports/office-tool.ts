@@ -82,11 +82,21 @@ export interface OfficeToolAuthority {
    */
   groupsOf?(input: unknown): Promise<readonly string[]>;
   /**
+   * For a tool ruled by a setting with a value in the work's places and one elsewhere (Write
+   * files): where each place the call writes falls, its source and target for a move or a copy,
+   * so the call is ruled by the stricter of them (spec §2.17 › The work's places). Left out, or
+   * answering none, the call is ruled as elsewhere. It only reads.
+   */
+  placesOf?(input: unknown, call: OfficeToolCall): Promise<readonly OfficeToolPlace[]>;
+  /**
    * What a call changes, one plain line each, as the approval card lists them; the call's input is
    * shown instead when the tool has none. It only reads, and names Secret variables by name only.
    */
   approvalLines?(input: unknown, call: OfficeToolCall): Promise<readonly string[]>;
 }
+
+/** Where a Files space place a call writes falls: in the Thread's work's places, or elsewhere. */
+export type OfficeToolPlace = "works-places" | "elsewhere";
 
 /**
  * A call's input as every card, approval and Proposal shows it: each Secret value emptied, its name

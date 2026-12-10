@@ -29,6 +29,12 @@ export {
 export { QueueService } from "./application/queue-service.js";
 export { RunEnvironmentSetUps } from "./application/run-environment-set-ups.js";
 export { StageScreenshots } from "./application/stage-screenshots.js";
+export {
+  ThreadWorkPlaces,
+  ThreadWorktrees,
+  type ThreadWorkPlacesOfWork,
+  type ThreadWorktree,
+} from "./application/thread-work-places.js";
 export { TaskArchiving } from "./application/task-archiving.js";
 export {
   connectedDeviceLine,

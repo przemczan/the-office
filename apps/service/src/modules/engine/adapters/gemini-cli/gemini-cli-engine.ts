@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { McpClient } from "../../../../platform/mcp/mcp-client.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
 import { PromptTemplates } from "../../../prompt-templates/index.js";
@@ -77,6 +78,7 @@ export class GeminiCliHeadlessEngine extends AgentEngine {
 
   constructor(
     private readonly officeData: OfficeDataDirectory,
+    private readonly filesSpaceRoots: FilesSpaceRoots,
     private readonly mcpClient: McpClient,
     private readonly promptTemplates: PromptTemplates,
     @Optional() @Inject(GEMINI_CLI_ENTRY) cliEntry?: string,
@@ -137,10 +139,14 @@ export class GeminiCliHeadlessEngine extends AgentEngine {
       home,
       apiKey: engine.apiKey?.reveal(),
     });
-    const rules = sessionOfficeRules(os, this.officeData, id, options, {
-      readableFolders: [],
-      environment: geminiCommandEnvironment(environment),
-    });
+    const rules = sessionOfficeRules(
+      os,
+      this.officeData,
+      id,
+      options,
+      { readableFolders: [], environment: geminiCommandEnvironment(environment) },
+      this.filesSpaceRoots,
+    );
     const holds = { toolHold: options.toolHold, approvalHold: options.approvalHold };
     const decide: ToolDecider = (tool, input) => toolDecision(rules, holds, tool, input);
     const toolSession: GeminiToolSession = {

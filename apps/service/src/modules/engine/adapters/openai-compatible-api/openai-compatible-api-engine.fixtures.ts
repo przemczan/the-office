@@ -16,6 +16,7 @@ import {
 import type { PromptTemplates } from "../../../prompt-templates/index.js";
 import { defaultEnginePromptTemplates } from "../prompt-templates/engine-prompt-templates.fixtures.js";
 import { OpenAiCompatibleApiEngine } from "./openai-compatible-api-engine.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 
 // What openai-compatible-api-engine.test.ts and openai-compatible-api-engine.full.test.ts share:
 // the fake server each test runs on, the engine on it, and reading a turn's events.
@@ -64,6 +65,7 @@ export function engineOn(
   return new OpenAiCompatibleApiEngine(
     new EngineSettingsForTests({ engines: endpoints, searchEndpoint, modelPrices: [] }),
     new OfficeDataDirectory(officeData),
+    new FilesSpaceRoots(),
     new SdkMcpClient(),
     promptTemplates,
   );

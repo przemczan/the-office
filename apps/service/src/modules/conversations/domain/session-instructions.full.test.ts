@@ -171,7 +171,7 @@ describe("chatOfficeTools", () => {
     expect(READING_OFFICE_TOOLS).not.toContain(READ_STAGE_HISTORY_TOOL);
   });
 
-  it("keeps the reading tools every session has to the records and the Pipelines, a person's own adding the Stage history and Thread messages", () => {
+  it("keeps the reading tools every session has to the records, the Pipelines and the Files spaces, a person's own adding the Stage history and Thread messages", () => {
     expect(READING_OFFICE_TOOLS).toEqual([
       "list_projects",
       "list_people",
@@ -185,6 +185,7 @@ describe("chatOfficeTools", () => {
       "read_git_state",
       LIST_PIPELINES_TOOL,
       LIST_STAGE_TEMPLATES_TOOL,
+      "list_files_spaces",
     ]);
   });
 

@@ -59,6 +59,7 @@ import { UsageWindowSamples } from "./usage-window-samples.js";
 import { UsageWindowReadings } from "./usage-window-readings.js";
 import { UsageWindowState } from "./usage-window-state.js";
 import { RUN_EVERY_CALL } from "../ports/office-tool-ruling.fixtures.js";
+import { FilesSpaceRoots } from "./files-space-roots.js";
 
 // What engine-sessions.test.ts and engine-sessions.full.test.ts share.
 
@@ -532,9 +533,10 @@ describe("EngineSessions loading the Office tools by area", () => {
   it("defers on both Claude Code routes, the Agent SDK's and -p's", async () => {
     const officeData = new OfficeDataDirectory(join(tmpdir(), "office-engine-data"));
     const { sessions } = setUpOn({
-      "agent-sdk": new AgentSdkEngine(officeData),
+      "agent-sdk": new AgentSdkEngine(officeData, new FilesSpaceRoots()),
       "claude-code-p": new ClaudeCodePEngine(
         officeData,
+        new FilesSpaceRoots(),
         new SessionEndpoints(new HttpAdapterHost()),
       ),
       "openai-compatible-api": new ScriptedEngine([]),

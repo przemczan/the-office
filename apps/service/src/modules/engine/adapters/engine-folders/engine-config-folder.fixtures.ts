@@ -41,6 +41,7 @@ export function decide(tool: string, input: unknown) {
     officeData,
     { sessionId: SESSION_ID, configFolder: configFolder() },
     options,
+    undefined,
   );
   return toolDecision(rules, {}, tool, input);
 }

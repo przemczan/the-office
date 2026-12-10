@@ -95,7 +95,33 @@ export interface OwnAndOthers {
   readonly others: AuthorityValue;
 }
 
-export type AuthoritySetting = AuthorityValue | OwnAndOthers;
+/**
+ * Write files' value in the work's places and elsewhere (spec §6 › The Files space by Agents): the
+ * row's one setting, both halves alike included.
+ */
+export interface PlacesAndElsewhere {
+  readonly kind: "places-and-elsewhere";
+  readonly places: AuthorityValue;
+  readonly elsewhere: AuthorityValue;
+}
+
+export type AuthoritySetting = AuthorityValue | OwnAndOthers | PlacesAndElsewhere;
+
+/** The rows whose setting is always a value in the work's places and one elsewhere. */
+export const PLACES_AND_ELSEWHERE_GROUPS = [
+  "writeFiles",
+] as const satisfies readonly AuthorityGroup[];
+
+export function isPlacesAndElsewhereGroup(group: AuthorityGroup): boolean {
+  return (PLACES_AND_ELSEWHERE_GROUPS as readonly AuthorityGroup[]).includes(group);
+}
+
+export function placesAndElsewhere(
+  places: AuthorityValue,
+  elsewhere: AuthorityValue,
+): PlacesAndElsewhere {
+  return { kind: "places-and-elsewhere", places, elsewhere };
+}
 
 /** The rows a card sets; a row left out is at the preset's default. */
 export type Authority = Partial<Readonly<Record<AuthorityGroup, AuthoritySetting>>>;
@@ -120,6 +146,8 @@ export interface AuthorityRow {
   readonly cap: AuthorityCap | null;
   /** Work, Initiatives and Ideas records: it may take an own and an others' value. */
   readonly ownAndOthers: boolean;
+  /** Write files: it always takes a value in the work's places and one elsewhere. */
+  readonly placesAndElsewhere: boolean;
   /** The Agent follows it in plain words; no Office tool can draft it, so it takes no Proposal. */
   readonly followed: boolean;
   /** The Office tool that enforces a followed group all the same. */
@@ -161,6 +189,7 @@ function row(
     description,
     cap,
     ownAndOthers,
+    placesAndElsewhere: isPlacesAndElsewhereGroup(group),
     followed: false,
     enforcedOn: null,
     onlyValues,
@@ -478,7 +507,14 @@ export const FROM_SCRATCH_AUTHORITY: AuthorityInEffect = {
   readThePage: NEVER,
   operateThePage: NEVER,
   branchesAndWorktrees: NEVER,
+  writeFiles: placesAndElsewhere(ASK_ME, ASK_ME),
 };
+
+/** Write files Never in the work's places and elsewhere: the row's Never, kept as its pair. */
+const WRITE_FILES_NEVER = placesAndElsewhere(NEVER, NEVER);
+
+/** Write files as the presets that write have it: their work's places Allowed, elsewhere Ask me. */
+const WRITES_ITS_WORKS_PLACES = placesAndElsewhere(ALLOWED, ASK_ME);
 
 /** Every row Never but what `set` gives, as each preset reads in spec §6 › Authority by role. */
 function neverBut(set: Authority): AuthorityInEffect {
@@ -487,6 +523,7 @@ function neverBut(set: Authority): AuthorityInEffect {
       AuthorityGroup,
       AuthoritySetting
     >),
+    writeFiles: WRITE_FILES_NEVER,
     ideas: own(ALLOWED, ASK_ME),
     captureIdea: ALLOWED,
     skills: PROPOSAL,
@@ -512,7 +549,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     testInstances: ALLOWED,
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
-    writeFiles: ASK_ME,
+    writeFiles: WRITES_ITS_WORKS_PLACES,
     runInstalls: consult(DEVOPS),
     publishOutsideThePipeline: consult(CTO),
   }),
@@ -535,7 +572,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     memoryAndAvatar: ASK_ME,
     testInstances: ALLOWED,
     readFiles: ALLOWED,
-    writeFiles: ASK_ME,
+    writeFiles: WRITES_ITS_WORKS_PLACES,
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     runInstalls: consult(DEVOPS),
@@ -554,7 +591,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     testInstances: ALLOWED,
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
-    writeFiles: ASK_ME,
+    writeFiles: WRITES_ITS_WORKS_PLACES,
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     updatesAndRestarts: ASK_ME,
@@ -574,7 +611,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     postLinkCard: ALLOWED,
     showOfficeStatus: ALLOWED,
     readFiles: ALLOWED,
-    writeFiles: ASK_ME,
+    writeFiles: placesAndElsewhere(ASK_ME, ASK_ME),
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     updatesAndRestarts: ASK_ME,
@@ -620,9 +657,48 @@ export function authorityInEffect(roleKey: string, authority: Authority): Author
   return { ...presetAuthority(roleKey), ...authority };
 }
 
-/** A setting's values: one, or the own and others' values of a pair. */
+/**
+ * A setting's values: one, the own and others' values of a pair, or the values in the work's
+ * places and elsewhere.
+ */
 export function valuesOf(setting: AuthoritySetting): readonly AuthorityValue[] {
-  return setting.kind === "own-and-others" ? [setting.own, setting.others] : [setting];
+  switch (setting.kind) {
+    case "own-and-others":
+      return [setting.own, setting.others];
+    case "places-and-elsewhere":
+      return [setting.places, setting.elsewhere];
+    default:
+      return [setting];
+  }
+}
+
+/**
+ * A setting's two sides: own and others', in the work's places and elsewhere, or its one value
+ * twice.
+ */
+export function sidesOf(setting: AuthoritySetting): readonly [AuthorityValue, AuthorityValue] {
+  switch (setting.kind) {
+    case "own-and-others":
+      return [setting.own, setting.others];
+    case "places-and-elsewhere":
+      return [setting.places, setting.elsewhere];
+    default:
+      return [setting, setting];
+  }
+}
+
+/**
+ * A setting shaped as `like` with the given sides: Write files' pair stays its pair, any other row
+ * an own and others' pair kept as its one value when both sides are equal (`keptSetting`).
+ */
+export function withSides(
+  like: AuthoritySetting,
+  first: AuthorityValue,
+  second: AuthorityValue,
+): AuthoritySetting {
+  return like.kind === "places-and-elsewhere"
+    ? placesAndElsewhere(first, second)
+    : keptSetting({ kind: "own-and-others", own: first, others: second });
 }
 
 export function sameAuthorityValue(first: AuthorityValue, second: AuthorityValue): boolean {
@@ -630,18 +706,52 @@ export function sameAuthorityValue(first: AuthorityValue, second: AuthorityValue
   return first.kind === second.kind;
 }
 
-/** A pair with two equal sides is the same setting as its one value. */
+/** How strictly each kind of value rules a call, the strictest first. */
+const STRICTNESS: readonly AuthorityValueKind[] = [
+  "never",
+  "proposal",
+  "ask-me",
+  "consult",
+  "allowed",
+];
+
+/** The stricter of two values: Never, then Proposal, Ask me, Consult and Allowed; `first` on a tie. */
+export function stricterValue(first: AuthorityValue, second: AuthorityValue): AuthorityValue {
+  return STRICTNESS.indexOf(second.kind) < STRICTNESS.indexOf(first.kind) ? second : first;
+}
+
+/**
+ * The one value a setting stands at where People must pick one: a pair in the work's places and
+ * elsewhere at its stricter half, an own and others' pair at its others' value.
+ */
+export function oneValueOf(setting: AuthoritySetting): AuthorityValue {
+  switch (setting.kind) {
+    case "own-and-others":
+      return setting.others;
+    case "places-and-elsewhere":
+      return stricterValue(setting.places, setting.elsewhere);
+    default:
+      return setting;
+  }
+}
+
+/**
+ * A pair of own and others' values with two equal sides is the same setting as its one value; a
+ * pair in the work's places and elsewhere is the same only as such a pair with the same halves.
+ */
 export function sameAuthoritySetting(first: AuthoritySetting, second: AuthoritySetting): boolean {
-  const [firstOwn, firstOthers] = ownAndOthersOf(first);
-  const [secondOwn, secondOthers] = ownAndOthersOf(second);
+  if ((first.kind === "places-and-elsewhere") !== (second.kind === "places-and-elsewhere")) {
+    return false;
+  }
+  const [firstOwn, firstOthers] = sidesOf(first);
+  const [secondOwn, secondOthers] = sidesOf(second);
   return sameAuthorityValue(firstOwn, secondOwn) && sameAuthorityValue(firstOthers, secondOthers);
 }
 
-function ownAndOthersOf(setting: AuthoritySetting): readonly [AuthorityValue, AuthorityValue] {
-  return setting.kind === "own-and-others" ? [setting.own, setting.others] : [setting, setting];
-}
-
-/** The setting as it is kept: a pair with two equal sides as its one value. */
+/**
+ * The setting as it is kept: an own and others' pair with two equal sides as its one value; a pair
+ * in the work's places and elsewhere always as itself.
+ */
 export function keptSetting(setting: AuthoritySetting): AuthoritySetting {
   return setting.kind === "own-and-others" && sameAuthorityValue(setting.own, setting.others)
     ? setting.own
@@ -671,7 +781,8 @@ export function withoutPresetDefaults(roleKey: string, authority: Authority): Au
  * Why a Role's Authority can't be saved, in the UI's words; empty when it can. A row takes only the
  * values `valuesTakenBy` gives it: a row with `onlyValues` those alone; the trust anchor and Users
  * alone Proposal, Ask me or Never; the destructive cap Ask me or Never; a followed row no Proposal.
- * Only the record rows take own and others' values; a Consult names a Role of `consultable`
+ * Only the record rows take own and others' values; Write files takes only, and always, a value in
+ * the work's places and one elsewhere; a Consult names a Role of `consultable`
  * (`consultableRoleKeys`), never the Role itself; and the Caretaker's Authority is fixed.
  */
 export function authorityProblems(
@@ -686,9 +797,13 @@ export function authorityProblems(
     const group = key as AuthorityGroup;
     const found = ROWS.get(group);
     if (!found) return [`The Authority has no row "${key}".`];
-    const { label, cap, ownAndOthers } = found;
+    const { label, cap, ownAndOthers, placesAndElsewhere: takesPlaces } = found;
     const problems: string[] = [];
-    if (setting.kind === "own-and-others" && !ownAndOthers) {
+    if (takesPlaces && setting.kind !== "places-and-elsewhere") {
+      problems.push(`${label} takes a value in the work's places and one elsewhere.`);
+    } else if (!takesPlaces && setting.kind === "places-and-elsewhere") {
+      problems.push(`${label} takes no value in the work's places apart from elsewhere.`);
+    } else if (setting.kind === "own-and-others" && !ownAndOthers) {
       problems.push(`${label} takes one value, the same on everyone's work.`);
     }
     const taken = valuesTakenBy(group);
@@ -756,7 +871,7 @@ export function hardSwitchesOf(roleKey: string, authority: Authority): HardSwitc
 }
 
 function asHardSwitch(setting: AuthoritySetting): HardSwitchValue {
-  const value = setting.kind === "own-and-others" ? setting.others : setting;
+  const value = oneValueOf(setting);
   return value.kind === "proposal" ? NEVER : value;
 }
 

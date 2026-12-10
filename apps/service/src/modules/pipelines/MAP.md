@@ -6,7 +6,7 @@
 - Each Task's own Stages (`task_stages`) and the Stage interpreter: Agent, Script, Gate and Publish Stages, routes and limits, Stage runs (`stage_runs`), Gates (`GateService`), Restart from…, Start over's part, staffing holds (`staffing_holds`), the Stand-in choice (`StandInChoices`, `StandInSwitches`), conflict handling (`ResolveStageGit`).
 - A Publish a branch Task's part: its unticked Stages ended Skipped as it starts (`unticked-stages.ts`) and its Publish (`PublishStage`).
 - Run history for others: `UsageHistory`, `StageResultWords`, `TaskGateRuns`, `StageRunsRunningNow`, `StageRunTotals`, `RunningStageRuns`, `StageRunEngines`, `UnfinishedStageRuns` (Work's `TaskStageRunsNow`: each Task's run with no outcome yet); `read_stage_history` (`StageHistory`).
-- Agent Stage tools: `run_project_command`, `update_branch`, `choose_route`, `write_run_environment_definition`; `PIPELINES_PROMPT_TEMPLATES`.
+- Agent Stage tools: `run_project_command`, `update_branch`, `choose_route`, `write_run_environment_definition`; `PIPELINES_PROMPT_TEMPLATES`. Files' (`FILES_SPACE_STAGE_TOOLS`).
 - Office actions: `PIPELINES_OFFICE_ACTIONS` (`restart_task_from`, `edit_task_stages`, `switch_to_stand_in`, Gate choices), the library's (`LibraryOfficeActions`) and Project Pipelines', and Prompt templates' `save_prompt_template`/`reset_prompt_template` (here, since Prompt templates can't import Engine: `import/no-cycle`).
 
 ## Talks to

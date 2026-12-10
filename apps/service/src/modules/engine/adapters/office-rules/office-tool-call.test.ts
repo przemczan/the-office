@@ -52,10 +52,14 @@ function session(profile: PermissionProfile, holds: SessionHolds = {}) {
     instructions: "",
     outputSchema: undefined,
   };
-  const rules = sessionOfficeRules(operatingSystem, officeData, SESSION_ID, options, {
-    readableFolders: [],
-    environment: {},
-  });
+  const rules = sessionOfficeRules(
+    operatingSystem,
+    officeData,
+    SESSION_ID,
+    options,
+    { readableFolders: [], environment: {} },
+    undefined,
+  );
   const decide = (tool: string, input: unknown) => toolDecision(rules, holds, tool, input);
   return { call: officeToolCall(SESSION_ID, paths, decide), decide };
 }

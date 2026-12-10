@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import { OFFICE_ENV_FILE } from "../../../../platform/config/office-env-file.js";
 import type { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
+import type { FilesSpaceRootSource } from "../../application/files-space-roots.js";
 import { OfficeRules } from "../../domain/office-rules.js";
 import type { SessionOptions } from "../../ports/session-options.js";
 import { sessionTemporaryFolder } from "./office-tool-call.js";
@@ -17,8 +18,9 @@ export interface EngineRuleParts {
 /**
  * The Office rules one session is held to (spec §6): its folder, its skills folder, its temporary
  * folder, where the Office tools write files for it, the engine's own readable folders and those
- * the session is given readable, The Office's own files not; Projects' clones in its data
- * directory are no Office files. A session reaching the workstation is refused the secrets alone.
+ * the session is given readable, The Office's own files not, nor the local-disk Files spaces'
+ * folders, which `filesSpaceRoots` gives at each check; Projects' clones in its data directory are
+ * no Office files. A session reaching the workstation is refused the secrets alone.
  */
 export function sessionOfficeRules(
   operatingSystem: OperatingSystem,
@@ -26,6 +28,7 @@ export function sessionOfficeRules(
   sessionId: string,
   options: SessionOptions,
   engine: EngineRuleParts,
+  filesSpaceRoots: FilesSpaceRootSource | undefined,
 ): OfficeRules {
   return new OfficeRules({
     workingFolder: options.folder,
@@ -41,6 +44,7 @@ export function sessionOfficeRules(
     readableInSecrets: [{ secret: officeData.folder("engines"), folder: ENGINE_TRANSCRIPTS }],
     readsEngineTranscripts: options.readsEngineTranscripts === true,
     officeFiles: [officeData.path],
+    filesSpaceRoots: () => filesSpaceRoots?.roots() ?? [],
     cloneFolders: [officeData.folder("repositories")],
     homeFolder: homedir(),
     environment: engine.environment,

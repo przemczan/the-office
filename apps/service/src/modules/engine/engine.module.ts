@@ -24,6 +24,7 @@ import { PostgresModelLists } from "./adapters/postgres/postgres-model-lists.js"
 import { ModelListRepository } from "./ports/model-list-repository.js";
 import { EngineSessions } from "./application/engine-sessions.js";
 import { OfficeToolRegistry } from "./application/office-tool-registry.js";
+import { FilesSpaceRoots } from "./application/files-space-roots.js";
 import { ChangedAccountUsage } from "./application/changed-account-usage.js";
 import { RemovedEngineUsage } from "./application/removed-engine-usage.js";
 import { UsageWindowSamples } from "./application/usage-window-samples.js";
@@ -83,6 +84,7 @@ import { UsageWindowSampleRepository } from "./ports/usage-window-sample-reposit
       ],
     },
     OfficeToolRegistry,
+    FilesSpaceRoots,
     UsageWindowState,
     { provide: DayUsageRepository, useClass: PostgresDayUsage },
     DayUsage,
@@ -105,6 +107,7 @@ import { UsageWindowSampleRepository } from "./ports/usage-window-sample-reposit
   exports: [
     EngineSessions,
     OfficeToolRegistry,
+    FilesSpaceRoots,
     UsageWindowState,
     UsageWindowSamples,
     UsageWindowsNow,

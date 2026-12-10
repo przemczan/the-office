@@ -82,7 +82,7 @@ describe("the Role card's Authority", () => {
       "Continue at a Gate on own workPreset default (Never)Proposal, Ask me or Never only: the trust anchor",
       "Discard uncommitted changesPreset default (Never)Ask me or Never only: the destructive cap",
     ]);
-    expect(linesOf(page.querySelectorAll(".role-card-authority")[3] ?? null)).toEqual([
+    expect(linesOf(page.querySelectorAll(".role-card-authority")[4] ?? null)).toEqual([
       "Run installsPreset default (Consult Devops)Asks you until the Role is hiredFollowed by the Agentenforced on run_environment_check",
       "Publish outside the PipelinePreset default (Never)Followed by the Agent",
       "Approve held calls and apply ProposalsPreset default (Never)Proposal, Ask me or Never only: the trust anchor",
@@ -279,6 +279,28 @@ describe("the Role card form's Authority", () => {
     });
     pick(selectLabelled(records, "Own"), "never");
     expect(saved().authority).toEqual({ taskRecords: { kind: "never" } });
+  });
+
+  it("sets Write files in the work's places and elsewhere apart, always as the pair", () => {
+    const { page, saved } = authorityForm(CARD);
+    const files = fieldOf(page, "Write files");
+
+    pick(selectLabelled(files, "Elsewhere"), "allowed");
+    expect(saved().authority).toEqual({
+      writeFiles: {
+        kind: "places-and-elsewhere",
+        places: { kind: "never" },
+        elsewhere: { kind: "allowed" },
+      },
+    });
+    pick(selectLabelled(files, "In the work's places"), "ask-me");
+    expect(saved().authority).toEqual({
+      writeFiles: {
+        kind: "places-and-elsewhere",
+        places: { kind: "ask-me" },
+        elsewhere: { kind: "allowed" },
+      },
+    });
   });
 
   it("shows the Caretaker's Authority disabled, with no Reset", () => {

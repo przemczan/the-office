@@ -1,8 +1,9 @@
 import {
   authorityInEffect,
   authorityProblems,
-  keptSetting,
   sameAuthoritySetting,
+  sidesOf,
+  withSides,
   type Authority,
   type AuthorityGroup,
   type AuthoritySetting,
@@ -28,26 +29,20 @@ export function moreFree(value: AuthorityValue, than: AuthorityValue): boolean {
   return freedom(value) > freedom(than);
 }
 
-function sides(setting: AuthoritySetting): readonly [AuthorityValue, AuthorityValue] {
-  return setting.kind === "own-and-others" ? [setting.own, setting.others] : [setting, setting];
-}
-
-function pairOf(own: AuthorityValue, others: AuthorityValue): AuthoritySetting {
-  return keptSetting({ kind: "own-and-others", own, others });
-}
-
 /**
  * The job settings of the duties together, each row at the freest of its duties' settings (own and
- * others' values apart). A row two duties name alike stands at that one.
+ * others' values, or the work's places and elsewhere, apart). A row two duties name alike stands at
+ * that one.
  */
 export function jobSettingsOf(duties: Iterable<DutyKey>): Authority {
   const merged: Partial<Record<AuthorityGroup, AuthoritySetting>> = {};
   for (const duty of duties) {
     for (const [key, setting] of Object.entries(dutyFor(duty).jobSettings)) {
       const group = key as AuthorityGroup;
-      const [ownNow, othersNow] = sides(merged[group] ?? setting);
-      const [own, others] = sides(setting);
-      merged[group] = pairOf(
+      const [ownNow, othersNow] = sidesOf(merged[group] ?? setting);
+      const [own, others] = sidesOf(setting);
+      merged[group] = withSides(
+        setting,
         moreFree(own, ownNow) ? own : ownNow,
         moreFree(others, othersNow) ? others : othersNow,
       );
@@ -62,9 +57,10 @@ export function jobSettingsOf(duties: Iterable<DutyKey>): Authority {
  * user or the preset chose.
  */
 export function liftedFromNever(card: AuthoritySetting, job: AuthoritySetting): AuthoritySetting {
-  const [cardOwn, cardOthers] = sides(card);
-  const [jobOwn, jobOthers] = sides(job);
-  return pairOf(
+  const [cardOwn, cardOthers] = sidesOf(card);
+  const [jobOwn, jobOthers] = sidesOf(job);
+  return withSides(
+    card,
     cardOwn.kind === "never" ? jobOwn : cardOwn,
     cardOthers.kind === "never" ? jobOthers : cardOthers,
   );

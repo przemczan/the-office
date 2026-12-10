@@ -56,6 +56,7 @@ import { OFFICE_TOOL_PICTURE_LIMIT } from "../shared/office-tools.js";
 import { aNoisyPng, aPlainPng } from "../shared/png.fixtures.js";
 import { sdkMcpConfig, sdkOptions } from "./sdk-options.js";
 import { RUN_EVERY_CALL } from "../../ports/office-tool-ruling.fixtures.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 
 /**
  * These tests run real sessions on the user's login, which cost quota, so they run only when asked:
@@ -69,7 +70,7 @@ const run = promisify(execFile);
 
 /** No session here works inside it; the Office rules keep sessions out of it. */
 const OFFICE_DATA = new OfficeDataDirectory(join(tmpdir(), "office-engine-data"));
-const liveEngine = () => new AgentSdkEngine(OFFICE_DATA);
+const liveEngine = () => new AgentSdkEngine(OFFICE_DATA, new FilesSpaceRoots());
 
 const NOTE_TOOL: OfficeTool = {
   name: "note",

@@ -1,6 +1,22 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { CAPTURE_IDEA_TOOL } from "@the-office/contracts";
 import { z } from "zod";
+import {
+  baseNameOf,
+  lineReading,
+  linesBudget,
+  linesWords,
+  NO_PDF_TEXT,
+  pdfTextWords,
+  READING_INPUT_SHAPE,
+  TOOL_ANSWER_BUDGET,
+  UNREADABLE_FILE,
+  zipEntriesWords,
+  zipEntryLinesBudget,
+  zipEntryOpening,
+  type ReadingAsked,
+} from "../../../../platform/file-reading/reading-answers.js";
+import type { LinesPart } from "../../../../platform/file-reading/text-lines.js";
 import { CORE_AREA, OfficeToolRegistry } from "../../../engine/index.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaRecords } from "../../application/idea-records.js";
@@ -14,7 +30,6 @@ import { TaskService } from "../../application/task-service.js";
 import {
   attachmentKindWords,
   fileReadingOf,
-  zipEntryLine,
   type Attachment,
   type StoredFileAttachment,
 } from "../../domain/attachment.js";
@@ -23,15 +38,6 @@ import { whereOf } from "../../domain/linked-records.js";
 import { PRIORITIES, TASK_KINDS, type Task, type TaskSummary } from "../../domain/task.js";
 import { isArchived } from "../../domain/task-archive.js";
 import { TASK_STATE_NAMES } from "../../domain/task-states.js";
-import {
-  DEFAULT_CONTEXT_LINES,
-  DEFAULT_LINE_COUNT,
-  lineCountWords,
-  MAX_CONTEXT_LINES,
-  MAX_LINE_COUNT,
-  type LineReading,
-  type LinesPart,
-} from "../../domain/text-lines.js";
 import type { WrittenPlanAndDefinitionOfDone } from "../../domain/written-parts.js";
 import { IdeaCards } from "../../ports/idea-cards.js";
 import { SessionPeople } from "../../ports/session-people.js";
@@ -53,26 +59,9 @@ export const CREATE_INITIATIVE = "create_initiative";
 
 /**
  * The most characters read_attachment answers a text file or a PDF's text with, its header
- * included. Claude Code keeps a tool's answer in the session only up to 50,000 characters; a
- * longer one is saved to a file in the engine's own folder, which Agents may not read, and the
- * session sees a 2 KB preview.
- * Measured on 2026-11-10 with Claude Code 2.1.310 (Agent SDK 0.3.310), on claude-haiku-5-5: an
- * Office-style SDK MCP tool answered 10,000 to 80,000 characters, and the model reported which
- * answers it saw whole. 50,000 came back inline and 50,001 was saved to a file; 45,000 two-byte
- * characters (90,000 bytes) came back inline, so the limit counts characters. Half of it leaves
- * a clear margin for a later engine lowering it.
+ * included: the platform's budget for every reading tool (`TOOL_ANSWER_BUDGET`).
  */
-export const ATTACHMENT_ANSWER_BUDGET = 25_000;
-
-/**
- * Room for the words after the heading, a PDF's the longest: a 50 MB file has fewer than 100
- * million lines.
- */
-const LINES_HEADING_ROOM = ", its text in 99,999,999 lines, a marker line before each page:\n\n"
-  .length;
-
-/** Room for the words naming a file in a zip, besides its path: a 50 MB file's size the longest. */
-const ZIP_ENTRY_HEADING_ROOM = ", a zip.\n\nIn it,  (99999999 bytes)".length;
+export const ATTACHMENT_ANSWER_BUDGET = TOOL_ANSWER_BUDGET;
 
 /**
  * The Office tools sessions work with Work's records by (spec §6): every session reads every Task,
@@ -178,54 +167,7 @@ export class WorkOfficeTools implements OnModuleInit {
           .describe(
             "The Attachment's id, as your Brief, read_task, read_idea or read_initiative lists it.",
           ),
-        entry: z
-          .string()
-          .min(1)
-          .optional()
-          .describe(
-            "For a zip: the path of one file in it, as its list gives it, to read that file instead of the list. The other fields then read that file.",
-          ),
-        fromLine: z
-          .number()
-          .int()
-          .min(1)
-          .optional()
-          .describe(
-            "For a text file or a PDF: the line the slice or the search starts at, counting from 1. The first line when left out.",
-          ),
-        fromCharacter: z
-          .number()
-          .int()
-          .min(1)
-          .optional()
-          .describe(
-            "For a slice: the character of its first line to start at, counting from 1, to read on in a line too long for one answer, as its cut note says. The line's start when left out.",
-          ),
-        lineCount: z
-          .number()
-          .int()
-          .min(1)
-          .max(MAX_LINE_COUNT)
-          .optional()
-          .describe(
-            `For a slice: how many lines it gives, ${DEFAULT_LINE_COUNT} when left out. An answer that would grow too long stops sooner and says where to read on.`,
-          ),
-        search: z
-          .string()
-          .min(1)
-          .optional()
-          .describe(
-            "For a text file or a PDF: a phrase to find, matched literally and whatever the case, one line at a time. Answers the lines that hold it instead of a slice.",
-          ),
-        contextLines: z
-          .number()
-          .int()
-          .min(0)
-          .max(MAX_CONTEXT_LINES)
-          .optional()
-          .describe(
-            `For a search: how many lines to show before and after each match, ${DEFAULT_CONTEXT_LINES} when left out.`,
-          ),
+        ...READING_INPUT_SHAPE,
       }),
       run: ({ attachmentId, entry, ...reading }) =>
         answered(async () => {
@@ -263,8 +205,7 @@ export class WorkOfficeTools implements OnModuleInit {
     opening: string,
     reading: ReadingAsked,
   ): Promise<string> {
-    const { lineCount, text } = await this.readLines(file, opening, reading);
-    return `${opening}, ${lineCountWords(lineCount)}:\n\n${text}`;
+    return linesWords(opening, await this.readLines(file, opening, reading));
   }
 
   private async pdfTextAnswer(
@@ -272,11 +213,11 @@ export class WorkOfficeTools implements OnModuleInit {
     opening: string,
     reading: ReadingAsked,
   ): Promise<string> {
-    const { lineCount, text } = await this.readLines(file, opening, reading);
-    if (lineCount === 0) {
-      return `${opening}. This PDF has no text to read, as a scanned one has none; ask the user what it holds if you need to know.`;
-    }
-    return `${opening}, its text in ${lineCountWords(lineCount)}, a marker line before each page:\n\n${text}`;
+    return pdfTextWords(
+      opening,
+      await this.readLines(file, opening, reading),
+      "This PDF has no text to read, as a scanned one has none; ask the user what it holds if you need to know.",
+    );
   }
 
   private async zipEntriesAnswer(
@@ -284,13 +225,10 @@ export class WorkOfficeTools implements OnModuleInit {
     opening: string,
     reading: ReadingAsked,
   ): Promise<string> {
-    const { lineCount, text } = await this.attachments.readZipEntries(
-      file.id,
-      lineReading(reading),
-      ATTACHMENT_ANSWER_BUDGET - opening.length - LINES_HEADING_ROOM,
+    return zipEntriesWords(
+      opening,
+      await this.attachments.readZipEntries(file.id, lineReading(reading), linesBudget(opening)),
     );
-    if (lineCount === 0) return `${opening}. This zip holds no file.`;
-    return `${opening}, a zip of ${fileCountWords(lineCount)}, each by its path and size; read one with entry:\n\n${text}`;
   }
 
   private async zipEntryAnswer(
@@ -303,21 +241,14 @@ export class WorkOfficeTools implements OnModuleInit {
       file.id,
       path,
       lineReading(reading),
-      ATTACHMENT_ANSWER_BUDGET -
-        opening.length -
-        path.length -
-        ZIP_ENTRY_HEADING_ROOM -
-        LINES_HEADING_ROOM,
+      zipEntryLinesBudget(opening, path),
     );
-    const entryOpening = `${opening}, a zip.\n\nIn it, ${zipEntryLine(read.entry)}`;
+    const entryOpening = zipEntryOpening(opening, read.entry);
     switch (read.reading) {
       case "lines":
-        return `${entryOpening}, ${lineCountWords(read.part.lineCount)}:\n\n${read.part.text}`;
+        return linesWords(entryOpening, read.part);
       case "pdf-text":
-        if (read.part.lineCount === 0) {
-          return `${entryOpening}. This PDF has no text to read, as a scanned one has none.`;
-        }
-        return `${entryOpening}, its text in ${lineCountWords(read.part.lineCount)}, a marker line before each page:\n\n${read.part.text}`;
+        return pdfTextWords(entryOpening, read.part, NO_PDF_TEXT);
       case "picture":
         return {
           text: `${entryOpening}.`,
@@ -325,7 +256,7 @@ export class WorkOfficeTools implements OnModuleInit {
           pictures: [{ name: baseNameOf(path), mediaType: read.mediaType, content: read.content }],
         };
       case "unreadable":
-        return `${entryOpening}. It is neither text, a PDF nor an image, so it can't be read.`;
+        return `${entryOpening}. ${UNREADABLE_FILE}`;
     }
   }
 
@@ -334,11 +265,7 @@ export class WorkOfficeTools implements OnModuleInit {
     opening: string,
     reading: ReadingAsked,
   ): Promise<LinesPart> {
-    return this.attachments.readLines(
-      file.id,
-      lineReading(reading),
-      ATTACHMENT_ANSWER_BUDGET - opening.length - LINES_HEADING_ROOM,
-    );
+    return this.attachments.readLines(file.id, lineReading(reading), linesBudget(opening));
   }
 
   private async pictureAnswer(
@@ -517,55 +444,6 @@ export class WorkOfficeTools implements OnModuleInit {
         return `Attached to a message in Thread ${owner.threadId}.`;
     }
   }
-}
-
-interface ReadingAsked {
-  readonly fromLine?: number | undefined;
-  readonly fromCharacter?: number | undefined;
-  readonly lineCount?: number | undefined;
-  readonly search?: string | undefined;
-  readonly contextLines?: number | undefined;
-}
-
-/**
- * A search when a phrase is given, else a slice; a file read by its id alone is its start. A
- * search reads whole lines, so it takes no fromCharacter.
- */
-function lineReading({
-  fromLine,
-  fromCharacter,
-  lineCount,
-  search,
-  contextLines,
-}: ReadingAsked): LineReading {
-  if (search !== undefined && fromCharacter !== undefined) {
-    throw new WorkToolRefused(
-      "fromCharacter reads on in one line of a slice; leave it out of a search, or leave out search to read the line on.",
-    );
-  }
-  return search === undefined
-    ? {
-        kind: "slice",
-        fromLine: fromLine ?? 1,
-        fromCharacter: fromCharacter ?? 1,
-        lineCount: lineCount ?? DEFAULT_LINE_COUNT,
-      }
-    : {
-        kind: "search",
-        phrase: search,
-        fromLine: fromLine ?? 1,
-        contextLines: contextLines ?? DEFAULT_CONTEXT_LINES,
-      };
-}
-
-/** "1 file", "1,312 files". */
-function fileCountWords(count: number): string {
-  return count === 1 ? "1 file" : `${count.toLocaleString("en-US")} files`;
-}
-
-/** A path's last part, as a picture is named. */
-function baseNameOf(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
 }
 
 /** create_task's and capture_idea's input naming the Task the new record was found while working on. */

@@ -100,13 +100,21 @@ export const authorityValueSchema = z.discriminatedUnion("kind", [
 ]);
 export type AuthorityValue = z.infer<typeof authorityValueSchema>;
 
-/** A row's setting: one value, or one on the person's own records and one on others'. */
+/**
+ * A row's setting: one value; one on the person's own records and one on others'; or, for Write
+ * files, one in the work's places and one elsewhere (spec §6 › The Files space by Agents).
+ */
 export const authoritySettingSchema = z.union([
   authorityValueSchema,
   z.object({
     kind: z.literal("own-and-others"),
     own: authorityValueSchema,
     others: authorityValueSchema,
+  }),
+  z.object({
+    kind: z.literal("places-and-elsewhere"),
+    places: authorityValueSchema,
+    elsewhere: authorityValueSchema,
   }),
 ]);
 export type AuthoritySetting = z.infer<typeof authoritySettingSchema>;
@@ -136,6 +144,8 @@ export const authorityRowSchema = z.object({
   cap: authorityCapSchema.nullable(),
   /** Whether it may take an own and an others' value (Work, Initiatives and Ideas records). */
   ownAndOthers: z.boolean(),
+  /** Whether it takes a value in the work's places and one elsewhere (Write files). */
+  placesAndElsewhere: z.boolean(),
   /** The Agent follows it in plain words, as no Office tool holds it yet. */
   followed: z.boolean(),
   /** The Office tool that enforces a followed group all the same, such as `run_environment_check`. */

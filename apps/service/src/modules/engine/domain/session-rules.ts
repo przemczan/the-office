@@ -57,6 +57,12 @@ export interface SessionRules {
    */
   readonly officeFiles: readonly string[];
   /**
+   * The local-disk Files spaces' root folders, absolute, refused as The Office's own files are
+   * (spec §2.17, "Reaching a Files space from a worktree"). Read at each check, never kept, so a
+   * folder saved a moment ago is refused at once; none when left out.
+   */
+  readonly filesSpaceRoots?: () => readonly string[];
+  /**
    * The folders inside The Office's files that hold Projects' clones (spec §5.5 Defaults): not The
    * Office's own, so a session reads them as it reads a path-added Project's folder.
    */

@@ -10,7 +10,7 @@
 ## Talks to
 
 - Prompt templates (`ENGINE_PROMPT_TEMPLATES`, loaded once per `open()`), Busy work (each Agent turn); otherwise no module. Office updates imports Engine, never the reverse. It never reads Skills: Skills counts `SkillCalled`.
-- Others register into it: Office tools (`OfficeToolRegistry`), Save checks (`EngineSettingsChecks`, People's capability check), removal moves (`EngineReferenceMoves`: Projects, Work); Conversations fills `OfficeToolRuling`.
+- Others register into it: Office tools (`OfficeToolRegistry`), Save checks (`EngineSettingsChecks`, People's capability check), removal moves (`EngineReferenceMoves`: Projects, Work); Conversations fills `OfficeToolRuling`; Files registers the local-disk Files space roots (`FilesSpaceRoots`).
 - People, Projects and Work hold `EngineReferenceLock` over their saves of an engine reference.
 
 ## Traps
@@ -27,6 +27,7 @@
 - Claude Code logins are exclusive under `loginChanges`. `EngineAccountsModule` is held by `AppModule` only; tests override `ClaudeCodeAccounts`, `CodexAccounts`, `CopilotCliAccounts`; the end-to-end service binds the `StandIn…Accounts`.
 - Strict MCP config is always on (a Project's `.mcp.json` would otherwise start). The API loop judges an MCP call once, before it runs; Office tools are judged again as they run.
 - The Office rules hook is the only fence of Read/Grep/Glob (the engine's read fence is off). `readableInSecrets` is an allow-list (`engines/<id>/projects/` only). Workstation sessions judge secrets before their own folders (`SecretPaths.byPath`).
+- `SessionRules.filesSpaceRoots` is a function read at each check, never a list kept at session start: a newly saved Files space folder is refused at once. Every engine but the scripted one passes `FilesSpaceRoots` to `sessionOfficeRules`.
 - The container runtime deny's accepted limit: an indirect call (an npm script running `docker compose`) passes ([docs/container-runtime.md](../../../../../docs/container-runtime.md)). A new writing program goes in `WRITING_PROGRAMS`, a path-valued option in `PATH_VALUED`.
 - `.devcontainer/` writes are refused naming `WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL` (declared in `office-rules.ts`).
 - Codex: the MCP endpoint lists tools without annotations (a read-only annotation would run unjudged); its token goes only in the `Authorization` header config; `RuledMcpCalls` lets through only calls the rules allowed.
@@ -53,7 +54,7 @@
 
 ## Public entry (`index.ts`)
 
-EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegistry, DraftedOfficeCall, canonicalJson, fingerprintOf, timeMark, utcWords, withTimeMarksWorded, withTimeMarksWordedInUtc, TimeMarkForm, officeActionTool, SECRET_VALUES_GROUP, withSecretValues, SecretValuesOfCall, officeActionDraft, OfficeActionSubjectSnapshot, OfficeToolRuled, OfficeToolRuling, CommandJudgement, OfficeTool, OfficeToolCall, OfficeToolApplication, OfficeToolAuthority, OfficeToolChangedField, OfficeToolDraft, OfficeToolRedactedInput, OfficeToolPicture, OfficeToolResult, OfficeToolSubject, OfficeToolUser, ToolArea, CORE_AREA, UsageWindowState, UsageWindowReading, UsedUpUsageWindow, UsageWindowSamples, UsageWindowsNow, EngineUsageWindowsNow, EngineWindowsNow, UsageWindowRatios, EngineAdded, EngineDown, EngineRemoved, SkillCalled, UsageWindowReset, UsageWindowsChanged, UsageWindowsRead, UsageWindowUsedUp, EngineModels, StandInEngineSettings, EngineModelLists, usageWindowWords, showsFree, UsageWindowName, EngineSettingsChecks, EngineCascadeSettings, EngineSettingsSave, EngineReferenceMoves, EngineReferences, EngineReferenceLock, movedEngineId, movedEngineOverride, movedStandInList, EngineRemoval, MovedEngineReference, effortsTakenBy, ENGINE_TYPE_NAMES, FIRST_CLAUDE_CODE_ENGINE, hasUsageWindows, offeredModels, Effort, Engine, EngineId, EngineKind, EngineModel, OfficeDefault, engineTypeOffersOf, modelEffortProblems, EngineTypeOffers, ModelAndEffortSetting, engineThroughStandIns, engineToRunOn, standInListProblems, standInListWithout, standInListWithPlaced, EngineStandInChoice, StandInNeeds, DayUsage, ModelDayUsage, ModelPrices, READ_ONLY_GIT_COMMANDS, READ_ONLY_SHELL_RULE, WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL, RUN_PROJECT_COMMAND_TOOL, EngineModule, EngineAccountsModule, ScriptedEngine, CarriedSession, ScriptedEngineProcess, readRecording, SessionScript, ScriptedEngineModule, ClaudeCodeAccounts, StandInClaudeCodeAccounts, CodexAccounts, StandInCodexAccounts, CopilotCliAccounts, StandInCopilotCliAccounts, OPENAI_COMPATIBLE_API_CAPABILITIES, CODEX_CAPABILITIES, COPILOT_CLI_CAPABILITIES, GEMINI_CLI_CAPABILITIES, NewSession, NoEngineListed, SessionNotCarried, EngineSession, ApprovalCall, ApprovalHold, HomeAreas, OfficeToolLoading
+EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegistry, DraftedOfficeCall, FilesSpaceRoots, FilesSpaceRootSource, canonicalJson, fingerprintOf, timeMark, utcWords, withTimeMarksWorded, withTimeMarksWordedInUtc, TimeMarkForm, officeActionTool, SECRET_VALUES_GROUP, withSecretValues, SecretValuesOfCall, officeActionDraft, OfficeActionSubjectSnapshot, OfficeToolRuled, OfficeToolRuling, CommandJudgement, OfficeTool, OfficeToolCall, OfficeToolApplication, OfficeToolAuthority, OfficeToolChangedField, OfficeToolDraft, OfficeToolRedactedInput, OfficeToolPicture, OfficeToolResult, OfficeToolPlace, OfficeToolSubject, OfficeToolUser, ToolArea, CORE_AREA, UsageWindowState, UsageWindowReading, UsedUpUsageWindow, UsageWindowSamples, UsageWindowsNow, EngineUsageWindowsNow, EngineWindowsNow, UsageWindowRatios, EngineAdded, EngineDown, EngineRemoved, SkillCalled, UsageWindowReset, UsageWindowsChanged, UsageWindowsRead, UsageWindowUsedUp, EngineModels, StandInEngineSettings, EngineModelLists, usageWindowWords, showsFree, UsageWindowName, EngineSettingsChecks, EngineCascadeSettings, EngineSettingsSave, EngineReferenceMoves, EngineReferences, EngineReferenceLock, movedEngineId, movedEngineOverride, movedStandInList, EngineRemoval, MovedEngineReference, effortsTakenBy, ENGINE_TYPE_NAMES, FIRST_CLAUDE_CODE_ENGINE, hasUsageWindows, offeredModels, Effort, Engine, EngineId, EngineKind, EngineModel, OfficeDefault, engineTypeOffersOf, modelEffortProblems, EngineTypeOffers, ModelAndEffortSetting, engineThroughStandIns, engineToRunOn, standInListProblems, standInListWithout, standInListWithPlaced, EngineStandInChoice, StandInNeeds, DayUsage, ModelDayUsage, ModelPrices, READ_ONLY_GIT_COMMANDS, READ_ONLY_SHELL_RULE, WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL, RUN_PROJECT_COMMAND_TOOL, EngineModule, EngineAccountsModule, ScriptedEngine, CarriedSession, ScriptedEngineProcess, readRecording, SessionScript, ScriptedEngineModule, ClaudeCodeAccounts, StandInClaudeCodeAccounts, CodexAccounts, StandInCodexAccounts, CopilotCliAccounts, StandInCopilotCliAccounts, OPENAI_COMPATIBLE_API_CAPABILITIES, CODEX_CAPABILITIES, COPILOT_CLI_CAPABILITIES, GEMINI_CLI_CAPABILITIES, NewSession, NoEngineListed, SessionNotCarried, EngineSession, ApprovalCall, ApprovalHold, HomeAreas, OfficeToolLoading
 
 ## Domain events
 
@@ -247,7 +248,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `session-office-rules.ts`: EngineRuleParts, sessionOfficeRules
 - `tool-actions.ts`: agentAction
 - `tool-decision.ts`: SessionHolds, toolDecision
-- Tests: foreground-sub-agents.test.ts, office-tool-call.test.ts, session-office-rules.test.ts, tool-actions.test.ts, tool-decision.test.ts
+- Tests: foreground-sub-agents.test.ts, office-tool-call.test.ts, session-office-rules.full.test.ts, session-office-rules.test.ts, tool-actions.test.ts, tool-decision.test.ts
 
 ### adapters/office-tools/
 
@@ -369,6 +370,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `engine-sessions.ts`: SessionSettings, SessionStart, EngineSessions, StandInOptions
 - `engine-settings-checks.ts`: EngineCascadeSettings, engineCascadeSettingsOf, EngineSettingsSave, EngineSettingsCheck, EngineSettingsChecks
 - `engine-settings-service.ts`: EngineSettingsService, EngineRemovalPreview, EngineModelChoices, EngineWindowStart, EngineWindowStarts
+- `files-space-roots.ts`: FilesSpaceRootSource, FilesSpaceRoots
 - `model-prices.ts`: ModelPrices
 - `next-window-starts.ts`: NextWindowStarts
 - `office-tool-pair.ts`: LIST_OFFICE_TOOLS, CALL_OFFICE_TOOL, officeToolPair
@@ -448,7 +450,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `office-tool-ruling.fixtures.ts`: RUN_EVERY_CALL
 - `office-tool-ruling.ts`: OfficeToolRuled, OfficeToolRuling
 - `office-tool.fixtures.ts`: anOfficeToolCall
-- `office-tool.ts`: CommandJudgement, OfficeToolCall, OfficeToolUser, OfficeToolPicture, OfficeToolResult, OfficeToolAuthority, OfficeToolRedactedInput, OfficeToolSubject, OfficeToolChangedField, OfficeToolDraft, OfficeToolApplication, ToolArea, CORE_AREA, OfficeTool
+- `office-tool.ts`: CommandJudgement, OfficeToolCall, OfficeToolUser, OfficeToolPicture, OfficeToolResult, OfficeToolAuthority, OfficeToolPlace, OfficeToolRedactedInput, OfficeToolSubject, OfficeToolChangedField, OfficeToolDraft, OfficeToolApplication, ToolArea, CORE_AREA, OfficeTool
 - `search-endpoint-client.ts`: SearchResult, SearchFailed, SearchEndpointClient
 - `session-events.ts`: TokenUsage, NO_TOKENS, addedTokens, countedTokens, TextEvent, ToolCallEvent, ToolResultEvent, BackgroundEnding, SubAgentStartedEvent, SubAgentChangedEvent, SubAgentProgressEvent, SubAgentEndedEvent, ProcessStartedEvent, ProcessOutputEvent, ProcessEndedEvent, RefusedBy, ToolRefusedEvent, TurnTokensEvent, ContextReadEvent, TurnOutcome, UNKNOWN_RESET_RETRY_MS, UsedUpWindow, TurnEndedEvent, RateLimitStatus, RateLimitEvent, McpServerNotStartedEvent, BackgroundEvent, SessionEvent, KnownUsageWindowName, UsageWindowName
 - `session-language-servers.ts`: PreparedLanguageServers, SessionLanguageServers

@@ -35,6 +35,7 @@ import type { SessionEvent, ToolCallEvent, TurnEndedEvent } from "../../ports/se
 import type { SessionOptions } from "../../ports/session-options.js";
 import { COPILOT_CLI_CAPABILITIES, CopilotSdkEngine, SHELL_TOOLS } from "./copilot-cli-engine.js";
 import { StandInCopilotRuntime } from "./copilot-runtime.fixtures.js";
+import { FilesSpaceRoots } from "../../application/files-space-roots.js";
 
 const TOKEN = "github_pat_for_the_tests_only";
 
@@ -120,7 +121,11 @@ describe("CopilotSdkEngine on a stand-in runtime", () => {
   });
 
   function engine(): CopilotSdkEngine {
-    return new CopilotSdkEngine(new OfficeDataDirectory(officeData), runtime.open);
+    return new CopilotSdkEngine(
+      new OfficeDataDirectory(officeData),
+      new FilesSpaceRoots(),
+      runtime.open,
+    );
   }
 
   function options(overrides: Partial<SessionOptions> = {}): SessionOptions {
@@ -775,7 +780,7 @@ describe.runIf((MODE === "live" || MODE === "record") && LIVE_TOKEN !== undefine
     function freshEngine(): AgentEngine {
       recorder = new CopilotRecorder(sdkCopilotSessions(processTrees));
       recorders.push(recorder);
-      const copilot = new CopilotSdkEngine(officeData, recorder.tap);
+      const copilot = new CopilotSdkEngine(officeData, new FilesSpaceRoots(), recorder.tap);
       return MODE === "record" ? new RecordingEngine(copilot) : copilot;
     }
 
@@ -888,7 +893,7 @@ describe("CopilotSdkEngine on stand-in runtimes replaying the recordings", () =>
 
   async function replaying(scenario: string): Promise<AgentEngine> {
     const replay = await CopilotReplay.of(recording(scenario));
-    const copilot = new CopilotSdkEngine(officeData, replay.open);
+    const copilot = new CopilotSdkEngine(officeData, new FilesSpaceRoots(), replay.open);
     replays.set(copilot, replay);
     return copilot;
   }
@@ -912,7 +917,9 @@ describe("CopilotSdkEngine on stand-in runtimes replaying the recordings", () =>
     engineFor: (scenario) =>
       SESSIONLESS_SCENARIOS.includes(scenario)
         ? Promise.resolve(
-            new CopilotSdkEngine(officeData, () => Promise.reject(new Error("No runtime here."))),
+            new CopilotSdkEngine(officeData, new FilesSpaceRoots(), () =>
+              Promise.reject(new Error("No runtime here.")),
+            ),
           )
         : replaying(scenario),
     afterScenario: (scenario, used) => {

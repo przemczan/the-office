@@ -8,6 +8,13 @@ import {
   type AuthorityGroup,
   type AuthorityInEffect,
 } from "../../people/index.domain.js";
+import {
+  COPY_TO_WORKTREE_TOOL,
+  FILES_SPACE_TOOL_GROUPS,
+  LIST_FILES_SPACES_TOOL,
+  READ_FILES_TOOL_NAMES,
+  SAVE_TO_FILES_SPACE_TOOL,
+} from "./files-space-tool-names.js";
 import { offeredTools } from "./office-tool-ruling.js";
 
 /**
@@ -29,6 +36,18 @@ export const HAND_WRITTEN_TOOL_GROUPS: Readonly<Record<string, AuthorityGroup>> 
   show_office_status: "showOfficeStatus",
   ...Object.fromEntries(READ_THE_PAGE_TOOL_NAMES.map((tool) => [tool, "readThePage"])),
   ...Object.fromEntries(OPERATE_THE_PAGE_TOOL_NAMES.map((tool) => [tool, "operateThePage"])),
+  ...Object.fromEntries(READ_FILES_TOOL_NAMES.map((tool) => [tool, "readFiles"])),
+  [COPY_TO_WORKTREE_TOOL]: "readFiles",
+  [SAVE_TO_FILES_SPACE_TOOL]: "writeFiles",
+};
+
+/**
+ * The Core tools a group still leaves out (spec 2.5 › The Brief, 6 › Tool areas): `list_files_spaces`
+ * reads in Core, ruled by nothing, but a person whose Read files is Never has no Files space to
+ * reach, so it is neither offered nor named.
+ */
+export const CORE_TOOLS_LEFT_OUT_BY_GROUP: Readonly<Record<string, AuthorityGroup>> = {
+  [LIST_FILES_SPACES_TOOL]: "readFiles",
 };
 
 /** The group of `tool` when it is a hand-written tool that follows one. */
@@ -130,6 +149,8 @@ export function offeredToPerson(
   for (const name of homeTools) {
     const group = handWrittenGroupOf(name);
     if (group !== undefined && !groupOf.has(name)) groupOf.set(name, group);
+    const leftOutBy = CORE_TOOLS_LEFT_OUT_BY_GROUP[name];
+    if (leftOutBy !== undefined && !groupOf.has(name)) groupOf.set(name, leftOutBy);
   }
   const named = stageThread
     ? [...homeTools]
@@ -144,4 +165,23 @@ export function offeredToPerson(
     offeredTools(named, groupOf, authority, ownWorkGroupOf),
     groupOf,
   );
+}
+
+/**
+ * `tools` with its Files space tools narrowed by `authority`: each at Never left out, as an Agent
+ * Stage's list is (spec 2.3.1 › An Agent Stage's Office tools); its other tools as they are.
+ */
+export function offeredFilesSpaceTools(
+  tools: readonly string[],
+  authority: AuthorityInEffect,
+): string[] {
+  const groupOf = new Map(Object.entries(FILES_SPACE_TOOL_GROUPS));
+  const offered = new Set(
+    offeredTools(
+      tools.filter((name) => groupOf.has(name)),
+      groupOf,
+      authority,
+    ),
+  );
+  return tools.filter((name) => !groupOf.has(name) || offered.has(name));
 }

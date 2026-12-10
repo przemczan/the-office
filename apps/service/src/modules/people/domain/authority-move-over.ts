@@ -1,5 +1,9 @@
 import {
+  PLACES_AND_ELSEWHERE_GROUPS,
+  placesAndElsewhere,
+  presetAuthority,
   PROPOSAL,
+  sidesOf,
   withoutPresetDefaults,
   type Authority,
   type AuthorityGroup,
@@ -95,6 +99,28 @@ export function authorityMovedOver(
     publishOutsideThePipeline: switches.publishOutsideThePipeline,
   };
   return withoutPresetDefaults(roleKey, moved);
+}
+
+/**
+ * The Authority with each row that takes a value in the work's places and one elsewhere (Write
+ * files) as that pair, as a stored card is read: a row a card saved before the pair holds as one
+ * value (or an own and others' pair's others' value) moves over to the preset's value in the work's
+ * places and that value elsewhere, since it was the one every write was ruled by. A row the card
+ * leaves out stands at the preset's default, its pair; the Caretaker's Authority is fixed.
+ */
+export function placesAndElsewhereMovedOver(roleKey: string, authority: Authority): Authority {
+  if (roleKey === CARETAKER) return authority;
+  let moved: Partial<Record<AuthorityGroup, AuthoritySetting>> | undefined;
+  for (const group of PLACES_AND_ELSEWHERE_GROUPS) {
+    const setting = authority[group];
+    if (setting === undefined || setting.kind === "places-and-elsewhere") continue;
+    const preset = presetAuthority(roleKey)[group];
+    const [places] = sidesOf(preset);
+    const elsewhere = setting.kind === "own-and-others" ? setting.others : setting;
+    moved ??= { ...authority };
+    moved[group] = placesAndElsewhere(places, elsewhere);
+  }
+  return moved ?? authority;
 }
 
 /**

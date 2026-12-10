@@ -2,6 +2,7 @@ export { EngineSessions, type StandInOptions } from "./application/engine-sessio
 export { EngineRefused } from "./domain/engine-refused.js";
 export type { EngineCapability } from "./ports/agent-engine.js";
 export { OfficeToolRegistry, type DraftedOfficeCall } from "./application/office-tool-registry.js";
+export { FilesSpaceRoots, type FilesSpaceRootSource } from "./application/files-space-roots.js";
 export { canonicalJson, fingerprintOf } from "./domain/canonical-json.js";
 export {
   timeMark,
@@ -32,6 +33,7 @@ export type {
   OfficeToolRedactedInput,
   OfficeToolPicture,
   OfficeToolResult,
+  OfficeToolPlace,
   OfficeToolSubject,
   OfficeToolUser,
   ToolArea,

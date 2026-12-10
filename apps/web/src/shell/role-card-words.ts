@@ -240,8 +240,14 @@ export function authorityValueLabel(value: AuthorityValue, roleTitles: RoleTitle
     : AUTHORITY_VALUE_LABELS[value.kind];
 }
 
-/** A setting in words; a pair whose sides differ as "Own: Allowed · Others': Ask me". */
+/**
+ * A setting in words; an own-and-others pair whose sides differ as "Own: Allowed · Others': Ask me",
+ * a places-and-elsewhere pair always as "In the work's places: Allowed · Elsewhere: Ask me".
+ */
 export function authoritySettingLabel(setting: AuthoritySetting, roleTitles: RoleTitles): string {
+  if (setting.kind === "places-and-elsewhere") {
+    return `In the work's places: ${authorityValueLabel(setting.places, roleTitles)} · Elsewhere: ${authorityValueLabel(setting.elsewhere, roleTitles)}`;
+  }
   if (setting.kind !== "own-and-others") return authorityValueLabel(setting, roleTitles);
   if (sameAuthorityValue(setting.own, setting.others)) {
     return authorityValueLabel(setting.own, roleTitles);
@@ -254,11 +260,23 @@ export function sameAuthorityValue(first: AuthorityValue, second: AuthorityValue
   return first.kind === second.kind;
 }
 
-/** A setting's own and others' values; one value is both. */
+/**
+ * A setting's two values: own and others', or in the work's places and elsewhere; one value is both.
+ */
 export function ownAndOthersOf(
   setting: AuthoritySetting,
-): readonly [own: AuthorityValue, others: AuthorityValue] {
-  return setting.kind === "own-and-others" ? [setting.own, setting.others] : [setting, setting];
+): readonly [first: AuthorityValue, second: AuthorityValue] {
+  if (setting.kind === "own-and-others") return [setting.own, setting.others];
+  if (setting.kind === "places-and-elsewhere") return [setting.places, setting.elsewhere];
+  return [setting, setting];
+}
+
+/** The setting of a value in the work's places and one elsewhere: always the pair. */
+export function placesSettingOf(
+  places: AuthorityValue,
+  elsewhere: AuthorityValue,
+): AuthoritySetting {
+  return { kind: "places-and-elsewhere", places, elsewhere };
 }
 
 /** A pair with two equal sides is the same setting as its one value. */

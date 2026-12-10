@@ -9,6 +9,7 @@ import {
   FROM_SCRATCH_AUTHORITY,
   hardSwitchesOf,
   heldToCap,
+  placesAndElsewhere,
   presetAuthority,
   PROPOSAL,
   valuesTakenBy,
@@ -187,6 +188,59 @@ describe("authorityProblems", () => {
     ).toEqual(["Moving work takes one value, the same on everyone's work."]);
   });
 
+  // Spec §6 › The Files space by Agents: Write files is always a value in the work's places and
+  // one elsewhere, each half taking the row's values; no other row takes that pair.
+  it("takes only a pair in the work's places and elsewhere on Write files", () => {
+    expect(
+      authorityProblems(
+        "developer",
+        { writeFiles: placesAndElsewhere(ALLOWED, consult("cto")) },
+        CONSULTABLE,
+      ),
+    ).toEqual([]);
+    expect(
+      authorityProblems(
+        "developer",
+        { writeFiles: placesAndElsewhere(PROPOSAL, NEVER) },
+        CONSULTABLE,
+      ),
+    ).toEqual([]);
+    for (const setting of [ALLOWED, NEVER, ownAllowedOthersAskMe]) {
+      expect(authorityProblems("developer", { writeFiles: setting }, CONSULTABLE)).toEqual([
+        "Write files takes a value in the work's places and one elsewhere.",
+      ]);
+    }
+    expect(
+      authorityProblems(
+        "developer",
+        { writeFiles: placesAndElsewhere(ALLOWED, consult("janitor")) },
+        CONSULTABLE,
+      ),
+    ).toEqual(["Write files consults a Role The Office doesn't know."]);
+  });
+
+  it("refuses a pair in the work's places and elsewhere on any other row", () => {
+    for (const group of ["readFiles", "taskRecords", "movingWork"] as const) {
+      expect(
+        authorityProblems(
+          "developer",
+          { [group]: placesAndElsewhere(ALLOWED, ASK_ME) },
+          CONSULTABLE,
+        ),
+      ).toEqual([
+        expect.stringContaining("takes no value in the work's places apart from elsewhere."),
+      ]);
+    }
+  });
+
+  it("marks Write files alone as taking a value in the work's places and one elsewhere", () => {
+    const marked = AUTHORITY_AREAS.flatMap(({ rows }) => rows)
+      .filter((row) => row.placesAndElsewhere)
+      .map(({ group }) => group);
+
+    expect(marked).toEqual(["writeFiles"]);
+  });
+
   it("refuses a Consult of a Role The Office doesn't know, and of the Role itself", () => {
     expect(
       authorityProblems("developer", { runInstalls: consult("janitor") }, CONSULTABLE),
@@ -234,6 +288,7 @@ describe("the Caretaker's Authority", () => {
     const expected = Object.fromEntries(
       AUTHORITY_GROUPS.map((group): [AuthorityGroup, AuthoritySetting] => {
         if (group === "taskRecords" || group === "ideas") return [group, ownAllowedOthersAskMe];
+        if (group === "writeFiles") return [group, placesAndElsewhere(NEVER, NEVER)];
         if (askMe.includes(group)) return [group, ASK_ME];
         if (
           [
