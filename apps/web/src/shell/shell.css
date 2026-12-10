@@ -1107,8 +1107,11 @@ button.shell-strip-alarm:hover {
 /* A page lays itself out by its own width, which the chat drawer can take from: `@container page`,
    with each width the window's less the icon-only rail's 56px. */
 /* Opaque, so the browser scrolls the page on the compositor. Transparent, it repaints the page on
-   every scroll step while the live dots' layers move apart from it, and they lag behind. */
+   every scroll step while the live dots' layers move apart from it, and they lag behind.
+   Positioned, so what a page positions absolutely, such as `.visually-hidden`, scrolls and clips
+   with it rather than stretching the document past the shell. */
 .shell-main {
+  position: relative;
   grid-column: 2;
   min-width: 0;
   overflow: auto;

@@ -147,6 +147,16 @@ test.describe("the Stats", () => {
       // The local disk reports its free space by statfs.
       await expect(row).toContainText(/\d+(\.\d)? (bytes|KB|MB|GB) left/);
       await expect(row).not.toContainText("Not reported");
+      // `.shell-main` scrolls the page: the row's hidden "Space left: ", far below the fold, doesn't
+      // stretch the document past the shell.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const root = document.documentElement;
+            return root.scrollHeight - root.clientHeight;
+          }),
+        )
+        .toBe(0);
       await screenshotScenario(page, "stats-files-spaces-block", { inView: block });
 
       await page.getByRole("group", { name: "Range" }).getByRole("tab", { name: "24 h" }).click();
