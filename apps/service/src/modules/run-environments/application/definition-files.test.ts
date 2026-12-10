@@ -11,10 +11,10 @@ describe("readDefinitionIn", () => {
 
     expect(reading.problems).toEqual([]);
     expect(reading.value).toMatchObject({
-      composeFiles: [".devcontainer/compose.yaml"],
+      composeFiles: [".devcontainer/compose.yaml", ".devcontainer/compose.s3.yaml"],
       service: "checks",
       serviceImage: { kind: "build", context: ".devcontainer" },
-      runServices: ["checks", "postgres"],
+      runServices: ["checks", "postgres", "s3"],
       volumes: [],
       overrideCommand: true,
       user: "root",

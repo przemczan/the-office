@@ -25,12 +25,25 @@ export interface StorageTestOptions {
 
 export type MakeStorage = (options: StorageTestOptions) => Promise<StorageUnderTest>;
 
+/** How the suite runs on one adapter. */
+export interface StoragePortSuiteOptions {
+  /**
+   * The part size of the tests that write in several parts: the adapter's smallest, such as S3's
+   * 5 MiB; 4 bytes when left out.
+   */
+  readonly partSize?: number;
+}
+
 /**
  * What every adapter of the storage port does (spec §2.17, "The storage port"), as tests each
  * adapter runs against itself on a storage of its kind. The failures no storage can be made to
  * answer alike (not allowed, unreachable, full) are each adapter's own tests'.
  */
-export function describeStoragePort(name: string, makeStorage: MakeStorage): void {
+export function describeStoragePort(
+  name: string,
+  makeStorage: MakeStorage,
+  { partSize = 4 }: StoragePortSuiteOptions = {},
+): void {
   describe(`the storage port on ${name}`, () => {
     let made: StorageUnderTest[] = [];
 
@@ -167,16 +180,18 @@ export function describeStoragePort(name: string, makeStorage: MakeStorage): voi
     describe("write in parts", () => {
       it("puts the parts in place, sent in any order, a part sent again replacing it", async () => {
         const storage = await fresh();
-        let token = await storage.beginWrite("parts.txt", start(10, "if-free", 4));
-        token = roundTripped(await storage.writePart(roundTripped(token), 3, partOf("89")));
-        token = roundTripped(await storage.writePart(token, 1, partOf("xxxx")));
-        token = roundTripped(await storage.writePart(token, 2, partOf("4567")));
-        token = roundTripped(await storage.writePart(token, 1, partOf("0123")));
+        const whole = digits(2 * partSize + 2);
+        const part = (number: number) => partAt(whole, partSize, number);
+        let token = await storage.beginWrite("parts.txt", start(whole.length, "if-free", partSize));
+        token = roundTripped(await storage.writePart(roundTripped(token), 3, partOf(part(3))));
+        token = roundTripped(await storage.writePart(token, 1, partOf("x".repeat(partSize))));
+        token = roundTripped(await storage.writePart(token, 2, partOf(part(2))));
+        token = roundTripped(await storage.writePart(token, 1, partOf(part(1))));
         await storage.completeWrite(token);
 
-        expect(await textOf(await storage.read("parts.txt"))).toBe("0123456789");
+        expect(await textOf(await storage.read("parts.txt"))).toBe(whole);
         expect(await storage.stat("parts.txt")).toEqual(
-          expect.objectContaining({ kind: "file", size: 10 }),
+          expect.objectContaining({ kind: "file", size: whole.length }),
         );
       });
 
@@ -252,8 +267,12 @@ export function describeStoragePort(name: string, makeStorage: MakeStorage): voi
 
       it("refuses to complete a write whose parts don't make its size", async () => {
         const storage = await fresh();
-        const token = await storage.beginWrite("short.txt", start(8, "if-free", 4));
-        await storage.writePart(token, 1, partOf("abcd"));
+        const first = partAt(digits(2 * partSize), partSize, 1);
+        const token = await storage.beginWrite(
+          "short.txt",
+          start(2 * partSize, "if-free", partSize),
+        );
+        await storage.writePart(token, 1, partOf(first));
 
         expect(await failureKind(storage.completeWrite(token))).toBe("refused-by-the-storage");
         await storage.abortWrite(token);
@@ -262,15 +281,17 @@ export function describeStoragePort(name: string, makeStorage: MakeStorage): voi
 
       it("refuses a part holding fewer bytes than its size, and takes it whole when sent again", async () => {
         const storage = await fresh();
-        const token = await storage.beginWrite("cut.txt", start(8, "if-free", 4));
-        await storage.writePart(token, 2, partOf("4567"));
+        const whole = digits(2 * partSize);
+        const first = partAt(whole, partSize, 1);
+        const token = await storage.beginWrite("cut.txt", start(whole.length, "if-free", partSize));
+        await storage.writePart(token, 2, partOf(partAt(whole, partSize, 2)));
 
-        expect(await failureKind(storage.writePart(token, 1, partOf("01")))).toBe(
+        expect(await failureKind(storage.writePart(token, 1, partOf(first.slice(0, 2))))).toBe(
           "refused-by-the-storage",
         );
-        await storage.writePart(token, 1, partOf("0123"));
+        await storage.writePart(token, 1, partOf(first));
         await storage.completeWrite(token);
-        expect(await textOf(await storage.read("cut.txt"))).toBe("01234567");
+        expect(await textOf(await storage.read("cut.txt"))).toBe(whole);
       });
 
       it("fails as not found for a write into a folder that isn't there", async () => {
@@ -461,6 +482,16 @@ export function describeStoragePort(name: string, makeStorage: MakeStorage): voi
 
 function start(size: number, mode: WriteMode, partSize = Math.max(size, 1)) {
   return { size, mode, partSize };
+}
+
+/** `0123456789…`, repeated to a length. */
+function digits(length: number): string {
+  return Array.from({ length }, (_, index) => String(index % 10)).join("");
+}
+
+/** One part of a text cut into parts of one size, counting from 1, the last holding the rest. */
+function partAt(text: string, partSize: number, partNumber: number): string {
+  return text.slice((partNumber - 1) * partSize, partNumber * partSize);
 }
 
 function partOf(text: string): Readable {

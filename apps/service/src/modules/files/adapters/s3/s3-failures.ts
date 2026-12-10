@@ -1,0 +1,99 @@
+import { StorageFailure, type StorageFailureKind } from "../../domain/storage-failure.js";
+
+// How an S3-compatible provider's errors are answered through the port (spec §2.17, "The storage
+// port"): by the error's name (the S3 error code), else its HTTP status, else the Node network
+// error under it, keeping the provider's message with the secret access key hidden.
+
+const KIND_BY_NAME: Readonly<Record<string, StorageFailureKind>> = {
+  NoSuchKey: "not-found",
+  NotFound: "not-found",
+  NoSuchUpload: "not-found",
+  // A bucket gone (or never there) leaves the Files space nothing to reach.
+  NoSuchBucket: "unreachable",
+  PreconditionFailed: "already-there",
+  // AWS's answer to two conditional writes on one key at once: the other one won.
+  ConditionalRequestConflict: "already-there",
+  AccessDenied: "not-allowed",
+  Forbidden: "not-allowed",
+  InvalidAccessKeyId: "not-allowed",
+  SignatureDoesNotMatch: "not-allowed",
+  AccountProblem: "not-allowed",
+  QuotaExceeded: "full",
+  XMinioStorageFull: "full",
+  XMinioAdminBucketQuotaExceeded: "full",
+  TimeoutError: "unreachable",
+  RequestTimeout: "unreachable",
+};
+
+const KIND_BY_STATUS: Readonly<Record<number, StorageFailureKind>> = {
+  403: "not-allowed",
+  404: "not-found",
+  412: "already-there",
+  507: "full",
+};
+
+/** Node's errors for a provider it couldn't reach or lost on the way. */
+const UNREACHABLE_CODES = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ETIMEDOUT",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EPIPE",
+]);
+
+const HIDDEN = "[hidden]";
+
+/**
+ * A provider's error as the port's failure, its message without the secret access key; one already
+ * a `StorageFailure` as it is.
+ */
+export function storageFailureOf(error: unknown, secretAccessKey: string): StorageFailure {
+  if (error instanceof StorageFailure) return error;
+  return new StorageFailure(kindOf(error), hidden(messageOf(error), secretAccessKey));
+}
+
+function kindOf(error: unknown): StorageFailureKind {
+  if (!isObject(error)) return "refused-by-the-storage";
+  const byName = typeof error.name === "string" ? KIND_BY_NAME[error.name] : undefined;
+  if (byName) return byName;
+  if (networkCodeOf(error) !== undefined) return "unreachable";
+  const status = statusOf(error);
+  return (status !== undefined && KIND_BY_STATUS[status]) || "refused-by-the-storage";
+}
+
+/** The HTTP status the provider answered, when it answered. */
+function statusOf(error: unknown): number | undefined {
+  if (!isObject(error) || !isObject(error.$metadata)) return undefined;
+  const status = error.$metadata.httpStatusCode;
+  return typeof status === "number" ? status : undefined;
+}
+
+function networkCodeOf(error: Record<string, unknown>): string | undefined {
+  for (const candidate of [error, error.cause]) {
+    if (isObject(candidate) && typeof candidate.code === "string") {
+      if (UNREACHABLE_CODES.has(candidate.code)) return candidate.code;
+    }
+  }
+  return undefined;
+}
+
+function messageOf(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  // A HEAD answer has no body, so the SDK's message is only the error's name or "UnknownError".
+  const status = statusOf(error);
+  const message = error.message || error.name;
+  return status === undefined || message.includes(String(status))
+    ? message
+    : `${message} (HTTP ${status})`;
+}
+
+function hidden(message: string, secret: string): string {
+  return secret === "" ? message : message.replaceAll(secret, HIDDEN);
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}

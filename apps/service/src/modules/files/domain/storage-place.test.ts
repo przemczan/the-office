@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   overlaps,
+  s3StorageIdentity,
   storagePlaceProblems,
   type PlaceSurroundings,
   type PlaceToJudge,
@@ -34,6 +35,29 @@ describe("overlaps", () => {
   it("finds a whole bucket overlapping every prefix in it", () => {
     const bucket = { storage: "s3 minio:9000 files", root: "" };
     expect(overlaps(bucket, { storage: "s3 minio:9000 files", root: "team" })).toBe(true);
+  });
+});
+
+describe("s3StorageIdentity", () => {
+  const bucket = { endpoint: "https://MinIO.example:9000/", bucket: "files" };
+
+  it("names the endpoint and bucket as one storage, however the endpoint is written", () => {
+    expect(s3StorageIdentity(bucket, "/team/")).toEqual({
+      storage: "s3:https://minio.example:9000/files",
+      root: "team",
+    });
+    expect(s3StorageIdentity({ endpoint: null, bucket: "files" }, null)).toEqual({
+      storage: "s3:aws/files",
+      root: "",
+    });
+  });
+
+  it("finds two Files spaces in one bucket overlapping by their prefixes", () => {
+    const team = s3StorageIdentity(bucket, "team");
+    expect(overlaps(team, s3StorageIdentity(bucket, "team/designs/"))).toBe(true);
+    expect(overlaps(team, s3StorageIdentity(bucket, ""))).toBe(true);
+    expect(overlaps(team, s3StorageIdentity(bucket, "team-two"))).toBe(false);
+    expect(overlaps(team, s3StorageIdentity({ ...bucket, bucket: "other" }, "team"))).toBe(false);
   });
 });
 

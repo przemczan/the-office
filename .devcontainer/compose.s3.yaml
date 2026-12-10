@@ -1,0 +1,34 @@
+# The S3-compatible test provider the S3 storage adapter's tests run against
+# (apps/service/docs/testing.md, "A Files space in a test instance of The Office"): a throwaway
+# MinIO reached only from this network, its data in memory and its keys plain test values.
+services:
+  s3:
+    # Upstream minio/minio is archived and its images are gone from Docker Hub; this is pgsty's
+    # community fork of the same server, pinned by digest. It is never bumped: the adapter's tests
+    # need only the S3 features this release has (If-None-Match, UploadPartCopy).
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: office-test
+      MINIO_ROOT_PASSWORD: office-test-secret
+    # In memory and capped, so test data can't eat the run environment's memory.
+    tmpfs:
+      - /data:size=256m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  checks:
+    environment:
+      OFFICE_TEST_S3_ENDPOINT: http://s3:9000
+      OFFICE_TEST_S3_REGION: us-east-1
+      OFFICE_TEST_S3_ACCESS_KEY_ID: office-test
+      OFFICE_TEST_S3_SECRET_ACCESS_KEY: office-test-secret
+      OFFICE_TEST_S3_FORCE_PATH_STYLE: "true"
+    depends_on:
+      s3:
+        condition: service_healthy

@@ -20,6 +20,9 @@
 - With `OFFICE_TEST_INSTANCE` on (`OfficeTestInstance`, injected `@Optional()` in `FilesSpaces`, off by default), the local-folder rule in `domain/storage-place.ts` refuses a root resolved outside the data directory, so adding and changing storage both refuse it, naming `OFFICE_TEST_INSTANCE`.
 - No symbolic link is ever followed: the local disk adapter leaves links and special files out of listings and checks each path through `realpath` under the root.
 - An if-free write puts the file in place with `link` + `unlink`, which fails atomically when the name was taken meanwhile; `rename` would replace it.
+- The S3 adapter (`adapters/s3/`, not yet in `StorageAdaptersByKind`): read every `GetObject` body to its end or destroy it, or its socket is held for good; keep the client's checksums at `WHEN_REQUIRED`, since providers other than AWS may lack the SDK's defaults; keep every part but the last at the first part's size, as R2 requires.
+- An S3 write of one part is staged in `.office/uploads/` and sent to its name by completing; a multipart write lands in place only when its key was free at begin, else it is staged and copied in parts. In place, a key taken meanwhile can't complete at another name (Keep both): it fails as already there, to be sent again.
+- Each `S3Storage` has its own client and sockets: cache the opened storage, or call `destroy()`.
 - A name that isn't UTF-8 maps its stray bytes to U+F780–U+F7FF inside the local disk adapter, and back, so names above the port stay well-formed text.
 - Work and Files never import each other, nor Projects and Files: Work reaches Files only through its own ports bound in `app.module.ts`, and Files reads `WorkPlaces` and `FilesSpaceLinkedFrom` through registries Work fills (as the Tasks that need them add them); `ProjectFolders`, `FileKinds` and `SessionPeople` are bound in `app.module.ts` through `FilesModule.register`.
 - `path_key` is unique per Files space: a name clashing by case with a sibling gets the key `<plain key>\u0001<exact name>`, its children inherit it, and the group is marked `same-name-but-case`.
@@ -134,6 +137,16 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `postgres-files-space-uploads.ts`: PostgresFilesSpaceUploads
 - Tests: postgres-files-space-bin.test.ts, postgres-files-space-history.test.ts, postgres-files-space-index.test.ts, postgres-files-space-repository.test.ts, postgres-files-space-settings.test.ts
 
+### adapters/s3/
+
+- `s3-back-off.ts`: BackOff, S3BackOff
+- `s3-failures.ts`: storageFailureOf
+- `s3-keys.ts`: S3Keys
+- `s3-storage.fixtures.ts`: S3Connection, S3_TESTS_SKIPPED, testS3Connection, requiredS3Connection, TestBucket, SentRequest, RecordingHandler
+- `s3-storage.ts`: S3StorageOptions, S3Transport, S3Storage
+- `s3-write-token.ts`: S3WriteKind, S3Write, tokenOf, writeOf, partCountOf, expectedPartBytes, isCount
+- Tests: s3-failures.test.ts, s3-storage.full.test.ts, s3-storage.test.ts
+
 ### adapters/storage-adapters/
 
 - `storage-adapters-by-kind.ts`: StorageOpener, LOCAL_DISK_STORAGE, StorageAdaptersByKind
@@ -184,7 +197,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `names.ts`: NAME_BYTES_LIMIT, PATH_BYTES_LIMIT, NAME_PROBLEM_WORDS, storedName, nameKey, pathKey, sameName, nameProblems, pathProblems, pathRefusals
 - `office-folder.ts`: OFFICE_FOLDER, OFFICE_BIN_FOLDER, OFFICE_UPLOADS_FOLDER, isInOfficeFolder
 - `storage-failure.ts`: StorageFailureKind, StorageFailure
-- `storage-place.ts`: StorageIdentity, PlaceTaken, PlaceToJudge, PlaceSurroundings, storagePlaceProblems, overlapProblems, overlaps
+- `storage-place.ts`: StorageIdentity, s3StorageIdentity, PlaceTaken, PlaceToJudge, PlaceSurroundings, storagePlaceProblems, overlapProblems, overlaps
 - `upload.ts`: UPLOAD_PART_BYTES, UNFINISHED_UPLOAD_HOURS, UNFINISHED_UPLOADS_SWEEP_EVERY_MS, UploadOnClash, FilesSpaceUpload, partCount, partBytes, uploadExpiresAt, partRefusals, completeRefusals, readableSize
 - Tests: files-space-settings.test.ts, index-keys.full.test.ts, names.test.ts, storage-place.test.ts
 
@@ -198,7 +211,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `files-space-index-repository.ts`: IndexedEntry, EntryToKeep, PlacedEntry, FolderPageCursor, IndexFolderPage, FilesSpaceIndexRepository
 - `files-space-repository.ts`: FilesSpaceRecordChange, FilesSpaceRepository
 - `files-space-settings-store.ts`: FilesSpaceSettingsStore
-- `files-space-storage.contract.ts`: StorageUnderTest, StorageTestOptions, MakeStorage, describeStoragePort, failureKind
+- `files-space-storage.contract.ts`: StorageUnderTest, StorageTestOptions, MakeStorage, StoragePortSuiteOptions, describeStoragePort, failureKind
 - `files-space-storage.ts`: StorageListing, StorageListPage, StorageStat, ByteRange, WriteMode, WriteStart, WriteToken, TransferProgress, OnTransferProgress, SpaceLeft, FilesSpaceStorage
 - `files-space-upload-repository.ts`: FilesSpaceUploadRepository
 - `files-space-uploads.fixtures.ts`: FilesSpaceUploadRepositoryForTests

@@ -55,6 +55,8 @@ A test instance of The Office ([spec 2.17](../../../docs/spec/2.17-files-space.m
 
 Each storage kind's Task adds its test provider's service name and variables here.
 
+- **S3-compatible:** the run environment's `s3` service (`.devcontainer/compose.s3.yaml`: `pgsty/minio`, the community fork of the archived `minio/minio`, pinned by digest and never bumped, its data in memory) at `http://s3:9000`. Its `checks:` fragment sets `OFFICE_TEST_S3_ENDPOINT`, `OFFICE_TEST_S3_REGION`, `OFFICE_TEST_S3_ACCESS_KEY_ID`, `OFFICE_TEST_S3_SECRET_ACCESS_KEY` and `OFFICE_TEST_S3_FORCE_PATH_STYLE=true`. `files/adapters/s3/s3-storage.test.ts` runs the storage port's contract and the adapter's own cases there, in a bucket it makes and removes; without these variables it skips and says why, and with them set an `s3` it can't reach fails it. `s3-storage.full.test.ts` needs no provider: a stub request handler checks the 429 back-off and the checksum setting.
+
 ## The default run and the full run
 
 `npm run test` (and `npm run verify`) runs the **default run**: only the critical and the smoke tests. Every other test is in the **full run**, run on demand with `npm run test:full` (`npm run verify:full` runs every check on it), for example before a large refactor or when a full-run test's area changes.

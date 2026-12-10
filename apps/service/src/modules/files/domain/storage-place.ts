@@ -14,6 +14,22 @@ export interface StorageIdentity {
   readonly root: string;
 }
 
+/**
+ * An S3-compatible place: the storage is the endpoint (lower-cased, without a trailing `/`; `aws`
+ * for AWS S3) and the bucket, and the root is the key prefix without its outer `/`s, so the same
+ * prefix written two ways is one place.
+ */
+export function s3StorageIdentity(
+  { endpoint, bucket }: { readonly endpoint: string | null; readonly bucket: string },
+  rootPrefix: string | null,
+): StorageIdentity {
+  const provider = endpoint === null ? "aws" : endpoint.trim().toLowerCase().replace(/\/+$/, "");
+  return {
+    storage: `s3:${provider}/${bucket}`,
+    root: (rootPrefix ?? "").replace(/^\/+|\/+$/g, ""),
+  };
+}
+
 /** Another Files space's place, named for its refusal. */
 export interface PlaceTaken {
   readonly filesSpaceName: string;
