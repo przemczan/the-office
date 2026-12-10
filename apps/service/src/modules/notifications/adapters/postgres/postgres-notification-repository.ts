@@ -3,7 +3,12 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { receivedBy } from "../../domain/delivery.js";
 import type { Channel } from "../../domain/notification-kinds.js";
-import type { Delivery, Notification, ReceivedNotification } from "../../domain/notification.js";
+import {
+  isKnownNotification,
+  type Delivery,
+  type Notification,
+  type ReceivedNotification,
+} from "../../domain/notification.js";
 import { NotificationRepository } from "../../ports/notification-repository.js";
 import { notificationDeliveries, notifications } from "./notifications.schema.js";
 
@@ -60,7 +65,9 @@ export class PostgresNotificationRepository extends NotificationRepository {
       .from(notifications)
       .where(isNull(notifications.clearedAt))
       .orderBy(asc(notifications.raisedAt));
-    return rows.map(notificationOf);
+    return rows
+      .filter(({ kind, pointsTo }) => isKnownNotification(kind, pointsTo))
+      .map(notificationOf);
   }
 
   async listReceived(userId: string): Promise<readonly ReceivedNotification[]> {

@@ -1,10 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
-  notificationListSchema,
+  notificationRaisedEnvelopeSchema,
   notificationRoutingSchema,
+  notificationSchema,
   notificationTimingSchema,
   notificationsWebEventSchema,
   nowSchema,
+  openNotificationListSchema,
   sinceYouLeftSchema,
   type UserActivityReport,
   type ChannelSetting,
@@ -40,7 +42,7 @@ export const notificationQueries = {
   open: () =>
     queryOptions({
       queryKey: ["notifications"],
-      queryFn: ({ signal }) => getFromApi("/notifications", notificationListSchema, signal),
+      queryFn: ({ signal }) => getFromApi("/notifications", openNotificationListSchema, signal),
     }),
   /**
    * The signed-in user's own What goes where: each level of the kinds tree with every channel as it
@@ -114,10 +116,14 @@ export const notificationEventCacheUpdates: EventCacheUpdates = {
   },
   "notification.raised": (event, queryClient) => {
     const open = notificationQueries.open().queryKey;
-    const raised = readEvent(notificationsWebEventSchema, event, queryClient, [open]);
-    if (raised?.type !== "notification.raised") return;
+    const raised = readEvent(notificationRaisedEnvelopeSchema, event, queryClient, [open]);
+    if (raised === undefined) return;
+    // One of a newer release's kinds or pointers is left out, as the list leaves it out.
+    const read = notificationSchema.safeParse(raised.notification);
+    if (!read.success) return;
     // Collapsed Outcomes take the place of the Outcome, or the collapse, shown before them.
-    const { notification, replaces } = raised;
+    const notification = read.data;
+    const { replaces } = raised;
     queryClient.setQueryData(open, (shown: Notification[] = []) =>
       shown.some(({ id }) => id === notification.id)
         ? shown

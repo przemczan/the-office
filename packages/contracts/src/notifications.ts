@@ -461,6 +461,18 @@ export type Notification = z.infer<typeof notificationSchema>;
 
 export const notificationListSchema = z.array(notificationSchema);
 
+/**
+ * `GET /notifications` as a reader takes it: each Notification it can read, leaving out one of a
+ * kind or pointer it doesn't know, as a newer release's after a rollback, rather than refusing the
+ * whole answer (spec §2.7, Kinds).
+ */
+export const openNotificationListSchema = z.array(z.unknown()).transform((items) =>
+  items.flatMap((item) => {
+    const read = notificationSchema.safeParse(item);
+    return read.success ? [read.data] : [];
+  }),
+);
+
 /** A time of day on the service's clock, "HH:MM". */
 export const timeOfDaySchema = z
   .string()
@@ -523,14 +535,24 @@ export const userActivityReportSchema = z.object({
 });
 export type UserActivityReport = z.infer<typeof userActivityReportSchema>;
 
+const notificationRaisedEventSchema = webEventSchema.extend({
+  type: z.literal("notification.raised"),
+  notification: notificationSchema,
+  /** The Notifications it takes the place of on every channel. */
+  replaces: z.array(z.uuid()),
+});
+
+/**
+ * `notification.raised` with its Notification not yet read, so a reader can ignore one of a kind or
+ * pointer it doesn't know (`notificationSchema`) rather than take the whole event as unreadable.
+ */
+export const notificationRaisedEnvelopeSchema = notificationRaisedEventSchema.extend({
+  notification: z.unknown(),
+});
+
 export const notificationsWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("now.changed"), now: nowSchema }),
-  webEventSchema.extend({
-    type: z.literal("notification.raised"),
-    notification: notificationSchema,
-    /** The Notifications it takes the place of on every channel. */
-    replaces: z.array(z.uuid()),
-  }),
+  notificationRaisedEventSchema,
   webEventSchema.extend({
     type: z.literal("notifications.cleared"),
     notificationIds: z.array(z.uuid()),

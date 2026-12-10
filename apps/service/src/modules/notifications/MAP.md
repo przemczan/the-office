@@ -14,7 +14,8 @@
 ## Traps
 
 - In-app and desktop live in the browser: the service routes per user and sends `notification.raised` to that user's devices alone (`forwardToUser`); the web ignores `phone`.
-- Test instance and Action run Outcomes are never batched. Their pointers are new: the previous release can't parse them.
+- Test instance and Action run Outcomes are never batched.
+- The repository reads only rows of a kind and pointer this release knows (`isKnownNotification`), so a newer release's are left out of every read after a rollback; never clear or rewrite them.
 - Delivery runs on The Office's clock (`Schedule`), never `new Date()`; waits are in memory and set again at boot. The old `notifications.channels`, `held`, `phone_pushed_at`, `notification_routing` and `notification_timing` stay for the previous release, no longer written.
 - A gathering Notification (`collapsed-outcomes`, `quiet-hours-summary`) is no kind of the tree; it is one user's own; handling it clears only what it replaced for that user.
 - Delivery acts only on Notifications the clock has reached; tests raising on clocks of their own (2001, 2100) stay apart; the delivery test keeps its state in fixtures (`ports/delivery.fixtures.ts`).
@@ -92,7 +93,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `postgres-office-day-figures.ts`: PostgresOfficeDayFigures
 - `postgres-task-outcome-repository.ts`: PostgresTaskOutcomeRepository
 - `postgres-user-activity-repository.ts`: PostgresUserActivityRepository
-- Tests: notifications-for-each-user-migration.test.ts, postgres-office-day-figures.test.ts
+- Tests: notifications-for-each-user-migration.test.ts, postgres-notification-repository.full.test.ts, postgres-office-day-figures.test.ts
 
 ### adapters/websocket/
 
@@ -114,7 +115,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `notification-events.ts`: NotificationRaised, NotificationsCleared, RoutingChanged, TimingChanged
 - `notification-kinds.ts`: NOTIFICATION_KINDS, NotificationKind, CHANNELS, Channel, ChannelSettings, Routing, DEFAULT_ROUTING, WINDOW_NEARLY_USED_PERCENT, levelsOf, ROUTING_LEVELS, isRoutingLevel, RoutedChannel, routedChannel, channelsOf, isGroup, withChannelSet, withLevelReset
 - `notification-timing.ts`: TimeOfDay, QuietHours, NotificationTiming, DEFAULT_TIMING, minutesMs, inQuietHours, quietHoursEnd
-- `notification.ts`: Pointer, GatheringKind, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
+- `notification.ts`: Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
 - `now-events.ts`: NowChanged
 - `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, SinceYouLeft, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
 - `office-day.ts`: TokenKinds, NO_TOKENS, addTokenKinds, tokensGrown
