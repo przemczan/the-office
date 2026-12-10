@@ -1,4 +1,5 @@
 import type { StorageKind } from "./files-space-records.js";
+import { nameKey, pathKey } from "./names.js";
 
 // Where a Files space's files are, and the one rule that judges a place as a Files space is added
 // or its storage changes (spec §2.17, "Storage" and "Local disk").
@@ -27,6 +28,35 @@ export function s3StorageIdentity(
   return {
     storage: `s3:${provider}/${bucket}`,
     root: (rootPrefix ?? "").replace(/^\/+|\/+$/g, ""),
+  };
+}
+
+/** SMB's port when the server names none. */
+const SMB_DEFAULT_PORT = 445;
+
+/**
+ * An SMB place: the storage is the server (lower-cased, its port given only when not 445) and the
+ * share, and the root is the path in the share with `/` between names and no outer `/`s. SMB
+ * compares names without case, so the share and the root are keyed as the name rule keys names
+ * (`nameKey`): two spellings of one folder are one place.
+ */
+export function smbStorageIdentity(
+  { server, share }: { readonly server: string; readonly share: string },
+  rootPath: string | null,
+): StorageIdentity {
+  const [host = "", port] = server
+    .trim()
+    .toLowerCase()
+    .split(/:(?=\d+$)/u);
+  const address =
+    port === undefined || Number(port) === SMB_DEFAULT_PORT ? host : `${host}:${port}`;
+  const root = (rootPath ?? "")
+    .replaceAll("\\", "/")
+    .split("/")
+    .filter((name) => name !== "");
+  return {
+    storage: `smb:${address}/${nameKey(share.trim())}`,
+    root: pathKey(root.join("/")),
   };
 }
 

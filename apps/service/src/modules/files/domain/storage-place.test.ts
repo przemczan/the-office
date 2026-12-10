@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   overlaps,
   s3StorageIdentity,
+  smbStorageIdentity,
   storagePlaceProblems,
   type PlaceSurroundings,
   type PlaceToJudge,
@@ -58,6 +59,37 @@ describe("s3StorageIdentity", () => {
     expect(overlaps(team, s3StorageIdentity(bucket, ""))).toBe(true);
     expect(overlaps(team, s3StorageIdentity(bucket, "team-two"))).toBe(false);
     expect(overlaps(team, s3StorageIdentity({ ...bucket, bucket: "other" }, "team"))).toBe(false);
+  });
+});
+
+describe("smbStorageIdentity", () => {
+  const share = { server: "NAS.example", share: "Team" };
+
+  it("names the server and share as one storage, however they are written", () => {
+    expect(smbStorageIdentity(share, "\\Designs\\2026\\")).toEqual({
+      storage: "smb:nas.example/team",
+      root: "designs/2026",
+    });
+    expect(smbStorageIdentity({ server: " nas.example:445 ", share: "TEAM" }, null)).toEqual({
+      storage: "smb:nas.example/team",
+      root: "",
+    });
+    expect(smbStorageIdentity({ server: "nas.example:1445", share: "team" }, "").storage).toBe(
+      "smb:nas.example:1445/team",
+    );
+  });
+
+  it("finds two Files spaces in one share overlapping by their paths, without case", () => {
+    const designs = smbStorageIdentity(share, "designs");
+    expect(overlaps(designs, smbStorageIdentity(share, "DESIGNS/old"))).toBe(true);
+    expect(overlaps(designs, smbStorageIdentity(share, ""))).toBe(true);
+    expect(overlaps(designs, smbStorageIdentity(share, "designs-two"))).toBe(false);
+    expect(overlaps(designs, smbStorageIdentity({ ...share, share: "other" }, "designs"))).toBe(
+      false,
+    );
+    expect(
+      overlaps(designs, smbStorageIdentity({ ...share, server: "nas.example:1445" }, "designs")),
+    ).toBe(false);
   });
 });
 

@@ -27,8 +27,10 @@
 - No symbolic link is ever followed: the local disk adapter leaves links and special files out of listings and checks each path through `realpath` under the root.
 - An if-free write puts the file in place with `link` + `unlink`, which fails atomically when the name was taken meanwhile; `rename` would replace it.
 - The S3 adapter (`adapters/s3/`, not yet in `StorageAdaptersByKind`): read every `GetObject` body to its end or destroy it, or its socket is held for good; keep the client's checksums at `WHEN_REQUIRED`, since providers other than AWS may lack the SDK's defaults; keep every part but the last at the first part's size, as R2 requires.
-- An S3 write of one part is staged in `.office/uploads/` and sent to its name by completing; a multipart write lands in place only when its key was free at begin, else it is staged and copied in parts. In place, a key taken meanwhile can't complete at another name (Keep both): it fails as already there, to be sent again.
-- Each `S3Storage` has its own client and sockets: cache the opened storage, or call `destroy()`.
+- An S3 write stages in `.office/uploads/` or lands in place as 2.17 › Writing in parts says; in place, a key taken meanwhile fails as already there, never Keep both.
+- `S3Storage` and `SmbStorage` each hold a connection: cache one, or `destroy()` it.
+- The SMB adapter (`adapters/smb/`, not yet wired) alone imports `@clinth/smb3-client`, a young one-maintainer fork; if stale, fall back to upstream `smb3-client`'s public API (parts as files joined on completion, reads skipping to ranges).
+- SMB: NTLMv2 only, no DFS, no leases or durable handles (a dropped connection fails a call; the next reconnects). No dialect cap or file-system size query: SMB 2.1 is untested end to end; Space left is not reported.
 - A name that isn't UTF-8 maps its stray bytes to U+F780–U+F7FF inside the local disk adapter, and back, so names above the port stay well-formed text.
 - Work and Files never import each other, nor Projects and Files: each reaches the other through its own ports bound in `app.module.ts`, or registries the root fills.
 - Only a user's link widens the work's places (`WorkPlaces` gives no Agent's link); read at each call, so a change counts from the next call.
@@ -108,6 +110,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceChangeNotices, FilesSp
 
 ### adapters/
 
+- `transfer-tally.ts`: TransferTally
 - Tests: names-parity.test.ts
 
 ### adapters/http/
@@ -167,6 +170,14 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceChangeNotices, FilesSp
 - `s3-storage.ts`: S3StorageOptions, S3Transport, S3Storage
 - `s3-write-token.ts`: S3WriteKind, S3Write, tokenOf, writeOf, partCountOf, expectedPartBytes, isCount
 - Tests: s3-failures.test.ts, s3-storage.full.test.ts, s3-storage.test.ts
+
+### adapters/smb/
+
+- `smb-failures.ts`: storageFailureOf
+- `smb-session.ts`: SmbAddress, SmbSession, hostAndPort
+- `smb-storage.fixtures.ts`: SmbConnection, SMB_TESTS_SKIPPED, testSmbConnection, requiredSmbConnection, TestShare
+- `smb-storage.ts`: SmbStorageOptions, SmbStorage
+- Tests: smb-failures.test.ts, smb-storage.full.test.ts, smb-storage.test.ts
 
 ### adapters/storage-adapters/
 
@@ -232,7 +243,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceChangeNotices, FilesSp
 - `office-folder.ts`: OFFICE_FOLDER, OFFICE_BIN_FOLDER, OFFICE_UPLOADS_FOLDER, isInOfficeFolder
 - `project-space.ts`: ProjectSpace, PlacedProjectSpace, ProjectSpaceState, ProjectSpaceShown, NamedProjectSpace, overlappingProjectSpace, isAtOrBelow
 - `storage-failure.ts`: StorageFailureKind, StorageFailure
-- `storage-place.ts`: StorageIdentity, s3StorageIdentity, PlaceTaken, PlaceToJudge, PlaceSurroundings, storagePlaceProblems, overlapProblems, overlaps
+- `storage-place.ts`: StorageIdentity, s3StorageIdentity, smbStorageIdentity, PlaceTaken, PlaceToJudge, PlaceSurroundings, storagePlaceProblems, overlapProblems, overlaps
 - `upload.ts`: UPLOAD_PART_BYTES, UNFINISHED_UPLOAD_HOURS, UNFINISHED_UPLOADS_SWEEP_EVERY_MS, UploadOnClash, FilesSpaceUpload, partCount, partBytes, uploadExpiresAt, partRefusals, completeRefusals, readableSize
 - `works-places.ts`: WritePlaceKind, WorksPlace, PlaceTouched, placeOf, childKey
 - Tests: files-space-settings.test.ts, index-keys.full.test.ts, names.test.ts, storage-place.test.ts

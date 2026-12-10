@@ -1,0 +1,27 @@
+# The SMB test server the SMB storage adapter's tests run against
+# (apps/service/docs/testing.md, "A Files space in a test instance of The Office"): Samba built
+# from samba/, reached only from this network, its shares in memory and its user a plain test value.
+services:
+  smb:
+    build: samba
+    # In memory and capped, so test data can't eat the run environment's memory.
+    tmpfs:
+      - /shares:size=256m
+    healthcheck:
+      test: ["CMD", "smbclient", "-L", "//127.0.0.1", "-U", "office-test%office-test-secret"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+
+  checks:
+    environment:
+      OFFICE_TEST_SMB_SERVER: smb
+      OFFICE_TEST_SMB_USER_NAME: office-test
+      OFFICE_TEST_SMB_PASSWORD: office-test-secret
+      OFFICE_TEST_SMB_SIGNED_SHARE: signed
+      OFFICE_TEST_SMB_ENCRYPTED_SHARE: encrypted
+    depends_on:
+      smb:
+        condition: service_healthy

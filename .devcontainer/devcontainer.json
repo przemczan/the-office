@@ -1,8 +1,8 @@
 {
   "name": "the-office",
-  "dockerComposeFile": ["compose.yaml", "compose.s3.yaml"],
+  "dockerComposeFile": ["compose.yaml", "compose.s3.yaml", "compose.smb.yaml"],
   "service": "checks",
-  "runServices": ["checks", "postgres", "s3"],
+  "runServices": ["checks", "postgres", "s3", "smb"],
   "overrideCommand": true,
   "shutdownAction": "stopCompose",
   "remoteUser": "root"

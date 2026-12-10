@@ -43,6 +43,8 @@ Checked on 2026-12-09. Weekly downloads are npm's counts for 2026-12-01 to 2026-
 - `@openinc/smb-client`'s repository link, `github.com/open-inc/smb-client`, answered 404 on 2026-12-09 ([source](https://www.npmjs.com/package/@openinc/smb-client)).
 - `node-libsmb2` ships no prebuilt binaries: install needs a C toolchain and Python 3 ([source](https://www.npmjs.com/package/node-libsmb2)).
 - libsmb2 itself supports versions 2.02 to 3.1.1, `seal` (SMB3 encryption), `sign`, NTLMSSP and optional MIT Kerberos; its latest release is `libsmb2-7.0.0`, 2026-11-19 ([source](https://github.com/sahlberg/libsmb2)).
+- `smb3-client` 0.2.0's public API has no ranged read, positioned write or append, and its `exports` allow only the package root, which blocks its internals; `@clinth/smb3-client` 0.2.5 adds `readRange`, `writeRange`, positioned `openStorage` handles with a rename that never replaces by default, and a delete whose failures the server reports at once (checked 2026-12-10 in each package's `dist/*.d.ts`).
+- Neither `smb3-client` 0.2.0 nor `@clinth/smb3-client` 0.2.5 has a file-system size query or a way to cap the dialect (checked 2026-12-10).
 - `samba-client` needs the `smbclient` package installed ([source](https://www.npmjs.com/package/samba-client)).
 - `@filebox/smb-client` (1.0.0, 2026-07-29, 9 a week) is a NAPI-RS addon with streams; its README is in Chinese and lists no dialects ([source](https://www.npmjs.com/package/@filebox/smb-client)).
 

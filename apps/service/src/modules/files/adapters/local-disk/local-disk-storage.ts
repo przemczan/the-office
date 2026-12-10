@@ -29,6 +29,7 @@ import {
   type WriteStart,
   type WriteToken,
 } from "../../ports/files-space-storage.js";
+import { TransferTally } from "../transfer-tally.js";
 import { errorCode, storageFailureOf } from "./local-disk-failures.js";
 import { bytesFromName, nameFromBytes } from "./non-utf8-names.js";
 
@@ -598,42 +599,12 @@ async function syncFolder(folder: Buffer): Promise<void> {
   }
 }
 
-/** How far a copy has gone, its totals counted first, reported as each file is done. */
-class Tally {
-  private readonly done = { files: 0, bytes: 0 };
-
-  constructor(
-    readonly total: { readonly files: number; readonly bytes: number },
-    private readonly onProgress: OnTransferProgress | undefined,
-  ) {}
-
-  fileDone(bytes: number): void {
-    this.done.files += 1;
-    this.done.bytes += bytes;
-    this.report();
-  }
-
-  /** Reports the copy whole, also when it held no file. */
-  finish(): void {
-    this.done.files = this.total.files;
-    this.done.bytes = this.total.bytes;
-    this.report();
-  }
-
-  private report(): void {
-    this.onProgress?.({
-      files: { done: this.done.files, total: this.total.files },
-      bytes: { done: this.done.bytes, total: this.total.bytes },
-    });
-  }
-}
-
 /** A file's or folder's totals, its links and special files left out. */
 async function tallyOf(
   absolute: Buffer,
   stats: BigIntStats,
   onProgress?: OnTransferProgress,
-): Promise<Tally> {
+): Promise<TransferTally> {
   const total = { files: 0, bytes: 0 };
   const count = async (folder: Buffer): Promise<void> => {
     for await (const entry of entriesOf(folder)) {
@@ -653,11 +624,11 @@ async function tallyOf(
   } else {
     await count(absolute);
   }
-  return new Tally(total, onProgress);
+  return new TransferTally(total, onProgress);
 }
 
 /** Copies a folder's files and folders into `target`, its links and special files left out. */
-async function copyInto(source: Buffer, target: Buffer, tally: Tally): Promise<void> {
+async function copyInto(source: Buffer, target: Buffer, tally: TransferTally): Promise<void> {
   for await (const entry of entriesOf(source)) {
     const from = Buffer.concat([source, SLASH, entry.name]);
     const to = Buffer.concat([target, SLASH, entry.name]);
