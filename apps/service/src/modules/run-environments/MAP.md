@@ -37,7 +37,7 @@
 - Limits are read at a run environment's start; Run environments at once applies at once. A slot is never left held (hooks logged, never thrown).
 - Running state, slots and builds are in memory; tests that want the sweep use `restartedTestbed`; idle out with `schedule.advanceBy(IDLE_STOP_MS)`.
 - Only the device helper's pty mode attaches `asRoot`.
-- `keepExecsRunning()` holds every exec; with commands before the entry point, hold only the entry point's.
+- `keepExecsRunning()` holds every exec until `endExecs`, `down` or its signal aborts, as the compose CLI ends one; with commands before the entry point, hold only the entry point's.
 - Runtime tests run on the real runtime when one answers (pulling `busybox:1.37.0`, `alpine:3.21`), else skip; `device-helper-runtime.test.ts` needs `npm run build:device-helper`.
 
 ## Spec

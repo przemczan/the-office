@@ -137,6 +137,14 @@ export class BaseCheckouts {
     return this.nextSweep;
   }
 
+  /**
+   * Waits for the running sweep and the one queued after it, so no git process still writes the
+   * checkouts once The Office has stopped; how they ended was told to whoever asked for them.
+   */
+  async beforeApplicationShutdown(): Promise<void> {
+    await Promise.allSettled([this.sweeping, this.nextSweep]);
+  }
+
   private startSweep(): Promise<readonly BaseCheckout[]> {
     const sweep: Promise<readonly BaseCheckout[]> = this.refreshEveryProject().finally(() => {
       if (this.sweeping === sweep) this.sweeping = undefined;

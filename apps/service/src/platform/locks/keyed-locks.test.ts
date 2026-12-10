@@ -43,6 +43,43 @@ describe("KeyedLocks", () => {
     expect(order).toEqual(["holder", "callback"]);
   });
 
+  it("holds a key in its own locks only, so work holding it elsewhere still queues", async () => {
+    const devices = new KeyedLocks();
+    const repositories = new KeyedLocks();
+    const order: string[] = [];
+    let releaseHolder!: () => void;
+    const holderReleased = new Promise<void>((resolve) => (releaseHolder = resolve));
+    const holder = repositories.run("same-key", async () => {
+      await holderReleased;
+      order.push("holder");
+    });
+
+    const queued = devices.run("same-key", () =>
+      repositories.run("same-key", async () => {
+        order.push("queued");
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(order).toEqual([]);
+    releaseHolder();
+    await Promise.all([holder, queued]);
+    expect(order).toEqual(["holder", "queued"]);
+  });
+
+  it("keeps the keys other locks hold when work runs detached from these", async () => {
+    const devices = new KeyedLocks();
+    const repositories = new KeyedLocks();
+    const order: string[] = [];
+    await repositories.run("repository", () =>
+      devices.runDetached("device", () =>
+        repositories.run("repository", async () => {
+          order.push("inner");
+        }),
+      ),
+    );
+    expect(order).toEqual(["inner"]);
+  });
+
   it("runs work holding every key, after work holding any of them, and holds them throughout", async () => {
     const locks = new KeyedLocks();
     const order: string[] = [];

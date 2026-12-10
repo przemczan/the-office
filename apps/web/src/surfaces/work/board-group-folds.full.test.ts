@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BOARD_GROUP_FOLDS_STORAGE_KEY,

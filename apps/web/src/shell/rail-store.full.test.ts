@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRailStore, RAIL_EXPANDED_STORAGE_KEY } from "./rail-store.ts";
 

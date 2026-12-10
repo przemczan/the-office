@@ -1,5 +1,5 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { Injectable } from "@nestjs/common";
+import { KeyedLocks } from "../../../../platform/locks/keyed-locks.js";
 
 /**
  * Worktrees of one repository share its refs and worktree records, so two git commands writing
@@ -10,31 +10,15 @@ import { Injectable } from "@nestjs/common";
  */
 @Injectable()
 export class RepositoryLocks {
-  /** The last work queued for each repository, removed once it finishes with nothing behind it. */
-  private readonly tails = new Map<string, Promise<void>>();
-  /** The repositories whose lock the running work holds. */
-  private readonly heldByWork = new AsyncLocalStorage<ReadonlySet<string>>();
+  private readonly locks = new KeyedLocks();
 
   /** Runs `work` once everything queued before it for `repository` has finished. */
-  async run<Result>(repository: string, work: () => Promise<Result>): Promise<Result> {
-    const holding = this.heldByWork.getStore() ?? new Set<string>();
-    if (holding.has(repository)) return work();
-    const previous = this.tails.get(repository) ?? Promise.resolve();
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => (release = resolve));
-    const tail = previous.then(() => released);
-    this.tails.set(repository, tail);
-    await previous;
-    try {
-      return await this.heldByWork.run(new Set([...holding, repository]), work);
-    } finally {
-      release();
-      if (this.tails.get(repository) === tail) this.tails.delete(repository);
-    }
+  run<Result>(repository: string, work: () => Promise<Result>): Promise<Result> {
+    return this.locks.run(repository, work);
   }
 
   /** Whether work on `repository` runs or waits now; which work it is isn't known. */
   isHeld(repository: string): boolean {
-    return this.tails.has(repository);
+    return this.locks.isHeld(repository);
   }
 }

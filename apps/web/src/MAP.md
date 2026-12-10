@@ -48,7 +48,7 @@
 - Phone means `@media (max-width: 600px)` on the body: rail and tab bar are both rendered, CSS shows one, so a jsdom shell test sees both.
 - A Sheet never holds a `role="menu"` or `menuitem`: `menuIsOpen()` treats any `[role="menu"]` as an open menu, and Escape stops working.
 - The Chat tab and the Chat button both carry `data-chat-opener`; `focusChatOpener()` returns focus to the one on screen.
-- The design system's tabs' inline styles can't be cloned by jsdom (`create-dialog.test.tsx` reads words without `shownText`); `vitest.setup.ts` gives jsdom a light `matchMedia`.
+- jsdom runs `*.test.tsx` and a `.test.ts` opening `// @vitest-environment jsdom`; it has `matchMedia`, not tabs' inline styles (read words without `shownText`).
 - History, one entry per layer (window, step, Sheet, panel, Search): copy `history.state` and add the layer id, never overwrite it (the chat drawers use the same).
 - Only a user close (×, Close, Esc, press outside) goes back, and only when the layer's entry is on top; a parent's close (Submit, a link) only clears its marker with a replace; a `replace` never closes a layer.
 - `useBackCloses` and `BackClosesProvider` are in `@the-office/ui`; the shell provides `browserHistoryLayers(() => router.history.flush())`: the router queues its push to a microtask, and a layer's `replaceState` landing first leaves the router on the old page. Layers use raw `pushState` (the router reloads on it, but the page keeps its scroll: `usePageScrollReset` keys on the path).

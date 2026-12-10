@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { ServerMessage, WebEvent } from "@the-office/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {

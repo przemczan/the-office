@@ -200,11 +200,9 @@ describe("the Pipeline for publishing a branch block", () => {
 
     await act(async () => {
       boxes(page)[1]?.click();
-      await Promise.resolve();
     });
-    await act(async () => {
-      await Promise.resolve();
-    });
+    // Reading the refusal's body takes more turns than a fixed count of resolved promises.
+    await vi.waitFor(() => expect(page.querySelector('[role="alert"]')).not.toBeNull());
 
     const alert = page.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain("Nope.");

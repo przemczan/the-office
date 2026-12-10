@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRecordFoldsStore, RECORD_FOLDS_STORAGE_KEY } from "./record-folds.ts";
 

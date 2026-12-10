@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Avatar } from "@the-office/ui";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";

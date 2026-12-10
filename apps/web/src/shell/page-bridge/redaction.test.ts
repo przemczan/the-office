@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { readPage } from "./read-page.ts";
 import { redactedRoute, redactedUrl, safeJson } from "./redaction.ts";

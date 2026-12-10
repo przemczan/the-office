@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDetailsStore, DETAILS_STORAGE_KEY } from "./details-store.ts";
 
