@@ -28,6 +28,7 @@ import { actionRunEventInvalidations } from "./api/action-runs.ts";
 import { sharedTabEventInvalidations } from "./api/page-bridge.ts";
 import { userEventInvalidations } from "./api/users.ts";
 import { workEventCacheUpdates, workEventInvalidations } from "./api/work.ts";
+import { filesSpaceEventInvalidations } from "./api/files.ts";
 import { router as officeRouter, type OfficeRouter } from "./router.tsx";
 import { officeQueryClient, sendToSignIn } from "./signed-out.ts";
 
@@ -38,6 +39,7 @@ const EVENT_INVALIDATIONS: EventInvalidations = {
   ...pipelineEventInvalidations,
   ...roleEventInvalidations,
   ...skillEventInvalidations,
+  ...filesSpaceEventInvalidations,
   ...officeUpdateEventInvalidations,
   ...mcpServerEventInvalidations,
   ...gitHubEventInvalidations,

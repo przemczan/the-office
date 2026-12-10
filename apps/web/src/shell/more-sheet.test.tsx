@@ -41,7 +41,7 @@ describe("the More sheet", () => {
 
     expect(sheet().textContent).toContain("Ada");
     const links = [...sheet().querySelectorAll("a")].map((link) => link.textContent);
-    expect(links).toEqual(["Projects", "People", "Stats", "Live view", "Settings"]);
+    expect(links).toEqual(["Projects", "Files spaces", "People", "Stats", "Live view", "Settings"]);
     expect(sheet().textContent).toContain("Palette");
     expect(sheet().textContent).toContain("Density");
     expect(buttonNamed(sheet(), "Account")).toBeDefined();

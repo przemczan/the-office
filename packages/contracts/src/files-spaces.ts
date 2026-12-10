@@ -233,21 +233,46 @@ const commaJoinedIds = z
 export const filesSpaceZipQuerySchema = z.object({ entries: commaJoinedIds });
 export type FilesSpaceZipQuery = z.infer<typeof filesSpaceZipQuerySchema>;
 
+const narrowingQueryShape = pageQuerySchema.extend({
+  folderId: z.uuid().optional(),
+  entryId: z.uuid().optional(),
+});
+
+function narrowedOnce(query: { folderId?: string; entryId?: string }): boolean {
+  return query.folderId === undefined || query.entryId === undefined;
+}
+
+const NARROWED_TWICE = "Narrow by a folder or by a file, not both.";
+
 /** Narrows the bin or the History to one folder and all below it, or to one file; never both. */
-export const filesSpaceNarrowingQuerySchema = pageQuerySchema
-  .extend({ folderId: z.uuid().optional(), entryId: z.uuid().optional() })
-  .refine((query) => query.folderId === undefined || query.entryId === undefined, {
-    error: "Narrow by a folder or by a file, not both.",
-  });
+export const filesSpaceNarrowingQuerySchema = narrowingQueryShape.refine(narrowedOnce, {
+  error: NARROWED_TWICE,
+});
 export type FilesSpaceNarrowingQuery = z.infer<typeof filesSpaceNarrowingQuerySchema>;
+
+/** GET /files-spaces/:id/bin: narrowed as the History is, and `name` finds what holds it, any case. */
+export const filesSpaceBinQuerySchema = narrowingQueryShape
+  .extend({ name: z.string().trim().min(1).optional() })
+  .refine(narrowedOnce, { error: NARROWED_TWICE });
+export type FilesSpaceBinQuery = z.infer<typeof filesSpaceBinQuerySchema>;
 
 /** Why something is in the bin: deleted, or replaced by a write (one of a file's versions). */
 export const filesSpaceBinReasonSchema = z.enum(["deleted", "replaced"]);
 export type FilesSpaceBinReason = z.infer<typeof filesSpaceBinReasonSchema>;
 
+/** The work whose Agent made a change: a Task, an Initiative or a chat, by its title as it is now. */
+export const filesSpaceAskedBySchema = z.object({
+  kind: z.enum(["task", "initiative", "chat"]),
+  id: z.string(),
+  title: z.string(),
+});
+export type FilesSpaceAskedBy = z.infer<typeof filesSpaceAskedBySchema>;
+
 /**
  * Something in the bin (spec §2.17, "The bin"), kept under its entry's id, which a file's versions
- * share. `wasAt` is the path it is restored to; `by` who deleted or replaced it, worded as History.
+ * share. `wasAt` is the path it is restored to; `by` who deleted or replaced it, worded as History,
+ * and `askedBy` the work it was done for, null for a user's own delete or one kept before it was
+ * recorded.
  */
 export const filesSpaceBinItemSchema = z.object({
   id: z.uuid(),
@@ -258,14 +283,22 @@ export const filesSpaceBinItemSchema = z.object({
   size: z.number().int().nonnegative(),
   reason: filesSpaceBinReasonSchema,
   by: z.string(),
+  askedBy: filesSpaceAskedBySchema.nullable(),
   deletedAt: z.iso.datetime(),
   deleteForGoodAt: z.iso.datetime(),
 });
 export type FilesSpaceBinItem = z.infer<typeof filesSpaceBinItemSchema>;
 
-/** GET /files-spaces/:id/bin?folderId=|entryId=&after=: newest deleted first. */
+/** GET /files-spaces/:id/bin?folderId=|entryId=&name=&after=: newest deleted first. */
 export const filesSpaceBinPageSchema = pageSchemaOf(filesSpaceBinItemSchema);
 export type FilesSpaceBinPage = z.infer<typeof filesSpaceBinPageSchema>;
+
+/** A version's or other bin item's address, as GET …/bin/:binItemId/content names it. */
+export const filesSpaceBinItemIdSchema = z.object({ id: z.uuid(), binItemId: z.uuid() });
+export type FilesSpaceBinItemId = z.infer<typeof filesSpaceBinItemIdSchema>;
+
+// GET /files-spaces/:id/bin/:binItemId/content: a file in the bin, such as one of a file's versions,
+// served as an entry's content route serves a file, by range too, typed by what its bytes are.
 
 /** The changes a Files space's History records (spec §2.17, "A Files space's History"). */
 export const FILES_SPACE_CHANGES = [
@@ -284,19 +317,15 @@ export const FILES_SPACE_CHANGES = [
 export const filesSpaceChangeSchema = z.enum(FILES_SPACE_CHANGES);
 export type FilesSpaceChange = z.infer<typeof filesSpaceChangeSchema>;
 
-/** The work whose Agent made a change: a Task, an Initiative or a chat, by its title as it is now. */
-export const filesSpaceAskedBySchema = z.object({
-  kind: z.enum(["task", "initiative", "chat"]),
-  id: z.string(),
-  title: z.string(),
-});
-export type FilesSpaceAskedBy = z.infer<typeof filesSpaceAskedBySchema>;
-
 /**
  * One change of a Files space's History. `by` is who made it, worded as a record's History words it
  * (`historyEntrySchema` in `work.ts`): "the user Ann Lee", "the person in the Role developer";
  * `askedBy` links the work it was made for, null for a user's own change. `toPath` is a move's,
  * rename's or copy's target; `entryId` and `path` are null for a change of the whole Files space.
+ * The folders link the places it names, each null where the change names none or was recorded
+ * before its folder was: `folderId` is the folder `path` was in, `toFolderId` a move's or copy's
+ * target folder, in `toFilesSpaceId` when that is another Files space. `toStorageKind` is a storage
+ * change's new storage.
  */
 export const filesSpaceHistoryEntrySchema = z.object({
   id: z.number().int(),
@@ -304,22 +333,34 @@ export const filesSpaceHistoryEntrySchema = z.object({
   entryId: z.uuid().nullable(),
   path: z.string().nullable(),
   toPath: z.string().nullable(),
+  folderId: z.uuid().nullable(),
+  toFolderId: z.uuid().nullable(),
+  toFilesSpaceId: z.uuid().nullable(),
+  toStorageKind: filesSpaceStorageKindSchema.nullable(),
   by: z.string(),
   askedBy: filesSpaceAskedBySchema.nullable(),
   at: z.iso.datetime(),
 });
 export type FilesSpaceHistoryEntry = z.infer<typeof filesSpaceHistoryEntrySchema>;
 
-/** GET /files-spaces/:id/history?folderId=|entryId=&after=: newest first. */
+/** The History tab's entries a page (spec screens/files-spaces.md Defaults). */
+export const FILES_SPACE_HISTORY_PAGE_SIZE = 50;
+
+/** GET /files-spaces/:id/history?folderId=|entryId=&after=: newest first, 50 a page. */
 export const filesSpaceHistoryPageSchema = pageSchemaOf(filesSpaceHistoryEntrySchema);
 export type FilesSpaceHistoryPage = z.infer<typeof filesSpaceHistoryPageSchema>;
 
-/** A place that links a file or folder: as an Attachment, or as a Mention in its text or a message. */
+/**
+ * A place that links a file or folder: as an Attachment, or as a Mention in its text or a message.
+ * `by` is who linked it, worded as a record's History words it, and `at` when.
+ */
 export const filesSpaceLinkPlaceSchema = z.object({
   kind: z.enum(["task", "initiative", "idea", "thread"]),
   id: z.string(),
   title: z.string(),
   as: z.enum(["attachment", "mention"]),
+  by: z.string(),
+  at: z.iso.datetime(),
 });
 export type FilesSpaceLinkPlace = z.infer<typeof filesSpaceLinkPlaceSchema>;
 
@@ -329,6 +370,68 @@ export const filesSpaceLinkedFromSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 export type FilesSpaceLinkedFrom = z.infer<typeof filesSpaceLinkedFromSchema>;
+
+/**
+ * GET /files-spaces/:id/linked-counts?entries=<id>,<id>&below=: how many places link these entries;
+ * `below` counts what is below a folder among them in the total too, which a listing's marks skip.
+ */
+export const filesSpaceLinkedCountsQuerySchema = z.object({
+  entries: commaJoinedIds,
+  below: z.stringbool().optional(),
+});
+export type FilesSpaceLinkedCountsQuery = z.infer<typeof filesSpaceLinkedCountsQuerySchema>;
+
+/**
+ * Each entry asked for with the places that link it (a row's linked mark), in the order asked, and
+ * `total`, the places that link any of them (and anything below them, asked with `below`), each
+ * counted once (the Delete window's words).
+ */
+export const filesSpaceLinkedCountsSchema = z.object({
+  entries: z.array(z.object({ entryId: z.uuid(), places: z.number().int().nonnegative() })),
+  total: z.number().int().nonnegative(),
+});
+export type FilesSpaceLinkedCounts = z.infer<typeof filesSpaceLinkedCountsSchema>;
+
+/**
+ * GET /files-spaces/:id/bin/linked-counts?binItems=<id>,<id>: the places that link what these bin
+ * items keep (a folder's entries below it too), each counted once; the whole bin without
+ * `binItems`, for Empty the bin.
+ */
+export const filesSpaceBinLinkedCountsQuerySchema = z.object({
+  binItems: commaJoinedIds.optional(),
+});
+export type FilesSpaceBinLinkedCountsQuery = z.infer<typeof filesSpaceBinLinkedCountsQuerySchema>;
+
+/** How many places link what Delete for good or Empty the bin deletes. */
+export const filesSpaceBinLinkedCountsSchema = z.object({
+  total: z.number().int().nonnegative(),
+});
+export type FilesSpaceBinLinkedCounts = z.infer<typeof filesSpaceBinLinkedCountsSchema>;
+
+/** A file's or folder's id alone, as GET /files-space-entries/:entryId names it. */
+export const anyFilesSpaceEntryIdSchema = z.object({ entryId: z.uuid() });
+export type AnyFilesSpaceEntryId = z.infer<typeof anyFilesSpaceEntryIdSchema>;
+
+/**
+ * GET /files-space-entries/:entryId: where a file or folder is now, in any Files space, since a
+ * move keeps its id (spec screens/files-spaces.md, "Where it is"). `in-bin` is the bin item that
+ * holds it, a deleted folder's for an entry that was below it, with the path it was at; `gone` when
+ * no Files space holds it nor its bin.
+ */
+export const filesSpaceEntryWhereaboutsSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("there"), filesSpaceId: z.uuid(), entry: filesSpaceEntrySchema }),
+  z.object({
+    state: z.literal("in-bin"),
+    filesSpaceId: z.uuid(),
+    binItemId: z.uuid(),
+    kind: filesSpaceEntryKindSchema,
+    name: z.string(),
+    wasAt: z.string(),
+    deleteForGoodAt: z.iso.datetime(),
+  }),
+  z.object({ state: z.literal("gone") }),
+]);
+export type FilesSpaceEntryWhereabouts = z.infer<typeof filesSpaceEntryWhereaboutsSchema>;
 
 /**
  * GET /files-space-entries?ids=<filesSpaceId>:<entryId>,…: each link by its address, the Files
@@ -439,6 +542,22 @@ export const FILES_SPACE_FOLDER_LINK_LISTING = 50;
  * Defaults, "Editable text size").
  */
 export const FILES_SPACE_EDITABLE_TEXT_BYTES = FILE_PREVIEW_BYTES;
+
+/**
+ * The pictures a file's content route serves as themselves, so they open in the viewer: images a
+ * browser shows without running anything. An SVG can carry scripts, so it isn't one.
+ */
+export const FILES_SPACE_PICTURE_MEDIA_TYPES: ReadonlySet<string> = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "image/avif",
+  "image/bmp",
+]);
+
+/** The media type of a file served as HTML in the sandboxed preview. */
+export const FILES_SPACE_HTML_MEDIA_TYPE = "text/html";
 
 const UPLOAD_SIZE_LIMIT_ERROR = `The Upload size limit is a whole number of bytes from ${FILES_SPACE_UPLOAD_SIZE_LIMIT.min} to ${FILES_SPACE_UPLOAD_SIZE_LIMIT.max}.`;
 const BIN_PERIOD_ERROR = `The Bin period is a whole number of days from ${FILES_SPACE_BIN_PERIOD_DAYS.min} to ${FILES_SPACE_BIN_PERIOD_DAYS.max}.`;
@@ -563,6 +682,18 @@ const intoFolderSchema = z.uuid().nullable();
 /** A write's answer: the file or folder written, null when it was skipped onto a name already there. */
 export const filesSpaceWrittenSchema = z.object({ entry: filesSpaceEntrySchema.nullable() });
 export type FilesSpaceWritten = z.infer<typeof filesSpaceWrittenSchema>;
+
+/**
+ * A write's refusal the web answers itself: a name already there (409, so it asks Replace, Keep
+ * both or Skip), a change since the writer read the file (409, so it reads the file again), and a
+ * full storage (507). `path` is the clashing or changed path from the Files space's root.
+ */
+export const filesSpaceWriteRefusalSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("name-already-there"), message: z.string(), path: z.string() }),
+  z.object({ kind: z.literal("changed-since-read"), message: z.string(), path: z.string() }),
+  z.object({ kind: z.literal("full"), message: z.string() }),
+]);
+export type FilesSpaceWriteRefusal = z.infer<typeof filesSpaceWriteRefusalSchema>;
 
 /** A file or folder of a Files space, as a route's path names it. */
 export const filesSpaceEntryIdSchema = z.object({ id: z.uuid(), entryId: z.uuid() });

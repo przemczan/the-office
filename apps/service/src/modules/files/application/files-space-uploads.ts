@@ -213,7 +213,7 @@ export class FilesSpaceUploads implements OnApplicationBootstrap {
         entryId: entry.id,
         path: entry.path,
         toPath: null,
-        detail: replaced ? { replaced } : null,
+        detail: { folderId: entry.parentId, ...(replaced && { replaced }) },
       },
       new FilesSpaceFileUploaded(filesSpace.id, entry.id, entry.path, replaced, madeBy),
     );

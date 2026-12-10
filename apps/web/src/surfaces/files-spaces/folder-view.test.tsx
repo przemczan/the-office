@@ -1,0 +1,401 @@
+import type {
+  FilesSpace,
+  FilesSpaceEntry,
+  FilesSpaceFolderPage,
+  FilesSpaceLinkedCounts,
+  FilesSpaceLinkedFrom,
+} from "@the-office/contracts";
+import type { AnyRouter } from "@tanstack/react-router";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  FilesSpaceProgressContext,
+  type FilesSpaceProgress,
+} from "../../shell/files-spaces/files-space-progress-context.ts";
+import {
+  closePage,
+  openPage,
+  shownText,
+  stubService,
+  until,
+  type Answers,
+} from "../../shell/page.fixtures.tsx";
+import {
+  cantBeRead,
+  deleteLinkedWords,
+  EMPTY_FOLDER,
+  linkedMarkLabel,
+  LISTING_LABEL,
+  nameRuleWarning,
+  SELECT_ALL,
+  selectRowLabel,
+  SELECTION_BAR,
+} from "./files-spaces-words.ts";
+import { FolderView } from "./folder-view.tsx";
+import { OpenFilesSpaceContext } from "./open-files-space.tsx";
+import { SelectModeContext } from "./select-mode.ts";
+import { LISTING_SORT_STORAGE_KEY } from "./sort.ts";
+
+// jsdom has no layout, so a popover, placed by its size, never resizes.
+globalThis.ResizeObserver = class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
+
+const FILES_SPACE_ID = "6f3d1c2a-1b2c-4d3e-8f4a-5b6c7d8e9f00";
+
+const FILES_SPACE: FilesSpace = {
+  id: FILES_SPACE_ID,
+  name: "Design docs",
+  storage: { kind: "local-disk", folder: null },
+  credentials: {},
+  unreachable: null,
+  lastAnsweredAt: null,
+  copy: null,
+  projectSpaces: [],
+  addedAt: "2026-12-01T09:00:00.000Z",
+};
+
+let nextId = 0;
+
+function entry(
+  name: string,
+  kind: "file" | "folder",
+  more: Partial<FilesSpaceEntry> = {},
+): FilesSpaceEntry {
+  nextId += 1;
+  return {
+    id: `00000000-0000-4000-8000-${String(nextId).padStart(12, "0")}`,
+    filesSpaceId: FILES_SPACE_ID,
+    name,
+    path: name,
+    kind,
+    size: kind === "file" ? 2_400_000 : 0,
+    modifiedAt: "2026-12-03T10:05:00.000Z",
+    changeTag: kind === "file" ? "tag" : null,
+    mediaType: kind === "file" ? "text/markdown" : null,
+    text: kind === "file" ? true : null,
+    nameProblems: [],
+    itemCount: kind === "folder" ? 12 : null,
+    ...more,
+  };
+}
+
+const ROOT = entry("", "folder", { path: "" });
+
+function folderPage(entries: FilesSpaceEntry[]): FilesSpaceFolderPage {
+  return { folder: ROOT, ancestors: [], entries, next: null };
+}
+
+const PROGRESS: FilesSpaceProgress = {
+  upload: vi.fn<FilesSpaceProgress["upload"]>(),
+  trackTransfer: () => ({ transferId: "t", finish: () => undefined, fail: () => undefined }),
+  askClash: () => Promise.resolve(null),
+};
+
+async function opened(
+  entries: FilesSpaceEntry[],
+  {
+    selectMode = false,
+    next = null,
+    linked = {},
+    answers = {},
+  }: {
+    selectMode?: boolean;
+    next?: string | null;
+    /** The places linking each entry, by its id; none for one left out. */
+    linked?: Readonly<Record<string, FilesSpaceLinkedFrom>>;
+    /** More of the service's answers, such as the Delete window's count. */
+    answers?: Answers;
+  } = {},
+): Promise<{ readonly page: HTMLElement; readonly router: AnyRouter }> {
+  const filesSpacePath = `/api/files-spaces/${FILES_SPACE_ID}`;
+  const folderPath = `${filesSpacePath}/folders/root`;
+  const counts: FilesSpaceLinkedCounts = {
+    entries: entries.map(({ id }) => ({ entryId: id, places: linked[id]?.total ?? 0 })),
+    total: Object.values(linked).reduce((sum, { total }) => sum + total, 0),
+  };
+  stubService({
+    [`GET ${filesSpacePath}/linked-counts?entries=${entries.map(({ id }) => id).join(",")}`]:
+      () => ({
+        status: 200,
+        body: counts,
+      }),
+    ...Object.fromEntries(
+      Object.entries(linked).map(([entryId, places]) => [
+        `GET ${filesSpacePath}/entries/${entryId}/linked-from`,
+        () => ({ status: 200, body: places }),
+      ]),
+    ),
+    [`GET ${folderPath}`]: () => ({ status: 200, body: { ...folderPage(entries), next } }),
+    [`GET ${folderPath}?after=${next ?? ""}`]: () => ({
+      status: 500,
+      body: { message: "The share didn't answer." },
+    }),
+    "GET /api/projects": () => ({ status: 200, body: [] }),
+    ...answers,
+  });
+  return openPage(`/files-spaces/${FILES_SPACE_ID}`, {
+    "/files-spaces/$filesSpaceId": () => (
+      <FilesSpaceProgressContext value={PROGRESS}>
+        <OpenFilesSpaceContext value={FILES_SPACE}>
+          <SelectModeContext value={{ on: selectMode, set: () => undefined }}>
+            <FolderView />
+          </SelectModeContext>
+        </OpenFilesSpaceContext>
+      </FilesSpaceProgressContext>
+    ),
+  });
+}
+
+function rowNames(page: HTMLElement): string[] {
+  return [...page.querySelectorAll('[data-testid="files-space-row"] .files-name')].map(
+    (name) => name.textContent ?? "",
+  );
+}
+
+function box(page: HTMLElement, label: string): HTMLButtonElement {
+  const found = page.querySelector<HTMLButtonElement>(`[role="checkbox"][aria-label="${label}"]`);
+  if (found === null) throw new Error(`There is no box ${label}.`);
+  return found;
+}
+
+function selectionBar(page: HTMLElement): HTMLElement | null {
+  return page.querySelector(`[role="toolbar"][aria-label="${SELECTION_BAR}"]`);
+}
+
+/** A popover open on the page, by its name. */
+function popover(label: string): HTMLElement | null {
+  return document.body.querySelector(`[role="dialog"][aria-label="${label}"]`);
+}
+
+function dialog(): HTMLElement | null {
+  return document.body.querySelector('[role="dialog"]');
+}
+
+function deleteIn(scope: HTMLElement | null): HTMLButtonElement | undefined {
+  return [...(scope?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
+    (button) => shownText(button) === "Delete",
+  );
+}
+
+describe("a folder's listing", () => {
+  afterEach(() => {
+    closePage();
+    localStorage.clear();
+  });
+
+  it("lists folders first, each part by name, with their size and modified time", async () => {
+    const { page } = await opened([
+      entry("notes.md", "file"),
+      entry("Specs", "folder"),
+      entry("archive", "folder", { itemCount: 1 }),
+      entry("a.md", "file", { size: 12 }),
+    ]);
+    await until(() => expect(rowNames(page)).toEqual(["archive", "Specs", "a.md", "notes.md"]));
+    expect(page.querySelector(`[role="table"]`)?.getAttribute("aria-label")).toBe(LISTING_LABEL);
+    const cells = (name: string): string[] => {
+      const row = [...page.querySelectorAll('[data-testid="files-space-row"]')].find(
+        (candidate) => candidate.querySelector(".files-name")?.textContent === name,
+      );
+      return [...(row?.querySelectorAll(".files-cell.size, .files-cell.modified") ?? [])].map(
+        (cell) => cell.textContent ?? "",
+      );
+    };
+    expect(cells("archive")[0]).toBe("1 item");
+    expect(cells("a.md")[0]).toBe("12 bytes");
+    expect(cells("notes.md")[0]).toBe("2.4 MB");
+  });
+
+  it("picks rows by their box and Shift, shows the selection bar, and clears on Esc", async () => {
+    const { page } = await opened([
+      entry("a.md", "file"),
+      entry("b.md", "file"),
+      entry("c.md", "file"),
+    ]);
+    await until(() => expect(rowNames(page)).toHaveLength(3));
+    expect(selectionBar(page)).toBeNull();
+
+    act(() => box(page, selectRowLabel("a.md")).click());
+    expect(selectionBar(page)?.textContent).toContain("1 selected");
+    expect(selectionBar(page)?.textContent).toContain("Download");
+
+    act(() =>
+      box(page, selectRowLabel("c.md")).dispatchEvent(
+        new MouseEvent("click", { bubbles: true, shiftKey: true }),
+      ),
+    );
+    expect(selectionBar(page)?.textContent).toContain("3 selected");
+    expect(selectionBar(page)?.textContent).toContain("Download as zip");
+    expect(box(page, SELECT_ALL).getAttribute("aria-checked")).toBe("true");
+
+    act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(selectionBar(page)).toBeNull();
+  });
+
+  it("sorts by a pressed column, keeps folders first, and keeps the sort in this browser", async () => {
+    const { page } = await opened([
+      entry("big.md", "file", { size: 900 }),
+      entry("small.md", "file", { size: 10 }),
+      entry("Docs", "folder"),
+    ]);
+    await until(() => expect(rowNames(page)).toEqual(["Docs", "big.md", "small.md"]));
+    const sizeHead = [...page.querySelectorAll<HTMLButtonElement>(".files-sort")].find(
+      (button) => button.textContent === "Size",
+    );
+    act(() => sizeHead?.click());
+    expect(rowNames(page)).toEqual(["Docs", "small.md", "big.md"]);
+    expect(JSON.parse(localStorage.getItem(LISTING_SORT_STORAGE_KEY) ?? "null")).toEqual({
+      column: "size",
+      direction: "ascending",
+    });
+  });
+
+  it("marks a name that breaks the name rule with its words", async () => {
+    const { page } = await opened([entry("CON.txt", "file", { nameProblems: ["reserved-name"] })]);
+    await until(() => expect(rowNames(page)).toEqual(["CON.txt"]));
+    expect(
+      page.querySelector(`[aria-label="${nameRuleWarning(["reserved-name"])}"]`),
+    ).not.toBeNull();
+  });
+
+  it("marks a linked row with its count, whose press lists the places without opening it", async () => {
+    const spec = entry("spec.md", "file");
+    const notes = entry("notes.md", "file");
+    const { page, router } = await opened([spec, notes], {
+      linked: {
+        [spec.id]: {
+          places: [
+            {
+              kind: "task",
+              id: "task-1",
+              title: "Write the spec",
+              as: "attachment",
+              by: "the user Ann Lee",
+              at: "2026-12-03T10:05:00.000Z",
+            },
+            {
+              kind: "initiative",
+              id: "initiative-1",
+              title: "Files spaces",
+              as: "mention",
+              by: "the user Ann Lee",
+              at: "2026-12-04T10:05:00.000Z",
+            },
+          ],
+          total: 2,
+        },
+      },
+    });
+    const markOf = (name: string): HTMLButtonElement | null => {
+      const row = [...page.querySelectorAll('[data-testid="files-space-row"]')].find(
+        (candidate) => candidate.querySelector(".files-name")?.textContent === name,
+      );
+      return row?.querySelector<HTMLButtonElement>(".files-linked-mark") ?? null;
+    };
+    await until(() => expect(markOf("spec.md")).not.toBeNull());
+    expect(markOf("notes.md")).toBeNull();
+    const mark = markOf("spec.md");
+    expect(mark?.getAttribute("aria-label")).toBe(linkedMarkLabel(2));
+    expect(mark?.textContent).toBe("2");
+
+    act(() => mark?.click());
+    await until(() => expect(popover(linkedMarkLabel(2))?.querySelectorAll("li")).toHaveLength(2));
+    expect(popover(linkedMarkLabel(2))?.querySelector('a[href="/tasks/task-1"]')?.textContent).toBe(
+      "Write the spec",
+    );
+    expect(
+      popover(linkedMarkLabel(2))?.querySelector('a[href="/work/initiatives/initiative-1"]')
+        ?.textContent,
+    ).toBe("Files spaces");
+
+    // A press in the popover, off its links, reaches the row through React but neither opens nor
+    // picks it.
+    act(() => popover(linkedMarkLabel(2))?.querySelector("li")?.click());
+    expect(router.state.location.pathname).toBe(`/files-spaces/${FILES_SPACE_ID}`);
+    expect(selectionBar(page)).toBeNull();
+  });
+
+  it("says in the Delete window how many places link all it deletes, and nothing when none", async () => {
+    const specs = entry("Specs", "folder");
+    const notes = entry("notes.md", "file");
+    const plain = entry("plain.md", "file");
+    const countsPath = `/api/files-spaces/${FILES_SPACE_ID}/linked-counts?entries=`;
+    const { page } = await opened([specs, notes, plain], {
+      answers: {
+        [`GET ${countsPath}${specs.id},${notes.id}&below=true`]: () => ({
+          status: 200,
+          body: {
+            entries: [
+              { entryId: specs.id, places: 0 },
+              { entryId: notes.id, places: 1 },
+            ],
+            total: 3,
+          },
+        }),
+        [`GET ${countsPath}${plain.id}&below=true`]: () => ({
+          status: 200,
+          body: { entries: [{ entryId: plain.id, places: 0 }], total: 0 },
+        }),
+      },
+    });
+    await until(() => expect(rowNames(page)).toHaveLength(3));
+
+    act(() => box(page, selectRowLabel("Specs")).click());
+    act(() => box(page, selectRowLabel("notes.md")).click());
+    act(() => deleteIn(selectionBar(page))?.click());
+    await until(() => expect(dialog()?.textContent).toContain(deleteLinkedWords(3)));
+  });
+
+  it("says nothing of links in the Delete window when nothing it deletes is linked", async () => {
+    const plain = entry("plain.md", "file");
+    const sent = { counted: false };
+    const { page } = await opened([plain], {
+      answers: {
+        [`GET /api/files-spaces/${FILES_SPACE_ID}/linked-counts?entries=${plain.id}&below=true`]:
+          () => {
+            sent.counted = true;
+            return { status: 200, body: { entries: [{ entryId: plain.id, places: 0 }], total: 0 } };
+          },
+      },
+    });
+    await until(() => expect(rowNames(page)).toHaveLength(1));
+    act(() => box(page, selectRowLabel("plain.md")).click());
+    act(() => deleteIn(selectionBar(page))?.click());
+    await until(() => expect(dialog()?.textContent).toContain("Delete plain.md?"));
+    await until(() => expect(sent.counted).toBe(true));
+    expect(dialog()?.textContent).not.toContain("link");
+  });
+
+  it("says how to fill an empty folder", async () => {
+    const { page } = await opened([]);
+    await until(() => expect(page.textContent).toContain(EMPTY_FOLDER));
+  });
+
+  it("keeps the rows read when a later page can't be read, saying so under them", async () => {
+    const { page } = await opened([entry("a.md", "file")], { next: "a.md" });
+    await until(() => expect(page.querySelector('[role="alert"]')).not.toBeNull());
+    expect(rowNames(page)).toEqual(["a.md"]);
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain(cantBeRead("Design docs"));
+  });
+
+  it("on a phone in Select mode, picks a row pressed by its name instead of opening it", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const { page, router } = await opened([entry("a.md", "file"), entry("Specs", "folder")], {
+      selectMode: true,
+    });
+    await until(() => expect(rowNames(page)).toHaveLength(2));
+    const name = [...page.querySelectorAll<HTMLAnchorElement>(".files-name")].find(
+      (link) => link.textContent === "a.md",
+    );
+    act(() => name?.click());
+    expect(selectionBar(page)?.textContent).toContain("1 selected");
+    expect(router.state.location.pathname).toBe(`/files-spaces/${FILES_SPACE_ID}`);
+  });
+});

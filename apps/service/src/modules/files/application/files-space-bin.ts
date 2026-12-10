@@ -53,10 +53,14 @@ export interface RestoreGiven {
   readonly onClash: OnClash;
 }
 
-/** Narrows the bin to a folder and all below it, or to one file's items, by their ids. */
+/**
+ * Narrows the bin to a folder and all below it, or to one file's items, by their ids; `name` keeps
+ * the items whose name holds it, any case.
+ */
 export interface BinNarrowingGiven {
   readonly folderId?: string;
   readonly entryId?: string;
+  readonly name?: string;
 }
 
 /** A page of the bin, newest deleted first. */
@@ -107,7 +111,7 @@ export class FilesSpaceBin {
     if (entry.parentId === null) {
       throw new FilesSpaceRefused([`The root folder of ${filesSpace.name} can't be deleted.`]);
     }
-    const item = await this.writes.write(
+    const { item, folderId } = await this.writes.write(
       { filesSpace, paths: [entry.path] },
       madeBy,
       async (storage) => {
@@ -130,7 +134,7 @@ export class FilesSpaceBin {
         if (held.parentId !== null) {
           await this.filesSpaceIndex.afterChange(filesSpace, storage, [held.parentId]);
         }
-        return sent;
+        return { item: sent, folderId: held.parentId };
       },
     );
     await this.writes.recorded(
@@ -139,7 +143,7 @@ export class FilesSpaceBin {
         entryId: item.entryId,
         path: item.wasAt,
         toPath: null,
-        detail: { binItemId: item.id },
+        detail: { binItemId: item.id, folderId },
       },
       new FilesSpaceEntryDeletedToBin(filesSpace.id, item.entryId, item.wasAt, item.id, madeBy),
     );
@@ -172,7 +176,11 @@ export class FilesSpaceBin {
         entryId: restored.entry.id,
         path: restored.entry.path,
         toPath: null,
-        detail: { binItemId: found.id, version: found.reason === "replaced" },
+        detail: {
+          binItemId: found.id,
+          version: found.reason === "replaced",
+          folderId: restored.entry.parentId,
+        },
       },
       new FilesSpaceEntryRestored(
         filesSpace.id,
@@ -253,7 +261,10 @@ export class FilesSpaceBin {
     return deleted;
   }
 
-  /** A page of the bin, newest deleted first, narrowed to a folder and all below it or to one file. */
+  /**
+   * A page of the bin, newest deleted first, narrowed to a folder and all below it or to one file,
+   * and to the names holding `given.name`.
+   */
   async page(
     filesSpaceId: string,
     given: BinNarrowingGiven,
@@ -262,9 +273,10 @@ export class FilesSpaceBin {
     const filesSpace = await this.writes.filesSpaceOf(filesSpaceId);
     const narrowing = await this.narrowingOf(filesSpace, given);
     const cursor = after === undefined ? undefined : cursorOf(after);
+    const name = given.name === undefined || given.name === "" ? undefined : given.name;
     const [items, total] = await Promise.all([
-      this.bin.page(filesSpace.id, narrowing, cursor, BIN_PAGE_SIZE + 1),
-      this.bin.count(filesSpace.id, narrowing),
+      this.bin.page(filesSpace.id, narrowing, cursor, BIN_PAGE_SIZE + 1, name),
+      this.bin.count(filesSpace.id, narrowing, name),
     ]);
     const shown = items.slice(0, BIN_PAGE_SIZE);
     const last = shown.at(-1);
@@ -427,13 +439,15 @@ export class FilesSpaceBin {
   }
 
   private async recordDeletedForGood(item: BinItem, madeBy: MadeBy): Promise<void> {
+    // The folder it was in, as the index holds that path now: the bin keeps no folder's id.
+    const folderId = await this.writes.folderIdAt(item.filesSpaceId, parentPath(item.wasAt));
     await this.writes.recorded(
       {
         change: "delete-for-good",
         entryId: item.entryId,
         path: item.wasAt,
         toPath: null,
-        detail: { binItemId: item.id },
+        detail: { binItemId: item.id, folderId },
       },
       new FilesSpaceEntryDeletedForGood(
         item.filesSpaceId,
@@ -446,12 +460,8 @@ export class FilesSpaceBin {
   }
 
   /** An item in the bin now; one restored or deleted for good is none. */
-  private async inBin(filesSpace: FilesSpace, id: string): Promise<BinItem> {
-    const item = await this.bin.get(filesSpace.id, id);
-    if (item === undefined || item.deletedForGoodAt !== null) {
-      throw new FilesSpaceNotFound(`The bin of ${filesSpace.name} holds nothing "${id}".`);
-    }
-    return item;
+  private inBin(filesSpace: FilesSpace, id: string): Promise<BinItem> {
+    return this.writes.binItemOf(filesSpace, id);
   }
 
   private async narrowingOf(

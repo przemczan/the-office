@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Injectable, Module, type INestApplication } from "@nestjs/common";
 import {
+  filesSpaceBinItemSchema,
   filesSpaceFolderPageSchema,
   filesSpaceSchema,
   type FilesSpace,
@@ -14,9 +15,11 @@ import { startTestApplication } from "../../../../../test/test-application.js";
 import { EventsModule } from "../../../../platform/events/events.module.js";
 import { OfficeDataModule } from "../../../../platform/office-data/office-data.module.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
+import { SANDBOXED_HTML_CONTENT_SECURITY_POLICY } from "../../../../platform/http/sandboxed-html.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
 import { EngineModule, ScriptedEngine, ScriptedEngineModule } from "../../../engine/index.js";
 import { FilesModule } from "../../files.module.js";
+import type { FileKind } from "../../ports/file-kinds.js";
 import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
 import { SessionPeople } from "../../ports/session-people.js";
@@ -29,7 +32,12 @@ class NoProjectFolders extends ProjectFolders {
 }
 
 @Injectable()
-class JudgedFileKinds extends FileKindsForTests {}
+class JudgedFileKinds extends FileKindsForTests {
+  override judge(name: string, firstBytes: Uint8Array, whole: boolean): FileKind {
+    if (name.endsWith(".html")) return { mediaType: "text/html", text: true };
+    return super.judge(name, firstBytes, whole);
+  }
+}
 
 @Injectable()
 class NobodyInSessions extends SessionPeople {
@@ -91,7 +99,10 @@ afterEach(async () => {
   await rm(officeData, { recursive: true, force: true });
 });
 
-/** A local-disk Files space holding `notes.txt` and `guides/setup.md`, with their entry ids. */
+/**
+ * A local-disk Files space holding `notes.txt`, `page.html` and `guides/setup.md`, with their entry
+ * ids.
+ */
 async function filled(): Promise<{ filesSpace: FilesSpace; ids: Record<string, string> }> {
   const response = await fetch(`${url}/api/files-spaces`, {
     method: "POST",
@@ -105,6 +116,7 @@ async function filled(): Promise<{ filesSpace: FilesSpace; ids: Record<string, s
   const folder = join(officeData, "files", filesSpace.id);
   await mkdir(join(folder, "guides"), { recursive: true });
   await writeFile(join(folder, "notes.txt"), "0123456789");
+  await writeFile(join(folder, "page.html"), "<p>Hello</p>");
   await writeFile(join(folder, "guides", "setup.md"), "# Setup");
   const root = filesSpaceFolderPageSchema.parse(
     await (await fetch(`${url}/api/files-spaces/${filesSpace.id}/folders/root`)).json(),
@@ -150,6 +162,24 @@ describe("downloads over HTTP", () => {
     expect(await part.text()).toBe("234");
   });
 
+  it("sends an HTML file as HTML under the sandboxing policy, and only a text file without it", async () => {
+    const { filesSpace, ids } = await filled();
+    const contentOf = (name: string) =>
+      fetch(`${url}/api/files-spaces/${filesSpace.id}/entries/${ids[name]}/content`);
+
+    const html = await contentOf("page.html");
+    const text = await contentOf("notes.txt");
+
+    expect(html.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(html.headers.get("content-security-policy")).toBe(
+      SANDBOXED_HTML_CONTENT_SECURITY_POLICY,
+    );
+    expect(await html.text()).toBe("<p>Hello</p>");
+    expect(text.headers.get("content-security-policy")).not.toBe(
+      SANDBOXED_HTML_CONTENT_SECURITY_POLICY,
+    );
+  });
+
   it("answers 416 with the size for a range past the end", async () => {
     const { filesSpace, ids } = await filled();
 
@@ -176,6 +206,42 @@ describe("downloads over HTTP", () => {
       "guides/setup.md",
       "notes.txt",
     ]);
+  });
+
+  it("sends a file in the bin as its content is sent, typed by its bytes, and refuses a folder", async () => {
+    const { filesSpace, ids } = await filled();
+    const binned = new Map<string, string>();
+    for (const name of ["notes.txt", "page.html", "guides"]) {
+      const response = await fetch(`${url}/api/files-spaces/${filesSpace.id}/bin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entryId: ids[name] }),
+      });
+      expect(response.status).toBe(201);
+      binned.set(name, filesSpaceBinItemSchema.parse(await response.json()).id);
+    }
+    const contentOf = (binItemId: string | undefined, headers: Record<string, string> = {}) =>
+      fetch(`${url}/api/files-spaces/${filesSpace.id}/bin/${binItemId}/content`, { headers });
+
+    const text = await contentOf(binned.get("notes.txt"));
+    const part = await contentOf(binned.get("notes.txt"), { Range: "bytes=2-4" });
+    const html = await contentOf(binned.get("page.html"));
+    const folder = await contentOf(binned.get("guides"));
+    const missing = await contentOf(randomUUID());
+
+    expect(text.status).toBe(200);
+    expect(text.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(text.headers.get("content-length")).toBe("10");
+    expect(await text.text()).toBe("0123456789");
+    expect(part.status).toBe(206);
+    expect(part.headers.get("content-range")).toBe("bytes 2-4/10");
+    expect(await part.text()).toBe("234");
+    expect(html.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(html.headers.get("content-security-policy")).toBe(
+      SANDBOXED_HTML_CONTENT_SECURITY_POLICY,
+    );
+    expect(folder.status).toBe(422);
+    expect(missing.status).toBe(404);
   });
 
   it("answers 400 for no entries and 404 for an entry there isn't", async () => {

@@ -22,6 +22,7 @@ const ROUTES = {
   hire: Rail,
   stats: Rail,
   "stats/system-health": Rail,
+  "files-spaces/$id": Rail,
 };
 
 const SECTION_NAMES = [
@@ -182,5 +183,17 @@ describe("People's and Stats' sections", () => {
     expect(localStorage.getItem(railSectionsStorageKey("Stats"))).toBe("false");
     expect(localStorage.getItem(RAIL_SECTIONS_STORAGE_KEY)).toBeNull();
     expect(railSectionsStorageKey("Work")).toBe(RAIL_SECTIONS_STORAGE_KEY);
+  });
+});
+
+describe("the rail's surfaces", () => {
+  it("lists Files spaces after Projects and lights it on a Files space's pages", async () => {
+    const page = await openRail("/files-spaces/abc");
+    const labels = [...page.querySelectorAll(".shell-rail-list a[aria-label]")].map(
+      (link) => link.getAttribute("aria-label") ?? "",
+    );
+
+    expect(labels.indexOf("Files spaces")).toBe(labels.indexOf("Projects") + 1);
+    expect(litLabels(page)).toEqual(["Files spaces"]);
   });
 });

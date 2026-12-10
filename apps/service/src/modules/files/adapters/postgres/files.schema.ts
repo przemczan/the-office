@@ -124,6 +124,8 @@ export const filesSpaceBin = pgTable(
     size: bigint("size", { mode: "number" }).notNull(),
     reason: text("reason").$type<BinReason>().notNull(),
     deletedBy: jsonb("deleted_by").$type<FilesSpaceAuthor>().notNull(),
+    /** The work an Agent deleted or replaced it for; null for a user's own (migration 0248). */
+    deletedFor: jsonb("deleted_for").$type<AskedBy>(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }).notNull(),
     deleteForGoodAt: timestamp("delete_for_good_at", { withTimezone: true }).notNull(),
     /** When it was deleted for good, by the Bin period or a user; null while it is in the bin. */

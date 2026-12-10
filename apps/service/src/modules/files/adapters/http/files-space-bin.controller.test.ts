@@ -5,9 +5,14 @@ import { join } from "node:path";
 import { Injectable, Module, type INestApplication } from "@nestjs/common";
 import {
   filesSpaceBinItemSchema,
+  filesSpaceBinLinkedCountsSchema,
   filesSpaceBinPageSchema,
   filesSpaceEntryPageSchema,
+  filesSpaceEntryWhereaboutsSchema,
   filesSpaceFolderPageSchema,
+  filesSpaceHistoryPageSchema,
+  filesSpaceLinkedCountsSchema,
+  filesSpaceLinkedFromSchema,
   filesSpaceSchema,
   type FilesSpace,
 } from "@the-office/contracts";
@@ -18,7 +23,9 @@ import { OfficeDataModule } from "../../../../platform/office-data/office-data.m
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
 import { EngineModule, ScriptedEngine, ScriptedEngineModule } from "../../../engine/index.js";
+import { FilesSpaceLinkedFrom } from "../../application/files-space-linked-from.js";
 import { FilesModule } from "../../files.module.js";
+import { FilesSpaceHistoryRepository } from "../../ports/files-space-history-repository.js";
 import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
 import { SessionPeople } from "../../ports/session-people.js";
@@ -167,6 +174,252 @@ describe("the bin's routes", () => {
     expect(page).toMatchObject({ entry: { path: "notes", kind: "folder" }, versions: [] });
     expect((await binOf(filesSpace, `?folderId=${ids.get("notes")}`)).total).toBe(0);
     expect((await read(`/files-spaces/${filesSpace.id}/bin?after=nonsense`)).status).toBe(422);
+  });
+
+  it("answers where an entry is linked from, merging what each module that links answers", async () => {
+    const { filesSpace, ids } = await aFilledFilesSpace();
+    const path = `/files-spaces/${filesSpace.id}/entries/${ids.get("b.txt")}/linked-from`;
+
+    const none = await read(path);
+    expect(none.status).toBe(200);
+    expect(filesSpaceLinkedFromSchema.parse(await none.json())).toEqual({ places: [], total: 0 });
+
+    const seen: string[][] = [];
+    const registry = app.get(FilesSpaceLinkedFrom);
+    const at = new Date("2003-04-05T10:00:00Z");
+    registry.add("work", {
+      linkedFrom: (filesSpaceId, entryId) => {
+        seen.push([filesSpaceId, entryId]);
+        return Promise.resolve({
+          places: [
+            {
+              kind: "task",
+              id: "t1",
+              title: "A Task",
+              as: "attachment",
+              by: "the user Ann Lee",
+              at,
+            },
+          ],
+          total: 3,
+        });
+      },
+      placesLinking: () => Promise.resolve([]),
+    });
+    registry.add("conversations", {
+      linkedFrom: () =>
+        Promise.resolve({
+          places: [
+            { kind: "thread", id: "th1", title: "A Thread", as: "mention", by: "the user Bo", at },
+          ],
+          total: 1,
+        }),
+      placesLinking: () => Promise.resolve([]),
+    });
+
+    const merged = filesSpaceLinkedFromSchema.parse(await (await read(path)).json());
+    expect(merged).toEqual({
+      places: [
+        {
+          kind: "task",
+          id: "t1",
+          title: "A Task",
+          as: "attachment",
+          by: "the user Ann Lee",
+          at: at.toISOString(),
+        },
+        {
+          kind: "thread",
+          id: "th1",
+          title: "A Thread",
+          as: "mention",
+          by: "the user Bo",
+          at: at.toISOString(),
+        },
+      ],
+      total: 4,
+    });
+    expect(seen).toEqual([[filesSpace.id, ids.get("b.txt")]]);
+    expect(
+      (await read(`/files-spaces/${filesSpace.id}/entries/${randomUUID()}/linked-from`)).status,
+    ).toBe(404);
+    expect(
+      (await read(`/files-spaces/${randomUUID()}/entries/${randomUUID()}/linked-from`)).status,
+    ).toBe(404);
+  });
+
+  it("counts the places linking entries and what is below them, and what the bin keeps", async () => {
+    const { filesSpace, ids } = await aFilledFilesSpace();
+    const notes = filesSpaceFolderPageSchema.parse(
+      await (await read(`/files-spaces/${filesSpace.id}/folders/${ids.get("notes")}`)).json(),
+    );
+    const aTxt = notes.entries[0]?.id ?? "";
+    const linking = new Map<string, { kind: "task" | "thread"; id: string }[]>([
+      [ids.get("b.txt") ?? "", [{ kind: "task", id: "t1" }]],
+      [
+        aTxt,
+        [
+          { kind: "task", id: "t1" },
+          { kind: "thread", id: "th1" },
+        ],
+      ],
+    ]);
+    const asked: string[][] = [];
+    app.get(FilesSpaceLinkedFrom).add("work", {
+      linkedFrom: () => Promise.resolve({ places: [], total: 0 }),
+      placesLinking: (_filesSpaceId, entryIds) => {
+        asked.push([...entryIds]);
+        return Promise.resolve(
+          entryIds.flatMap((entryId) =>
+            (linking.get(entryId) ?? []).map((place) => ({ entryId, place })),
+          ),
+        );
+      },
+    });
+    const countsOf = async (query: string) => {
+      const response = await read(`/files-spaces/${filesSpace.id}/linked-counts${query}`);
+      expect(response.status).toBe(200);
+      return filesSpaceLinkedCountsSchema.parse(await response.json());
+    };
+
+    expect(await countsOf(`?entries=${ids.get("notes")},${ids.get("b.txt")}&below=true`)).toEqual({
+      entries: [
+        { entryId: ids.get("notes"), places: 0 },
+        { entryId: ids.get("b.txt"), places: 1 },
+      ],
+      total: 2,
+    });
+    expect(asked[0]?.toSorted()).toEqual([ids.get("notes"), aTxt, ids.get("b.txt")].toSorted());
+    expect(await countsOf(`?entries=${ids.get("notes")},${ids.get("b.txt")}`)).toEqual({
+      entries: [
+        { entryId: ids.get("notes"), places: 0 },
+        { entryId: ids.get("b.txt"), places: 1 },
+      ],
+      total: 1,
+    });
+    expect(asked[1]?.toSorted()).toEqual([ids.get("notes"), ids.get("b.txt")].toSorted());
+    expect(
+      (await read(`/files-spaces/${filesSpace.id}/linked-counts?entries=${randomUUID()}`)).status,
+    ).toBe(404);
+    expect((await read(`/files-spaces/${filesSpace.id}/linked-counts`)).status).toBe(400);
+
+    const notesItem = await deleteIntoBin(filesSpace, ids.get("notes"));
+    const bItem = await deleteIntoBin(filesSpace, ids.get("b.txt"));
+    const binCountsOf = async (query: string) => {
+      const response = await read(`/files-spaces/${filesSpace.id}/bin/linked-counts${query}`);
+      expect(response.status).toBe(200);
+      return filesSpaceBinLinkedCountsSchema.parse(await response.json());
+    };
+
+    expect(await binCountsOf(`?binItems=${notesItem.id}`)).toEqual({ total: 2 });
+    expect(await binCountsOf(`?binItems=${bItem.id}`)).toEqual({ total: 1 });
+    expect(await binCountsOf("")).toEqual({ total: 2 });
+    expect(
+      (await read(`/files-spaces/${filesSpace.id}/bin/linked-counts?binItems=${randomUUID()}`))
+        .status,
+    ).toBe(404);
+  });
+
+  it("finds by name in the bin, any case, and names who it was deleted for", async () => {
+    const { filesSpace, ids } = await aFilledFilesSpace();
+    await deleteIntoBin(filesSpace, ids.get("notes"));
+    await deleteIntoBin(filesSpace, ids.get("b.txt"));
+
+    const found = await binOf(filesSpace, "?name=B.TX");
+
+    expect(found.total).toBe(1);
+    expect(found.rows).toEqual([expect.objectContaining({ name: "b.txt", askedBy: null })]);
+    expect((await binOf(filesSpace, "?name=%25")).total).toBe(0);
+    expect((await binOf(filesSpace, `?name=TXT&entryId=${ids.get("notes")}`)).total).toBe(0);
+    expect((await binOf(filesSpace, `?name=NOT&entryId=${ids.get("notes")}`)).total).toBe(1);
+  });
+
+  it("answers where a file or folder is now: there, in a bin, below a deleted folder, or gone", async () => {
+    const { filesSpace, ids } = await aFilledFilesSpace();
+    const notes = filesSpaceFolderPageSchema.parse(
+      await (await read(`/files-spaces/${filesSpace.id}/folders/${ids.get("notes")}`)).json(),
+    );
+    const aTxt = notes.entries[0]?.id ?? "";
+    const whereIs = async (entryId: string | undefined) => {
+      const response = await read(`/files-space-entries/${entryId}`);
+      expect(response.status).toBe(200);
+      return filesSpaceEntryWhereaboutsSchema.parse(await response.json());
+    };
+
+    expect(await whereIs(ids.get("b.txt"))).toMatchObject({
+      state: "there",
+      filesSpaceId: filesSpace.id,
+      entry: { path: "b.txt", kind: "file" },
+    });
+
+    const item = await deleteIntoBin(filesSpace, ids.get("notes"));
+
+    expect(await whereIs(ids.get("notes"))).toEqual({
+      state: "in-bin",
+      filesSpaceId: filesSpace.id,
+      binItemId: item.id,
+      kind: "folder",
+      name: "notes",
+      wasAt: "notes",
+      deleteForGoodAt: item.deleteForGoodAt,
+    });
+    expect(await whereIs(aTxt)).toMatchObject({
+      state: "in-bin",
+      binItemId: item.id,
+      kind: "file",
+      name: "a.txt",
+      wasAt: "notes/a.txt",
+    });
+    expect(await whereIs(randomUUID())).toEqual({ state: "gone" });
+    expect((await read("/files-space-entries/not-an-id")).status).toBe(400);
+    expect((await read("/files-space-entries/search?q=b")).status).toBe(200);
+  });
+
+  it("names the folders a change was in, in History", async () => {
+    const { filesSpace, ids } = await aFilledFilesSpace();
+    const root = filesSpaceFolderPageSchema.parse(
+      await (await read(`/files-spaces/${filesSpace.id}/folders/root`)).json(),
+    );
+    await deleteIntoBin(filesSpace, ids.get("b.txt"));
+    const kept = app.get(FilesSpaceHistoryRepository);
+    const older = {
+      filesSpaceId: filesSpace.id,
+      entryId: null,
+      path: null,
+      toPath: null,
+      madeBy: { author: { kind: "office" }, askedBy: null },
+      at: new Date(),
+    } as const;
+    await kept.add({ ...older, change: "rename", detail: null });
+    await kept.add({
+      ...older,
+      change: "storage-changed",
+      detail: { toStorageKind: "smb", folderId: "not-an-id", toFolderId: 7 },
+    });
+    await kept.add({ ...older, change: "storage-changed", detail: { toStorageKind: "floppy" } });
+
+    const history = filesSpaceHistoryPageSchema.parse(
+      await (await read(`/files-spaces/${filesSpace.id}/history`)).json(),
+    );
+    const noPlaces = { folderId: null, toFolderId: null, toFilesSpaceId: null };
+
+    expect(history.rows.map(({ change }) => change)).toEqual([
+      "storage-changed",
+      "storage-changed",
+      "rename",
+      "delete",
+    ]);
+    expect(history.rows[0]).toMatchObject({ ...noPlaces, toStorageKind: null });
+    expect(history.rows[1]).toMatchObject({ ...noPlaces, toStorageKind: "smb" });
+    expect(history.rows[2]).toMatchObject({ ...noPlaces, toStorageKind: null });
+    expect(history.rows[3]).toMatchObject({
+      change: "delete",
+      path: "b.txt",
+      folderId: root.folder.id,
+      toFolderId: null,
+      toFilesSpaceId: null,
+      toStorageKind: null,
+    });
   });
 
   it("deletes chosen items for good, then empties the bin, on the disk too", async () => {

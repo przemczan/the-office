@@ -126,6 +126,21 @@ export class FilesSpaceWrites {
     return folder;
   }
 
+  /** Something in the Files space's bin now, by its id; one restored or deleted for good is none. */
+  async binItemOf(filesSpace: FilesSpace, binItemId: string): Promise<BinItem> {
+    const item = await this.bin.get(filesSpace.id, binItemId);
+    if (item === undefined || item.deletedForGoodAt !== null) {
+      throw new FilesSpaceNotFound(`The bin of ${filesSpace.name} holds nothing "${binItemId}".`);
+    }
+    return item;
+  }
+
+  /** The id of the folder the index holds at a path now, if any: where a change's path was. */
+  async folderIdAt(filesSpaceId: string, folderPath: string): Promise<string | null> {
+    const folder = await this.entryAt(filesSpaceId, folderPath);
+    return folder?.kind === "folder" ? folder.id : null;
+  }
+
   /** The entry the index holds at a path, if any. */
   async entryAt(filesSpaceId: string, path: string): Promise<IndexedEntry | undefined> {
     const [entry] = await this.index.atKeys(filesSpaceId, [pathKey(path)]);
@@ -260,6 +275,7 @@ export class FilesSpaceWrites {
       size: what.size,
       reason,
       deletedBy: madeBy.author,
+      deletedFor: madeBy.askedBy,
       deletedAt,
       deleteForGoodAt: deleteForGoodAt(deletedAt, binPeriodDays),
       deletedForGoodAt: null,

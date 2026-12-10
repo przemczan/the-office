@@ -4,15 +4,22 @@ import yazl from "yazl";
 import { resolveRange, type RangeAsked } from "../domain/byte-ranges.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
 import { isInOfficeFolder } from "../domain/office-folder.js";
+import { FileKinds } from "../ports/file-kinds.js";
 import type { IndexedEntry } from "../ports/files-space-index-repository.js";
 import type { ByteRange, FilesSpaceStorage } from "../ports/files-space-storage.js";
-import { listWhole } from "./files-space-index.js";
+import { judgeFile, listWhole } from "./files-space-index.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 import { FilesSpaceWrites } from "./files-space-writes.js";
 
-/** A file as it is sent: the whole of it or one range, as a stream. */
+/**
+ * A file as it is sent: the whole of it or one range, as a stream, with its name and its judged
+ * kind, which type it.
+ */
 export interface FileContent {
-  readonly entry: IndexedEntry;
+  readonly name: string;
+  /** Null when it was never judged. */
+  readonly mediaType: string | null;
+  readonly text: boolean;
   /** The file's size in the storage now, in bytes. */
   readonly size: number;
   /** Undefined when the whole file is sent. */
@@ -58,6 +65,7 @@ export class FilesSpaceDownloads {
   constructor(
     private readonly writes: FilesSpaceWrites,
     private readonly storages: FilesSpaceStorages,
+    private readonly fileKinds: FileKinds,
   ) {}
 
   async content(filesSpaceId: string, entryId: string, asked?: RangeAsked): Promise<FileContent> {
@@ -71,7 +79,54 @@ export class FilesSpaceDownloads {
       const stat = await storage.stat(entry.path);
       if (stat?.kind !== "file") throw FilesSpaceNotFound.entry(filesSpace.name, entryId);
       const range = asked === undefined ? undefined : resolveRange(asked, stat.size);
-      return { entry, size: stat.size, range, stream: await storage.read(entry.path, range) };
+      return {
+        name: entry.name,
+        mediaType: entry.mediaType,
+        text: entry.text === true,
+        size: stat.size,
+        range,
+        stream: await storage.read(entry.path, range),
+      };
+    });
+  }
+
+  /**
+   * A file in the bin, such as one of a file's versions, read from its place in `.office/bin/`.
+   * The bin keeps no judged kind, so its first bytes are judged as the index judges a file.
+   */
+  async binItemContent(
+    filesSpaceId: string,
+    binItemId: string,
+    asked?: RangeAsked,
+  ): Promise<FileContent> {
+    const filesSpace = await this.writes.filesSpaceOf(filesSpaceId);
+    const item = await this.writes.binItemOf(filesSpace, binItemId);
+    if (item.kind !== "file") {
+      throw new FilesSpaceRefused([`${item.name} is a folder; restore it to download it.`]);
+    }
+    return this.storages.withStorage(filesSpace, async (storage) => {
+      const stat = await storage.stat(item.binPath);
+      if (stat?.kind !== "file") {
+        throw new FilesSpaceNotFound(
+          `${item.wasAt}'s copy in the bin of ${filesSpace.name} is gone from the storage.`,
+        );
+      }
+      const { mediaType, text } = await judgeFile(
+        this.fileKinds,
+        storage,
+        item.binPath,
+        item.name,
+        stat.size,
+      );
+      const range = asked === undefined ? undefined : resolveRange(asked, stat.size);
+      return {
+        name: item.name,
+        mediaType,
+        text,
+        size: stat.size,
+        range,
+        stream: await storage.read(item.binPath, range),
+      };
     });
   }
 

@@ -13,6 +13,7 @@ import {
   type PullRequestList,
 } from "@the-office/contracts";
 import { z } from "zod";
+import { addLocalDiskFilesSpace, deleteIntoBin, makeFolderIn, writeFileIn } from "./files-space.ts";
 import { addedProjectPipeline } from "./project-pipelines.ts";
 import { seedInitiative } from "./seeded-initiative.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
@@ -37,6 +38,9 @@ interface Seeded {
   readonly projectPipelineId: string;
   readonly pipelineId: string;
   readonly stageTemplateId: string;
+  readonly filesSpaceId: string;
+  readonly filesFolderId: string;
+  readonly filesFileId: string;
 }
 
 interface PhoneRoute {
@@ -57,6 +61,9 @@ const ARCHIVED_INITIATIVE_NAME = "Phone sweep done";
 const PULL_REQUEST_TITLE =
   "A pull request whose title is long enough to need its own box on a phone";
 const CI_RUN_TITLE = "A run whose title is long enough to need its own box on a phone";
+const FILES_FOLDER_NAME = "A folder whose name is long enough to wrap on a phone";
+const FILES_FILE_NAME = "a-file-whose-name-is-long-enough-to-need-its-own-lines-on-a-phone.md";
+const FILES_BINNED_NAME = "a-file-in-the-bin-whose-name-is-long-enough-to-wrap.md";
 
 const PHONE_ROUTES: readonly PhoneRoute[] = [
   { path: () => "/sign-in", signedOut: true },
@@ -118,6 +125,36 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   { path: ({ projectId }) => `/projects/${projectId}/server-values` },
   { path: ({ projectId }) => `/projects/${projectId}/features` },
   { path: ({ projectId }) => `/projects/${projectId}/appearance` },
+  {
+    path: () => "/files-spaces",
+    ready: (page) => page.getByRole("navigation", { name: "Places" }),
+  },
+  {
+    path: ({ filesSpaceId }) => `/files-spaces/${filesSpaceId}`,
+    ready: (page) => page.getByRole("link", { name: FILES_FOLDER_NAME }),
+  },
+  {
+    path: ({ filesSpaceId, filesFolderId }) =>
+      `/files-spaces/${filesSpaceId}/folders/${filesFolderId}`,
+    ready: (page) => page.getByRole("link", { name: FILES_FILE_NAME }),
+  },
+  {
+    path: ({ filesSpaceId, filesFileId }) => `/files-spaces/${filesSpaceId}/files/${filesFileId}`,
+    ready: (page) => page.getByRole("region", { name: "Its first 40 lines" }),
+  },
+  {
+    path: ({ filesSpaceId }) => `/files-spaces/${filesSpaceId}/bin`,
+    ready: (page) => page.getByRole("button", { name: `Restore ${FILES_BINNED_NAME}` }),
+  },
+  {
+    path: ({ filesSpaceId }) => `/files-spaces/${filesSpaceId}/history`,
+    ready: (page) => page.getByRole("region", { name: "Changes" }),
+  },
+  {
+    path: ({ filesSpaceId, filesFileId }) =>
+      `/files-spaces/${filesSpaceId}/history?file=${filesFileId}`,
+    ready: (page) => page.getByRole("region", { name: "Changes" }),
+  },
   { path: () => "/stats", ready: (page) => page.locator(".stats-chart") },
   { path: () => "/stats/system-health" },
   { path: () => "/live-view", ready: (page) => page.locator(".live-floor canvas") },
@@ -216,7 +253,21 @@ test.beforeAll(async ({ request }) => {
   const templates = stageTemplateListSchema.parse(
     await (await request.get("/api/stage-templates")).json(),
   );
+  const { filesSpace } = await addLocalDiskFilesSpace(request, `Phone sweep files ${suffix}`);
+  const filesFolder = await makeFolderIn(request, filesSpace.id, FILES_FOLDER_NAME);
+  const filesFile = await writeFileIn(
+    request,
+    filesSpace.id,
+    FILES_FILE_NAME,
+    `${"A line of the file, long enough to reach past a phone's edge. ".repeat(4)}\n`,
+    filesFolder.id,
+  );
+  const binned = await writeFileIn(request, filesSpace.id, FILES_BINNED_NAME, "Binned\n");
+  await deleteIntoBin(request, filesSpace.id, binned.id);
   seeded = {
+    filesSpaceId: filesSpace.id,
+    filesFolderId: filesFolder.id,
+    filesFileId: filesFile.id,
     projectId: project.id,
     taskId: task.id,
     initiativeId,
@@ -352,6 +403,9 @@ for (const size of SIZES) {
         projectPipelineId: ":project-pipeline",
         pipelineId: ":pipeline",
         stageTemplateId: ":stage-template",
+        filesSpaceId: ":files-space",
+        filesFolderId: ":folder",
+        filesFileId: ":file",
       });
       const smoke = size.width === 390 && SMOKE_PATHS.has(name);
       test(`${name} doesn't scroll sideways`, { tag: smoke ? "@smoke" : [] }, async ({ page }) => {

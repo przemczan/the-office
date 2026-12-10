@@ -1,0 +1,1 @@
+ALTER TABLE "files_space_bin" ADD COLUMN "deleted_for" jsonb;

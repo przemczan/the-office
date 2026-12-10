@@ -69,14 +69,14 @@ function change(
 }
 
 describe("PostgresFilesSpaceHistory", () => {
-  it("keeps an entry as given, who made it and who asked among it", async () => {
+  it("keeps an entry as given, who made it, who asked and the folder it was in among it", async () => {
     const filesSpaceId = await aFilesSpace();
     const entryId = randomUUID();
     const given = change(filesSpaceId, {
       change: "write",
       entryId,
       path: "notes.md",
-      detail: { replaced: true },
+      detail: { replaced: true, folderId: randomUUID() },
       madeBy: DEVELOPER,
     });
 

@@ -1737,6 +1737,13 @@
       "when": 1796836645315,
       "tag": "0247_files_space_bin_entries_below",
       "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1796895969309,
+      "tag": "0248_files_space_bin_deleted_for",
+      "breakpoints": true
     }
   ]
 }

@@ -5,8 +5,8 @@
 - The shell (`shell/`): rail (`rail.tsx`, `rail-store.ts`), top bar, status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
 - The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `section-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
 - Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
-- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors installed in `main.tsx`, and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
-- Also shared: Branch picker (`shell/branch-picker/`), conversation views and cards (`shell/conversation/`), `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view.
+- The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button and badge, the console and network collectors (`main.tsx`), and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent; the console buffer keeps capped strings.
+- Also shared: Files space uploads, Branch picker (`shell/branch-picker/`), conversation views and cards (`shell/conversation/`), `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, the Markdown view.
 - A surface's sections (`WORK_SECTIONS`, `PEOPLE_SECTIONS`, `STATS_SECTIONS`; Work's counts in `shell/work/`): one list each for the rail, the section sheet and the pages.
 - Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
@@ -84,7 +84,7 @@
 - `action-runs.ts`: actionRunQueries, startActionRun, stopActionRun, readActionRunLog, changeActionSettings, ACTION_RUN_CHANGED, actionRunEventInvalidations
 - `actions.ts`: actionQueries, saveActions, useSaveActions
 - `activity.ts`: activityQueries, activityEventInvalidations
-- `api-client.ts`: ApiError, SignedOut, RefusedAs, UnreadableAnswer, shouldRetry, getFromApi, sendToApi, deleteFromApiReturning, callOfficeAction, sendFileToApi, sendToApiWithNoAnswer, sendToApiRefusedAs, sendToApiWithNoAnswerRefusedAs, deleteFromApi
+- `api-client.ts`: ApiError, SignedOut, RefusedAs, UnreadableAnswer, shouldRetry, getFromApi, sendToApi, deleteFromApiReturning, callOfficeAction, sendFileToApi, putBytesToApi, sendToApiWithNoAnswer, sendToApiRefusedAs, sendToApiWithNoAnswerRefusedAs, deleteFromApi
 - `attachment-copies.ts`: AttachmentCopies, attachmentCopiesOf
 - `branch-deletions.ts`: BranchOwnerRef, branchQueries, deleteBranch
 - `ci-runs.ts`: ciRunQueries, refreshCiRuns, rerunCiRun, startWorkflow, ciRunEventInvalidations
@@ -96,6 +96,7 @@
 - `engine.ts`: engineSettingsQuery, addEngine, changeEngine, changeEngineSettings, placeStandInEngine, removeStandInEngine, engineRemovalQuery, removeEngine, engineAccountQuery, startEngineSignIn, enterEngineSignInCode, pasteEngineToken, setEngineApiKey, refreshEngineModels, signOutOfEngine, useEngineAccountChanged, engineEventInvalidations, engineEventCacheUpdates
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
+- `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, deleteForGood, emptyBin, rescan, tryConnectionAgain, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient
 - `linked-identities.ts`: LINKED_IDENTITIES, linkedIdentityQueries, continueWith, startLinking, unlinkIdentity
@@ -175,7 +176,7 @@
 - `office-mark.tsx`: OfficeMark
 - `on-screen-keyboard.ts`: KEYBOARD_ATTRIBUTE, useOnScreenKeyboard, useKeptInViewOnFocus, hideKeyboardOnPress
 - `open-page-chip.tsx`: OpenPageChip
-- `page-heading.tsx`: PageHeading, usePageHeadingState, PageHeadingProvider, usePageHeading
+- `page-heading.tsx`: PageHeading, PageBack, usePageHeadingState, PageHeadingProvider, usePageHeading
 - `page.fixtures.tsx`: Answers, Sent, stubService, openPage, closePage, until, typed, buttonNamed, shownText
 - `passkey-words.ts`: passkeysUnavailableWords, elsewhereWords, elsewhereHref, passkeyAtWords
 - `person-avatar.tsx`: PersonAvatar
@@ -394,6 +395,15 @@
 - `android-usb-words.ts`: NEEDS_WEBUSB, NEEDS_SECURE_CONTEXT, USB_DEBUGGING_HINT, ALLOW_USB_DEBUGGING, ADB_SERIAL, ANDROID_PHONE, PHONE_IN_USE, NO_SERIAL_NUMBER, NO_USB_DEBUGGING, BrowserSystem, browserSystemOf, accessDeniedWords, hex4
 - `webusb-adb.ts`: AndroidUsbOptions, androidUsbTransport
 - Tests: adb-packets.test.ts, webusb-adb.test.ts
+
+### shell/files-spaces/
+
+- `files-space-progress-context.ts`: UploadTarget, FileToUpload, TrackedTransfer, TransferToTrack, Clash, ClashAnswer, FilesSpaceProgress, FilesSpaceProgressContext, useFilesSpaceProgress, onClashOf
+- `files-space-progress-panel.tsx`: FilesSpaceProgressPanel
+- `files-space-progress-provider.tsx`: FilesSpaceProgressProvider, ClashWindow
+- `files-space-words.ts`: sizeWords, ClashWrite, ClashChoice, clashTitle, KEEP_BOTH, REPLACE, SKIP, CONTINUE, CLOSE, CLASH_CHOICES, keepBothWords, REPLACE_WORDS, skipWords, forTheRestWords, keepBothName, PROGRESS_PANEL, FOLD, UNFOLD, WAITING, CONNECTION_LOST, UPLOADED, MOVED, COPIED, SKIPPED, TRY_AGAIN, ProgressKind, progressHead, progressHeadOfFolders, progressStrip, percentWords, toFolderWords, bytesOfWords, cancelLabel, tryAgainLabel, notUploaded, overSizeLimit, breaksNameRule, filesSpaceFull, answerLost, progressSheetTitle
+- `upload-queue.ts`: UploadApi, UnfinishedUpload, UnfinishedUploads, UploadQueueOptions, ProgressRowState, ProgressRow, ProgressSummary, isActive, canTryAgain, canCancel, progressSummary, refusalBeforeSending, unfinishedUploadKey, storedUnfinishedUploads, isConnectionLost, UploadQueue
+- Tests: files-space-progress-provider.test.tsx, upload-queue.test.ts
 
 ### shell/fire-alarm/
 

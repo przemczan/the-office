@@ -14,21 +14,19 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from "@nestjs/common";
+import {
+  FILES_SPACE_HTML_MEDIA_TYPE,
+  FILES_SPACE_PICTURE_MEDIA_TYPES,
+  filesSpaceBinItemIdSchema,
+  type FilesSpaceBinItemId,
+} from "@the-office/contracts";
 import type { Request, Response } from "express";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
-import { FilesSpaceDownloads } from "../../application/files-space-downloads.js";
+import { SANDBOXED_HTML_CONTENT_SECURITY_POLICY } from "../../../../platform/http/sandboxed-html.js";
+import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
+import { FilesSpaceDownloads, type FileContent } from "../../application/files-space-downloads.js";
 import { parseRangeHeader, RangeNotSatisfiable } from "../../domain/byte-ranges.js";
 import { FilesSpaceRefusalsFilter } from "./files-space-refusals.filter.js";
-
-/** Images a browser shows without running anything; an SVG can carry scripts, so it isn't one. */
-const SAFE_IMAGE_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-  "image/avif",
-  "image/bmp",
-]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,7 +43,10 @@ class RangeNotSatisfiableFilter implements ExceptionFilter<RangeNotSatisfiable> 
   }
 }
 
-/** Downloads (spec §2.17, "Downloads"): a file as it is, whole or by range, and a zip of entries. */
+/**
+ * Downloads (spec §2.17, "Downloads"): a file as it is, whole or by range, a file in the bin (one of
+ * a file's versions too) the same way, and a zip of entries.
+ */
 @Controller("files-spaces/:id")
 @UseFilters(FilesSpaceRefusalsFilter, RangeNotSatisfiableFilter)
 export class FilesSpaceDownloadsController {
@@ -53,8 +54,8 @@ export class FilesSpaceDownloadsController {
 
   /**
    * Typed by the file's judged kind, not by a name an uploader chose, since it is opened on The
-   * Office's own origin: a text file as plain text, a raster image as itself, any other file as a
-   * download.
+   * Office's own origin: an HTML file as HTML under the sandboxing policy, any other text file as
+   * plain text, a raster image as itself, any other file as a download.
    */
   @Get("entries/:entryId/content")
   async content(
@@ -64,19 +65,21 @@ export class FilesSpaceDownloadsController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
     const asked = parseRangeHeader(request.headers.range);
-    const { entry, size, range, stream } = await this.downloads.content(id, entryId, asked);
-    const serving = servingOf(entry.name, entry.text === true, entry.mediaType);
-    response.setHeader("Cache-Control", "no-cache");
-    response.setHeader("X-Content-Type-Options", "nosniff");
-    response.setHeader("Accept-Ranges", "bytes");
-    if (range === undefined) {
-      response.setHeader("Content-Length", size);
-    } else {
-      response.status(HttpStatus.PARTIAL_CONTENT);
-      response.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
-      response.setHeader("Content-Length", range.end - range.start + 1);
-    }
-    return new StreamableFile(stream, serving);
+    return served(await this.downloads.content(id, entryId, asked), response);
+  }
+
+  /**
+   * A file in the bin, such as one of a file's versions, served as a file's content is, typed by
+   * what its first bytes are judged to be.
+   */
+  @Get("bin/:binItemId/content")
+  async binItemContent(
+    @Param(new ContractPipe(filesSpaceBinItemIdSchema)) { id, binItemId }: FilesSpaceBinItemId,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const asked = parseRangeHeader(request.headers.range);
+    return served(await this.downloads.binItemContent(id, binItemId, asked), response);
   }
 
   @Get("zip")
@@ -99,15 +102,43 @@ export class FilesSpaceDownloadsController {
   }
 }
 
+/** A file's bytes with the headers that type it and say which range they are. */
+function served(
+  { name, mediaType, text, size, range, stream }: FileContent,
+  response: Response,
+): StreamableFile {
+  const serving = servingOf(name, text, mediaType);
+  if (serving.type.startsWith(FILES_SPACE_HTML_MEDIA_TYPE)) {
+    response.setHeader("Content-Security-Policy", SANDBOXED_HTML_CONTENT_SECURITY_POLICY);
+  }
+  response.setHeader("Cache-Control", "no-cache");
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Accept-Ranges", "bytes");
+  if (range === undefined) {
+    response.setHeader("Content-Length", size);
+  } else {
+    response.status(HttpStatus.PARTIAL_CONTENT);
+    response.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
+    response.setHeader("Content-Length", range.end - range.start + 1);
+  }
+  return new StreamableFile(stream, serving);
+}
+
 function servingOf(
   name: string,
   text: boolean,
   mediaType: string | null,
 ): { type: string; disposition: string } {
+  if (text && mediaType === FILES_SPACE_HTML_MEDIA_TYPE) {
+    return {
+      type: `${FILES_SPACE_HTML_MEDIA_TYPE}; charset=utf-8`,
+      disposition: dispositionOf("inline", name),
+    };
+  }
   if (text) {
     return { type: "text/plain; charset=utf-8", disposition: dispositionOf("inline", name) };
   }
-  if (mediaType !== null && SAFE_IMAGE_TYPES.has(mediaType)) {
+  if (mediaType !== null && FILES_SPACE_PICTURE_MEDIA_TYPES.has(mediaType)) {
     return { type: mediaType, disposition: dispositionOf("inline", name) };
   }
   return { type: "application/octet-stream", disposition: dispositionOf("attachment", name) };

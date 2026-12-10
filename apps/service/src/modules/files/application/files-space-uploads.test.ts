@@ -102,7 +102,12 @@ describe("FilesSpaceUploads", () => {
     expect(repository.uploads.size).toBe(0);
     expect(storage.unfinishedWrites).toBe(0);
     expect(files.history.entries).toEqual([
-      expect.objectContaining({ change: "upload", entryId: entry?.id, path: "film.mp4" }),
+      expect.objectContaining({
+        change: "upload",
+        entryId: entry?.id,
+        path: "film.mp4",
+        detail: { folderId: entry?.parentId },
+      }),
     ]);
     expect(files.published).toContainEqual(
       eventLike(new FilesSpaceFileUploaded(filesSpace.id, entry?.id ?? "", "film.mp4", false, ANN)),

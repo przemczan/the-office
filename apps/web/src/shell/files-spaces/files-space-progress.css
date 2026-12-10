@@ -1,0 +1,202 @@
+/* The Files space progress panel (files-space-progress-panel.tsx): a 360px card in the corner above the
+   toasts, under menus and windows; on a phone a 40px strip above the Tab bar. */
+.files-space-progress {
+  position: fixed;
+  right: 20px;
+  z-index: calc(var(--z-dropdown) - 1);
+  width: 360px;
+  max-width: calc(100vw - 40px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-3);
+  overflow: hidden;
+}
+
+.files-space-progress-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 6px 0 14px;
+  color: var(--fg-2);
+}
+
+.files-space-progress-head strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-1);
+  font: 600 13px/1.2 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-space-progress-share {
+  margin-left: auto;
+  color: var(--fg-2);
+  font: 500 12.5px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.files-space-progress-all {
+  padding: 0 14px 14px;
+}
+
+.files-space-progress-rows {
+  max-height: 330px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.files-space-progress-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: start;
+  padding: 10px 8px 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--fg-2);
+}
+
+.files-space-progress-row:last-child {
+  border-bottom: 0;
+}
+
+.files-space-progress-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.files-space-progress-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.files-space-progress-file {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-1);
+  font: var(--type-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-space-progress-to {
+  flex: none;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.files-space-progress-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.files-space-progress-state svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.files-space-progress-state.warning {
+  color: var(--warning-fg);
+}
+
+.files-space-progress-state.success {
+  color: var(--success-fg);
+}
+
+.files-space-progress-state.danger {
+  color: var(--danger-fg);
+}
+
+.files-space-progress-action {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+}
+
+.files-space-progress-strip {
+  position: fixed;
+  right: 0;
+  bottom: var(--shell-tab-bar-height, 0px);
+  left: 0;
+  z-index: calc(var(--z-dropdown) - 1);
+  display: flex;
+  align-items: center;
+  height: 40px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+.files-space-progress-strip-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--fg-1);
+  font: 500 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.files-space-progress-strip-words {
+  flex: none;
+  white-space: nowrap;
+}
+
+.files-space-progress-strip-meter {
+  flex: 1;
+  min-width: 0;
+}
+
+.files-space-progress-strip .files-space-progress-rows {
+  max-height: none;
+  border-top: 0;
+}
+
+/* The on-screen keyboard covers the strip, as it does the Tab bar. */
+html[data-keyboard] .files-space-progress-strip {
+  display: none;
+}
+
+/* A phone's toasts and the Files spaces' selection bar sit above the strip, and the page scrolls its
+   last row out from under it. */
+@media (max-width: 600px) {
+  :root:has(.files-space-progress-strip) .toasts {
+    bottom: calc(var(--shell-tab-bar-height) + 48px);
+  }
+
+  :root:has(.files-space-progress-strip) .files-selection-bar.phone {
+    bottom: calc(var(--shell-tab-bar-height) + 48px);
+  }
+
+  :root:has(.files-space-progress-strip) .shell-main {
+    padding-bottom: 40px;
+  }
+}
+
+/* "A name already there": each option's name over what it does. */
+.files-space-clash-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.files-space-clash-option > span {
+  color: var(--fg-2);
+  font: var(--type-caption);
+}

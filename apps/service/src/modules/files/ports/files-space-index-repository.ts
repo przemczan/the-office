@@ -50,6 +50,12 @@ export abstract class FilesSpaceIndexRepository {
 
   abstract entry(filesSpaceId: string, id: string): Promise<IndexedEntry | undefined>;
 
+  /** An entry by its id in whichever Files space holds it: a move keeps its id across them. */
+  abstract entryAnywhere(id: string): Promise<IndexedEntry | undefined>;
+
+  /** The ids of every file and folder below an entry now, in no order; none for a file. */
+  abstract idsBelow(filesSpaceId: string, id: string): Promise<string[]>;
+
   /** The entries at these keys, in no order. */
   abstract atKeys(filesSpaceId: string, pathKeys: readonly string[]): Promise<IndexedEntry[]>;
 

@@ -51,6 +51,7 @@ export class PostgresFilesSpaceBin extends FilesSpaceBinRepository {
     narrowing: BinNarrowing,
     after: BinPageCursor | undefined,
     limit: number,
+    name?: string,
   ): Promise<readonly BinItem[]> {
     const rows = await this.database
       .select()
@@ -59,6 +60,7 @@ export class PostgresFilesSpaceBin extends FilesSpaceBinRepository {
         and(
           inBinNow(filesSpaceId),
           narrowed(narrowing),
+          named(name),
           after === undefined
             ? undefined
             : or(
@@ -72,12 +74,31 @@ export class PostgresFilesSpaceBin extends FilesSpaceBinRepository {
     return rows.map(itemOf);
   }
 
-  async count(filesSpaceId: string, narrowing: BinNarrowing): Promise<number> {
+  async count(filesSpaceId: string, narrowing: BinNarrowing, name?: string): Promise<number> {
     const [row] = await this.database
       .select({ count: count() })
       .from(filesSpaceBin)
-      .where(and(inBinNow(filesSpaceId), narrowed(narrowing)));
+      .where(and(inBinNow(filesSpaceId), narrowed(narrowing), named(name)));
     return row?.count ?? 0;
+  }
+
+  async newestHolding(entryId: string): Promise<BinItem | undefined> {
+    // `@>` reads an entry below a deleted folder out of `entries_below`, by its id alone.
+    const [row] = await this.database
+      .select()
+      .from(filesSpaceBin)
+      .where(
+        and(
+          isNull(filesSpaceBin.deletedForGoodAt),
+          or(
+            eq(filesSpaceBin.entryId, entryId),
+            sql`${filesSpaceBin.entriesBelow} @> ${JSON.stringify([{ id: entryId }])}::jsonb`,
+          ),
+        ),
+      )
+      .orderBy(desc(filesSpaceBin.deletedAt), asc(filesSpaceBin.id))
+      .limit(1);
+    return row === undefined ? undefined : itemOf(row);
   }
 
   async inBin(filesSpaceId: string): Promise<readonly BinItem[]> {
@@ -138,6 +159,15 @@ export class PostgresFilesSpaceBin extends FilesSpaceBinRepository {
 
 function inBinNow(filesSpaceId: string): SQL | undefined {
   return and(eq(filesSpaceBin.filesSpaceId, filesSpaceId), isNull(filesSpaceBin.deletedForGoodAt));
+}
+
+/**
+ * The items whose name holds `name`, any case: `strpos` rather than `like`, so no character of it
+ * is a wildcard.
+ */
+function named(name: string | undefined): SQL | undefined {
+  if (name === undefined) return undefined;
+  return sql`strpos(lower(${filesSpaceBin.name}), lower(${name}::text)) > 0`;
 }
 
 function narrowed(narrowing: BinNarrowing): SQL | undefined {

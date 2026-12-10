@@ -11,6 +11,7 @@ import { DecisionDraftsProvider } from "./conversation/decision-drafts.tsx";
 import { useRunRelays } from "./devices/run-relays.ts";
 import { HandoverNotesProvider } from "./conversation/handover-notes.tsx";
 import { ThreadDraftsProvider } from "./conversation/thread-drafts.tsx";
+import { FilesSpaceProgressProvider } from "./files-spaces/files-space-progress-provider.tsx";
 import { FireAlarmReviewProvider } from "./fire-alarm/fire-alarm-review.tsx";
 import { NeedsYouPanel } from "./notifications/needs-you-panel.tsx";
 import { NotificationChannels } from "./notifications/notification-channels.ts";
@@ -37,20 +38,23 @@ export function Shell(): ReactNode {
     <BackClosesProvider layers={historyLayers}>
       <ToastProvider>
         <AccountAppearance />
-        <HandoverNotesProvider>
-          <ThreadDraftsProvider>
-            <DecisionDraftsProvider>
-              <ChatProvider>
-                <FireAlarmReviewProvider>
-                  <ShellFrame />
-                </FireAlarmReviewProvider>
-                <NeedsYouPanel />
-                <ActivityPanel />
-                <NotificationChannels />
-              </ChatProvider>
-            </DecisionDraftsProvider>
-          </ThreadDraftsProvider>
-        </HandoverNotesProvider>
+        {/* Over every page: uploads, moves and copies go on while the user moves around. */}
+        <FilesSpaceProgressProvider>
+          <HandoverNotesProvider>
+            <ThreadDraftsProvider>
+              <DecisionDraftsProvider>
+                <ChatProvider>
+                  <FireAlarmReviewProvider>
+                    <ShellFrame />
+                  </FireAlarmReviewProvider>
+                  <NeedsYouPanel />
+                  <ActivityPanel />
+                  <NotificationChannels />
+                </ChatProvider>
+              </DecisionDraftsProvider>
+            </ThreadDraftsProvider>
+          </HandoverNotesProvider>
+        </FilesSpaceProgressProvider>
       </ToastProvider>
     </BackClosesProvider>
   );

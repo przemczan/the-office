@@ -52,6 +52,7 @@ describe("FilesSpaceTransfers within one Files space", () => {
       entryId: guides,
       path: "guides",
       toPath: "archive/guides",
+      detail: { folderId: idAt(files, filesSpace.id, ""), toFolderId: archive },
     });
     expect(files.published).toContainEqual(
       eventLike(
@@ -137,6 +138,11 @@ describe("FilesSpaceTransfers within one Files space", () => {
     const copiedNotes = files.index.atPath(filesSpace.id, "guides (2)/deep/notes.txt");
     expect(copiedNotes?.id).toBeDefined();
     expect(copiedNotes?.id).not.toBe(notes);
+    const root = idAt(files, filesSpace.id, "");
+    expect(files.history.entries.at(-1)).toMatchObject({
+      change: "copy",
+      detail: { copyEntryId: copy?.id, folderId: root, toFolderId: root },
+    });
     expect(files.published).toContainEqual(
       eventLike(
         new FilesSpaceEntryCopied(
@@ -296,7 +302,12 @@ describe("FilesSpaceTransfers between two Files spaces", () => {
       change: "move",
       entryId: guides,
       toPath: "guides",
-      detail: { toFilesSpaceId: archive.id, toFilesSpaceName: "Archive" },
+      detail: {
+        folderId: idAt(files, docs.id, ""),
+        toFolderId: idAt(files, archive.id, ""),
+        toFilesSpaceId: archive.id,
+        toFilesSpaceName: "Archive",
+      },
     });
     const progress = files.published.filter(
       (event): event is FilesSpaceTransferProgressed =>

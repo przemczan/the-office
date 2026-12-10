@@ -1,5 +1,6 @@
 import type {
   FilesSpace as FilesSpaceResponse,
+  FilesSpaceAskedBy,
   FilesSpaceCredentials,
   FilesSpaceEntry,
   FilesSpaceFolderPage,
@@ -9,7 +10,7 @@ import type {
 import type { NewFilesSpaceGiven } from "../../application/files-spaces.js";
 import type { FolderPage } from "../../application/files-space-index.js";
 import type { FilesSpace } from "../../domain/files-space.js";
-import type { CredentialField, StorageKind } from "../../domain/files-space-records.js";
+import type { AskedBy, CredentialField, StorageKind } from "../../domain/files-space-records.js";
 import type { ListedEntry } from "../../domain/files-space-entry.js";
 
 /** The credentials each kind of storage has. */
@@ -73,6 +74,15 @@ export function toEntryResponse(entry: ListedEntry): FilesSpaceEntry {
     nameProblems: [...entry.nameProblems],
     itemCount: entry.itemCount,
   };
+}
+
+/**
+ * The work an Agent's change was made for. Files reaches no Task's, Initiative's or chat's title,
+ * so the title is the kind of work until the composition root binds one; the web links it by id.
+ */
+export function askedByResponse(askedBy: AskedBy): FilesSpaceAskedBy {
+  const kindWords = { task: "Task", initiative: "Initiative", chat: "chat" } as const;
+  return { kind: askedBy.kind, id: askedBy.id, title: kindWords[askedBy.kind] };
 }
 
 export function toFolderPageResponse(page: FolderPage): FilesSpaceFolderPage {

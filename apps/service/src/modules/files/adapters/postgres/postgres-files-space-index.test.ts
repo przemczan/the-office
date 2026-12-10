@@ -117,6 +117,32 @@ describe("PostgresFilesSpaceIndex", () => {
     ]);
   });
 
+  it("finds an entry by its id in any Files space, and the ids below a folder", async () => {
+    const { id, root } = await aFilesSpace();
+    const other = await aFilesSpace();
+    const guides = anEntry(id, root, "Guides", "folder");
+    const guidesX = anEntry(id, root, "GuidesX", "folder");
+    const notes = anEntry(id, root, "notes.txt", "file");
+    await index.replaceFolder(id, root.id, [guides, guidesX, notes]);
+    const deep = anEntry(id, guides, "deep", "folder");
+    await index.replaceFolder(id, guides.id, [deep]);
+    const setup = anEntry(id, deep, "setup.md", "file");
+    await index.replaceFolder(id, deep.id, [setup]);
+    const inX = anEntry(id, guidesX, "x.md", "file");
+    await index.replaceFolder(id, guidesX.id, [inX]);
+
+    expect(await index.entryAnywhere(setup.id)).toEqual({ ...setup, itemCount: null });
+    expect(await index.entryAnywhere(randomUUID())).toBeUndefined();
+    expect((await index.idsBelow(id, guides.id)).toSorted()).toEqual(
+      [deep.id, setup.id].toSorted(),
+    );
+    expect(await index.idsBelow(id, notes.id)).toEqual([]);
+    expect(await index.idsBelow(other.id, guides.id)).toEqual([]);
+    expect((await index.idsBelow(id, root.id)).toSorted()).toEqual(
+      [guides.id, guidesX.id, notes.id, deep.id, setup.id, inX.id].toSorted(),
+    );
+  });
+
   it("finds names by the start of their words, punctuation splitting them, best first", async () => {
     const { id, root } = await aFilesSpace();
     const other = await aFilesSpace();

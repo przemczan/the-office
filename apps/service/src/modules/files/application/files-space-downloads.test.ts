@@ -57,7 +57,7 @@ async function setup() {
     disk.putFile("notes.txt", "0123456789");
     disk.putFile(".office/bin/x", "binned");
   });
-  const downloads = new FilesSpaceDownloads(files.writes, files.storages);
+  const downloads = new FilesSpaceDownloads(files.writes, files.storages, files.fileKinds);
   const idOf = (path: string): string => files.index.atPath(filesSpace.id, path)?.id ?? "";
   return { filesSpace, downloads, idOf, files };
 }

@@ -26,16 +26,20 @@ export abstract class FilesSpaceBinRepository {
   /** An item by its id, in the bin or deleted for good; undefined when there is none. */
   abstract get(filesSpaceId: string, id: string): Promise<BinItem | undefined>;
 
-  /** What is in the bin now, newest deleted first, `limit` at most, after `after`. */
+  /**
+   * What is in the bin now, newest deleted first, `limit` at most, after `after`; with `name`, only
+   * the items whose name holds it, any case.
+   */
   abstract page(
     filesSpaceId: string,
     narrowing: BinNarrowing,
     after: BinPageCursor | undefined,
     limit: number,
+    name?: string,
   ): Promise<readonly BinItem[]>;
 
   /** How many items `page` reads through, for a page's total. */
-  abstract count(filesSpaceId: string, narrowing: BinNarrowing): Promise<number>;
+  abstract count(filesSpaceId: string, narrowing: BinNarrowing, name?: string): Promise<number>;
 
   /** Everything in a Files space's bin now. */
   abstract inBin(filesSpaceId: string): Promise<readonly BinItem[]>;
@@ -52,6 +56,12 @@ export abstract class FilesSpaceBinRepository {
 
   /** Forgets an item that left the bin by a restore. */
   abstract remove(filesSpaceId: string, id: string): Promise<void>;
+
+  /**
+   * The newest item in any Files space's bin now that holds an entry: under its own id, or among a
+   * deleted folder's entries below it; undefined when no bin holds it.
+   */
+  abstract newestHolding(entryId: string): Promise<BinItem | undefined>;
 
   /** The newest item of each of these entries, in the bin or deleted for good, for links' states. */
   abstract latestOfEntries(filesSpaceId: string, entryIds: readonly string[]): Promise<BinItem[]>;

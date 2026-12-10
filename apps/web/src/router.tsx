@@ -28,6 +28,13 @@ import { NotificationsSection } from "./surfaces/account/notifications/notificat
 import { PasskeysSection } from "./surfaces/account/passkeys-section.tsx";
 import { ProfileSection } from "./surfaces/account/profile-section.tsx";
 import { SignedInDevicesSection } from "./surfaces/account/signed-in-devices-section.tsx";
+import { BinTab } from "./surfaces/files-spaces/bin/bin-tab.tsx";
+import { FilePage } from "./surfaces/files-spaces/file-page/file-page.tsx";
+import { FilesSpaceLayout } from "./surfaces/files-spaces/files-space-layout.tsx";
+import { FilesSpacesHome, FilesSpacesPage } from "./surfaces/files-spaces/files-spaces-page.tsx";
+import { historySearchOf } from "./surfaces/files-spaces/files-spaces-search.ts";
+import { FolderView } from "./surfaces/files-spaces/folder-view.tsx";
+import { HistoryTab } from "./surfaces/files-spaces/history/history-tab.tsx";
 import { LiveViewPage } from "./surfaces/live-view/live-view-page.tsx";
 import { statsRangeOf } from "./surfaces/stats/full-stats.tsx";
 import { StatsPage } from "./surfaces/stats/stats-page.tsx";
@@ -565,6 +572,64 @@ const systemHealthRoute = createRoute({
   staticData: { title: "Stats" },
 });
 
+// The Places column beside the open Files space, which is its child (screens/files-spaces.md).
+const filesSpacesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "files-spaces",
+  component: FilesSpacesPage,
+  staticData: { title: "Files spaces" },
+});
+
+const filesSpacesHomeRoute = createRoute({
+  getParentRoute: () => filesSpacesRoute,
+  path: "/",
+  component: FilesSpacesHome,
+  staticData: { title: "Files spaces" },
+});
+
+const filesSpaceRoute = createRoute({
+  getParentRoute: () => filesSpacesRoute,
+  path: "$filesSpaceId",
+  component: FilesSpaceLayout,
+  staticData: { title: "Files spaces" },
+});
+
+const filesSpaceRootFolderRoute = createRoute({
+  getParentRoute: () => filesSpaceRoute,
+  path: "/",
+  component: FolderView,
+  staticData: { title: "Files spaces" },
+});
+
+const filesSpaceFolderRoute = createRoute({
+  getParentRoute: () => filesSpaceRoute,
+  path: "folders/$folderId",
+  component: FolderView,
+  staticData: { title: "Files spaces" },
+});
+
+const filesSpaceFileRoute = createRoute({
+  getParentRoute: () => filesSpaceRoute,
+  path: "files/$fileId",
+  component: FilePage,
+  staticData: { title: "Files spaces" },
+});
+
+const filesSpaceBinRoute = createRoute({
+  getParentRoute: () => filesSpaceRoute,
+  path: "bin",
+  component: BinTab,
+  staticData: { title: "Files spaces" },
+});
+
+const filesSpaceHistoryRoute = createRoute({
+  getParentRoute: () => filesSpaceRoute,
+  path: "history",
+  component: HistoryTab,
+  validateSearch: historySearchOf,
+  staticData: { title: "Files spaces" },
+});
+
 const liveViewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "live-view",
@@ -996,6 +1061,16 @@ export const router = createRouter({
         projectServerValuesRoute,
         projectFeaturesRoute,
         projectAppearanceRoute,
+      ]),
+    ]),
+    filesSpacesRoute.addChildren([
+      filesSpacesHomeRoute,
+      filesSpaceRoute.addChildren([
+        filesSpaceRootFolderRoute,
+        filesSpaceFolderRoute,
+        filesSpaceFileRoute,
+        filesSpaceBinRoute,
+        filesSpaceHistoryRoute,
       ]),
     ]),
     statsRoute,

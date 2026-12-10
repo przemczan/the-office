@@ -19,9 +19,17 @@ export interface PageHeading {
   readonly parent?: { readonly label: string; readonly to: NonNullable<LinkProps["to"]> };
   /**
    * On a phone only, where Back goes when the page has no `parent`: a section's way back to its
-   * menu. It leaves the desktop crumb alone.
+   * menu, or the page's own, such as a folder's to its parent folder. It leaves the desktop crumb
+   * alone.
    */
-  readonly back?: { readonly label: string; readonly to: NonNullable<LinkProps["to"]> };
+  readonly back?: PageBack;
+}
+
+/** Where a phone's Back goes, with the route's params when its path has any. */
+export interface PageBack {
+  readonly label: string;
+  readonly to: NonNullable<LinkProps["to"]>;
+  readonly params?: LinkProps["params"];
 }
 
 type SetPageHeading = Dispatch<SetStateAction<PageHeading | undefined>>;
@@ -43,16 +51,21 @@ export function PageHeadingProvider({
   return <PageHeadingContext value={setPageHeading}>{children}</PageHeadingContext>;
 }
 
-/** Names the open page in the top bar while it is shown; its route's title comes back after. */
-export function usePageHeading({ title, crumb, parent }: Omit<PageHeading, "back">): void {
+/**
+ * Names the open page in the top bar while it is shown; its route's title comes back after. A
+ * `back` of its own wins over its section's.
+ */
+export function usePageHeading({ title, crumb, parent, back: ownBack }: PageHeading): void {
   const setPageHeading = useContext(PageHeadingContext);
   if (setPageHeading === undefined) {
     throw new Error("usePageHeading needs the shell's PageHeadingProvider.");
   }
   const sectionBack = useContext(SectionBackContext);
-  const back = parent === undefined ? sectionBack : undefined;
+  const back: PageBack | undefined = parent === undefined ? (ownBack ?? sectionBack) : undefined;
   const backLabel = back?.label;
   const backTo = back?.to;
+  // As words, so a caller's new params object each render doesn't set the heading again.
+  const backParams = back?.params === undefined ? undefined : JSON.stringify(back.params);
   const parentLabel = parent?.label;
   const parentTo = parent?.to;
   // Before paint, so the top bar never shows the route's title first. Primitives only, so the
@@ -68,8 +81,14 @@ export function usePageHeading({ title, crumb, parent }: Omit<PageHeading, "back
       back:
         backLabel === undefined || backTo === undefined
           ? undefined
-          : { label: backLabel, to: backTo },
+          : {
+              label: backLabel,
+              to: backTo,
+              ...(backParams !== undefined && {
+                params: JSON.parse(backParams) as PageBack["params"],
+              }),
+            },
     });
     return () => setPageHeading(undefined);
-  }, [setPageHeading, title, crumb, parentLabel, parentTo, backLabel, backTo]);
+  }, [setPageHeading, title, crumb, parentLabel, parentTo, backLabel, backTo, backParams]);
 }

@@ -4,7 +4,6 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Where it is
 
-- **Planned:** the Files space isn't built yet; this page is as [2.17](../2.17-files-space.md) decides it, drawn in the Files space screens prototype attached to its design Task.
 - The Files spaces themselves, their storage and their credentials are set in [Settings › Files spaces](settings.md#files-spaces); a Project's Project space on its [Project page](project-page.md#project-space); picking files and folders for another screen is the [Files space picker](files-space-picker.md).
 - Routes:
   - `/files-spaces`: the Files space last opened in this browser, else the first by name; with none, the [empty page](#states);
@@ -48,7 +47,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Folder bar
 
-- On the Files tab, above the listing, one row: the folder's path as a crumb, then the search field at the row's end.
+- On the Files tab, above the listing, one row: the folder's path as a crumb, then the search field at the row's end (planned, [Search](#search)).
 - The crumb starts with the Files space's name; each part is a link to its folder and a drop target ([Dragging](#dragging)); a long path folds its middle parts into a "…" menu.
 - While the folder shown is a Project space or inside one, a line under the crumb reads "Project space of <Project mark> <Project>", the Project a link to its page.
 
@@ -141,6 +140,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Search
 
+- **Planned:** the search by name isn't built yet.
 - The folder bar's field, "Find by name", searches the Files space shown; a select beside it, **In <Files space>** or **In all Files spaces**, widens it ([2.17 Search](../2.17-files-space.md#search)).
 - Typing shows the matches in place of the listing, with a **Where** column after Name holding "<Files space> › <folder path>"; the selection, the rows' More and their presses work as in the listing.
 - Its note: "Names only, as of each folder's last listing or Rescan."
@@ -178,7 +178,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ### Versions
 
-- Head "Versions · <n>"; a row per earlier version, newest first: "Replaced <time> by <who>", its size, "In the bin until <day>", **Open** and **Restore this version** ([2.17 Versions](../2.17-files-space.md#versions)).
+- Head "Versions · <n>"; a row per earlier version, newest first: "Replaced <time> by <who>", its size, "In the bin until <day>", **Open** (the version opens as the file's kind does; **Download** for a kind that only downloads) and **Restore this version** ([2.17 Versions](../2.17-files-space.md#versions)).
 - **Restore this version** opens a small window "Restore this version?": "The version of <time> replaces the file. The current file goes to the bin as a version.", **Restore** and **Close**.
 - A file that changed since the page read it refuses the restore with the [two writers](../2.17-files-space.md#two-writers-on-one-file) words and reads the page again.
 - Empty: "No earlier version. A write or a Replace over this file keeps the one it replaces here for <bin period>."
@@ -189,6 +189,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Editing in the document window
 
+- **Planned:** Edit isn't built yet; a text file opens read-only.
 - A text file the index judges editable, at most 1 MB, has **Edit** in the document window's bar; a larger one opens read-only with its first 1 MB ([2.17 Editing a text file](../2.17-files-space.md#editing-a-text-file)).
 - Edit turns the window's body into a plain monospace text editor and its bar into **Save**, **Discard** and **Close**.
 - Save writes the file whole with the change tag read as the window opened; a file changed meanwhile is refused with the [two writers](../2.17-files-space.md#two-writers-on-one-file) words, the edit kept, and **Read it again** replacing the window's text after asking.

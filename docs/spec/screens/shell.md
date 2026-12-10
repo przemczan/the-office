@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, a surface's sections in the rail, the Files spaces item and its progress panel (planned), the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer and its Share this tab button, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, a surface's sections in the rail, the Files spaces item and its progress panel, the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer and its Share this tab button, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -33,7 +33,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 ## Rail
 
 - A nav named "Surfaces", shown above 600px; on a phone the [Tab bar](#phone) replaces it. At its head the Office mark, a link to `/now` named "The Office".
-- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Files spaces** (planned, `/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
+- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Files spaces** (`/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
 - Files spaces has no sections in the rail: its Files spaces and Project spaces are listed on its page, as they are the user's own and come and go.
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
@@ -110,7 +110,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 ### More sheet
 
 - A [Sheet](../4.1-ui-rules.md#sheets) whose head shows the user's name and email.
-- Its body lists, in order: Projects, Files spaces (planned), People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
+- Its body lists, in order: Projects, Files spaces, People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
 - Each item does what its rail or menu item does ([Theme menu](#theme-menu), [User menu](#user-menu)).
 - A surface or Account closes the chat drawer and the panels as it shows its page.
 - A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.

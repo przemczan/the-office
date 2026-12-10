@@ -1,5 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  ne,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import {
   FilesSpaceIndexRepository,
@@ -77,6 +88,28 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
       and(eq(filesSpaceEntries.filesSpaceId, filesSpaceId), eq(filesSpaceEntries.id, id)),
     );
     return row;
+  }
+
+  async entryAnywhere(id: string): Promise<IndexedEntry | undefined> {
+    const [row] = await this.listed(eq(filesSpaceEntries.id, id));
+    return row;
+  }
+
+  async idsBelow(filesSpaceId: string, id: string): Promise<string[]> {
+    const entry = await this.entry(filesSpaceId, id);
+    if (entry === undefined || entry.kind !== "folder") return [];
+    const rows = await this.database
+      .select({ id: filesSpaceEntries.id })
+      .from(filesSpaceEntries)
+      .where(
+        and(
+          eq(filesSpaceEntries.filesSpaceId, filesSpaceId),
+          // The root's key is empty, and every other entry is below it.
+          entry.pathKey === "" ? undefined : atOrBelow(entry.pathKey),
+          ne(filesSpaceEntries.id, entry.id),
+        ),
+      );
+    return rows.map((row) => row.id);
   }
 
   async atKeys(filesSpaceId: string, pathKeys: readonly string[]): Promise<IndexedEntry[]> {

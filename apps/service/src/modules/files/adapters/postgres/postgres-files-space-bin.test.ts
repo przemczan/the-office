@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { binPathOf, type BinItem } from "../../domain/bin-item.js";
 import { addFilesSpace } from "../../domain/files-space.js";
+import type { BinNarrowing } from "../../ports/files-space-bin-repository.js";
 import { PostgresFilesSpaceBin } from "./postgres-files-space-bin.js";
 import { PostgresFilesSpaceRepository } from "./postgres-files-space-repository.js";
 
@@ -62,6 +63,7 @@ function anItem(
     size: 12,
     reason: "deleted",
     deletedBy: ANN,
+    deletedFor: null,
     deletedAt: new Date(deletedAt),
     deleteForGoodAt: new Date(new Date(deletedAt).getTime() + 30 * 24 * 60 * 60 * 1000),
     deletedForGoodAt: null,
@@ -145,6 +147,74 @@ describe("PostgresFilesSpaceBin", () => {
     expect((await bin.get(filesSpaceId, due.id))?.deletedForGoodAt).toEqual(now);
     expect(await bin.get(filesSpaceId, restored.id)).toBeUndefined();
     expect((await bin.inBin(filesSpaceId)).map(({ id }) => id)).toEqual([notDue.id]);
+  });
+
+  it("keeps the work an Agent deleted for, and reads an older row's as none", async () => {
+    const filesSpaceId = await aFilesSpace();
+    const item = anItem(filesSpaceId, "plan.md", "2003-04-05T10:00:00Z", {
+      deletedBy: { kind: "person", roleKey: "developer" },
+      deletedFor: { kind: "task", id: "task-1" },
+    });
+    const users = anItem(filesSpaceId, "own.md", "2003-04-05T10:00:00Z");
+
+    await bin.add(item);
+    await bin.add(users);
+
+    expect((await bin.get(filesSpaceId, item.id))?.deletedFor).toEqual({
+      kind: "task",
+      id: "task-1",
+    });
+    expect((await bin.get(filesSpaceId, users.id))?.deletedFor).toBeNull();
+  });
+
+  it("finds by a name holding the words given, any case, with no wildcard", async () => {
+    const filesSpaceId = await aFilesSpace();
+    const items = [
+      anItem(filesSpaceId, "Plans/Budget 2003.xlsx", "2003-04-05T10:00:00Z"),
+      anItem(filesSpaceId, "budget.md", "2003-04-05T11:00:00Z"),
+      anItem(filesSpaceId, "notes_1.txt", "2003-04-05T12:00:00Z"),
+      anItem(filesSpaceId, "notes 1.txt", "2003-04-05T13:00:00Z"),
+      anItem(filesSpaceId, "budget/inside.md", "2003-04-05T14:00:00Z"),
+    ];
+    for (const item of items) await bin.add(item);
+    const named = async (name: string, narrowing: BinNarrowing = { kind: "all" }) =>
+      (await bin.page(filesSpaceId, narrowing, undefined, 10, name)).map(({ name: each }) => each);
+
+    expect(await named("BUDGET")).toEqual(["budget.md", "Budget 2003.xlsx"]);
+    expect(await bin.count(filesSpaceId, { kind: "all" }, "budget")).toBe(2);
+    expect(await named("_1")).toEqual(["notes_1.txt"]);
+    expect(await named("%")).toEqual([]);
+    expect(await named("budget", { kind: "below", path: "Plans" })).toEqual(["Budget 2003.xlsx"]);
+    expect(await bin.count(filesSpaceId, { kind: "below", path: "Plans" }, "notes")).toBe(0);
+  });
+
+  it("finds the newest bin item holding an entry, below a deleted folder too, in any Files space", async () => {
+    const filesSpaceId = await aFilesSpace();
+    const otherFilesSpaceId = await aFilesSpace();
+    const fileId = randomUUID();
+    const belowId = randomUUID();
+    const older = anItem(filesSpaceId, "notes.txt", "2003-04-05T10:00:00Z", {
+      entryId: fileId,
+      reason: "replaced",
+    });
+    const newer = anItem(otherFilesSpaceId, "notes.txt", "2003-04-05T11:00:00Z", {
+      entryId: fileId,
+    });
+    const folder = anItem(filesSpaceId, "guides", "2003-04-05T10:00:00Z", {
+      kind: "folder",
+      entriesBelow: [
+        { id: randomUUID(), path: "deep", kind: "folder" },
+        { id: belowId, path: "deep/setup.md", kind: "file" },
+      ],
+    });
+    const gone = anItem(filesSpaceId, "gone.txt", "2003-04-05T12:00:00Z");
+    for (const item of [older, newer, folder, gone]) await bin.add(item);
+    await bin.markDeletedForGood(filesSpaceId, [gone.id], new Date("2003-04-06T00:00:00Z"));
+
+    expect((await bin.newestHolding(fileId))?.id).toBe(newer.id);
+    expect((await bin.newestHolding(belowId))?.id).toBe(folder.id);
+    expect(await bin.newestHolding(gone.entryId)).toBeUndefined();
+    expect(await bin.newestHolding(randomUUID())).toBeUndefined();
   });
 
   it("answers the newest item of each entry, deleted for good too", async () => {

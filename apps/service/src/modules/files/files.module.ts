@@ -37,11 +37,14 @@ import { FilesSpaceDownloads } from "./application/files-space-downloads.js";
 import { FilesSpaceFiles } from "./application/files-space-files.js";
 import { FilesSpaceHistory } from "./application/files-space-history.js";
 import { FilesSpaceIndex } from "./application/files-space-index.js";
+import { FilesSpaceLinkedCounts } from "./application/files-space-linked-counts.js";
+import { FilesSpaceLinkedFrom } from "./application/files-space-linked-from.js";
 import { FilesSpaceOfficeSettings } from "./application/files-space-office-settings.js";
 import { FilesSpaceSearch } from "./application/files-space-search.js";
 import { FilesSpaceStorages } from "./application/files-space-storages.js";
 import { FilesSpaceTransfers } from "./application/files-space-transfers.js";
 import { FilesSpaceUploads } from "./application/files-space-uploads.js";
+import { FilesSpaceWhereabouts } from "./application/files-space-whereabouts.js";
 import { FilesSpaceWrites } from "./application/files-space-writes.js";
 import { FilesSpaces } from "./application/files-spaces.js";
 import { FileKinds } from "./ports/file-kinds.js";
@@ -117,6 +120,9 @@ export class FilesModule implements NestModule {
         FilesSpaceDownloads,
         FilesSpaceTransfers,
         FilesSpaceBin,
+        FilesSpaceLinkedFrom,
+        FilesSpaceLinkedCounts,
+        FilesSpaceWhereabouts,
         FilesSpaceOfficeActions,
         FilesSpaceWebEvents,
         { provide: FilesSpaceUploadRepository, useClass: PostgresFilesSpaceUploads },
@@ -128,6 +134,7 @@ export class FilesModule implements NestModule {
         FilesSpaceSearch,
         FilesSpaceOfficeSettings,
         FilesSpaceBin,
+        FilesSpaceLinkedFrom,
       ],
     };
   }

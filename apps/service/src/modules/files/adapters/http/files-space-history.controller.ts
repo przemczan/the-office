@@ -2,18 +2,20 @@ import { BadRequestException, Controller, Get, Param, Query, UseFilters } from "
 import {
   filesSpaceIdSchema,
   filesSpaceNarrowingQuerySchema,
-  PAGE_SIZE,
+  filesSpaceStorageKindSchema,
+  FILES_SPACE_HISTORY_PAGE_SIZE,
   type FilesSpaceHistoryEntry,
   type FilesSpaceHistoryPage,
   type FilesSpaceId,
   type FilesSpaceNarrowingQuery,
 } from "@the-office/contracts";
+import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { FilesSpaceHistory, type HistoryOf } from "../../application/files-space-history.js";
 import { authorWords } from "../../domain/author-words.js";
-import type { AskedBy } from "../../domain/files-space-records.js";
 import type { HistoryEntry } from "../../domain/history-entry.js";
 import { FilesSpaceRefusalsFilter } from "./files-space-refusals.filter.js";
+import { askedByResponse } from "./files-space-responses.js";
 
 /** A Files space's History (spec §2.17, "A Files space's History"), read by the web alone. */
 @Controller("files-spaces/:id/history")
@@ -34,7 +36,7 @@ export class FilesSpaceHistoryController {
         : entryId !== undefined
           ? { kind: "entry", entryId }
           : { kind: "all" };
-    const page = await this.history.page(id, of, cursorOf(after), PAGE_SIZE);
+    const page = await this.history.page(id, of, cursorOf(after), FILES_SPACE_HISTORY_PAGE_SIZE);
     return {
       rows: page.entries.map(toHistoryEntryResponse),
       next: page.next === undefined ? null : String(page.next),
@@ -58,17 +60,34 @@ function toHistoryEntryResponse(entry: HistoryEntry): FilesSpaceHistoryEntry {
     entryId: entry.entryId,
     path: entry.path,
     toPath: entry.toPath,
+    ...placesOf(entry.detail),
     by: authorWords(entry.madeBy.author),
     askedBy: entry.madeBy.askedBy && askedByResponse(entry.madeBy.askedBy),
     at: entry.at.toISOString(),
   };
 }
 
+const uuid = z.uuid();
+
+type PlacesNamed = Pick<
+  FilesSpaceHistoryEntry,
+  "folderId" | "toFolderId" | "toFilesSpaceId" | "toStorageKind"
+>;
+
 /**
- * The work an Agent's change was made for. Files reaches no Task's, Initiative's or chat's title,
- * so the title is the kind of work until the composition root binds one; the web links it by id.
+ * The places a change names, read from its `detail`, which grew them over time: each is null when
+ * a change kept before it was recorded holds none, or holds something else under its key.
  */
-function askedByResponse(askedBy: AskedBy): NonNullable<FilesSpaceHistoryEntry["askedBy"]> {
-  const kindWords = { task: "Task", initiative: "Initiative", chat: "chat" } as const;
-  return { kind: askedBy.kind, id: askedBy.id, title: kindWords[askedBy.kind] };
+function placesOf(detail: HistoryEntry["detail"]): PlacesNamed {
+  const idAt = (key: string): string | null => {
+    const read = uuid.safeParse(detail?.[key]);
+    return read.success ? read.data : null;
+  };
+  const storageKind = filesSpaceStorageKindSchema.safeParse(detail?.toStorageKind);
+  return {
+    folderId: idAt("folderId"),
+    toFolderId: idAt("toFolderId"),
+    toFilesSpaceId: idAt("toFilesSpaceId"),
+    toStorageKind: storageKind.success ? storageKind.data : null,
+  };
 }

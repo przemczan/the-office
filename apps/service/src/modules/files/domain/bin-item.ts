@@ -1,4 +1,4 @@
-import type { BinReason, EntryKind, FilesSpaceAuthor } from "./files-space-records.js";
+import type { AskedBy, BinReason, EntryKind, FilesSpaceAuthor } from "./files-space-records.js";
 import { OFFICE_BIN_FOLDER } from "./office-folder.js";
 
 // The bin (spec §2.17, "The bin" and "Versions"): each thing deleted or replaced lies in
@@ -27,6 +27,8 @@ export interface BinItem {
   readonly size: number;
   readonly reason: BinReason;
   readonly deletedBy: FilesSpaceAuthor;
+  /** The work an Agent deleted or replaced it for; null for a user's own, or one kept before it was. */
+  readonly deletedFor: AskedBy | null;
   readonly deletedAt: Date;
   readonly deleteForGoodAt: Date;
   /** Null while it is in the bin. */

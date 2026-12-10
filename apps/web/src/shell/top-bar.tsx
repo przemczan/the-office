@@ -6,7 +6,7 @@ import { taskQueries } from "../api/work.ts";
 import { DocumentDialog } from "./attachments/attachment-chips.tsx";
 import { ChatButton } from "./chat/chat-button.tsx";
 import { AlarmButton } from "./fire-alarm/alarm-button.tsx";
-import type { PageHeading } from "./page-heading.tsx";
+import type { PageBack, PageHeading } from "./page-heading.tsx";
 import { onlyProjectShown } from "./project-filter/project-filter-choices.ts";
 import { ProjectFilterMenu } from "./project-filter/project-filter-menu.tsx";
 import { useProjectFilter } from "./project-filter/use-project-filter.ts";
@@ -44,7 +44,7 @@ function usePageScrolled(): boolean {
  */
 export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): ReactNode {
   const phone = usePhone();
-  const phoneBack = parent ?? back;
+  const phoneBack: PageBack | undefined = parent ?? back;
   const [creating, setCreating] = useState(false);
   const [searching, setSearching] = useState(false);
   const [reading, setReading] = useState<{ readonly id: string; readonly name: string }>();
@@ -74,6 +74,7 @@ export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): Re
       {phoneBack && (
         <Link
           to={phoneBack.to}
+          params={phoneBack.params}
           className="shell-top-back"
           aria-label={`Back to ${phoneBack.label}`}
         >

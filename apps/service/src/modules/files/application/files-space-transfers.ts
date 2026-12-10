@@ -135,7 +135,7 @@ export class FilesSpaceTransfers {
               entryId: entry.id,
               path: entry.path,
               toPath: landing.path,
-              detail: null,
+              detail: { folderId: parentId },
             },
             new FilesSpaceEntryRenamed(from.id, entry.id, entry.path, landing.path, madeBy),
           );
@@ -146,7 +146,7 @@ export class FilesSpaceTransfers {
               entryId: entry.id,
               path: entry.path,
               toPath: landing.path,
-              detail: null,
+              detail: { folderId: parentId, toFolderId: toFolder.id },
             },
             new FilesSpaceEntryMoved(from.id, entry.id, entry.path, to.id, landing.path, madeBy),
           );
@@ -337,7 +337,12 @@ export class FilesSpaceTransfers {
               entryId: entry.id,
               path: entry.path,
               toPath: landing.path,
-              detail: { toFilesSpaceId: to.id, toFilesSpaceName: to.name },
+              detail: {
+                folderId: parentId,
+                toFolderId: toFolder.id,
+                toFilesSpaceId: to.id,
+                toFilesSpaceName: to.name,
+              },
             },
             new FilesSpaceEntryMoved(from.id, entry.id, entry.path, to.id, landing.path, madeBy),
           );
@@ -383,7 +388,7 @@ export class FilesSpaceTransfers {
   }
 
   private recordCopy(transfer: Transfer, copy: IndexedEntry, madeBy: MadeBy): Promise<void> {
-    const { from, to, entry } = transfer;
+    const { from, to, entry, parentId, toFolder } = transfer;
     return this.writes.recorded(
       {
         change: "copy",
@@ -392,6 +397,8 @@ export class FilesSpaceTransfers {
         toPath: copy.path,
         detail: {
           copyEntryId: copy.id,
+          folderId: parentId,
+          toFolderId: toFolder.id,
           ...(to.id !== from.id && { toFilesSpaceId: to.id, toFilesSpaceName: to.name }),
         },
       },

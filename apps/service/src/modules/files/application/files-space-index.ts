@@ -14,7 +14,7 @@ import { childKeys } from "../domain/index-keys.js";
 import { nameProblems, pathProblems } from "../domain/names.js";
 import { OFFICE_FOLDER } from "../domain/office-folder.js";
 import { StorageFailure } from "../domain/storage-failure.js";
-import { FileKinds } from "../ports/file-kinds.js";
+import { FileKinds, type FileKind } from "../ports/file-kinds.js";
 import {
   FilesSpaceIndexRepository,
   type EntryToKeep,
@@ -264,14 +264,13 @@ export class FilesSpaceIndex {
     }
     const stat = await storage.stat(path);
     if (stat?.kind !== "file") return undefined;
-    const whole = stat.size <= JUDGED_BYTES;
-    const firstBytes =
-      stat.size === 0
-        ? new Uint8Array()
-        : await firstBytesOf(
-            await storage.read(path, { start: 0, end: Math.min(stat.size, JUDGED_BYTES) - 1 }),
-          );
-    const { mediaType, text } = this.fileKinds.judge(listing.name, firstBytes, whole);
+    const { mediaType, text } = await judgeFile(
+      this.fileKinds,
+      storage,
+      path,
+      listing.name,
+      stat.size,
+    );
     return {
       ...entry,
       kind: "file",
@@ -312,6 +311,26 @@ export async function listWhole(
     cursor = page.cursor ?? undefined;
   } while (cursor !== undefined);
   return listings;
+}
+
+/**
+ * A file's kind, judged by its name and its first `JUDGED_BYTES`, as the index judges every file
+ * and an Attachment's binary test reads it.
+ */
+export async function judgeFile(
+  fileKinds: FileKinds,
+  storage: FilesSpaceStorage,
+  path: string,
+  name: string,
+  size: number,
+): Promise<FileKind> {
+  const firstBytes =
+    size === 0
+      ? new Uint8Array()
+      : await firstBytesOf(
+          await storage.read(path, { start: 0, end: Math.min(size, JUDGED_BYTES) - 1 }),
+        );
+  return fileKinds.judge(name, firstBytes, size <= JUDGED_BYTES);
 }
 
 /** At most `JUDGED_BYTES` of a stream, which is then let go. */

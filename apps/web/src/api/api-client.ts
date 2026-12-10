@@ -160,6 +160,27 @@ export async function sendFileToApi<Schema extends z.ZodType>(
   return answerOf(response, schema);
 }
 
+/**
+ * Puts raw bytes, such as an upload's part, to `path` under /api, and checks the answer; a refusal
+ * whose body `refusalSchema` describes fails as `RefusedAs` with that body.
+ */
+export async function putBytesToApi<Schema extends z.ZodType>(
+  path: `/${string}`,
+  bytes: Blob,
+  schema: Schema,
+  refusalSchema: z.ZodType<{ readonly message: string }>,
+  signal?: AbortSignal,
+): Promise<z.infer<Schema>> {
+  const response = await fetch(`${API_PATH}${path}`, {
+    method: "PUT",
+    headers: { Accept: "application/json", "Content-Type": "application/octet-stream" },
+    body: bytes,
+    signal,
+  });
+  if (response.ok) return readAs(schema, await response.json());
+  throw await refusedAs(response, refusalSchema);
+}
+
 /** Sends `body` as JSON to `path` under /api; the service answers with no body. */
 export async function sendToApiWithNoAnswer(
   method: "POST" | "PUT",

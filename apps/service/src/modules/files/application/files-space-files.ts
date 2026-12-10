@@ -58,7 +58,13 @@ export class FilesSpaceFiles {
       await storage.makeFolder(landing.path);
       const made = await this.writes.madeFolders(filesSpace, storage, landing.path);
       await this.writes.recorded(
-        { change: "new-folder", entryId: made.id, path: made.path, toPath: null, detail: null },
+        {
+          change: "new-folder",
+          entryId: made.id,
+          path: made.path,
+          toPath: null,
+          detail: { folderId: made.parentId },
+        },
         new FilesSpaceFolderMade(filesSpace.id, made.id, made.path, madeBy),
       );
       return made;
@@ -107,7 +113,7 @@ export class FilesSpaceFiles {
           entryId: entry.id,
           path: entry.path,
           toPath: null,
-          detail: replaced ? { replaced } : null,
+          detail: { folderId: entry.parentId, ...(replaced && { replaced }) },
         },
         new FilesSpaceFileWritten(filesSpace.id, entry.id, entry.path, replaced, madeBy),
       );

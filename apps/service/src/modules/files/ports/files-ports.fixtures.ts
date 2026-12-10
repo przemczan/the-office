@@ -152,6 +152,21 @@ export class FilesSpaceIndexRepositoryForTests extends FilesSpaceIndexRepository
     return Promise.resolve(entry?.filesSpaceId === filesSpaceId ? this.listed(entry) : undefined);
   }
 
+  entryAnywhere(id: string): Promise<IndexedEntry | undefined> {
+    const entry = this.entries.get(id);
+    return Promise.resolve(entry && this.listed(entry));
+  }
+
+  idsBelow(filesSpaceId: string, id: string): Promise<string[]> {
+    const entry = this.entries.get(id);
+    if (entry?.filesSpaceId !== filesSpaceId || entry.kind !== "folder") return Promise.resolve([]);
+    const below =
+      entry.pathKey === ""
+        ? this.of(filesSpaceId).filter((each) => each.id !== entry.id)
+        : this.below(entry);
+    return Promise.resolve(below.map((each) => each.id));
+  }
+
   atKeys(filesSpaceId: string, pathKeys: readonly string[]): Promise<IndexedEntry[]> {
     const keys = new Set(pathKeys);
     return Promise.resolve(

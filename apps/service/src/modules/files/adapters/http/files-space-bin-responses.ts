@@ -6,6 +6,7 @@ import type {
 import type { BinPage } from "../../application/files-space-bin.js";
 import type { BinItem } from "../../domain/bin-item.js";
 import { authorWords } from "../../domain/author-words.js";
+import { askedByResponse } from "./files-space-responses.js";
 
 /** Something in the bin as the API answers it. */
 export function toBinItemResponse(item: BinItem): FilesSpaceBinItem {
@@ -18,6 +19,7 @@ export function toBinItemResponse(item: BinItem): FilesSpaceBinItem {
     size: item.size,
     reason: item.reason,
     by: authorWords(item.deletedBy),
+    askedBy: item.deletedFor && askedByResponse(item.deletedFor),
     deletedAt: item.deletedAt.toISOString(),
     deleteForGoodAt: item.deleteForGoodAt.toISOString(),
   };

@@ -35,7 +35,12 @@ describe("FilesSpaceFiles", () => {
     expect(made).toMatchObject({ kind: "folder", name: "Plans", path: "Plans" });
     expect(storage.things.get("Plans")?.kind).toBe("folder");
     expect(files.history.entries).toEqual([
-      expect.objectContaining({ change: "new-folder", entryId: made?.id, path: "Plans" }),
+      expect.objectContaining({
+        change: "new-folder",
+        entryId: made?.id,
+        path: "Plans",
+        detail: { folderId: made?.parentId },
+      }),
     ]);
     expect(files.published.at(-1)).toEqual(
       eventLike(new FilesSpaceFolderMade(filesSpace.id, made?.id ?? "", "Plans", ANN)),

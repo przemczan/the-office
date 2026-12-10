@@ -1,0 +1,797 @@
+/* The Files spaces page (screens/files-spaces.md; the Files space screens prototype): the Places
+   column beside the open Files space, its head, tabs, folder bar and listing. Colours are aliases
+   only. The page lays out by the shell's `page` container. */
+
+.files-spaces-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100%;
+}
+
+.files-spaces-page.with-places {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.files-spaces-open {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 24px 32px;
+}
+
+/* ---- the Places column */
+.files-places {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-self: start;
+  max-height: calc(100dvh - var(--test-instance-banner-height, 0px));
+  min-height: 100%;
+  overflow: auto;
+  padding: 14px 10px 10px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  box-sizing: border-box;
+}
+
+.files-places-heading {
+  padding: 12px 10px 6px;
+  font: var(--type-overline);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.files-places-heading:first-child {
+  padding-top: 4px;
+}
+
+.files-places-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--fg-2);
+  text-decoration: none;
+}
+
+.files-places-row:hover {
+  background: var(--control-hover);
+  color: var(--fg-1);
+}
+
+.files-places-row.on {
+  background: var(--surface-selected);
+  color: var(--fg-1);
+}
+
+.files-places-row.on::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+
+.files-places-row.two {
+  align-items: flex-start;
+}
+
+.files-places-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.files-places-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 13px/1.4 var(--font-sans);
+}
+
+.files-places-row.on .files-places-name {
+  font-weight: 600;
+}
+
+.files-places-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.files-places-line.phone-only,
+.files-places-chevron {
+  display: none;
+}
+
+.files-places-mark.danger {
+  color: var(--danger-fg);
+}
+
+.files-places-mark.info {
+  color: var(--info-fg);
+}
+
+.files-places-none {
+  margin: 0;
+  padding: 4px 10px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.files-places-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ---- the head and its tabs */
+.files-space {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.files-space-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.files-space-name {
+  margin: 0 4px 0 0;
+  font: 600 20px/1.3 var(--font-sans);
+  letter-spacing: var(--tracking-tight);
+}
+
+.files-space-name-select {
+  display: none;
+  min-width: 200px;
+  margin-right: 4px;
+}
+
+.files-space-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.files-space-tabs {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* ---- the folder bar, or the selection bar in its place */
+.files-folder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.files-folder-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.files-crumbs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font: 500 14px/1.3 var(--font-sans);
+}
+
+.files-crumb-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.files-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.files-crumb:hover,
+button.files-crumb:hover {
+  background: var(--control-hover);
+  color: var(--fg-1);
+}
+
+.files-crumb.current {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-1);
+  font-weight: 600;
+  cursor: default;
+}
+
+.files-crumb.ringed {
+  background: var(--accent-subtle);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.files-crumb-separator {
+  color: var(--fg-3);
+}
+
+.files-project-space-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -8px;
+  padding-left: 6px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.files-project-space-line a {
+  color: var(--fg-1);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+.files-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in oklab, var(--accent) 35%, var(--border));
+  border-radius: 10px;
+  background: var(--accent-subtle);
+  box-sizing: border-box;
+}
+
+/* In the bar the box sits over the listing's own column of boxes, not centred as in a cell. */
+.files-selection-bar .files-pick-box {
+  margin: 0 8px;
+}
+
+.files-selection-bar strong {
+  margin-right: 2px;
+  font: 600 13px/1 var(--font-sans);
+  color: var(--fg-1);
+}
+
+.files-selection-clear {
+  margin-left: auto;
+}
+
+/* The thin loader while the folder is read from the storage. */
+.files-reading {
+  position: relative;
+  height: 2px;
+  margin-top: -8px;
+  overflow: hidden;
+  contain: paint;
+  background: var(--border-subtle);
+}
+
+.files-reading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 30%;
+  background: var(--accent);
+  animation: files-reading 1.2s ease-in-out infinite;
+  animation-play-state: var(--endless-play-state);
+}
+
+@keyframes files-reading {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* A later page that couldn't be read, under the rows read so far. */
+.files-read-more-error {
+  margin-top: var(--space-3);
+}
+
+/* ---- the listing */
+.files-listing {
+  --files-columns: 40px minmax(0, 1fr) 96px 120px 40px;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.files-listing.without-boxes {
+  --files-columns: minmax(0, 1fr) 96px 120px 40px;
+}
+
+.files-listing.dropping {
+  outline: 2px dashed var(--accent);
+  outline-offset: 4px;
+}
+
+.files-listing.dropping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--accent) 5%, transparent);
+  pointer-events: none;
+}
+
+.files-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--files-columns);
+  align-items: center;
+  gap: 0 8px;
+  height: 44px;
+  padding: 0 6px 0 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.files-listing.without-boxes .files-row {
+  padding-left: 12px;
+}
+
+.files-body > .files-row:last-of-type {
+  border-bottom: 0;
+}
+
+.files-row:hover {
+  background: var(--surface-hover);
+}
+
+.files-row.picked,
+.files-row.picked:hover {
+  background: var(--surface-selected);
+}
+
+.files-row.ringed {
+  z-index: 2;
+  border-radius: 8px;
+  background: var(--accent-subtle);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.files-head-row,
+.files-head-row:hover {
+  height: 36px;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--surface-sunken);
+  font: var(--type-overline);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+  cursor: default;
+}
+
+.files-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.files-cell.size,
+.files-cell.modified {
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.files-head-row .files-cell.size,
+.files-head-row .files-cell.modified {
+  font: inherit;
+}
+
+.files-cell.more {
+  justify-content: flex-end;
+}
+
+.files-cell.name {
+  gap: 10px;
+}
+
+.files-name-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.files-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.files-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 13px/1.4 var(--font-sans);
+  color: var(--fg-1);
+  text-decoration: none;
+}
+
+.files-name:hover {
+  text-decoration: underline;
+}
+
+.files-name-second {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.files-marks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.files-warning-mark {
+  color: var(--warning-fg);
+}
+
+.files-linked-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: var(--radius-sm);
+  font: var(--type-caption);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+
+.files-linked-mark:hover {
+  color: var(--fg-1);
+}
+
+.files-linked-places {
+  display: grid;
+  gap: 2px;
+  max-width: 320px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files-linked-places > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.files-linked-places a,
+.files-linked-places span {
+  overflow-wrap: anywhere;
+}
+
+/* A phone's mark is pressed with a finger. */
+@container page (max-width: 664px) {
+  .files-linked-mark {
+    min-width: 32px;
+    min-height: 32px;
+    justify-content: center;
+  }
+}
+
+.files-kind {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.files-kind.kind-folder {
+  color: var(--warning-fg);
+}
+
+.files-kind.kind-text,
+.files-kind.kind-html {
+  color: var(--info-fg);
+}
+
+.files-kind.kind-picture {
+  color: var(--success-fg);
+}
+
+.files-kind.kind-pdf {
+  color: var(--danger-fg);
+}
+
+.files-kind.kind-archive,
+.files-kind.kind-file {
+  color: var(--fg-2);
+}
+
+.files-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg-3);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.files-sort:hover {
+  background: var(--control-hover);
+  color: var(--fg-1);
+}
+
+.files-sort.on {
+  color: var(--fg-1);
+}
+
+.files-pick-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg-on-accent);
+  cursor: pointer;
+}
+
+.files-pick-box.all,
+.files-pick-box.some {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.files-pick-box:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.files-drop-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-full);
+  background: var(--fg-1);
+  color: var(--bg);
+  font: 500 13px/1 var(--font-sans);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-3);
+  pointer-events: none;
+}
+
+/* ---- the windows' words */
+.files-space-window-words p {
+  margin: 0 0 10px;
+}
+
+.files-space-window-names {
+  color: var(--fg-1);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.files-space-window-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--warning-subtle);
+  color: var(--fg-1);
+}
+
+/* ---- 1224px and under: the Places column is gone, the head's name a select of the places */
+@container page (max-width: 1224px) {
+  .files-spaces-page.with-places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .files-spaces-page.with-places > .files-places {
+    display: none;
+  }
+
+  .files-space-name {
+    display: none;
+  }
+
+  .files-space-name-select {
+    display: block;
+  }
+}
+
+/* ---- 664px and under: 14px padding, Size and Modified under the name */
+@container page (max-width: 664px) {
+  .files-spaces-open {
+    padding: 14px;
+  }
+
+  .files-listing {
+    --files-columns: 40px minmax(0, 1fr) 40px;
+  }
+
+  .files-listing.without-boxes {
+    --files-columns: minmax(0, 1fr) 40px;
+  }
+
+  .files-row {
+    height: 52px;
+  }
+
+  .files-head-row {
+    height: 36px;
+  }
+
+  .files-cell.size,
+  .files-cell.modified {
+    display: none;
+  }
+
+  .files-name-second {
+    display: block;
+  }
+}
+
+/* ---- a phone: the Places alone at /files-spaces, a Files space alone once opened */
+@media (max-width: 600px) {
+  .files-spaces-page.with-places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .files-spaces-page.with-places:not(.showing-open) > .files-places {
+    display: flex;
+    position: static;
+    max-height: none;
+    padding: 8px 0;
+    border-right: 0;
+    background: none;
+  }
+
+  .files-spaces-page.with-places:not(.showing-open) > .files-spaces-open,
+  .files-spaces-page.showing-open > .files-places {
+    display: none;
+  }
+
+  .files-places-row,
+  .files-places-row.two {
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 14px;
+    border-radius: 0;
+  }
+
+  .files-places-row.on::before {
+    display: none;
+  }
+
+  .files-places-name,
+  .files-places-line {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .files-places-line.phone-only,
+  .files-places-chevron {
+    display: inline-flex;
+    color: var(--fg-3);
+  }
+
+  .files-places-chevron {
+    margin-left: auto;
+  }
+
+  .files-space-head-actions {
+    flex-wrap: wrap;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .files-space-head-actions .button,
+  .files-space-head-actions button {
+    min-height: 44px;
+  }
+
+  .files-listing {
+    --files-columns: 44px minmax(0, 1fr) 44px;
+  }
+
+  .files-listing.without-boxes {
+    --files-columns: minmax(0, 1fr) 44px;
+  }
+
+  .files-row {
+    height: 56px;
+  }
+
+  .files-name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+  }
+
+  .files-pick-box {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Select mode's bar, fixed above the Tab bar. */
+  .files-selection-bar.phone {
+    position: fixed;
+    right: 8px;
+    bottom: calc(var(--shell-tab-bar-height) + 8px);
+    left: 8px;
+    z-index: 20;
+    box-shadow: var(--shadow-3);
+  }
+}

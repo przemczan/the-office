@@ -428,4 +428,77 @@ describe("FilesSpaceBin.page", () => {
       FilesSpaceRefused,
     );
   });
+
+  it("finds the items whose name holds the words given, any case, inside the narrowing", async () => {
+    const { files, filesSpace, idOf } = await setup();
+    const guidesId = idOf("guides") ?? "";
+    for (const path of ["guides/deep/setup.md", "guides/intro.md", "notes.txt"]) {
+      await files.binService.delete(
+        { filesSpaceId: filesSpace.id, entryId: idOf(path) ?? "" },
+        ANN,
+      );
+    }
+
+    const md = await files.binService.page(filesSpace.id, { name: ".MD" }, undefined);
+    const inGuides = await files.binService.page(
+      filesSpace.id,
+      { folderId: guidesId, name: "Intro" },
+      undefined,
+    );
+
+    expect(md.items.map(({ name }) => name).toSorted()).toEqual(["intro.md", "setup.md"]);
+    expect(md.total).toBe(2);
+    expect(inGuides.items.map(({ name }) => name)).toEqual(["intro.md"]);
+    expect((await files.binService.page(filesSpace.id, { name: "" }, undefined)).total).toBe(3);
+  });
+});
+
+describe("FilesSpaceBin and History's folders", () => {
+  it("keeps the work an Agent deleted for, and a user's delete for none", async () => {
+    const { files, filesSpace, idOf } = await setup();
+
+    const agents = await files.binService.delete(
+      { filesSpaceId: filesSpace.id, entryId: idOf("notes.txt") ?? "" },
+      AN_AGENT,
+    );
+    const users = await files.binService.delete(
+      { filesSpaceId: filesSpace.id, entryId: idOf("guides") ?? "" },
+      ANN,
+    );
+
+    expect(agents.deletedFor).toEqual({ kind: "task", id: "task-1" });
+    expect((await files.bin.get(filesSpace.id, agents.id))?.deletedFor).toEqual(agents.deletedFor);
+    expect(users.deletedFor).toBeNull();
+  });
+
+  it("records the folder each delete, restore and delete for good was in", async () => {
+    const { files, filesSpace, idOf } = await setup();
+    const guidesId = idOf("guides");
+    const introId = idOf("guides/intro.md") ?? "";
+
+    const item = await files.binService.delete(
+      { filesSpaceId: filesSpace.id, entryId: introId },
+      ANN,
+    );
+    expect(files.history.entries.at(-1)?.detail).toEqual({
+      binItemId: item.id,
+      folderId: guidesId,
+    });
+
+    await files.binService.restore(
+      { filesSpaceId: filesSpace.id, binItemId: item.id, onClash: "ask" },
+      ANN,
+    );
+    expect(files.history.entries.at(-1)?.detail).toMatchObject({ folderId: guidesId });
+
+    const again = await files.binService.delete(
+      { filesSpaceId: filesSpace.id, entryId: introId },
+      ANN,
+    );
+    await files.binService.deleteForGood(filesSpace.id, [again.id], ANN);
+    expect(files.history.entries.at(-1)).toMatchObject({
+      change: "delete-for-good",
+      detail: { binItemId: again.id, folderId: guidesId },
+    });
+  });
 });

@@ -3,7 +3,7 @@
 ## Owns
 
 - The Playwright tests (`*.e2e.ts`) and what they share: `serve-office.ts` (the built service on the scripted engine), `office-database.ts` (seeding what the UI can't make), `office-data.ts`, `temporary-repository.ts`, `git-host.ts` (`https://git.example.test/` via `insteadOf`).
-- Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`.
+- Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`, `files-space.ts` (local-disk Files spaces under the Office's `files/`, their folders and files, made through the API).
 - Domains (`domains.ts`: every `*.e2e.ts` file in exactly one, which `playwright.config.ts` refuses to run without) and the launcher `run-e2e.ts`.
 - Projects: `setup` (`sign-in.setup.ts`, first), `hires` (`@hires` tests of a domain run without `people.e2e.ts`), `chromium` (ignores `*.phone.e2e.ts`), `phone` (Desktop Chrome at 390x844, `hasTouch`, `isMobile`; runs `*.phone.e2e.ts`), then `queue` and `updates` alone; one config, `playwright.config.ts`, `officeRun(domain, level)`.
 - Also: review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Dunder Mifflin" into `docs/screenshots/`).
@@ -20,13 +20,14 @@
 - settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
+- files: `files-spaces.e2e.ts`, `files-spaces.phone.e2e.ts` (phone project); hires none.
 - queue and updates: `queue.e2e.ts` and `updates.e2e.ts`, each alone and last.
 
 ## Running
 
 - `npm run test:e2e`: every domain's smoke tests (`@smoke`); `npm run test:e2e:full`: every test. Both retry a failing test once.
 - `npm run test:e2e -- --domain <name>`: one domain's smoke tests; add `--full` for all its tests (`npm run test:e2e:full -- --domain <name>` is the same). Other arguments go to Playwright, such as `--list`.
-- A domain run without `people.e2e.ts` first runs its `@hires` tests, which hire the Planner and a Developer; `accounts` hires none. The `setup`, `queue` and `updates` projects run with any selection, each over the selected domain's files only.
+- A domain run without `people.e2e.ts` first runs its `@hires` tests, which hire the Planner and a Developer; `accounts` and `files` hire none (`DOMAINS_WITHOUT_HIRES`). The `setup`, `queue` and `updates` projects run with any selection, each over the selected domain's files only.
 - `@smoke` is the only tag that picks tests; a smoke test in `people.e2e.ts` that opens a session is part of a prefix of the sessions, so none is left out between two (see below).
 
 ## Traps
@@ -79,10 +80,13 @@
 - `chat.phone.e2e.ts`
 - `days.e2e.ts`
 - `desktop-notifications.ts`: DesktopRecord, recordDesktopNotifications, desktopShown, focusTab
-- `domains.ts`: E2E_DOMAINS, E2eDomain, E2E_DOMAIN_NAMES, E2eLevel, QUEUE_FILE, UPDATES_FILE, HIRING_FILE, isDomain, domainFiles, filesWithoutDomain
+- `domains.ts`: E2E_DOMAINS, E2eDomain, E2E_DOMAIN_NAMES, E2eLevel, QUEUE_FILE, UPDATES_FILE, HIRING_FILE, DOMAINS_WITHOUT_HIRES, isDomain, domainFiles, filesWithoutDomain
 - `e2e-user.ts`: E2E_USER, E2E_STORAGE_STATE, NOT_SIGNED_IN, signInWithPassword
 - `fake-github.ts`: FAKE_GITHUB_URL, FAKE_GITHUB_API_URL, fakeGitHubVariables, InstalledRepository, startFakeGitHub, installApp, PullRequestControl, controlPullRequest, FakeWorkflowRun, addRun, setRun, FakeWorkflow, FakeDispatch, addWorkflow, addRef, dispatches, grantPermissions, issueUserToken, FakeIssue, addIssue
 - `fake-mcp-server.ts`: FAKE_MCP_SERVER, FAKE_MCP_TOOLS, CONNECTING, addFakeMcpServer, addFakeMcpServerTurnedOn
+- `files-space.ts`: SeededFilesSpace, addLocalDiskFilesSpace, makeFolderIn, writeFileIn, deleteIntoBin
+- `files-spaces.e2e.ts`
+- `files-spaces.phone.e2e.ts`
 - `git-host.ts`: E2E_GIT_HOST, E2E_GIT_HOST_FOLDER, gitHostVariables, serveRepository, branchOnHost
 - `initiative.phone.e2e.ts`
 - `live-view.e2e.ts`

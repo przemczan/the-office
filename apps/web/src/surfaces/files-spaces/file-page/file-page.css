@@ -1,0 +1,250 @@
+/* A file's page (screens/files-spaces.md, "A file's page"): one column 1100px at most, and from a
+   page width of 1440px Preview on the left with the other cards in a 400px column on its right. */
+.files-file-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.files-file-crumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
+.files-file-crumb li {
+  overflow-wrap: anywhere;
+}
+
+.files-file-crumb li + li::before {
+  margin-right: var(--space-1);
+  color: var(--fg-3);
+  content: "›";
+}
+
+.files-file-crumb li[aria-current="page"] {
+  color: var(--fg-1);
+}
+
+.files-file-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.files-file-icon {
+  display: inline-flex;
+  color: var(--fg-2);
+}
+
+.files-file-title {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.files-file-title h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--type-card-title);
+}
+
+.files-file-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.files-file-warning {
+  color: var(--warning-fg);
+}
+
+.files-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.files-file-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-card);
+  max-width: 1100px;
+}
+
+.files-file-main,
+.files-file-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+  min-width: 0;
+}
+
+@container page (min-width: 1440px) {
+  .files-file-cards {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: start;
+    max-width: none;
+  }
+}
+
+.files-file-card {
+  min-width: 0;
+}
+
+.files-file-card-empty,
+.files-file-card-foot {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--fg-3);
+  font: var(--type-body-sm);
+}
+
+.files-file-card-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.files-file-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files-file-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.files-file-rows > li:first-child {
+  border-top: none;
+}
+
+.files-linked-text {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--type-body-sm);
+}
+
+.files-linked-text > span:last-child {
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.files-version-text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+  font: var(--type-body-sm);
+}
+
+.files-version-text span {
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.files-preview-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  cursor: zoom-in;
+}
+
+.files-preview-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.files-preview-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.files-preview-text > [role="region"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.files-preview-text > .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.files-preview-html {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.files-preview-html p,
+.files-preview-none {
+  margin: 0;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
+.files-details-path {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.files-details-path code {
+  overflow-wrap: anywhere;
+  font: var(--type-mono);
+}
+
+.files-document {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.files-document-rest {
+  margin: 0;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+@media (max-width: 600px) {
+  .files-file-actions {
+    width: 100%;
+  }
+
+  .files-file-actions > :first-child {
+    flex: 1 1 auto;
+  }
+}

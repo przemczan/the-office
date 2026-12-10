@@ -2,13 +2,13 @@
 
 ## Owns
 
-- The Files spaces (add, remove, Try again), their index (a folder's page, Rescan), search by name and the Office settings (Upload size limit, Bin period); routes under `/files-spaces`, `/files-space-entries/search` and `/settings/files-spaces`, and the Office actions `set_files_space_settings` and `rescan_files_space`.
+- The Files spaces (add, remove, Try again), their index (a folder's page, Rescan), search by name, where an entry is now (`FilesSpaceWhereabouts`) and the Office settings (Upload size limit, Bin period); routes under `/files-spaces`, `/files-space-entries` and `/settings/files-spaces`, and the Office actions `set_files_space_settings` and `rescan_files_space`.
 - Folders and files: uploads in parts with their hourly sweep (`FilesSpaceUploads`), downloads and zips (`FilesSpaceDownloads`), new folders and whole-file writes (`FilesSpaceFiles`), moves, renames and copies (`FilesSpaceTransfers`).
-- The bin and versions with the daily bin-period sweep (`FilesSpaceBin`), renaming a Files space, each Files space's History (`FilesSpaceHistory`), and the Office actions of Files space › Write files.
-- Its tables (migration `0246_files_space`) and the words they keep (`domain/files-space-records.ts`).
+- The bin and versions with the daily bin-period sweep (`FilesSpaceBin`), a bin item's content (`FilesSpaceDownloads`), the linked counts of entries and bin items (`FilesSpaceLinkedCounts`), renaming a Files space, each Files space's History (`FilesSpaceHistory`), and the Office actions of Files space › Write files.
+- Its tables (migrations `0246_files_space`, `0247_files_space_bin_entries_below` and `0248_files_space_bin_deleted_for`) and the words they keep (`domain/files-space-records.ts`).
 - `files_spaces` (storage kind, plain settings, root folder, Unreachable, last answered), `files_space_credentials` (by `place`: `current`, or `new` for a copy's target), `files_space_settings` (one row, `id = 1`: Upload size limit, Bin period).
 - The index `files_space_entries` (the root folder is an entry with an empty path; `path_key` is NFC and case-folded, unique per Files space; `files_space_entries_name_search` is a GIN index on `nameSearchVector(name)`).
-- `files_space_bin` (versions share an `entry_id`; a row deleted for good stays with `deleted_for_good_at`), `files_space_uploads`, `files_space_history`, `files_space_copies`, `project_spaces`.
+- `files_space_bin` (versions share an `entry_id`; a row deleted for good stays with `deleted_for_good_at`; `deleted_for` the work an Agent deleted for, null on older rows), `files_space_uploads`, `files_space_history`, `files_space_copies`, `project_spaces`.
 
 ## Talks to
 
@@ -29,6 +29,10 @@
 - The bin is `.office/bin/<bin item id>/<name>` on the storage; a deleted entry, a version and a folder's entries below keep their ids in `files_space_bin`, and a move keeps the entry's id, across Files spaces too. A version is restored at its file's path now; one restored while its file stays (Keep both) gets an id of its own, since `place` moves whatever entry holds an id.
 - An upload's parts go one after another, so `files_space_uploads.parts_received` is a count and a resume sends from the next; the begin's path is the one asked for, and completing answers a name already there again, passing the landed path to `completeWrite`.
 - `GET /files-spaces/:id/folders/root` names the root folder, whose entry id the web doesn't know.
+- Linked from and linked counts come from the registry's fillers alone (`LinkedFromFiller`: `linkedFrom` and `placesLinking`); none is added in Files, so with no filler every count is 0. A place counts once by kind and id, however many entries it links.
+- History's `detail` jsonb grew `folderId`, `toFolderId` (and `toStorageKind`, a later Task's) with no migration: the History route reads each defensively, null for an older row or a value that isn't one.
+- `GET /files-space-entries/:entryId` is declared after `search`; it reads the index by id in any Files space, then the bins (`entries_below @>` for an entry below a deleted folder), newest item first.
+- The content route serves on The Office's own origin, typed by the judged kind: HTML only under the platform's sandboxing CSP (`sandboxed-html.ts`, shared with Attachments), other text as plain text, only `FILES_SPACE_PICTURE_MEDIA_TYPES` as pictures (never an SVG), the rest as a download.
 - A folder's History is the entries whose `entry_id` is the folder or below it now, or whose `path`/`to_path` is at or below its path now (`starts_with`, never `LIKE`), so it follows a rename by id and keeps what left it; History pages by `id`, not `at`.
 - Kinds and states are text with no CHECK (`$type<>` only), so a later value needs no contracting migration; keep it so.
 - A name search must use `nameSearchVector` unchanged, or Postgres won't read `files_space_entries_name_search`.
@@ -42,7 +46,7 @@
 
 ## Public entry (`index.ts`)
 
-FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, MadeBy
+FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, FilesSpaceLinkedFrom, LinkedFrom, LinkedFromFiller, LinkPlace, PlaceLinking, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, MadeBy
 
 ## Domain events
 
@@ -51,12 +55,17 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 ## HTTP routes (under `/api`)
 
 - `GET /files-spaces/:id/bin`: FilesSpaceBinController.page
+- `GET /files-spaces/:id/bin/linked-counts`: FilesSpaceBinController.binLinkedCounts
 - `DELETE /files-spaces/:id/bin`: FilesSpaceBinController.empty
 - `POST /files-spaces/:id/bin/deletions`: FilesSpaceBinController.deleteForGood
+- `GET /files-spaces/:id/linked-counts`: FilesSpaceBinController.entryLinkedCounts
 - `GET /files-spaces/:id/entries/:entryId`: FilesSpaceBinController.entry
+- `GET /files-spaces/:id/entries/:entryId/linked-from`: FilesSpaceBinController.linkedFrom
 - `GET /files-spaces/:id/entries/:entryId/content`: FilesSpaceDownloadsController.content
+- `GET /files-spaces/:id/bin/:binItemId/content`: FilesSpaceDownloadsController.binItemContent
 - `GET /files-spaces/:id/zip`: FilesSpaceDownloadsController.zip
 - `GET /files-space-entries/search`: FilesSpaceEntriesController.find
+- `GET /files-space-entries/:entryId`: FilesSpaceEntriesController.where
 - `GET /files-spaces/:id/history`: FilesSpaceHistoryController.page
 - `GET /settings/files-spaces`: FilesSpaceSettingsController.read
 - `POST /files-spaces/:id/uploads`: FilesSpaceUploadsController.begin
@@ -80,6 +89,10 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 
 - `files.module.ts`: FilesModuleOptions, FilesModule
 
+### adapters/
+
+- Tests: names-parity.test.ts
+
 ### adapters/http/
 
 - `files-space-bin-responses.ts`: toBinItemResponse, toBinPageResponse, toVersionResponse
@@ -89,7 +102,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `files-space-history.controller.ts`: FilesSpaceHistoryController
 - `files-space-office-actions.controller.ts`: FilesSpaceOfficeActionsController
 - `files-space-refusals.filter.ts`: FilesSpaceRefusalsFilter
-- `files-space-responses.ts`: toFilesSpaceResponse, toEntryResponse, toFolderPageResponse, toNewFilesSpaceGiven
+- `files-space-responses.ts`: toFilesSpaceResponse, toEntryResponse, askedByResponse, toFolderPageResponse, toNewFilesSpaceGiven
 - `files-space-settings.controller.ts`: FilesSpaceSettingsController
 - `files-space-uploads.controller.ts`: FILES_SPACE_UPLOAD_PART_ROUTE, FilesSpaceUploadsController
 - `files-spaces.controller.ts`: byTheUser, FilesSpacesController
@@ -138,16 +151,19 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceIndex, FolderPage, Fil
 - `files-space-downloads.ts`: FileContent, ZipDownload, FilesSpaceDownloads
 - `files-space-files.ts`: NewFolderGiven, FileWrittenGiven, FilesSpaceFiles
 - `files-space-history.ts`: HistoryOf, HistoryPage, FilesSpaceHistory
-- `files-space-index.ts`: FOLDER_PAGE_SIZE, JUDGED_BYTES, FolderPage, FilesSpaceIndex, listWhole
+- `files-space-index.ts`: FOLDER_PAGE_SIZE, JUDGED_BYTES, FolderPage, FilesSpaceIndex, listWhole, judgeFile
+- `files-space-linked-counts.ts`: FilesSpaceLinkedCounts
+- `files-space-linked-from.ts`: LinkPlace, LinkedFrom, PlaceLinking, LinkedFromFiller, EntryToCount, LinkedCounts, FilesSpaceLinkedFrom
 - `files-space-office-settings.ts`: FilesSpaceOfficeSettings
 - `files-space-search.ts`: FilesSpaceSearchHit, FilesSpaceSearch
 - `files-space-storages.ts`: LAST_ANSWERED_KEPT_EVERY_MS, storagePlaceOf, FilesSpaceStorages
 - `files-space-transfers.ts`: TransferGiven, MoveGiven, FilesSpaceTransfers
 - `files-space-uploads.ts`: UNFINISHED_UPLOADS_SWEEP, UploadToBegin, UploadPart, FilesSpaceUploads
+- `files-space-whereabouts.ts`: Whereabouts, FilesSpaceWhereabouts
 - `files-space-writes.ts`: WritePlace, Landing, ToBin, HistoryOfChange, FilesSpaceWrites, childPath, parentPath
 - `files-spaces.ts`: NewFilesSpaceGiven, FilesSpaces
 - `path-locks.ts`: PathLocks
-- Tests: files-space-bin.test.ts, files-space-downloads.test.ts, files-space-files.test.ts, files-space-index.full.test.ts, files-space-index.test.ts, files-space-search.test.ts, files-space-transfers.full.test.ts, files-space-transfers.test.ts, files-space-uploads.test.ts, files-spaces.full.test.ts, files-spaces.test.ts
+- Tests: files-space-bin.test.ts, files-space-downloads.test.ts, files-space-files.test.ts, files-space-index.full.test.ts, files-space-index.test.ts, files-space-linked-counts.test.ts, files-space-search.test.ts, files-space-transfers.full.test.ts, files-space-transfers.test.ts, files-space-uploads.test.ts, files-space-whereabouts.test.ts, files-spaces.full.test.ts, files-spaces.test.ts
 
 ### domain/
 

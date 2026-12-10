@@ -4,6 +4,7 @@ import { workersByIdleCpus } from "../../idle-cpus.ts";
 import {
   E2E_DOMAIN_NAMES,
   E2E_DOMAINS,
+  DOMAINS_WITHOUT_HIRES,
   HIRING_FILE,
   QUEUE_FILE,
   UPDATES_FILE,
@@ -61,7 +62,9 @@ export function officeRun({ domain, level }: E2eSelection) {
   const alone = [QUEUE_FILE, UPDATES_FILE];
   // The Planner and a Developer are hired by the first tests of people.e2e.ts (`@hires`), which
   // the Task tests of the other domains build on.
-  const needsHires = !files.includes(HIRING_FILE) && domain !== "accounts";
+  const needsHires =
+    !files.includes(HIRING_FILE) &&
+    (domain === undefined || !DOMAINS_WITHOUT_HIRES.includes(domain));
   const browser = { ...devices["Desktop Chrome"], storageState: E2E_STORAGE_STATE };
   return defineConfig({
     testDir: "e2e",

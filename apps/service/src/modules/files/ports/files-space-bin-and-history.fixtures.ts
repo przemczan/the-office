@@ -29,19 +29,32 @@ export class FilesSpaceBinRepositoryForTests extends FilesSpaceBinRepository {
     narrowing: BinNarrowing,
     after: BinPageCursor | undefined,
     limit: number,
+    name?: string,
   ): Promise<readonly BinItem[]> {
     const sorted = this.inBinNow(filesSpaceId)
-      .filter((item) => narrowed(item, narrowing))
+      .filter((item) => narrowed(item, narrowing) && named(item, name))
       .toSorted(newestFirst);
     const start =
       after === undefined ? 0 : sorted.filter((item) => newestFirst(item, after) <= 0).length;
     return Promise.resolve(sorted.slice(start, start + limit));
   }
 
-  count(filesSpaceId: string, narrowing: BinNarrowing): Promise<number> {
+  count(filesSpaceId: string, narrowing: BinNarrowing, name?: string): Promise<number> {
     return Promise.resolve(
-      this.inBinNow(filesSpaceId).filter((item) => narrowed(item, narrowing)).length,
+      this.inBinNow(filesSpaceId).filter((item) => narrowed(item, narrowing) && named(item, name))
+        .length,
     );
+  }
+
+  newestHolding(entryId: string): Promise<BinItem | undefined> {
+    const holding = [...this.items.values()]
+      .filter(
+        (item) =>
+          item.deletedForGoodAt === null &&
+          (item.entryId === entryId || item.entriesBelow.some(({ id }) => id === entryId)),
+      )
+      .toSorted(newestFirst);
+    return Promise.resolve(holding[0]);
   }
 
   inBin(filesSpaceId: string): Promise<readonly BinItem[]> {
@@ -99,6 +112,10 @@ function narrowed(item: BinItem, narrowing: BinNarrowing): boolean {
     case "versions":
       return item.entryId === narrowing.entryId && item.reason === "replaced";
   }
+}
+
+function named(item: BinItem, name: string | undefined): boolean {
+  return name === undefined || item.name.toLowerCase().includes(name.toLowerCase());
 }
 
 function newestFirst(one: BinPageCursor, other: BinPageCursor): number {
