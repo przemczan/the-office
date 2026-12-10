@@ -28,6 +28,7 @@ import { PostgresFilesSpaceHistory } from "./adapters/postgres/postgres-files-sp
 import { PostgresFilesSpaceIndex } from "./adapters/postgres/postgres-files-space-index.js";
 import { PostgresFilesSpaceRepository } from "./adapters/postgres/postgres-files-space-repository.js";
 import { PostgresFilesSpaceSettings } from "./adapters/postgres/postgres-files-space-settings.js";
+import { PostgresFilesSpaceCopies } from "./adapters/postgres/postgres-files-space-copies.js";
 import { PostgresFilesSpaceUploads } from "./adapters/postgres/postgres-files-space-uploads.js";
 import { PostgresProjectSpaces } from "./adapters/postgres/postgres-project-spaces.js";
 import {
@@ -51,6 +52,8 @@ import { FilesSpaceLinkedCounts } from "./application/files-space-linked-counts.
 import { FilesSpaceLinkedFrom } from "./application/files-space-linked-from.js";
 import { FilesSpaceLinkSource } from "./application/files-space-link-source.js";
 import { FilesSpaceLinkStates } from "./application/files-space-link-states.js";
+import { FilesSpaceCopies } from "./application/files-space-copies.js";
+import { FilesSpaceCopyGate } from "./application/files-space-copy-gate.js";
 import { FilesSpaceLocalRoots } from "./application/files-space-local-roots.js";
 import { FilesSpaceOfficeSettings } from "./application/files-space-office-settings.js";
 import { FilesSpaceSearch } from "./application/files-space-search.js";
@@ -70,6 +73,7 @@ import { FilesSpaceHistoryRepository } from "./ports/files-space-history-reposit
 import { FilesSpaceIndexRepository } from "./ports/files-space-index-repository.js";
 import { FilesSpaceRepository } from "./ports/files-space-repository.js";
 import { FilesSpaceSettingsStore } from "./ports/files-space-settings-store.js";
+import { FilesSpaceCopyRepository } from "./ports/files-space-copy-repository.js";
 import { FilesSpaceUploadRepository } from "./ports/files-space-upload-repository.js";
 import { ProjectFolders } from "./ports/project-folders.js";
 import { ProjectNames } from "./ports/project-names.js";
@@ -184,6 +188,9 @@ export class FilesModule implements NestModule {
         FilesSpaceBriefs,
         FilesSpaceLocalRoots,
         FilesSpaceOfficeTools,
+        { provide: FilesSpaceCopyRepository, useClass: PostgresFilesSpaceCopies },
+        FilesSpaceCopyGate,
+        FilesSpaceCopies,
       ],
       exports: [
         FilesSpaces,
@@ -192,6 +199,7 @@ export class FilesModule implements NestModule {
         FilesSpaceSearch,
         FilesSpaceOfficeSettings,
         FilesSpaceBin,
+        FilesSpaceCopies,
         ProjectSpaces,
         FilesSpaceLinkedFrom,
         FilesSpaceBriefs,

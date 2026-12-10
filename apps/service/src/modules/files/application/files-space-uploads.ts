@@ -227,6 +227,24 @@ export class FilesSpaceUploads implements OnApplicationBootstrap {
   }
 
   /**
+   * Aborts every unfinished upload of a Files space, as its copy to a new storage starts (spec
+   * §2.17, "The copy"). One whose storage fails is forgotten all the same, left to the storage.
+   */
+  async abortAll(filesSpaceId: string): Promise<void> {
+    const filesSpace = await this.writes.filesSpaceOf(filesSpaceId);
+    for (const upload of await this.uploads.ofFilesSpace(filesSpaceId)) {
+      try {
+        await this.drop(filesSpace, upload);
+      } catch (error) {
+        this.logger.warn(
+          `The unfinished upload ${upload.id} of ${upload.path} in ${filesSpace.name} couldn't be aborted: ${String(error)}`,
+        );
+        await this.uploads.remove(upload.id);
+      }
+    }
+  }
+
+  /**
    * Drops every upload past its time (spec §2.17 Defaults, "Unfinished uploads"). One whose storage
    * fails is kept, and tried again at the next sweep.
    */

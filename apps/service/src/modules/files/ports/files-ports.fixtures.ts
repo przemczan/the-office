@@ -100,6 +100,17 @@ export class FilesSpaceRepositoryForTests extends FilesSpaceRepository {
     return { ...result, filesSpace: (await this.get(id)) ?? result.filesSpace };
   }
 
+  async updateReplacingCredentials<Result extends { readonly filesSpace: FilesSpace }>(
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+    credentials: StorageCredentials,
+  ): Promise<Result | undefined> {
+    const result = await this.update(id, change);
+    if (result === undefined) return undefined;
+    this.storedCredentials.set(`${id}/current`, withValues(credentials));
+    return { ...result, filesSpace: (await this.get(id)) ?? result.filesSpace };
+  }
+
   everyCredential(): Promise<readonly CredentialShown[]> {
     return Promise.resolve(
       [...this.storedCredentials].flatMap(([key, credentials]) => {

@@ -39,6 +39,7 @@ import type {
 } from "../ports/files-space-storage.js";
 import { makeOfficeFolder } from "./connection-check.js";
 import { FilesSpaceChangeNotices } from "./files-space-change-notices.js";
+import { FilesSpaceCopyGate } from "./files-space-copy-gate.js";
 import { FilesSpaceIndex, listWhole } from "./files-space-index.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 import { PathLocks } from "./path-locks.js";
@@ -47,6 +48,8 @@ import { PathLocks } from "./path-locks.js";
 export interface WritePlace {
   readonly filesSpace: FilesSpace;
   readonly paths: readonly string[];
+  /** Only read from, as a copy's source is: let through while the Files space is being copied. */
+  readonly readOnly?: boolean;
 }
 
 /**
@@ -100,6 +103,7 @@ export class FilesSpaceWrites {
     private readonly schedule: Schedule,
     private readonly events: EventBus,
     private readonly notices: FilesSpaceChangeNotices,
+    private readonly copyGate: FilesSpaceCopyGate,
   ) {}
 
   async filesSpaceOf(id: string): Promise<FilesSpace> {
@@ -151,7 +155,8 @@ export class FilesSpaceWrites {
 
   /**
    * Runs one write on a Files space's storage, holding each path it touches, so the writes to one
-   * path run one at a time. A write the storage refuses as full is refused naming the Files space,
+   * path run one at a time. Refused while the Files space is being copied to its new storage
+   * (`FilesSpaceBeingCopied`). A write the storage refuses as full is refused naming the Files space,
    * and publishes `FilesSpaceRefusedAsFull`.
    */
   write<Result>(
@@ -159,14 +164,17 @@ export class FilesSpaceWrites {
     madeBy: MadeBy,
     work: (storage: FilesSpaceStorage) => Promise<Result>,
   ): Promise<Result> {
-    return this.locks.holding(lockKeys([place]), () =>
-      this.refusingFull([place], madeBy, () => this.storages.withStorage(place.filesSpace, work)),
+    return this.copyGate.writing([place.filesSpace.id], () =>
+      this.locks.holding(lockKeys([place]), () =>
+        this.refusingFull([place], madeBy, () => this.storages.withStorage(place.filesSpace, work)),
+      ),
     );
   }
 
   /**
    * Runs a write from one Files space to another, holding the paths it touches in both, both
-   * storages open; the same Files space twice is opened once.
+   * storages open; the same Files space twice is opened once. A place only read from is let through
+   * while its Files space is being copied.
    */
   writeAcross<Result>(
     from: WritePlace,
@@ -174,14 +182,21 @@ export class FilesSpaceWrites {
     madeBy: MadeBy,
     work: (fromStorage: FilesSpaceStorage, toStorage: FilesSpaceStorage) => Promise<Result>,
   ): Promise<Result> {
-    return this.locks.holding(lockKeys([from, to]), () =>
-      this.refusingFull([from, to], madeBy, () =>
-        this.storages.withStorage(from.filesSpace, (fromStorage) =>
-          from.filesSpace.id === to.filesSpace.id
-            ? work(fromStorage, fromStorage)
-            : this.storages.withStorage(to.filesSpace, (toStorage) => work(fromStorage, toStorage)),
+    const written = [from, to].filter((place) => place.readOnly !== true);
+    return this.copyGate.writing(
+      written.map((place) => place.filesSpace.id),
+      () =>
+        this.locks.holding(lockKeys([from, to]), () =>
+          this.refusingFull([from, to], madeBy, () =>
+            this.storages.withStorage(from.filesSpace, (fromStorage) =>
+              from.filesSpace.id === to.filesSpace.id
+                ? work(fromStorage, fromStorage)
+                : this.storages.withStorage(to.filesSpace, (toStorage) =>
+                    work(fromStorage, toStorage),
+                  ),
+            ),
+          ),
         ),
-      ),
     );
   }
 

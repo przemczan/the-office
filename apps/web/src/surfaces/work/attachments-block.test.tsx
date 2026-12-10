@@ -24,6 +24,7 @@ const DESIGN_DOCS: FilesSpace = {
   unreachable: null,
   lastAnsweredAt: null,
   copy: null,
+  lastCopy: null,
   projectSpaces: [],
   addedAt: "2026-12-01T09:00:00.000Z",
 };

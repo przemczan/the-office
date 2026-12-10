@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { Readable } from "node:stream";
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import type { FilesSpace } from "../domain/files-space.js";
@@ -21,20 +20,10 @@ import {
   sameName,
   storedName,
 } from "../domain/names.js";
-import { StorageFailure } from "../domain/storage-failure.js";
-import { UPLOAD_PART_BYTES } from "../domain/upload.js";
 import type { IndexedEntry, PlacedEntry } from "../ports/files-space-index-repository.js";
-import {
-  FilesSpaceStorage,
-  type ByteRange,
-  type OnTransferProgress,
-  type SpaceLeft,
-  type StorageListPage,
-  type StorageStat,
-  type WriteStart,
-  type WriteToken,
-} from "../ports/files-space-storage.js";
+import type { FilesSpaceStorage, OnTransferProgress } from "../ports/files-space-storage.js";
 import { FilesSpaceIndex, listWhole } from "./files-space-index.js";
+import { copyAcross, StorageFailuresAs, type CopyProgress } from "./copy-across.js";
 import { childPath, FilesSpaceWrites, type Landing } from "./files-space-writes.js";
 
 /** A move's or a copy's file or folder, and where it goes. */
@@ -264,11 +253,14 @@ export class FilesSpaceTransfers {
   ): Promise<IndexedEntry | null> {
     const { from, to, entry, parentId, toFolder, name } = transfer;
     return this.writes.writeAcross(
-      { filesSpace: from, paths: [entry.path] },
+      { filesSpace: from, paths: [entry.path], readOnly: kind === "copy" },
       { filesSpace: to, paths: [childPath(toFolder.path, name)] },
       madeBy,
       async (fromStorage, toStorage) => {
-        const source = new NamingFailures(from, fromStorage);
+        const source = new StorageFailuresAs(
+          fromStorage,
+          (failure) => new FilesSpaceStorageFailure(from.id, from.name, failure),
+        );
         const stat = await this.writes.checkChangeTag(from, source, entry.path, changeTag);
         if (stat === undefined) throw FilesSpaceNotFound.entry(from.name, entry.path);
         const landing = await this.writes.landing(
@@ -292,8 +284,9 @@ export class FilesSpaceTransfers {
           transfer,
           stat.kind === "file" ? [{ path: "", kind: "file", size: stat.size }] : below,
         );
-        const copyFile = (fromPath: string, toPath: string, size: number) =>
-          copyAcross(source, fromPath, toStorage, toPath, size, progress);
+        const copyFile = async (fromPath: string, toPath: string, size: number) => {
+          await copyAcross(source, fromPath, toStorage, toPath, size, progress);
+        };
 
         let copy: IndexedEntry | undefined;
         if (stat.kind === "file" && kind === "copy") {
@@ -482,46 +475,6 @@ async function copyFolderAcross(
   }
 }
 
-/**
- * Copies one file to a free name of another storage in parts, then checks the size written; a
- * failure leaves nothing at the name it was written to.
- */
-async function copyAcross(
-  source: FilesSpaceStorage,
-  fromPath: string,
-  target: FilesSpaceStorage,
-  toPath: string,
-  size: number,
-  progress: Progress,
-): Promise<void> {
-  const partSize = UPLOAD_PART_BYTES;
-  let token: WriteToken = await target.beginWrite(toPath, { mode: "if-free", size, partSize });
-  let completed = false;
-  try {
-    const parts = Math.max(1, Math.ceil(size / partSize));
-    for (let number = 1; number <= parts; number += 1) {
-      const start = (number - 1) * partSize;
-      const end = Math.min(size, start + partSize) - 1;
-      const part = size === 0 ? Readable.from([]) : await source.read(fromPath, { start, end });
-      token = await target.writePart(token, number, part);
-      await progress.bytesDone(end - start + 1);
-    }
-    await target.completeWrite(token);
-    completed = true;
-    const written = await target.stat(toPath);
-    if (written?.kind !== "file" || written.size !== size) {
-      throw new FilesSpaceRefused([
-        `The copy of ${fromPath} holds ${written?.size ?? 0} bytes, not its ${size}; nothing was copied.`,
-      ]);
-    }
-    await progress.fileDone();
-  } catch (error) {
-    if (completed) await target.delete(toPath).catch(() => undefined);
-    else await target.abortWrite(token).catch(() => undefined);
-    throw error;
-  }
-}
-
 /** Deletes a moved file's source; when that fails, the copy goes, so the file stays where it was. */
 async function deleteSourceOrRollBack(
   source: FilesSpaceStorage,
@@ -538,7 +491,7 @@ async function deleteSourceOrRollBack(
 }
 
 /** How far a move or copy between two Files spaces has gone, sent out when it is named. */
-class Progress {
+class Progress implements CopyProgress {
   private readonly files: { done: number; readonly total: number };
   private readonly bytes: { done: number; readonly total: number };
 
@@ -568,77 +521,5 @@ class Progress {
     await this.events.publish(
       new FilesSpaceTransferProgressed(transferId, from.id, { ...this.files }, { ...this.bytes }),
     );
-  }
-}
-
-/**
- * The source storage of a write across two Files spaces, whose failures name its own Files space:
- * the write gate opens the target inside it, and would otherwise name the target for them.
- */
-class NamingFailures extends FilesSpaceStorage {
-  constructor(
-    private readonly filesSpace: FilesSpace,
-    private readonly storage: FilesSpaceStorage,
-  ) {
-    super();
-  }
-
-  list(path: string, cursor?: string): Promise<StorageListPage> {
-    return this.naming(() => this.storage.list(path, cursor));
-  }
-
-  stat(path: string): Promise<StorageStat | undefined> {
-    return this.naming(() => this.storage.stat(path));
-  }
-
-  read(path: string, range?: ByteRange): Promise<Readable> {
-    return this.naming(() => this.storage.read(path, range));
-  }
-
-  beginWrite(path: string, start: WriteStart): Promise<WriteToken> {
-    return this.naming(() => this.storage.beginWrite(path, start));
-  }
-
-  writePart(token: WriteToken, partNumber: number, part: Readable): Promise<WriteToken> {
-    return this.naming(() => this.storage.writePart(token, partNumber, part));
-  }
-
-  completeWrite(token: WriteToken): Promise<void> {
-    return this.naming(() => this.storage.completeWrite(token));
-  }
-
-  abortWrite(token: WriteToken): Promise<void> {
-    return this.naming(() => this.storage.abortWrite(token));
-  }
-
-  makeFolder(path: string): Promise<void> {
-    return this.naming(() => this.storage.makeFolder(path));
-  }
-
-  move(from: string, to: string, onProgress?: OnTransferProgress): Promise<void> {
-    return this.naming(() => this.storage.move(from, to, onProgress));
-  }
-
-  copy(from: string, to: string, onProgress?: OnTransferProgress): Promise<void> {
-    return this.naming(() => this.storage.copy(from, to, onProgress));
-  }
-
-  delete(path: string): Promise<void> {
-    return this.naming(() => this.storage.delete(path));
-  }
-
-  spaceLeft(): Promise<SpaceLeft> {
-    return this.naming(() => this.storage.spaceLeft());
-  }
-
-  private async naming<Result>(call: () => Promise<Result>): Promise<Result> {
-    try {
-      return await call();
-    } catch (error) {
-      if (!(error instanceof StorageFailure) || error instanceof FilesSpaceStorageFailure) {
-        throw error;
-      }
-      throw new FilesSpaceStorageFailure(this.filesSpace.id, this.filesSpace.name, error);
-    }
   }
 }

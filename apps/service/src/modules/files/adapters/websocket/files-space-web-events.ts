@@ -4,6 +4,9 @@ import { WebEventForwarding } from "../../../../platform/websocket/web-event-for
 import {
   FilesSpaceAdded,
   FilesSpaceBecameUnreachable,
+  FilesSpaceCopyEnded,
+  FilesSpaceCopyProgressed,
+  FilesSpaceCopyStarted,
   FilesSpaceFolderChanged,
   FilesSpaceReachableAgain,
   FilesSpaceRemoved,
@@ -11,6 +14,7 @@ import {
   FilesSpaceRescanned,
   FilesSpaceSettingsChanged,
   FilesSpaceSignInChanged,
+  FilesSpaceStorageChanged,
   FilesSpaceTransferProgressed,
   ProjectSpaceSet,
   ProjectSpaceUnset,
@@ -30,9 +34,10 @@ function changed({
 }
 
 /**
- * A Files space added, removed, renamed, its sign-in changed, Unreachable, reachable again, read
- * again whole or with a Project space set or unset in it reaches
- * the web as `files-space.changed`, so its lists read it again; a folder's entries changing as
+ * A Files space added, removed, renamed, its sign-in or storage changed, Unreachable, reachable
+ * again, read again whole or with a Project space set or unset in it reaches the web as
+ * `files-space.changed`, so its lists read it again, as does its copy to a new storage starting,
+ * going on (with its progress) and ending; a folder's entries changing as
  * `files-space-folder.changed`; a long move's or copy's progress as
  * `files-space-transfer.progress`; the Upload size limit or Bin period changing as
  * `files-space-settings.changed`.
@@ -49,6 +54,17 @@ export class FilesSpaceWebEvents implements OnModuleInit {
     this.forwarding.forward(FilesSpaceRescanned, changed);
     this.forwarding.forward(FilesSpaceRenamed, changed);
     this.forwarding.forward(FilesSpaceSignInChanged, changed);
+    this.forwarding.forward(FilesSpaceStorageChanged, changed);
+    this.forwarding.forward(
+      FilesSpaceCopyProgressed,
+      ({ filesSpaceId, files, bytes }): WebEventOf<"files-space.changed"> => ({
+        type: "files-space.changed",
+        filesSpaceId,
+        copy: { files, bytes },
+      }),
+    );
+    this.forwarding.forward(FilesSpaceCopyStarted, changed);
+    this.forwarding.forward(FilesSpaceCopyEnded, changed);
     this.forwarding.forward(ProjectSpaceSet, changed);
     this.forwarding.forward(ProjectSpaceUnset, changed);
     this.forwarding.forward(

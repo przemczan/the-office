@@ -1,16 +1,19 @@
-import type {
-  FilesSpace as FilesSpaceResponse,
-  FilesSpaceAskedBy,
-  FilesSpaceCredentials,
-  FilesSpaceEntry,
-  FilesSpaceFolderPage,
-  FilesSpaceStorage,
-  FilesSpaceStorageChange,
-  NewFilesSpace,
+import {
+  FILES_SPACE_COPIED_WORDS,
+  type FilesSpace as FilesSpaceResponse,
+  type FilesSpaceAskedBy,
+  type FilesSpaceCopyEnded,
+  type FilesSpaceCredentials,
+  type FilesSpaceEntry,
+  type FilesSpaceFolderPage,
+  type FilesSpaceStorage,
+  type FilesSpaceStorageChange,
+  type NewFilesSpace,
 } from "@the-office/contracts";
-import type { NewFilesSpaceGiven, SignInChangeGiven } from "../../application/files-spaces.js";
+import type { NewFilesSpaceGiven, StorageChangeGiven } from "../../application/files-spaces.js";
 import type { FolderPage } from "../../application/files-space-index.js";
 import type { FilesSpace } from "../../domain/files-space.js";
+import { isRunning, type FilesSpaceCopyRecord } from "../../domain/files-space-copy.js";
 import type { AskedBy, CredentialField, StorageKind } from "../../domain/files-space-records.js";
 import type { ListedEntry } from "../../domain/files-space-entry.js";
 import { StorageCredential, type StorageCredentials } from "../../domain/storage-credential.js";
@@ -25,12 +28,13 @@ const CREDENTIAL_FIELDS: Readonly<Record<StorageKind, readonly CredentialField[]
 
 /**
  * A Files space as the API answers it: its storage with its root folder, each credential its kind
- * has as set or not set, never its value, and the Project spaces set in it. A copy comes with its
- * own Task.
+ * has as set or not set, never its value, the Project spaces set in it, and its newest copy to a
+ * new storage, as running or as ended.
  */
 export function toFilesSpaceResponse(
   filesSpace: FilesSpace,
   projectSpaces: readonly NamedProjectSpace[],
+  newestCopy: FilesSpaceCopyRecord | undefined,
 ): FilesSpaceResponse {
   const credentials: FilesSpaceCredentials = {};
   for (const field of CREDENTIAL_FIELDS[filesSpace.settings.kind]) {
@@ -49,13 +53,29 @@ export function toFilesSpaceResponse(
             since: filesSpace.unreachable.since.toISOString(),
           },
     lastAnsweredAt: filesSpace.lastAnsweredAt?.toISOString() ?? null,
-    copy: null,
+    copy:
+      newestCopy !== undefined && isRunning(newestCopy)
+        ? { files: { ...newestCopy.files }, bytes: { ...newestCopy.bytes } }
+        : null,
+    lastCopy: newestCopy === undefined ? null : copyEndedOf(newestCopy),
     projectSpaces: projectSpaces.map(({ projectId, projectName, folderId }) => ({
       projectId,
       projectName,
       folderId,
     })),
     addedAt: filesSpace.addedAt.toISOString(),
+  };
+}
+
+/** How a copy ended, as the card tells it; null while it runs. */
+function copyEndedOf(copy: FilesSpaceCopyRecord): FilesSpaceCopyEnded | null {
+  if (copy.endedAt === null) return null;
+  const endedAt = copy.endedAt.toISOString();
+  if (copy.state === "switched") return { end: "copied", words: FILES_SPACE_COPIED_WORDS, endedAt };
+  return {
+    end: copy.state === "cancelled" ? "cancelled" : "failed",
+    words: copy.error ?? "",
+    endedAt,
   };
 }
 
@@ -130,20 +150,28 @@ export function toNewFilesSpaceGiven({ name, storage }: NewFilesSpace): NewFiles
 }
 
 /**
- * What the user gave to change a Files space's sign-in, as Files keeps it: the storage's plain
- * settings, its root folder and the credentials to set apart.
+ * What the user gave to change a Files space's storage, as Files keeps it: the storage's plain
+ * settings, its root folder and the credentials to set apart, and what happens to its files.
  */
-export function toSignInChangeGiven({ storage }: FilesSpaceStorageChange): SignInChangeGiven {
+export function toStorageChangeGiven({
+  storage,
+  files,
+}: FilesSpaceStorageChange): StorageChangeGiven {
   switch (storage.kind) {
     case "local-disk":
-      return { settings: { kind: "local-disk" }, rootFolder: storage.folder, credentials: {} };
+      return {
+        settings: { kind: "local-disk" },
+        rootFolder: storage.folder,
+        credentials: {},
+        files,
+      };
     case "s3-compatible": {
       const { rootFolder, secretAccessKey, ...settings } = storage;
-      return { settings, rootFolder, credentials: credentialsOf({ secretAccessKey }) };
+      return { settings, rootFolder, credentials: credentialsOf({ secretAccessKey }), files };
     }
     case "smb": {
       const { rootFolder, password, ...settings } = storage;
-      return { settings, rootFolder, credentials: credentialsOf({ password }) };
+      return { settings, rootFolder, credentials: credentialsOf({ password }), files };
     }
   }
 }

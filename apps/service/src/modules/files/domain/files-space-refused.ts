@@ -64,6 +64,23 @@ export class FilesSpaceChangedSinceRead extends FilesSpaceRefused {
   }
 }
 
+/**
+ * A write, or a change of the Files space, while it is being copied to its new storage (spec
+ * §2.17, "The copy"), in the spec's words.
+ */
+export class FilesSpaceBeingCopied extends FilesSpaceRefused {
+  constructor(
+    readonly filesSpaceName: string,
+    readonly filesDone: number,
+    readonly filesTotal: number,
+  ) {
+    super([
+      `Not done: ${filesSpaceName} is being copied to its new storage (${filesDone} of ${filesTotal} files). Try again once the copy ends.`,
+    ]);
+    this.name = "FilesSpaceBeingCopied";
+  }
+}
+
 /** A write the storage refused as full (spec §2.17, "A full storage"), naming the Files space. */
 export class FilesSpaceFull extends FilesSpaceRefused {
   constructor(

@@ -27,6 +27,12 @@ export class FilesSpaceUploadRepositoryForTests extends FilesSpaceUploadReposito
     return Promise.resolve();
   }
 
+  ofFilesSpace(filesSpaceId: string): Promise<readonly FilesSpaceUpload[]> {
+    return Promise.resolve(
+      [...this.uploads.values()].filter((upload) => upload.filesSpaceId === filesSpaceId),
+    );
+  }
+
   expiredBy(at: Date): Promise<readonly FilesSpaceUpload[]> {
     return Promise.resolve(
       [...this.uploads.values()].filter(({ expiresAt }) => expiresAt.getTime() <= at.getTime()),

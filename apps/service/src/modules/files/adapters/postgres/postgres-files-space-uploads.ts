@@ -47,6 +47,15 @@ export class PostgresFilesSpaceUploads extends FilesSpaceUploadRepository {
     await this.database.delete(filesSpaceUploads).where(eq(filesSpaceUploads.id, id));
   }
 
+  async ofFilesSpace(filesSpaceId: string): Promise<readonly FilesSpaceUpload[]> {
+    const rows = await this.database
+      .select()
+      .from(filesSpaceUploads)
+      .where(eq(filesSpaceUploads.filesSpaceId, filesSpaceId))
+      .orderBy(asc(filesSpaceUploads.startedAt));
+    return rows.map(toUpload);
+  }
+
   async expiredBy(at: Date): Promise<readonly FilesSpaceUpload[]> {
     const rows = await this.database
       .select()

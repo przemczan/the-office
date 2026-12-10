@@ -1,5 +1,10 @@
-import { filesSpaceNameProblems, filesSpacePathRefusals } from "@the-office/contracts";
+import {
+  FILES_SPACE_COPY_CANCELLED_WORDS,
+  filesSpaceNameProblems,
+  filesSpacePathRefusals,
+} from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
+import { COPY_CANCELLED_ERROR } from "../domain/files-space-copy.js";
 import { nameProblems, pathRefusals } from "../domain/names.js";
 
 // The web checks the name rule with contracts' copy before sending; the service's domain decides.
@@ -101,5 +106,11 @@ describe("the name rule in the service and in the contracts", () => {
 
   it.each(PATHS)("answers the same refusals for the path %j", (path) => {
     expect(filesSpacePathRefusals(path)).toEqual(pathRefusals(path));
+  });
+});
+
+describe("a cancelled copy's words in the service and in the contracts", () => {
+  it("are the same", () => {
+    expect(COPY_CANCELLED_ERROR).toBe(FILES_SPACE_COPY_CANCELLED_WORDS);
   });
 });

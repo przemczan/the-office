@@ -51,6 +51,16 @@ export abstract class FilesSpaceRepository {
     credentials: StorageCredentials,
   ): Promise<Result | undefined>;
 
+  /**
+   * Applies `change` as `update` does and sets the `current` credentials to exactly those given,
+   * as its storage's place changes, in one transaction.
+   */
+  abstract updateReplacingCredentials<Result extends { readonly filesSpace: FilesSpace }>(
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+    credentials: StorageCredentials,
+  ): Promise<Result | undefined>;
+
   /** The credentials of one place of a Files space, by field; none set answers `{}`. */
   abstract credentials(id: string, place: CredentialPlace): Promise<StorageCredentials>;
 

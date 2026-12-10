@@ -46,6 +46,7 @@ function filesSpaceOn(
     unreachable: null,
     lastAnsweredAt: AT,
     copy: null,
+    lastCopy: null,
     projectSpaces: [],
     addedAt: AT,
   };

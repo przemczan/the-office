@@ -1,5 +1,10 @@
 import { DomainEvent } from "../../../platform/events/domain-event.js";
-import type { AskedBy, CredentialField, FilesSpaceAuthor } from "./files-space-records.js";
+import type {
+  AskedBy,
+  CredentialField,
+  FilesSpaceAuthor,
+  StorageKind,
+} from "./files-space-records.js";
 
 /** Who made a change and, for an Agent's, the work it was made for (spec §5.3, "Domain events"). */
 export interface MadeBy {
@@ -45,6 +50,60 @@ export class FilesSpaceSignInChanged extends DomainEvent {
     readonly name: string,
     readonly credentialsSet: readonly CredentialField[],
     readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}
+
+/**
+ * A user changed a Files space's storage or root folder (spec §2.17, "Changing a Files space's
+ * storage"): it uses the new place now, switched at once or once its copy was checked.
+ */
+export class FilesSpaceStorageChanged extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly name: string,
+    readonly storageKind: StorageKind,
+    readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}
+
+/** A Files space's copy to a new storage started (spec §2.17, "The copy"): it is read-only now. */
+export class FilesSpaceCopyStarted extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly copyId: string,
+    readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}
+
+/** How far a Files space's copy to a new storage has gone: files and bytes done of the whole. */
+export class FilesSpaceCopyProgressed extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly copyId: string,
+    readonly files: { readonly done: number; readonly total: number },
+    readonly bytes: { readonly done: number; readonly total: number },
+  ) {
+    super();
+  }
+}
+
+/**
+ * A Files space's copy to a new storage ended without switching, failed or cancelled: it stays on
+ * its old place, writable again, and the partial copy is removed.
+ */
+export class FilesSpaceCopyEnded extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly copyId: string,
+    readonly end: "failed" | "cancelled",
+    /** The storage's error, its credentials hidden; "Cancelled by you." when cancelled. */
+    readonly error: string,
   ) {
     super();
   }

@@ -24,6 +24,7 @@ import {
   type PlacedEntry,
 } from "../ports/files-space-index-repository.js";
 import type { FilesSpaceStorage } from "../ports/files-space-storage.js";
+import { FilesSpaceCopyGate } from "./files-space-copy-gate.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
 import { childPath, FilesSpaceWrites, parentPath } from "./files-space-writes.js";
 
@@ -92,6 +93,7 @@ export class FilesSpaceBin {
     private readonly index: FilesSpaceIndexRepository,
     private readonly filesSpaceIndex: FilesSpaceIndex,
     private readonly schedule: Schedule,
+    private readonly copyGate: FilesSpaceCopyGate,
   ) {}
 
   /**
@@ -241,6 +243,11 @@ export class FilesSpaceBin {
       const toDelete = due.filter(({ filesSpaceId }) => !failed.has(filesSpaceId));
       if (toDelete.length === 0) break;
       for (const [filesSpaceId, items] of byFilesSpace(toDelete)) {
+        // A Files space being copied keeps its bin as it is until the copy ends (spec §2.17, "The copy").
+        if (this.copyGate.isCopying(filesSpaceId)) {
+          failed.add(filesSpaceId);
+          continue;
+        }
         try {
           const filesSpace = await this.writes.filesSpaceOf(filesSpaceId);
           const gone = await this.removeFromStorage(filesSpace, items, THE_OFFICE);

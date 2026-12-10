@@ -110,8 +110,7 @@ const SIGN_IN_SETTINGS = ["accessKeyId", "userName", "domain"] as const;
 
 /**
  * Its credentials and sign-in settings changed (spec §2.17, "Storage credentials"), once the
- * connection check passed with them: it answered now, which clears Unreachable. Refused with the
- * reason when the storage or its root folder would change, which isn't offered yet.
+ * connection check passed with them: it answered now, which clears Unreachable.
  */
 export function changeSignIn(
   filesSpace: FilesSpace,
@@ -137,21 +136,31 @@ export function changeSignIn(
 }
 
 /**
- * Why the settings given change more than the sign-in: another storage, place or root folder, which
- * a later change offers (spec §2.17, "Changing a Files space's storage"); none when they don't.
+ * Whether the settings given change the storage's place or its root folder, which takes a choice of
+ * what happens to its files (spec §2.17, "Changing a Files space's storage"), rather than its
+ * sign-in alone.
  */
-export function storageChangeProblems(
+export function changesPlace(
   filesSpace: FilesSpace,
   settings: StorageSettings,
   rootFolder: string | null,
-): string[] {
-  const samePlace =
-    rootFolder === filesSpace.rootFolder && placeOf(settings) === placeOf(filesSpace.settings);
-  return samePlace
-    ? []
-    : [
-        "Changing a Files space's storage or root folder isn't offered yet: change only its credentials and sign-in.",
-      ];
+): boolean {
+  return rootFolder !== filesSpace.rootFolder || placeOf(settings) !== placeOf(filesSpace.settings);
+}
+
+/**
+ * Switched to a new place as it is (spec §2.17, "Changing a Files space's storage", Use what is
+ * there), once its connection check passed: its settings, root folder and credentials are the new
+ * place's, and it answered now.
+ */
+export function placeChanged(
+  filesSpace: FilesSpace,
+  settings: StorageSettings,
+  rootFolder: string | null,
+  credentialsSet: readonly CredentialField[],
+  now: Date,
+): FilesSpace {
+  return answered({ ...filesSpace, settings, rootFolder, credentialsSet }, now).filesSpace;
 }
 
 /**

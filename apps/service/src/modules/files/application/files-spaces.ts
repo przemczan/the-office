@@ -5,16 +5,24 @@ import { OfficeDataDirectory } from "../../../platform/office-data/office-data-d
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { CredentialMask } from "../domain/credential-mask.js";
+import type { FilesSpaceCopyRecord } from "../domain/files-space-copy.js";
 import {
   addFilesSpace,
   changeSignIn,
+  changesPlace,
+  placeChanged,
   removeFilesSpace,
-  storageChangeProblems,
   type FilesSpace,
 } from "../domain/files-space.js";
-import { FilesSpaceRenamed, ProjectSpaceUnset, type MadeBy } from "../domain/files-space-events.js";
+import {
+  FilesSpaceRenamed,
+  FilesSpaceStorageChanged,
+  ProjectSpaceUnset,
+  type MadeBy,
+} from "../domain/files-space-events.js";
 import type { StorageSettings } from "../domain/files-space-records.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
+import { isInOfficeFolder } from "../domain/office-folder.js";
 import { sameName } from "../domain/names.js";
 import { credentialsSetOf, type StorageCredentials } from "../domain/storage-credential.js";
 import { StorageFailure } from "../domain/storage-failure.js";
@@ -25,11 +33,14 @@ import {
 } from "../domain/storage-place.js";
 import { FilesSpaceHistoryRepository } from "../ports/files-space-history-repository.js";
 import { FilesSpaceRepository } from "../ports/files-space-repository.js";
+import type { FilesSpaceStorage } from "../ports/files-space-storage.js";
 import { ProjectFolders } from "../ports/project-folders.js";
 import { StorageAdapters, type StoragePlace } from "../ports/storage-adapters.js";
 import { ConnectionCheck } from "./connection-check.js";
+import { FilesSpaceCopies } from "./files-space-copies.js";
+import { FilesSpaceCopyGate } from "./files-space-copy-gate.js";
 import { FilesSpaceCredentialMasks } from "./files-space-credential-masks.js";
-import { FilesSpaceIndex } from "./files-space-index.js";
+import { FilesSpaceIndex, listWhole } from "./files-space-index.js";
 import { FilesSpaceStorages, storagePlaceOf } from "./files-space-storages.js";
 
 /** What a user gives to add a Files space: its name, its storage and its credentials. */
@@ -43,14 +54,19 @@ export interface NewFilesSpaceGiven {
 }
 
 /**
- * What a user gives to change a Files space's sign-in: its storage's settings and root folder as
- * they are, but for the sign-in settings, and the credentials to set; one left out keeps its value.
+ * What a user gives to change a Files space's storage: its settings and root folder, and the
+ * credentials to set, one left out keeping its value while the kind of storage stays; and, when the
+ * place or root folder changes, what happens to its files.
  */
-export interface SignInChangeGiven {
+export interface StorageChangeGiven {
   readonly settings: StorageSettings;
   readonly rootFolder: string | null;
   readonly credentials: StorageCredentials;
+  readonly files: StorageChangeFiles | undefined;
 }
+
+/** Copy the files there, or Use what is there (spec §2.17, "Changing a Files space's storage"). */
+export type StorageChangeFiles = "copy" | "use-what-is-there";
 
 /**
  * The Files spaces (spec §2.17, "Files space", "Storage" and "Removing a Files space"). Adding and
@@ -71,6 +87,8 @@ export class FilesSpaces {
     private readonly events: EventBus,
     private readonly history: FilesSpaceHistoryRepository,
     private readonly credentialMasks: FilesSpaceCredentialMasks,
+    private readonly copyGate: FilesSpaceCopyGate,
+    private readonly copies: FilesSpaceCopies,
     @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
   ) {}
 
@@ -148,16 +166,36 @@ export class FilesSpaces {
   }
 
   /**
-   * Changes a Files space's credentials and sign-in settings (spec §2.17, "Storage credentials"),
-   * the users' alone: the connection check runs with them first, its failure refusing with the
-   * storage's error, credentials masked; then the settings and credentials are saved in one
-   * transaction, a credential left out keeping its value. Its storage and root folder stay: a change
-   * to either is refused as not offered yet.
+   * Changes a Files space's storage, the users' alone. With its place and root folder as they are,
+   * only its credentials and sign-in settings change (spec §2.17, "Storage credentials"); otherwise
+   * the files are copied there or the new place used as it is (spec §2.17, "Changing a Files
+   * space's storage"). Either way the connection check runs on the place given first, its failure
+   * refusing with the storage's error, credentials masked. Refused while it is being copied.
    */
-  async changeSignIn(id: string, given: SignInChangeGiven, madeBy: MadeBy): Promise<FilesSpace> {
+  async changeStorage(id: string, given: StorageChangeGiven, madeBy: MadeBy): Promise<FilesSpace> {
+    this.copyGate.refuseWhileCopying(id);
     const filesSpace = await this.get(id);
-    const problems = storageChangeProblems(filesSpace, given.settings, given.rootFolder);
-    if (problems.length > 0) throw new FilesSpaceRefused(problems);
+    if (!changesPlace(filesSpace, given.settings, given.rootFolder)) {
+      return this.changeCredentials(filesSpace, given, madeBy);
+    }
+    if (given.files === undefined) {
+      throw new FilesSpaceRefused([
+        "Choose what happens to the files: Copy the files there, or Use what is there.",
+      ]);
+    }
+    return this.changePlace(filesSpace, { ...given, files: given.files }, madeBy);
+  }
+
+  /**
+   * Its credentials and sign-in settings changed, checked first; saved in one transaction, a
+   * credential left out keeping its value.
+   */
+  private async changeCredentials(
+    filesSpace: FilesSpace,
+    given: StorageChangeGiven,
+    madeBy: MadeBy,
+  ): Promise<FilesSpace> {
+    const { id } = filesSpace;
     const credentials = {
       ...(await this.repository.credentials(id, "current")),
       ...given.credentials,
@@ -192,10 +230,118 @@ export class FilesSpaces {
   }
 
   /**
+   * A new place or root folder: judged as a new Files space's place is, beside the others, then
+   * made where its kind makes one and checked; then switched to at once and rescanned, or copied to
+   * once it holds nothing but `.office/`. The old place's files are never deleted.
+   */
+  private async changePlace(
+    filesSpace: FilesSpace,
+    given: StorageChangeGiven & { readonly files: StorageChangeFiles },
+    madeBy: MadeBy,
+  ): Promise<FilesSpace> {
+    const place: StoragePlace = {
+      filesSpaceId: filesSpace.id,
+      settings: given.settings,
+      rootFolder: given.rootFolder,
+    };
+    const identity = await this.adapters.locate(place);
+    const problems = storagePlaceProblems(
+      {
+        kind: given.settings.kind,
+        namedFolder: given.settings.kind === "local-disk" ? given.rootFolder : null,
+        identity,
+      },
+      await this.surroundings(filesSpace.id),
+    );
+    if (problems.length > 0) throw new FilesSpaceRefused(problems);
+    // Another kind of storage keeps none of the old credentials; the same kind keeps those left out.
+    const credentials =
+      given.settings.kind === filesSpace.settings.kind
+        ? { ...(await this.repository.credentials(filesSpace.id, "current")), ...given.credentials }
+        : given.credentials;
+    const mask = CredentialMask.of(filesSpace.name, credentials);
+    const heldThere = await refusedOnFailure(mask, async () => {
+      await this.adapters.makeRoot(place);
+      return this.adapters.withStorageApart(place, credentials, async (storage) => {
+        await this.connectionCheck.run(storage);
+        return given.files === "copy" ? whatIsHeld(storage) : [];
+      });
+    });
+    if (given.files === "copy") {
+      if (heldThere.length > 0) {
+        throw new FilesSpaceRefused([
+          `The new storage isn't empty: it holds ${namesOf(heldThere)}. Copy the files only to an empty place, or Use what is there.`,
+        ]);
+      }
+      await this.copies.start(filesSpace, place, credentials, madeBy);
+      return this.get(filesSpace.id);
+    }
+    return this.useWhatIsThere(filesSpace, place, credentials, madeBy);
+  }
+
+  /**
+   * Use what is there: switches to the new place at once and rescans it, so a file at the same path
+   * keeps its id; the change goes on its History.
+   */
+  private async useWhatIsThere(
+    filesSpace: FilesSpace,
+    place: StoragePlace,
+    credentials: StorageCredentials,
+    madeBy: MadeBy,
+  ): Promise<FilesSpace> {
+    const now = this.schedule.now();
+    const changed = await this.repository.updateReplacingCredentials(
+      filesSpace.id,
+      (held) => ({
+        filesSpace: placeChanged(
+          held,
+          place.settings,
+          place.rootFolder,
+          credentialsSetOf(credentials),
+          now,
+        ),
+      }),
+      credentials,
+    );
+    if (changed === undefined) throw FilesSpaceNotFound.filesSpace(filesSpace.id);
+    this.adapters.close(filesSpace.id);
+    await this.credentialMasks.refresh();
+    await this.history.add({
+      filesSpaceId: filesSpace.id,
+      change: "storage-changed",
+      entryId: null,
+      path: null,
+      toPath: null,
+      detail: { toStorageKind: place.settings.kind, copied: false },
+      madeBy,
+      at: now,
+    });
+    await this.events.publish(
+      new FilesSpaceStorageChanged(filesSpace.id, filesSpace.name, place.settings.kind, madeBy),
+    );
+    await this.storages.withStorage(changed.filesSpace, (storage) =>
+      this.index.readWhole(changed.filesSpace, storage),
+    );
+    return this.get(filesSpace.id);
+  }
+
+  /** The newest copy to a new storage of each of these Files spaces, running or ended, by id. */
+  newestCopies(ids: readonly string[]): Promise<ReadonlyMap<string, FilesSpaceCopyRecord>> {
+    return this.copies.newest(ids);
+  }
+
+  /** Cancel (spec §2.17, "The copy"): answers the Files space once its copy has ended. */
+  async cancelCopy(id: string): Promise<FilesSpace> {
+    await this.copies.cancel(await this.get(id));
+    return this.get(id);
+  }
+
+  /**
    * Removes a Files space: The Office forgets it, its index, bin, History and Project spaces among
    * it; the storage's files stay untouched.
    */
   async remove(id: string, madeBy: MadeBy): Promise<void> {
+    this.copyGate.refuseWhileCopying(id);
     const { event } = removeFilesSpace(await this.get(id), madeBy);
     const unsetProjects = await this.repository.remove(id);
     this.adapters.close(id);
@@ -212,6 +358,7 @@ export class FilesSpaces {
    * they are.
    */
   async rename(id: string, name: string, madeBy: MadeBy): Promise<FilesSpace> {
+    this.copyGate.refuseWhileCopying(id);
     const newName = name.trim();
     const taken = (await this.repository.list()).find(
       (other) => other.id !== id && sameName(other.name, newName),
@@ -257,12 +404,14 @@ export class FilesSpaces {
 
   /**
    * What a place is judged against: the other Files spaces' places (one whose place can't be
-   * found any more takes none), the Office data directory and the Projects' folders, each
-   * resolved through its symbolic links, and whether this is a test instance of The Office.
+   * found any more takes none; the one whose place changes isn't among them), the Office data
+   * directory and the Projects' folders, each resolved through its symbolic links, and whether this
+   * is a test instance of The Office.
    */
-  private async surroundings(): Promise<PlaceSurroundings> {
+  private async surroundings(changing?: string): Promise<PlaceSurroundings> {
     const others: PlaceTaken[] = [];
     for (const other of await this.repository.list()) {
+      if (other.id === changing) continue;
       try {
         const identity = await this.adapters.locate(storagePlaceOf(other));
         others.push({ filesSpaceName: other.name, identity });
@@ -286,6 +435,22 @@ export class FilesSpaces {
     };
   }
 }
+
+/** What a place holds at its top, `.office/` left out, by name. */
+async function whatIsHeld(storage: FilesSpaceStorage): Promise<string[]> {
+  return (await listWhole(storage, ""))
+    .map(({ name }) => name)
+    .filter((name) => !isInOfficeFolder(name))
+    .toSorted();
+}
+
+/** The names a refusal shows, the first few of them and how many more. */
+function namesOf(names: readonly string[]): string {
+  const shown = names.slice(0, NAMES_SHOWN).join(", ");
+  return names.length > NAMES_SHOWN ? `${shown} and ${names.length - NAMES_SHOWN} more` : shown;
+}
+
+const NAMES_SHOWN = 5;
 
 /**
  * Runs `work` on a storage not saved yet, its failure masked and answered as a refusal with the

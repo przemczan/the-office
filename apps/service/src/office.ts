@@ -3,7 +3,7 @@ import { Logger, type DynamicModule, type INestApplication } from "@nestjs/commo
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { ActionRuns } from "./modules/actions/index.js";
-import { FilesSpaceBin } from "./modules/files/index.js";
+import { FilesSpaceBin, FilesSpaceCopies } from "./modules/files/index.js";
 import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversations/index.js";
 import { StageRunLogs } from "./modules/pipelines/index.js";
 import { GitStateOperations } from "./modules/projects/index.js";
@@ -144,7 +144,8 @@ function logUnhandledRejections(): void {
 /**
  * Marks the git-state operations the last run cut off as interrupted (spec §5.5), makes the
  * Office data directory's secrets owner-only (spec §6) and removes the Script Stage logs
- * the last run left (spec §2.3.1), then puts right the answers and
+ * the last run left (spec §2.3.1), fails the Files space copies it cut off (spec §2.17), then puts
+ * right the answers and
  * the background Sub-agents the last run cut short, finishes a fire
  * alarm's sounding it stopped during (spec §2.8), which also pauses again the Tasks an all clear it
  * stopped during had resumed before turning the alarm off, drops the Tasks that Initiatives dropped
@@ -174,6 +175,13 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     .sweep()
     .catch((error: unknown) => {
       logger.warn(`The Script Stage logs the last run left were not removed: ${String(error)}`);
+    });
+  // A copy to a new storage the stop cut off fails: its Files space stays on its old place.
+  await app
+    .get(FilesSpaceCopies)
+    .failCutByRestart()
+    .catch((error: unknown) => {
+      logger.warn(`The Files space copies the last run left were not ended: ${String(error)}`);
     });
   const answersCutShort = await app.get(InterruptedAnswers).recover();
   const subAgentsLost = await app.get(SubAgentsAndProcesses).recover();

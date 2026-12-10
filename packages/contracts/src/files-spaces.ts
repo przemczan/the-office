@@ -87,12 +87,35 @@ export const filesSpaceCountSchema = z.object({
 });
 export type FilesSpaceCount = z.infer<typeof filesSpaceCountSchema>;
 
-/** A copy to a new storage under way (spec §2.17, "The copy"). */
+/** A copy to a new storage under way (spec §2.17, "The copy"): files and bytes copied of the whole. */
 export const filesSpaceCopySchema = z.object({
   files: filesSpaceCountSchema,
   bytes: filesSpaceCountSchema,
 });
 export type FilesSpaceCopy = z.infer<typeof filesSpaceCopySchema>;
+
+/** How a copy to a new storage ended: switched to it, failed, or cancelled by a user. */
+export const FILES_SPACE_COPY_ENDS = ["copied", "failed", "cancelled"] as const;
+export const filesSpaceCopyEndSchema = z.enum(FILES_SPACE_COPY_ENDS);
+export type FilesSpaceCopyEnd = z.infer<typeof filesSpaceCopyEndSchema>;
+
+/** What the card says once a copy switched to its new storage (screen settings.md, "Files spaces"). */
+export const FILES_SPACE_COPIED_WORDS =
+  "Copied. The old storage still holds the files; removing them is up to you.";
+
+/** A cancelled copy's error (spec §2.17, "The copy"). */
+export const FILES_SPACE_COPY_CANCELLED_WORDS = "Cancelled by you.";
+
+/**
+ * The last copy to a new storage that ended: how, and its words (`FILES_SPACE_COPIED_WORDS`, the
+ * storage's error with its credentials hidden, or `FILES_SPACE_COPY_CANCELLED_WORDS`).
+ */
+export const filesSpaceCopyEndedSchema = z.object({
+  end: filesSpaceCopyEndSchema,
+  words: z.string(),
+  endedAt: z.iso.datetime(),
+});
+export type FilesSpaceCopyEnded = z.infer<typeof filesSpaceCopyEndedSchema>;
 
 /** A Project whose Project space is a folder of this Files space. */
 export const filesSpaceProjectSpaceSchema = z.object({
@@ -111,8 +134,10 @@ export const filesSpaceSchema = z.object({
   unreachable: filesSpaceUnreachableSchema.nullable(),
   /** When a call to its storage last succeeded; null before the first. */
   lastAnsweredAt: z.iso.datetime().nullable(),
-  /** Its copy to a new storage, while one runs; null otherwise. */
+  /** Its copy to a new storage, while one runs; null otherwise, when it is writable again. */
   copy: filesSpaceCopySchema.nullable(),
+  /** How its last copy to a new storage ended; null while one runs, or when none ran. */
+  lastCopy: filesSpaceCopyEndedSchema.nullable(),
   projectSpaces: z.array(filesSpaceProjectSpaceSchema),
   addedAt: z.iso.datetime(),
 });
@@ -482,7 +507,12 @@ export const DEFAULT_FILES_SPACE_SETTINGS: FilesSpaceSettings = {
  * it again; a folder's entries changed; a long move's or copy's progress; the settings changed.
  */
 export const filesSpaceWebEventSchema = z.discriminatedUnion("type", [
-  webEventSchema.extend({ type: z.literal("files-space.changed"), filesSpaceId: z.uuid() }),
+  webEventSchema.extend({
+    type: z.literal("files-space.changed"),
+    filesSpaceId: z.uuid(),
+    /** A copy to a new storage's progress, on the events it sends as it goes. */
+    copy: filesSpaceCopySchema.optional(),
+  }),
   webEventSchema.extend({
     type: z.literal("files-space-folder.changed"),
     filesSpaceId: z.uuid(),
@@ -529,11 +559,21 @@ export const newFilesSpaceSchema = z.object({
 export type NewFilesSpace = z.infer<typeof newFilesSpaceSchema>;
 
 /**
- * PUT /files-spaces/:id/storage (the user's alone, spec §6 "The user's alone"): the storage as it
- * is, but for its sign-in settings (access key id, user name, domain) and credentials; a credential
- * left out or empty keeps the one set. Answers the Files space changed once the connection check
- * passes; refused (422) with the storage's error, credentials masked, or as not offered yet when the
- * storage or root folder changes.
+ * What happens to a Files space's files as its storage or root folder changes (spec §2.17,
+ * "Changing a Files space's storage"): copied to the new place, which must be empty but for
+ * `.office/`, or the new place used as it is, with a Rescan.
+ */
+export const FILES_SPACE_STORAGE_CHANGE_FILES = ["copy", "use-what-is-there"] as const;
+export const filesSpaceStorageChangeFilesSchema = z.enum(FILES_SPACE_STORAGE_CHANGE_FILES);
+export type FilesSpaceStorageChangeFiles = z.infer<typeof filesSpaceStorageChangeFilesSchema>;
+
+/**
+ * PUT /files-spaces/:id/storage (the user's alone, spec §6 "The user's alone"): the storage, its
+ * root folder, sign-in settings and credentials; a credential left out or empty keeps the one set
+ * now. A changed storage or root folder needs `files`. Answers the Files space once the new place
+ * passes the connection check: changed, switched and rescanned, or being copied; refused (422) with
+ * the storage's error, credentials masked, with what a new place to copy to holds, or while it is
+ * being copied.
  */
 export const filesSpaceStorageChangeSchema = z.object({
   storage: z.discriminatedUnion("kind", [
@@ -541,6 +581,7 @@ export const filesSpaceStorageChangeSchema = z.object({
     s3CompatibleStorageSchema.extend({ secretAccessKey: z.string().optional() }),
     smbStorageSchema.extend({ password: z.string().optional() }),
   ]),
+  files: filesSpaceStorageChangeFilesSchema.optional(),
 });
 export type FilesSpaceStorageChange = z.infer<typeof filesSpaceStorageChangeSchema>;
 

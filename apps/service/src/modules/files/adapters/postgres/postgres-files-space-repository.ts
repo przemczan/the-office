@@ -56,9 +56,36 @@ export class PostgresFilesSpaceRepository extends FilesSpaceRepository {
     change: FilesSpaceRecordChange<Result>,
     credentials: StorageCredentials,
   ): Promise<Result | undefined> {
+    return this.changedWithCredentials(id, change, credentials, false);
+  }
+
+  updateReplacingCredentials<Result extends { readonly filesSpace: FilesSpace }>(
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+    credentials: StorageCredentials,
+  ): Promise<Result | undefined> {
+    return this.changedWithCredentials(id, change, credentials, true);
+  }
+
+  private changedWithCredentials<Result extends { readonly filesSpace: FilesSpace }>(
+    id: string,
+    change: FilesSpaceRecordChange<Result>,
+    credentials: StorageCredentials,
+    replacing: boolean,
+  ): Promise<Result | undefined> {
     return this.database.transaction(async (transaction) => {
       const result = await this.changed(transaction, id, change);
       if (result === undefined) return undefined;
+      if (replacing) {
+        await transaction
+          .delete(filesSpaceCredentials)
+          .where(
+            and(
+              eq(filesSpaceCredentials.filesSpaceId, id),
+              eq(filesSpaceCredentials.place, "current"),
+            ),
+          );
+      }
       await storeCredentials(transaction, id, "current", credentials);
       // Read again, so the record answered shows the credentials set now.
       const set = await this.credentialsSet(transaction, [id]);

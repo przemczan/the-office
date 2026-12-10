@@ -49,6 +49,7 @@ function aFilesSpace(id: string, name: string, changes: Partial<FilesSpace> = {}
     unreachable: null,
     lastAnsweredAt: null,
     copy: null,
+    lastCopy: null,
     projectSpaces: [],
     addedAt: "2026-12-01T09:00:00.000Z",
     ...changes,

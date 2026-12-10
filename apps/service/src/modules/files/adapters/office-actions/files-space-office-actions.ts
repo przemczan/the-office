@@ -410,7 +410,11 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
   }
 
   private async filesSpaceResponse(filesSpace: FilesSpace): Promise<FilesSpaceResponse> {
-    return toFilesSpaceResponse(filesSpace, await this.projectSpaces.namedIn(filesSpace.id));
+    return toFilesSpaceResponse(
+      filesSpace,
+      await this.projectSpaces.namedIn(filesSpace.id),
+      (await this.filesSpaces.newestCopies([filesSpace.id])).get(filesSpace.id),
+    );
   }
 }
 

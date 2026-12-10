@@ -551,9 +551,9 @@ function filesSpaceWords(filesSpace: FilesSpace, named: readonly NamedProjectSpa
               `${projectName} (Project ${projectId}) in folder ${folderId}`,
           )
           .join("; ");
-  const credentials = Object.entries(toFilesSpaceResponse(filesSpace, named).credentials).map(
-    ([field, state]) => `${field} ${state?.set === true ? "set" : "not set"}`,
-  );
+  const credentials = Object.entries(
+    toFilesSpaceResponse(filesSpace, named, undefined).credentials,
+  ).map(([field, state]) => `${field} ${state?.set === true ? "set" : "not set"}`);
   return [
     `- ${filesSpace.name} (Files space ${filesSpace.id}) · ${STORAGE_KIND_WORDS[filesSpace.settings.kind]} · ${reach}`,
     `  Project spaces: ${projectSpaces}`,

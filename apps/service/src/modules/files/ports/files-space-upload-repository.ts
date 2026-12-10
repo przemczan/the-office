@@ -13,6 +13,9 @@ export abstract class FilesSpaceUploadRepository {
 
   abstract remove(id: string): Promise<void>;
 
+  /** Every unfinished upload of a Files space. */
+  abstract ofFilesSpace(filesSpaceId: string): Promise<readonly FilesSpaceUpload[]>;
+
   /** Every upload past its time at `at`. */
   abstract expiredBy(at: Date): Promise<readonly FilesSpaceUpload[]>;
 }

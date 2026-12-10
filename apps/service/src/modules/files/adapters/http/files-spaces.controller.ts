@@ -37,7 +37,7 @@ import {
   toFilesSpaceResponse,
   toFolderPageResponse,
   toNewFilesSpaceGiven,
-  toSignInChangeGiven,
+  toStorageChangeGiven,
 } from "./files-space-responses.js";
 
 /** A folder of a Files space by its entry's id, or `root` for its root folder. */
@@ -68,8 +68,10 @@ export class FilesSpacesController {
   @Get()
   async list(): Promise<FilesSpaceList> {
     const named = await this.projectSpaces.named();
-    return (await this.filesSpaces.list()).map((filesSpace) =>
-      toFilesSpaceResponse(filesSpace, named.get(filesSpace.id) ?? []),
+    const filesSpaces = await this.filesSpaces.list();
+    const copies = await this.filesSpaces.newestCopies(filesSpaces.map(({ id }) => id));
+    return filesSpaces.map((filesSpace) =>
+      toFilesSpaceResponse(filesSpace, named.get(filesSpace.id) ?? [], copies.get(filesSpace.id)),
     );
   }
 
@@ -104,8 +106,9 @@ export class FilesSpacesController {
   }
 
   /**
-   * Changing a Files space's credentials and sign-in settings, the user's alone (spec §6, "The
-   * user's alone"): answers the Files space once the connection check passes with them.
+   * Changing a Files space's storage, the user's alone (spec §6, "The user's alone"): its
+   * credentials and sign-in settings, or its place or root folder, copying the files there or using
+   * what is there; answers the Files space once the new place passes the connection check.
    */
   @Put(":id/storage")
   async changeStorage(
@@ -114,8 +117,20 @@ export class FilesSpacesController {
     @SignedIn() signedIn: SignedIn,
   ): Promise<FilesSpace> {
     return this.respond(
-      await this.filesSpaces.changeSignIn(id, toSignInChangeGiven(given), byTheUser(signedIn)),
+      await this.filesSpaces.changeStorage(id, toStorageChangeGiven(given), byTheUser(signedIn)),
     );
+  }
+
+  /**
+   * Cancel (spec §2.17, "The copy"), the users' alone as the storage change it started: answers the
+   * Files space once its copy has ended, on its old place and writable.
+   */
+  @Post(":id/copy/cancel")
+  @HttpCode(HttpStatus.OK)
+  async cancelCopy(
+    @Param(new ContractPipe(filesSpaceIdSchema)) { id }: FilesSpaceId,
+  ): Promise<FilesSpace> {
+    return this.respond(await this.filesSpaces.cancelCopy(id));
   }
 
   /** Removing a Files space, the users' alone: The Office forgets it; its files stay. */
@@ -138,6 +153,10 @@ export class FilesSpacesController {
   }
 
   private async respond(filesSpace: FilesSpaceRecord): Promise<FilesSpace> {
-    return toFilesSpaceResponse(filesSpace, await this.projectSpaces.namedIn(filesSpace.id));
+    return toFilesSpaceResponse(
+      filesSpace,
+      await this.projectSpaces.namedIn(filesSpace.id),
+      (await this.filesSpaces.newestCopies([filesSpace.id])).get(filesSpace.id),
+    );
   }
 }

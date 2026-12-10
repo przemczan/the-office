@@ -1,5 +1,6 @@
 export { FilesModule, type FilesModuleOptions } from "./files.module.js";
 export { FilesSpaceBin } from "./application/files-space-bin.js";
+export { FilesSpaceCopies } from "./application/files-space-copies.js";
 export {
   FilesSpaceChangeNotices,
   type FilesSpaceChangeListener,

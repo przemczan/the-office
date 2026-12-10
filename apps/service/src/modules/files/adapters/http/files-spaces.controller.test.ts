@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Injectable, Module, type INestApplication } from "@nestjs/common";
 import {
+  FILES_SPACE_COPIED_WORDS,
   filesSpaceFolderPageSchema,
   filesSpaceHistoryPageSchema,
   filesSpaceLinkListSchema,
@@ -181,6 +182,7 @@ describe("POST /api/files-spaces", () => {
       credentials: {},
       unreachable: null,
       copy: null,
+      lastCopy: null,
       projectSpaces: [],
     });
     const listed = (await (await read("/files-spaces")).json()) as FilesSpace[];
@@ -644,30 +646,117 @@ describe("PUT /api/files-spaces/:id/storage", () => {
     expect(inUse?.storage.calls.length).toBeGreaterThan(callsBefore);
   });
 
-  it("refuses a change of the storage or its root folder as not offered yet", async () => {
+  it("refuses a change of the storage or its root folder that doesn't say what happens to the files", async () => {
     const { filesSpace, storage } = await addSmb();
-    const local = await addDefault();
     const made = makers.made.length;
-    const notOffered = {
-      reasons: [
-        "Changing a Files space's storage or root folder isn't offered yet: change only its credentials and sign-in.",
-      ],
-    };
 
-    for (const [id, changed] of [
-      [filesSpace.id, { ...storage, share: "elsewhere" }],
-      [filesSpace.id, { ...storage, rootFolder: "team" }],
-      [filesSpace.id, s3Storage(SECOND)],
-      [local.id, { kind: "local-disk", folder: officeData }],
-    ] as const) {
-      const response = await send("PUT", `/files-spaces/${id}/storage`, { storage: changed });
+    for (const changed of [
+      { ...storage, share: "elsewhere" },
+      { ...storage, rootFolder: "team" },
+    ]) {
+      const response = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+        storage: changed,
+      });
 
       expect(response.status).toBe(422);
-      expect(await response.json()).toMatchObject(notOffered);
+      expect(await response.json()).toMatchObject({
+        reasons: ["Choose what happens to the files: Copy the files there, or Use what is there."],
+      });
     }
     expect(makers.made).toHaveLength(made);
-    expect(
-      filesSpaceSchema.parse(await (await read(`/files-spaces/${filesSpace.id}`)).json()).storage,
-    ).toMatchObject({ share: storage.share, rootFolder: "" });
+  });
+});
+
+async function filesSpaceRead(id: string): Promise<FilesSpace> {
+  return filesSpaceSchema.parse(await (await read(`/files-spaces/${id}`)).json());
+}
+
+describe("Changing a local-disk Files space's folder", () => {
+  let elsewhere: string;
+
+  beforeEach(async () => {
+    elsewhere = await mkdtemp(join(tmpdir(), "office-files-elsewhere-"));
+  });
+
+  afterEach(async () => {
+    await rm(elsewhere, { recursive: true, force: true });
+  });
+
+  it("copies the files there and switches, the old folder keeping its files", async () => {
+    const filesSpace = await addDefault();
+    await writeFile(join(defaultFolderOf(filesSpace), "notes.txt"), "Hello");
+    expect((await send("POST", `/files-spaces/${filesSpace.id}/rescan`)).status).toBe(200);
+
+    const response = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+      storage: { kind: "local-disk", folder: elsewhere },
+      files: "copy",
+    });
+
+    expect(response.status).toBe(200);
+    await expect
+      .poll(async () => (await filesSpaceRead(filesSpace.id)).lastCopy?.end)
+      .toBe("copied");
+    expect(await filesSpaceRead(filesSpace.id)).toMatchObject({
+      storage: { kind: "local-disk", folder: elsewhere },
+      copy: null,
+      lastCopy: { end: "copied", words: FILES_SPACE_COPIED_WORDS },
+    });
+    expect(await readFile(join(elsewhere, "notes.txt"), "utf8")).toBe("Hello");
+    expect(await readFile(join(defaultFolderOf(filesSpace), "notes.txt"), "utf8")).toBe("Hello");
+  });
+
+  it("refuses to copy to a folder that isn't empty, naming what it holds", async () => {
+    const filesSpace = await addDefault();
+    await writeFile(join(elsewhere, "old.txt"), "Old");
+
+    const response = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+      storage: { kind: "local-disk", folder: elsewhere },
+      files: "copy",
+    });
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      reasons: [
+        "The new storage isn't empty: it holds old.txt. Copy the files only to an empty place, or Use what is there.",
+      ],
+    });
+    expect((await filesSpaceRead(filesSpace.id)).storage).toEqual({
+      kind: "local-disk",
+      folder: null,
+    });
+  });
+
+  it("uses what is there at once", async () => {
+    const filesSpace = await addDefault();
+    await writeFile(join(elsewhere, "there.txt"), "There");
+
+    const response = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {
+      storage: { kind: "local-disk", folder: elsewhere },
+      files: "use-what-is-there",
+    });
+
+    expect(response.status).toBe(200);
+    expect(filesSpaceSchema.parse(await response.json())).toMatchObject({
+      storage: { kind: "local-disk", folder: elsewhere },
+      copy: null,
+      lastCopy: null,
+    });
+    const root = (await (await read(`/files-spaces/${filesSpace.id}/folders/root`)).json()) as {
+      entries: { name: string }[];
+    };
+    expect(root.entries.map(({ name }) => name)).toEqual(["there.txt"]);
+  });
+});
+
+describe("POST /api/files-spaces/:id/copy/cancel", () => {
+  it("refuses when the Files space isn't being copied", async () => {
+    const filesSpace = await addDefault();
+
+    const response = await send("POST", `/files-spaces/${filesSpace.id}/copy/cancel`);
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      reasons: [`${filesSpace.name} isn't being copied.`],
+    });
   });
 });

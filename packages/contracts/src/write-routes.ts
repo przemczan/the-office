@@ -136,8 +136,13 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   // Files spaces: adding and removing one are the user's alone.
   { route: "POST /files-spaces", specHeading: "2.17-files-space.md#who-may-do-what" },
   { route: "DELETE /files-spaces/:id", specHeading: "2.17-files-space.md#who-may-do-what" },
-  // Setting a storage's credentials is the user's alone; no Office tool sets or reads one.
+  // Setting a storage's credentials, and changing the storage or root folder, is the user's alone;
+  // no Office tool sets or reads one. Cancelling the copy a storage change started is part of it.
   { route: "PUT /files-spaces/:id/storage", specHeading: THE_USERS_ALONE },
+  {
+    route: "POST /files-spaces/:id/copy/cancel",
+    specHeading: "2.17-files-space.md#who-may-do-what",
+  },
   // Emptying a Files space's bin and deleting from it for good are the user's alone.
   { route: "DELETE /files-spaces/:id/bin", specHeading: "2.17-files-space.md#who-may-do-what" },
   {

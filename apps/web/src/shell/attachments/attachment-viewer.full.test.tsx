@@ -107,6 +107,7 @@ describe("Save to a Files space in the viewer", () => {
     unreachable: null,
     lastAnsweredAt: null,
     copy: null,
+    lastCopy: null,
     projectSpaces: [],
     addedAt: "2026-12-01T09:00:00.000Z",
   };
