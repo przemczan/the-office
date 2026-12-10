@@ -71,6 +71,7 @@ import {
   notRestoredToast,
   parentNameOf,
   parentPathOf,
+  projectSpaceNotDeletedWords,
   RENAME,
   RENAME_FIRST,
   renamedToast,
@@ -146,6 +147,25 @@ export function copyHeld(
 ): string | undefined {
   if (filesSpace.unreachable !== null) return unreachableActionWords(filesSpace.name);
   return nameRuleHeld(entries);
+}
+
+/**
+ * Why they can't be deleted, or undefined: a write held, or a Project space's folder among them. A
+ * folder holding a Project space deeper down isn't known here; the service refuses that one.
+ */
+export function deleteHeld(
+  filesSpace: FilesSpace,
+  entries: readonly FilesSpaceEntry[],
+): string | undefined {
+  const held = writesDisabledWords(filesSpace);
+  if (held !== undefined) return held;
+  for (const entry of entries) {
+    const projectSpace = filesSpace.projectSpaces.find(({ folderId }) => folderId === entry.id);
+    if (projectSpace !== undefined) {
+      return projectSpaceNotDeletedWords(entry.name, projectSpace.projectName);
+    }
+  }
+  return undefined;
 }
 
 function nameRuleHeld(entries: readonly FilesSpaceEntry[]): string | undefined {

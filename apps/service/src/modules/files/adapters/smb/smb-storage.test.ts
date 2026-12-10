@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
-import { Client } from "@clinth/smb3-client";
+import { Client, SmbError } from "@clinth/smb3-client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { StorageFailure } from "../../domain/storage-failure.js";
 import { describeStoragePort, failureKind } from "../../ports/files-space-storage.contract.js";
@@ -136,10 +136,31 @@ describe.skipIf(connection === undefined)(
       expect((failure as StorageFailure).message).not.toContain(password);
     });
 
-    it("fails as not found on a share that isn't there", async () => {
+    it("fails as not found on a share that isn't there, naming it", async () => {
       const storage = signed.open({ ...(await signed.options()), share: "no-such-share" });
 
-      expect(await failureKind(storage.list(""))).toBe("not-found");
+      const failure = await storage.list("").catch((error: unknown) => error);
+
+      expect(failure).toMatchObject({ kind: "not-found" });
+      expect((failure as StorageFailure).message).toMatch(
+        /^The share no-such-share doesn't exist/u,
+      );
+    });
+
+    it("fails in plain words on a root folder that isn't on the share, making none", async () => {
+      const settings = await signed.options();
+      const missing = `${settings.rootPath}/missing`;
+      const storage = signed.open({ ...settings, rootPath: missing });
+
+      const failure = await storage.list("").catch((error: unknown) => error);
+
+      expect(failure).toMatchObject({ kind: "not-found" });
+      expect((failure as StorageFailure).message).toMatch(
+        new RegExp(`^The root folder ${missing} doesn't exist on the share`, "u"),
+      );
+      expect(
+        await signed.withClient((client) => client.readdir(`${signed.share}/${settings.rootPath}`)),
+      ).not.toContain("missing");
     });
 
     it("keeps the encrypted share from a client that won't encrypt", async () => {
@@ -191,6 +212,81 @@ describe("SmbStorage closed while it signs in", () => {
     expect(abort).toHaveBeenCalledTimes(1);
     expect(await failureKind(storage.list(""))).toBe("unreachable");
     expect(connect).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("SmbStorage on a share or root folder that isn't there", () => {
+  const PASSWORD = "office-test-secret";
+  const STATUS_OBJECT_NAME_NOT_FOUND = 0xc0000034;
+  const STATUS_OBJECT_PATH_NOT_FOUND = 0xc000003a;
+  const STATUS_BAD_NETWORK_NAME = 0xc00000cc;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function storageOn(rootPath: string): SmbStorage {
+    vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
+    vi.spyOn(Client.prototype, "abort").mockReturnValue(undefined);
+    return new SmbStorage({
+      server: "nas.example",
+      domain: "OFFICE",
+      userName: "office-test",
+      password: PASSWORD,
+      share: "files",
+      rootPath,
+    });
+  }
+
+  function refusedWith(status: number) {
+    // The server's message as some carry it, with the password in it, which no refusal may show.
+    return new SmbError({ status, message: `not found for office-test:${PASSWORD}` });
+  }
+
+  it.each([STATUS_OBJECT_NAME_NOT_FOUND, STATUS_OBJECT_PATH_NOT_FOUND])(
+    "lists or stats a root folder that isn't on the share as not found, naming it and the share (status %s)",
+    async (status) => {
+      const storage = storageOn("team\\docs");
+      vi.spyOn(Client.prototype, "readdir").mockRejectedValue(refusedWith(status));
+      vi.spyOn(Client.prototype, "stat").mockRejectedValue(refusedWith(status));
+      const message =
+        "The root folder team/docs doesn't exist on the share \\\\nas.example\\files. Create it there first.";
+
+      expect(await storage.list("").catch((error: unknown) => error)).toEqual(
+        new StorageFailure("not-found", message),
+      );
+      expect(await storage.stat("").catch((error: unknown) => error)).toEqual(
+        new StorageFailure("not-found", message),
+      );
+    },
+  );
+
+  it("lists a share that isn't there as not found, naming the share and the server", async () => {
+    const storage = storageOn("");
+    vi.spyOn(Client.prototype, "readdir").mockRejectedValue(refusedWith(STATUS_BAD_NETWORK_NAME));
+
+    expect(await storage.list("").catch((error: unknown) => error)).toEqual(
+      new StorageFailure(
+        "not-found",
+        "The share files doesn't exist on nas.example. Check its name.",
+      ),
+    );
+  });
+
+  it("keeps the server's words, without the password, for a folder below the root", async () => {
+    const storage = storageOn("team");
+    vi.spyOn(Client.prototype, "readdir").mockRejectedValue(
+      refusedWith(STATUS_OBJECT_NAME_NOT_FOUND),
+    );
+    vi.spyOn(Client.prototype, "stat").mockRejectedValue(refusedWith(STATUS_OBJECT_NAME_NOT_FOUND));
+
+    const failure = await storage.list("reports").catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ kind: "not-found" });
+    expect((failure as StorageFailure).message).toContain("not found for office-test:");
+    expect((failure as StorageFailure).message).not.toContain(PASSWORD);
+    expect((failure as StorageFailure).message).not.toContain("Create it there first");
+    expect(await storage.stat("reports")).toBeUndefined();
   });
 });
 

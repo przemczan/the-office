@@ -13,6 +13,7 @@ import {
   type FilesSpaceProgress,
 } from "../../shell/files-spaces/files-space-progress-context.ts";
 import {
+  buttonNamed,
   closePage,
   openPage,
   shownText,
@@ -32,6 +33,9 @@ import {
   linkedMarkLabel,
   LISTING_LABEL,
   nameRuleWarning,
+  notDeletedToast,
+  projectSpaceNotDeletedWords,
+  rowMoreLabel,
   SELECT_ALL,
   selectRowLabel,
   SELECTION_BAR,
@@ -109,8 +113,11 @@ async function opened(
     linked = {},
     answers = {},
     search = "",
+    filesSpace = FILES_SPACE,
   }: {
     selectMode?: boolean;
+    /** The Files space shown, such as one with a Project space. */
+    filesSpace?: FilesSpace;
     /** The address's search, such as `?q=notes`. */
     search?: string;
     next?: string | null;
@@ -149,7 +156,7 @@ async function opened(
   return openPage(`/files-spaces/${FILES_SPACE_ID}${search}`, {
     "/files-spaces/$filesSpaceId": () => (
       <FilesSpaceProgressContext value={PROGRESS}>
-        <OpenFilesSpaceContext value={FILES_SPACE}>
+        <OpenFilesSpaceContext value={filesSpace}>
           <SelectModeContext value={{ on: selectMode, set: () => undefined }}>
             <FolderView />
           </SelectModeContext>
@@ -187,6 +194,21 @@ function dialog(): HTMLElement | null {
 function deleteIn(scope: HTMLElement | null): HTMLButtonElement | undefined {
   return [...(scope?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
     (button) => shownText(button) === "Delete",
+  );
+}
+
+/** The Files space with `folder` as the Project space of `projectName`. */
+function withProjectSpace(folder: FilesSpaceEntry, projectName: string): FilesSpace {
+  return {
+    ...FILES_SPACE,
+    projectSpaces: [{ projectId: "project-1", projectName, folderId: folder.id }],
+  };
+}
+
+/** An item of the menu open on the page, by its text. */
+function menuItemNamed(name: string): HTMLButtonElement | undefined {
+  return [...document.body.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find(
+    (item) => shownText(item) === name,
   );
 }
 
@@ -376,6 +398,67 @@ describe("a folder's listing", () => {
     await until(() => expect(dialog()?.textContent).toContain("Delete plain.md?"));
     await until(() => expect(sent.counted).toBe(true));
     expect(dialog()?.textContent).not.toContain("link");
+  });
+
+  it("disables a Project space's Delete in its row's More, saying why", async () => {
+    const assets = entry("Assets", "folder");
+    const notes = entry("notes.md", "file");
+    const { page } = await opened([assets, notes], {
+      filesSpace: withProjectSpace(assets, "Website"),
+    });
+    await until(() => expect(rowNames(page)).toHaveLength(2));
+
+    act(() => buttonNamed(page, rowMoreLabel("Assets"))?.click());
+    const held = menuItemNamed("Delete");
+    expect(held?.disabled).toBe(true);
+    expect(held?.querySelector("[title]")?.getAttribute("title")).toBe(
+      projectSpaceNotDeletedWords("Assets", "Website"),
+    );
+    act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+
+    act(() => buttonNamed(page, rowMoreLabel("notes.md"))?.click());
+    expect(menuItemNamed("Delete")?.disabled).toBe(false);
+  });
+
+  it("disables the selection bar's Delete while a Project space is picked, saying why", async () => {
+    const assets = entry("Assets", "folder");
+    const notes = entry("notes.md", "file");
+    const { page } = await opened([assets, notes], {
+      filesSpace: withProjectSpace(assets, "Website"),
+    });
+    await until(() => expect(rowNames(page)).toHaveLength(2));
+
+    act(() => box(page, selectRowLabel("notes.md")).click());
+    expect(deleteIn(selectionBar(page))?.disabled).toBe(false);
+
+    act(() => box(page, selectRowLabel("Assets")).click());
+    const held = deleteIn(selectionBar(page));
+    expect(held?.disabled).toBe(true);
+    expect(held?.title).toBe(projectSpaceNotDeletedWords("Assets", "Website"));
+  });
+
+  it("says why the service refused to delete a folder holding a Project space deeper down", async () => {
+    const design = entry("Design", "folder");
+    const refusal = "Design holds the Project space of Website, so it can't be deleted.";
+    const { page } = await opened([design], {
+      answers: {
+        [`GET /api/files-spaces/${FILES_SPACE_ID}/linked-counts?entries=${design.id}&below=true`]:
+          () => ({ status: 200, body: { entries: [{ entryId: design.id, places: 0 }], total: 0 } }),
+        [`POST /api/files-spaces/${FILES_SPACE_ID}/bin`]: () => ({
+          status: 409,
+          body: { message: refusal },
+        }),
+      },
+    });
+    await until(() => expect(rowNames(page)).toHaveLength(1));
+
+    act(() => box(page, selectRowLabel("Design")).click());
+    act(() => deleteIn(selectionBar(page))?.click());
+    await until(() => expect(dialog()?.textContent).toContain("Delete Design?"));
+    act(() => deleteIn(dialog())?.click());
+    await until(() =>
+      expect(document.body.textContent).toContain(notDeletedToast("Design", refusal)),
+    );
   });
 
   it("says how to fill an empty folder", async () => {

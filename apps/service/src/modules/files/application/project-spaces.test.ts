@@ -22,6 +22,22 @@ function idAt(files: FilesTestbed, filesSpaceId: string, path: string): string {
   return entry.id;
 }
 
+/** A Project space set on a folder already out of the index, as an earlier release could leave it. */
+function setAlready(
+  files: FilesTestbed,
+  projectId: string,
+  filesSpaceId: string,
+  folderId: string,
+) {
+  files.projectSpaceRepository.spaces.set(projectId, {
+    projectId,
+    filesSpaceId,
+    folderEntryId: folderId,
+    setBy: ANN.author,
+    setAt: files.schedule.now(),
+  });
+}
+
 async function refusal(work: Promise<unknown>): Promise<readonly string[]> {
   const error = await work.then(
     () => undefined,
@@ -287,18 +303,63 @@ describe("ProjectSpaces following its folder", () => {
     ]);
   });
 
+  it("refuses deleting its folder or a folder holding it, naming the Project, but deletes what is inside", async () => {
+    const files = filesTestbed();
+    const { filesSpace, storage } = await teamSpace(files);
+    const admin = idAt(files, filesSpace.id, "projects/admin");
+    await files.projectSpaces.set(
+      "admin-panel",
+      { filesSpaceId: filesSpace.id, folderId: admin },
+      ANN,
+    );
+
+    expect(
+      await refusal(files.binService.delete({ filesSpaceId: filesSpace.id, entryId: admin }, ANN)),
+    ).toEqual([
+      "projects/admin is the Project space of Admin panel, so it can't be deleted. Delete what is inside it instead.",
+    ]);
+    expect(
+      await refusal(
+        files.binService.delete(
+          { filesSpaceId: filesSpace.id, entryId: idAt(files, filesSpace.id, "projects") },
+          ANN,
+        ),
+      ),
+    ).toEqual(["projects holds the Project space of Admin panel, so it can't be deleted."]);
+    expect(storage.things.has("projects/admin")).toBe(true);
+
+    await files.binService.delete(
+      {
+        filesSpaceId: filesSpace.id,
+        entryId: idAt(files, filesSpace.id, "projects/admin/designs"),
+      },
+      ANN,
+    );
+    await files.binService.delete(
+      {
+        filesSpaceId: filesSpace.id,
+        entryId: idAt(files, filesSpace.id, "projects/admin/readme.md"),
+      },
+      ANN,
+    );
+    await files.binService.delete(
+      { filesSpaceId: filesSpace.id, entryId: idAt(files, filesSpace.id, "projects/shop") },
+      ANN,
+    );
+
+    expect(files.index.atPath(filesSpace.id, "projects/admin/designs")).toBeUndefined();
+    expect(files.index.atPath(filesSpace.id, "projects/admin/readme.md")).toBeUndefined();
+    expect(files.index.atPath(filesSpace.id, "projects/shop")).toBeUndefined();
+  });
+
   it("keeps the setting while its folder, or a folder above it, is in the bin, showing so", async () => {
     const files = filesTestbed();
     const { filesSpace } = await teamSpace(files);
     const admin = idAt(files, filesSpace.id, "projects/admin");
     const designs = idAt(files, filesSpace.id, "projects/admin/designs");
-    await files.projectSpaces.set(
-      "admin-panel",
-      { filesSpaceId: filesSpace.id, folderId: designs },
-      ANN,
-    );
-
+    // Deleted before the setting, as a release that let a Project space's folder be deleted left it.
     await files.binService.delete({ filesSpaceId: filesSpace.id, entryId: admin }, ANN);
+    setAlready(files, "admin-panel", filesSpace.id, designs);
 
     expect(await files.projectSpaces.of("admin-panel")).toMatchObject({
       folderId: designs,
@@ -311,15 +372,11 @@ describe("ProjectSpaces following its folder", () => {
     const files = filesTestbed();
     const { filesSpace } = await teamSpace(files);
     const admin = idAt(files, filesSpace.id, "projects/admin");
-    await files.projectSpaces.set(
-      "admin-panel",
-      { filesSpaceId: filesSpace.id, folderId: admin },
-      ANN,
-    );
     const item = await files.binService.delete(
       { filesSpaceId: filesSpace.id, entryId: admin },
       ANN,
     );
+    setAlready(files, "admin-panel", filesSpace.id, admin);
 
     await files.binService.deleteForGood(filesSpace.id, [item.id], ANN);
 

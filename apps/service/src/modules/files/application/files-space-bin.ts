@@ -13,6 +13,7 @@ import {
 import type { OnClash } from "../domain/files-space-records.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
 import { pathKey } from "../domain/names.js";
+import { isAtOrBelow } from "../domain/project-space.js";
 import {
   FilesSpaceBinRepository,
   type BinNarrowing,
@@ -24,6 +25,8 @@ import {
   type PlacedEntry,
 } from "../ports/files-space-index-repository.js";
 import type { FilesSpaceStorage } from "../ports/files-space-storage.js";
+import { ProjectNames } from "../ports/project-names.js";
+import { ProjectSpaceRepository } from "../ports/project-space-repository.js";
 import { FilesSpaceCopyGate } from "./files-space-copy-gate.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
 import { childPath, FilesSpaceWrites, parentPath } from "./files-space-writes.js";
@@ -94,6 +97,8 @@ export class FilesSpaceBin {
     private readonly filesSpaceIndex: FilesSpaceIndex,
     private readonly schedule: Schedule,
     private readonly copyGate: FilesSpaceCopyGate,
+    private readonly projectSpaces: ProjectSpaceRepository,
+    private readonly projectNames: ProjectNames,
   ) {}
 
   /**
@@ -118,6 +123,7 @@ export class FilesSpaceBin {
       madeBy,
       async (storage) => {
         const held = await this.writes.entryOf(filesSpace, entry.id);
+        await this.refuseProjectSpaceFolder(filesSpace, held);
         const stat = await this.writes.checkChangeTag(
           filesSpace,
           storage,
@@ -150,6 +156,38 @@ export class FilesSpaceBin {
       new FilesSpaceEntryDeletedToBin(filesSpace.id, item.entryId, item.wasAt, item.id, madeBy),
     );
     return item;
+  }
+
+  /**
+   * Refuses a folder that is a Project space, or holds one at any depth, naming its Project (spec
+   * §2.17, "Project space"); what is inside a Project space can still be deleted.
+   */
+  private async refuseProjectSpaceFolder(filesSpace: FilesSpace, folder: IndexedEntry) {
+    if (folder.kind !== "folder") return;
+    let held: string | undefined;
+    for (const space of await this.projectSpaces.all()) {
+      if (space.filesSpaceId !== filesSpace.id) continue;
+      if (space.folderEntryId === folder.id) {
+        const projectName = await this.projectNameOf(space.projectId);
+        throw new FilesSpaceRefused([
+          `${folder.path} is the Project space of ${projectName}, so it can't be deleted. Delete what is inside it instead.`,
+        ]);
+      }
+      const spaceFolder = await this.index.entry(filesSpace.id, space.folderEntryId);
+      if (spaceFolder !== undefined && isAtOrBelow(spaceFolder.pathKey, folder.pathKey)) {
+        held ??= space.projectId;
+      }
+    }
+    if (held === undefined) return;
+    const projectName = await this.projectNameOf(held);
+    throw new FilesSpaceRefused([
+      `${folder.path} holds the Project space of ${projectName}, so it can't be deleted.`,
+    ]);
+  }
+
+  private async projectNameOf(projectId: string): Promise<string> {
+    const [project] = await this.projectNames.namesOf([projectId]);
+    return project?.name ?? projectId;
   }
 
   /**

@@ -109,6 +109,8 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 - When anything it deletes is linked: "<n> places link it. Their links show In the bin until it is restored." ([2.17 What a link shows](../2.17-files-space.md#what-a-link-shows)).
 - **Delete** (red) first, **Close** on the right.
 - Done: the toast "<name> moved to the bin" ("<n> items moved to the bin") with **Undo**, which restores them.
+- A refusal shows as the toast "<name> wasn't deleted: <reason>", the service's words, as for a folder holding a Project space deeper down ([2.17 Project space](../2.17-files-space.md#project-space)).
+- A Project space's folder can't be deleted: **Delete** in its row's More, and in the selection bar while it is picked, is disabled, with "<folder> is the Project space of <Project>, so it can't be deleted. Delete what is inside it instead." as its title.
 
 ## A name already there
 

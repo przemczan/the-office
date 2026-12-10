@@ -15,7 +15,6 @@ import {
   Icon,
   IconButton,
   Input,
-  Menu,
   TextButton,
   type DataTableColumn,
 } from "@the-office/ui";
@@ -23,6 +22,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { deleteForGood, emptyBin, filesSpaceQueries } from "../../../api/files.ts";
 import { rowsOf, totalOf } from "../../../api/pages.ts";
 import { useFilesSpaceProgress } from "../../../shell/files-spaces/files-space-progress-context.ts";
+import { FloatingMenu } from "../../../shell/floating-menu.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { dayAndClockOf, dayOf } from "../../../shell/time.ts";
 import { useNotices, useToast } from "../../../shell/toasts.tsx";
@@ -320,13 +320,13 @@ function binColumns(
           >
             {RESTORE}
           </Button>
-          <Menu
-            align="end"
+          <FloatingMenu
             title={item.name}
             trigger={
               <IconButton
                 label={binRowMoreLabel(item.name)}
                 icon={<Icon name="ellipsis" size={16} />}
+                aria-haspopup="menu"
               />
             }
             items={[

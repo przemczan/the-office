@@ -100,6 +100,28 @@ describe("FilesSpaces", () => {
     expect(files.published).toEqual([]);
   });
 
+  it("refuses the add in the storage's plain words when its root folder isn't there", async () => {
+    const files = filesTestbed();
+    const missingRoot =
+      "The root folder team/docs doesn't exist on the share \\\\nas\\files. Create it there first.";
+    const storage = files.adapters.storageAt("/data/docs");
+    storage.fail = new StorageFailure("not-found", missingRoot);
+
+    await expect(
+      files.filesSpaces.add(
+        {
+          name: "Docs",
+          settings: { kind: "local-disk" },
+          rootFolder: "/data/docs",
+          credentials: {},
+        },
+        ANN,
+      ),
+    ).rejects.toEqual(new FilesSpaceRefused([missingRoot]));
+    expect(await files.filesSpaces.list()).toEqual([]);
+    expect(files.published).toEqual([]);
+  });
+
   it("removes a Files space: its rows go, its files stay in the storage", async () => {
     const files = filesTestbed();
     const { filesSpace, storage } = await files.addLocal("Docs", "/data/docs", (disk) => {

@@ -174,7 +174,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 ### adapters/s3/
 
 - `s3-back-off.ts`: BackOff, S3BackOff
-- `s3-failures.ts`: storageFailureOf
+- `s3-failures.ts`: S3Bucket, storageFailureOf
 - `s3-keys.ts`: S3Keys
 - `s3-storage.fixtures.ts`: S3Connection, S3_TESTS_SKIPPED, testS3Connection, requiredS3Connection, TestBucket, SentRequest, RecordingHandler
 - `s3-storage.ts`: S3StorageOptions, S3Transport, S3Storage
@@ -183,7 +183,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 
 ### adapters/smb/
 
-- `smb-failures.ts`: storageFailureOf
+- `smb-failures.ts`: storageFailureOf, SmbRoot, missingRootFailureOf
 - `smb-session.ts`: SmbAddress, SmbSession, hostAndPort
 - `smb-storage.fixtures.ts`: SmbConnection, SMB_TESTS_SKIPPED, testSmbConnection, requiredSmbConnection, TestShare
 - `smb-storage.ts`: SmbStorageOptions, SmbStorage

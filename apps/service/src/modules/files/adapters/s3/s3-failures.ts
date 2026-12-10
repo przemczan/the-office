@@ -46,12 +46,28 @@ const UNREACHABLE_CODES = new Set([
 
 const HIDDEN = "[hidden]";
 
+/** Where an S3-compatible Files space's bucket is, as its settings name it. */
+export interface S3Bucket {
+  readonly bucket: string;
+  /** The provider's endpoint; left out for AWS S3. */
+  readonly endpoint?: string;
+  readonly region: string;
+}
+
 /**
  * A provider's error as the port's failure, its message without the secret access key; one already
- * a `StorageFailure` as it is.
+ * a `StorageFailure` as it is. A bucket that isn't there is answered in plain words naming it and
+ * where it was looked for (spec §2.17, "Connection check").
  */
-export function storageFailureOf(error: unknown, secretAccessKey: string): StorageFailure {
+export function storageFailureOf(
+  error: unknown,
+  secretAccessKey: string,
+  bucket?: S3Bucket,
+): StorageFailure {
   if (error instanceof StorageFailure) return error;
+  if (bucket !== undefined && isObject(error) && error.name === "NoSuchBucket") {
+    return new StorageFailure("unreachable", missingBucketMessage(bucket));
+  }
   const kind = kindOf(error);
   // A Files space is one bucket, or a prefix of one, under one key: a refusal is of that key.
   return new StorageFailure(
@@ -59,6 +75,11 @@ export function storageFailureOf(error: unknown, secretAccessKey: string): Stora
     hidden(messageOf(error), secretAccessKey),
     kind === "not-allowed",
   );
+}
+
+function missingBucketMessage({ bucket, endpoint, region }: S3Bucket): string {
+  const where = endpoint === undefined ? `AWS S3 in ${region}` : endpoint;
+  return `The bucket ${bucket} doesn't exist at ${where}. Create it there first.`;
 }
 
 function kindOf(error: unknown): StorageFailureKind {

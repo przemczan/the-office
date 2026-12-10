@@ -56,7 +56,10 @@ export class LocalDiskFolders {
     } catch (error) {
       if (error instanceof FilesSpaceRefused) throw error;
       if (errorCode(error) === "ENOENT" || errorCode(error) === "ENOTDIR") {
-        throw new FilesSpaceRefused([`The folder ${folder} isn't there.`]);
+        // The Office never makes a named root folder (spec §2.17, "Connection check").
+        throw new FilesSpaceRefused([
+          `The root folder ${folder} doesn't exist on this computer. Create it there first.`,
+        ]);
       }
       throw new FilesSpaceRefused([`The folder ${folder} can't be read: ${errorMessage(error)}`]);
     }

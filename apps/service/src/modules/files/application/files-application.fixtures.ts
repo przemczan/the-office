@@ -99,8 +99,17 @@ export function filesTestbed(
   );
   const files = new FilesSpaceFiles(writes);
   const transfers = new FilesSpaceTransfers(writes, filesSpaceIndex, events);
-  const binService = new FilesSpaceBin(writes, bin, index, filesSpaceIndex, schedule, copyGate);
   const projectNames = new ProjectNamesForTests();
+  const binService = new FilesSpaceBin(
+    writes,
+    bin,
+    index,
+    filesSpaceIndex,
+    schedule,
+    copyGate,
+    projectSpaceRepository,
+    projectNames,
+  );
   const projectSpaces = new ProjectSpaces(
     projectSpaceRepository,
     repository,

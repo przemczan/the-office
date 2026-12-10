@@ -16,6 +16,7 @@ import {
   type WriteToken,
 } from "../../ports/files-space-storage.js";
 import { TransferTally } from "../transfer-tally.js";
+import { missingRootFailureOf, type SmbRoot } from "./smb-failures.js";
 import { SmbSession, type SmbAddress } from "./smb-session.js";
 
 export interface SmbStorageOptions extends SmbAddress {
@@ -65,6 +66,7 @@ export class SmbStorage extends FilesSpaceStorage {
   private readonly session: SmbSession;
   private readonly share: string;
   private readonly rootNames: readonly string[];
+  private readonly root: SmbRoot;
   private readonly pageSize: number;
 
   constructor(options: SmbStorageOptions) {
@@ -72,6 +74,7 @@ export class SmbStorage extends FilesSpaceStorage {
     this.session = new SmbSession(options);
     this.share = shareOf(options.share);
     this.rootNames = rootNamesOf(options.rootPath);
+    this.root = { server: options.server.trim(), share: this.share, rootNames: this.rootNames };
     this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
   }
 
@@ -80,7 +83,7 @@ export class SmbStorage extends FilesSpaceStorage {
     const after = cursor === undefined ? undefined : cursorName(cursor);
     const leaveOut = path === "" ? OFFICE_FOLDER : undefined;
     const found = await this.session.run((client) =>
-      client.readdir(folder, { withFileTypes: true }),
+      this.onRoot(path, client.readdir(folder, { withFileTypes: true })),
     );
     const listed = found
       .filter((entry) => isFileOrFolder(entry) && entry.name !== leaveOut)
@@ -98,7 +101,7 @@ export class SmbStorage extends FilesSpaceStorage {
   async stat(path: string): Promise<StorageStat | undefined> {
     const target = this.sharePath(namesOf(path));
     try {
-      const stats = await this.session.run((client) => client.stat(target));
+      const stats = await this.session.run((client) => this.onRoot(path, client.stat(target)));
       if ((stats.attributes & FILE_ATTRIBUTE_REPARSE_POINT) !== 0) return undefined;
       return {
         kind: stats.isDirectory ? "folder" : "file",
@@ -107,7 +110,10 @@ export class SmbStorage extends FilesSpaceStorage {
         changeTag: stats.isDirectory ? null : `${stats.size}-${stats.mtime.getTime()}`,
       };
     } catch (error) {
-      if (error instanceof StorageFailure && error.kind === "not-found") return undefined;
+      // The root itself not there fails in plain words, as the connection check shows them.
+      if (path !== "" && error instanceof StorageFailure && error.kind === "not-found") {
+        return undefined;
+      }
       throw error;
     }
   }
@@ -306,6 +312,18 @@ export class SmbStorage extends FilesSpaceStorage {
   /** Closes the session; a later call opens a new one. */
   destroy(): void {
     this.session.close();
+  }
+
+  /**
+   * A call on `path`, failing in plain words when it is the root itself and its share or folder
+   * isn't there (spec §2.17, "Connection check"); calls below the root fail as the server says.
+   */
+  private async onRoot<T>(path: string, call: Promise<T>): Promise<T> {
+    try {
+      return await call;
+    } catch (error) {
+      throw (path === "" && missingRootFailureOf(error, this.root)) || error;
+    }
   }
 
   /** A path as the library takes it: the share, the root, then the names. */

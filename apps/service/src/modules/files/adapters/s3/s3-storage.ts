@@ -34,7 +34,7 @@ import {
   type WriteToken,
 } from "../../ports/files-space-storage.js";
 import { S3BackOff, type BackOff } from "./s3-back-off.js";
-import { storageFailureOf } from "./s3-failures.js";
+import { storageFailureOf, type S3Bucket } from "./s3-failures.js";
 import { S3Keys } from "./s3-keys.js";
 import {
   expectedPartBytes,
@@ -118,6 +118,7 @@ export class S3Storage extends FilesSpaceStorage {
   private readonly bucket: string;
   private readonly keys: S3Keys;
   private readonly secretAccessKey: string;
+  private readonly where: S3Bucket;
   private readonly pageSize: number;
 
   constructor(options: S3StorageOptions, transport: S3Transport = {}) {
@@ -125,6 +126,11 @@ export class S3Storage extends FilesSpaceStorage {
     this.bucket = options.bucket;
     this.keys = new S3Keys(options.rootPrefix);
     this.secretAccessKey = options.secretAccessKey;
+    this.where = {
+      bucket: options.bucket,
+      ...(options.endpoint !== undefined && { endpoint: options.endpoint }),
+      region: options.region,
+    };
     this.pageSize = Math.min(options.pageSize ?? MOST_KEYS, MOST_KEYS);
     this.client = new S3Client({
       ...(options.endpoint !== undefined && { endpoint: options.endpoint }),
@@ -694,7 +700,7 @@ export class S3Storage extends FilesSpaceStorage {
     try {
       return await call();
     } catch (error) {
-      const failure = storageFailureOf(error, this.secretAccessKey);
+      const failure = storageFailureOf(error, this.secretAccessKey, this.where);
       if (failure.kind === "not-found") return undefined;
       throw failure;
     }
@@ -704,7 +710,7 @@ export class S3Storage extends FilesSpaceStorage {
     try {
       return await work();
     } catch (error) {
-      throw storageFailureOf(error, this.secretAccessKey);
+      throw storageFailureOf(error, this.secretAccessKey, this.where);
     }
   }
 }

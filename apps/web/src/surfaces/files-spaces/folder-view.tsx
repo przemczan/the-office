@@ -41,6 +41,7 @@ import {
 import {
   copyHeld,
   heldLabel,
+  deleteHeld,
   moveHeld,
   useEntryActions,
   type EntryActions,
@@ -674,7 +675,7 @@ function SelectionBar({
   const none = picked.length === 0;
   const moveWhy = moveHeld(filesSpace, picked);
   const copyWhy = copyHeld(filesSpace, picked);
-  const deleteWhy = writesDisabledWords(filesSpace);
+  const deleteWhy = deleteHeld(filesSpace, picked);
   return (
     <div
       className={phone ? "files-selection-bar phone" : "files-selection-bar"}
@@ -1196,6 +1197,7 @@ function rowMenu(
   const writeWhy = writesDisabledWords(filesSpace);
   const moveWhy = moveHeld(filesSpace, [entry]);
   const copyWhy = copyHeld(filesSpace, [entry]);
+  const deleteWhy = deleteHeld(filesSpace, [entry]);
   const items: MenuItem[] = [];
   if (entry.kind === "folder" || opensInTheApp(kind)) {
     items.push({
@@ -1240,10 +1242,10 @@ function rowMenu(
     },
     { divider: true },
     {
-      label: heldLabel(DELETE, writeWhy),
+      label: heldLabel(DELETE, deleteWhy),
       icon: <Icon name="trash-2" size={14} />,
       danger: true,
-      disabled: writeWhy !== undefined,
+      disabled: deleteWhy !== undefined,
       onSelect: () => actions.delete([entry]),
     },
   );

@@ -284,6 +284,11 @@ export function deleteLinkedWords(placeCount: number): string {
   return `${placeCount} ${placeCount === 1 ? "place links" : "places link"} it. Their links show In the bin until it is restored.`;
 }
 
+/** Why a Project space's folder can't be deleted: the Project reads and writes in it. */
+export function projectSpaceNotDeletedWords(folderName: string, projectName: string): string {
+  return `${folderName} is the Project space of ${projectName}, so it can't be deleted. Delete what is inside it instead.`;
+}
+
 export function movedToBinToast(names: readonly string[]): string {
   return names.length === 1
     ? `${names[0]} moved to the bin`

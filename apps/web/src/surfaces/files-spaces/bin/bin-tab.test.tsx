@@ -161,6 +161,10 @@ describe("the Bin tab", () => {
     );
     const page = await openBin();
     act(() => buttonNamed(page, binRowMoreLabel("logo.png"))?.click());
+    // Drawn on the page's body, so the table's scroll box doesn't clip it.
+    const menu = document.body.querySelector('[role="menu"]');
+    expect(menu).not.toBeNull();
+    expect(page.contains(menu)).toBe(false);
     act(() => buttonNamed(document.body, "Delete for good")?.click());
     await until(() =>
       expect(document.querySelector('[role="dialog"]')?.textContent).toContain(

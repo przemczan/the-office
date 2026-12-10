@@ -57,6 +57,25 @@ describe.skipIf(connection === undefined)(
       return { storage, prefix: `${settings.rootPrefix}/` };
     }
 
+    it("lists a root prefix with nothing under it as empty, and a bucket that isn't there in plain words", async () => {
+      const { storage: empty } = open(undefined, {
+        rootPrefix: `${bucket.options().rootPrefix}/none`,
+      });
+      expect(await empty.list("")).toEqual({ entries: [], cursor: null });
+
+      const settings = bucket.options();
+      const missing = `${settings.bucket}-missing`;
+      const { storage } = open(undefined, { bucket: missing });
+      const failure = await storage.list("").catch((error: unknown) => error);
+
+      expect(failure).toEqual(
+        new StorageFailure(
+          "unreachable",
+          `The bucket ${missing} doesn't exist at ${settings.endpoint ?? `AWS S3 in ${settings.region}`}. Create it there first.`,
+        ),
+      );
+    });
+
     it("writes in equal 5 MiB parts and a short last one, refusing a part of another size", async () => {
       const { storage, prefix } = open();
       const whole = randomBytes(2 * PART + 1000);

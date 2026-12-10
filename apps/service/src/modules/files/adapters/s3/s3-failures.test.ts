@@ -55,6 +55,29 @@ describe("storageFailureOf", () => {
     );
   });
 
+  it("answers a bucket that isn't there as unreachable, naming it and where it was looked for", () => {
+    const missing = providerError("NoSuchBucket", `No bucket; signed with ${SECRET}.`, 404);
+
+    expect(
+      storageFailureOf(missing, SECRET, {
+        bucket: "files",
+        endpoint: "https://s3.example.com",
+        region: "eu-central-1",
+      }),
+    ).toEqual(
+      new StorageFailure(
+        "unreachable",
+        "The bucket files doesn't exist at https://s3.example.com. Create it there first.",
+      ),
+    );
+    expect(storageFailureOf(missing, SECRET, { bucket: "files", region: "eu-west-1" })).toEqual(
+      new StorageFailure(
+        "unreachable",
+        "The bucket files doesn't exist at AWS S3 in eu-west-1. Create it there first.",
+      ),
+    );
+  });
+
   it("answers a failure of the port's own as it is", () => {
     const failure = new StorageFailure("not-found", "There is nothing at notes.txt.");
 

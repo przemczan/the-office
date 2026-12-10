@@ -71,8 +71,11 @@ describe("StorageAdaptersByKind", () => {
     await writeFile(join(temporary, "file.txt"), "a file");
 
     await expect(adapters.locate(place(join(temporary, "missing")))).rejects.toEqual(
-      new FilesSpaceRefused([`The folder ${join(temporary, "missing")} isn't there.`]),
+      new FilesSpaceRefused([
+        `The root folder ${join(temporary, "missing")} doesn't exist on this computer. Create it there first.`,
+      ]),
     );
+    await expect(stat(join(temporary, "missing"))).rejects.toMatchObject({ code: "ENOENT" });
     await expect(adapters.locate(place(join(temporary, "file.txt")))).rejects.toBeInstanceOf(
       FilesSpaceRefused,
     );

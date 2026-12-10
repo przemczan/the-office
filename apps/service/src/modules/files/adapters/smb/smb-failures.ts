@@ -66,6 +66,38 @@ export function storageFailureOf(
   );
 }
 
+/** Where an SMB Files space's root is, as its settings name it: never who signs in. */
+export interface SmbRoot {
+  readonly server: string;
+  readonly share: string;
+  /** The root folder's names in the share; none for the share's root. */
+  readonly rootNames: readonly string[];
+}
+
+const STATUS_BAD_NETWORK_NAME = 0xc00000cc;
+
+/**
+ * A call on the root itself that failed because the share or the root folder isn't there, in
+ * plain words naming them from the settings alone (spec §2.17, "Connection check"); undefined for
+ * any other failure.
+ */
+export function missingRootFailureOf(error: unknown, root: SmbRoot): StorageFailure | undefined {
+  if (!(error instanceof SmbError)) return undefined;
+  if (error.status === STATUS_BAD_NETWORK_NAME) {
+    return new StorageFailure(
+      "not-found",
+      `The share ${root.share} doesn't exist on ${root.server}. Check its name.`,
+    );
+  }
+  if (KIND_BY_STATUS.get(error.status) !== "not-found" || root.rootNames.length === 0) {
+    return undefined;
+  }
+  return new StorageFailure(
+    "not-found",
+    `The root folder ${root.rootNames.join("/")} doesn't exist on the share \\\\${root.server}\\${root.share}. Create it there first.`,
+  );
+}
+
 /**
  * The statuses that refuse the account itself, as against one file's access or lock; while
  * connecting, any not allowed answer refuses the sign-in or the share.
