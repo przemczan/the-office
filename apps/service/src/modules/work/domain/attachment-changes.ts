@@ -125,8 +125,11 @@ export function moveAttachment(
   };
 }
 
+/** What a removal reads of an Attachment or a Files space link. */
+type Removable = Pick<Attachment, "id" | "owner" | "name" | "addedBy">;
+
 /** Who added the Attachment, as a refusal names them: the user by name, a person by their Role. */
-function addedByWords(attachment: Attachment): string {
+function addedByWords(attachment: Removable): string {
   const { addedBy } = attachment;
   return addedBy.kind === "user" && addedBy.user ? addedBy.user.name : authorWords(addedBy);
 }
@@ -137,7 +140,7 @@ function addedByWords(attachment: Attachment): string {
  * Attachment of a Thread on no record keeps no History line.
  */
 export function removeAttachments(
-  attachments: readonly Attachment[],
+  attachments: readonly Removable[],
   by: UserRef,
   at: Date,
 ): {

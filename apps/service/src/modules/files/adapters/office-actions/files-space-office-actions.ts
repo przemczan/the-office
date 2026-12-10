@@ -8,6 +8,7 @@ import {
   RENAME_FILES_SPACE_ACTION,
   RESCAN_FILES_SPACE_ACTION,
   RESTORE_FROM_BIN_ACTION,
+  SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
   SET_FILES_SPACE_SETTINGS_ACTION,
   SET_PROJECT_SPACE_ACTION,
   WRITE_FILES_SPACE_FILE_ACTION,
@@ -30,6 +31,7 @@ import {
   type OfficeToolResult,
   type OfficeToolUser,
 } from "../../../engine/index.js";
+import { FilesSpaceAttachmentSaves } from "../../application/files-space-attachment-saves.js";
 import { FilesSpaceBin } from "../../application/files-space-bin.js";
 import { FilesSpaceFiles } from "../../application/files-space-files.js";
 import { FilesSpaceIndex } from "../../application/files-space-index.js";
@@ -45,6 +47,7 @@ import type { MadeBy } from "../../domain/files-space-events.js";
 import type { ProjectSpaceShown } from "../../domain/project-space.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../../domain/files-space-refused.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
+import { AttachmentContents } from "../../ports/attachment-contents.js";
 import type { IndexedEntry } from "../../ports/files-space-index-repository.js";
 import { ProjectNames } from "../../ports/project-names.js";
 import { SessionPeople } from "../../ports/session-people.js";
@@ -109,6 +112,8 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
     private readonly projectSpaces: ProjectSpaces,
     private readonly projectNames: ProjectNames,
     private readonly worksPlaces: FilesSpaceWorksPlaces,
+    private readonly attachmentSaves: FilesSpaceAttachmentSaves,
+    private readonly attachments: AttachmentContents,
   ) {
     this.handlers = new Map(
       [
@@ -122,6 +127,7 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
         this.restoreFromBin(),
         this.renameFilesSpace(),
         this.setProjectSpace(),
+        this.saveAttachmentToFilesSpace(),
       ].map((each) => [each.action.name, each]),
     );
     const unhandled = FILES_SPACE_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
@@ -369,6 +375,37 @@ export class FilesSpaceOfficeActions implements OnModuleInit {
           values: { projectSpace },
         };
       },
+    });
+  }
+
+  /**
+   * Save to a Files space (spec §2.1.2, "Save to a Files space"): ruled by where the Attachment's
+   * name lands in the folder, as a write there is.
+   */
+  private saveAttachmentToFilesSpace(): AnyFilesSpaceActionHandler {
+    return handler({
+      action: SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
+      placesOf: async ({ attachmentId, id, folderId, onClash }, sessionId) => {
+        const file = await this.attachments.fileOf(attachmentId);
+        return [
+          await this.worksPlaces.ofFolder(sessionId, {
+            filesSpaceId: id,
+            folderId,
+            onClash,
+            ...(file.found === "file" && { name: file.name }),
+          }),
+        ];
+      },
+      handle: async ({ attachmentId, id, folderId, onClash }, madeBy) =>
+        this.attachmentSaves.save(
+          { attachmentId, filesSpaceId: id, folderId, onClash },
+          await madeBy(),
+        ),
+      response: written,
+      words: (entry) =>
+        entry === null
+          ? "Skipped: the folder already holds that name."
+          : `Saved the Attachment's file to ${entry.path} (id ${entry.id}); the Attachment stays as it is.`,
     });
   }
 

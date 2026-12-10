@@ -1,7 +1,10 @@
 /** A Task's Stage run that hasn't ended. */
 export interface UnfinishedStageRun {
+  readonly id: string;
   readonly number: number;
   readonly stageName: string;
+  /** Its Agent Stage's Thread; undefined for a Script Stage's run and before it opens one. */
+  readonly threadId: string | undefined;
 }
 
 /**

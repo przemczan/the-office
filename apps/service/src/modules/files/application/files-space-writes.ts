@@ -38,6 +38,7 @@ import type {
   StorageStat,
 } from "../ports/files-space-storage.js";
 import { makeOfficeFolder } from "./connection-check.js";
+import { FilesSpaceChangeNotices } from "./files-space-change-notices.js";
 import { FilesSpaceIndex, listWhole } from "./files-space-index.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 import { PathLocks } from "./path-locks.js";
@@ -98,6 +99,7 @@ export class FilesSpaceWrites {
     private readonly settings: FilesSpaceSettingsStore,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
+    private readonly notices: FilesSpaceChangeNotices,
   ) {}
 
   async filesSpaceOf(id: string): Promise<FilesSpace> {
@@ -392,15 +394,28 @@ export class FilesSpaceWrites {
     return folder;
   }
 
-  /** Records a change in its Files space's History, then publishes its event. */
+  /**
+   * Records a change in its Files space's History, then publishes its event and tells the modules
+   * that hear of changes (`FilesSpaceChangeNotices`), such as Work for the work's History.
+   */
   async recorded(history: HistoryOfChange, event: FilesSpaceChangeMade): Promise<void> {
+    const at = this.schedule.now();
     await this.history.add({
       ...history,
       filesSpaceId: event.filesSpaceId,
       madeBy: event.madeBy,
-      at: this.schedule.now(),
+      at,
     });
     await this.events.publish(event);
+    await this.notices.notify({
+      filesSpaceId: event.filesSpaceId,
+      change: history.change,
+      entryId: history.entryId,
+      path: history.path,
+      toPath: history.toPath,
+      madeBy: event.madeBy,
+      at,
+    });
   }
 
   /** The files and folders below a folder, by their ids and paths from it, as the index holds them. */

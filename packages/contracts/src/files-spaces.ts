@@ -3,7 +3,15 @@ import { webEventSchema } from "./events.js";
 import type { NotificationKind } from "./notifications.js";
 import { officeAction } from "./office-actions.js";
 import { pageQuerySchema, pageSchemaOf } from "./paging.js";
+import {
+  filesSpaceChangeSchema,
+  filesSpaceEntryKindSchema,
+  filesSpaceEntrySchema,
+  filesSpaceUnreachableSchema,
+} from "./files-space-links.js";
 import { FILE_PREVIEW_BYTES, projectSpaceSchema } from "./projects.js";
+
+export * from "./files-space-links.js";
 
 // The Files space's shapes (spec §5.3, "The Files space's contracts"); each write body comes with
 // the Task that builds its route.
@@ -72,13 +80,6 @@ export const filesSpaceCredentialsSchema = z.partialRecord(
 );
 export type FilesSpaceCredentials = z.infer<typeof filesSpaceCredentialsSchema>;
 
-/** Unreachable (spec §2.17, "Connection check"): the storage's error, its credentials hidden. */
-export const filesSpaceUnreachableSchema = z.object({
-  error: z.string(),
-  since: z.iso.datetime(),
-});
-export type FilesSpaceUnreachable = z.infer<typeof filesSpaceUnreachableSchema>;
-
 /** Done of the total. */
 export const filesSpaceCountSchema = z.object({
   done: z.number().int().nonnegative(),
@@ -120,52 +121,6 @@ export type FilesSpace = z.infer<typeof filesSpaceSchema>;
 /** GET /files-spaces. */
 export const filesSpaceListSchema = z.array(filesSpaceSchema);
 export type FilesSpaceList = z.infer<typeof filesSpaceListSchema>;
-
-export const filesSpaceEntryKindSchema = z.enum(["file", "folder"]);
-export type FilesSpaceEntryKind = z.infer<typeof filesSpaceEntryKindSchema>;
-
-/**
- * How a name written outside The Office breaks the name rule (spec §2.17, "Names"): it shows with
- * a warning, and is renamed before it can be moved or copied.
- */
-export const filesSpaceNameProblemSchema = z.enum([
-  "forbidden-character",
-  "control-character",
-  "ends-in-space-or-period",
-  "reserved-name",
-  "name-too-long",
-  "path-too-long",
-  "not-utf-8",
-  "same-name-but-case",
-]);
-export type FilesSpaceNameProblem = z.infer<typeof filesSpaceNameProblemSchema>;
-
-/**
- * A file or folder of the index (spec §2.17, "The index"). A Files space's root folder is an entry
- * too, with an empty name and path, so a folder is always named by its entry's id.
- */
-export const filesSpaceEntrySchema = z.object({
-  id: z.uuid(),
-  filesSpaceId: z.uuid(),
-  name: z.string(),
-  /** From the Files space's root, `/`-separated, without a leading `/`. */
-  path: z.string(),
-  kind: filesSpaceEntryKindSchema,
-  /** In bytes; 0 for a folder. */
-  size: z.number().int().nonnegative(),
-  /** Null where the storage keeps none, such as an S3 folder with no marker. */
-  modifiedAt: z.iso.datetime().nullable(),
-  /** What tells The Office a file changed (an S3 ETag, or a size and modified time); null for a folder. */
-  changeTag: z.string().nullable(),
-  /** Null for a folder. */
-  mediaType: z.string().nullable(),
-  /** Whether a file is a text file, judged as an Attachment is; null for a folder. */
-  text: z.boolean().nullable(),
-  nameProblems: z.array(filesSpaceNameProblemSchema),
-  /** How many files and folders a folder holds; null for a file. */
-  itemCount: z.number().int().nonnegative().nullable(),
-});
-export type FilesSpaceEntry = z.infer<typeof filesSpaceEntrySchema>;
 
 /**
  * GET /files-spaces/:id/folders/:folderId?after=: a folder's entries, a page at a time; `root` in
@@ -299,23 +254,6 @@ export type FilesSpaceBinItemId = z.infer<typeof filesSpaceBinItemIdSchema>;
 
 // GET /files-spaces/:id/bin/:binItemId/content: a file in the bin, such as one of a file's versions,
 // served as an entry's content route serves a file, by range too, typed by what its bytes are.
-
-/** The changes a Files space's History records (spec §2.17, "A Files space's History"). */
-export const FILES_SPACE_CHANGES = [
-  "upload",
-  "write",
-  "new-folder",
-  "move",
-  "rename",
-  "copy",
-  "delete",
-  "restore",
-  "delete-for-good",
-  "bin-emptied",
-  "storage-changed",
-] as const;
-export const filesSpaceChangeSchema = z.enum(FILES_SPACE_CHANGES);
-export type FilesSpaceChange = z.infer<typeof filesSpaceChangeSchema>;
 
 /**
  * One change of a Files space's History. `by` is who made it, worded as a record's History words it
@@ -455,47 +393,6 @@ export const filesSpaceLinksQuerySchema = z.object({
     ),
 });
 export type FilesSpaceLinksQuery = z.infer<typeof filesSpaceLinksQuerySchema>;
-
-/**
- * What a link shows (spec §2.17, "What a link shows"). `name` on Deleted and Gone is the last one
- * The Office knew, null when it knows none.
- */
-export const filesSpaceLinkStateSchema = z.discriminatedUnion("state", [
-  z.object({
-    state: z.literal("there"),
-    filesSpaceName: z.string(),
-    entry: filesSpaceEntrySchema,
-  }),
-  z.object({
-    state: z.literal("in-bin"),
-    filesSpaceName: z.string(),
-    kind: filesSpaceEntryKindSchema,
-    name: z.string(),
-    wasAt: z.string(),
-    deleteForGoodAt: z.iso.datetime(),
-  }),
-  z.object({ state: z.literal("deleted"), name: z.string().nullable() }),
-  z.object({ state: z.literal("gone"), name: z.string().nullable() }),
-  z.object({ state: z.literal("files-space-removed") }),
-  z.object({
-    state: z.literal("unreachable"),
-    filesSpaceName: z.string(),
-    unreachable: filesSpaceUnreachableSchema,
-  }),
-]);
-export type FilesSpaceLinkState = z.infer<typeof filesSpaceLinkStateSchema>;
-
-/** A link's state, by its address. */
-export const filesSpaceLinkSchema = z.object({
-  filesSpaceId: z.uuid(),
-  entryId: z.uuid(),
-  link: filesSpaceLinkStateSchema,
-});
-export type FilesSpaceLink = z.infer<typeof filesSpaceLinkSchema>;
-
-/** Each link asked for, in the order asked. */
-export const filesSpaceLinkListSchema = z.array(filesSpaceLinkSchema);
-export type FilesSpaceLinkList = z.infer<typeof filesSpaceLinkListSchema>;
 
 /**
  * GET /files-space-entries/search?q=&filesSpaceId=: files and folders by name, from the index, in
@@ -868,6 +765,29 @@ export const projectSpaceSettingSchema = z.object({
 export type ProjectSpaceSetting = z.infer<typeof projectSpaceSettingSchema>;
 
 /**
+ * Office action: Save to a Files space (spec §2.1.2, "Save to a Files space"): a file Attachment's
+ * file into a folder, as an upload there would, under the Attachment's name; ruled by its target.
+ */
+export const SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION = officeAction({
+  name: "save_attachment_to_files_space",
+  title: "Save an Attachment to a Files space",
+  description:
+    "Saves a file Attachment's file into a folder of a Files space (folderId null for its root), under the Attachment's name. A name already there asks unless onClash says replace, keep-both or skip. A link is refused.",
+  input: z.object({
+    attachmentId: z.uuid().describe("The id of the file Attachment."),
+    id: z.uuid().describe("The id of the Files space."),
+    folderId: intoFolderSchema,
+    onClash: filesSpaceOnClashSchema.default("ask"),
+  }),
+  answer: filesSpaceWrittenSchema,
+  route: { method: "POST", path: "/attachments/:attachmentId/files-space-saves" },
+  status: 201,
+  area: "filesSpace",
+  group: "writeFiles",
+  subject: ({ id }) => ({ kind: "files-space", id }),
+});
+
+/**
  * Office action: sets a Project's Project space, or unsets it with null. Two Projects' spaces never
  * overlap; the setting follows its folder through moves and renames. Answers the setting.
  */
@@ -913,6 +833,7 @@ export const FILES_SPACE_OFFICE_ACTIONS = [
   RESTORE_FROM_BIN_ACTION,
   RENAME_FILES_SPACE_ACTION,
   SET_PROJECT_SPACE_ACTION,
+  SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
 ] as const;
 
 /**

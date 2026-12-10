@@ -1,6 +1,7 @@
 export { AutoModes } from "./application/auto-modes.js";
 export { taskAutoMode, type AutoModeSource, type TaskAutoMode } from "./domain/auto-mode.js";
 export { FileJudgements, type FileJudgement } from "./application/file-judgements.js";
+export { AttachmentContentsOfWork } from "./application/attachment-contents.js";
 export { FireAlarmService } from "./application/fire-alarm-service.js";
 export { IdeaService } from "./application/idea-service.js";
 export { InitiativeService } from "./application/initiative-service.js";
@@ -29,6 +30,20 @@ export {
 export { QueueService } from "./application/queue-service.js";
 export { RunEnvironmentSetUps } from "./application/run-environment-set-ups.js";
 export { StageScreenshots } from "./application/stage-screenshots.js";
+export { FilesSpaceEntries } from "./application/files-space-entries.js";
+export { HandoverNoteMentions } from "./application/handover-note-mentions.js";
+export {
+  WorkLinkedFrom,
+  type WorkLinkPlace,
+  type WorkPlaceRef,
+} from "./application/work-linked-from.js";
+export { FilesSpaceWorkChanges } from "./application/files-space-work-changes.js";
+export type { FilesSpaceChangeNotice } from "./domain/files-space-links.js";
+export type {
+  FilesSpaceEntrySource,
+  FilesSpaceFileCopy,
+  FolderReading,
+} from "./ports/files-space-entries.js";
 export {
   ThreadWorkPlaces,
   ThreadWorktrees,

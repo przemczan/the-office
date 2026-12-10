@@ -15,7 +15,7 @@ import { ProjectWorktrees, type TaskWorktree } from "../ports/project-worktrees.
 import { StageResults } from "../ports/stage-results.js";
 import { AutoModes } from "./auto-modes.js";
 import { TaskDecisions } from "../ports/task-decisions.js";
-import { AttachmentService } from "./attachment-service.js";
+import { FilesSpaceLinkService } from "./files-space-link-service.js";
 import { IdeaService } from "./idea-service.js";
 import { InitiativeService } from "./initiative-service.js";
 import { connectedDeviceLine, TaskConnectedDevices } from "./task-connected-devices.js";
@@ -78,7 +78,7 @@ export class TaskRecords {
     private readonly tasks: TaskService,
     private readonly ideas: IdeaService,
     private readonly initiatives: InitiativeService,
-    private readonly attachments: AttachmentService,
+    private readonly attachments: FilesSpaceLinkService,
     private readonly stageResults: StageResults,
     private readonly projects: KnownProjects,
     private readonly worktrees: ProjectWorktrees,
@@ -160,6 +160,7 @@ export class TaskRecords {
       autoModeDecisions,
       autoModeActions,
       gitStateOperations,
+      filesSpaceChanges,
       decisionsWaiting,
       connectedDeviceLines,
       project,
@@ -173,6 +174,7 @@ export class TaskRecords {
       this.decisions.autoModeRecordsOn(taskId),
       this.tasks.autoModeActionsOf(taskId),
       this.tasks.gitStateOperationsOf(taskId),
+      this.tasks.filesSpaceChangesOf(taskId),
       this.decisions.waitingOnTheUserOn(taskId),
       this.connectedDevices.linesOf(taskId),
       this.projects.find(task.projectId),
@@ -188,6 +190,7 @@ export class TaskRecords {
       autoModeDecisions,
       autoModeActions,
       gitStateOperations,
+      filesSpaceChanges,
       decisionsWaiting,
       connectedDeviceLines,
       project,

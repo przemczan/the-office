@@ -1,5 +1,10 @@
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { Author } from "./author.js";
+import {
+  filesSpaceChangeLines,
+  filesSpaceChangesWords,
+  type KeptFilesSpaceChanges,
+} from "./files-space-work-changes.js";
 import { gitStateOperationWords, type TaskGitStateOperation } from "./git-state-operation-words.js";
 import type { Idea } from "./idea.js";
 import type { Initiative } from "./initiative.js";
@@ -211,7 +216,16 @@ export type HistoryEntry =
   | ({ readonly kind: "attachment-removal" } & Omit<AttachmentRemoval, "record">)
   | ({ readonly kind: "auto-mode" } & Omit<AutoModeChange, "record">)
   | ({ readonly kind: "decision" } & AutoModeDecision)
-  | ({ readonly kind: "git-state-operation" } & TaskGitStateOperation);
+  | ({ readonly kind: "git-state-operation" } & TaskGitStateOperation)
+  | ({ readonly kind: "files-space-changes" } & FilesSpaceChangesEntry);
+
+/** The changes an Agent made in the Files spaces in one Stage run, or one turn of a Thread. */
+export interface FilesSpaceChangesEntry extends Pick<
+  KeptFilesSpaceChanges,
+  "stageRunId" | "threadId" | "changes" | "at"
+> {
+  readonly by: Author;
+}
 
 /**
  * An entry kept with its own words of who made it, rather than a cause: Auto mode's, a Decision's
@@ -250,6 +264,7 @@ export function historyOf(
   decisions: readonly AutoModeDecision[] = [],
   actions: readonly AutoModeAction[] = [],
   gitStateOperations: readonly TaskGitStateOperation[] = [],
+  filesSpaceChanges: readonly KeptFilesSpaceChanges[] = [],
 ): HistoryEntry[] {
   const lists: HistoryEntry[][] = [
     stateChanges.map((change) => ({ kind: "state-change", ...change })),
@@ -259,6 +274,14 @@ export function historyOf(
     decisions.map((decision) => ({ kind: "decision", ...decision })),
     actions.map((action) => ({ kind: "auto-mode-action", ...action })),
     gitStateOperations.map((operation) => ({ kind: "git-state-operation", ...operation })),
+    filesSpaceChanges.map(({ stageRunId, threadId, changes, madeBy, at }) => ({
+      kind: "files-space-changes",
+      stageRunId,
+      threadId,
+      changes,
+      by: madeBy,
+      at,
+    })),
   ];
   const merged: HistoryEntry[] = [];
   for (;;) {
@@ -293,6 +316,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "decision") return decisionWords(entry);
   if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
   if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
+  if (entry.kind === "files-space-changes") return filesSpaceChangesWords(entry.changes);
   if (entry.kind === "auto-mode") {
     if (entry.autoMode === null) return "Auto mode follows the Initiative";
     return `Auto mode turned ${entry.autoMode ? "on" : "off"}`;
@@ -356,6 +380,7 @@ export function historyLines(entries: readonly HistoryEntry[], keptFromCreation 
             ? `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}`
             : `- ${entry.at.toISOString()}: ${historyEntryWords(entry)}, by ${entryCauseWords(entry)}`,
           ...(entry.kind === "git-state-operation" ? entry.paths.map((path) => `  - ${path}`) : []),
+          ...(entry.kind === "files-space-changes" ? filesSpaceChangeLines(entry.changes) : []),
         ])),
   ];
 }
@@ -371,11 +396,21 @@ export function taskHistoryLines(
   decisions: readonly AutoModeDecision[] = [],
   actions: readonly AutoModeAction[] = [],
   gitStateOperations: readonly TaskGitStateOperation[] = [],
+  filesSpaceChanges: readonly KeptFilesSpaceChanges[] = [],
 ): string[] {
   const first = stateChanges[0];
   const keptFromCreation = first !== undefined && first.from === undefined;
   return historyLines(
-    historyOf(stateChanges, edits, [], autoModeChanges, decisions, actions, gitStateOperations),
+    historyOf(
+      stateChanges,
+      edits,
+      [],
+      autoModeChanges,
+      decisions,
+      actions,
+      gitStateOperations,
+      filesSpaceChanges,
+    ),
     keptFromCreation,
   );
 }

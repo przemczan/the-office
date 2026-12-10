@@ -34,6 +34,7 @@ export const FILES_SPACE_ACTION_TOOL_NAMES = [
   "delete_in_files_space",
   "restore_from_bin",
   "rename_files_space",
+  "save_attachment_to_files_space",
 ] as const;
 
 /**

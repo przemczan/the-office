@@ -217,6 +217,31 @@ describe("PostgresFilesSpaceBin", () => {
     expect(await bin.newestHolding(randomUUID())).toBeUndefined();
   });
 
+  it("answers the newest item deleted for good that held an entry, below a folder too", async () => {
+    const filesSpaceId = await aFilesSpace();
+    const fileId = randomUUID();
+    const belowId = randomUUID();
+    const older = anItem(filesSpaceId, "notes.txt", "2003-04-05T10:00:00Z", { entryId: fileId });
+    const newer = anItem(filesSpaceId, "notes.txt", "2003-04-05T11:00:00Z", { entryId: fileId });
+    const stillInBin = anItem(filesSpaceId, "notes.txt", "2003-04-05T12:00:00Z", {
+      entryId: fileId,
+    });
+    const folder = anItem(filesSpaceId, "guides", "2003-04-05T10:00:00Z", {
+      kind: "folder",
+      entriesBelow: [{ id: belowId, path: "deep/setup.md", kind: "file" }],
+    });
+    for (const item of [older, newer, stillInBin, folder]) await bin.add(item);
+    await bin.markDeletedForGood(
+      filesSpaceId,
+      [older.id, newer.id, folder.id],
+      new Date("2003-04-06T00:00:00Z"),
+    );
+
+    expect((await bin.newestDeletedForGood(fileId))?.id).toBe(newer.id);
+    expect((await bin.newestDeletedForGood(belowId))?.id).toBe(folder.id);
+    expect(await bin.newestDeletedForGood(randomUUID())).toBeUndefined();
+  });
+
   it("answers the newest item of each entry, deleted for good too", async () => {
     const filesSpaceId = await aFilesSpace();
     const entryId = randomUUID();

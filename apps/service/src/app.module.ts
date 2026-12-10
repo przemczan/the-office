@@ -100,6 +100,7 @@ import {
   UsersModule,
 } from "./modules/users/index.js";
 import {
+  AttachmentContentsOfWork,
   ConversationsThreadTurns,
   FileJudgements,
   ThreadWorkPlaces,
@@ -123,6 +124,7 @@ import {
 import { WorkstationFigureModule } from "./modules/workstation/index.js";
 import { ProjectSpacesRegistration } from "./project-spaces-registration.js";
 import { BriefFilesSpacesRegistration } from "./brief-files-spaces-registration.js";
+import { FilesSpaceWorkRegistration } from "./files-space-work-registration.js";
 import type { OfficeConfig } from "./platform/config/office-config.js";
 import { DatabaseModule } from "./platform/database/database.module.js";
 import { EarlierRecordsModule } from "./platform/earlier-records/earlier-records.module.js";
@@ -323,13 +325,15 @@ export class AppModule {
     // judgement of a file's kind, as an Attachment's, and Conversations' sessions, whose person and
     // work an Agent's change records.
     const files = FilesModule.register({
-      imports: [projects, work, conversations],
+      imports: [projects, work, conversations, PeopleModule],
       projectFolders: ProjectService,
       projectNames: ProjectService,
       fileKinds: FileJudgements,
       sessionPeople: SessionThreads,
       workPlaces: ThreadWorkPlaces,
       workWorktrees: ThreadWorktrees,
+      attachmentContents: AttachmentContentsOfWork,
+      roleAuthorities: RoleCards,
     });
     return {
       module: AppModule,
@@ -422,8 +426,13 @@ export class AppModule {
         work,
         WorkstationFigureModule,
       ],
-      // Projects reads the Project spaces Files keeps through a port of its own.
-      providers: [ProjectSpacesRegistration, BriefFilesSpacesRegistration],
+      // Projects reads the Project spaces Files keeps through a port of its own; Work and
+      // Conversations read files and folders through registries of their own.
+      providers: [
+        ProjectSpacesRegistration,
+        BriefFilesSpacesRegistration,
+        FilesSpaceWorkRegistration,
+      ],
     };
   }
 }

@@ -53,6 +53,7 @@ import {
   type BranchDeletionRow,
   type StateChangeCauseRow,
 } from "./work.schema.js";
+import { keepNewTaskMentions, keepTaskMentions } from "./work-text-mentions.js";
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -129,6 +130,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export function canBeRowId(id: string): boolean {
   return UUID.test(id);
+}
+
+/**
+ * `column` is one of `ids`, which must each `canBeRowId`: bound as one array, as a folder's whole
+ * subtree can pass Postgres's limit of bind parameters.
+ */
+export function isAnyUuid(column: Column, ids: readonly string[]): SQL {
+  return sql`${column} = any(${`{${ids.join(",")}}`}::uuid[])`;
 }
 
 /**
@@ -232,6 +241,7 @@ export async function saveTask<Event extends DomainEvent>(
   if (!changed) return { task, event: undefined };
   await transaction.update(tasks).set(taskRowUpdate(changed.task)).where(eq(tasks.id, task.id));
   await keepStateChange(transaction, changed);
+  await keepTaskMentions(transaction, task, changed);
   return changed;
 }
 
@@ -242,6 +252,7 @@ export async function insertTask(
 ): Promise<void> {
   await transaction.insert(tasks).values(toTaskRow(created.task));
   await keepStateChange(transaction, created);
+  await keepNewTaskMentions(transaction, created.task);
 }
 
 /** Keeps the change's move between states and its edits with the Task, when it makes them. */
@@ -843,7 +854,15 @@ export function toAttachmentRow(attachment: Attachment): AttachmentRow {
     addedAt: attachment.addedAt,
   };
   return attachment.kind === "link"
-    ? { ...fields, url: attachment.url, mediaType: null, size: null, text: null, sourcePath: null }
+    ? {
+        ...fields,
+        url: attachment.url,
+        mediaType: null,
+        size: null,
+        text: null,
+        sourcePath: null,
+        copiedFrom: null,
+      }
     : {
         ...fields,
         url: null,
@@ -851,6 +870,7 @@ export function toAttachmentRow(attachment: Attachment): AttachmentRow {
         size: attachment.size,
         text: attachment.text,
         sourcePath: attachment.sourcePath ?? null,
+        copiedFrom: attachment.copiedFrom ?? null,
       };
 }
 
@@ -874,6 +894,7 @@ export function toAttachment(row: AttachmentRow): Attachment {
     size: present(row.size),
     text: row.text ?? false,
     sourcePath: row.sourcePath ?? undefined,
+    ...(row.copiedFrom !== null && { copiedFrom: row.copiedFrom }),
   };
 }
 

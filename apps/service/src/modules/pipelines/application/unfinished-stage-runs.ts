@@ -4,9 +4,12 @@ import { TaskStagesRepository } from "../ports/task-stages-repository.js";
 
 /** A Task's Stage run that hasn't ended, with its Stage's name. */
 export interface UnfinishedStageRun {
+  readonly id: string;
   readonly number: number;
   /** Its Stage's name in the Task's Stages; its key when the Task no longer has it. */
   readonly stageName: string;
+  /** Its Agent Stage's Thread; undefined for a Script Stage's run and before it opens one. */
+  readonly threadId: string | undefined;
 }
 
 /** Which Tasks' Stage runs haven't ended, as Work's git state names them (spec §5.5). */
@@ -21,7 +24,15 @@ export class UnfinishedStageRuns {
   async unfinishedOf(taskIds: readonly string[]): Promise<ReadonlyMap<string, UnfinishedStageRun>> {
     if (taskIds.length === 0) return new Map();
     const runs = await this.runs.listOfTasks(taskIds);
-    const newest = new Map<string, { readonly number: number; readonly stageKey: string }>();
+    const newest = new Map<
+      string,
+      {
+        readonly id: string;
+        readonly number: number;
+        readonly stageKey: string;
+        readonly threadId: string | undefined;
+      }
+    >();
     for (const run of runs) {
       if (run.outcome !== undefined) continue;
       const known = newest.get(run.taskId);
@@ -29,10 +40,10 @@ export class UnfinishedStageRuns {
     }
     const unfinished = new Map<string, UnfinishedStageRun>();
     await Promise.all(
-      [...newest].map(async ([taskId, { number, stageKey }]) => {
+      [...newest].map(async ([taskId, { id, number, stageKey, threadId }]) => {
         const stages = (await this.taskStages.find(taskId))?.stages;
         const stageName = stages?.find(({ key }) => key === stageKey)?.name ?? stageKey;
-        unfinished.set(taskId, { number, stageName });
+        unfinished.set(taskId, { id, number, stageName, threadId });
       }),
     );
     return unfinished;

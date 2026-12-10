@@ -1,4 +1,5 @@
 import type { Author } from "./author.js";
+import { filesSpaceLinkWords, type ListedAttachment } from "./listed-attachments.js";
 
 /** What an Attachment is attached to. */
 export type AttachmentOwner =
@@ -44,6 +45,18 @@ interface StoredFile {
    * uploads and for files attached before it was kept.
    */
   readonly sourcePath: string | undefined;
+  /** An Attach a copy's origin, kept with no live link back; undefined for any other file. */
+  readonly copiedFrom?: CopyOrigin;
+}
+
+/**
+ * Where an Attach a copy came from (spec §2.1.2, "Attach a copy"): the Files space, by id and by
+ * its name then, and the file's path then.
+ */
+export interface CopyOrigin {
+  readonly filesSpaceId: string;
+  readonly filesSpaceName: string;
+  readonly path: string;
 }
 
 /** A file as it is attached: as the user uploads it, or as an Agent attaches it. */
@@ -55,6 +68,8 @@ export interface NewFile {
   readonly text: boolean;
   /** Relative to the Task's worktree, for a file an Agent attaches from there. */
   readonly sourcePath: string | undefined;
+  /** Where an Attach a copy came from. */
+  readonly copiedFrom?: CopyOrigin;
 }
 
 /** A link as the user gives it. */
@@ -209,7 +224,7 @@ export function zipEntryReadingOf(entry: ZipEntry, content: Uint8Array): ZipEntr
 export const HOW_TO_READ_ATTACHMENTS =
   "Read one with read_attachment, by its id: a text file or a PDF's text by its lines, a long one in slices or by searching it for a phrase; an image as a picture where the engine shows one; any other file by its name, kind and size.";
 
-export function attachmentLines(attachments: readonly Attachment[]): string[] {
+export function attachmentLines(attachments: readonly ListedAttachment[]): string[] {
   if (attachments.length === 0) return ["None."];
   return attachments.map(
     (attachment) =>
@@ -219,12 +234,16 @@ export function attachmentLines(attachments: readonly Attachment[]): string[] {
 
 /**
  * What an Attachment is, in a few words: a link with its address, a file with its kind and size,
- * a file of no other kind that is text named a text file.
+ * a file of no other kind that is text named a text file, a Files space link with what it shows.
  */
-export function attachmentKindWords(attachment: Attachment): string {
+export function attachmentKindWords(attachment: ListedAttachment): string {
   if (attachment.kind === "link") return `link to ${attachment.url}`;
+  if (attachment.kind === "files-space-link") return filesSpaceLinkWords(attachment);
   const kind = attachment.kind === "file" && attachment.text ? "text file" : attachment.kind;
-  return `${kind}, ${attachment.mediaType}, ${attachment.size} bytes`;
+  const copy = attachment.copiedFrom
+    ? `, a copy of ${attachment.copiedFrom.path} in ${attachment.copiedFrom.filesSpaceName}`
+    : "";
+  return `${kind}, ${attachment.mediaType}, ${attachment.size} bytes${copy}`;
 }
 
 /** The link as it is kept: named by its URL when no name is given. */

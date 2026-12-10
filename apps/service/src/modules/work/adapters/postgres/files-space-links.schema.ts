@@ -53,6 +53,9 @@ export const workFilesSpaceMentions = pgTable(
     stageRunId: uuid("stage_run_id"),
     filesSpaceId: uuid("files_space_id").notNull(),
     entryId: uuid("entry_id").notNull(),
+    /** Who wrote the text that mentions it, and when, as Linked from shows them. */
+    mentionedBy: jsonb("mentioned_by").$type<AuthorRow>().notNull(),
+    mentionedAt: timestamp("mentioned_at", { withTimezone: true }).notNull(),
   },
   (table) => [
     index("work_files_space_mentions_record").on(table.recordKind, table.recordId),

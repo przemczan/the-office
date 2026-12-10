@@ -3,6 +3,8 @@ import { Injectable } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { TaskDecisions } from "../ports/task-decisions.js";
+import { FilesSpaceWorkChangeRepository } from "../ports/files-space-work-change-repository.js";
+import type { KeptFilesSpaceChanges } from "../domain/files-space-work-changes.js";
 import { SavedDropReasonService } from "./saved-drop-reason-service.js";
 import { TaskLocks } from "./task-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
@@ -163,6 +165,7 @@ export class TaskService {
     private readonly heldBranches: HeldBranches,
     private readonly decisions: TaskDecisions,
     private readonly gitStateOperations: ProjectGitStateOperations,
+    private readonly filesSpaceChanges: FilesSpaceWorkChangeRepository,
   ) {}
 
   /**
@@ -427,16 +430,25 @@ export class TaskService {
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "task", id } as const;
-    const [stateChanges, edits, removals, autoModeChanges, decisions, actions, operations] =
-      await Promise.all([
-        this.repository.stateChangesOf(id),
-        this.edits.of(record),
-        this.edits.attachmentRemovalsOf(record),
-        this.edits.autoModeChangesOf(record),
-        this.decisions.autoModeRecordsOn(id),
-        this.edits.autoModeActionsOf(id),
-        this.gitStateOperationsOf(id),
-      ]);
+    const [
+      stateChanges,
+      edits,
+      removals,
+      autoModeChanges,
+      decisions,
+      actions,
+      operations,
+      filesSpaceChanges,
+    ] = await Promise.all([
+      this.repository.stateChangesOf(id),
+      this.edits.of(record),
+      this.edits.attachmentRemovalsOf(record),
+      this.edits.autoModeChangesOf(record),
+      this.decisions.autoModeRecordsOn(id),
+      this.edits.autoModeActionsOf(id),
+      this.gitStateOperationsOf(id),
+      this.filesSpaceChangesOf(id),
+    ]);
     return historyOf(
       stateChanges,
       edits,
@@ -445,7 +457,13 @@ export class TaskService {
       decisions,
       actions,
       operations,
+      filesSpaceChanges,
     );
+  }
+
+  /** The changes the Task's Agents made in the Files spaces, oldest first, for its History. */
+  filesSpaceChangesOf(id: string): Promise<readonly KeptFilesSpaceChanges[]> {
+    return this.filesSpaceChanges.of({ kind: "task", id });
   }
 
   /** The Task's git-state operations on its worktree, the first started first, for its History. */

@@ -46,7 +46,7 @@ export class FilesSpaceLinkedCounts {
         };
       }),
     );
-    return this.links.linkedCounts(filesSpace.id, entries);
+    return this.links.linkedCounts(entries);
   }
 
   /**
@@ -64,7 +64,6 @@ export class FilesSpaceLinkedCounts {
       for (const id of new Set(binItemIds)) items.push(await this.writes.binItemOf(filesSpace, id));
     }
     const { total } = await this.links.linkedCounts(
-      filesSpace.id,
       items.map(({ entryId, entriesBelow }) => ({
         entryId,
         below: entriesBelow.map(({ id }) => id),

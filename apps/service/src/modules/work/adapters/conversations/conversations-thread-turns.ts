@@ -2,7 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { ThreadsAtWork } from "../../../conversations/index.js";
 import { ThreadTurns } from "../../ports/thread-turns.js";
 
-/** Whether a Thread has a turn running, as Conversations' ThreadsAtWork tracks it in memory. */
+/**
+ * Whether a Thread has a turn running, as Conversations' ThreadsAtWork tracks it in memory, and
+ * when its running turn began, as the Thread keeps it.
+ */
 @Injectable()
 export class ConversationsThreadTurns extends ThreadTurns {
   constructor(private readonly threads: ThreadsAtWork) {
@@ -15,5 +18,9 @@ export class ConversationsThreadTurns extends ThreadTurns {
 
   async isTurnRunningOnTask(taskId: string): Promise<boolean> {
     return this.threads.isTurnRunningOnTask(taskId);
+  }
+
+  turnStartedAt(threadId: string): Promise<Date | undefined> {
+    return this.threads.turnStartedAt(threadId);
   }
 }

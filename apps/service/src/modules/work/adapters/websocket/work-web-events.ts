@@ -6,6 +6,7 @@ import {
   AttachmentMoved,
   AttachmentRemoved,
   AttachmentReplaced,
+  FilesSpaceLinkAdded,
 } from "../../domain/attachment-events.js";
 import {
   IdeaCaptured,
@@ -559,6 +560,11 @@ export class WorkWebEvents implements OnModuleInit {
       type: "attachment.added",
       attachmentId: event.attachment.id,
       owner: toOwnerResponse(event.attachment.owner),
+    }));
+    this.forwarding.forward(FilesSpaceLinkAdded, (event): WebEventOf<"attachment.added"> => ({
+      type: "attachment.added",
+      attachmentId: event.linkId,
+      owner: toOwnerResponse(event.owner),
     }));
     this.forwarding.forward(AttachmentReplaced, (event): WebEventOf<"attachment.replaced"> => ({
       type: "attachment.replaced",

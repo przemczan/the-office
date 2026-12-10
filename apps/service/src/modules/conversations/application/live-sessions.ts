@@ -3,6 +3,10 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import type { EngineSessions } from "../../engine/index.js";
+import {
+  withMentionedFilesSpaceEntries,
+  type FilesSpaceMention,
+} from "../domain/files-space-mention.js";
 import { withMentionedRecords, type Mention } from "../domain/mention.js";
 import { latestWriter, type MessageDelivery, type MessageImage } from "../domain/message.js";
 import { withOpenPageRecord, type OpenPage } from "../domain/open-page.js";
@@ -98,6 +102,8 @@ export interface BargeInWritten {
   readonly text: string;
   readonly writtenBy: UserRef;
   readonly mentions: readonly Mention[];
+  /** The files and folders of Files spaces it mentions; none when left out. */
+  readonly filesSpaceMentions?: readonly FilesSpaceMention[];
   /** The page open beside the chat drawer as it was sent; a chat's only. */
   readonly openPage: OpenPage | undefined;
   readonly images: readonly MessageImage[];
@@ -306,7 +312,7 @@ export class LiveSessions {
   async bargeIn(
     thread: Thread,
     personName: string | undefined,
-    { text, writtenBy, mentions, openPage, images }: BargeInWritten,
+    { text, writtenBy, mentions, filesSpaceMentions = [], openPage, images }: BargeInWritten,
   ): Promise<Thread> {
     const bargeIns = this.bargeIns.get(thread.id);
     if (!bargeIns) {
@@ -315,6 +321,11 @@ export class LiveSessions {
       ]);
     }
     const mentioned = await this.mentionedRecords.read(mentions);
+    const filesMentioned = await this.mentionedRecords.filesSpaceEntries(
+      { threadId: thread.id, roleKey: thread.roleKey, sessionId: thread.session?.id },
+      filesSpaceMentions,
+      mentions,
+    );
     // Read before the message is logged, so the log holds only the messages before it.
     const page = await this.mentionedRecords.openPageOfRunningSession(
       thread.id,
@@ -330,7 +341,10 @@ export class LiveSessions {
     );
     const said = {
       id,
-      text: withOpenPageRecord(withMentionedRecords(fromUser, mentioned), page),
+      text: withOpenPageRecord(
+        withMentionedFilesSpaceEntries(withMentionedRecords(fromUser, mentioned), filesMentioned),
+        page,
+      ),
       ...(contents.length > 0 && { images: contents }),
     };
     if (!bargeIns.take(said)) await this.mark(thread.id, [id], "not-delivered");

@@ -25,15 +25,15 @@ export interface PlaceLinking {
   readonly place: { readonly kind: LinkPlace["kind"]; readonly id: string };
 }
 
-/** Answers, for one module, which of its places link entries of a Files space. */
+/**
+ * Answers, for one module, which of its places link Files space entries. An entry is asked by its
+ * id alone, as a move to another Files space keeps it and its links follow it.
+ */
 export interface LinkedFromFiller {
-  /** The places that link one entry, as its page lists them. */
-  linkedFrom(filesSpaceId: string, entryId: string): Promise<LinkedFrom>;
+  /** The places that link one entry, each once, as its page lists them. */
+  linkedFrom(entryId: string): Promise<LinkedFrom>;
   /** Each place that links any of these entries, once per entry it links. */
-  placesLinking(
-    filesSpaceId: string,
-    entryIds: readonly string[],
-  ): Promise<readonly PlaceLinking[]>;
+  placesLinking(entryIds: readonly string[]): Promise<readonly PlaceLinking[]>;
 }
 
 /** An entry whose links are counted, with the ids of what is below it, which count in the total. */
@@ -65,13 +65,21 @@ export class FilesSpaceLinkedFrom {
     this.fillers.set(name, filler);
   }
 
-  /** Every filler's places, in the order the fillers were added, and the sum of their totals. */
-  async linkedFrom(filesSpaceId: string, entryId: string): Promise<LinkedFrom> {
+  /**
+   * Every filler's places together and the sum of their totals. The screen leaves the order open:
+   * the newest first, as each filler gives its own.
+   */
+  async linkedFrom(entryId: string): Promise<LinkedFrom> {
     const answers = await Promise.all(
-      [...this.fillers.values()].map((filler) => filler.linkedFrom(filesSpaceId, entryId)),
+      [...this.fillers.values()].map((filler) => filler.linkedFrom(entryId)),
     );
     return {
-      places: answers.flatMap(({ places }) => places),
+      places: answers
+        .flatMap(({ places }) => places)
+        .toSorted(
+          (one, other) =>
+            other.at.getTime() - one.at.getTime() || placeKey(one).localeCompare(placeKey(other)),
+        ),
       total: answers.reduce((sum, { total }) => sum + total, 0),
     };
   }
@@ -80,17 +88,14 @@ export class FilesSpaceLinkedFrom {
    * How many distinct places link each entry, and how many link any entry or anything below one,
    * each place counted once however many of them it links.
    */
-  async linkedCounts(
-    filesSpaceId: string,
-    entries: readonly EntryToCount[],
-  ): Promise<LinkedCounts> {
+  async linkedCounts(entries: readonly EntryToCount[]): Promise<LinkedCounts> {
     const asked = [...new Set(entries.flatMap(({ entryId, below }) => [entryId, ...below]))];
     const linking =
       asked.length === 0
         ? []
         : (
             await Promise.all(
-              [...this.fillers.values()].map((filler) => filler.placesLinking(filesSpaceId, asked)),
+              [...this.fillers.values()].map((filler) => filler.placesLinking(asked)),
             )
           ).flat();
     const placesOf = new Map<string, Set<string>>();

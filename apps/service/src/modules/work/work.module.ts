@@ -70,6 +70,14 @@ import { TasksController } from "./adapters/http/tasks.controller.js";
 import { TestTargetsSetUpsController } from "./adapters/http/test-targets-set-ups.controller.js";
 import { TaskResponses } from "./adapters/http/task-responses.js";
 import { PostgresAttachmentRepository } from "./adapters/postgres/postgres-attachment-repository.js";
+import { PostgresFilesSpaceLinkRepository } from "./adapters/postgres/postgres-files-space-link-repository.js";
+import { PostgresWorkFilesSpaceMentions } from "./adapters/postgres/postgres-work-files-space-mentions.js";
+import { PostgresFilesSpaceWorkChanges } from "./adapters/postgres/postgres-files-space-work-changes.js";
+import { WorkFilesSpaceMentions } from "./ports/work-files-space-mentions.js";
+import { FilesSpaceWorkChangeRepository } from "./ports/files-space-work-change-repository.js";
+import { HandoverNoteMentions } from "./application/handover-note-mentions.js";
+import { WorkLinkedFrom } from "./application/work-linked-from.js";
+import { FilesSpaceWorkChanges } from "./application/files-space-work-changes.js";
 import { PostgresFireAlarmRepository } from "./adapters/postgres/postgres-fire-alarm-repository.js";
 import { PostgresIdeaRepository } from "./adapters/postgres/postgres-idea-repository.js";
 import { PostgresDayRecords } from "./adapters/postgres/postgres-day-records.js";
@@ -117,6 +125,7 @@ import { SearchService } from "./application/search-service.js";
 import { StageScreenshots } from "./application/stage-screenshots.js";
 import { ThreadWorkPlaces, ThreadWorktrees } from "./application/thread-work-places.js";
 import { FileJudgements } from "./application/file-judgements.js";
+import { AttachmentContentsOfWork } from "./application/attachment-contents.js";
 import { UsageWindowResumes } from "./application/usage-window-resumes.js";
 import { QueueService } from "./application/queue-service.js";
 import { StartConditionsReader } from "./application/start-conditions.js";
@@ -151,6 +160,9 @@ import { AttachmentFiles } from "./ports/attachment-files.js";
 import { PdfPages } from "./ports/pdf-pages.js";
 import { ZipFiles } from "./ports/zip-files.js";
 import { AttachmentRepository } from "./ports/attachment-repository.js";
+import { FilesSpaceLinkRepository } from "./ports/files-space-link-repository.js";
+import { FilesSpaceEntries } from "./application/files-space-entries.js";
+import { FilesSpaceLinkService } from "./application/files-space-link-service.js";
 import { FireAlarmRepository } from "./ports/fire-alarm-repository.js";
 import { IdeaCards } from "./ports/idea-cards.js";
 import { IdeaRepository } from "./ports/idea-repository.js";
@@ -331,6 +343,9 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: RecordEdits, useClass: PostgresRecordEdits },
         { provide: QueueRepository, useClass: PostgresQueueRepository },
         { provide: AttachmentRepository, useClass: PostgresAttachmentRepository },
+        { provide: FilesSpaceLinkRepository, useClass: PostgresFilesSpaceLinkRepository },
+        { provide: WorkFilesSpaceMentions, useClass: PostgresWorkFilesSpaceMentions },
+        { provide: FilesSpaceWorkChangeRepository, useClass: PostgresFilesSpaceWorkChanges },
         { provide: AttachmentFiles, useClass: FilesystemAttachmentFiles },
         { provide: PdfPages, useClass: UnpdfPdfPages },
         { provide: ZipFiles, useClass: YauzlZipFiles },
@@ -398,6 +413,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         BranchPublications,
         HeldBranches,
         AttachmentService,
+        FilesSpaceEntries,
+        FilesSpaceLinkService,
         SearchService,
         SavedViewService,
         SavedDropReasonService,
@@ -429,8 +446,12 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         IdeaRecords,
         StageScreenshots,
         FileJudgements,
+        AttachmentContentsOfWork,
         ThreadWorkPlaces,
         ThreadWorktrees,
+        HandoverNoteMentions,
+        WorkLinkedFrom,
+        FilesSpaceWorkChanges,
         WorkWebEvents,
         TaskResponses,
         WorkPromptTemplates,
@@ -490,8 +511,13 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskEngineChecks,
         StageScreenshots,
         FileJudgements,
+        AttachmentContentsOfWork,
         ThreadWorkPlaces,
         ThreadWorktrees,
+        HandoverNoteMentions,
+        WorkLinkedFrom,
+        FilesSpaceWorkChanges,
+        FilesSpaceEntries,
       ],
     };
   }

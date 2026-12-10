@@ -157,7 +157,12 @@ describe("TaskGitState: the Task's rules", () => {
 
   it("refuses while a Stage run of the Task hasn't ended", async () => {
     const { gitState, stageRuns, git } = service(aTask({ state: "done" }));
-    stageRuns.unfinished.set("task-1", { number: 3, stageName: "Review" });
+    stageRuns.unfinished.set("task-1", {
+      id: "run-3",
+      number: 3,
+      stageName: "Review",
+      threadId: undefined,
+    });
 
     const [reason] = await refusalOf(gitState.discard("task-1", DISCARD, AUTHOR));
 

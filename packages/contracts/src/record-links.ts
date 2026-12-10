@@ -90,14 +90,63 @@ function recordKey(link: RecordLink): string {
   }
 }
 
+/**
+ * A file or folder of a Files space a text links (spec §2.17, "Linking files and folders"): by its
+ * page's address, the Files space's id and the entry's, never its path.
+ */
+export interface FilesSpaceEntryLink {
+  readonly kind: "file" | "folder";
+  readonly filesSpaceId: string;
+  readonly entryId: string;
+}
+
+/** The path of the file's or folder's page in the web app. */
+export function filesSpaceEntryPath(link: FilesSpaceEntryLink): string {
+  const part = link.kind === "folder" ? "folders" : "files";
+  return `/files-spaces/${link.filesSpaceId}/${part}/${link.entryId}`;
+}
+
+/** The file or folder a link points to, or undefined for any other link. Takes a path or a full URL. */
+export function filesSpaceEntryLinkOf(href: string): FilesSpaceEntryLink | undefined {
+  let url: URL;
+  try {
+    url = new URL(href, BASE);
+  } catch {
+    return undefined;
+  }
+  const match = FILES_SPACE_ENTRY_PATH.exec(url.pathname);
+  if (match === null) return undefined;
+  const [, filesSpaceId = "", part, entryId = ""] = match;
+  if (!isUuid(filesSpaceId) || !isUuid(entryId)) return undefined;
+  return { kind: part === "folders" ? "folder" : "file", filesSpaceId, entryId };
+}
+
+/**
+ * The files and folders a text links to, each once by its entry's id, in the order first linked:
+ * Markdown links, as the `@` picker and Agents write them, and pasted URLs alike. A path written
+ * as text links nothing.
+ */
+export function filesSpaceEntryLinksIn(text: string): FilesSpaceEntryLink[] {
+  const found = new Map<string, FilesSpaceEntryLink>();
+  for (const [candidate] of text.matchAll(FILES_SPACE_LINK_CANDIDATE)) {
+    const link = filesSpaceEntryLinkOf(candidate.replace(/[.,;:!?]+$/, ""));
+    if (link && !found.has(link.entryId)) found.set(link.entryId, link);
+  }
+  return [...found.values()];
+}
+
 /** Resolves paths; a full URL keeps its own origin, which the records don't depend on. */
 const BASE = "http://the-office.invalid";
 const TASK_PATH = /^\/tasks\/([^/]+)\/?$/;
 const INITIATIVE_PATH = /^\/work\/initiatives\/([^/]+)\/?$/;
 const IDEAS_PATH = /^\/work\/ideas\/?$/;
+const FILES_SPACE_ENTRY_PATH = /^\/files-spaces\/([^/]+)\/(files|folders)\/([^/]+)\/?$/;
 /** A path or URL up to the next space, bracket or quote, where Markdown and prose end a link. */
 const LINK_CANDIDATE =
   /(?:https?:\/\/[^\s/()<>[\]"']+)?\/(?:tasks|work\/(?:ideas|initiatives))[^\s()<>[\]"']*/g;
+
+const FILES_SPACE_LINK_CANDIDATE =
+  /(?:https?:\/\/[^\s/()<>[\]"']+)?\/files-spaces\/[^\s()<>[\]"']*/g;
 
 const uuidSchema = z.uuid();
 

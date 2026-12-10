@@ -1129,7 +1129,7 @@ export class InitiativeThreadsForTests extends InitiativeThreads {
   }
 }
 
-/** The Threads with a turn running: none unless a test starts one. */
+/** The Threads with a turn running, and when each began: none unless a test starts one. */
 @Injectable()
 export class ThreadTurnsForTests extends ThreadTurns {
   readonly running = new Set<string>();
@@ -1143,6 +1143,13 @@ export class ThreadTurnsForTests extends ThreadTurns {
 
   async isTurnRunningOnTask(taskId: string): Promise<boolean> {
     return this.runningOnTasks.has(taskId);
+  }
+
+  /** When each Thread's running turn began, as a test sets it; none for the others. */
+  readonly turnsStartedAt = new Map<string, Date>();
+
+  async turnStartedAt(threadId: string): Promise<Date | undefined> {
+    return this.turnsStartedAt.get(threadId);
   }
 }
 

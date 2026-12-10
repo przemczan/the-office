@@ -7,6 +7,7 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -90,6 +91,24 @@ export class PostgresFilesSpaceBin extends FilesSpaceBinRepository {
       .where(
         and(
           isNull(filesSpaceBin.deletedForGoodAt),
+          or(
+            eq(filesSpaceBin.entryId, entryId),
+            sql`${filesSpaceBin.entriesBelow} @> ${JSON.stringify([{ id: entryId }])}::jsonb`,
+          ),
+        ),
+      )
+      .orderBy(desc(filesSpaceBin.deletedAt), asc(filesSpaceBin.id))
+      .limit(1);
+    return row === undefined ? undefined : itemOf(row);
+  }
+
+  async newestDeletedForGood(entryId: string): Promise<BinItem | undefined> {
+    const [row] = await this.database
+      .select()
+      .from(filesSpaceBin)
+      .where(
+        and(
+          isNotNull(filesSpaceBin.deletedForGoodAt),
           or(
             eq(filesSpaceBin.entryId, entryId),
             sql`${filesSpaceBin.entriesBelow} @> ${JSON.stringify([{ id: entryId }])}::jsonb`,

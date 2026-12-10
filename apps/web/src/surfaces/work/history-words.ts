@@ -28,10 +28,19 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "decision") return decisionWords(entry);
   if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
   if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
+  if (entry.kind === "files-space-changes") return filesSpaceChangesWords(entry);
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`
     : `Moved from ${TASK_STATE_NAMES[entry.from]} to ${to} by ${entry.by}`;
+}
+
+type FilesSpaceChangesEntry = Extract<HistoryEntry, { kind: "files-space-changes" }>;
+
+/** An Agent's changes in the Files spaces in one Stage run or turn: who, and how many. */
+function filesSpaceChangesWords({ by, changes }: FilesSpaceChangesEntry): string {
+  const count = changes.length === 1 ? "1 change" : `${changes.length} changes`;
+  return `${count} in the Files spaces by ${by}`;
 }
 
 type AutoModeActionEntry = Extract<HistoryEntry, { kind: "auto-mode-action" }>;

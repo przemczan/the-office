@@ -4,6 +4,7 @@ import { DATABASE, type Database } from "../../../../platform/database/database.
 import { forgettingReads, readKey, readOnce } from "../../../../platform/database/read-scope.js";
 import type { Attachment, AttachmentOwner, StoredFileAttachment } from "../../domain/attachment.js";
 import { AttachmentRepository } from "../../ports/attachment-repository.js";
+import { filesSpaceLinks } from "./files-space-links.schema.js";
 import { attachments, attachmentTexts } from "./work.schema.js";
 import type { AttachmentRemoval } from "../../domain/record-edits.js";
 import { keepAttachmentRemovals, toAttachment, toAttachmentRow } from "./work-rows.js";
@@ -106,10 +107,21 @@ export class PostgresAttachmentRepository extends AttachmentRepository {
   }
 
   /** Each text goes with its Attachment. */
-  async removeAll(ids: readonly string[], removals: readonly AttachmentRemoval[]): Promise<void> {
+  async removeAll(
+    ids: readonly string[],
+    removals: readonly AttachmentRemoval[],
+    filesSpaceLinkIds: readonly string[] = [],
+  ): Promise<void> {
     await forgettingReads(() =>
       this.database.transaction(async (transaction) => {
-        await transaction.delete(attachments).where(inArray(attachments.id, [...ids]));
+        if (ids.length > 0) {
+          await transaction.delete(attachments).where(inArray(attachments.id, [...ids]));
+        }
+        if (filesSpaceLinkIds.length > 0) {
+          await transaction
+            .delete(filesSpaceLinks)
+            .where(inArray(filesSpaceLinks.id, [...filesSpaceLinkIds]));
+        }
         await keepAttachmentRemovals(transaction, removals);
       }),
     );

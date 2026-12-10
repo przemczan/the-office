@@ -19,6 +19,8 @@ import {
 import type { LinesPart } from "../../../../platform/file-reading/text-lines.js";
 import { CORE_AREA, OfficeToolRegistry } from "../../../engine/index.js";
 import { AttachmentService } from "../../application/attachment-service.js";
+import { FilesSpaceEntries } from "../../application/files-space-entries.js";
+import { FilesSpaceLinkService } from "../../application/files-space-link-service.js";
 import { IdeaRecords } from "../../application/idea-records.js";
 import { IdeaService } from "../../application/idea-service.js";
 import {
@@ -30,9 +32,10 @@ import { TaskService } from "../../application/task-service.js";
 import {
   attachmentKindWords,
   fileReadingOf,
-  type Attachment,
+  type AttachmentOwner,
   type StoredFileAttachment,
 } from "../../domain/attachment.js";
+import type { ListedFilesSpaceLink } from "../../domain/listed-attachments.js";
 import type { Idea } from "../../domain/idea.js";
 import { whereOf } from "../../domain/linked-records.js";
 import { PRIORITIES, TASK_KINDS, type Task, type TaskSummary } from "../../domain/task.js";
@@ -63,6 +66,9 @@ export const CREATE_INITIATIVE = "create_initiative";
  */
 export const ATTACHMENT_ANSWER_BUDGET = TOOL_ANSWER_BUDGET;
 
+/** The most entries read_attachment lists of a folder a Files space link names. */
+export const FOLDER_LINK_LISTING = 50;
+
 /**
  * The Office tools sessions work with Work's records by (spec §6): every session reads every Task,
  * Idea and Attachment, whatever it is on; every Thread the user talks in also captures an Idea and
@@ -84,6 +90,8 @@ export class WorkOfficeTools implements OnModuleInit {
     private readonly sessionPeople: SessionPeople,
     private readonly sessionTasks: SessionTasks,
     private readonly ideaCards: IdeaCards,
+    private readonly filesSpaceLinks: FilesSpaceLinkService,
+    private readonly filesSpaceEntries: FilesSpaceEntries,
   ) {}
 
   onModuleInit(): void {
@@ -159,8 +167,7 @@ export class WorkOfficeTools implements OnModuleInit {
     this.registry.register({
       name: READ_ATTACHMENT,
       area: CORE_AREA,
-      description:
-        "Reads any Attachment by its id, whether a Task's (archived ones too), an Idea's or an Initiative's, names what it belongs to, and answers by what it holds. A text file (a document, a CSS or JSON file, a log: any file whose bytes are text) is read by its lines, each with its number, like a file with Read and Grep: give fromLine and lineCount for a slice of it, or a search phrase for the lines that hold it with a few lines around each. A PDF's text is read the same way, with a marker line before each page. One answer holds only so much, so a long file is read in slices: every answer ends by saying where the file goes on and which fromLine reads on, and a line too long for one answer is cut, its note giving the fromLine and fromCharacter to read on with. A search's line numbers are a slice's, so a match's line given as fromLine reads on from it. An image comes as the picture itself on an engine that shows pictures, else with words saying why it isn't shown. A zip is unzipped as it is read: it lists the files it holds, by path and size, read like a text file's lines; give entry, a path from that list, to read that one file as any of these. Any other file answers its name, kind and size, as it can't be read; a link its address.",
+      description: `Reads any Attachment by its id, whether a Task's (archived ones too), an Idea's or an Initiative's, names what it belongs to, and answers by what it holds. A text file (a document, a CSS or JSON file, a log: any file whose bytes are text) is read by its lines, each with its number, like a file with Read and Grep: give fromLine and lineCount for a slice of it, or a search phrase for the lines that hold it with a few lines around each. A PDF's text is read the same way, with a marker line before each page. One answer holds only so much, so a long file is read in slices: every answer ends by saying where the file goes on and which fromLine reads on, and a line too long for one answer is cut, its note giving the fromLine and fromCharacter to read on with. A search's line numbers are a slice's, so a match's line given as fromLine reads on from it. An image comes as the picture itself on an engine that shows pictures, else with words saying why it isn't shown. A zip is unzipped as it is read: it lists the files it holds, by path and size, read like a text file's lines; give entry, a path from that list, to read that one file as any of these. Any other file answers its name, kind and size, as it can't be read; a link its address. A Files space link answers its file or folder and what it shows now: a folder lists its first ${FOLDER_LINK_LISTING} entries, where your Authority lets you read the Files space, and a file is read with read_files_space_file by its Files space id and entry id.`,
       input: z.object({
         attachmentId: z
           .string()
@@ -169,8 +176,10 @@ export class WorkOfficeTools implements OnModuleInit {
           ),
         ...READING_INPUT_SHAPE,
       }),
-      run: ({ attachmentId, entry, ...reading }) =>
+      run: ({ attachmentId, entry, ...reading }, { sessionId }) =>
         answered(async () => {
+          const link = await this.filesSpaceLinks.find(attachmentId);
+          if (link) return this.filesSpaceLinkAnswer(link, sessionId);
           const attachment = await this.attachments.read(attachmentId);
           const opening = `${await this.ownerWords(attachment)}\n\n${attachment.name} (${attachmentKindWords(attachment)})`;
           if (attachment.kind === "link") {
@@ -198,6 +207,33 @@ export class WorkOfficeTools implements OnModuleInit {
           }
         }),
     });
+  }
+
+  /**
+   * A Files space link (spec §2.17, "Folder link listing"): a folder's first entries and how many
+   * more, as the session's Read files allows; a file is read with the Files space's own tool.
+   */
+  private async filesSpaceLinkAnswer(
+    link: ListedFilesSpaceLink,
+    sessionId: string,
+  ): Promise<string> {
+    const opening = `${await this.ownerWords(link)}\n\n${link.name} (${attachmentKindWords(link)})`;
+    if (link.link.state !== "there") return `${opening}. It can't be read now.`;
+    const address = { filesSpaceId: link.filesSpaceId, entryId: link.entryId };
+    if (link.link.entry.kind === "file") {
+      return `${opening}. Read it with read_files_space_file, by its Files space id ${address.filesSpaceId} and entry id ${address.entryId}.`;
+    }
+    const folder = await this.filesSpaceEntries.readFolder(sessionId, address, FOLDER_LINK_LISTING);
+    if (!folder.readable) {
+      return `${opening}. ${folder.name ?? link.name} can't be read: ${folder.why}`;
+    }
+    const lines = folder.entries.map(
+      (each) =>
+        `- ${each.name} (${each.kind === "folder" ? "folder" : `file, ${each.size} bytes`}) · entry ${each.entryId}`,
+    );
+    if (lines.length === 0) lines.push("It is empty.");
+    if (folder.more > 0) lines.push(`and ${folder.more} more`);
+    return `${opening}. ${folder.path || "The root folder"} in ${folder.filesSpaceName} holds:\n${lines.join("\n")}\n\nRead a file with read_files_space_file, by Files space id ${address.filesSpaceId} and its entry id.`;
   }
 
   private async linesAnswer(
@@ -428,7 +464,7 @@ export class WorkOfficeTools implements OnModuleInit {
     );
   }
 
-  private async ownerWords({ owner }: Attachment): Promise<string> {
+  private async ownerWords({ owner }: { readonly owner: AttachmentOwner }): Promise<string> {
     switch (owner.kind) {
       case "task": {
         const task = await this.tasks.read(owner.taskId);

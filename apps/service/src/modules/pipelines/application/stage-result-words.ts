@@ -9,9 +9,13 @@ import { TaskStagesRepository } from "../ports/task-stages-repository.js";
 
 /** A Handover note with the Stage and the Role whose person wrote it. */
 export interface HandoverNoteWords {
+  /** The Stage run whose note it is, which Work keys the note's Mentions by. */
+  readonly stageRunId: string;
   readonly stageName: string;
   readonly roleKey: string;
   readonly note: string;
+  /** When its run ended; undefined while it runs. */
+  readonly endedAt: Date | undefined;
 }
 
 /** A Task's own Stages and its runs, outlined for an Off-board Task's card in Work. */
@@ -118,12 +122,14 @@ export class StageResultWords {
 }
 
 function handoverNotesOf(stages: readonly Stage[], runs: readonly StageRun[]): HandoverNoteWords[] {
-  return runs.flatMap(({ stageKey, outcome, roleKey }) => {
+  return runs.flatMap(({ id, stageKey, outcome, roleKey, endedAt }) => {
     const note = outcome?.handoverNote;
     const stage = stages.find(({ key }) => key === stageKey);
     if (note === undefined || stage?.kind !== "agent") return [];
     // A run kept before its Role was recorded named its Stage's Role.
     const wroteIt = roleKey ?? stage.role;
-    return wroteIt === undefined ? [] : [{ stageName: stage.name, roleKey: wroteIt, note }];
+    return wroteIt === undefined
+      ? []
+      : [{ stageRunId: id, stageName: stage.name, roleKey: wroteIt, note, endedAt }];
   });
 }

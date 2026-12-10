@@ -13,7 +13,13 @@ import {
   type IdeaUpdate,
   type ShapedIdea,
 } from "../../ports/idea-repository.js";
+import { moveIdeaLinksIn } from "./postgres-files-space-link-repository.js";
 import { attachments, ideas, initiatives } from "./work.schema.js";
+import {
+  keepIdeaMentions,
+  keepNewIdeaMentions,
+  keepNewInitiativeMentions,
+} from "./work-text-mentions.js";
 import {
   canBeRowId,
   holdManualOrder,
@@ -35,7 +41,12 @@ export class PostgresIdeaRepository extends IdeaRepository {
   }
 
   async add(idea: Idea): Promise<void> {
-    await forgettingReads(() => this.database.insert(ideas).values(toIdeaRow(idea)));
+    await forgettingReads(() =>
+      this.database.transaction(async (transaction) => {
+        await transaction.insert(ideas).values(toIdeaRow(idea));
+        await keepNewIdeaMentions(transaction, idea);
+      }),
+    );
   }
 
   find(id: string): Promise<Idea | undefined> {
@@ -65,6 +76,7 @@ export class PostgresIdeaRepository extends IdeaRepository {
         if (!changed) return { idea, event: undefined };
         await transaction.update(ideas).set(toIdeaRow(changed.idea)).where(eq(ideas.id, id));
         await keepEdits(transaction, { kind: "idea", id }, changed.edits);
+        await keepIdeaMentions(transaction, idea, changed);
         return changed;
       }),
     );
@@ -105,6 +117,7 @@ export class PostgresIdeaRepository extends IdeaRepository {
         await transaction
           .insert(initiatives)
           .values(toInitiativeRow(shaped.initiativeCreated.initiative));
+        await keepNewInitiativeMentions(transaction, shaped.initiativeCreated.initiative);
         await saveShapedIdea(transaction, shaped);
         return shaped;
       }),
@@ -112,7 +125,9 @@ export class PostgresIdeaRepository extends IdeaRepository {
   }
 }
 
-/** The shaped Idea, and its Attachments with what it became as their owner. */
+/**
+ * The shaped Idea, and its Attachments and Files space links with what it became as their owner.
+ */
 async function saveShapedIdea(
   transaction: Transaction,
   shaped: ShapedIdea | IdeaShapedIntoInitiative,
@@ -125,6 +140,13 @@ async function saveShapedIdea(
       .set(ownerColumns(attachment.owner))
       .where(eq(attachments.id, attachment.id));
   }
+  await moveIdeaLinksIn(
+    transaction,
+    idea.id,
+    "taskCreated" in shaped
+      ? { kind: "task", taskId: shaped.taskCreated.task.id }
+      : { kind: "initiative", initiativeId: shaped.initiativeCreated.initiative.id },
+  );
 }
 
 async function heldIdea(transaction: Transaction, id: string): Promise<Idea> {

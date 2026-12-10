@@ -133,4 +133,5 @@ const NOUNS: Readonly<Record<Attachment["kind"], string>> = {
   document: "document",
   file: "file",
   link: "link",
+  "files-space-link": "link",
 };

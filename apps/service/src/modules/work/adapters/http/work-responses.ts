@@ -20,8 +20,11 @@ import type {
   UsageEstimate as UsageEstimateResponse,
   UsageSettings as UsageSettingsResponse,
 } from "@the-office/contracts";
+import { FILES_SPACE_CHANGES, type FilesSpaceChange } from "@the-office/contracts";
 import type { SearchResults } from "../../application/search-service.js";
-import type { Attachment, AttachmentOwner } from "../../domain/attachment.js";
+import { toFilesSpaceLinkStateResponse } from "./files-space-link-responses.js";
+import type { AttachmentOwner } from "../../domain/attachment.js";
+import type { ListedAttachment } from "../../domain/listed-attachments.js";
 import type { Author } from "../../domain/author.js";
 import type { FireAlarm } from "../../domain/fire-alarm.js";
 import type { Idea } from "../../domain/idea.js";
@@ -234,7 +237,7 @@ export function toPullRequestEndedByResponse(by: PullRequestEndedBy): PullReques
   return by.kind === "code-host" ? { kind: "code-host", name: by.name } : toAuthorResponse(by);
 }
 
-export function toAttachmentResponse(attachment: Attachment): AttachmentResponse {
+export function toAttachmentResponse(attachment: ListedAttachment): AttachmentResponse {
   const fields = {
     id: attachment.id,
     owner: toOwnerResponse(attachment.owner),
@@ -242,15 +245,24 @@ export function toAttachmentResponse(attachment: Attachment): AttachmentResponse
     addedBy: toAuthorResponse(attachment.addedBy),
     addedAt: attachment.addedAt.toISOString(),
   };
-  return attachment.kind === "link"
-    ? { kind: "link", ...fields, url: attachment.url }
-    : {
-        kind: attachment.kind,
-        ...fields,
-        mediaType: attachment.mediaType,
-        size: attachment.size,
-        text: attachment.text,
-      };
+  if (attachment.kind === "link") return { kind: "link", ...fields, url: attachment.url };
+  if (attachment.kind === "files-space-link") {
+    return {
+      kind: "files-space-link",
+      ...fields,
+      filesSpaceId: attachment.filesSpaceId,
+      entryId: attachment.entryId,
+      link: toFilesSpaceLinkStateResponse(attachment.link),
+    };
+  }
+  return {
+    kind: attachment.kind,
+    ...fields,
+    mediaType: attachment.mediaType,
+    size: attachment.size,
+    text: attachment.text,
+    ...(attachment.copiedFrom !== undefined && { copiedFrom: attachment.copiedFrom }),
+  };
 }
 
 export function toSearchResultsResponse(results: SearchResults): SearchResultsResponse {
@@ -435,6 +447,18 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
       detail: entry.detail,
     };
   }
+  if (entry.kind === "files-space-changes") {
+    return {
+      kind: "files-space-changes",
+      at,
+      by: stateChangeCauseWords(entry.by),
+      stageRunId: entry.stageRunId ?? null,
+      threadId: entry.threadId ?? null,
+      changes: entry.changes.flatMap(({ change, filesSpaceId, entryId, path, toPath }) =>
+        isFilesSpaceChange(change) ? [{ change, filesSpaceId, entryId, path, toPath }] : [],
+      ),
+    };
+  }
   const by = stateChangeCauseWords(entry.by);
   switch (entry.kind) {
     case "edit":
@@ -450,4 +474,9 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
 
 export function toFireAlarmResponse(alarm: FireAlarm): FireAlarmResponse {
   return alarm.on ? { on: true, since: alarm.since.toISOString(), way: alarm.way } : { on: false };
+}
+
+/** A change Files records, as the contract knows them; a later one is left out. */
+function isFilesSpaceChange(change: string): change is FilesSpaceChange {
+  return (FILES_SPACE_CHANGES as readonly string[]).includes(change);
 }

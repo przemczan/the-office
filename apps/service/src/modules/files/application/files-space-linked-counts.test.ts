@@ -12,7 +12,7 @@ function fillerOf(linking: ReadonlyMap<string, readonly PlaceLinking["place"][]>
     asked,
     filler: {
       linkedFrom: () => Promise.resolve({ places: [], total: 0 }),
-      placesLinking: (_filesSpaceId: string, entryIds: readonly string[]) => {
+      placesLinking: (entryIds: readonly string[]) => {
         asked.push([...entryIds]);
         return Promise.resolve(
           entryIds.flatMap((entryId) =>
@@ -61,7 +61,7 @@ describe("FilesSpaceLinkedFrom.linkedCounts", () => {
       ).filler,
     );
 
-    const counts = await registry.linkedCounts("files-space", [
+    const counts = await registry.linkedCounts([
       { entryId: "a", below: [] },
       { entryId: "folder", below: ["b", "c"] },
     ]);
@@ -73,7 +73,7 @@ describe("FilesSpaceLinkedFrom.linkedCounts", () => {
       ],
       total: 3,
     });
-    expect(await registry.linkedCounts("files-space", [])).toEqual({ entries: [], total: 0 });
+    expect(await registry.linkedCounts([])).toEqual({ entries: [], total: 0 });
   });
 });
 

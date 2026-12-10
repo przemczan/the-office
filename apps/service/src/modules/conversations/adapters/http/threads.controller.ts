@@ -15,6 +15,7 @@ import {
 import {
   chatThreadsDeletionSchema,
   contextOverrideChoiceSchema,
+  filesSpaceEntryLinksIn,
   messageCommand,
   messageImageUploadQuerySchema,
   newMessageSchema,
@@ -290,9 +291,11 @@ export class ThreadsController {
     @SignedIn() signedIn: SignedIn,
   ): Promise<ThreadResponse> {
     const mentions = recordLinksIn(text).map(toMention);
+    const filesSpaceMentions = filesSpaceEntryLinksIn(text);
     return this.toResponse(
       await this.runner.send(id, text, userOf(signedIn), {
         mentions,
+        filesSpaceMentions,
         handoverNoteFrom,
         openPage,
         skillCommandAmong: (names) => skillCommandIn(text, names),

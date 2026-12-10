@@ -57,6 +57,17 @@ export class FilesSpaceBinRepositoryForTests extends FilesSpaceBinRepository {
     return Promise.resolve(holding[0]);
   }
 
+  newestDeletedForGood(entryId: string): Promise<BinItem | undefined> {
+    const held = [...this.items.values()]
+      .filter(
+        (item) =>
+          item.deletedForGoodAt !== null &&
+          (item.entryId === entryId || item.entriesBelow.some(({ id }) => id === entryId)),
+      )
+      .toSorted(newestFirst);
+    return Promise.resolve(held[0]);
+  }
+
   inBin(filesSpaceId: string): Promise<readonly BinItem[]> {
     return Promise.resolve(this.inBinNow(filesSpaceId).toSorted(newestFirst));
   }

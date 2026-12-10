@@ -15,9 +15,11 @@ const stages = [
   { key: "gate", kind: "gate", name: "Gate" },
 ] as unknown as readonly Stage[];
 
-function aRun(stageKey: string, summary: string, handoverNote: string): StageRun {
+const ENDED_AT = new Date("2026-03-01T10:00:00Z");
+
+function aRun(stageKey: string, summary: string, handoverNote: string, id = "run"): StageRun {
   const outcome = { status: "done", summary, handoverNote };
-  return { stageKey, outcome, decisions: [] } as unknown as StageRun;
+  return { id, stageKey, outcome, decisions: [], endedAt: ENDED_AT } as unknown as StageRun;
 }
 
 function wordsOf(runs: readonly StageRun[]): StageResultWords {
@@ -44,11 +46,11 @@ describe("a Task's Stage results, for a person's Thread", () => {
     });
   });
 
-  it("gives every Handover note for the whole Task, with its Stage and Role", async () => {
+  it("gives every Handover note for the whole Task, with its Stage run, Stage and Role", async () => {
     const words = wordsOf([
-      aRun("implement", "Fixed it.", "Left: the logout page."),
-      aRun("review", "Looks right.", "Left: nothing."),
-      aRun("implement", "Fixed the review's finding.", "Left: none."),
+      aRun("implement", "Fixed it.", "Left: the logout page.", "run-1"),
+      aRun("review", "Looks right.", "Left: nothing.", "run-2"),
+      aRun("implement", "Fixed the review's finding.", "Left: none.", "run-3"),
     ]);
 
     await expect(words.ofTask("task")).resolves.toEqual({
@@ -58,9 +60,27 @@ describe("a Task's Stage results, for a person's Thread", () => {
         "- Implement (Agent Stage): done. Fixed the review's finding.",
       ],
       handoverNotes: [
-        { stageName: "Implement", roleKey: "oscar", note: "Left: the logout page." },
-        { stageName: "Review", roleKey: "rui", note: "Left: nothing." },
-        { stageName: "Implement", roleKey: "oscar", note: "Left: none." },
+        {
+          stageRunId: "run-1",
+          stageName: "Implement",
+          roleKey: "oscar",
+          note: "Left: the logout page.",
+          endedAt: ENDED_AT,
+        },
+        {
+          stageRunId: "run-2",
+          stageName: "Review",
+          roleKey: "rui",
+          note: "Left: nothing.",
+          endedAt: ENDED_AT,
+        },
+        {
+          stageRunId: "run-3",
+          stageName: "Implement",
+          roleKey: "oscar",
+          note: "Left: none.",
+          endedAt: ENDED_AT,
+        },
       ],
     });
   });

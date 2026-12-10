@@ -1,10 +1,17 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
 import { PersonRecords } from "../../people/index.js";
+import {
+  eachMentionOnce,
+  type FilesSpaceMention,
+  type MentionedFilesSpaceEntry,
+} from "../domain/files-space-mention.js";
 import { decisionRecordText, type Mention, type MentionedRecord } from "../domain/mention.js";
 import { openPageToGive, type OpenPage, type OpenPageRecord } from "../domain/open-page.js";
+import { ThreadFilesSpaceMentions, type MentionReader } from "../ports/files-space-mentions.js";
 import { ProjectRecordSource } from "../ports/project-record-source.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
+import { FilesSpaceMentionRegistry } from "./files-space-mention-registry.js";
 import { WorkRecords } from "./work-records.js";
 
 /**
@@ -19,11 +26,37 @@ export class MentionedRecords {
     private readonly work: WorkRecords,
     private readonly people: PersonRecords,
     private readonly projects: ProjectRecordSource,
+    // Left out by test apps that give no files or folders with a message.
+    @Optional() private readonly filesSpaces?: FilesSpaceMentionRegistry,
+    @Optional() private readonly filesSpaceMentions?: ThreadFilesSpaceMentions,
   ) {}
 
   /** Each mentioned record as it stands now, in the order mentioned. */
   async read(mentions: readonly Mention[]): Promise<MentionedRecord[]> {
     return readEach(mentions, async (mention) => ({ mention, text: await this.textOf(mention) }));
+  }
+
+  /**
+   * Each file or folder the message mentions, then each one a mentioned Decision's context
+   * mentions, as it stands now (spec §2.17, "Agents and links"), each once.
+   */
+  async filesSpaceEntries(
+    reader: MentionReader,
+    mentions: readonly FilesSpaceMention[],
+    records: readonly Mention[],
+  ): Promise<MentionedFilesSpaceEntry[]> {
+    const decisionIds = records.flatMap((record) =>
+      record.kind === "decision" ? [record.decisionId] : [],
+    );
+    const inDecisions =
+      decisionIds.length > 0 && this.filesSpaceMentions
+        ? await this.filesSpaceMentions.inDecisions(decisionIds)
+        : [];
+    const all = eachMentionOnce(mentions, inDecisions);
+    if (all.length === 0) return [];
+    return this.filesSpaces
+      ? this.filesSpaces.read(reader, all)
+      : all.map((mention) => ({ mention, state: undefined }));
   }
 
   /** The Open page's record as it stands now. */

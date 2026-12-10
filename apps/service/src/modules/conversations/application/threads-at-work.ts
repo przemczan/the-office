@@ -29,6 +29,16 @@ export class ThreadsAtWork {
   }
 
   /**
+   * When the Thread's running turn began, as the Thread keeps it (`answeringSince`), so it holds
+   * across a restart: undefined while it waits, for one The Office doesn't know, and for one
+   * answering since before The Office kept it.
+   */
+  async turnStartedAt(threadId: string): Promise<Date | undefined> {
+    const thread = await this.repository.find(threadId);
+    return thread?.state === "answering" ? thread.answeringSince : undefined;
+  }
+
+  /**
    * Whether any Thread on the Task, its Stage Threads among them, has its person in a turn now, as
    * `isTurnRunning` tells it of each.
    */

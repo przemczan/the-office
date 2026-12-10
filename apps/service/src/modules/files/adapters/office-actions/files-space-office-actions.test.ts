@@ -7,6 +7,7 @@ import {
   RENAME_FILES_SPACE_ACTION,
   RESCAN_FILES_SPACE_ACTION,
   RESTORE_FROM_BIN_ACTION,
+  SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
   SET_FILES_SPACE_SETTINGS_ACTION,
   SET_PROJECT_SPACE_ACTION,
   WRITE_FILES_SPACE_FILE_ACTION,
@@ -15,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
+import { FilesSpaceAttachmentSaves } from "../../application/files-space-attachment-saves.js";
 import { FilesSpaceBin } from "../../application/files-space-bin.js";
 import { FilesSpaceFiles } from "../../application/files-space-files.js";
 import { FilesSpaceIndex } from "../../application/files-space-index.js";
@@ -29,6 +31,7 @@ import {
   type FilesTestbed,
 } from "../../application/files-application.fixtures.js";
 import { FilesSpaceRescanned, FilesSpaceSettingsChanged } from "../../domain/files-space-events.js";
+import { AttachmentContents } from "../../ports/attachment-contents.js";
 import { ProjectNames } from "../../ports/project-names.js";
 import { SessionPeople } from "../../ports/session-people.js";
 import { FilesSpaceOfficeActionsController } from "../http/files-space-office-actions.controller.js";
@@ -80,6 +83,8 @@ beforeEach(async () => {
       { provide: ProjectSpaces, useValue: files.projectSpaces },
       { provide: ProjectNames, useValue: files.projectNames },
       { provide: FilesSpaceWorksPlaces, useValue: files.worksPlaces },
+      { provide: FilesSpaceAttachmentSaves, useValue: files.attachmentSaves },
+      { provide: AttachmentContents, useValue: files.attachments },
       { provide: SessionPeople, useValue: new SessionPeopleForTests() },
       { provide: OfficeToolRegistry, useValue: new OfficeToolRegistry() },
       FilesSpaceOfficeActions,
@@ -441,5 +446,88 @@ describe("the Write files actions' places", () => {
     expect(await placesOf(RENAME_FILES_SPACE_ACTION.name, { id, name: "Renamed" })).toEqual([
       "elsewhere",
     ]);
+  });
+});
+
+const ATTACHMENT = "6f1d2c3b-4a5e-4f60-8a7b-000000000001";
+
+/** A file Attachment `ATTACHMENT` named `name`. */
+function anAttachment(name = "brief.md", content = "# Brief"): void {
+  files.attachments.files.set(ATTACHMENT, { name, mediaType: "text/markdown", content });
+}
+
+describe("save_attachment_to_files_space", () => {
+  it("saves the Attachment's file into the folder through its route, a name there answered", async () => {
+    const { id, idAt } = await docsOfTheWork();
+    anAttachment();
+    const path = `/attachments/${ATTACHMENT}/files-space-saves`;
+
+    const saved = await send("POST", path, { id, folderId: idAt("Projects/Alpha") });
+    const again = await send("POST", path, { id, folderId: idAt("Projects/Alpha") });
+    const skipped = await send("POST", path, {
+      id,
+      folderId: idAt("Projects/Alpha"),
+      onClash: "skip",
+    });
+
+    expect(saved.status).toBe(201);
+    expect(await saved.json()).toMatchObject({
+      entry: { name: "brief.md", path: "Projects/Alpha/brief.md", size: 7 },
+    });
+    expect(again.status).toBe(409);
+    expect(skipped.status).toBe(201);
+    expect(await skipped.json()).toEqual({ entry: null });
+  });
+
+  it("refuses a link Attachment and answers one there isn't 404", async () => {
+    const { id } = await docsOfTheWork();
+    files.attachments.links.set(ATTACHMENT, "The design board");
+    const missing = "6f1d2c3b-4a5e-4f60-8a7b-000000000002";
+
+    const link = await send("POST", `/attachments/${ATTACHMENT}/files-space-saves`, {
+      id,
+      folderId: null,
+    });
+    const none = await send("POST", `/attachments/${missing}/files-space-saves`, {
+      id,
+      folderId: null,
+    });
+
+    expect(link.status).toBe(422);
+    expect(none.status).toBe(404);
+  });
+
+  it("is ruled by where the Attachment's name lands, and answers the Agent in words", async () => {
+    const { id, idAt } = await docsOfTheWork();
+    anAttachment("brief.md");
+    const tool = toolNamed(SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION.name);
+
+    expect(
+      await placesOf(SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION.name, {
+        attachmentId: ATTACHMENT,
+        id,
+        folderId: idAt("Shared"),
+        onClash: "replace",
+      }),
+    ).toEqual(["works-places"]);
+    expect(
+      await placesOf(SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION.name, {
+        attachmentId: ATTACHMENT,
+        id,
+        folderId: idAt("Other"),
+        onClash: "ask",
+      }),
+    ).toEqual(["elsewhere"]);
+    const result = await tool.run(
+      tool.input.parse({ attachmentId: ATTACHMENT, id, folderId: idAt("Other") }),
+      anOfficeToolCall("session-1"),
+    );
+    expect(result.isError).toBe(false);
+    expect(result.text).toContain("Other/brief.md");
+    expect(files.history.entries.at(-1)).toMatchObject({
+      change: "upload",
+      path: "Other/brief.md",
+      madeBy: { author: { kind: "person", roleKey: "developer" } },
+    });
   });
 });

@@ -77,6 +77,8 @@ import {
   type SavedMessage,
   type ThreadSessionRow,
 } from "./threads.schema.js";
+import { mentionRowsOfDecision, mentionRowsOfMessages } from "./files-space-mention-rows.js";
+import { threadFilesSpaceMentions } from "./files-space-mentions.schema.js";
 import {
   fromSavedFormAnswer,
   fromSavedQuestions,
@@ -233,6 +235,14 @@ export class PostgresThreadRepository extends ThreadRepository {
               closedAt: decisionRow.closedAt,
             },
           });
+        // A Decision's context never changes, so its Mentions are written again whole.
+        const mentioned = mentionRowsOfDecision(changed.decision);
+        if (mentioned.length > 0) {
+          await transaction
+            .delete(threadFilesSpaceMentions)
+            .where(eq(threadFilesSpaceMentions.decisionId, changed.decision.id));
+          await transaction.insert(threadFilesSpaceMentions).values(mentioned);
+        }
       }
       if (changed.proposal) {
         await transaction.insert(proposals).values(toProposalRow(changed.proposal));
@@ -243,6 +253,10 @@ export class PostgresThreadRepository extends ThreadRepository {
         await transaction
           .insert(threadMessages)
           .values(changed.logged.map((message) => toMessageRow(message, asked)));
+        const mentioned = mentionRowsOfMessages(changed.logged);
+        if (mentioned.length > 0) {
+          await transaction.insert(threadFilesSpaceMentions).values(mentioned);
+        }
       }
       if (changed.marked) {
         const { messageIds, delivery } = changed.marked;

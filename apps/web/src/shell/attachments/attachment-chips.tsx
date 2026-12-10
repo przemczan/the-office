@@ -24,6 +24,7 @@ const KIND_ICONS: Readonly<Record<Attachment["kind"], string>> = {
   document: "file-text",
   image: "image",
   file: "file",
+  "files-space-link": "link",
 };
 
 /**

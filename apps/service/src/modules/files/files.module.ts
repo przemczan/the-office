@@ -34,8 +34,10 @@ import { StorageAdaptersByKind } from "./adapters/storage-adapters/storage-adapt
 import { FilesSpaceWebEvents } from "./adapters/websocket/files-space-web-events.js";
 import { UPLOAD_PART_BYTES } from "./domain/upload.js";
 import { ConnectionCheck } from "./application/connection-check.js";
+import { FilesSpaceAttachmentSaves } from "./application/files-space-attachment-saves.js";
 import { FilesSpaceBin } from "./application/files-space-bin.js";
 import { FilesSpaceBriefs } from "./application/files-space-briefs.js";
+import { FilesSpaceChangeNotices } from "./application/files-space-change-notices.js";
 import { FilesSpaceDownloads } from "./application/files-space-downloads.js";
 import { FilesSpaceFileReads } from "./application/files-space-file-reads.js";
 import { FilesSpaceFiles } from "./application/files-space-files.js";
@@ -43,6 +45,8 @@ import { FilesSpaceHistory } from "./application/files-space-history.js";
 import { FilesSpaceIndex } from "./application/files-space-index.js";
 import { FilesSpaceLinkedCounts } from "./application/files-space-linked-counts.js";
 import { FilesSpaceLinkedFrom } from "./application/files-space-linked-from.js";
+import { FilesSpaceLinkSource } from "./application/files-space-link-source.js";
+import { FilesSpaceLinkStates } from "./application/files-space-link-states.js";
 import { FilesSpaceLocalRoots } from "./application/files-space-local-roots.js";
 import { FilesSpaceOfficeSettings } from "./application/files-space-office-settings.js";
 import { FilesSpaceSearch } from "./application/files-space-search.js";
@@ -55,6 +59,7 @@ import { FilesSpaceWorktrees } from "./application/files-space-worktrees.js";
 import { FilesSpaceWrites } from "./application/files-space-writes.js";
 import { FilesSpaces } from "./application/files-spaces.js";
 import { ProjectSpaces } from "./application/project-spaces.js";
+import { AttachmentContents } from "./ports/attachment-contents.js";
 import { FileKinds } from "./ports/file-kinds.js";
 import { FilesSpaceBinRepository } from "./ports/files-space-bin-repository.js";
 import { FilesSpaceHistoryRepository } from "./ports/files-space-history-repository.js";
@@ -65,6 +70,7 @@ import { FilesSpaceUploadRepository } from "./ports/files-space-upload-repositor
 import { ProjectFolders } from "./ports/project-folders.js";
 import { ProjectNames } from "./ports/project-names.js";
 import { ProjectSpaceRepository } from "./ports/project-space-repository.js";
+import { RoleAuthorities } from "./ports/role-authorities.js";
 import { SessionPeople } from "./ports/session-people.js";
 import { StorageAdapters } from "./ports/storage-adapters.js";
 import { WorkPlaces } from "./ports/work-places.js";
@@ -73,7 +79,8 @@ import { WorkWorktrees } from "./ports/work-worktrees.js";
 export interface FilesModuleOptions {
   /**
    * The modules that provide the ports' bindings below: Projects' `ProjectService`, Work's
-   * `FileJudgements`, `ThreadWorkPlaces` and `ThreadWorktrees`, and Conversations' `SessionThreads`.
+   * `FileJudgements`, `ThreadWorkPlaces`, `ThreadWorktrees` and `AttachmentContentsOfWork`,
+   * Conversations' `SessionThreads`, and People's `RoleCards`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** Projects' `ProjectService`: the Projects' folders, which no local-disk Files space may touch. */
@@ -88,6 +95,10 @@ export interface FilesModuleOptions {
   readonly workPlaces: Type<WorkPlaces>;
   /** Work's `ThreadWorktrees`: the Task's worktree a Thread works in. */
   readonly workWorktrees: Type<WorkWorktrees>;
+  /** Work's `AttachmentContentsOfWork`: a file Attachment's file, for Save to a Files space. */
+  readonly attachmentContents: Type<AttachmentContents>;
+  /** People's `RoleCards`: a Role's Authority in effect, for Read files through a link. */
+  readonly roleAuthorities: Type<RoleAuthorities>;
 }
 
 /**
@@ -105,6 +116,8 @@ export class FilesModule implements NestModule {
     sessionPeople,
     workPlaces,
     workWorktrees,
+    attachmentContents,
+    roleAuthorities,
   }: FilesModuleOptions): DynamicModule {
     return {
       module: FilesModule,
@@ -133,6 +146,9 @@ export class FilesModule implements NestModule {
         { provide: SessionPeople, useExisting: sessionPeople },
         { provide: WorkPlaces, useExisting: workPlaces },
         { provide: WorkWorktrees, useExisting: workWorktrees },
+        { provide: AttachmentContents, useExisting: attachmentContents },
+        { provide: RoleAuthorities, useExisting: roleAuthorities },
+        FilesSpaceChangeNotices,
         ConnectionCheck,
         FilesSpaceIndex,
         FilesSpaceOfficeSettings,
@@ -149,6 +165,9 @@ export class FilesModule implements NestModule {
         FilesSpaceLinkedFrom,
         FilesSpaceLinkedCounts,
         FilesSpaceWhereabouts,
+        FilesSpaceLinkStates,
+        FilesSpaceLinkSource,
+        FilesSpaceAttachmentSaves,
         FilesSpaceOfficeActions,
         FilesSpaceWebEvents,
         { provide: FilesSpaceUploadRepository, useClass: PostgresFilesSpaceUploads },
@@ -169,6 +188,8 @@ export class FilesModule implements NestModule {
         ProjectSpaces,
         FilesSpaceLinkedFrom,
         FilesSpaceBriefs,
+        FilesSpaceLinkSource,
+        FilesSpaceChangeNotices,
       ],
     };
   }

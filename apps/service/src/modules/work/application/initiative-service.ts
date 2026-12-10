@@ -90,10 +90,10 @@ import {
   inInitiative,
 } from "../domain/work-engine.js";
 import { NOT_STARTED_STATES } from "../domain/task-states.js";
-import { AttachmentRepository } from "../ports/attachment-repository.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
 import { TaskDecisions } from "../ports/task-decisions.js";
+import { FilesSpaceWorkChangeRepository } from "../ports/files-space-work-change-repository.js";
 import { InitiativeThreads } from "../ports/initiative-threads.js";
 import { KnownPeople, type KnownPerson } from "../ports/known-people.js";
 import { KnownPipelines } from "../ports/known-pipelines.js";
@@ -105,6 +105,7 @@ import { TaskRepository } from "../ports/task-repository.js";
 import { WorkSearch } from "../ports/work-search.js";
 import { publishDependencyChanges } from "./dependency-events.js";
 import { holdingTheInitiativesTasks } from "./initiative-task-locks.js";
+import { FilesSpaceLinkService } from "./files-space-link-service.js";
 import { InitiativeBranching } from "./initiative-branching.js";
 import { changeInitiativeAutoMode } from "../domain/auto-mode.js";
 import { engineOverrideProblems } from "./engine-override-choice.js";
@@ -160,7 +161,7 @@ export class InitiativeService implements OnModuleInit {
     private readonly repository: InitiativeRepository,
     private readonly ideas: IdeaRepository,
     private readonly tasks: TaskRepository,
-    private readonly attachments: AttachmentRepository,
+    private readonly attachments: FilesSpaceLinkService,
     private readonly projects: KnownProjects,
     private readonly pipelines: KnownPipelines,
     private readonly branching: InitiativeBranching,
@@ -177,6 +178,7 @@ export class InitiativeService implements OnModuleInit {
     private readonly edits: RecordEdits,
     private readonly taskLocks: TaskLocks,
     private readonly decisions: TaskDecisions,
+    private readonly filesSpaceChanges: FilesSpaceWorkChangeRepository,
   ) {}
 
   onModuleInit(): void {
@@ -348,9 +350,10 @@ export class InitiativeService implements OnModuleInit {
           ),
     );
     const record = { kind: "initiative", id } as const;
-    const [edits, autoModeChanges] = await Promise.all([
+    const [edits, autoModeChanges, filesSpaceChanges] = await Promise.all([
       this.edits.of(record),
       this.edits.autoModeChangesOf(record),
+      this.filesSpaceChanges.of(record),
     ]);
     return {
       initiative,
@@ -362,6 +365,7 @@ export class InitiativeService implements OnModuleInit {
       engineNames,
       edits,
       autoModeChanges,
+      filesSpaceChanges,
     };
   }
 
@@ -701,13 +705,14 @@ export class InitiativeService implements OnModuleInit {
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "initiative", id } as const;
-    const [edits, removals, autoModeChanges, decisions] = await Promise.all([
+    const [edits, removals, autoModeChanges, decisions, filesSpaceChanges] = await Promise.all([
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
       this.edits.autoModeChangesOf(record),
       this.decisions.autoModeRecordsOnInitiative(id),
+      this.filesSpaceChanges.of(record),
     ]);
-    return historyOf([], edits, removals, autoModeChanges, decisions);
+    return historyOf([], edits, removals, autoModeChanges, decisions, [], [], filesSpaceChanges);
   }
 
   /**

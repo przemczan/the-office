@@ -1,6 +1,21 @@
 export { FilesModule, type FilesModuleOptions } from "./files.module.js";
 export { FilesSpaceBin } from "./application/files-space-bin.js";
 export {
+  FilesSpaceChangeNotices,
+  type FilesSpaceChangeListener,
+  type FilesSpaceChangeNotice,
+} from "./application/files-space-change-notices.js";
+export {
+  FilesSpaceLinkSource,
+  type FilesSpaceFileCopy,
+  type FolderReading,
+  type LinkedEntry,
+  type LinkedState,
+} from "./application/files-space-link-source.js";
+export type { FilesSpaceAddress } from "./domain/files-space-link-state.js";
+export type { AttachmentContents, AttachmentFileFound } from "./ports/attachment-contents.js";
+export type { ReadFilesSetting, RoleAuthorities } from "./ports/role-authorities.js";
+export {
   FilesSpaceBriefs,
   type BriefedFilesSpace,
   type BriefedWorkPlace,

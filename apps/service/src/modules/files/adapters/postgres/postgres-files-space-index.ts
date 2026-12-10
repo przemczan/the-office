@@ -95,6 +95,11 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
     return row;
   }
 
+  async entriesAnywhere(ids: readonly string[]): Promise<IndexedEntry[]> {
+    if (ids.length === 0) return [];
+    return this.listed(inArray(filesSpaceEntries.id, [...new Set(ids)]));
+  }
+
   async idsBelow(filesSpaceId: string, id: string): Promise<string[]> {
     const entry = await this.entry(filesSpaceId, id);
     if (entry === undefined || entry.kind !== "folder") return [];

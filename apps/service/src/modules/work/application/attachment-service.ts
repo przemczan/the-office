@@ -9,6 +9,7 @@ import { zipEntryLine } from "../../../platform/file-reading/zip-reading.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import {
   ATTACHMENT_SIZE_LIMIT,
+  type CopyOrigin,
   fileReadingOf,
   isText,
   isTextFile,
@@ -33,6 +34,7 @@ import { AttachmentRemoved } from "../domain/attachment-events.js";
 import { AttachmentNotFound } from "../domain/attachment-not-found.js";
 import { AttachmentRefused } from "../domain/attachment-refused.js";
 import type { Author, UserRef } from "../domain/author.js";
+import { linkedName } from "../domain/listed-attachments.js";
 import type { Idea } from "../domain/idea.js";
 import { attachingToIdeaProblems } from "../domain/idea-changes.js";
 import { IdeaNotFound } from "../domain/idea-not-found.js";
@@ -42,12 +44,14 @@ import { SEARCHED_TEXT_LIMIT, searchedText } from "../domain/search.js";
 import { TaskNotFound } from "../domain/task-not-found.js";
 import { AttachmentFiles } from "../ports/attachment-files.js";
 import { AttachmentRepository } from "../ports/attachment-repository.js";
+import { FilesSpaceLinkRepository } from "../ports/files-space-link-repository.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
 import { PdfPages } from "../ports/pdf-pages.js";
 import { TaskGates } from "../ports/task-gates.js";
 import { TaskRepository } from "../ports/task-repository.js";
 import { ZipFiles } from "../ports/zip-files.js";
+import { FilesSpaceEntries } from "./files-space-entries.js";
 
 /** A file as it is uploaded: its name, media type and bytes. */
 export interface UploadedFile {
@@ -117,6 +121,8 @@ export class AttachmentService {
     private readonly tasks: TaskRepository,
     private readonly taskGates: TaskGates,
     private readonly events: EventBus,
+    private readonly filesSpaceLinks: FilesSpaceLinkRepository,
+    private readonly filesSpaceEntries: FilesSpaceEntries,
   ) {}
 
   /** Throws the owner's kind's NotFound when it isn't there. */
@@ -135,6 +141,14 @@ export class AttachmentService {
 
   async addFile(owner: AttachmentOwner, file: UploadedFile, addedBy: Author): Promise<Attachment> {
     return this.keepNewFile(await this.adding(owner, addedBy), newFileOf(file, undefined), file);
+  }
+
+  /**
+   * Attaches a copy of a Files space's file as a file Attachment, judged as an upload is, keeping
+   * where it came from (spec §2.1.2, "Attach a copy"). `adding` is checked by `adding`.
+   */
+  async addCopy(adding: Adding, file: UploadedFile, copiedFrom: CopyOrigin): Promise<Attachment> {
+    return this.keepNewFile(adding, { ...newFileOf(file, undefined), copiedFrom }, file);
   }
 
   /**
@@ -263,16 +277,32 @@ export class AttachmentService {
   }
 
   /**
-   * Removes the Attachments `by` added, all or none (`removeAttachments` refuses one added by
-   * anyone else). Throws AttachmentNotFound for the first id with no Attachment.
+   * Removes the Attachments and Files space links `by` added, all or none (`removeAttachments`
+   * refuses one added by anyone else). Throws AttachmentNotFound for the first id with neither.
+   * Removing a link leaves its file or folder in its Files space (spec §2.1.2).
    */
   async removeAll(ids: readonly string[], by: UserRef): Promise<void> {
     const uniqueIds = [...new Set(ids)];
-    const found = await this.repository.findAll(uniqueIds);
-    const missing = uniqueIds.find((id) => !found.some((attachment) => attachment.id === id));
+    const [found, links] = await Promise.all([
+      this.repository.findAll(uniqueIds),
+      this.filesSpaceLinks.byIds(uniqueIds),
+    ]);
+    const missing = uniqueIds.find(
+      (id) =>
+        !found.some((attachment) => attachment.id === id) && !links.some((link) => link.id === id),
+    );
     if (missing) throw new AttachmentNotFound(missing);
-    const { events, removals } = removeAttachments(found, by, new Date());
-    await this.repository.removeAll(uniqueIds, removals);
+    const states = await this.filesSpaceEntries.statesOf(links);
+    const named = links.map((link, index) => ({
+      ...link,
+      name: linkedName(states[index] ?? { state: "gone", name: null }),
+    }));
+    const { events, removals } = removeAttachments([...found, ...named], by, new Date());
+    await this.repository.removeAll(
+      found.map(({ id }) => id),
+      removals,
+      links.map(({ id }) => id),
+    );
     for (const attachment of found) {
       if (attachment.kind !== "link") await this.files.remove(attachment.id);
     }
@@ -424,8 +454,11 @@ export class AttachmentService {
     }
   }
 
-  /** A shaped Idea's Attachments went to what it became, so it takes no more. */
-  private async adding(owner: AttachmentOwner, addedBy: Author): Promise<Adding> {
+  /**
+   * Who adds what, and when, once the owner is there and may take it: a shaped Idea's Attachments
+   * went to what it became, so it takes no more.
+   */
+  async adding(owner: AttachmentOwner, addedBy: Author): Promise<Adding> {
     const idea = await this.checkOwner(owner);
     const problems = idea ? attachingToIdeaProblems(idea) : [];
     if (problems.length > 0) throw new AttachmentRefused(problems);

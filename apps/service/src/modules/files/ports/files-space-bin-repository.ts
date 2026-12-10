@@ -63,6 +63,12 @@ export abstract class FilesSpaceBinRepository {
    */
   abstract newestHolding(entryId: string): Promise<BinItem | undefined>;
 
+  /**
+   * The newest item in any Files space deleted from the bin for good that held an entry: under its
+   * own id, or among a deleted folder's entries below it; undefined when none did.
+   */
+  abstract newestDeletedForGood(entryId: string): Promise<BinItem | undefined>;
+
   /** The newest item of each of these entries, in the bin or deleted for good, for links' states. */
   abstract latestOfEntries(filesSpaceId: string, entryIds: readonly string[]): Promise<BinItem[]>;
 }

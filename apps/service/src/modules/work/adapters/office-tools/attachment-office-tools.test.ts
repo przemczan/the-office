@@ -220,8 +220,14 @@ describe("attach_file from a Thread's image", () => {
 
     expect(answers).toEqual([
       { text: "That isn't an image the user sent in this Thread.", isError: true },
-      { text: "Give exactly one of path and attachmentId.", isError: true },
-      { text: "Give exactly one of path and attachmentId.", isError: true },
+      {
+        text: "Give exactly one of path, attachmentId, or filesSpaceId with entryId.",
+        isError: true,
+      },
+      {
+        text: "Give exactly one of path, attachmentId, or filesSpaceId with entryId.",
+        isError: true,
+      },
     ]);
     expect(await service.listOf({ kind: "task", taskId: task.id })).toEqual([]);
   });
@@ -248,7 +254,7 @@ describe("attach_file's check, before the ruling step runs or holds a call", () 
       "That isn't an image the user sent in this Thread.",
     );
     await expect(checkOf({ taskId: task.id })).resolves.toBe(
-      "Give exactly one of path and attachmentId.",
+      "Give exactly one of path, attachmentId, or filesSpaceId with entryId.",
     );
   });
 

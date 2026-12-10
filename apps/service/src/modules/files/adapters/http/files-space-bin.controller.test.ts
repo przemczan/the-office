@@ -30,7 +30,12 @@ import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
 import { ProjectNamesForTests } from "../../ports/project-spaces.fixtures.js";
 import { SessionPeople } from "../../ports/session-people.js";
-import { WorkPlacesForTests, WorkWorktreesForTests } from "../../ports/work-places.fixtures.js";
+import {
+  AttachmentContentsForTests,
+  RoleAuthoritiesForTests,
+  WorkPlacesForTests,
+  WorkWorktreesForTests,
+} from "../../ports/work-places.fixtures.js";
 
 @Injectable()
 class NoProjectFolders extends ProjectFolders {
@@ -74,6 +79,8 @@ class NobodyInSessions extends SessionPeople {
     ProjectNamesForTests,
     WorkPlacesForTests,
     WorkWorktreesForTests,
+    AttachmentContentsForTests,
+    RoleAuthoritiesForTests,
   ],
   exports: [
     NoProjectFolders,
@@ -82,6 +89,8 @@ class NobodyInSessions extends SessionPeople {
     ProjectNamesForTests,
     WorkPlacesForTests,
     WorkWorktreesForTests,
+    AttachmentContentsForTests,
+    RoleAuthoritiesForTests,
   ],
 })
 class FilesPortsForTests {}
@@ -107,6 +116,8 @@ beforeEach(async () => {
         sessionPeople: NobodyInSessions,
         workPlaces: WorkPlacesForTests,
         workWorktrees: WorkWorktreesForTests,
+        attachmentContents: AttachmentContentsForTests,
+        roleAuthorities: RoleAuthoritiesForTests,
       }),
     ],
     moduleOverrides: [
@@ -203,12 +214,12 @@ describe("the bin's routes", () => {
     expect(none.status).toBe(200);
     expect(filesSpaceLinkedFromSchema.parse(await none.json())).toEqual({ places: [], total: 0 });
 
-    const seen: string[][] = [];
+    const seen: string[] = [];
     const registry = app.get(FilesSpaceLinkedFrom);
     const at = new Date("2003-04-05T10:00:00Z");
     registry.add("work", {
-      linkedFrom: (filesSpaceId, entryId) => {
-        seen.push([filesSpaceId, entryId]);
+      linkedFrom: (entryId) => {
+        seen.push(entryId);
         return Promise.resolve({
           places: [
             {
@@ -258,7 +269,7 @@ describe("the bin's routes", () => {
       ],
       total: 4,
     });
-    expect(seen).toEqual([[filesSpace.id, ids.get("b.txt")]]);
+    expect(seen).toEqual([ids.get("b.txt")]);
     expect(
       (await read(`/files-spaces/${filesSpace.id}/entries/${randomUUID()}/linked-from`)).status,
     ).toBe(404);
@@ -286,7 +297,7 @@ describe("the bin's routes", () => {
     const asked: string[][] = [];
     app.get(FilesSpaceLinkedFrom).add("work", {
       linkedFrom: () => Promise.resolve({ places: [], total: 0 }),
-      placesLinking: (_filesSpaceId, entryIds) => {
+      placesLinking: (entryIds) => {
         asked.push([...entryIds]);
         return Promise.resolve(
           entryIds.flatMap((entryId) =>

@@ -59,6 +59,12 @@ import {
   type MentionedRecord,
 } from "../domain/mention.js";
 import {
+  briefWithMentionedFilesSpaceEntries,
+  withMentionedFilesSpaceEntries,
+  type FilesSpaceMention,
+  type MentionedFilesSpaceEntry,
+} from "../domain/files-space-mention.js";
+import {
   briefWithOpenPageRecord,
   openPageToGive,
   withOpenPageRecord,
@@ -235,6 +241,8 @@ interface StandInMove {
 export interface SentWith {
   /** The records it mentions, by their links in it. */
   readonly mentions?: readonly Mention[];
+  /** The files and folders of Files spaces it mentions, by their links in it. */
+  readonly filesSpaceMentions?: readonly FilesSpaceMention[];
   /** Whose Handover note it started from, by their Role's key, when a Link card gave it. */
   readonly handoverNoteFrom?: string;
   /** The page open beside the chat drawer as it was sent (spec §2.4). */
@@ -253,6 +261,8 @@ export interface SentWith {
 /** The records the session is given with a message, read as it is sent. */
 interface GivenRecords {
   readonly mentioned: readonly MentionedRecord[];
+  /** The files and folders it mentions, and those its mentioned Decisions' contexts do. */
+  readonly filesMentioned: readonly MentionedFilesSpaceEntry[];
   /** The Open page's record for a session that starts on the message. */
   readonly openPage: OpenPageRecord | undefined;
   /** The Open page's record for a running or resumed session, unless it has it already. */
@@ -280,6 +290,7 @@ interface Taken {
 
 const NO_RECORDS: GivenRecords = {
   mentioned: [],
+  filesMentioned: [],
   openPage: undefined,
   ofRunningSession: () => Promise.resolve(undefined),
 };
@@ -376,13 +387,20 @@ export class ThreadRunner implements OnModuleDestroy {
   ): Promise<Thread> {
     const thread = await this.threadOf(threadId);
     const images = await this.threadImages.carried(thread, sent.images ?? []);
-    const { mentions = [], handoverNoteFrom } = sent;
+    const { mentions = [], filesSpaceMentions = [], handoverNoteFrom } = sent;
     if (thread.stageThread && thread.state === "answering") {
       if (text.trim() === "" && images.length === 0) {
         throw new ThreadRefused(["Write a message first."]);
       }
       // A Stage Thread is about its Task: no Open page goes with its messages.
-      const written = { text, writtenBy, mentions, openPage: undefined, images };
+      const written = {
+        text,
+        writtenBy,
+        mentions,
+        filesSpaceMentions,
+        openPage: undefined,
+        images,
+      };
       return this.lives.bargeIn(thread, undefined, written);
     }
     const current = await this.personOf(thread);
@@ -408,6 +426,7 @@ export class ThreadRunner implements OnModuleDestroy {
         text,
         writtenBy,
         mentions,
+        filesSpaceMentions,
         openPage,
         images,
       });
@@ -429,6 +448,11 @@ export class ThreadRunner implements OnModuleDestroy {
     const dismissed = dismissals.map(({ lineId }) => lineId);
     const given: GivenRecords = {
       mentioned: await this.mentionedRecords.read(mentions),
+      filesMentioned: await this.mentionedRecords.filesSpaceEntries(
+        { threadId, roleKey: current.roleKey, sessionId: thread.session?.id },
+        filesSpaceMentions,
+        mentions,
+      ),
       openPage: ofBrief && (await this.mentionedRecords.openPage(ofBrief)),
       ofRunningSession: () =>
         this.mentionedRecords.openPageOfRunningSession(threadId, openPage, mentions),
@@ -778,7 +802,10 @@ export class ThreadRunner implements OnModuleDestroy {
     given: GivenRecords,
   ): Promise<Thread> {
     const opened = await this.places.of(thread);
-    const brief = briefWithMentionedRecords(opened.brief, given.mentioned);
+    const brief = briefWithMentionedFilesSpaceEntries(
+      briefWithMentionedRecords(opened.brief, given.mentioned),
+      given.filesMentioned,
+    );
     const place = { ...opened, brief: briefWithOpenPageRecord(brief, given.openPage) };
     const { newSession, ...move } = await this.moveFor(thread, current, place, new Date());
     const { decision } = move;
@@ -823,7 +850,13 @@ export class ThreadRunner implements OnModuleDestroy {
         undefined,
       ),
     );
-    const withRecords = withOpenPageRecord(withMentionedRecords(text, given.mentioned), openPage);
+    const withRecords = withOpenPageRecord(
+      withMentionedFilesSpaceEntries(
+        withMentionedRecords(text, given.mentioned),
+        given.filesMentioned,
+      ),
+      openPage,
+    );
     // Held until the answer's turn starts, so a message never starts a turn of its own.
     this.lives.answerBegins(thread.id, false);
     this.answerInBackground(

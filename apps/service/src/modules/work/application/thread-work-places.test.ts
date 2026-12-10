@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "../domain/task.js";
 import { aTask } from "../domain/work.fixtures.js";
+import type {
+  FilesSpaceLinkOwner,
+  FilesSpaceLinkRepository,
+} from "../ports/files-space-link-repository.js";
 import type { TaskRepository } from "../ports/task-repository.js";
 import {
   ProjectWorktreesForTests,
@@ -32,18 +36,41 @@ const taskRepository = {
     every.filter((task) => task.initiativeId !== undefined && ids.includes(task.initiativeId)),
 } as unknown as TaskRepository;
 
-function placesFor() {
+/** What users linked, by owner as `kind:id`; the owners each call asked about, in order. */
+function linksFor(linked: ReadonlyMap<string, readonly string[]>) {
+  const asked: string[][] = [];
+  const links = {
+    userLinksOf: async (owners: readonly FilesSpaceLinkOwner[]) => {
+      const keys = owners.map((owner) =>
+        owner.kind === "task"
+          ? `task:${owner.taskId}`
+          : owner.kind === "initiative"
+            ? `initiative:${owner.initiativeId}`
+            : `idea:${owner.ideaId}`,
+      );
+      asked.push(keys);
+      return keys.flatMap((key) =>
+        (linked.get(key) ?? []).map((entryId) => ({ filesSpaceId: "space", entryId })),
+      );
+    },
+  } as unknown as FilesSpaceLinkRepository;
+  return { links, asked };
+}
+
+function placesFor(linked: ReadonlyMap<string, readonly string[]> = new Map()) {
   const sessionTasks = new SessionTasksForTests();
   const sessionInitiatives = new SessionInitiativesForTests();
+  const { links, asked } = linksFor(linked);
   return {
     sessionTasks,
     sessionInitiatives,
-    places: new ThreadWorkPlaces(sessionTasks, sessionInitiatives, taskRepository),
+    asked,
+    places: new ThreadWorkPlaces(sessionTasks, sessionInitiatives, taskRepository, links),
   };
 }
 
 describe("ThreadWorkPlaces", () => {
-  it("gives a Task's own Project, with no linked entries yet", async () => {
+  it("gives a Task's own Project, with no linked entries when users linked none", async () => {
     const { sessionTasks, places } = placesFor();
     sessionTasks.tasks.set("s", "alone");
 
@@ -70,6 +97,47 @@ describe("ThreadWorkPlaces", () => {
       projectIds: ["firmware", "web"],
       linkedEntries: [],
     });
+  });
+
+  it("widens a Task's work by what users linked to it and to its Initiative", async () => {
+    const { sessionTasks, places, asked } = placesFor(
+      new Map([
+        ["task:w", ["report"]],
+        ["initiative:sync", ["designs"]],
+        ["task:fw", ["firmware-notes"]],
+      ]),
+    );
+    sessionTasks.tasks.set("s", "w");
+
+    expect((await places.ofSession("s"))?.linkedEntries).toEqual([
+      { filesSpaceId: "space", entryId: "report" },
+      { filesSpaceId: "space", entryId: "designs" },
+    ]);
+    expect(asked).toEqual([["task:w", "initiative:sync"]]);
+  });
+
+  it("widens an Initiative's work by its own links alone", async () => {
+    const { sessionInitiatives, places, asked } = placesFor(
+      new Map([
+        ["initiative:sync", ["designs"]],
+        ["task:w", ["report"]],
+      ]),
+    );
+    sessionInitiatives.initiatives.set("s", "sync");
+
+    expect((await places.ofSession("s"))?.linkedEntries).toEqual([
+      { filesSpaceId: "space", entryId: "designs" },
+    ]);
+    expect(asked).toEqual([["initiative:sync"]]);
+  });
+
+  it("reads the links again at each call, so a removed one leaves the places", async () => {
+    const linked = new Map([["task:alone", ["report"]]]);
+    const { places } = placesFor(linked);
+
+    expect((await places.ofWork({ kind: "task", id: "alone" })).linkedEntries).toHaveLength(1);
+    linked.delete("task:alone");
+    expect((await places.ofWork({ kind: "task", id: "alone" })).linkedEntries).toEqual([]);
   });
 
   it("gives nothing for a chat's session", async () => {

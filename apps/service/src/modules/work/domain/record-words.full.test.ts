@@ -305,8 +305,20 @@ describe("taskRecordText", () => {
           "- Review (Agent Stage): done. Looks right.",
         ],
         handoverNotes: [
-          { stageName: "Implement", roleKey: "developer", note: "Left: the logout page." },
-          { stageName: "Review", roleKey: "reviewer", note: "Left: nothing." },
+          {
+            stageRunId: "run-1",
+            stageName: "Implement",
+            roleKey: "developer",
+            note: "Left: the logout page.",
+            endedAt: undefined,
+          },
+          {
+            stageRunId: "run-2",
+            stageName: "Review",
+            roleKey: "reviewer",
+            note: "Left: nothing.",
+            endedAt: undefined,
+          },
         ],
       },
     });

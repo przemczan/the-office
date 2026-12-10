@@ -1,6 +1,8 @@
+import type { KeptFilesSpaceChanges } from "./files-space-work-changes.js";
 import { initiativeBranchOf } from "./short-name.js";
 import { branchDeletionWords } from "./branch-deletion.js";
-import { attachmentLines, type Attachment } from "./attachment.js";
+import { attachmentLines } from "./attachment.js";
+import type { ListedAttachment } from "./listed-attachments.js";
 import { archivedByWords, authorWords, type ArchivedBy, type Author } from "./author.js";
 import type { TaskGitStateOperation } from "./git-state-operation-words.js";
 import type { Idea } from "./idea.js";
@@ -35,9 +37,13 @@ import { initiativeEngineLines, taskEngineLines, type EngineNames } from "./work
 
 /** A Handover note with the Stage and the Role whose person wrote it. */
 export interface HandoverNote {
+  /** The Stage run whose note it is, which its Mentions are recorded by. */
+  readonly stageRunId: string;
   readonly stageName: string;
   readonly roleKey: string;
   readonly note: string;
+  /** When its run ended; undefined while it runs. */
+  readonly endedAt: Date | undefined;
 }
 
 /** What every Stage of a Task did, in the order they ran. */
@@ -66,7 +72,7 @@ export interface DecisionWaitingOnTheUser {
 
 /** What a Task's record is worded from, besides the Task. */
 export interface TaskRecordParts {
-  readonly attachments: readonly Attachment[];
+  readonly attachments: readonly ListedAttachment[];
   readonly links: TaskLinks;
   readonly stageResults: AllStageResults;
   readonly stateChanges: readonly StateChange[];
@@ -80,6 +86,8 @@ export interface TaskRecordParts {
   readonly autoModeActions?: readonly AutoModeAction[];
   /** Its git-state operations on its worktree, the first started first; none when left out. */
   readonly gitStateOperations?: readonly TaskGitStateOperation[];
+  /** Its Agents' changes in the Files spaces, oldest first; none when left out. */
+  readonly filesSpaceChanges?: readonly KeptFilesSpaceChanges[];
   readonly decisionsWaiting: readonly DecisionWaitingOnTheUser[];
   /** One line per Connected device that isn't Disconnected; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
@@ -115,6 +123,7 @@ export function taskRecordText(
     autoModeDecisions = [],
     autoModeActions = [],
     gitStateOperations = [],
+    filesSpaceChanges = [],
     decisionsWaiting,
     connectedDeviceLines,
     engineNames = new Map(),
@@ -185,6 +194,7 @@ export function taskRecordText(
       autoModeDecisions,
       autoModeActions,
       gitStateOperations,
+      filesSpaceChanges,
     ),
   ].join("\n");
 }
@@ -306,7 +316,7 @@ export interface InitiativeRecord {
   readonly tasks: readonly Task[];
   /** Every Task by its id, where the Tasks its Tasks wait for are looked up. */
   readonly blockers: ReadonlyMap<string, Task>;
-  readonly attachments: readonly Attachment[];
+  readonly attachments: readonly ListedAttachment[];
   /** The names of the Pipelines it has in its Projects, by id, those the library still has. */
   readonly pipelineNames: ReadonlyMap<string, string>;
   /** The engines' names its engine override is named by; by its id when left out. */
@@ -315,6 +325,8 @@ export interface InitiativeRecord {
   readonly edits?: readonly RecordEdit[];
   /** The changes of its Auto mode switch, oldest first; none when left out. */
   readonly autoModeChanges?: readonly AutoModeChange[];
+  /** Its Agents' changes in the Files spaces, oldest first; none when left out. */
+  readonly filesSpaceChanges?: readonly KeptFilesSpaceChanges[];
 }
 
 /**
@@ -333,6 +345,7 @@ export function initiativeRecordText({
   engineNames = new Map(),
   edits = [],
   autoModeChanges = [],
+  filesSpaceChanges = [],
 }: InitiativeRecord): string {
   const ordinary = tasks.filter((task) => !isPublishingTask(task));
   const publishing = tasks.filter(isPublishingTask);
@@ -369,7 +382,7 @@ export function initiativeRecordText({
     "Attachments:",
     ...attachmentLines(attachments),
     "",
-    ...historyLines(historyOf([], edits, [], autoModeChanges)),
+    ...historyLines(historyOf([], edits, [], autoModeChanges, [], [], [], filesSpaceChanges)),
   ].join("\n");
 }
 
@@ -444,7 +457,7 @@ export type ShapedInto =
 export function ideaRecordText(
   idea: Idea,
   shapedInto: ShapedInto | undefined,
-  attachments: readonly Attachment[],
+  attachments: readonly ListedAttachment[],
   edits: readonly RecordEdit[] = [],
   foundWhileWorkingOn: Task | undefined = undefined,
 ): string {

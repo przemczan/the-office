@@ -6,6 +6,7 @@ import { Injectable, Module, type INestApplication } from "@nestjs/common";
 import {
   filesSpaceFolderPageSchema,
   filesSpaceHistoryPageSchema,
+  filesSpaceLinkListSchema,
   filesSpaceSchema,
   filesSpaceSearchResultsSchema,
   type FilesSpace,
@@ -23,7 +24,12 @@ import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
 import { ProjectNamesForTests } from "../../ports/project-spaces.fixtures.js";
 import { SessionPeople } from "../../ports/session-people.js";
-import { WorkPlacesForTests, WorkWorktreesForTests } from "../../ports/work-places.fixtures.js";
+import {
+  AttachmentContentsForTests,
+  RoleAuthoritiesForTests,
+  WorkPlacesForTests,
+  WorkWorktreesForTests,
+} from "../../ports/work-places.fixtures.js";
 
 @Injectable()
 class NoProjectFolders extends ProjectFolders {
@@ -67,6 +73,8 @@ class NobodyInSessions extends SessionPeople {
     ProjectNamesForTests,
     WorkPlacesForTests,
     WorkWorktreesForTests,
+    AttachmentContentsForTests,
+    RoleAuthoritiesForTests,
   ],
   exports: [
     NoProjectFolders,
@@ -75,6 +83,8 @@ class NobodyInSessions extends SessionPeople {
     ProjectNamesForTests,
     WorkPlacesForTests,
     WorkWorktreesForTests,
+    AttachmentContentsForTests,
+    RoleAuthoritiesForTests,
   ],
 })
 class FilesPortsForTests {}
@@ -106,6 +116,8 @@ async function start({ testInstance }: { readonly testInstance: boolean }): Prom
         sessionPeople: NobodyInSessions,
         workPlaces: WorkPlacesForTests,
         workWorktrees: WorkWorktreesForTests,
+        attachmentContents: AttachmentContentsForTests,
+        roleAuthorities: RoleAuthoritiesForTests,
       }),
     ],
     moduleOverrides: [
@@ -251,6 +263,46 @@ describe("a folder, Rescan and search", () => {
     );
     expect(page.ancestors.map(({ id }) => id)).toEqual([root.folder.id]);
     expect(page.entries.map(({ name }) => name)).toEqual([`${word}.txt`]);
+  });
+});
+
+describe("GET /api/files-space-entries?ids=", () => {
+  it("answers each link's state by its address, in the order asked", async () => {
+    const filesSpace = await addDefault();
+    await mkdir(join(defaultFolderOf(filesSpace), "notes"), { recursive: true });
+    await writeFile(join(defaultFolderOf(filesSpace), "notes", "a.txt"), "a");
+    const root = filesSpaceFolderPageSchema.parse(
+      await (await read(`/files-spaces/${filesSpace.id}/folders/root`)).json(),
+    );
+    const notes = root.entries[0];
+    const gone = randomUUID();
+    const removedSpace = randomUUID();
+    const ids = [
+      `${filesSpace.id}:${gone}`,
+      `${filesSpace.id}:${notes?.id}`,
+      `${removedSpace}:${gone}`,
+    ].join(",");
+
+    const response = await read(`/files-space-entries?ids=${ids}`);
+
+    expect(response.status).toBe(200);
+    expect(filesSpaceLinkListSchema.parse(await response.json())).toEqual([
+      { filesSpaceId: filesSpace.id, entryId: gone, link: { state: "gone", name: null } },
+      {
+        filesSpaceId: filesSpace.id,
+        entryId: notes?.id,
+        link: {
+          state: "there",
+          filesSpaceName: filesSpace.name,
+          entry: expect.objectContaining({ name: "notes", kind: "folder" }) as unknown,
+        },
+      },
+      { filesSpaceId: removedSpace, entryId: gone, link: { state: "files-space-removed" } },
+    ]);
+  });
+
+  it("refuses an address that isn't two ids, 400", async () => {
+    expect((await read("/files-space-entries?ids=not-an-address")).status).toBe(400);
   });
 });
 

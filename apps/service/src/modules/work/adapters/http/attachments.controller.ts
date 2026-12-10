@@ -16,10 +16,12 @@ import {
   attachmentUploadQuerySchema,
   isHtmlFile,
   isPlainTextFile,
+  newFilesSpaceAttachmentsSchema,
   newLinkSchema,
   removeAttachmentsSchema,
   type Attachment as AttachmentResponse,
   type AttachmentUploadQuery,
+  type NewFilesSpaceAttachments,
   type NewLink,
   type RemoveAttachments,
 } from "@the-office/contracts";
@@ -30,6 +32,7 @@ import { SANDBOXED_HTML_CONTENT_SECURITY_POLICY } from "../../../../platform/htt
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { uploadedBytes } from "../../../../platform/http/upload-body.js";
 import { AttachmentService } from "../../application/attachment-service.js";
+import { FilesSpaceLinkService } from "../../application/files-space-link-service.js";
 import type { Attachment, AttachmentOwner } from "../../domain/attachment.js";
 import type { Author } from "../../domain/author.js";
 import { toAttachmentResponse } from "./work-responses.js";
@@ -46,7 +49,10 @@ export const ATTACHMENT_UPLOAD_ROUTES = [
 @Controller()
 @UseFilters(WorkRefusalsFilter)
 export class AttachmentsController {
-  constructor(private readonly attachments: AttachmentService) {}
+  constructor(
+    private readonly attachments: AttachmentService,
+    private readonly filesSpaceLinks: FilesSpaceLinkService,
+  ) {}
 
   @Get("ideas/:id/attachments")
   async listOfIdea(@Param("id", ParseUUIDPipe) id: string): Promise<AttachmentResponse[]> {
@@ -111,6 +117,36 @@ export class AttachmentsController {
     return this.addFile({ kind: "task", taskId: id }, query, body, authorOf(signedIn));
   }
 
+  /** Files space links on a Task (spec §2.1.2); Agents link with attach_file. */
+  @Post("tasks/:id/attachments/files-space-links")
+  async addFilesSpaceLinksToTask(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ContractPipe(newFilesSpaceAttachmentsSchema)) { entries }: NewFilesSpaceAttachments,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<AttachmentResponse[]> {
+    const { added } = await this.filesSpaceLinks.addLinks(
+      { kind: "task", taskId: id },
+      entries,
+      authorOf(signedIn),
+    );
+    return added.map(toAttachmentResponse);
+  }
+
+  /** Attach a copy on a Task (spec §2.1.2, "Attach a copy"). */
+  @Post("tasks/:id/attachments/files-space-copies")
+  async addFilesSpaceCopiesToTask(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body(new ContractPipe(newFilesSpaceAttachmentsSchema)) { entries }: NewFilesSpaceAttachments,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<AttachmentResponse[]> {
+    const copies = await this.filesSpaceLinks.addCopies(
+      { kind: "task", taskId: id },
+      entries,
+      authorOf(signedIn),
+    );
+    return copies.map(toAttachmentResponse);
+  }
+
   /**
    * A file's bytes, typed by its kind rather than by the media type it was uploaded with, since it
    * is opened on The Office's own origin: only images, Markdown, other text files as plain text
@@ -142,7 +178,7 @@ export class AttachmentsController {
   }
 
   private async listOf(owner: AttachmentOwner): Promise<AttachmentResponse[]> {
-    return (await this.attachments.listOf(owner)).map(toAttachmentResponse);
+    return (await this.filesSpaceLinks.listOf(owner)).map(toAttachmentResponse);
   }
 
   private async addLink(

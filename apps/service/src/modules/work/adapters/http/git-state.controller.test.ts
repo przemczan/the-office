@@ -81,7 +81,12 @@ async function readJson(path: string): Promise<unknown> {
 describe("GET /tasks/:id/git-state", () => {
   it("answers the Task's git state, its open Stage run and its Project, fetching when asked", async () => {
     const task = await aTask();
-    stageRuns().unfinished.set(task.id, { number: 2, stageName: "Implement" });
+    stageRuns().unfinished.set(task.id, {
+      id: "run-2",
+      number: 2,
+      stageName: "Implement",
+      threadId: undefined,
+    });
     gitStates().tasks.set(`${task.projectId}/${task.id}`, {
       lockHeld: true,
       fetchProblem: null,
@@ -165,7 +170,12 @@ describe("GET /initiatives/:id/git-state", () => {
       uncommittedCount: 3,
     };
     gitStates().worktreeLines.set(`${withPipeline}/${first.id}`, line);
-    stageRuns().unfinished.set(second.id, { number: 1, stageName: "Plan" });
+    stageRuns().unfinished.set(second.id, {
+      id: "run-1",
+      number: 1,
+      stageName: "Plan",
+      threadId: undefined,
+    });
 
     const state = initiativeGitStateSchema.parse(
       await readJson(`/initiatives/${initiative.id}/git-state?fetch=true`),
@@ -220,7 +230,12 @@ describe("GET /projects/:id/git-state", () => {
   it("names each Task's worktree by its Task, and no other", async () => {
     const projectId = aProjectId();
     const task = await aTask(projectId);
-    stageRuns().unfinished.set(task.id, { number: 5, stageName: "Review" });
+    stageRuns().unfinished.set(task.id, {
+      id: "run-5",
+      number: 5,
+      stageName: "Review",
+      threadId: undefined,
+    });
     const head = { commit: COMMIT, branch: null };
     gitStates().projects.set(projectId, {
       lockHeld: false,

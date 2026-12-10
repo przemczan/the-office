@@ -36,10 +36,15 @@ export abstract class AttachmentRepository {
   abstract keepJudgement(attachmentId: string, text: boolean): Promise<void>;
 
   /**
-   * Removes the Attachments, with their texts, and keeps `removals` for their records' History, all
-   * in one transaction. Nothing happens for one that isn't there.
+   * Removes the Attachments, with their texts, and the Files space links `filesSpaceLinkIds`, and
+   * keeps `removals` for their records' History, all in one transaction. Nothing happens for one
+   * that isn't there.
    */
-  abstract removeAll(ids: readonly string[], removals: readonly AttachmentRemoval[]): Promise<void>;
+  abstract removeAll(
+    ids: readonly string[],
+    removals: readonly AttachmentRemoval[],
+    filesSpaceLinkIds?: readonly string[],
+  ): Promise<void>;
 
   /** Removes one, its text with it, and keeps no History: Office housekeeping, no user's removal. */
   abstract remove(id: string): Promise<void>;

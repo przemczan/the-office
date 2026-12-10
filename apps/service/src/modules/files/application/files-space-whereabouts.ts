@@ -38,19 +38,29 @@ export class FilesSpaceWhereabouts {
   async of(entryId: string): Promise<Whereabouts> {
     const entry = await this.index.entryAnywhere(entryId);
     if (entry !== undefined) return { state: "there", entry };
-    const item = await this.bin.newestHolding(entryId);
-    if (item === undefined) return { state: "gone" };
-    if (item.entryId === entryId) {
-      return { state: "in-bin", item, kind: item.kind, name: item.name, wasAt: item.wasAt };
-    }
-    const below = item.entriesBelow.find(({ id }) => id === entryId);
-    if (below === undefined) return { state: "gone" };
-    return {
-      state: "in-bin",
-      item,
-      kind: below.kind,
-      name: below.path.slice(below.path.lastIndexOf("/") + 1),
-      wasAt: childPath(item.wasAt, below.path),
-    };
+    return this.inBin(entryId);
   }
+
+  /** Where a file or folder the index doesn't hold is: in a bin, or gone. */
+  async inBin(entryId: string): Promise<Exclude<Whereabouts, { readonly state: "there" }>> {
+    const item = await this.bin.newestHolding(entryId);
+    const held = item === undefined ? undefined : heldIn(item, entryId);
+    if (item === undefined || held === undefined) return { state: "gone" };
+    return { state: "in-bin", item, ...held };
+  }
+}
+
+/** What a bin item holds of an entry: the item's own, or one of a deleted folder's below it. */
+export function heldIn(
+  item: BinItem,
+  entryId: string,
+): { readonly kind: EntryKind; readonly name: string; readonly wasAt: string } | undefined {
+  if (item.entryId === entryId) return { kind: item.kind, name: item.name, wasAt: item.wasAt };
+  const below = item.entriesBelow.find(({ id }) => id === entryId);
+  if (below === undefined) return undefined;
+  return {
+    kind: below.kind,
+    name: below.path.slice(below.path.lastIndexOf("/") + 1),
+    wasAt: childPath(item.wasAt, below.path),
+  };
 }

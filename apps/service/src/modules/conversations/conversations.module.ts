@@ -126,6 +126,10 @@ import { ConversationsSettings } from "./ports/conversations-settings.js";
 import { OfficeInstructionsRepository } from "./ports/office-instructions-repository.js";
 import { ProjectBases } from "./ports/project-bases.js";
 import { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
+import { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
+import { ThreadLinkedFrom } from "./application/thread-linked-from.js";
+import { PostgresThreadFilesSpaceMentions } from "./adapters/postgres/postgres-thread-files-space-mentions.js";
+import { ThreadFilesSpaceMentions } from "./ports/files-space-mentions.js";
 import { ProjectOutputMasks } from "./ports/project-output-masks.js";
 import { ProjectRecordSource } from "./ports/project-record-source.js";
 import { ThreadRepository } from "./ports/thread-repository.js";
@@ -177,6 +181,9 @@ export class ConversationsModule implements NestModule {
       ],
       providers: [
         { provide: ThreadRepository, useClass: PostgresThreadRepository },
+        { provide: ThreadFilesSpaceMentions, useClass: PostgresThreadFilesSpaceMentions },
+        FilesSpaceMentionRegistry,
+        ThreadLinkedFrom,
         { provide: ProjectBases, useExisting: projectBases },
         { provide: ProjectOutputMasks, useExisting: projectOutputMasks },
         { provide: ProjectRecordSource, useExisting: projectRecords },
@@ -274,6 +281,8 @@ export class ConversationsModule implements NestModule {
       ],
       exports: [
         BriefFilesSpaceRegistry,
+        FilesSpaceMentionRegistry,
+        ThreadLinkedFrom,
         ContextPolicySettingsService,
         ConsultationsOnTasks,
         DecisionService,

@@ -67,6 +67,7 @@ import {
   toTask,
   type Transaction,
 } from "./work-rows.js";
+import { keepInitiativeMentions, keepNewInitiativeMentions } from "./work-text-mentions.js";
 
 @Injectable()
 export class PostgresInitiativeRepository extends InitiativeRepository {
@@ -87,7 +88,10 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
 
   async insert({ initiative }: InitiativeChange<InitiativeCreated>): Promise<void> {
     await forgettingReads(() =>
-      this.database.insert(initiatives).values(toInitiativeRow(initiative)),
+      this.database.transaction(async (transaction) => {
+        await transaction.insert(initiatives).values(toInitiativeRow(initiative));
+        await keepNewInitiativeMentions(transaction, initiative);
+      }),
     );
   }
 
@@ -162,6 +166,7 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
         if (!changed) return { initiative, event: undefined };
         await saveInitiative(transaction, changed.initiative);
         await keepEdits(transaction, { kind: "initiative", id }, changed.edits);
+        await keepInitiativeMentions(transaction, initiative, changed);
         await keepAutoModeChanges(transaction, changed.autoModeChanges);
         return changed;
       }),
@@ -182,6 +187,7 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
         const changed = change(initiative, await heldTasksOf(transaction, id));
         if (!changed) return { initiative, event: undefined, taskChanges: [] };
         await saveInitiative(transaction, changed.initiative);
+        await keepInitiativeMentions(transaction, initiative, changed);
         for (const taskChange of changed.taskChanges) {
           await saveTask(transaction, taskChange.task, taskChange);
         }

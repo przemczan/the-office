@@ -36,3 +36,14 @@ export class AttachmentRemoved extends DomainEvent {
     super();
   }
 }
+
+/** A Files space link attached to an Idea, an Initiative or a Task (spec §2.1.2). */
+export class FilesSpaceLinkAdded extends DomainEvent {
+  constructor(
+    readonly linkId: string,
+    readonly owner: AttachmentOwner,
+    addedAt: Date,
+  ) {
+    super(addedAt);
+  }
+}

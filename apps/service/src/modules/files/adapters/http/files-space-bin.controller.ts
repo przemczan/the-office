@@ -144,7 +144,7 @@ export class FilesSpaceBinController {
   ): Promise<FilesSpaceLinkedFrom> {
     // Refuses as the entry's page does: a Files space or an entry that isn't there is a 404.
     await this.bin.entryPage(id, entryId);
-    const { places, total } = await this.links.linkedFrom(id, entryId);
+    const { places, total } = await this.links.linkedFrom(entryId);
     return { places: places.map((place) => ({ ...place, at: place.at.toISOString() })), total };
   }
 }

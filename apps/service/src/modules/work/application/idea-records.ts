@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Idea } from "../domain/idea.js";
 import { ideaRecordText, type ShapedInto } from "../domain/record-words.js";
-import { AttachmentService } from "./attachment-service.js";
+import { FilesSpaceLinkService } from "./files-space-link-service.js";
 import { IdeaService } from "./idea-service.js";
 import { InitiativeService } from "./initiative-service.js";
 import { TaskService } from "./task-service.js";
@@ -13,7 +13,7 @@ export class IdeaRecords {
     private readonly ideas: IdeaService,
     private readonly tasks: TaskService,
     private readonly initiatives: InitiativeService,
-    private readonly attachments: AttachmentService,
+    private readonly attachments: FilesSpaceLinkService,
   ) {}
 
   /**

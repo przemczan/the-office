@@ -41,6 +41,7 @@ import {
   type SessionRole,
 } from "../../people/index.js";
 import { EngineCascadeStandIn } from "../../people/index.fixtures.js";
+import { FilesSpaceToolStandIns } from "../../files/index.fixtures.js";
 import { PipelineLibrary, PipelineLibraryModule } from "../../pipelines/index.js";
 import {
   EnvironmentChecks,
@@ -55,6 +56,7 @@ import {
   TestTargets,
   TestTargetsChatThreads,
   TestTargetsSetUpTasks,
+  WorkstationCommands,
 } from "../../projects/index.js";
 import type { Initiative } from "../domain/initiative.js";
 import {
@@ -256,6 +258,7 @@ const STAND_INS = [
   ProjectInitiativeBranchesForTests,
   ProjectBranchDeletionsForTests,
   ProjectGitStatesForTests,
+  ProjectGitStateOperationsForTests,
   StageResultsForTests,
   TaskStageRunsNowForTests,
   TaskGatesForTests,
@@ -294,6 +297,9 @@ const NO_RUN_ENVIRONMENT_SWITCH = { provide: RunEnvironmentSwitchRegistry, useVa
 /** Projects' environment checks, which Conversations' Office tool runs; none here does. */
 const NO_ENVIRONMENT_CHECKS = { provide: EnvironmentChecks, useValue: {} };
 
+/** Projects' workstation commands, which Conversations' Office tool runs; none here does. */
+const NO_WORKSTATION_COMMANDS = { provide: WorkstationCommands, useValue: {} };
+
 const ENGINE_CASCADE = { provide: EngineCascade, useValue: new EngineCascadeStandIn() };
 
 @Module({
@@ -305,8 +311,10 @@ const ENGINE_CASCADE = { provide: EngineCascade, useValue: new EngineCascadeStan
     NO_ACTIONS,
     NO_RUN_ENVIRONMENT_SWITCH,
     NO_ENVIRONMENT_CHECKS,
+    NO_WORKSTATION_COMMANDS,
     ENGINE_CASCADE,
     ListProjectsStandIn,
+    FilesSpaceToolStandIns,
   ],
   exports: [
     ...STAND_INS,
@@ -315,6 +323,7 @@ const ENGINE_CASCADE = { provide: EngineCascade, useValue: new EngineCascadeStan
     ProjectActions,
     RunEnvironmentSwitchRegistry,
     EnvironmentChecks,
+    WorkstationCommands,
     EngineCascade,
   ],
 })

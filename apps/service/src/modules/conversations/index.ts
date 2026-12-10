@@ -47,6 +47,16 @@ export { ThreadRunner } from "./application/thread-runner.js";
 export { SessionStops } from "./application/session-stops.js";
 export { SessionThreads } from "./application/session-threads.js";
 export { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
+export { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
+export { ThreadLinkedFrom } from "./application/thread-linked-from.js";
+export type { FilesSpaceMentionSource, MentionReader } from "./ports/files-space-mentions.js";
+export type {
+  FilesSpaceEntryAddress,
+  MentionedEntryState,
+  MentionedFolderEntry,
+  MentionedFolderReading,
+  ThreadLinkPlace,
+} from "./domain/files-space-mention.js";
 export { FILES_SPACE_STAGE_TOOLS } from "./domain/files-space-tool-names.js";
 export type {
   BriefFilesSpace,

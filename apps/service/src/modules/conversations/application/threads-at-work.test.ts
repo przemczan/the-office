@@ -56,3 +56,24 @@ describe("ThreadsAtWork.isTurnRunningOnTask", () => {
     expect(await service.isTurnRunningOnTask("task-2")).toBe(false);
   });
 });
+
+describe("ThreadsAtWork.turnStartedAt", () => {
+  it("is when the Thread's running turn began, and nothing while it waits or is unknown", async () => {
+    const since = new Date("2026-12-10T08:00:00.000Z");
+    const answering = aThread({
+      id: crypto.randomUUID(),
+      state: "answering",
+      answeringSince: since,
+    });
+    const waiting = aThread({ id: crypto.randomUUID(), state: "waiting", answeringSince: since });
+    const threads = new Map([answering, waiting].map((thread) => [thread.id, thread]));
+    const repository = {
+      find: (id: string) => Promise.resolve(threads.get(id)),
+    } as unknown as ThreadRepository;
+    const service = new ThreadsAtWork(repository, {} as ThreadRunner);
+
+    expect(await service.turnStartedAt(answering.id)).toEqual(since);
+    expect(await service.turnStartedAt(waiting.id)).toBeUndefined();
+    expect(await service.turnStartedAt(crypto.randomUUID())).toBeUndefined();
+  });
+});

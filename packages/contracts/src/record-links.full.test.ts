@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { recordLinkOf, recordLinksIn, recordPath, type RecordLink } from "./record-links.js";
+import {
+  filesSpaceEntryLinkOf,
+  filesSpaceEntryLinksIn,
+  filesSpaceEntryPath,
+  recordLinkOf,
+  recordLinksIn,
+  recordPath,
+  type FilesSpaceEntryLink,
+  type RecordLink,
+} from "./record-links.js";
 
 const TASK = "0f8e7c1a-2b3d-4e5f-8a9b-0c1d2e3f4a5b";
 const THREAD = "1a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d";
@@ -47,6 +56,38 @@ describe("record links", () => {
       { kind: "decision", taskId: TASK, threadId: THREAD, decisionId: DECISION },
       { kind: "idea", ideaId: IDEA },
       { kind: "initiative", initiativeId: INITIATIVE },
+    ]);
+  });
+});
+
+describe("Files space entry links", () => {
+  const FILES_SPACE = "5e6f7a8b-9c0d-4e5f-9a6b-7c8d9e0f1a2b";
+  const FILE = "6f7a8b9c-0d1e-4f6a-8b7c-8d9e0f1a2b3c";
+  const FOLDER = "7a8b9c0d-1e2f-4a7b-9c8d-9e0f1a2b3c4d";
+
+  it.each<FilesSpaceEntryLink>([
+    { kind: "file", filesSpaceId: FILES_SPACE, entryId: FILE },
+    { kind: "folder", filesSpaceId: FILES_SPACE, entryId: FOLDER },
+  ])("reads back the $kind its path points to", (link) => {
+    expect(filesSpaceEntryLinkOf(filesSpaceEntryPath(link))).toEqual(link);
+  });
+
+  it("takes no other page, and no id that isn't one", () => {
+    expect(filesSpaceEntryLinkOf(`/files-spaces/${FILES_SPACE}`)).toBeUndefined();
+    expect(filesSpaceEntryLinkOf(`/files-spaces/${FILES_SPACE}/bin/${FILE}`)).toBeUndefined();
+    expect(filesSpaceEntryLinkOf(`/files-spaces/${FILES_SPACE}/files/report.pdf`)).toBeUndefined();
+    expect(filesSpaceEntryLinkOf(`/tasks/${TASK}`)).toBeUndefined();
+  });
+
+  it("finds each file and folder a text links to once, by id, and never a path written as text", () => {
+    const text = [
+      `See [report.pdf](/files-spaces/${FILES_SPACE}/files/${FILE}),`,
+      `https://office.example:4310/files-spaces/${FILES_SPACE}/folders/${FOLDER}.`,
+      `Again [it](/files-spaces/${FILES_SPACE}/files/${FILE}) and docs/report.pdf.`,
+    ].join("\n");
+    expect(filesSpaceEntryLinksIn(text)).toEqual([
+      { kind: "file", filesSpaceId: FILES_SPACE, entryId: FILE },
+      { kind: "folder", filesSpaceId: FILES_SPACE, entryId: FOLDER },
     ]);
   });
 });

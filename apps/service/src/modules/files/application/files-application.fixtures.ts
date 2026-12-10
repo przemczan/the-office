@@ -22,17 +22,21 @@ import {
   ProjectSpaceRepositoryForTests,
 } from "../ports/project-spaces.fixtures.js";
 import { FilesSpaceUploadRepositoryForTests } from "../ports/files-space-uploads.fixtures.js";
-import { WorkPlacesForTests } from "../ports/work-places.fixtures.js";
+import { AttachmentContentsForTests, WorkPlacesForTests } from "../ports/work-places.fixtures.js";
 import { ConnectionCheck } from "./connection-check.js";
+import { FilesSpaceAttachmentSaves } from "./files-space-attachment-saves.js";
 import { FilesSpaceBin } from "./files-space-bin.js";
+import { FilesSpaceChangeNotices } from "./files-space-change-notices.js";
 import { FilesSpaceFileReads } from "./files-space-file-reads.js";
 import { FilesSpaceFiles } from "./files-space-files.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
+import { FilesSpaceLinkStates } from "./files-space-link-states.js";
 import { FilesSpaceOfficeSettings } from "./files-space-office-settings.js";
 import { FilesSpaceSearch } from "./files-space-search.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 import { FilesSpaceTransfers } from "./files-space-transfers.js";
 import { FilesSpaceUploads } from "./files-space-uploads.js";
+import { FilesSpaceWhereabouts } from "./files-space-whereabouts.js";
 import { FilesSpaceWorksPlaces } from "./files-space-works-places.js";
 import { FilesSpaceWorktrees } from "./files-space-worktrees.js";
 import { FilesSpaceWrites } from "./files-space-writes.js";
@@ -72,6 +76,7 @@ export function filesTestbed(
   const filesSpaceIndex = new FilesSpaceIndex(index, repository, storages, fileKinds, events);
   const bin = new FilesSpaceBinRepositoryForTests();
   const history = new FilesSpaceHistoryRepositoryForTests();
+  const notices = new FilesSpaceChangeNotices();
   const filesSpaces = new FilesSpaces(
     repository,
     adapters,
@@ -95,6 +100,7 @@ export function filesTestbed(
     settingsStore,
     schedule,
     events,
+    notices,
   );
   const files = new FilesSpaceFiles(writes);
   const transfers = new FilesSpaceTransfers(writes, filesSpaceIndex, events);
@@ -119,8 +125,14 @@ export function filesTestbed(
     settingsStore,
     schedule,
   );
+  const attachments = new AttachmentContentsForTests();
+  const whereabouts = new FilesSpaceWhereabouts(index, bin);
   return {
     workPlaces,
+    attachments,
+    attachmentSaves: new FilesSpaceAttachmentSaves(attachments, uploads),
+    whereabouts,
+    linkStates: new FilesSpaceLinkStates(repository, index, bin, whereabouts),
     worksPlaces: new FilesSpaceWorksPlaces(workPlaces, projectSpaceRepository, index, bin),
     uploads,
     worktrees: new FilesSpaceWorktrees(writes, storages, uploads, files, settingsStore),
@@ -135,6 +147,7 @@ export function filesTestbed(
     events,
     bin,
     history,
+    notices,
     writes,
     published,
     index,

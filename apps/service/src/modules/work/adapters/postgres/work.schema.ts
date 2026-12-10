@@ -14,7 +14,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import type { AttachmentKind } from "../../domain/attachment.js";
+import type { AttachmentKind, CopyOrigin } from "../../domain/attachment.js";
 import type { ArchivedBy, Author } from "../../domain/author.js";
 import type { DropReasonKind } from "../../domain/drop-reason.js";
 import type { IdeaState } from "../../domain/idea.js";
@@ -554,6 +554,8 @@ export const attachments = pgTable(
     text: boolean("text"),
     /** Relative to the Task's worktree; null for a link, the user's uploads and older files. */
     sourcePath: text("source_path"),
+    /** An Attach a copy's Files space and path then (spec §2.1.2, "Attach a copy"); null otherwise. */
+    copiedFrom: jsonb("copied_from").$type<CopyOrigin>(),
     addedBy: jsonb("added_by").$type<AuthorRow>().notNull(),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull(),
   },

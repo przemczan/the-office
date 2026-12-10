@@ -133,6 +133,12 @@ describe("PostgresFilesSpaceIndex", () => {
 
     expect(await index.entryAnywhere(setup.id)).toEqual({ ...setup, itemCount: null });
     expect(await index.entryAnywhere(randomUUID())).toBeUndefined();
+    expect(
+      (await index.entriesAnywhere([setup.id, notes.id, setup.id, randomUUID()]))
+        .map(({ id: each }) => each)
+        .toSorted(),
+    ).toEqual([setup.id, notes.id].toSorted());
+    expect(await index.entriesAnywhere([])).toEqual([]);
     expect((await index.idsBelow(id, guides.id)).toSorted()).toEqual(
       [deep.id, setup.id].toSorted(),
     );

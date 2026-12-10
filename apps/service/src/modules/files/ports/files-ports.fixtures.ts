@@ -161,6 +161,15 @@ export class FilesSpaceIndexRepositoryForTests extends FilesSpaceIndexRepository
     return Promise.resolve(entry && this.listed(entry));
   }
 
+  entriesAnywhere(ids: readonly string[]): Promise<IndexedEntry[]> {
+    return Promise.resolve(
+      [...new Set(ids)].flatMap((id) => {
+        const entry = this.entries.get(id);
+        return entry === undefined ? [] : [this.listed(entry)];
+      }),
+    );
+  }
+
   idsBelow(filesSpaceId: string, id: string): Promise<string[]> {
     const entry = this.entries.get(id);
     if (entry?.filesSpaceId !== filesSpaceId || entry.kind !== "folder") return Promise.resolve([]);

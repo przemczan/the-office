@@ -24,7 +24,12 @@ import { FileKindsForTests } from "../../ports/files-ports.fixtures.js";
 import { ProjectFolders } from "../../ports/project-folders.js";
 import { ProjectNamesForTests } from "../../ports/project-spaces.fixtures.js";
 import { SessionPeople } from "../../ports/session-people.js";
-import { WorkPlacesForTests, WorkWorktreesForTests } from "../../ports/work-places.fixtures.js";
+import {
+  AttachmentContentsForTests,
+  RoleAuthoritiesForTests,
+  WorkPlacesForTests,
+  WorkWorktreesForTests,
+} from "../../ports/work-places.fixtures.js";
 
 @Injectable()
 class NoProjectFolders extends ProjectFolders {
@@ -72,6 +77,8 @@ class NobodyInSessions extends SessionPeople {
     ProjectNamesForTests,
     WorkPlacesForTests,
     WorkWorktreesForTests,
+    AttachmentContentsForTests,
+    RoleAuthoritiesForTests,
   ],
   exports: [
     NoProjectFolders,
@@ -80,6 +87,8 @@ class NobodyInSessions extends SessionPeople {
     ProjectNamesForTests,
     WorkPlacesForTests,
     WorkWorktreesForTests,
+    AttachmentContentsForTests,
+    RoleAuthoritiesForTests,
   ],
 })
 class FilesPortsForTests {}
@@ -105,6 +114,8 @@ beforeEach(async () => {
         sessionPeople: NobodyInSessions,
         workPlaces: WorkPlacesForTests,
         workWorktrees: WorkWorktreesForTests,
+        attachmentContents: AttachmentContentsForTests,
+        roleAuthorities: RoleAuthoritiesForTests,
       }),
     ],
     moduleOverrides: [

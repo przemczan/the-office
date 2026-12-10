@@ -195,6 +195,14 @@ const NO_ACTION: readonly NoActionRoute[] = [
     reason: "The user's upload from their device, multipart; Agents use attach_file.",
   },
   {
+    route: "POST /tasks/:id/attachments/files-space-links",
+    reason: "Agents link or attach with attach_file.",
+  },
+  {
+    route: "POST /tasks/:id/attachments/files-space-copies",
+    reason: "Agents link or attach with attach_file.",
+  },
+  {
     route: "POST /projects/:id/commands",
     reason:
       "One section of change_project_settings, one held call through the route's own Projects method.",

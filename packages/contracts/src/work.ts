@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { engineIdSchema } from "./engines.js";
+import {
+  filesSpaceChangeSchema,
+  filesSpaceCopyOriginSchema,
+  filesSpaceLinkStateSchema,
+  newFilesSpaceAttachmentsSchema,
+} from "./files-space-links.js";
 import { TASK_GIT_STATE_OFFICE_ACTIONS } from "./git-state-operations.js";
 import { officeAction } from "./office-actions.js";
 import { pageQuerySchema, pageSchemaOf } from "./paging.js";
@@ -1434,6 +1440,27 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     /** git's words for a failed one. */
     detail: z.string().nullable(),
   }),
+  /**
+   * The changes an Agent made in the Files spaces for the work (spec §2.17, "Changes on the work's
+   * History"): one entry per Stage run (`stageRunId`), or per turn of another Thread (`threadId`),
+   * each file named by its address and its path then.
+   */
+  z.object({
+    kind: z.literal("files-space-changes"),
+    at: z.iso.datetime(),
+    by: z.string(),
+    stageRunId: z.uuid().nullable(),
+    threadId: z.uuid().nullable(),
+    changes: z.array(
+      z.object({
+        change: filesSpaceChangeSchema,
+        filesSpaceId: z.uuid(),
+        entryId: z.uuid().nullable(),
+        path: z.string().nullable(),
+        toPath: z.string().nullable(),
+      }),
+    ),
+  }),
 ]);
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 
@@ -1879,7 +1906,11 @@ export const removeAttachmentsSchema = z.object({
 });
 export type RemoveAttachments = z.infer<typeof removeAttachmentsSchema>;
 
-/** A link opens at its URL; a file at GET /attachments/:id/content. */
+/**
+ * A link opens at its URL; a file at GET /attachments/:id/content; a Files space link at its file's
+ * or folder's page, showing `link`, its state resolved as it is read (spec §2.17, "What a link
+ * shows"). A link's `name` is its file's or folder's name now, or the last one known.
+ */
 export const attachmentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("link"), ...attachmentFields, url: z.string() }),
   z.object({
@@ -1891,6 +1922,15 @@ export const attachmentSchema = z.discriminatedUnion("kind", [
     size: z.int().nonnegative(),
     /** Whether it is a text file, a document always; an image or a PDF never is (spec §2.1). */
     text: z.boolean(),
+    /** An Attach a copy's origin, with no live link back; left out for any other file. */
+    copiedFrom: filesSpaceCopyOriginSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("files-space-link"),
+    ...attachmentFields,
+    filesSpaceId: z.uuid(),
+    entryId: z.uuid(),
+    link: filesSpaceLinkStateSchema,
   }),
 ]);
 export type Attachment = z.infer<typeof attachmentSchema>;
@@ -2918,6 +2958,70 @@ export const ATTACH_LINK_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
+const filesSpaceEntriesInput = newFilesSpaceAttachmentsSchema.shape.entries.describe(
+  "The files and folders, each by its Files space's id and its own id, as list_files_space_folder and search_files_spaces give them.",
+);
+
+/** Office action: Files space links on an Initiative's Attachments (spec §2.1.2, "Files space link"). */
+export const ATTACH_FILES_SPACE_LINKS_TO_INITIATIVE_ACTION = officeAction({
+  name: "attach_files_space_links_to_initiative",
+  title: "Attach Files space links to an Initiative",
+  description:
+    "Attaches files and folders of a Files space to an Initiative as Files space links, by id: each link follows its file or folder when it moves, and shows its state as it is read. Refused, with nothing attached, when one isn't in a Files space now.",
+  input: z.object({ initiativeId: initiativeIdInput, entries: filesSpaceEntriesInput }),
+  answer: attachmentListSchema,
+  route: { method: "POST", path: "/initiatives/:initiativeId/attachments/files-space-links" },
+  status: 201,
+  area: "initiatives",
+  group: "initiativeRecords",
+  subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
+});
+
+/** Office action: Attach a copy on an Initiative (spec §2.1.2, "Attach a copy"). */
+export const ATTACH_FILES_SPACE_COPIES_TO_INITIATIVE_ACTION = officeAction({
+  name: "attach_files_space_copies_to_initiative",
+  title: "Attach copies from a Files space to an Initiative",
+  description:
+    "Attaches a copy of files of a Files space to an Initiative, as file Attachments that keep where they came from with no live link back, each within the Attachment size limit. Refused, with nothing attached, for a folder or a file not in a Files space now.",
+  input: z.object({ initiativeId: initiativeIdInput, entries: filesSpaceEntriesInput }),
+  answer: attachmentListSchema,
+  route: { method: "POST", path: "/initiatives/:initiativeId/attachments/files-space-copies" },
+  status: 201,
+  area: "initiatives",
+  group: "initiativeRecords",
+  subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
+});
+
+/** Office action: Files space links on an Idea's Attachments (spec §2.1.2, "Files space link"). */
+export const ATTACH_FILES_SPACE_LINKS_TO_IDEA_ACTION = officeAction({
+  name: "attach_files_space_links_to_idea",
+  title: "Attach Files space links to an Idea",
+  description:
+    "Attaches files and folders of a Files space to an Idea as Files space links, by id; the links move with the Idea when it is shaped. Refused, with nothing attached, when one isn't in a Files space now.",
+  input: z.object({ ideaId: ideaIdInput, entries: filesSpaceEntriesInput }),
+  answer: attachmentListSchema,
+  route: { method: "POST", path: "/ideas/:ideaId/attachments/files-space-links" },
+  status: 201,
+  area: "ideas",
+  group: "ideas",
+  subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
+});
+
+/** Office action: Attach a copy on an Idea (spec §2.1.2, "Attach a copy"). */
+export const ATTACH_FILES_SPACE_COPIES_TO_IDEA_ACTION = officeAction({
+  name: "attach_files_space_copies_to_idea",
+  title: "Attach copies from a Files space to an Idea",
+  description:
+    "Attaches a copy of files of a Files space to an Idea, as file Attachments that keep where they came from with no live link back, each within the Attachment size limit. Refused, with nothing attached, for a folder or a file not in a Files space now.",
+  input: z.object({ ideaId: ideaIdInput, entries: filesSpaceEntriesInput }),
+  answer: attachmentListSchema,
+  route: { method: "POST", path: "/ideas/:ideaId/attachments/files-space-copies" },
+  status: 201,
+  area: "ideas",
+  group: "ideas",
+  subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
+});
+
 /** Office action: Onboard, and Onboard again, a Project. */
 export const ONBOARD_PROJECT_ACTION = officeAction({
   name: "onboard_project",
@@ -2952,6 +3056,10 @@ export const WORK_OFFICE_ACTIONS = [
   CHANGE_TASK_DEFINITION_OF_DONE_ACTION,
   WRITE_COMMIT_MESSAGE_ACTION,
   ATTACH_LINK_ACTION,
+  ATTACH_FILES_SPACE_LINKS_TO_INITIATIVE_ACTION,
+  ATTACH_FILES_SPACE_COPIES_TO_INITIATIVE_ACTION,
+  ATTACH_FILES_SPACE_LINKS_TO_IDEA_ACTION,
+  ATTACH_FILES_SPACE_COPIES_TO_IDEA_ACTION,
   DROP_TASK_ACTION,
   ARCHIVE_TASK_ACTION,
   RESTORE_TASK_ACTION,

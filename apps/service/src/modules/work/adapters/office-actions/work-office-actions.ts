@@ -45,6 +45,10 @@ import {
   ADD_TO_INITIATIVE_ACTION,
   CHOOSE_PIPELINE_ACTION,
   ATTACH_LINK_ACTION,
+  ATTACH_FILES_SPACE_COPIES_TO_IDEA_ACTION,
+  ATTACH_FILES_SPACE_COPIES_TO_INITIATIVE_ACTION,
+  ATTACH_FILES_SPACE_LINKS_TO_IDEA_ACTION,
+  ATTACH_FILES_SPACE_LINKS_TO_INITIATIVE_ACTION,
   WRITE_COMMIT_MESSAGE_ACTION,
   ARCHIVE_INITIATIVE_ACTION,
   ARCHIVE_TASK_ACTION,
@@ -79,6 +83,10 @@ import {
   type OfficeTool,
 } from "../../../engine/index.js";
 import { AttachmentService } from "../../application/attachment-service.js";
+import {
+  FilesSpaceLinkService,
+  type FilesSpaceLinking,
+} from "../../application/files-space-link-service.js";
 import { IdeaService } from "../../application/idea-service.js";
 import { FireAlarmService } from "../../application/fire-alarm-service.js";
 import { InitiativeMembership } from "../../application/initiative-membership.js";
@@ -130,7 +138,11 @@ import {
   toSavedDropReasonResponse,
   toSavedViewResponse,
 } from "../http/work-responses.js";
-import { attachedWords } from "../office-tools/attachment-office-tools.js";
+import {
+  attachedCopyWords,
+  attachedWords,
+  filesSpaceLinkingWords,
+} from "../office-tools/attachment-office-tools.js";
 import { SessionTasks } from "../../ports/session-tasks.js";
 import { TaskGitStateOfficeActions } from "./task-git-state-office-actions.js";
 import { handler, type AnyWorkActionHandler, type WorkCallFrom } from "./work-action-handler.js";
@@ -172,6 +184,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly onboarding: OnboardingService,
     private readonly sessionTasks: SessionTasks,
     private readonly taskGitState: TaskGitStateOfficeActions,
+    private readonly filesSpaceLinks: FilesSpaceLinkService,
   ) {
     this.handlers = new Map(
       [
@@ -191,6 +204,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.changeTaskDefinitionOfDone(),
         this.writeCommitMessage(),
         this.attachLink(),
+        ...this.attachFromFilesSpaces(),
         this.dropTask(),
         this.archiveTask(),
         this.restoreTask(),
@@ -876,6 +890,45 @@ export class WorkOfficeActions implements OnModuleInit {
       response: async (attachment: Attachment) => toAttachmentResponse(attachment),
       words: async (attachment) => attachedWords(attachment),
     });
+  }
+
+  /** Files space links and Attach a copy on an Initiative or an Idea (spec §2.1.2). */
+  private attachFromFilesSpaces(): AnyWorkActionHandler[] {
+    const linking = {
+      response: async ({ added }: FilesSpaceLinking) => added.map(toAttachmentResponse),
+      words: async (linked: FilesSpaceLinking) => filesSpaceLinkingWords(linked),
+    };
+    const copying = {
+      response: async (copies: readonly Attachment[]) => copies.map(toAttachmentResponse),
+      words: async (copies: readonly Attachment[]) =>
+        copies.map((copy) => attachedCopyWords(copy)).join("\n"),
+    };
+    return [
+      handler({
+        action: ATTACH_FILES_SPACE_LINKS_TO_INITIATIVE_ACTION,
+        handle: ({ initiativeId, entries }, by) =>
+          this.filesSpaceLinks.addLinks({ kind: "initiative", initiativeId }, entries, by),
+        ...linking,
+      }),
+      handler({
+        action: ATTACH_FILES_SPACE_COPIES_TO_INITIATIVE_ACTION,
+        handle: ({ initiativeId, entries }, by) =>
+          this.filesSpaceLinks.addCopies({ kind: "initiative", initiativeId }, entries, by),
+        ...copying,
+      }),
+      handler({
+        action: ATTACH_FILES_SPACE_LINKS_TO_IDEA_ACTION,
+        handle: ({ ideaId, entries }, by) =>
+          this.filesSpaceLinks.addLinks({ kind: "idea", ideaId }, entries, by),
+        ...linking,
+      }),
+      handler({
+        action: ATTACH_FILES_SPACE_COPIES_TO_IDEA_ACTION,
+        handle: ({ ideaId, entries }, by) =>
+          this.filesSpaceLinks.addCopies({ kind: "idea", ideaId }, entries, by),
+        ...copying,
+      }),
+    ];
   }
 
   /** The Task's Drop refuses a person's once it has started, in its own words (`dropTask`). */
