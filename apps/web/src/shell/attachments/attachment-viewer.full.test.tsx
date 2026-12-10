@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Attachment, FilesSpace, FilesSpaceEntry, UserRef } from "@the-office/contracts";
-import { act } from "react";
+import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { roleQueries } from "../../api/people.ts";
@@ -210,6 +210,33 @@ describe("Stepping with the arrow keys", () => {
 
     expect(onStep).not.toHaveBeenCalled();
     expect(shownTitle()).toBe("Save to a Files space");
+  });
+
+  it("keeps its window open while stepping, rather than closing and opening it again", async () => {
+    stubService({});
+    const images = [anImage(BY_YOU), anImage(BY_YOU)].map((image) => ({
+      image,
+      roundName: undefined,
+    }));
+    function Stepping(): ReactNode {
+      const [index, setIndex] = useState(0);
+      return (
+        <AttachmentViewer
+          images={images}
+          index={index}
+          onStep={setIndex}
+          removal={{ owner: "Task" }}
+          onClose={() => undefined}
+        />
+      );
+    }
+    await openPage("/", { "/": () => <Stepping /> });
+    const opened = document.querySelector("[role='dialog']");
+
+    press("ArrowRight");
+
+    expect(document.querySelector(".attachment-viewer-caption")?.textContent).toContain("2 of 2");
+    expect(document.querySelector("[role='dialog']")).toBe(opened);
   });
 
   it("leaves the arrows to a text field", async () => {

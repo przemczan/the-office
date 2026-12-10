@@ -47,7 +47,7 @@ export function WithWindowSteps({
 }): ReactNode {
   const withSave = (remove: RemoveParts): ReactNode =>
     saving ? (
-      <WithSaveStep key={saving.id} file={saving}>
+      <WithSaveStep file={saving}>
         {({ saveButton, step }) =>
           children({ removeButton: remove.removeButton, saveButton, step: step ?? remove.step })
         }
@@ -78,7 +78,10 @@ function WithSaveStep({
     readonly step: DialogStep | undefined;
   }) => ReactNode;
 }): ReactNode {
-  const [picking, setPicking] = useState(false);
+  // The file the picker is open for, rather than a key on the file: a viewer stepping between
+  // images keeps its window open, and the picker of the image left behind closes.
+  const [pickingFor, setPickingFor] = useState<string>();
+  const picking = pickingFor === file.id;
   const work = useWorkOf(file.owner, picking);
   const step = useFilesSpacePickerStep(
     picking
@@ -90,13 +93,13 @@ function WithSaveStep({
             saveAttachmentToFilesSpace(file.id, folder.filesSpaceId, folder.folderId, onClash),
         }
       : undefined,
-    () => setPicking(false),
+    () => setPickingFor(undefined),
   );
   const saveButton = (
     <Button
       variant="secondary"
       iconLeft={<Icon name="folder-input" size={14} />}
-      onClick={() => setPicking(true)}
+      onClick={() => setPickingFor(file.id)}
     >
       {SAVE_TO_FILES_SPACE}
     </Button>
