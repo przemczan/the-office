@@ -237,7 +237,7 @@ describe("FilesSpaceUploads", () => {
       { filesSpaceId: filesSpace.id, folderId: null, name: "old.txt", size: 3, onClash: "ask" },
       ANN,
     );
-    storage.fail = new StorageFailure("not-allowed", `Session setup refused for ${secret}`);
+    storage.fail = StorageFailure.credentialsRefused(`Session setup refused for ${secret}`);
     await files.schedule.advanceBy(UNFINISHED_UPLOAD_HOURS * 60 * 60 * 1000);
     const { logger, records } = officeLoggerForTests();
     Logger.overrideLogger(logger);

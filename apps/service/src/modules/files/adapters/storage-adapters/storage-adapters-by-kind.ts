@@ -165,7 +165,7 @@ function fingerprintOf(place: StoragePlace, credentials: StorageCredentials): st
 
 /** A credential the storage needs and has none set, which it would refuse. */
 function credentialMissing(words: string): StorageFailure {
-  return new StorageFailure("not-allowed", `No ${words} is set.`);
+  return StorageFailure.credentialsRefused(`No ${words} is set.`);
 }
 
 /**

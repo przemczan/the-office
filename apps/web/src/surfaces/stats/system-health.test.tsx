@@ -612,6 +612,17 @@ describe("System health's Files spaces block", () => {
     );
   });
 
+  it("still shows while System health itself can't be read", async () => {
+    const { opened } = openHealth({
+      "GET /api/stats/system-health?range=1h": () => ({ status: 500, body: { message: "Down." } }),
+      [FILES_SPACES_READ]: () => ({ status: 200, body: FILES_SPACES }),
+    });
+    const { page } = await opened;
+
+    await until(() => expect(page.textContent).toContain("Couldn't read System health"));
+    await until(() => expect(block(page, "Files spaces").textContent).toContain("Bucket"));
+  });
+
   it("is left out while The Office has no Files space", async () => {
     const { sent, opened } = openHealth();
     const { page } = await opened;

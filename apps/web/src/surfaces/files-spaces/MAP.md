@@ -20,7 +20,7 @@
 - A name already there is asked through the shell's `askClash`, never a window of the surface's own; "Do this for the rest" holds for the rest of one batch.
 - Rows' linked marks read `linked-counts` once a page of rows (`useQueries` in `FolderView`), never a row, and without `below`; the Delete window reads its `total` with `below` for all it deletes. A mark's popover is drawn on the body yet reaches the row through React, so the row ignores events from outside its own DOM.
 - A folder or file this Files space doesn't hold reads `whereabouts` by its id (`EntryElsewhere`): moved replaces the address, `in-bin` (below a deleted folder too) says so with that bin's tab, else not found.
-- Open in Settings and Add a Files space go to `/settings` until Settings › Files spaces is built; no route cancels a copy, so Being copied has no Cancel.
+- Open in Settings and Add a Files space go to Settings › Files spaces (`/settings/files-spaces/…`); Being copied's Cancel calls the same cancel route as Settings' copy card.
 - The picker lives in `shell/files-space-picker/`; the words both draw (icons, sizes, change verbs) live in `shell/files-spaces/files-space-words.ts`.
 - The design system's `Menu` items are buttons, not menuitems; e2e clicks them as buttons.
 - With In all Files spaces, a match of another Files space can't be selected or dropped on, and its More has only Open, Download, Copy link and History: the other actions act on the Files space shown.

@@ -11,7 +11,7 @@ export class FilesSpaceStorageFailure extends StorageFailure {
     readonly filesSpaceName: string,
     failure: StorageFailure,
   ) {
-    super(failure.kind, failure.storageMessage);
+    super(failure.kind, failure.storageMessage, failure.credentialsRefused);
     this.name = "FilesSpaceStorageFailure";
     this.message = `${filesSpaceName}: ${failure.storageMessage}`;
   }

@@ -235,8 +235,8 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 - `path-locks.ts`: PathLocks
 - `project-spaces.ts`: ProjectSpaceChoice, ProjectSpaces
 - `session-made-by.ts`: madeByInSession
-- `worktree-paths.ts`: WorktreePath, worktreePath, isGitFolderName, madeFoldersUpTo, isMissing
-- Tests: files-space-attachment-saves.test.ts, files-space-bin.test.ts, files-space-change-notices.test.ts, files-space-copies.test.ts, files-space-downloads.test.ts, files-space-files.test.ts, files-space-index.full.test.ts, files-space-index.test.ts, files-space-link-source.test.ts, files-space-link-states.test.ts, files-space-linked-counts.test.ts, files-space-search.test.ts, files-space-transfers.full.test.ts, files-space-transfers.test.ts, files-space-uploads.test.ts, files-space-whereabouts.test.ts, files-spaces-health-readings.test.ts, files-spaces.full.test.ts, files-spaces.test.ts, project-spaces.test.ts
+- `worktree-paths.ts`: WorktreePath, worktreePath, isGitFolderName, madeFoldersUpTo, refusedUnlessOpenedAt, isMissing
+- Tests: files-space-attachment-saves.test.ts, files-space-bin.test.ts, files-space-change-notices.test.ts, files-space-copies.test.ts, files-space-downloads.test.ts, files-space-files.test.ts, files-space-index.full.test.ts, files-space-index.test.ts, files-space-link-source.test.ts, files-space-link-states.test.ts, files-space-linked-counts.test.ts, files-space-search.test.ts, files-space-transfers.full.test.ts, files-space-transfers.test.ts, files-space-uploads.test.ts, files-space-whereabouts.test.ts, files-spaces-health-readings.test.ts, files-spaces.full.test.ts, files-spaces.test.ts, project-spaces.test.ts, worktree-paths.test.ts
 
 ### domain/
 

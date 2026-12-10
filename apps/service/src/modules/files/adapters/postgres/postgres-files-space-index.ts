@@ -180,10 +180,11 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
   async replaceFolder(
     filesSpaceId: string,
     folderId: string,
-    children: readonly EntryToKeep[],
+    given: readonly EntryToKeep[],
+    seen?: ReadonlySet<string>,
   ): Promise<void> {
     await this.database.transaction(async (transaction) => {
-      const held = await transaction
+      const heldNow = await transaction
         .select({ id: filesSpaceEntries.id, pathKey: filesSpaceEntries.pathKey })
         .from(filesSpaceEntries)
         .where(
@@ -192,8 +193,9 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
             eq(filesSpaceEntries.parentId, folderId),
           ),
         );
-      const given = new Map(children.map((child) => [child.id, child]));
-      for (const gone of held.filter(({ id }) => !given.has(id))) {
+      const { held, children } = racedMovesLeftOut(heldNow, given, seen);
+      const kept = new Map(children.map((child) => [child.id, child]));
+      for (const gone of held.filter(({ id }) => !kept.has(id))) {
         await transaction
           .delete(filesSpaceEntries)
           .where(and(eq(filesSpaceEntries.filesSpaceId, filesSpaceId), atOrBelow(gone.pathKey)));
@@ -202,7 +204,7 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
       // descendants' keys with it, through a key of its own first, so two keys swapping never
       // meet in the unique index.
       const moved = held.flatMap(({ id, pathKey }) => {
-        const child = given.get(id);
+        const child = kept.get(id);
         return child !== undefined && child.pathKey !== pathKey
           ? [{ id, from: pathKey, to: child.pathKey }]
           : [];
@@ -323,6 +325,32 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
  * (`nameSearchWords`), so none is read as the query syntax's operators. Files' own copy of Work's
  * query, as the two modules never import each other.
  */
+interface HeldChild {
+  readonly id: string;
+  readonly pathKey: string;
+}
+
+/**
+ * The folder's entries and the given ones a listing judged against `seen` may change: an entry
+ * moved in since is left as it is (and a new one at its key left out), and one moved out since
+ * isn't put back. With no `seen`, all of them.
+ */
+function racedMovesLeftOut(
+  heldNow: readonly HeldChild[],
+  given: readonly EntryToKeep[],
+  seen: ReadonlySet<string> | undefined,
+): { readonly held: readonly HeldChild[]; readonly children: readonly EntryToKeep[] } {
+  if (seen === undefined) return { held: heldNow, children: given };
+  const stillHeld = new Set(heldNow.map(({ id }) => id));
+  const movedInKeys = new Set(heldNow.filter(({ id }) => !seen.has(id)).map((row) => row.pathKey));
+  return {
+    held: heldNow.filter(({ id }) => seen.has(id)),
+    children: given.filter(({ id, pathKey }) =>
+      seen.has(id) ? stillHeld.has(id) : !movedInKeys.has(pathKey),
+    ),
+  };
+}
+
 function prefixQuery(words: readonly string[]): SQL {
   return sql`to_tsquery('simple', ${words.map((word) => `${word}:*`).join(" & ")})`;
 }

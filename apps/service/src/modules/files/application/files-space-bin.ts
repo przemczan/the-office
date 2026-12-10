@@ -162,8 +162,12 @@ export class FilesSpaceBin {
   async restore(given: RestoreGiven, madeBy: MadeBy): Promise<IndexedEntry | null> {
     const filesSpace = await this.writes.filesSpaceOf(given.filesSpaceId);
     const found = await this.inBin(filesSpace, given.binItemId);
+    // Its bin folder held as a delete for good holds it, so the two never run at once.
     const restored = await this.writes.write(
-      { filesSpace, paths: [await this.restoredPath(filesSpace.id, found), found.binPath] },
+      {
+        filesSpace,
+        paths: [await this.restoredPath(filesSpace.id, found), binFolderOf(found.id)],
+      },
       madeBy,
       async (storage) => {
         // Read again while its paths are held, so two restores of one item never both run.
@@ -216,6 +220,7 @@ export class FilesSpaceBin {
     const items = await this.bin.inBin(filesSpace.id);
     if (items.length === 0) return;
     const deleted = await this.removeFromStorage(filesSpace, items, madeBy);
+    if (deleted.length === 0) return;
     const ids = deleted.map(({ id }) => id);
     await this.writes.recorded(
       {
@@ -431,18 +436,30 @@ export class FilesSpaceBin {
   ): Promise<readonly BinItem[]> {
     if (items.length === 0) return [];
     const folders = items.map(({ id }) => binFolderOf(id));
-    await this.writes.write({ filesSpace, paths: folders }, madeBy, async (storage) => {
-      for (const folder of folders) {
-        if ((await storage.stat(folder)) !== undefined) await storage.delete(folder);
-      }
-    });
+    const stillInBin = await this.writes.write(
+      { filesSpace, paths: folders },
+      madeBy,
+      async (storage) => {
+        const held: BinItem[] = [];
+        for (const item of items) {
+          // Read again while its folder is held: a restore meanwhile took it out of the bin.
+          const now = await this.bin.get(filesSpace.id, item.id);
+          if (now === undefined || now.deletedForGoodAt !== null) continue;
+          const folder = binFolderOf(item.id);
+          if ((await storage.stat(folder)) !== undefined) await storage.delete(folder);
+          held.push(item);
+        }
+        return held;
+      },
+    );
+    if (stillInBin.length === 0) return [];
     const at = this.schedule.now();
     await this.bin.markDeletedForGood(
       filesSpace.id,
-      items.map(({ id }) => id),
+      stillInBin.map(({ id }) => id),
       at,
     );
-    return items.map((item) => ({ ...item, deletedForGoodAt: at }));
+    return stillInBin.map((item) => ({ ...item, deletedForGoodAt: at }));
   }
 
   private async recordDeletedForGood(item: BinItem, madeBy: MadeBy): Promise<void> {

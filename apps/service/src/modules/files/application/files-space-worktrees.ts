@@ -18,7 +18,13 @@ import { listWhole } from "./files-space-index.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 import { FilesSpaceUploads } from "./files-space-uploads.js";
 import { childPath, FilesSpaceWrites } from "./files-space-writes.js";
-import { isGitFolderName, isMissing, madeFoldersUpTo, worktreePath } from "./worktree-paths.js";
+import {
+  isGitFolderName,
+  isMissing,
+  madeFoldersUpTo,
+  refusedUnlessOpenedAt,
+  worktreePath,
+} from "./worktree-paths.js";
 
 /** A file or folder of a Files space copied to a path in the Task's worktree. */
 export interface CopyToWorktreeGiven {
@@ -324,6 +330,9 @@ async function openedAsRead(file: Extract<WorktreeNode, { kind: "file" }>): Prom
     await handle.close();
     throw changedWhileSaved(file);
   }
+  // The walk's lstat follows a folder on the way swapped for a link as the open does, so the dev
+  // and inode alone match a file outside the worktree; only where it opened tells.
+  await refusedUnlessOpenedAt(handle, file.absolute, file.relative);
   return handle;
 }
 
@@ -413,14 +422,19 @@ async function storageTree(storage: FilesSpaceStorage, entry: IndexedEntry): Pro
 
 /**
  * Opens a new file at `target`, a path nothing holds (`wx`: a file or a link put there meanwhile is
- * refused, never followed nor written over). `shown` names it from the worktree's root.
+ * refused, never followed nor written over), and refuses it unless it opened at `target` itself, so
+ * a folder on the way swapped for a link meanwhile never leads the copy out of the worktree.
+ * `shown` names it from the worktree's root.
  */
 async function newFile(target: string, shown: string): Promise<FileHandle> {
+  let handle: FileHandle;
   try {
-    return await open(target, "wx");
+    handle = await open(target, "wx");
   } catch (error) {
     throw writtenMeanwhile(error, shown);
   }
+  await refusedUnlessOpenedAt(handle, target, shown);
+  return handle;
 }
 
 /** Makes a new folder at `target`, refused when anything is there meanwhile. */

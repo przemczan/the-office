@@ -264,12 +264,22 @@ export class FilesSpaceIndexRepositoryForTests extends FilesSpaceIndexRepository
   replaceFolder(
     filesSpaceId: string,
     folderId: string,
-    children: readonly EntryToKeep[],
+    given: readonly EntryToKeep[],
+    seen?: ReadonlySet<string>,
   ): Promise<void> {
     this.replacements += 1;
+    const heldNow = this.childrenOf(filesSpaceId, folderId);
+    const stillHeld = new Set(heldNow.map(({ id }) => id));
+    const movedInKeys = new Set(
+      heldNow.filter(({ id }) => seen !== undefined && !seen.has(id)).map((row) => row.pathKey),
+    );
+    const children = given.filter(
+      ({ id, pathKey }) =>
+        seen === undefined || (seen.has(id) ? stillHeld.has(id) : !movedInKeys.has(pathKey)),
+    );
     const kept = new Set(children.map((child) => child.id));
-    for (const held of this.childrenOf(filesSpaceId, folderId)) {
-      if (!kept.has(held.id)) this.dropSubtree(held);
+    for (const held of heldNow) {
+      if (!kept.has(held.id) && (seen === undefined || seen.has(held.id))) this.dropSubtree(held);
     }
     for (const child of children) {
       const held = this.entries.get(child.id);

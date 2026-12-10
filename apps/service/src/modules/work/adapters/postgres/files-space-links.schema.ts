@@ -33,6 +33,8 @@ export const filesSpaceLinks = pgTable(
     index("files_space_links_initiative").on(table.initiativeId),
     index("files_space_links_task").on(table.taskId),
     index("files_space_links_entry").on(table.filesSpaceId, table.entryId),
+    // Linked from and a delete's link count look entries up by id alone.
+    index("files_space_links_entry_id").on(table.entryId),
     check(
       "files_space_links_one_owner",
       sql`num_nonnulls(${table.ideaId}, ${table.initiativeId}, ${table.taskId}) = 1`,
@@ -60,6 +62,7 @@ export const workFilesSpaceMentions = pgTable(
   (table) => [
     index("work_files_space_mentions_record").on(table.recordKind, table.recordId),
     index("work_files_space_mentions_entry").on(table.filesSpaceId, table.entryId),
+    index("work_files_space_mentions_entry_id").on(table.entryId),
   ],
 );
 

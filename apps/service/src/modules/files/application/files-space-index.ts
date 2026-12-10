@@ -205,7 +205,10 @@ export class FilesSpaceIndex {
     );
     const children = read.filter((entry) => entry !== undefined);
     const changed = !sameEntries(held, children);
-    if (changed) await this.index.replaceFolder(filesSpaceId, folder.id, children);
+    if (changed) {
+      const seen = new Set(held.map(({ id }) => id));
+      await this.index.replaceFolder(filesSpaceId, folder.id, children, seen);
+    }
     return { children, changed };
   }
 

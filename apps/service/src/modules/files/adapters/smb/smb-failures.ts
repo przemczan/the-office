@@ -58,7 +58,29 @@ export function storageFailureOf(
   whileConnecting = false,
 ): StorageFailure {
   if (error instanceof StorageFailure) return error;
-  return new StorageFailure(kindOf(error, whileConnecting), hidden(messageOf(error), password));
+  const kind = kindOf(error, whileConnecting);
+  return new StorageFailure(
+    kind,
+    hidden(messageOf(error), password),
+    kind === "not-allowed" && (whileConnecting || isSignInRefusal(error)),
+  );
+}
+
+/**
+ * The statuses that refuse the account itself, as against one file's access or lock; while
+ * connecting, any not allowed answer refuses the sign-in or the share.
+ */
+const SIGN_IN_REFUSALS: ReadonlySet<number> = new Set([
+  0xc000006d, // STATUS_LOGON_FAILURE
+  0xc000006e, // STATUS_ACCOUNT_RESTRICTION
+  0xc0000071, // STATUS_PASSWORD_EXPIRED
+  0xc0000072, // STATUS_ACCOUNT_DISABLED
+  0xc0000193, // STATUS_ACCOUNT_EXPIRED
+  0xc0000234, // STATUS_ACCOUNT_LOCKED_OUT
+]);
+
+function isSignInRefusal(error: unknown): boolean {
+  return error instanceof SmbError && SIGN_IN_REFUSALS.has(error.status);
 }
 
 function kindOf(error: unknown, whileConnecting: boolean): StorageFailureKind {

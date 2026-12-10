@@ -67,8 +67,9 @@ function recordsOver(projects: Project[], surroundings: Surroundings = {}): Proj
     const kept = surroundings.lastRuns;
     lastRuns.register((id) => Promise.resolve(new Map(Object.entries(kept[id] ?? {}))));
   }
-  const projectSpaces: Pick<ProjectSpaceSource, "of"> = {
+  const projectSpaces: Pick<ProjectSpaceSource, "of" | "all"> = {
     of: (id) => Promise.resolve(surroundings.projectSpaces?.[id]),
+    all: () => Promise.resolve(new Map(Object.entries(surroundings.projectSpaces ?? {}))),
   };
   return new ProjectRecords(
     service as ProjectService,

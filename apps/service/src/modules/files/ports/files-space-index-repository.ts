@@ -83,11 +83,16 @@ export abstract class FilesSpaceIndexRepository {
    * Makes the folder's entries the ones given, in batches: an entry kept by its id is written
    * over (a key it changes moves its descendants' keys with it), a new one added, and one the
    * folder held that isn't given is deleted with everything below it.
+   *
+   * `seen` are the ids of the folder's entries the listing was judged against (every entry it holds
+   * when left out): an entry moved into the folder since is neither deleted nor written over, and
+   * one moved out of it since isn't put back, so a listing that raced a move never undoes it.
    */
   abstract replaceFolder(
     filesSpaceId: string,
     folderId: string,
     children: readonly EntryToKeep[],
+    seen?: ReadonlySet<string>,
   ): Promise<void>;
 
   /**

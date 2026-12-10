@@ -3,7 +3,7 @@ import { Link, Navigate } from "@tanstack/react-router";
 import type { FilesSpace, FilesSpaceEntry } from "@the-office/contracts";
 import { Alert, Button, EmptyState, Icon, ProgressBar } from "@the-office/ui";
 import { useContext, type ReactNode } from "react";
-import { filesSpaceQueries, tryConnectionAgain } from "../../api/files.ts";
+import { cancelFilesSpaceCopy, filesSpaceQueries, tryConnectionAgain } from "../../api/files.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import {
   ADD_A_FILES_SPACE,
@@ -52,16 +52,46 @@ export function NoFilesSpaceYet(): ReactNode {
 }
 
 /**
- * The Files space's Unreachable band, with Try again; or its Being copied band. Null when neither.
- * A copy has no Cancel here: the service has no route that cancels one yet.
+ * The Files space's Unreachable band, with Try again; or its Being copied band, with Cancel. Null
+ * when neither.
  */
 export function FilesSpaceBand({ filesSpace }: { readonly filesSpace: FilesSpace }): ReactNode {
   if (filesSpace.unreachable !== null) return <UnreachableBand filesSpace={filesSpace} />;
+  if (filesSpace.copy === null) return null;
+  return <BeingCopiedBand filesSpace={filesSpace} />;
+}
+
+/** The Being copied band's Cancel. */
+const CANCEL = "Cancel";
+
+/** Cancel ends the copy, the Files space staying on its old storage (spec §2.17, "The copy"). */
+function BeingCopiedBand({ filesSpace }: { readonly filesSpace: FilesSpace }): ReactNode {
+  const queryClient = useQueryClient();
+  const cancelling = useMutation({
+    mutationFn: () => cancelFilesSpaceCopy(filesSpace.id),
+    onSuccess: async (answered) => {
+      queryClient.setQueryData(filesSpaceQueries.one(filesSpace.id).queryKey, answered);
+      await queryClient.invalidateQueries({ queryKey: filesSpaceQueries.list().queryKey });
+    },
+  });
   const { copy } = filesSpace;
   if (copy === null) return null;
   return (
     <div className="files-space-band" role="status">
-      <Alert tone="info" title={beingCopiedWords(copy)}>
+      <Alert
+        tone="info"
+        title={beingCopiedWords(copy)}
+        action={
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={cancelling.isPending}
+            onClick={() => cancelling.mutate()}
+          >
+            {CANCEL}
+          </Button>
+        }
+      >
         <ProgressBar
           value={copy.files.done}
           max={Math.max(copy.files.total, 1)}
@@ -69,6 +99,7 @@ export function FilesSpaceBand({ filesSpace }: { readonly filesSpace: FilesSpace
           size="sm"
           label={COPY_PROGRESS}
         />
+        {cancelling.error && <p className="files-space-band-error">{cancelling.error.message}</p>}
       </Alert>
     </div>
   );

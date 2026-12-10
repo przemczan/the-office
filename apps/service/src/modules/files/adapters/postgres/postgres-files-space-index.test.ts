@@ -99,6 +99,25 @@ describe("PostgresFilesSpaceIndex", () => {
     expect(await index.entry(id, setup.id)).toBeUndefined();
   });
 
+  it("never undoes a move a folder's listing raced: neither deleting what moved in nor putting back what moved out", async () => {
+    const { id, root } = await aFilesSpace();
+    const from = anEntry(id, root, "From", "folder");
+    const to = anEntry(id, root, "To", "folder");
+    await index.replaceFolder(id, root.id, [from, to]);
+    const file = anEntry(id, from, "plan.md", "file");
+    await index.replaceFolder(id, from.id, [file]);
+    const listedInFrom = new Set([file.id]);
+    const listedInTo = new Set<string>();
+
+    // The move lands in the index after both folders were listed, before their listings are kept.
+    const moved = { ...anEntry(id, to, "plan.md", "file"), id: file.id };
+    await index.replaceFolder(id, to.id, [moved]);
+    await index.replaceFolder(id, from.id, [file], listedInFrom);
+    await index.replaceFolder(id, to.id, [], listedInTo);
+
+    expect(await index.entry(id, file.id)).toMatchObject({ parentId: to.id, path: "To/plan.md" });
+  });
+
   it("moves a folder's key with everything below it when a case clash's keys change", async () => {
     const { id, root } = await aFilesSpace();
     const upper = anEntry(id, root, "Notes", "folder", "notes");

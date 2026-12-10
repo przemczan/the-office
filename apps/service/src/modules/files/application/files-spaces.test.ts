@@ -162,7 +162,7 @@ describe("FilesSpaces", () => {
 
     it("masks the credential in a storage's error before it is thrown, marked Unreachable or told", async () => {
       const { files, filesSpace, storage } = await withCredential();
-      storage.fail = new StorageFailure("not-allowed", `Logon failed for office:${SECRET} on nas`);
+      storage.fail = StorageFailure.credentialsRefused(`Logon failed for office:${SECRET} on nas`);
 
       const failed = await files.storages
         .withStorage(filesSpace, (opened) => opened.list(""))

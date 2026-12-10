@@ -82,11 +82,15 @@ export class CredentialMask {
       return new FilesSpaceStorageFailure(
         error.filesSpaceId,
         error.filesSpaceName,
-        new StorageFailure(error.kind, this.mask(error.storageMessage)),
+        new StorageFailure(error.kind, this.mask(error.storageMessage), error.credentialsRefused),
       );
     }
     if (error instanceof StorageFailure) {
-      return new StorageFailure(error.kind, this.mask(error.storageMessage));
+      return new StorageFailure(
+        error.kind,
+        this.mask(error.storageMessage),
+        error.credentialsRefused,
+      );
     }
     if (error instanceof Error) {
       error.message = this.mask(error.message);

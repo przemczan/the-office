@@ -3,7 +3,7 @@
 ## Owns
 
 - The HTTP and WebSocket contract as zod schemas and their types, one file per area (`work.ts`, `work-states.ts`, `projects.ts`, `pipelines.ts`, `stages.ts`, `conversations.ts`, `people.ts`, `engines.ts`, `users.ts`, `devices.ts`, `activity.ts`, `days.ts`, `live-view.ts`, `prompt-templates.ts`, `telemetry.ts`, `run-environments.ts`, `events.ts`, `git-state.ts`, `git-state-operations.ts`, …).
-- The Files space's reading shapes, web events, Defaults and Notification kinds (`files-spaces.ts`), with the upload bodies, the bin's deletions and the Office actions of Files space › Write files; the upload routes are `noAction` and emptying the bin and delete-for-good `usersAlone` in `write-routes.ts`. Later Tasks add the rest with the routes they build.
+- The Files space's reading shapes, web events, Defaults and Notification kinds (`files-spaces.ts`), with the upload bodies, the bin's deletions and the Office actions of Files space › Write files; the upload routes are `noAction` and emptying the bin and delete-for-good `usersAlone` in `write-routes.ts`.
 - Changing a Files space's storage: `files` when the place changes, `copy` and `lastCopy` on the Files space, progress on `files-space.changed`; the cancel route is `usersAlone`.
 - The Files space's hand-written Office tools by name (`FILES_SPACE_TOOL_NAMES`), and Write files' setting kind with a value in the work's places and one elsewhere (`places-and-elsewhere` in `authority.ts`, its rows marked `placesAndElsewhere`).
 - `SET_PROJECT_SPACE_ACTION` (Project settings, in `files-spaces.ts`) and the Project's nullable `projectSpace` (`projects.ts`).

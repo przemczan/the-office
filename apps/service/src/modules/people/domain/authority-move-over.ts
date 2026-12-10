@@ -4,6 +4,7 @@ import {
   presetAuthority,
   PROPOSAL,
   sidesOf,
+  stricterValue,
   withoutPresetDefaults,
   type Authority,
   type AuthorityGroup,
@@ -104,9 +105,10 @@ export function authorityMovedOver(
 /**
  * The Authority with each row that takes a value in the work's places and one elsewhere (Write
  * files) as that pair, as a stored card is read: a row a card saved before the pair holds as one
- * value (or an own and others' pair's others' value) moves over to the preset's value in the work's
- * places and that value elsewhere, since it was the one every write was ruled by. A row the card
- * leaves out stands at the preset's default, its pair; the Caretaker's Authority is fixed.
+ * value (or an own and others' pair's others' value) moves over to that value elsewhere, since it
+ * was the one every write was ruled by, and in the work's places to the stricter of it and the
+ * preset's value there, so the move never widens what the card allowed. A row the card leaves out
+ * stands at the preset's default, its pair; the Caretaker's Authority is fixed.
  */
 export function placesAndElsewhereMovedOver(roleKey: string, authority: Authority): Authority {
   if (roleKey === CARETAKER) return authority;
@@ -115,10 +117,10 @@ export function placesAndElsewhereMovedOver(roleKey: string, authority: Authorit
     const setting = authority[group];
     if (setting === undefined || setting.kind === "places-and-elsewhere") continue;
     const preset = presetAuthority(roleKey)[group];
-    const [places] = sidesOf(preset);
+    const [presetPlaces] = sidesOf(preset);
     const elsewhere = setting.kind === "own-and-others" ? setting.others : setting;
     moved ??= { ...authority };
-    moved[group] = placesAndElsewhere(places, elsewhere);
+    moved[group] = placesAndElsewhere(stricterValue(presetPlaces, elsewhere), elsewhere);
   }
   return moved ?? authority;
 }

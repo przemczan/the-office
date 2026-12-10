@@ -52,7 +52,13 @@ const HIDDEN = "[hidden]";
  */
 export function storageFailureOf(error: unknown, secretAccessKey: string): StorageFailure {
   if (error instanceof StorageFailure) return error;
-  return new StorageFailure(kindOf(error), hidden(messageOf(error), secretAccessKey));
+  const kind = kindOf(error);
+  // A Files space is one bucket, or a prefix of one, under one key: a refusal is of that key.
+  return new StorageFailure(
+    kind,
+    hidden(messageOf(error), secretAccessKey),
+    kind === "not-allowed",
+  );
 }
 
 function kindOf(error: unknown): StorageFailureKind {

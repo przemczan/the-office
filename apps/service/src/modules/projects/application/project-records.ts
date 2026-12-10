@@ -101,9 +101,15 @@ export class ProjectRecords {
   async everyone(): Promise<string> {
     const projects = await this.projects.list();
     if (projects.length === 0) return "The Office works on no Project yet.";
-    const checkouts = await this.checkoutFolders();
+    const [checkouts, projectSpaces] = await Promise.all([
+      this.checkoutFolders(),
+      this.projectSpaces.all(),
+    ]);
     const records = await readEach(projects, async (project) =>
-      projectRecord(project, await this.surroundingsOf(project, checkouts)),
+      projectRecord(
+        project,
+        await this.surroundingsOf(project, checkouts, async () => projectSpaces.get(project.id)),
+      ),
     );
     return records.join("\n\n");
   }
@@ -115,9 +121,12 @@ export class ProjectRecords {
     return projectRecord(project, await this.surroundingsOf(project, await this.checkoutFolders()));
   }
 
+  /** `readProjectSpace` reads its Project space, every Project's read once for a list. */
   private async surroundingsOf(
     project: Project,
     checkouts: ReadonlyMap<string, string>,
+    readProjectSpace: () => Promise<ProjectSpaceOfProject | undefined> = () =>
+      this.projectSpaces.of(project.id),
   ): Promise<ProjectSurroundings> {
     const [
       environmentCheck,
@@ -136,7 +145,7 @@ export class ProjectRecords {
       this.lastRuns.of(project.id),
       this.devices.of(project.id),
       this.engines.engines(),
-      this.projectSpaces.of(project.id),
+      readProjectSpace(),
     ]);
     return {
       checkout: checkouts.get(project.id),

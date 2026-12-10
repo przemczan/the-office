@@ -131,7 +131,7 @@ describe("FilesSpaces, beyond the main cases", () => {
     await failing();
     await files.schedule.advanceBy(60_000);
     await failing();
-    storage.fail = new StorageFailure("not-allowed", "Access denied.");
+    storage.fail = StorageFailure.credentialsRefused("Access denied.");
     await failing();
 
     expect((await files.filesSpaces.get(filesSpace.id)).unreachable).toEqual({
@@ -141,6 +141,18 @@ describe("FilesSpaces, beyond the main cases", () => {
     expect(
       files.published.filter((event) => event instanceof FilesSpaceBecameUnreachable),
     ).toHaveLength(2);
+  });
+
+  it("leaves it reachable when the storage refuses one file rather than its credentials", async () => {
+    const files = filesTestbed();
+    const { filesSpace, storage } = await files.addLocal("Docs", "/data/docs");
+    storage.fail = new StorageFailure("not-allowed", "The file is locked by another user.");
+
+    await expect(
+      files.storages.withStorage(filesSpace, (opened) => opened.list("")),
+    ).rejects.toThrow("Docs: The file is locked by another user.");
+
+    expect((await files.filesSpaces.get(filesSpace.id)).unreachable).toBeNull();
   });
 
   it("answers Try again's failure naming the Files space, leaving it Unreachable", async () => {

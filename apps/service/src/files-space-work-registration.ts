@@ -1,4 +1,4 @@
-import { Injectable, type OnApplicationBootstrap, type OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleInit } from "@nestjs/common";
 import {
   FilesSpaceMentionRegistry,
   ThreadLinkedFrom,
@@ -33,6 +33,8 @@ import { EventBus } from "./platform/events/event-bus.js";
  */
 @Injectable()
 export class FilesSpaceWorkRegistration implements OnModuleInit, OnApplicationBootstrap {
+  private readonly logger = new Logger(FilesSpaceWorkRegistration.name);
+
   constructor(
     private readonly linkSource: FilesSpaceLinkSource,
     private readonly linkedFrom: FilesSpaceLinkedFrom,
@@ -64,7 +66,10 @@ export class FilesSpaceWorkRegistration implements OnModuleInit, OnApplicationBo
 
   /** Catches up the Handover notes of Stage runs that ended while The Office was down. */
   async onApplicationBootstrap(): Promise<void> {
-    await this.handoverNoteMentions.recordForStarted();
+    // A catch-up that fails never stops The Office starting: the next Stage run's end catches up.
+    await this.handoverNoteMentions.recordForStarted().catch((error: unknown) => {
+      this.logger.warn(`The Handover notes' Mentions were not caught up: ${String(error)}`);
+    });
   }
 
   private mentionSource(): FilesSpaceMentionSource {

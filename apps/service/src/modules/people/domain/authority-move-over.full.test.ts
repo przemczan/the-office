@@ -172,9 +172,11 @@ const PLANNER_BEFORE = [
 
 describe("placesAndElsewhereMovedOver", () => {
   // Spec §6 › The Files space by Agents: Write files saved as one value, when every write was ruled
-  // by it, reads as the preset's value in the work's places and that value elsewhere.
+  // by it, reads as that value elsewhere and, in the work's places, the stricter of it and the
+  // preset's value there, so the move never widens what the card allowed.
   it.each([
-    ["developer", NEVER, placesAndElsewhere(ALLOWED, NEVER)],
+    ["developer", NEVER, placesAndElsewhere(NEVER, NEVER)],
+    ["developer", ASK_ME, placesAndElsewhere(ASK_ME, ASK_ME)],
     ["office-manager", ALLOWED, placesAndElsewhere(ASK_ME, ALLOWED)],
     ["reviewer", ASK_ME, placesAndElsewhere(NEVER, ASK_ME)],
     ["release-manager", consult("cto"), placesAndElsewhere(ASK_ME, consult("cto"))],

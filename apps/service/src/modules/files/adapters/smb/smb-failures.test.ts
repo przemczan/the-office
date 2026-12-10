@@ -46,6 +46,15 @@ describe("storageFailureOf", () => {
     expect(storageFailureOf(refused, PASSWORD, true).kind).toBe("not-allowed");
   });
 
+  it("marks the Files space Unreachable for a refused sign-in, never for one file's access or lock", () => {
+    expect(storageFailureOf(status(0xc000006d), PASSWORD).marksUnreachable).toBe(true);
+    expect(storageFailureOf(status(0xc0000234), PASSWORD).marksUnreachable).toBe(true);
+    expect(storageFailureOf(status(0xc0000022), PASSWORD, true).marksUnreachable).toBe(true);
+    expect(storageFailureOf(status(0xc0000022), PASSWORD).marksUnreachable).toBe(false);
+    expect(storageFailureOf(status(0xc0000043), PASSWORD).marksUnreachable).toBe(false);
+    expect(storageFailureOf(status(0xc0000054), PASSWORD).marksUnreachable).toBe(false);
+  });
+
   it("keeps the server's message with its status, without the password", () => {
     const failure = storageFailureOf(
       status(0xc0000022, `access denied for office-test:${PASSWORD}`),

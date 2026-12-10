@@ -200,10 +200,10 @@ describe("StorageAdaptersByKind, S3-compatible and SMB", () => {
 
   it("refuses a storage with no credential set as not allowed, keeping no connection", async () => {
     await expect(adapters.open(place(null, S3), {})).rejects.toEqual(
-      new StorageFailure("not-allowed", "No secret access key is set."),
+      StorageFailure.credentialsRefused("No secret access key is set."),
     );
     await expect(adapters.open(place(null, SMB), {})).rejects.toEqual(
-      new StorageFailure("not-allowed", "No password is set."),
+      StorageFailure.credentialsRefused("No password is set."),
     );
     expect(makers.made).toEqual([]);
 

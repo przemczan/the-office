@@ -11,6 +11,7 @@ import {
   TestShare,
   testSmbConnection,
 } from "./smb-storage.fixtures.js";
+import { SmbStorage } from "./smb-storage.js";
 
 const connection = testSmbConnection();
 
@@ -153,6 +154,45 @@ describe.skipIf(connection === undefined)(
     });
   },
 );
+
+describe("SmbStorage closed while it signs in", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("lets that connection go, failing its call as unreachable, and the next call connects again", async () => {
+    let signedIn: (() => void) | undefined;
+    const connect = vi
+      .spyOn(Client.prototype, "connect")
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            signedIn = resolve;
+          }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
+      );
+    const abort = vi.spyOn(Client.prototype, "abort");
+    const storage = new SmbStorage({
+      server: "smb.invalid",
+      domain: "",
+      userName: "office-test",
+      password: "office-test-secret",
+      share: "files",
+      rootPath: "",
+    });
+
+    const underWay = storage.list("");
+    storage.destroy();
+    signedIn?.();
+
+    expect(await failureKind(underWay)).toBe("unreachable");
+    expect(abort).toHaveBeenCalledTimes(1);
+    expect(await failureKind(storage.list(""))).toBe("unreachable");
+    expect(connect).toHaveBeenCalledTimes(2);
+  });
+});
 
 function start(size: number, mode: WriteMode) {
   return { size, mode, partSize: Math.max(size, 1) };

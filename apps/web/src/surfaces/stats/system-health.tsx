@@ -149,28 +149,31 @@ export function SystemHealthPage(): ReactNode {
           <GrafanaAlert readings={readings} onTryAgain={tryAgain} trying={health.isFetching} />
         )
       )}
-      {(answer !== undefined || !failed) && (
-        <div className="stats-blocks">
-          <LoadNow loadNow={health.data?.loadNow} filtered={filter !== "all"} />
-          {drawn ? (
-            <>
-              <ResponsivenessBlock {...blockProps} />
-              <CpuAndMemoryBlock {...blockProps} />
-              <RequestsBlock {...blockProps} />
-              <DatabaseBlock {...blockProps} />
-            </>
-          ) : (
-            readings && (
-              <LongerRangesMessage
-                readings={readings}
-                message={telemetry.data ? statsMessageOf(telemetry.data) : null}
-                onLastHour={() => setRange("1h")}
-              />
-            )
-          )}
-          <FilesSpacesBlock filtered={filter !== "all"} />
-        </div>
-      )}
+      <div className="stats-blocks">
+        {(answer !== undefined || !failed) && (
+          <>
+            <LoadNow loadNow={health.data?.loadNow} filtered={filter !== "all"} />
+            {drawn ? (
+              <>
+                <ResponsivenessBlock {...blockProps} />
+                <CpuAndMemoryBlock {...blockProps} />
+                <RequestsBlock {...blockProps} />
+                <DatabaseBlock {...blockProps} />
+              </>
+            ) : (
+              readings && (
+                <LongerRangesMessage
+                  readings={readings}
+                  message={telemetry.data ? statsMessageOf(telemetry.data) : null}
+                  onLastHour={() => setRange("1h")}
+                />
+              )
+            )}
+          </>
+        )}
+        {/* Read on its own, so it shows and keeps reading while System health's read fails. */}
+        <FilesSpacesBlock filtered={filter !== "all"} />
+      </div>
     </StatsFrame>
   );
 }

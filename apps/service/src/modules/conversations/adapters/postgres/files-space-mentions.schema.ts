@@ -21,6 +21,8 @@ export const threadFilesSpaceMentions = pgTable(
     index("thread_files_space_mentions_message").on(table.threadMessageId),
     index("thread_files_space_mentions_decision").on(table.decisionId),
     index("thread_files_space_mentions_entry").on(table.filesSpaceId, table.entryId),
+    // Linked from and a delete's link count look entries up by id alone.
+    index("thread_files_space_mentions_entry_id").on(table.entryId),
     check(
       "thread_files_space_mentions_one_owner",
       sql`num_nonnulls(${table.threadMessageId}, ${table.decisionId}) = 1`,

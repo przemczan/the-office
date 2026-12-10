@@ -1,4 +1,4 @@
-import { lstat, mkdir, realpath, rm } from "node:fs/promises";
+import { lstat, mkdir, readlink, realpath, rm, type FileHandle } from "node:fs/promises";
 import { isAbsolute, join, posix, relative, sep } from "node:path";
 import { FilesSpaceRefused } from "../domain/files-space-refused.js";
 
@@ -118,6 +118,25 @@ export async function madeFoldersUpTo(path: WorktreePath): Promise<string | unde
     }
     throw error;
   }
+}
+
+/**
+ * Refuses, closing it, a file opened by its path unless the file the handle holds is at `expected`,
+ * the path checked (Linux reads it from `/proc/self/fd`): a folder on the way swapped for a symbolic
+ * link after the check would have led the open elsewhere, which O_NOFOLLOW never sees, as it only
+ * looks at the last part. Nothing is read from or written to the handle before this passes.
+ */
+export async function refusedUnlessOpenedAt(
+  handle: FileHandle,
+  expected: string,
+  shown: string,
+): Promise<void> {
+  const opened = await readlink(`/proc/self/fd/${handle.fd}`).catch(() => undefined);
+  if (opened === expected) return;
+  await handle.close().catch(() => undefined);
+  throw new FilesSpaceRefused([
+    `A folder on the way to ${shown} in the worktree changed into a symbolic link, which The Office never follows.`,
+  ]);
 }
 
 function isInside(root: string, path: string): boolean {

@@ -36,6 +36,7 @@ import {
   selectRowLabel,
   SELECTION_BAR,
 } from "./files-spaces-words.ts";
+import { FilesSpaceBand } from "./files-space-states.tsx";
 import { FolderView } from "./folder-view.tsx";
 import { OpenFilesSpaceContext } from "./open-files-space.tsx";
 import { SelectModeContext } from "./select-mode.ts";
@@ -532,5 +533,42 @@ describe("Find by name", () => {
 
     await until(() => expect(page.textContent).toContain(findEmptyWords("zzz")));
     expect(rowNames(page)).toEqual([]);
+  });
+});
+
+describe("the Being copied band", () => {
+  afterEach(() => closePage());
+
+  it("cancels the copy on Cancel", async () => {
+    const copying: FilesSpace = {
+      ...FILES_SPACE,
+      copy: {
+        files: { done: 1204, total: 3880 },
+        bytes: { done: 2_100_000_000, total: 6_800_000_000 },
+      },
+    };
+    const sent = stubService({
+      [`POST /api/files-spaces/${FILES_SPACE_ID}/copy/cancel`]: () => ({
+        status: 200,
+        body: { ...copying, copy: null },
+      }),
+      "GET /api/files-spaces": () => ({ status: 200, body: [] }),
+    });
+    const { page } = await openPage(`/files-spaces/${FILES_SPACE_ID}`, {
+      "/files-spaces/$filesSpaceId": () => <FilesSpaceBand filesSpace={copying} />,
+    });
+    expect(page.textContent).toContain("Being copied to its new storage: 1,204 of 3,880 files");
+    const cancel = [...page.querySelectorAll("button")].find(
+      (button) => shownText(button) === "Cancel",
+    );
+    expect(cancel).toBeDefined();
+
+    await act(async () => cancel?.click());
+
+    await until(() =>
+      expect(sent.map(({ request }) => request)).toContain(
+        `POST /api/files-spaces/${FILES_SPACE_ID}/copy/cancel`,
+      ),
+    );
   });
 });

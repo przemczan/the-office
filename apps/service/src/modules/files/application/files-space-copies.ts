@@ -168,8 +168,10 @@ export class FilesSpaceCopies {
     };
     running.ended = this.run(filesSpace, record, credentials, running, madeBy)
       .catch((error: unknown) => {
+        // The masks were refreshed without the new place's credentials as the copy ended.
+        const newPlaceMasked = maskOf(filesSpace.name, [credentials]).mask(String(error));
         this.logger.error(
-          `The copy of Files space ${filesSpace.id} didn't end cleanly: ${this.credentialMasks.mask(String(error))}`,
+          `The copy of Files space ${filesSpace.id} didn't end cleanly: ${this.credentialMasks.mask(newPlaceMasked)}`,
         );
       })
       .finally(() => {

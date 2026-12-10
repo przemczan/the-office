@@ -493,7 +493,7 @@ describe("S3-compatible and SMB Files spaces", () => {
 
   it("refuses the add with the storage's error, its credential masked, keeping nothing", async () => {
     makers.prepare = (storage) => {
-      storage.fail = new StorageFailure("not-allowed", `Signature does not match for ${SECRET}`);
+      storage.fail = StorageFailure.credentialsRefused(`Signature does not match for ${SECRET}`);
     };
     const name = `Bucket ${randomUUID()}`;
 
@@ -514,7 +514,7 @@ describe("S3-compatible and SMB Files spaces", () => {
     const filesSpace = await addS3();
     const [made] = makers.made;
     if (made === undefined) throw new Error("No storage was made.");
-    made.storage.fail = new StorageFailure("not-allowed", `Access denied to key ${SECRET}`);
+    made.storage.fail = StorageFailure.credentialsRefused(`Access denied to key ${SECRET}`);
 
     const response = await send("POST", `/files-spaces/${filesSpace.id}/connection-check`);
 
@@ -618,7 +618,7 @@ describe("PUT /api/files-spaces/:id/storage", () => {
     const inUse = makers.made.at(-1);
     const madeBefore = makers.made.length;
     makers.prepare = (made) => {
-      made.fail = new StorageFailure("not-allowed", `Logon failure: bad password ${SECOND}`);
+      made.fail = StorageFailure.credentialsRefused(`Logon failure: bad password ${SECOND}`);
     };
 
     const refused = await send("PUT", `/files-spaces/${filesSpace.id}/storage`, {

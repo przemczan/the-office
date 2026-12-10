@@ -27,6 +27,8 @@ export class SmbSession {
   private client: Promise<Client> | undefined;
   /** The client `client` resolved to, once it signed in. */
   private opened: Client | undefined;
+  /** How many times `close` was called, so a client signed in across a close is let go. */
+  private closings = 0;
   private readonly host: string;
   private readonly port: number;
 
@@ -59,6 +61,7 @@ export class SmbSession {
   /** Closes the connection; a later call opens a new one. */
   close(): void {
     const opened = this.opened;
+    this.closings += 1;
     this.client = undefined;
     this.opened = undefined;
     opened?.abort();
@@ -70,6 +73,7 @@ export class SmbSession {
   }
 
   private async connect(): Promise<Client> {
+    const closings = this.closings;
     const client = new Client({
       host: this.host,
       port: this.port,
@@ -84,10 +88,15 @@ export class SmbSession {
     });
     try {
       await client.connect();
+      // Closed meanwhile: a client kept now would never be closed.
+      if (this.closings !== closings) {
+        throw new StorageFailure("unreachable", "The connection was closed as it was made.");
+      }
       this.opened = client;
       return client;
     } catch (error) {
-      this.client = undefined;
+      // Another call may have begun connecting again since a close.
+      if (this.closings === closings) this.client = undefined;
       client.abort();
       throw storageFailureOf(error, this.address.password, true);
     }

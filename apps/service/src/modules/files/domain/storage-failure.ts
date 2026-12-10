@@ -11,16 +11,26 @@ export class StorageFailure extends Error {
     readonly kind: StorageFailureKind,
     /** The storage's own message, its credentials hidden. */
     readonly storageMessage: string,
+    /**
+     * A not allowed failure that refuses the Files space's credentials themselves, rather than one
+     * file or folder (a lock, a file's own permissions).
+     */
+    readonly credentialsRefused = false,
   ) {
     super(storageMessage);
     this.name = "StorageFailure";
   }
 
+  /** The storage refused the Files space's credentials: a not allowed failure that marks it. */
+  static credentialsRefused(storageMessage: string): StorageFailure {
+    return new StorageFailure("not-allowed", storageMessage, true);
+  }
+
   /**
    * Whether it marks its Files space Unreachable (spec §2.17, "Connection check"): the storage
-   * can't be reached, or refuses its credentials.
+   * can't be reached, or refuses its credentials; a refusal of one file or folder leaves it as is.
    */
   get marksUnreachable(): boolean {
-    return this.kind === "unreachable" || this.kind === "not-allowed";
+    return this.kind === "unreachable" || this.credentialsRefused;
   }
 }
