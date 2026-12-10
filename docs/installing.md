@@ -242,6 +242,84 @@ A user who lost their password gets back in through a command on the machine. It
 
 More in [running-the-office.md](running-the-office.md#setting-a-users-password-on-the-host).
 
+### Files spaces
+
+A Files space keeps its files on a local disk, an S3-compatible provider or an SMB share, set in Settings › Files spaces ([spec 2.17](spec/2.17-files-space.md#storage)). `install.sh` and `docker-compose.yml` install and change nothing for them: no package, no mount, no volume. What the machine may need is yours to add, as below.
+
+**The default folder.** A local-disk Files space left on its default folder keeps its files in the data folder, at `/var/lib/the-office/files/<id>/` with the default data folder, named by the Files space's id. On the Compose install it is the same path on the host and in the container, reached through the data folder's mount, so it needs no volume of its own.
+
+**A named folder on a direct install.** Any absolute folder outside the data folder and the Projects' folders works, once the user `the-office` can write to it:
+
+```sh
+sudo mkdir -p /srv/shared-files
+sudo chown the-office:the-office /srv/shared-files
+```
+
+**A named folder on a Compose install.** The container sees only what is mounted into it, so bind the folder in at the same path, in a `docker-compose.override.yml` beside `docker-compose.yml` in the compose folder:
+
+```yaml
+services:
+  office:
+    volumes:
+      - /srv/shared-files:/srv/shared-files
+```
+
+Compose reads `docker-compose.override.yml` by itself, and no update replaces it, not even one from Settings › Updates. The container runs as the image's user, uid 10001, which must be able to write to the folder:
+
+```sh
+sudo mkdir -p /srv/shared-files
+sudo chown 10001:10001 /srv/shared-files
+docker compose up -d
+```
+
+Settings says so beside the folder's field: a named folder works only once it is mounted.
+
+**A provider with its own certificate authority.** An S3-compatible provider is reached over HTTPS with nothing to install. One whose certificate isn't signed by a public authority, such as a MinIO on your network, needs `NODE_EXTRA_CA_CERTS` naming the authority's certificate file, a PEM file The Office's user can read:
+
+- **Direct install:** a line in `office.env`, then restart ([Configuration](#configuration)):
+
+  ```sh
+  NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/provider-ca.crt
+  ```
+
+- **Compose install:** a line in `.env` doesn't reach the container, so set the variable and mount the file in `docker-compose.override.yml`, then `docker compose up -d`:
+
+  ```yaml
+  services:
+    office:
+      environment:
+        NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/provider-ca.crt
+      volumes:
+        - /usr/local/share/ca-certificates/provider-ca.crt:/usr/local/share/ca-certificates/provider-ca.crt:ro
+  ```
+
+**Mounting an SMB share by hand.** The Office reaches an SMB share itself, with no package or mount. For a share it can't reach, such as one that needs Kerberos or a DFS path, the machine's administrator mounts the share with `cifs-utils`, and the user adds the mount point as a local-disk Files space's named folder.
+
+- **Direct install:** mount it owned by the user `the-office`, with an `/etc/fstab` line (or a `.mount` unit with the same options):
+
+  ```sh
+  sudo apt-get install -y cifs-utils
+  sudo mkdir -p /mnt/office-share
+  sudo install -m 600 /dev/null /root/office-share.credentials   # then write username=, password= and domain= lines into it
+  echo '//nas.example.com/files /mnt/office-share cifs credentials=/root/office-share.credentials,uid=the-office,gid=the-office,file_mode=0640,dir_mode=0750,_netdev,nofail 0 0' | sudo tee -a /etc/fstab
+  sudo mount /mnt/office-share
+  ```
+
+  Kerberos and other sign-ins take their own options instead of `credentials=` (`man mount.cifs`).
+
+- **Compose install:** mount the share on the host as above, with `uid=10001,gid=10001` in place of `the-office`, then bind it into the container at the same path. With `propagation: rslave`, a share mounted after the container starts, or mounted again, still shows inside it:
+
+  ```yaml
+  services:
+    office:
+      volumes:
+        - type: bind
+          source: /mnt/office-share
+          target: /mnt/office-share
+          bind:
+            propagation: rslave
+  ```
+
 ## Backups
 
 Back up three things: the database, the data folder and the configuration. Take them together, with The Office stopped, so they match.
@@ -293,6 +371,13 @@ sudo rm -rf /var/lib/the-office
 sudo tar -C / --numeric-owner -xzpf the-office-data.tar.gz var/lib/the-office
 docker compose up -d
 ```
+
+### Files spaces in a backup
+
+- **The default folders** (`/var/lib/the-office/files/`), their bins among them, are in the data folder's tar, and their index is in the database dump, so the two match.
+- **A named folder** outside the data folder isn't: back it up yourself, beside the data folder and at the same time, with The Office stopped.
+- **An S3-compatible provider or an SMB share,** mounted by hand or not, is left to the provider: its versioning, replication or snapshots. The Office backs none of them up.
+- **After a restore,** choose **Rescan** on each Files space, so its index matches what its storage holds. A file the restored index names that the storage no longer holds shows **Gone** in its links.
 
 ## Updating
 
@@ -372,6 +457,8 @@ curl -fsSL https://github.com/przemczan/the-office/releases/latest/download/inst
 
 After `--uninstall` alone, running the installer again brings the same Office back, with its users and work.
 
+Files spaces: the default folders' files are in the data folder, so `--uninstall` keeps them and `--purge` removes them with it. Neither touches a named folder, a mount, an SMB share or a provider's bucket, nor the lines you added to `/etc/fstab`.
+
 `--purge` removes the data folder only when it is The Office's own: an absolute folder below a top-level one (not `/srv` or `/var/lib` themselves, nor inside `/etc`, `/usr` and the like), owned by `the-office`. Otherwise it keeps it and says why, along with the user's home when the folder is inside it; remove it by hand if you mean to.
 
 The [bundled Grafana](#telemetry) stays: `sudo docker compose -p the-office-grafana down` removes it, with `-v` its data too.
@@ -429,12 +516,14 @@ What `down` leaves:
   docker image rm ghcr.io/przemczan/the-office:1.3.0
   ```
 
-- **The data folder and the compose folder:**
+- **The data folder and the compose folder:** the data folder holds the default folders of the Files spaces, and the compose folder your `docker-compose.override.yml`:
 
   ```sh
   sudo rm -rf /var/lib/the-office
   rm -rf ~/the-office
   ```
+
+- **A Files space's named folder, a mount, an SMB share or a provider's bucket:** `down`, with `-v` or without, never touches them, and removing the two folders above leaves them as they are.
 
 ### A checkout
 

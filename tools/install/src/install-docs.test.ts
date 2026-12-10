@@ -49,6 +49,21 @@ function headingAnchors(markdown: string): Set<string> {
   return anchors;
 }
 
+/** The lines from `heading` up to the next heading of its level or higher, code blocks included. */
+function sectionOf(markdown: string, heading: string): string {
+  const level = heading.indexOf(" ");
+  const section: string[] = [];
+  let inCode = false;
+  for (const line of markdown.split("\n")) {
+    if (line.trimStart().startsWith("```")) inCode = !inCode;
+    const headingLevel = inCode ? 0 : (/^(#{1,6}) /.exec(line)?.[1]?.length ?? 0);
+    if (section.length > 0 && headingLevel > 0 && headingLevel <= level) break;
+    if (section.length > 0 || line === heading) section.push(line);
+  }
+  assert.ok(section.length > 0, `no heading "${heading}"`);
+  return section.join("\n");
+}
+
 function relativeLinks(markdown: string): string[] {
   return [...proseOf(markdown).matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)]
     .map(([, target]) => target ?? "")
@@ -122,6 +137,25 @@ describe("the install docs", () => {
         patterns.some((pattern) => pattern.test(name)),
         `${guide} fetches ${name}, which .releaserc.json's assets don't hold`,
       );
+    }
+  });
+
+  it("say how each install holds a Files space's files", () => {
+    const filesSpaces = sectionOf(textOf("docs/installing.md"), "### Files spaces");
+    for (const term of ["docker-compose.override.yml", "NODE_EXTRA_CA_CERTS", "rslave"]) {
+      assert.ok(filesSpaces.includes(term), `docs/installing.md › Files spaces lacks ${term}`);
+    }
+    assert.ok(textOf("README.md").includes("(docs/installing.md#files-spaces)"));
+  });
+
+  it("name the image's own uid as the one a bind-mounted folder is written by", () => {
+    const imageUid = /useradd [^\n]*--uid (\d+)/.exec(textOf("Dockerfile"))?.[1];
+    assert.ok(imageUid, "the Dockerfile's useradd has no --uid");
+    const filesSpaces = sectionOf(textOf("docs/installing.md"), "### Files spaces");
+    const named = [...filesSpaces.matchAll(/\b(?:uid[ =]|chown )(\d+)/g)].map(([, uid]) => uid);
+    assert.ok(named.length > 0, "docs/installing.md › Files spaces names no uid");
+    for (const uid of named) {
+      assert.equal(uid, imageUid, `docs/installing.md › Files spaces names uid ${uid}`);
     }
   });
 

@@ -46,6 +46,8 @@ docker compose up -d
 
 [docs/installing.md](docs/installing.md) walks through both, with configuration, backups, updating and uninstalling.
 
+Files spaces need nothing more from either install, except a step or two for a folder outside the data folder, a provider with its own certificate authority or an SMB share mounted by hand: [Files spaces](docs/installing.md#files-spaces) gives them for each install.
+
 ### From a checkout
 
 On Linux, to work on The Office itself, with Node at `.nvmrc`'s version, git, and Docker with Compose:
