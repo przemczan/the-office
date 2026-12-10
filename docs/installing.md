@@ -246,6 +246,8 @@ More in [running-the-office.md](running-the-office.md#setting-a-users-password-o
 
 A Files space keeps its files on a local disk, an S3-compatible provider or an SMB share, set in Settings › Files spaces ([spec 2.17](spec/2.17-files-space.md#storage)). `install.sh` and `docker-compose.yml` install and change nothing for them: no package, no mount, no volume. What the machine may need is yours to add, as below.
 
+![Settings › Files spaces: two Files spaces on a local disk, the open one's folder and the Project space set in it](screenshots/settings-files-spaces.png)
+
 **The default folder.** A local-disk Files space left on its default folder keeps its files in the data folder, at `/var/lib/the-office/files/<id>/` with the default data folder, named by the Files space's id. On the Compose install it is the same path on the host and in the container, reached through the data folder's mount, so it needs no volume of its own.
 
 **A named folder on a direct install.** Any absolute folder outside the data folder and the Projects' folders works, once the user `the-office` can write to it:

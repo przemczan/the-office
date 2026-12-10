@@ -32,15 +32,25 @@ const SETTINGS_SECTIONS = [
   "skills",
   "mcp-servers",
   "engines",
+  "files-spaces",
   "users",
   "signing-in",
   "office-identity",
   "office-limits",
   "office-instructions",
   "prompt-templates",
+  "drop-reasons",
   "telemetry",
   "updates",
 ] as const;
+
+/** What each Settings section's shot opens, when not the section's own address. */
+const SETTINGS_PATHS: Partial<
+  Record<(typeof SETTINGS_SECTIONS)[number], (office: SampleOffice) => string>
+> = {
+  // The Files space with Dunder Mifflin Infinity's Project space, rather than the first by name.
+  "files-spaces": (office) => `/settings/files-spaces/${office.filesSpaces.sharedDrive.id}`,
+};
 
 export const pageShots = (live: LiveSessions): readonly PageShot[] => [
   {
@@ -84,6 +94,11 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
     name: "project",
     path: (office) => `/projects/${office.projects.infinity.id}`,
     ready: (page) => page.getByRole("list", { name: "Dunder Mifflin Infinity's Actions" }),
+  },
+  {
+    name: "files-spaces",
+    path: (office) => `/files-spaces/${office.filesSpaces.sharedDrive.id}`,
+    ready: (page) => page.getByRole("link", { name: "Branch handbook.md", exact: true }),
   },
   { name: "people", path: () => "/people", ready: main },
   {
@@ -146,7 +161,7 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
   },
   ...SETTINGS_SECTIONS.map((section): PageShot => ({
     name: `settings-${section}`,
-    path: () => `/settings/${section}`,
+    path: SETTINGS_PATHS[section] ?? (() => `/settings/${section}`),
     ready: main,
     ...(section === "pipelines" ? { arrange: hideUpdateNote } : {}),
   })),

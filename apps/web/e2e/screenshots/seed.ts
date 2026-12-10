@@ -9,6 +9,7 @@ import { expect, type APIRequestContext } from "@playwright/test";
 import { pipelineListSchema, projectSchema, taskSchema, type Project } from "@the-office/contracts";
 import { FAKE_GITHUB_URL, grantPermissions, installApp, issueUserToken } from "../fake-github.ts";
 import { queryOfficeDatabase } from "../office-database.ts";
+import { addedFilesSpaces, type SampleFilesSpaces } from "./files-spaces.ts";
 import {
   PIPELINE_NAME,
   PROJECTS,
@@ -37,13 +38,17 @@ export interface SampleOffice {
   readonly pipelineId: string;
   /** Every Task's id, by its key in `TASKS`. */
   readonly taskIds: Readonly<Record<string, string>>;
+  readonly filesSpaces: SampleFilesSpaces;
 }
 
 async function ok(response: Awaited<ReturnType<APIRequestContext["get"]>>): Promise<void> {
   expect(response.ok(), `${response.url()}: ${await response.text()}`).toBe(true);
 }
 
-/** The user, the dark theme, the people, the Pipeline, the Projects and the Tasks in Backlog. */
+/**
+ * The user, the dark theme, the people, the Pipeline, the Projects, the Files spaces and the Tasks
+ * in Backlog.
+ */
 export async function seedOffice(request: APIRequestContext): Promise<SampleOffice> {
   const userId = await renamedUser(request);
   await hiredPeople(request);
@@ -51,8 +56,9 @@ export async function seedOffice(request: APIRequestContext): Promise<SampleOffi
   const pipelineId = await addedPipeline(request);
   const projects = await addedProjects(request);
   await addedTargetsAndActions(request, projects);
+  const filesSpaces = await addedFilesSpaces(request, projects.infinity);
   const taskIds = await createdTasks(request, projects, pipelineId);
-  return { userId, projects, pipelineId, taskIds };
+  return { userId, projects, pipelineId, taskIds, filesSpaces };
 }
 
 async function renamedUser(request: APIRequestContext): Promise<string> {

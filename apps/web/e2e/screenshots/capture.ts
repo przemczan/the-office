@@ -37,13 +37,16 @@ function fixedClock(): Date {
 export async function prepareForShots(page: Page): Promise<void> {
   await page.clock.setFixedTime(SEEDED_NOW);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  // The running version's commit and the last check are the service's own wall-clock times, which
-  // no seeded record holds: they read as a while before the fixed clock.
-  await page.route("**/api/office-update", async (route) => {
-    const response = await route.fetch();
-    const answer: unknown = await response.json();
-    await route.fulfill({ response, json: beforeTheClock(answer) });
-  });
+  // The running version's commit and the last check, and when each Files space last answered, are
+  // the service's own wall-clock times, which no seeded record holds: they read as a while before
+  // the fixed clock. A Files space's file contents are below these addresses, never at them.
+  for (const address of ["**/api/office-update", "**/api/files-spaces", "**/api/files-spaces/*"]) {
+    await page.route(address, async (route) => {
+      const response = await route.fetch();
+      const answer: unknown = await response.json();
+      await route.fulfill({ response, json: beforeTheClock(answer) });
+    });
+  }
 }
 
 /** How long before the fixed clock a time after it is moved to. */

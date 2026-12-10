@@ -139,6 +139,7 @@
 ### screenshots/
 
 - `capture.ts`: SCREENSHOTS, SEEDED_NOW, prepareForShots, takeShot
+- `files-spaces.ts`: SampleFilesSpaces, addedFilesSpaces
 - `history.ts`: writeHistory
 - `live.ts`: LiveSessions, startLiveSessions, threadOf, chatWith, chatThreadShown
 - `sample-office.ts`: ProjectKey, PROJECTS, PIPELINE_NAME, designAndImplementStages, TaskStanding, TaskSpec, TASKS

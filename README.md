@@ -20,6 +20,10 @@ A Task in progress: its Pipeline's Stages, who works each, the Plan, the Definit
 
 A running Stage's Thread, where you can write to the person while they work.
 
+![A Files space's root folder: its folders and files beside the Places column, with a Project's Project space marked](docs/screenshots/files-spaces.png)
+
+Files spaces: your shared folders, on this computer, S3-compatible storage or an SMB share, for you and the people to read and write, with each Project's own Project space.
+
 ## What you need
 
 - **A machine:** Linux on x64 or arm64, with systemd and root (direct install) or Docker Engine with Compose (Compose install); port 4310, and 4400–4419 for test instances (open them in the firewall only to reach test instances from your network). The Office reaches Docker, which is root access to the machine, so give it a machine of its own.
