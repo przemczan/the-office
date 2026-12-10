@@ -2,6 +2,7 @@ import { withTimeMarksWorded } from "../../engine/index.domain.js";
 import type { StandInChoiceWaiting } from "./now.js";
 import {
   levelsOf,
+  NOTIFICATION_KINDS,
   WINDOW_NEARLY_USED_PERCENT,
   type Channel,
   type NotificationKind,
@@ -57,6 +58,40 @@ export type Pointer =
  * kind in the tree, so neither is a row of the grid.
  */
 export type GatheringKind = "collapsed-outcomes" | "quiet-hours-summary";
+
+/** Every gathering kind, a record so a new `GatheringKind` must be named here. */
+const GATHERING_KINDS: Readonly<Record<GatheringKind, true>> = {
+  "collapsed-outcomes": true,
+  "quiet-hours-summary": true,
+};
+
+const KNOWN_KINDS: ReadonlySet<string> = new Set([
+  ...NOTIFICATION_KINDS,
+  ...Object.keys(GATHERING_KINDS),
+]);
+
+/** Every kind of pointer this release reads, a record so a new `Pointer` must be named here. */
+const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
+  decision: true,
+  gate: true,
+  task: true,
+  initiative: true,
+  office: true,
+  "since-you-left": true,
+  "office-update": true,
+  "stand-in-choice": true,
+  "test-instance": true,
+  "action-run": true,
+};
+
+/**
+ * Whether this release knows a stored Notification's kind and pointer. A newer release's row
+ * (after a rollback) is left out of every read rather than failing it, and stays as it is for the
+ * release that knows it (spec §5.3, The Files space's first migrations).
+ */
+export function isKnownNotification(kind: string, pointsTo: { readonly kind: string }): boolean {
+  return KNOWN_KINDS.has(kind) && Object.hasOwn(POINTER_KINDS, pointsTo.kind);
+}
 
 /**
  * A pointer to something that waits on the user or happened, one fact shared by every user and
