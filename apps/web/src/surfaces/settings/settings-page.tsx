@@ -10,6 +10,7 @@ const SECTIONS: readonly MenuSection[] = [
   { to: "/settings/skills", icon: "sparkles", label: "Skills" },
   { to: "/settings/mcp-servers", icon: "plug", label: "MCP servers" },
   { to: "/settings/engines", icon: "cpu", label: "Engines" },
+  { to: "/settings/files-spaces", icon: "hard-drive", label: "Files spaces" },
   { to: "/settings/users", icon: "users", label: "Users" },
   { to: "/settings/signing-in", icon: "log-in", label: "Signing in" },
   { to: "/settings/office-identity", icon: "fingerprint", label: "Office identity" },

@@ -3,6 +3,7 @@ import type {
   FilesSpaceEntry,
   FilesSpaceOnClash,
   FilesSpaceWritten,
+  ProjectSpaceChoice,
 } from "@the-office/contracts";
 
 // What the Files space picker opens for (spec screens/files-space-picker.md, "Where it is"): each
@@ -86,8 +87,25 @@ export interface FilesSpacePickerChoose {
   readonly onChoose: (folder: PickedFolder) => void;
 }
 
+/**
+ * Set the Project space: a new folder named after the Project, made in the folder shown, or the
+ * folder shown itself. Another Project's space, or a folder inside or above it, is refused. The
+ * picker shows the call pending, closes once it is done, and shows its refusal otherwise.
+ */
+export interface FilesSpacePickerSetProjectSpace {
+  readonly kind: "set-project-space";
+  readonly projectId: string;
+  readonly projectName: string;
+  /** The Project space set; the first Files space's root without it. */
+  readonly startAt?: { readonly filesSpaceId: string; readonly folderId: string | null };
+  readonly onSet: (choice: ProjectSpaceChoice) => Promise<unknown>;
+}
+
 export type FilesSpacePickerUse =
-  FilesSpacePickerAttach | FilesSpacePickerSave | FilesSpacePickerChoose;
+  | FilesSpacePickerAttach
+  | FilesSpacePickerSave
+  | FilesSpacePickerChoose
+  | FilesSpacePickerSetProjectSpace;
 
 /** The addresses the attach routes take, in the order picked. */
 export function addressesOf(picked: readonly PickedEntry[]): FilesSpaceAddress[] {

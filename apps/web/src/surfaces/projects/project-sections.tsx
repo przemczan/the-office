@@ -11,6 +11,7 @@ import { GitOperationsBlock } from "./git-operations-block.tsx";
 import { FeaturesBlock } from "./features-block.tsx";
 import { GitHubIssuesBlock } from "./issues/github-issues-block.tsx";
 import { useOpenProject } from "./project-page.tsx";
+import { ProjectSpaceBlock } from "./project-space-block.tsx";
 import { RunEnvironmentBlock } from "./run-environment-block.tsx";
 import { ServerValuesBlock } from "./server-values-block.tsx";
 import { SkillsBlock } from "./skills-block.tsx";
@@ -73,6 +74,10 @@ export function ProjectSkillsSection(): ReactNode {
 
 export function ProjectServerValuesSection(): ReactNode {
   return <ServerValuesBlock project={useOpenProject()} />;
+}
+
+export function ProjectProjectSpaceSection(): ReactNode {
+  return <ProjectSpaceBlock project={useOpenProject()} />;
 }
 
 export function ProjectFeaturesSection(): ReactNode {

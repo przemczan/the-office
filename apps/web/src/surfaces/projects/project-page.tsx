@@ -45,6 +45,7 @@ const SECTIONS = [
   { to: "/projects/$projectId/engine", label: "Engine" },
   { to: "/projects/$projectId/skills", label: "Skills" },
   { to: "/projects/$projectId/server-values", label: "Server values" },
+  { to: "/projects/$projectId/project-space", label: "Project space" },
   { to: "/projects/$projectId/features", label: "Features" },
   { to: "/projects/$projectId/appearance", label: "Appearance" },
 ] as const satisfies readonly {

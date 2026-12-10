@@ -15,6 +15,7 @@ import {
 } from "@the-office/contracts";
 import { addAnswering, chooseFolder, fillTheForm, sourceLine } from "./add-a-project.ts";
 import { addFakeMcpServer } from "./fake-mcp-server.ts";
+import { addLocalDiskFilesSpace } from "./files-space.ts";
 import { branchOnHost, serveRepository } from "./git-host.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
 import { asOwnUser } from "./own-user.ts";
@@ -123,12 +124,13 @@ const SECTIONS = [
   { name: "Engine", address: "/engine", blocks: ["Engine"] },
   { name: "Skills", address: "/skills", blocks: [/^Skills in the repository/] },
   { name: "Server values", address: "/server-values", blocks: ["Server values"] },
+  { name: "Project space", address: "/project-space", blocks: ["Project space"] },
   { name: "Features", address: "/features", blocks: ["Features"] },
   { name: "Appearance", address: "/appearance", blocks: APPEARANCE_BLOCKS },
 ];
 
 const ANY_BLOCK =
-  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Run environment|Devices|Test targets|Test instances|Engine|Skills in the repository.*|Server values|Features|How it looks|Mark|Images)$/;
+  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Run environment|Devices|Test targets|Test instances|Engine|Skills in the repository.*|Server values|Project space|Features|How it looks|Mark|Images)$/;
 
 let repository: TemporaryRepository;
 
@@ -2064,6 +2066,59 @@ test("a Project that doesn't exist says so at each section's address, with the w
     await page.getByRole("link", { name: "Back to Projects" }).click();
     await expect(page).toHaveURL(/\/projects$/);
   }
+});
+
+test("a new folder is set as the Project space in the picker, shows among the Files spaces' Project spaces, and is unset", async ({
+  page,
+}) => {
+  const stamp = crypto.randomUUID().slice(0, 8);
+  const { filesSpace } = await addLocalDiskFilesSpace(page.request, `Project shelf ${stamp}`);
+  const project = await addedProject(page, `Spaced ${stamp}`);
+  const toasts = page.locator(".toasts");
+
+  await page.goto(`/projects/${project.id}/project-space`);
+  await expect(page.getByText(/^No Project space yet\. Set one so/)).toBeVisible();
+  await page.getByRole("button", { name: "Set Project space", exact: true }).click();
+
+  const picker = page.getByRole("dialog", { name: "Set the Project space" });
+  await picker
+    .getByRole("navigation", { name: "Places" })
+    .getByRole("button", { name: filesSpace.name, exact: true })
+    .click();
+  const form = picker.getByRole("radiogroup", { name: "The Project space is" });
+  await expect(form.getByRole("radio", { name: "A new folder" })).toBeChecked();
+  await picker.getByRole("button", { name: "Make the folder and set it", exact: true }).click();
+  await expect(picker).toBeHidden();
+  await expect(
+    toasts.getByText(
+      `${project.name}'s Project space is ${filesSpace.name} › ${project.name} now.`,
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("group", { name: "Files space" })).toContainText(filesSpace.name);
+  await expect(page.getByRole("group", { name: "Folder" })).toContainText(`/${project.name}`);
+  await expect(page.getByRole("group", { name: "State" })).toContainText("Reachable");
+
+  // The Files spaces page lists it under Project spaces, and marks its folder with the Project.
+  await page.goto(`/files-spaces/${filesSpace.id}`);
+  const place = page
+    .getByRole("navigation", { name: "Places" })
+    .getByRole("link", { name: new RegExp(`^${project.name}`) });
+  await expect(place).toContainText(`${filesSpace.name} › ${project.name}`);
+  await expect(place.locator(".project-mark")).toHaveText(project.mark.label);
+  await expect(
+    page
+      .getByRole("table", { name: "Files and folders" })
+      .getByRole("img", { name: `Project space of ${project.name}` }),
+  ).toBeVisible();
+
+  await page.goto(`/projects/${project.id}/project-space`);
+  await page.getByRole("button", { name: "Unset", exact: true }).click();
+  const window = page.getByRole("dialog", { name: "Unset the Project space?" });
+  await expect(window).toContainText(`${project.name} and its files stay in ${filesSpace.name}`);
+  await window.getByRole("button", { name: "Unset", exact: true }).click();
+  await expect(window).toBeHidden();
+  await expect(toasts.getByText(`${project.name}'s Project space is unset.`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Set Project space", exact: true })).toBeVisible();
 });
 
 /** A base branch a pairing environment starts from: a valid `.devcontainer/` alone. */

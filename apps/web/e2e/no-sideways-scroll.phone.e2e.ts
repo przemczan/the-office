@@ -123,6 +123,7 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   { path: ({ projectId }) => `/projects/${projectId}/engine` },
   { path: ({ projectId }) => `/projects/${projectId}/skills` },
   { path: ({ projectId }) => `/projects/${projectId}/server-values` },
+  { path: ({ projectId }) => `/projects/${projectId}/project-space` },
   { path: ({ projectId }) => `/projects/${projectId}/features` },
   { path: ({ projectId }) => `/projects/${projectId}/appearance` },
   {
@@ -168,6 +169,12 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   { path: () => "/settings/skills" },
   { path: () => "/settings/mcp-servers" },
   { path: () => "/settings/engines" },
+  { path: () => "/settings/files-spaces" },
+  { path: () => "/settings/files-spaces/new" },
+  {
+    path: ({ filesSpaceId }) => `/settings/files-spaces/${filesSpaceId}`,
+    ready: (page) => page.getByRole("textbox", { name: "Absolute path" }),
+  },
   { path: () => "/settings/office-identity" },
   { path: () => "/settings/office-limits" },
   { path: () => "/settings/office-instructions" },

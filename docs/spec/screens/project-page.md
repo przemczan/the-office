@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Project space (planned), Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -22,7 +22,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Engine**: `/projects/$projectId/engine`.
   - **Skills**: `/projects/$projectId/skills`.
   - **Server values**: `/projects/$projectId/server-values`.
-  - **Project space** (planned): `/projects/$projectId/project-space` ([Project space](#project-space)).
+  - **Project space**: `/projects/$projectId/project-space` ([Project space](#project-space)).
   - **Features**: `/projects/$projectId/features`.
   - **Appearance**: `/projects/$projectId/appearance`.
 - A switched-off feature's tab (GitHub issues, Run environment, Devices, Test targets, Actions) is gone from the tabs; its address shows a note ([Features](#features)).
@@ -684,7 +684,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 ## Project space
 
-- **Planned:** the service sets the Project space (`set_project_space`) and the Project's API shows it; this section of the page isn't built yet, and is as [2.17 Project space](../2.17-files-space.md#project-space) decides it.
+- As [2.17 Project space](../2.17-files-space.md#project-space) decides it; it saves through `set_project_space`.
 - It sets the Project's Project space, the one folder of a Files space where the Project's own files are looked for and written first; the Files spaces themselves, their storage and their credentials are set in [Settings › Files spaces](settings.md#files-spaces), never here.
 - The files themselves are browsed in [Files spaces](files-spaces.md), never on this page; the Project page's **Files** section is the repository's files, not the Project space's.
 - One card **Project space** (folder icon).

@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import {
   expect,
@@ -8,6 +9,7 @@ import {
   type WebSocketRoute,
 } from "@playwright/test";
 import {
+  filesSpaceSettingsSchema,
   pipelineSchema,
   projectPipelineSchema,
   projectSchema,
@@ -27,6 +29,8 @@ import {
   type Stage,
   type StageTemplate,
 } from "@the-office/contracts";
+import { addLocalDiskFilesSpace, writeFileIn } from "./files-space.ts";
+import { E2E_OFFICE_DATA } from "./office-data.ts";
 import { asOwnUser } from "./own-user.ts";
 import { addedBasePipeline, addedProjectPipeline } from "./project-pipelines.ts";
 import { createTemporaryRepository } from "./temporary-repository.ts";
@@ -2084,3 +2088,159 @@ test(
     }
   },
 );
+
+// Settings › Files spaces (docs/spec/screens/settings.md, "Files spaces") on local-disk Files
+// spaces named in full by each test, as every file runs on one Office and lists every Files space.
+const filesSpaceToasts = (page: Page): Locator => page.locator(".toasts");
+const filesSpaceHead = (page: Page, name: string): Locator =>
+  page.getByRole("heading", { level: 2, name, exact: true });
+const nameField = (page: Page): Locator => page.getByRole("textbox", { name: "Name", exact: true });
+const saveButton = (page: Page): Locator => page.getByRole("button", { name: "Save", exact: true });
+/** A folder of the test's own under the Office's `files/`, the only part a Files space may name. */
+const ownFolder = (): string => path.join(E2E_OFFICE_DATA, "files", `e2e-${crypto.randomUUID()}`);
+
+test.describe("Settings › Files spaces", () => {
+  test(
+    "a Files space is added on a new folder, renamed, rescanned and removed with its window",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      const name = `Settings shelf ${crypto.randomUUID().slice(0, 8)}`;
+      await page.goto("/settings/files-spaces/new");
+      await nameField(page).fill(name);
+      await expect(
+        page.getByRole("radio", { name: "A new folder in the Office data directory" }),
+      ).toBeChecked();
+      await saveButton(page).click();
+
+      await expect(filesSpaceToasts(page).getByText(`${name} was added.`)).toBeVisible();
+      await expect(page).toHaveURL(/\/settings\/files-spaces\/[^/]+$/);
+      await expect(filesSpaceHead(page, name)).toBeVisible();
+      await expect(page.getByText(/^Reachable · answered \d\d:\d\d$/)).toBeVisible();
+      await expect(
+        page.getByRole("navigation", { name: "Files spaces" }).getByRole("link", { name }),
+      ).toBeVisible();
+      await expect(page.getByText("No Project space is set here.")).toBeVisible();
+
+      const renamed = `${name} renamed`;
+      await nameField(page).fill(renamed);
+      await saveButton(page).click();
+      await expect(filesSpaceToasts(page).getByText(`${renamed} was renamed.`)).toBeVisible();
+      await expect(filesSpaceHead(page, renamed)).toBeVisible();
+
+      await page.getByRole("button", { name: "Rescan", exact: true }).click();
+      await expect(filesSpaceToasts(page).getByText(`${renamed} was rescanned.`)).toBeVisible();
+
+      await page.getByRole("button", { name: "Remove", exact: true }).click();
+      const window = page.getByRole("dialog", { name: `Remove ${renamed}?` });
+      await expect(window).toContainText("Its files, its bin among them, stay in the storage.");
+      await window.getByRole("button", { name: "Remove", exact: true }).click();
+      await expect(
+        filesSpaceToasts(page).getByText(`${renamed} was removed. Its files stay in the storage.`),
+      ).toBeVisible();
+      await expect(window).toBeHidden();
+      await expect(
+        page.getByRole("navigation", { name: "Files spaces" }).getByRole("link", { name: renamed }),
+      ).toHaveCount(0);
+    },
+  );
+
+  test("a Files space on a folder of this computer is Unreachable while the folder is gone, until Try again", async ({
+    page,
+  }) => {
+    const name = `Settings far shelf ${crypto.randomUUID().slice(0, 8)}`;
+    const folder = ownFolder();
+    mkdirSync(folder, { recursive: true });
+    await page.goto("/settings/files-spaces/new");
+    await nameField(page).fill(name);
+    await page.getByRole("radio", { name: "A folder on this computer" }).check();
+    await page.getByRole("textbox", { name: "Absolute path" }).fill(folder);
+    await saveButton(page).click();
+    await expect(filesSpaceToasts(page).getByText(`${name} was added.`)).toBeVisible();
+    await expect(filesSpaceHead(page, name)).toBeVisible();
+
+    const away = `${folder}-away`;
+    renameSync(folder, away);
+    await page.getByRole("button", { name: "Rescan", exact: true }).click();
+    const unreachable = page
+      .getByRole("alert")
+      .filter({ has: page.getByRole("button", { name: "Try again" }) });
+    await expect(unreachable).toContainText("Unreachable");
+    await expect(
+      page
+        .getByRole("navigation", { name: "Files spaces" })
+        .getByRole("link", { name })
+        .getByRole("img", { name: "Unreachable" }),
+    ).toBeVisible();
+
+    renameSync(away, folder);
+    await unreachable.getByRole("button", { name: "Try again" }).click();
+    await expect(unreachable).toBeHidden();
+    await expect(page.getByText(/^Reachable · answered \d\d:\d\d$/)).toBeVisible();
+  });
+
+  test("changing a Files space's folder with Copy the files there copies them into the new one", async ({
+    page,
+  }) => {
+    const { filesSpace } = await addLocalDiskFilesSpace(
+      page.request,
+      `Settings moving shelf ${crypto.randomUUID().slice(0, 8)}`,
+    );
+    await writeFileIn(page.request, filesSpace.id, "kept.md", "Kept across the copy\n");
+    const target = ownFolder();
+    mkdirSync(target, { recursive: true });
+
+    await page.goto(`/settings/files-spaces/${filesSpace.id}`);
+    await expect(filesSpaceHead(page, filesSpace.name)).toBeVisible();
+    await page.getByRole("textbox", { name: "Absolute path" }).fill(target);
+    await saveButton(page).click();
+
+    const window = page.getByRole("dialog", { name: `Change ${filesSpace.name}'s storage` });
+    const asked = window.getByRole("radiogroup", { name: "What happens to the files" });
+    await expect(asked.getByRole("radio", { name: "Copy the files there" })).toBeChecked();
+    await window.getByRole("button", { name: "Change the storage" }).click();
+    await expect(window).toBeHidden();
+    await expect(
+      filesSpaceToasts(page).getByText(`${filesSpace.name} is being copied to its new storage.`),
+    ).toBeVisible();
+
+    // A copy of one small file may end before the meter is drawn: its ending is what stays.
+    await expect(
+      page.getByText("Copied. The old storage still holds the files; removing them is up to you."),
+    ).toBeVisible();
+    await expect(page.getByRole("region", { name: "Being copied to its new storage" })).toHaveCount(
+      0,
+    );
+    expect(readFileSync(path.join(target, "kept.md"), "utf8")).toBe("Kept across the copy\n");
+    await expect(page.getByRole("textbox", { name: "Absolute path" })).toHaveValue(target);
+  });
+
+  test("Office limits keeps the Files spaces' Upload size limit and Bin period across reloads", async ({
+    page,
+  }) => {
+    const before = await page.request.get("/api/settings/files-spaces");
+    expect(before.ok(), await before.text()).toBe(true);
+    const kept = filesSpaceSettingsSchema.parse(await before.json());
+    try {
+      await page.goto("/settings/office-limits");
+      const limit = page.getByRole("textbox", { name: "Upload size limit in GB" });
+      const binPeriod = page.getByRole("status", { name: "the Bin period" });
+      await expect(limit).toHaveValue("5");
+      await expect(binPeriod).toHaveText("30 days");
+
+      // Raised, never lowered, so no other file's upload is refused meanwhile.
+      await limit.fill("6");
+      await limit.press("Enter");
+      await expect(limit).toBeEnabled();
+      await page.getByRole("button", { name: "Raise the Bin period" }).click();
+      await expect(binPeriod).toHaveText("31 days");
+      await expect(page.getByText("The Files space settings can't be saved")).toHaveCount(0);
+
+      await page.reload();
+      await expect(limit).toHaveValue("6");
+      await expect(binPeriod).toHaveText("31 days");
+    } finally {
+      const restored = await page.request.put("/api/settings/files-spaces", { data: kept });
+      expect(restored.ok(), await restored.text()).toBe(true);
+    }
+  });
+});

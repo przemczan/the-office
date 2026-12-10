@@ -61,6 +61,7 @@ import {
   ProjectIssuesSection,
   ProjectRunEnvironmentSection,
   ProjectEngineSection,
+  ProjectProjectSpaceSection,
   ProjectServerValuesSection,
   ProjectSkillsSection,
   ProjectTestTargetsSection,
@@ -68,6 +69,7 @@ import {
 import { ProjectOverviewSection } from "./surfaces/projects/overview/overview-section.tsx";
 import { NoProjectOpen, ProjectsPage } from "./surfaces/projects/projects-page.tsx";
 import { EnginesSection } from "./surfaces/settings/engines/engines-section.tsx";
+import { FilesSpacesSection } from "./surfaces/settings/files-spaces/files-spaces-section.tsx";
 import { FirstRunSetupPage } from "./surfaces/settings/first-run-setup/first-run-setup-page.tsx";
 import {
   firstRunSetupStepOf,
@@ -770,6 +772,13 @@ const projectServerValuesRoute = createRoute({
   staticData: { title: "Projects" },
 });
 
+const projectProjectSpaceRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "project-space",
+  component: ProjectProjectSpaceSection,
+  staticData: { title: "Projects" },
+});
+
 const projectFeaturesRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: "features",
@@ -863,6 +872,29 @@ const settingsEnginesRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "engines",
   component: EnginesSection,
+  staticData: { title: "Settings" },
+});
+
+// Opens at its first Files space, or at the new form while there is none.
+const settingsFilesSpacesRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "files-spaces",
+  component: () => <FilesSpacesSection />,
+  staticData: { title: "Settings" },
+});
+
+// Its own static segment, so "new" never reads as a Files space's id.
+const settingsNewFilesSpaceRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "files-spaces/new",
+  component: () => <FilesSpacesSection making />,
+  staticData: { title: "Settings" },
+});
+
+const settingsFilesSpaceRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "files-spaces/$filesSpaceId",
+  component: () => <FilesSpacesSection />,
   staticData: { title: "Settings" },
 });
 
@@ -1059,6 +1091,7 @@ export const router = createRouter({
         projectEngineRoute,
         projectSkillsRoute,
         projectServerValuesRoute,
+        projectProjectSpaceRoute,
         projectFeaturesRoute,
         projectAppearanceRoute,
       ]),
@@ -1087,6 +1120,9 @@ export const router = createRouter({
       settingsSkillsRoute,
       settingsMcpServersRoute,
       settingsEnginesRoute,
+      settingsFilesSpacesRoute,
+      settingsNewFilesSpaceRoute,
+      settingsFilesSpaceRoute,
       settingsOfficeIdentityRoute,
       settingsOfficeLimitsRoute,
       settingsOfficeInstructionsRoute,

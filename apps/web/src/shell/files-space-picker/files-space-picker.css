@@ -517,3 +517,14 @@ button.files-space-picker-crumb:hover {
 .files-space-picker.phone input {
   font-size: 16px;
 }
+
+/* Set the Project space's form, above the folder (spec "Setting a Project space"). */
+.files-space-picker-project-space {
+  flex: none;
+  padding: 10px 12px 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.files-space-picker-project-space .dialog-hint {
+  margin: 0;
+}

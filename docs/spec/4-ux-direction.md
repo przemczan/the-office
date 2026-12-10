@@ -11,7 +11,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 
 ## Screens
 
-- Eight surfaces, in the rail's order: Now, Work, Projects, Files spaces (planned), People, Stats, Live view; **Settings** at the rail's foot.
+- Eight surfaces, in the rail's order: Now, Work, Projects, Files spaces, People, Stats, Live view; **Settings** at the rail's foot.
 - Outside the shell: the sign-in pages and First-run setup stand alone, without the shell.
 - [shell.md](screens/shell.md): rail, top bar, status strip, Create, Chat button, Needs you panel, chat drawer.
 - [now.md](screens/now.md): home: Needs you, Running, the queue for Start, the Initiatives being shaped, Since you left, today's tokens; nothing else.
@@ -30,7 +30,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - [projects.md](screens/projects.md): the Projects list and Add a Project.
 - [project-page.md](screens/project-page.md): a Project's page: Files, commands, Environment, Pipelines, run environment, Engine, skills, MCP servers' values, Appearance (name, mark, Icon, Logo).
 - [pipeline-flow-editor.md](screens/pipeline-flow-editor.md): the Pipeline flow editor, in Settings › Pipelines and a Project's Pipelines section.
-- [files-spaces.md](screens/files-spaces.md) (planned): the Files spaces, one folder at a time, a file's page, the bin and History; [files-space-picker.md](screens/files-space-picker.md) (planned): the window other screens pick files and folders with.
+- [files-spaces.md](screens/files-spaces.md): the Files spaces, one folder at a time, a file's page, the bin and History; [files-space-picker.md](screens/files-space-picker.md): the window other screens pick files and folders with.
 - [people.md](screens/people.md): a grid of same-size cards; a page per person (Overview, Work, Conversations, Role card, Memory); hiring; duties on screen.
 - [settings.md](screens/settings.md): Pipelines with their Stage templates, Duties, the skill library, MCP servers, Engines (Model prices, Stand-in Engines), the Office identity (Sign in with GitHub, the Office ssh key), Office limits, Office instructions ([2.2](2.2-people.md)), Prompt templates ([2.2](2.2-people.md)), Notifications, Updates, Users, Signing in (where Continue with Google is set up, [2.10](2.10-users-and-signing-in.md)), Telemetry.
 - [stats.md](screens/stats.md): how The Office performs, above all tokens and Usage windows ([2.11](2.11-stats.md), [the design](../design/stats.html)).

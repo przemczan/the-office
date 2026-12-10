@@ -7,11 +7,13 @@ import {
   type FilesSpaceOnClash,
   type FilesSpaceWriteRefusal,
   type FilesSpaceWritten,
+  type ProjectSpaceChoice,
 } from "@the-office/contracts";
 import {
   Button,
   Icon,
   Input,
+  RadioList,
   usePhone,
   type DialogMoreAction,
   type DialogStep,
@@ -46,11 +48,13 @@ import {
   copiesAttachedToast,
   FILES_SPACES_UNREADABLE,
   FIND_BY_NAME,
+  A_NEW_FOLDER,
   FOLDER_CRUMB,
   FOLDER_IS_A_LINK,
   leaveOutLabel,
   linksAttachedToast,
   MAKE_FOLDER,
+  MAKE_THE_FOLDER_AND_SET_IT,
   NAME_FIELD,
   NAME_NEEDED,
   nameAlreadyInFolder,
@@ -59,6 +63,8 @@ import {
   NO_FILES_SPACE,
   NOT_ATTACHED,
   NOT_SAVED,
+  NOT_SET,
+  newFolderNamedWords,
   OPEN,
   OPEN_SETTINGS,
   overAttachLimit,
@@ -67,14 +73,23 @@ import {
   pickedWords,
   pickerFolderPathWords,
   PLACES,
+  PROJECT_SPACE_FORM,
   SAVE_HERE,
   SAVE_TITLE,
   savedToast,
+  SET_AS_PROJECT_SPACE,
+  SET_PROJECT_SPACE_TITLE,
+  THE_FOLDER_BELOW,
   unreachableWords,
 } from "./files-space-picker-words.ts";
 import "./files-space-picker.css";
 import { FolderRows, type RowPicking } from "./folder-rows.tsx";
 import { PlacesList } from "./places-list.tsx";
+import {
+  projectSpaceChoiceOf,
+  projectSpaceRefusal,
+  type ProjectSpaceAs,
+} from "./project-space-choice.ts";
 import {
   byName,
   everyProjectSpace,
@@ -115,6 +130,8 @@ interface PickerState {
   readonly refusal: { readonly title: string; readonly error: Error } | undefined;
   /** The folder this browser remembered no longer reads, so it is forgotten. */
   readonly forgetLast: boolean;
+  /** Set the Project space's form: A new folder at first. */
+  readonly projectSpaceAs: ProjectSpaceAs;
 }
 
 const FRESH: PickerState = {
@@ -128,6 +145,7 @@ const FRESH: PickerState = {
   clash: undefined,
   refusal: undefined,
   forgetLast: false,
+  projectSpaceAs: "new-folder",
 };
 
 /**
@@ -286,6 +304,13 @@ export function usePickerView(
     },
   });
 
+  const setting = useMutation({
+    mutationFn: (choice: ProjectSpaceChoice): Promise<unknown> =>
+      use?.kind === "set-project-space" ? use.onSet(choice) : Promise.resolve(undefined),
+    onSuccess: () => onClose(),
+    onError: (error) => change({ refusal: { title: NOT_SET, error } }),
+  });
+
   const showSaved = (entry: FilesSpaceEntry, to: PickedFolderAt): void => {
     const key = `files-space-saved-${entry.id}`;
     notices.show({
@@ -439,6 +464,27 @@ export function usePickerView(
 
   const folderColumn = shown !== undefined && (
     <div className="files-space-picker-folder">
+      {use.kind === "set-project-space" && (
+        <div className="files-space-picker-project-space">
+          <RadioList
+            label={PROJECT_SPACE_FORM}
+            name={`project-space-as-${use.projectId}`}
+            options={[
+              {
+                value: "new-folder",
+                label: A_NEW_FOLDER,
+                detail: <p className="dialog-hint">{newFolderNamedWords(use.projectName)}</p>,
+              },
+              { value: "folder-below", label: THE_FOLDER_BELOW },
+            ]}
+            value={state.projectSpaceAs}
+            disabled={setting.isPending}
+            onChange={(picked) =>
+              change({ projectSpaceAs: picked === "folder-below" ? "folder-below" : "new-folder" })
+            }
+          />
+        </div>
+      )}
       <div className="files-space-picker-top">
         <nav className="files-space-picker-crumbs" aria-label={FOLDER_CRUMB}>
           {phone && (
@@ -545,6 +591,20 @@ export function usePickerView(
     </div>
   );
 
+  const refuse =
+    use.kind === "set-project-space"
+      ? (at: PickedFolderAt): string | undefined =>
+          projectSpaceRefusal(
+            use,
+            state.projectSpaceAs,
+            at,
+            folder.data?.pages.flatMap(({ entries }) => entries) ?? [],
+            projects.data ?? [],
+          )
+      : use.kind === "move" || use.kind === "copy"
+        ? use.refuse
+        : undefined;
+
   const bar =
     use.kind === "attach"
       ? attachBar(
@@ -557,14 +617,20 @@ export function usePickerView(
           },
         )
       : chooseBar(
-          use.kind === "save" ? SAVE_HERE : use.chooseLabel,
+          chooseLabelOf(use, state.projectSpaceAs),
           chosen,
-          refusalOf(filesSpace, chosen, use.kind === "save" ? undefined : use.refuse),
-          saving.isPending,
+          refusalOf(filesSpace, chosen, refuse),
+          saving.isPending || setting.isPending,
           (to) => {
             if (use.kind === "save") {
               change({ refusal: undefined });
               saving.mutate({ to, onClash: "ask" });
+            } else if (use.kind === "set-project-space") {
+              if (folderEntry === undefined) return;
+              change({ refusal: undefined });
+              setting.mutate(
+                projectSpaceChoiceOf(state.projectSpaceAs, to.filesSpaceId, folderEntry.id),
+              );
             } else {
               use.onChoose(withoutPath(to));
             }
@@ -599,8 +665,25 @@ function titleOf(use: FilesSpacePickerUse): string {
       return ATTACH_TITLE;
     case "save":
       return SAVE_TITLE;
+    case "set-project-space":
+      return SET_PROJECT_SPACE_TITLE;
     default:
       return use.title;
+  }
+}
+
+/** The main action's name: Save here, Set as Project space (or Make the folder and set it), or the use's own. */
+function chooseLabelOf(
+  use: Exclude<FilesSpacePickerUse, { readonly kind: "attach" }>,
+  projectSpaceAs: ProjectSpaceAs,
+): string {
+  switch (use.kind) {
+    case "save":
+      return SAVE_HERE;
+    case "set-project-space":
+      return projectSpaceAs === "new-folder" ? MAKE_THE_FOLDER_AND_SET_IT : SET_AS_PROJECT_SPACE;
+    default:
+      return use.chooseLabel;
   }
 }
 

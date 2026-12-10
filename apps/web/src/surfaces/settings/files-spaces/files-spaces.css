@@ -1,0 +1,202 @@
+/* Settings › Files spaces (spec screens/settings.md, "Files spaces"): the list (packages/ui's
+   PickList) beside the open Files space's head, state line and cards. Colours are aliases only. */
+
+.files-space-add {
+  height: var(--control-h);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.files-space-mark {
+  display: inline-grid;
+}
+
+.files-space-mark.danger {
+  color: var(--danger-fg);
+}
+
+.files-space-mark.info {
+  color: var(--info-fg);
+}
+
+/* ---- the open Files space's head and state line */
+.files-space-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.files-space-head-icon {
+  display: inline-grid;
+  color: var(--fg-2);
+}
+
+.files-space-head-name {
+  margin: 0;
+  min-width: 0;
+  font: var(--type-section-title);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.files-space-head-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.files-space-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.files-space-state-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success-fg);
+}
+
+.files-space-state.unreachable .files-space-state-dot {
+  background: var(--danger-fg);
+}
+
+.files-space-state.unreachable strong {
+  color: var(--danger-fg);
+}
+
+.files-space-state-error {
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* ---- the copy card */
+.files-space-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.files-space-copy-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--info-fg);
+}
+
+.files-space-copy-top strong {
+  flex: 1;
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+/* ---- the Storage card */
+.files-space-storage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.files-space-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.files-space-field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.files-space-secret {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control-h);
+  color: var(--fg-2);
+}
+
+.files-space-secret strong {
+  flex: 1;
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+/* ---- Project spaces here */
+.files-space-project-spaces {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files-space-project-space {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.files-space-project-space:last-child {
+  border-bottom: none;
+}
+
+.files-space-project-space a {
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+.files-space-project-space code {
+  margin-left: auto;
+  font: var(--type-mono);
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+
+/* A phone: the list's rows are 48px high, fields stack, inputs are 16px so the page doesn't zoom,
+   and the head's and the form's buttons are full width. */
+@media (max-width: 600px) {
+  .files-spaces-settings .pick-list-item {
+    min-height: 48px;
+  }
+
+  .files-space-field-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .files-space-fields input {
+    font-size: 16px !important;
+  }
+
+  .files-space-head-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .files-space-head-actions > button,
+  .files-space-head-actions > .disabled-reason {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .files-space-head-actions > .disabled-reason > button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

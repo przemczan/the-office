@@ -19,9 +19,12 @@ import {
   filesSpaceWrittenSchema,
   MAKE_FILES_SPACE_FOLDER_ACTION,
   MOVE_IN_FILES_SPACE_ACTION,
+  RENAME_FILES_SPACE_ACTION,
   RESCAN_FILES_SPACE_ACTION,
   RESTORE_FROM_BIN_ACTION,
   SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION,
+  SET_FILES_SPACE_SETTINGS_ACTION,
+  SET_PROJECT_SPACE_ACTION,
   filesSpaceSearchResultsSchema,
   type CompleteFilesSpaceUpload,
   type FilesSpace,
@@ -29,10 +32,15 @@ import {
   type FilesSpaceBinItem,
   type FilesSpaceLinkState,
   type FilesSpaceOnClash,
+  type FilesSpaceSettings,
+  type FilesSpaceStorageChange,
   type FilesSpaceUpload,
   type FilesSpaceWebEvent,
   type FilesSpaceWritten,
+  type NewFilesSpace,
   type NewFilesSpaceUpload,
+  type ProjectSpaceChoice,
+  type ProjectSpaceSetting,
 } from "@the-office/contracts";
 import {
   callOfficeAction,
@@ -392,6 +400,52 @@ export function tryConnectionAgain(filesSpaceId: string): Promise<FilesSpace> {
     {},
     filesSpaceSchema,
   );
+}
+
+/**
+ * Adds a Files space, the users' alone: the service runs the connection check first and refuses
+ * with the storage's error, credentials hidden.
+ */
+export function addFilesSpace(given: NewFilesSpace): Promise<FilesSpace> {
+  return sendToApi("POST", "/files-spaces", given, filesSpaceSchema);
+}
+
+export function renameFilesSpace(filesSpaceId: string, name: string): Promise<FilesSpace> {
+  return callOfficeAction(RENAME_FILES_SPACE_ACTION, { id: filesSpaceId, name });
+}
+
+/**
+ * Changes a Files space's storage, the users' alone: its credentials and sign-in settings, or its
+ * place or root folder with `files` saying what happens to its files; checked first.
+ */
+export function changeFilesSpaceStorage(
+  filesSpaceId: string,
+  change: FilesSpaceStorageChange,
+): Promise<FilesSpace> {
+  return sendToApi("PUT", `${filesSpacePath(filesSpaceId)}/storage`, change, filesSpaceSchema);
+}
+
+/** Cancel on a running copy: answers the Files space once the copy has ended, on its old place. */
+export function cancelFilesSpaceCopy(filesSpaceId: string): Promise<FilesSpace> {
+  return sendToApi("POST", `${filesSpacePath(filesSpaceId)}/copy/cancel`, {}, filesSpaceSchema);
+}
+
+/** Removes a Files space, the users' alone: The Office forgets it; its files stay in the storage. */
+export function removeFilesSpace(filesSpaceId: string): Promise<void> {
+  return deleteFromApi(filesSpacePath(filesSpaceId));
+}
+
+/** Office limits' Upload size limit and Bin period. */
+export function setFilesSpaceSettings(settings: FilesSpaceSettings): Promise<FilesSpaceSettings> {
+  return callOfficeAction(SET_FILES_SPACE_SETTINGS_ACTION, settings);
+}
+
+/** Sets a Project's Project space, or unsets it with null. */
+export function setProjectSpace(
+  projectId: string,
+  projectSpace: ProjectSpaceChoice | null,
+): Promise<ProjectSpaceSetting> {
+  return callOfficeAction(SET_PROJECT_SPACE_ACTION, { projectId, projectSpace });
 }
 
 /**

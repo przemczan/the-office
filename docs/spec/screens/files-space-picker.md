@@ -4,7 +4,7 @@ Covers: the Files space picker window, what opens it and its titles, picking fil
 
 ## Where it is
 
-- **Built**, except **Set the Project space**, which is planned with Settings › Files spaces and the Project page's Project space; this page is as [2.17](../2.17-files-space.md) decides it.
+- As [2.17](../2.17-files-space.md) decides it.
 - The Files space picker picks from the Files spaces; it is never the [Repository file browser](project-page.md#files), which picks one file committed on a Project's base branch, read from one commit. They share no component and never open each other.
 - A medium window, keeping 640px of height as its folders change ([4.1 Windows](../4.1-ui-rules.md#windows)).
 - It opens in one of five uses, each with its title:

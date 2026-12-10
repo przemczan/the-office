@@ -93,12 +93,18 @@ export interface PickerStart {
 /**
  * Attach and Save: the work's first Project space, else the folder this browser used last for the
  * use, else the first Files space's root; undefined while the work is read. Move and Copy: where
- * the items are.
+ * the items are. Set the Project space: the one set, else the first Files space's root.
  */
 export function startOf(
   use: FilesSpacePickerUse,
   filesSpaces: readonly FilesSpace[],
 ): PickerStart | undefined {
+  if (use.kind === "set-project-space") {
+    const { startAt } = use;
+    return startAt !== undefined && filesSpaces.some(({ id }) => id === startAt.filesSpaceId)
+      ? { place: startAt, remembered: false }
+      : rootOfFirst(filesSpaces);
+  }
   if (use.kind !== "attach" && use.kind !== "save") {
     return { place: use.startAt, remembered: false };
   }

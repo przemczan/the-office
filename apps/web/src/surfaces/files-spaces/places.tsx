@@ -166,7 +166,7 @@ export function PlacesColumn({
         ))
       )}
       <div className="files-places-foot">
-        <Link className="files-places-row" to="/settings">
+        <Link className="files-places-row" to="/settings/files-spaces">
           <Icon name="settings" size={16} />
           <span className="files-places-words">
             <span className="files-places-name">{OPEN_IN_SETTINGS}</span>

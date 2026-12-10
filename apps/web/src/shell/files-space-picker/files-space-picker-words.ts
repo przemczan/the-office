@@ -133,3 +133,27 @@ export function savedToast(name: string, filesSpaceName: string, folderPath: str
 
 export const OPEN = "Open";
 export const NOT_SAVED = "It wasn't saved";
+
+// Setting a Project space.
+
+export const SET_PROJECT_SPACE_TITLE = "Set the Project space";
+export const PROJECT_SPACE_FORM = "The Project space is";
+export const A_NEW_FOLDER = "A new folder";
+export const THE_FOLDER_BELOW = "The folder below";
+export const SET_AS_PROJECT_SPACE = "Set as Project space";
+export const MAKE_THE_FOLDER_AND_SET_IT = "Make the folder and set it";
+export const NOT_SET = "The Project space wasn't set";
+
+export function newFolderNamedWords(projectName: string): string {
+  return `Named ${projectName}, made in the folder below.`;
+}
+
+/** Why a folder can't be a Project space: another Project's space is it, inside it or above it. */
+export function overlapsWords(folderName: string, projectName: string): string {
+  return `${folderName} overlaps ${projectName}'s Project space.`;
+}
+
+/** Why A new folder can't be made in the folder shown: one of the Project's name is there. */
+export function alreadyHoldsWords(folderName: string, projectName: string): string {
+  return `${folderName} already holds ${projectName}. Open it and pick The folder below to use it.`;
+}

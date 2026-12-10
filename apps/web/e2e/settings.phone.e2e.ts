@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { projectSchema, roleSchema, type Project } from "@the-office/contracts";
 import { E2E_USER } from "./e2e-user.ts";
+import { addLocalDiskFilesSpace } from "./files-space.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
 // Projects, People, Settings and Account at 390x844 (the `phone` project): the list first, then
@@ -225,6 +226,35 @@ test.describe("Settings", () => {
       expect(rowBox).not.toBeNull();
       expect(selectBox?.width).toBeGreaterThanOrEqual((rowBox?.width ?? 0) - 1);
     }
+  });
+
+  test("Files spaces lists them alone in rows 48 high, opens one alone, and All Files spaces returns", async ({
+    page,
+  }) => {
+    const { filesSpace } = await addLocalDiskFilesSpace(
+      page.request,
+      `Phone shelf ${crypto.randomUUID().slice(0, 8)}`,
+    );
+    await page.goto("/settings/files-spaces");
+
+    const list = page.getByRole("navigation", { name: "Files spaces", exact: true });
+    const row = list.getByRole("link", { name: filesSpace.name });
+    await expect(row).toBeVisible();
+    expect(await heightOf(row)).toBeGreaterThanOrEqual(48);
+    await expect(page.locator(".library-detail")).toBeHidden();
+    await expectNoSidewaysScroll(page);
+
+    await row.click();
+    await expect(page).toHaveURL(new RegExp(`/settings/files-spaces/${filesSpace.id}$`));
+    await expect(list).toBeHidden();
+    await expect(
+      page.getByRole("heading", { level: 2, name: filesSpace.name, exact: true }),
+    ).toBeVisible();
+    await expectNoSidewaysScroll(page);
+
+    await page.getByRole("link", { name: "All Files spaces" }).click();
+    await expect(page).toHaveURL(/\/settings\/files-spaces$/);
+    await expect(list).toBeVisible();
   });
 
   test("Users stacks its rows, hides the header and labels each value", async ({ page }) => {

@@ -10,6 +10,7 @@ export {
   type FilesSpacePickerAttach,
   type FilesSpacePickerChoose,
   type FilesSpacePickerSave,
+  type FilesSpacePickerSetProjectSpace,
   type FilesSpacePickerUse,
   type FilesSpacePickerWork,
   type FilesSpacePickerWorkOrReading,

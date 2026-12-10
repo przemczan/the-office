@@ -41,8 +41,7 @@ export function NoFilesSpaceYet(): ReactNode {
         icon="folder"
         title={NO_FILES_SPACE}
         action={
-          // Settings › Files spaces comes with its own Task; Settings opens until then.
-          <Link to="/settings" className="link-button">
+          <Link to="/settings/files-spaces/new" className="link-button">
             <Icon name="plus" size={15} />
             {ADD_A_FILES_SPACE}
           </Link>

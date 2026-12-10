@@ -1,6 +1,6 @@
 # Settings
 
-Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces (planned), Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
+Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
 
 ## Where it is
 
@@ -13,8 +13,8 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 - A left-hand menu named "Settings" beside the open section.
 - On a phone the menu is a list of rows 48px high, each with a chevron at its end, shown alone while no section is open; a section opens alone, with **Back to Settings** in the top bar and the section's name as its title.
-- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Files spaces** (planned, [Files spaces](#files-spaces)), **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
-- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/files-spaces` (planned), `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
+- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Files spaces**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
+- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/files-spaces`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
 - Most sections are cards. A card with a draft has **Save** and **Discard** (disabled while nothing changed; titles "No changes to save", "No changes to discard"); a refusal shows as an alert under the card with the service's reasons.
 - A section that can't read its data shows a problem alert named "The <thing> can't be read".
 
@@ -99,7 +99,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 ## Files spaces
 
-- **Planned:** the Files space isn't built yet; this section is as [2.17](../2.17-files-space.md#storage) decides it. The files themselves are browsed in [Files spaces](files-spaces.md); this section sets each Files space's storage.
+- This section sets each Files space's storage, as [2.17 Storage](../2.17-files-space.md#storage) decides it; the files themselves are browsed in [Files spaces](files-spaces.md).
 - Routes: `/settings/files-spaces`, the first Files space open; `/settings/files-spaces/$filesSpaceId`; `/settings/files-spaces/new`, the new form.
 - A `PickList` "Files spaces" with its count and **Add a Files space** in its head, beside the open Files space ([4.1 List and details](../4.1-ui-rules.md#list-and-details)).
 - Each row: its kind's icon, its name, and "<Local disk, S3-compatible or SMB> · <root folder>" under it; an Unreachable one adds a danger mark, one being copied an info mark.
@@ -115,7 +115,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - **Save** runs the connection check first, showing "Checking the storage…"; a failure leaves the card open with an alert "The storage didn't pass the check" and the storage's error, credentials hidden.
 - A root folder that overlaps another Files space's on the same storage, or a local folder that is refused, is refused under the card, naming why ([2.17 Storage](../2.17-files-space.md#storage), [Local disk](../2.17-files-space.md#local-disk)).
 - An open Files space's **Storage** card holds the same fields; **Remove** opens a small window "Remove <Files space>?": "The Office forgets it. Its files, its bin among them, stay in the storage. <n> Project spaces set in it are unset, and links into it show Files space removed.", **Remove** (red) and **Close** ([2.17 Removing a Files space](../2.17-files-space.md#removing-a-files-space)).
-- Saving a changed storage or root folder opens, once the check passes, the window "Change <Files space>'s storage" asking what happens to the files, a form of **Copy the files there** (picked at first; "The new place must be empty. <Files space> is read-only until every file is copied and checked.") and **Use what is there** ("It switches at once and rescans. A file not found there shows Gone in its links."), with **Change the storage** and **Close** ([2.17 Changing a Files space's storage](../2.17-files-space.md#changing-a-files-spaces-storage)).
+- Saving a changed storage or root folder first opens the window "Change <Files space>'s storage" asking what happens to the files, a form of **Copy the files there** (picked at first; "The new place must be empty. <Files space> is read-only until every file is copied and checked.") and **Use what is there** ("It switches at once and rescans. A file not found there shows Gone in its links."), with **Change the storage** and **Close** ([2.17 Changing a Files space's storage](../2.17-files-space.md#changing-a-files-spaces-storage)). **Change the storage** runs the connection check before anything changes, showing "Checking the storage…"; a failure closes the window and shows the alert on the card.
   - While the copy runs, the row's mark and a card above Storage show "Being copied to its new storage", a meter, files and bytes copied of the whole, and **Cancel**; the card's fields and **Remove** are disabled ([2.17 The copy](../2.17-files-space.md#the-copy)).
   - Once it ends, the card says "Copied. The old storage still holds the files; removing them is up to you."; a failed or cancelled copy says "The copy didn't finish, so <Files space> stays on its old storage" with the error.
 - With no Files space yet, the list reads "No Files space yet. Add one to keep files for your Projects in a folder, a bucket or a share." and the new form is open.
@@ -173,8 +173,15 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
   - foot: "Lowering it stops none: the next start is refused until fewer are running.";
   - a refusal shows under the card.
   - Rules: [2.15](../2.15-actions.md#actions-at-once).
-- **Planned** with the Files space: **Upload size limit** (5 GB) and **Bin period** (30 days) ([2.17 Defaults](../2.17-files-space.md#defaults)).
-- Facts: [2.2](../2.2-people.md#limits), [2.5](../2.5-context-policy.md), [2.1.3](../2.1.3-tasks.md), [2.12](../2.12-test-instances.md#defaults), [2.15](../2.15-actions.md#defaults).
+- **Files spaces** card, under Actions:
+  - **Upload size limit** (a field in GB, 0.001 to 80, 5 at first; "The largest file one upload, or an Agent's copy, may write into a Files space; a larger one is refused before it is sent.");
+  - **Bin period** (a stepper in days, 1 to 365, 30 at first; "What is deleted in a Files space stays in its bin this long, then is deleted for good.");
+  - each change sends both (`PUT /settings/files-spaces`): the stepper saves at each step, the field when it loses focus or on Enter;
+  - a limit outside its range isn't sent: "The Upload size limit is from 0.001 GB to 80 GB.";
+  - foot: "A change applies to what is deleted from now on; what is in a bin already keeps its date.";
+  - a refusal shows under the card.
+  - Rules: [2.17 Defaults](../2.17-files-space.md#defaults).
+- Facts: [2.2](../2.2-people.md#limits), [2.5](../2.5-context-policy.md), [2.1.3](../2.1.3-tasks.md), [2.12](../2.12-test-instances.md#defaults), [2.15](../2.15-actions.md#defaults), [2.17](../2.17-files-space.md#defaults).
 
 ## Office instructions
 

@@ -4,7 +4,7 @@
 
 - The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
 - A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment (with the Environment check, the Workstation commands block, `workstation-commands-block.tsx`, and the Git operations block, `git-operations-block.tsx`), Run environment.
-- More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Recent activity.
+- More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Project space (`project-space-block.tsx`), Recent activity.
 - Run environment words (`run-environment-words.ts`).
 
 ## Talks to
@@ -13,6 +13,7 @@
 
 ## Traps
 
+- Project space: `ProjectSpaceSet` reaches the web only as `files-space.changed`, so the block refreshes the Projects and Files spaces itself after a set, an Unset or Try again.
 - `/projects` is the parent route of every Project's (the list stays beside the open one); Overview has no redirect (it would drop `?chat=…&thread=…`); `.project-page` is the `page` container; `ProjectPage` shows `Missing` for an unknown Project.
 - Add a Project lays out by its own `add-project` container (the window sits on the body).
 - `off-board-task.fixtures.tsx` waits for reads in a second `act`, as reads start once the first render commits.
@@ -83,7 +84,8 @@
 - `project-labels.ts`: installInputsFrom, MARK_COLOUR_LABELS
 - `project-logo.tsx`: ProjectLogo
 - `project-page.tsx`: useOpenProject, ProjectPage
-- `project-sections.tsx`: ProjectCommandsSection, ProjectEnvironmentSection, ProjectIssuesSection, ProjectRunEnvironmentSection, ProjectDevicesSection, ProjectTestTargetsSection, ProjectEngineSection, ProjectSkillsSection, ProjectServerValuesSection, ProjectFeaturesSection, ProjectAppearanceSection
+- `project-sections.tsx`: ProjectCommandsSection, ProjectEnvironmentSection, ProjectIssuesSection, ProjectRunEnvironmentSection, ProjectDevicesSection, ProjectTestTargetsSection, ProjectEngineSection, ProjectSkillsSection, ProjectServerValuesSection, ProjectProjectSpaceSection, ProjectFeaturesSection, ProjectAppearanceSection
+- `project-space-block.tsx`: ProjectSpaceBlock
 - `projects-page.tsx`: ProjectsPage, NoProjectOpen
 - `remote-needs-words.ts`: RemoteNeedsLine, remoteNeedsLine
 - `repository-clone-step.tsx`: ClonedRepository, RepositoryCloning, useRepositoryCloning, RepositoryCloneStep, CloneRefusal, CloneProgress, repositoryNameOf
@@ -101,7 +103,7 @@
 - `version-tile.tsx`: VersionTile
 - `work-block.tsx`: WorkBlock
 - `workstation-commands-block.tsx`: NO_WORKSTATION_COMMANDS, WorkstationCommandsBlock
-- Tests: add-project-dialog.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, git-operations-block.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
+- Tests: add-project-dialog.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, git-operations-block.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, project-space-block.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
 
 ### actions/
 

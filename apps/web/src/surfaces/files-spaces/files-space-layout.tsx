@@ -323,8 +323,11 @@ function FilesSpaceHead({ filesSpace }: { readonly filesSpace: FilesSpace }): Re
             {
               label: OPEN_IN_SETTINGS,
               icon: <Icon name="settings" size={14} />,
-              // The Settings screen's Files spaces section comes later; Settings opens meanwhile.
-              onSelect: () => void navigate({ to: "/settings" }),
+              onSelect: () =>
+                void navigate({
+                  to: "/settings/files-spaces/$filesSpaceId",
+                  params: { filesSpaceId: filesSpace.id },
+                }),
             },
           ]}
         />

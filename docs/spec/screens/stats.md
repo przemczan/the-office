@@ -162,7 +162,7 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 
 ## Files spaces block
 
-- Planned, with the Files space ([2.11.3 Files spaces](../2.11.3-system-health.md#files-spaces)).
+- Planned: this block isn't built yet ([2.11.3 Files spaces](../2.11.3-system-health.md#files-spaces)).
 - Block **Files spaces**, the same on every range: one row per Files space, with its name, its state (**OK**, or **Unreachable** with the error and **Try again**), when it last answered, and its space left, or "Not reported" for an S3-compatible one ([2.17 System health](../2.17-files-space.md#system-health)).
 - Read as the tab opens and each minute while it is visible, never in the background.
 

@@ -3,6 +3,9 @@ import type {
   FilesSpaceEntry,
   FilesSpaceFolderPage,
   FilesSpaceOnClash,
+  Project,
+  ProjectSpace,
+  ProjectSpaceChoice,
 } from "@the-office/contracts";
 import { Button, Dialog } from "@the-office/ui";
 import { act, useState, type ReactNode } from "react";
@@ -22,12 +25,14 @@ import {
   READING_WORK,
   useFilesSpacePickerStep,
   type AttachedAs,
+  type FilesSpacePickerSetProjectSpace,
   type FilesSpacePickerUse,
   type FilesSpacePickerWorkOrReading,
   type PickedEntry,
   type PickedFolder,
   type PickedFolderAt,
 } from "./files-space-picker.tsx";
+import { aProject } from "../work/publish-a-branch.fixtures.ts";
 import { lastFolderStorageKey } from "./picker-start.ts";
 
 const DESIGN = "0b6f8f9e-4c1a-4d1e-9a51-0e3c7d2a1b01";
@@ -243,6 +248,52 @@ function WorkReadLate(): ReactNode {
       <FilesSpacePicker use={attachUse([], { work })} onClose={() => undefined} />
     </>
   );
+}
+
+const SHOP_ID = "shop";
+
+function spaceAt(folderId: string, path: string): ProjectSpace {
+  return {
+    filesSpaceId: DESIGN,
+    filesSpaceName: "Design docs",
+    folderId,
+    path,
+    state: "there",
+  };
+}
+
+function withProjects(projects: readonly Project[], filesSpaces = DEFAULT_SPACES): Answers {
+  return {
+    ...answers(filesSpaces),
+    "GET /api/projects": () => ({ status: 200, body: projects }),
+  };
+}
+
+/** Shop's Project space is Design docs › Specs. */
+const SHOP_AT_SPECS = {
+  ...aProject(SHOP_ID, "Shop"),
+  projectSpace: spaceAt(SPECS_ID, "Specs"),
+};
+
+function setUse(
+  set: ProjectSpaceChoice[],
+  changes: Partial<FilesSpacePickerSetProjectSpace> = {},
+): FilesSpacePickerUse {
+  return {
+    kind: "set-project-space",
+    projectId: PROJECT_ID,
+    projectName: "The Office",
+    onSet: async (choice) => {
+      set.push(choice);
+    },
+    ...changes,
+  };
+}
+
+function pickFolderBelow(): void {
+  const radio = picker().querySelector<HTMLInputElement>("input[value='folder-below']");
+  if (radio === null) throw new Error("There is no The folder below.");
+  act(() => radio.click());
 }
 
 describe("the Files space picker", () => {
@@ -829,6 +880,126 @@ describe("the Files space picker", () => {
 
       await until(() => expect(closed()).toBe(1));
       expect(clashes).toEqual(["ask", "ask", "replace"]);
+    });
+  });
+
+  describe("setting the Project space", () => {
+    it("makes a new folder named after the Project in the folder shown, picked at first", async () => {
+      stubService(answers(WITH_PROJECT_SPACE));
+      const set: ProjectSpaceChoice[] = [];
+      const { closed } = await openPicker(() => setUse(set));
+      await until(() => expect(button("Make the folder and set it").disabled).toBe(false));
+
+      expect(title()).toBe("Set the Project space");
+      expect(picker().querySelector("[role='radiogroup']")?.textContent).toContain(
+        "Named The Office, made in the folder below.",
+      );
+      expect(picker().querySelector("nav[aria-label='Places']")?.textContent).toContain(
+        "Project spaces",
+      );
+      act(() => button("Make the folder and set it").click());
+
+      await until(() => expect(closed()).toBe(1));
+      expect(set).toEqual([{ filesSpaceId: DESIGN, newFolderIn: ROOT_ID }]);
+    });
+
+    it("sets the folder shown with The folder below", async () => {
+      stubService(answers());
+      const set: ProjectSpaceChoice[] = [];
+      await openPicker(() => setUse(set));
+      await until(() => expect(buttonNamed(picker(), "Specs")).toBeDefined());
+
+      pickFolderBelow();
+      act(() => button("Specs").click());
+      await until(() => expect(shownFolder()).toBe("Specs"));
+      act(() => button("Set as Project space").click());
+
+      await until(() => expect(set).toEqual([{ filesSpaceId: DESIGN, folderId: SPECS_ID }]));
+    });
+
+    it("starts at the Project space set", async () => {
+      stubService(answers());
+      await openPicker(() => setUse([], { startAt: { filesSpaceId: DESIGN, folderId: SPECS_ID } }));
+
+      await until(() => expect(shownFolder()).toBe("Specs"));
+    });
+
+    it("refuses another Project's space, or a folder inside or above it, naming the Project", async () => {
+      stubService(withProjects([SHOP_AT_SPECS]));
+      await openPicker(() => setUse([]));
+      await until(() => expect(buttonNamed(picker(), "Specs")).toBeDefined());
+
+      pickFolderBelow();
+      await until(() =>
+        expect(button("Set as Project space").title).toBe(
+          "Design docs overlaps Shop's Project space.",
+        ),
+      );
+      expect(button("Set as Project space").disabled).toBe(true);
+      act(() => button("Specs").click());
+      await until(() => expect(shownFolder()).toBe("Specs"));
+      expect(button("Set as Project space").title).toBe("Specs overlaps Shop's Project space.");
+      const newFolder = picker().querySelector<HTMLInputElement>("input[value='new-folder']");
+      act(() => newFolder?.click());
+      expect(button("Make the folder and set it").title).toBe(
+        "The Office overlaps Shop's Project space.",
+      );
+    });
+
+    it("takes A new folder in a folder holding another Project's space beside it", async () => {
+      stubService(withProjects([SHOP_AT_SPECS]));
+      await openPicker(() => setUse([]));
+      await until(() => expect(buttonNamed(picker(), "Specs")).toBeDefined());
+      pickFolderBelow();
+      await until(() => expect(button("Set as Project space").disabled).toBe(true));
+      const newFolder = picker().querySelector<HTMLInputElement>("input[value='new-folder']");
+      act(() => newFolder?.click());
+
+      // The Office's new folder in the root sits beside Shop's Specs, not above it.
+      expect(button("Make the folder and set it").disabled).toBe(false);
+    });
+
+    it("never counts the Project's own space as an overlap", async () => {
+      stubService(
+        withProjects([
+          { ...aProject(PROJECT_ID, "The Office"), projectSpace: spaceAt(SPECS_ID, "Specs") },
+        ]),
+      );
+      await openPicker(() => setUse([], { startAt: { filesSpaceId: DESIGN, folderId: SPECS_ID } }));
+      await until(() => expect(shownFolder()).toBe("Specs"));
+
+      pickFolderBelow();
+
+      expect(button("Set as Project space").disabled).toBe(false);
+    });
+
+    it("holds A new folder where a folder of the Project's name is already", async () => {
+      stubService(answers());
+      await openPicker(() => setUse([], { projectName: "Specs" }));
+      await until(() => expect(buttonNamed(picker(), "Specs")).toBeDefined());
+
+      expect(button("Make the folder and set it").disabled).toBe(true);
+      expect(button("Make the folder and set it").title).toBe(
+        "Design docs already holds Specs. Open it and pick The folder below to use it.",
+      );
+      pickFolderBelow();
+      expect(button("Set as Project space").disabled).toBe(false);
+    });
+
+    it("shows the service's refusal without closing", async () => {
+      stubService(answers());
+      const { closed } = await openPicker(() =>
+        setUse([], {
+          onSet: () => Promise.reject(new Error("Specs overlaps Shop's Project space.")),
+        }),
+      );
+      await until(() => expect(button("Make the folder and set it").disabled).toBe(false));
+
+      act(() => button("Make the folder and set it").click());
+
+      await until(() => expect(picker().textContent).toContain("The Project space wasn't set"));
+      expect(picker().textContent).toContain("Specs overlaps Shop's Project space.");
+      expect(closed()).toBe(0);
     });
   });
 

@@ -416,6 +416,15 @@
   gap: 12px;
 }
 
+/* The Upload size limit's field, with its unit after it. */
+.upload-size-limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
 /* The Test instances card's Proxy ports: the first and the last, with the count beside. */
 .proxy-ports {
   display: flex;
