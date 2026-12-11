@@ -212,8 +212,24 @@ function versionFile(page: Page, image: ImageName, version: VersionName = "Light
   return page.getByLabel(`${version} ${image} file`, { exact: true });
 }
 
-/** Opens the tile's window at `assets`, where the images are. */
+/**
+ * Opens the tile's window at `assets`, where the images are: at the top level the first time, and
+ * there already once a file of it was chosen.
+ */
 async function openAssets(
+  page: Page,
+  image: ImageName,
+  version: VersionName = "Light",
+): Promise<Locator> {
+  const window = await openFileWindow(page, image, version);
+  const assets = window.getByRole("button", { name: "assets", exact: true });
+  if (await assets.isVisible()) await assets.click();
+  await expect(window.getByRole("button", { name: "icon.png" })).toBeVisible();
+  return window;
+}
+
+/** Opens the tile's window, once the folder it opens at is listed. */
+async function openFileWindow(
   page: Page,
   image: ImageName,
   version: VersionName = "Light",
@@ -222,7 +238,7 @@ async function openAssets(
     .getByRole("button", { name: "Choose from repository" })
     .click();
   const window = page.getByRole("dialog", { name: `Choose ${version} ${image}` });
-  await window.getByRole("button", { name: "assets" }).click();
+  await expect(window.locator(".repository-file-entry").first()).toBeVisible();
   return window;
 }
 
@@ -1276,6 +1292,36 @@ test("the window to choose an image shows only images and folders, in any case",
     await window.getByRole("button", { name: "Close" }).last().click();
     await expect(window).toBeHidden();
     await expect(page.locator(".project-head .project-mark")).toHaveText("AP");
+  } finally {
+    await imaged.remove();
+  }
+});
+
+test("the window previews the image selected, and opens next at the folder of the last one chosen", async ({
+  page,
+}) => {
+  const imaged = await repositoryWithImages();
+  try {
+    const project = await addedProject(page, "Previewed images", undefined, imaged.path);
+    await page.goto(`/projects/${project.id}/appearance`);
+
+    const window = await openFileWindow(page, "Icon");
+    const preview = window.getByRole("region", { name: "Preview" });
+    await expect(preview).toContainText("No file selected");
+    await window.getByRole("button", { name: "assets" }).click();
+    await window.getByRole("button", { name: "old", exact: true }).click();
+    await window.getByRole("button", { name: "older.webp" }).click();
+    await expect(preview.getByRole("heading", { name: "older.webp" })).toBeVisible();
+    await expectLoadedImage(preview.getByRole("img", { name: "older.webp" }));
+    await screenshotScenario(page, "repository-file-window-preview");
+    await window.getByRole("button", { name: "Choose file" }).click();
+    await expect(page.getByText("Light Icon saved for Previewed images.")).toBeVisible();
+
+    // Another image's window too: the folder is the Project's.
+    const next = await openFileWindow(page, "Logo", "Dark");
+    await expect(next.locator(".repository-file-entry")).toHaveText(["older.webp"]);
+    await expect(next.getByRole("button", { name: "Choose file" })).toBeDisabled();
+    await expect(next.getByRole("region", { name: "Preview" })).toContainText("No file selected");
   } finally {
     await imaged.remove();
   }

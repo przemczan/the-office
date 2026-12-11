@@ -6,6 +6,46 @@
   height: 60vh;
 }
 
+/* The window: the folder's list beside the file selected, as the Files section shows a file. */
+.repository-file-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-card);
+}
+
+.repository-file-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 60vh;
+  min-width: 0;
+  padding: var(--pad-card);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/* A large picture shows whole, never scrolled, and a small icon is drawn large enough to judge. */
+.repository-file-preview .files-preview-image {
+  min-width: min(128px, 100%);
+  min-height: 128px;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* A phone: the list above the file, each in a short box of its own. */
+@media (max-width: 600px) {
+  .repository-file-window {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .repository-file-browser,
+  .repository-file-preview {
+    height: 40vh;
+  }
+}
+
 .repository-file-list {
   flex: 1;
   min-height: 0;

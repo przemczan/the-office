@@ -48,6 +48,7 @@ let root: Root;
 let requests: string[];
 let fetchAnswer: Answer;
 let folders: Record<string, Answer>;
+let previews: Record<string, Answer>;
 let picked: RepositoryFile[];
 let closed: number;
 let queryClient: QueryClient;
@@ -66,12 +67,16 @@ beforeEach(() => {
     assets: { status: 200, body: ASSETS },
     "assets/icons": { status: 200, body: ICONS },
   };
+  previews = { "assets/logo.png": { status: 200, body: { kind: "image", size: 2048 } } };
   vi.stubGlobal("fetch", (input: string) => {
     requests.push(input);
     const url = new URL(input, "http://office.test");
+    const path = url.searchParams.get("path") ?? "";
     const answer = url.pathname.endsWith("/fetch")
       ? fetchAnswer
-      : (folders[url.searchParams.get("path") ?? ""] ?? refusal("No such folder."));
+      : url.pathname.endsWith("/file-preview")
+        ? (previews[path] ?? refusal("No such file."))
+        : (folders[path] ?? refusal("No such folder."));
     return Promise.resolve(Response.json(answer.body, { status: answer.status }));
   });
 });
@@ -80,6 +85,7 @@ afterEach(() => {
   act(() => root.unmount());
   page.remove();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 /** Until nothing is being asked of the service, and what it answered is on the page. */
@@ -89,12 +95,12 @@ async function settled(): Promise<void> {
   });
 }
 
-async function open(extensions: readonly string[] = ["png"]): Promise<void> {
+async function open(extensions: readonly string[] = ["png"], projectId = "shop"): Promise<void> {
   act(() =>
     root.render(
       <QueryClientProvider client={queryClient}>
         <RepositoryFileWindow
-          projectId="shop"
+          projectId={projectId}
           title="Choose a file"
           extensions={extensions}
           onPick={(file) => picked.push(file)}
@@ -104,6 +110,23 @@ async function open(extensions: readonly string[] = ["png"]): Promise<void> {
     ),
   );
   await settled();
+}
+
+/** Closes the window and opens a new one, as the next Choose from repository does. */
+async function reopen(projectId = "shop"): Promise<void> {
+  act(() => root.unmount());
+  // The base branch's fetch is dropped with the window, so the next one fetches it anew.
+  await act(async () => {
+    await vi.waitFor(() =>
+      expect(
+        queryClient
+          .getQueryCache()
+          .findAll({ predicate: ({ queryKey }) => queryKey.includes("fetch") }),
+      ).toEqual([]),
+    );
+  });
+  root = createRoot(page);
+  await open(["png"], projectId);
 }
 
 function button(name: string): HTMLButtonElement {
@@ -265,4 +288,79 @@ describe("RepositoryFileWindow", () => {
     expect(document.body.textContent).toContain("Shop's base branch main can't be read: gone.");
     expect(folderRequests()).toEqual([]);
   });
+
+  it("previews the file selected beside the list, at the commit it was listed from", async () => {
+    await open();
+    expect(preview().textContent).toContain("No file selected");
+
+    await press(button("assets"));
+    await press(button("logo.png"));
+
+    const image = preview().querySelector("img");
+    expect(preview().querySelector("h3")?.textContent).toBe("logo.png");
+    expect(image?.getAttribute("src")).toContain(`/commits/${COMMIT}/`);
+    expect(image?.getAttribute("src")).toContain("path=assets%2Flogo.png");
+  });
+
+  it("says why the file selected can't be previewed", async () => {
+    await open();
+    await press(button("assets"));
+    previews["assets/logo.png"] = refusal("The file is gone.");
+    await press(button("logo.png"));
+
+    expect(preview().textContent).toContain("This file can't be read");
+    expect(preview().textContent).toContain("The file is gone.");
+  });
+
+  it("opens at the folder of the Project's last chosen file", async () => {
+    await open();
+    await press(button("assets"));
+    await press(button("icons"));
+    await press(button("a.png"));
+    await press(button("Choose file"));
+    await reopen();
+
+    expect(button("a.png")).toBeDefined();
+    expect(button("Choose file").disabled).toBe(true);
+    await press(breadcrumb("assets"));
+    expect(button("logo.png")).toBeDefined();
+  });
+
+  it("keeps each Project's folder apart, and none on closing without a choice", async () => {
+    await open();
+    await press(button("assets"));
+    await press(button("logo.png"));
+    await press(button("Choose file"));
+    await reopen("mobile");
+    expect(button("README.md")).toBeDefined();
+
+    await press(button("assets"));
+    await press(button("Close"));
+    await reopen("mobile");
+    expect(button("README.md")).toBeDefined();
+
+    await reopen("shop");
+    expect(button("logo.png")).toBeDefined();
+  });
+
+  it("opens at the top level when the last folder can't be read any more", async () => {
+    await open();
+    await press(button("assets"));
+    await press(button("icons"));
+    await press(button("a.png"));
+    await press(button("Choose file"));
+    // A newer commit on the base branch, which no longer has the folder.
+    fetchAnswer = { status: 200, body: { commit: "b".repeat(40), fetchProblem: null } };
+    folders["assets/icons"] = refusal("The repository has no folder assets/icons at this commit.");
+    await reopen();
+
+    expect(button("README.md")).toBeDefined();
+    expect(document.body.textContent).not.toContain("This folder can't be read");
+  });
 });
+
+function preview(): HTMLElement {
+  const found = document.querySelector<HTMLElement>("section[aria-label='Preview']");
+  if (!found) throw new Error(`No preview: ${document.body.textContent}`);
+  return found;
+}

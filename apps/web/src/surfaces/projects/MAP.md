@@ -63,7 +63,7 @@
 - `environment-variables-block.tsx`: EnvironmentVariablesBlock, SecretVariables
 - `feature-words.ts`: FEATURE_ROWS, FEATURE_NEEDS, featureName, needsWords, switchedOffWords
 - `features-block.tsx`: FeaturesBlock
-- `file-preview.tsx`: FilePreview
+- `file-preview.tsx`: FilePreview, FileContents
 - `files-search.ts`: ProjectFilesSearch, projectFilesSearchOf
 - `files-section.tsx`: ProjectFilesSection
 - `git-operation-words.ts`: NO_GIT_OPERATIONS, GIT_OPERATION_NAMES, GIT_OPERATION_OUTCOMES, INTERRUPTED_WORDS, shortCommit, madeByWords, allowedByWords, snapshotWords, beforeAfterWords, pathsOf, GIT_ACTIVITY_LEAD, gitActivityWords
@@ -149,6 +149,7 @@
 
 ### repository-files/
 
+- `last-folder.ts`: LAST_FOLDER_STORAGE_KEY, lastFolder, rememberFolder
 - `repository-file-browser.tsx`: RepositoryFile, RepositoryFileBrowser
 - `repository-file-window.tsx`: RepositoryFileWindow
 - `repository-tree.tsx`: RepositoryEntryKind, RepositoryTree

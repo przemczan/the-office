@@ -18,6 +18,7 @@ import {
   isMarkdownPath,
   nameOf,
 } from "../../shell/repository-files/repository-files-words.ts";
+import "./file-preview.css";
 
 /** One file of a branch: its name and actions, then the file as its kind shows. */
 export function FilePreview({
@@ -29,24 +30,40 @@ export function FilePreview({
   readonly branch: ProjectBranch;
   readonly path: string;
 }): ReactNode {
-  const preview = useQuery(projectQueries.filePreview(project.id, branch.commit, path));
   const download = repositoryFileAddress(project.id, branch.commit, path, { download: true });
   return (
     <>
       <FileHead project={project} branch={branch} path={path} download={download} />
-      {preview.error && <RefusalAlert title="This file can't be read" error={preview.error} />}
-      {preview.isPending && <p className="files-quiet">Reading the file…</p>}
-      {preview.data && (
-        <PreviewBody
-          // A Markdown file opens rendered, whichever way the last one was shown.
-          key={path}
-          preview={preview.data}
-          path={path}
-          inline={repositoryFileAddress(project.id, branch.commit, path, { download: false })}
-          download={download}
-        />
-      )}
+      <FileContents projectId={project.id} commit={branch.commit} path={path} />
     </>
+  );
+}
+
+/**
+ * One file at a commit as its kind shows, without its head: the preview of the Files section and
+ * of the Repository file window alike.
+ */
+export function FileContents({
+  projectId,
+  commit,
+  path,
+}: {
+  readonly projectId: string;
+  readonly commit: string;
+  readonly path: string;
+}): ReactNode {
+  const preview = useQuery(projectQueries.filePreview(projectId, commit, path));
+  if (preview.error) return <RefusalAlert title="This file can't be read" error={preview.error} />;
+  if (!preview.data) return <p className="files-quiet">Reading the file…</p>;
+  return (
+    <PreviewBody
+      // A Markdown file opens rendered, whichever way the last one was shown.
+      key={path}
+      preview={preview.data}
+      path={path}
+      inline={repositoryFileAddress(projectId, commit, path, { download: false })}
+      download={repositoryFileAddress(projectId, commit, path, { download: true })}
+    />
   );
 }
 

@@ -1,8 +1,15 @@
-import { Button, Dialog } from "@the-office/ui";
+import { Button, Dialog, EmptyState } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
+import { folderOf, nameOf } from "../../../shell/repository-files/repository-files-words.ts";
+import { FileContents } from "../file-preview.tsx";
+import { lastFolder, rememberFolder } from "./last-folder.ts";
 import { RepositoryFileBrowser, type RepositoryFile } from "./repository-file-browser.tsx";
 
-/** The window to pick one file committed on a Project's base branch; the caller closes it after a pick. */
+/**
+ * The window to pick one file committed on a Project's base branch, the file selected previewed
+ * beside the list; the caller closes it after a pick. It opens at the folder of the Project's last
+ * chosen file.
+ */
 export function RepositoryFileWindow({
   projectId,
   title,
@@ -17,10 +24,11 @@ export function RepositoryFileWindow({
   readonly onPick: (file: RepositoryFile) => void;
   readonly onClose: () => void;
 }): ReactNode {
+  const [startFolder] = useState(() => lastFolder(projectId));
   const [selected, setSelected] = useState<RepositoryFile | null>(null);
   return (
     <Dialog
-      size="medium"
+      size="large"
       title={title}
       unsavedChanges={selected !== null}
       onClose={onClose}
@@ -29,19 +37,54 @@ export function RepositoryFileWindow({
           disabled={selected === null}
           title={selected === null ? "Select a file in the list first." : undefined}
           onClick={() => {
-            if (selected !== null) onPick(selected);
+            if (selected === null) return;
+            rememberFolder(projectId, folderOf(selected.path));
+            onPick(selected);
           }}
         >
           Choose file
         </Button>
       }
     >
-      <RepositoryFileBrowser
-        projectId={projectId}
-        extensions={extensions}
-        selected={selected}
-        onSelect={setSelected}
-      />
+      <div className="repository-file-window">
+        <RepositoryFileBrowser
+          projectId={projectId}
+          extensions={extensions}
+          startFolder={startFolder}
+          selected={selected}
+          onSelect={setSelected}
+        />
+        <section className="repository-file-preview" aria-label="Preview">
+          <SelectedFile projectId={projectId} file={selected} />
+        </section>
+      </div>
     </Dialog>
+  );
+}
+
+function SelectedFile({
+  projectId,
+  file,
+}: {
+  readonly projectId: string;
+  readonly file: RepositoryFile | null;
+}): ReactNode {
+  if (file === null) {
+    return (
+      <EmptyState
+        compact
+        icon="file-search"
+        title="No file selected"
+        description="Select a file in the list to see it here."
+      />
+    );
+  }
+  return (
+    <>
+      <h3 className="files-preview-name" title={file.path}>
+        {nameOf(file.path)}
+      </h3>
+      <FileContents projectId={projectId} commit={file.commit} path={file.path} />
+    </>
   );
 }

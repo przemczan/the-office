@@ -21,6 +21,8 @@ interface RepositoryFileBrowserProps {
   readonly projectId: string;
   /** Only files with these extensions show; none shows every file. Folders always show. */
   readonly extensions: readonly string[];
+  /** The folder it opens at, "" for the top level; one the commit can't read opens the top level. */
+  readonly startFolder: string;
   readonly selected: RepositoryFile | null;
   readonly onSelect: (file: RepositoryFile | null) => void;
 }
@@ -32,6 +34,7 @@ interface RepositoryFileBrowserProps {
 export function RepositoryFileBrowser({
   projectId,
   extensions,
+  startFolder,
   selected,
   onSelect,
 }: RepositoryFileBrowserProps): ReactNode {
@@ -54,6 +57,7 @@ export function RepositoryFileBrowser({
             projectId={projectId}
             commit={fetched.data.commit}
             extensions={extensions}
+            startFolder={startFolder}
             selected={selected}
             onSelect={onSelect}
           />
@@ -67,12 +71,20 @@ function CommitFolders({
   projectId,
   commit,
   extensions,
+  startFolder,
   selected,
   onSelect,
 }: RepositoryFileBrowserProps & { readonly commit: string }): ReactNode {
-  const [path, setPath] = useState("");
+  const [path, setPath] = useState(startFolder);
+  // Until the user opens a folder, one the start folder can't be read as opens the top level instead.
+  const [atStart, setAtStart] = useState(startFolder !== "");
   const folder = useQuery(projectQueries.repositoryFolder(projectId, commit, path, extensions));
+  if (atStart && folder.isError) {
+    setAtStart(false);
+    setPath("");
+  }
   const open = (next: string): void => {
+    setAtStart(false);
     setPath(next);
     // What is selected stays in sight, so it goes with the folder it is in.
     onSelect(null);
