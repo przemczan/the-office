@@ -51,17 +51,46 @@
   gap: 10px;
 }
 
-/* A row: its link, then its pencil and trash beside it, its warnings under both. */
+/* A row: its link the list's whole width, so the name isn't cut, then Run, its pencil and trash
+   on a line of their own at its end, its warnings under them. */
 .actions-list .pick-list-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.actions-list .pick-list-name {
+  white-space: normal;
+}
+
+/* Hovered and picked are drawn on the whole row, its tools' line included. */
+.actions-list .pick-list-item:hover,
+.actions-list .pick-list-item.picked {
+  background: transparent;
+  box-shadow: none;
+}
+
+.actions-list .pick-list-row:has(> .pick-list-item:hover) {
+  background: var(--surface-hover);
+}
+
+.actions-list .pick-list-row:has(> .pick-list-item.picked) {
+  background: var(--surface-selected);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.actions-list .pick-list-row:last-child {
+  border-radius: 0 0 calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px);
 }
 
 .action-tools {
   display: inline-flex;
   gap: 2px;
   padding-right: var(--space-2);
+}
+
+.actions-list .action-tools {
+  justify-self: end;
+  padding-bottom: var(--space-2);
 }
 
 .action-warnings {

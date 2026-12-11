@@ -160,10 +160,14 @@ const isChecked = (control: HTMLElement): boolean =>
 const isOff = (control: HTMLElement): boolean =>
   control.style.opacity === "0.5" || control.closest("label")?.style.opacity === "0.5";
 
+/** The option by its words, leaving out its mark (a Project's), which is hidden from its name. */
 function optionNamed(name: string): HTMLElement {
-  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    ({ id }) => document.getElementById(`${id}-label`)?.textContent === name,
-  );
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ id }) => {
+    const label = document.getElementById(`${id}-label`)?.cloneNode(true);
+    if (!(label instanceof HTMLElement)) return false;
+    label.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+    return label.textContent === name;
+  });
   if (!option) throw new Error(`No option ${name}.`);
   return option;
 }
@@ -222,8 +226,10 @@ describe("the Publish a branch window", () => {
 
     act(() => fieldNamed("Project").click());
     await until(() => expect(optionNamed("Admin panel")).toBeDefined());
+    expect(optionNamed("Admin panel").querySelector(".project-mark")).not.toBeNull();
     act(() => optionNamed("Admin panel").click());
     await until(() => expect(fieldNamed("Source branch").disabled).toBe(false));
+    expect(dialog().querySelector(".searchable-select-box-mark .project-mark")).not.toBeNull();
     expect(fieldNamed("Source branch").value).toBe("");
     expect(fieldNamed("Target branch").value).toBe("main");
     expect(dialog().textContent).not.toContain("Write a commit message.");

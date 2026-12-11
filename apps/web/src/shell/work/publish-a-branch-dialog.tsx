@@ -24,6 +24,7 @@ import { publishBranch, publishBranchQueries } from "../../api/publish-a-branch.
 import { taskQueries } from "../../api/work.ts";
 import { NO_BRANCH_MATCHES } from "../branch-picker/branch-picker-words.ts";
 import { BranchPicker, type BranchChoice } from "../branch-picker/branch-picker.tsx";
+import { ProjectMark } from "../project-mark.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
 import { useNotices } from "../toasts.tsx";
 import {
@@ -317,7 +318,12 @@ function ProjectField({
       label={PROJECT_LABEL}
       placeholder={CHOOSE_PROJECT}
       value={projectId}
-      options={projects.map(({ id, name }) => ({ value: id, label: name }))}
+      options={projects.map((project) => ({
+        value: project.id,
+        label: project.name,
+        alsoMatches: [project.mark.label],
+        mark: <ProjectMark project={project} />,
+      }))}
       noMatches={NO_PROJECT_MATCHES}
       disabled={locked}
       onChange={onChange}

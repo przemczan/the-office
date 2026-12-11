@@ -25,7 +25,7 @@ Covers: the Publish a branch window, where it opens from, its fields (Project, s
 
 ## Fields
 
-- **Project** is a searchable select of the Projects; the others stay disabled until one is chosen.
+- **Project** is a searchable select of the Projects, each with its Project mark; the others stay disabled until one is chosen.
 - **Source branch** and **Target branch** are the Branch picker ([project-page.md](project-page.md#the-branch-picker)) of the chosen Project, read when it opens with "Fetching branches…", each choice showing its branch in monospace.
   - The source has no default; the target is the base branch until the user picks another.
   - Source choices that would be refused ([Refusals](#refusals)) are listed disabled with their reason on hover, such as "A Task is working on it."

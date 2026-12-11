@@ -364,7 +364,7 @@ function ActionItem({
           <Badge mono size="sm">
             {action.key}
           </Badge>
-          {/* On the name line, which wraps, so the kind line beside the tools keeps its width. */}
+          {/* On the name line, which wraps, so the kind line keeps its width beside the last run's badge. */}
           {action.leavesTheWorkstation && (
             <LeavesTheWorkstationBadge baseBranch={project.baseBranch} />
           )}

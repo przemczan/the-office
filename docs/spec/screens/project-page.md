@@ -544,6 +544,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - a mark of who set its values last, as a test target's: "Set by you", "Set by <Agent>" or "Set by you and <Agent>";
   - **Run** (play icon), which opens [the Run window](#the-run-window); disabled while its last run is running, saying "<Action> is running already, started by <user> <when>.";
   - a pencil ("Change <name>") and a trash ("Remove <name>").
+- A row's words take the list's whole width, its name wrapping rather than cut; **Run**, the pencil and the trash sit on a line of their own at the row's end, under them.
 - A row whose setting names something the Project no longer has shows the warning naming it: "<key> isn't one of the Project's commands anymore.", "<target> isn't one of <Project>'s test targets anymore.", "<device> isn't one of <Project>'s devices anymore." or "<file> doesn't declare a start by hand on <base branch> anymore."
 - A Project command Action naming a device, with Run environment not On, shows the warning "Needs Run environment On to run." with a link to the Run environment section, and its **Run** is disabled.
 - The trash removes at once, but for a running Action, which first asks in a step: "Remove <name>? Its running run stops first. Its runs and their logs are removed with it."; toast "<name> removed."

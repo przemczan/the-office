@@ -138,7 +138,7 @@ export function TopBar({ title, crumb, parent, back }: Partial<PageHeading>): Re
         </TextButton>
       </div>
       <Button
-        variant="secondary"
+        variant="accent"
         iconLeft={<Icon name="plus" size={14} />}
         aria-label="Create"
         onClick={() => setCreating(true)}

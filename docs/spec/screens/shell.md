@@ -217,7 +217,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 ## Create
 
-- A secondary button, plus icon, named "Create".
+- An accent button (the ember fill), plus icon, named "Create", so it stands out in the bar.
 - It opens one window ([task-page.md](task-page.md) for the Task it makes): **Task** or **Idea** chosen at its top by a segmented control, Task first; below it the body of "New Task" or "Capture an Idea", the window titled after it.
 - It starts in the Project of the Project page or Task page shown, else the one Project the filter shows, else none; the user may choose otherwise.
 - Switching between Task and Idea keeps the title, the Description (the Idea's notes), the Project chosen (Office-wide kept for the Idea while the Task shows its own) and the Attachments.

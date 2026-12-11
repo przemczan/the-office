@@ -97,7 +97,12 @@ async function boxOf(locator: Locator): Promise<{ x: number; width: number }> {
  */
 async function chooseProject(dialog: Locator, name: string): Promise<void> {
   await dialog.getByLabel("Project").fill(name);
-  await dialog.page().getByRole("option", { name }).click();
+  const option = dialog.page().getByRole("option", { name });
+  await expect(option.locator(".project-mark")).toBeVisible();
+  await dialog
+    .page()
+    .screenshot({ path: path.join(TASK_SCREENSHOTS, "publish-a-branch-projects.png") });
+  await option.click();
 }
 
 test(
