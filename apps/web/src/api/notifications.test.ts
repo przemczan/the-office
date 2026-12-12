@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import type { Notification } from "@the-office/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { notificationEventCacheUpdates, notificationQueries } from "./notifications.ts";
+import { usageTodayQuery } from "./work.ts";
 
 const SHOWN = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
 const KNOWN = "7f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -87,5 +88,21 @@ describe("a raised Notification's event", () => {
     expect(queryClient.getQueryData<Notification[]>(open)?.map(({ id }) => id)).toEqual([SHOWN]);
     expect(queryClient.getQueryState(open)?.isInvalidated).toBe(false);
     expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a now.changed event", () => {
+  it("has the use of the office day read again, as it follows each count of tokens", () => {
+    const queryClient = new QueryClient();
+    const today = usageTodayQuery().queryKey;
+    queryClient.setQueryData(today, { resetsAt: "2026-12-11T00:00:00.000Z", engines: [] });
+
+    // One this page can't read still has it read again.
+    notificationEventCacheUpdates["now.changed"]?.(
+      { type: "now.changed", occurredAt: "2026-12-10T09:00:00.000Z" },
+      queryClient,
+    );
+
+    expect(queryClient.getQueryState(today)?.isInvalidated).toBe(true);
   });
 });

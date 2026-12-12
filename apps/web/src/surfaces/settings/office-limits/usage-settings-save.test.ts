@@ -1,146 +1,110 @@
-import type { UsageSettings } from "@the-office/contracts";
+import type { EngineCaps, UsageSettings } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { ApiError } from "../../../api/api-client.ts";
-import { draftOf, withCapText, withMeasure } from "./usage-settings-draft.ts";
-import {
-  rebasedDraft,
-  savedSteps,
-  saveStepsOf,
-  type UsageSettingsStep,
-} from "./usage-settings-save.ts";
+import { capsTextOf, withCapText, type CapsText } from "./usage-settings-draft.ts";
+import { draftsAfterSave, engineCapsSaveOf, rebasedDrafts } from "./usage-settings-save.ts";
 
-const SAVED: UsageSettings = {
-  measures: ["tokens", "fiveHourWindow"],
-  caps: [
-    {
-      engineId: "claude-code",
-      windows: { fiveHour: 90, sevenDay: null },
-      dailyTokens: 200_000,
-      dailyDollars: null,
-    },
-    { engineId: "lab", dailyTokens: null, dailyDollars: 12.5 },
-  ],
+const CLAUDE: EngineCaps = {
+  engineId: "claude-code",
+  windows: { fiveHour: 90, sevenDay: null },
+  dailyTokens: 200_000,
+  dailyDollars: null,
 };
+const LAB: EngineCaps = { engineId: "lab", dailyTokens: null, dailyDollars: 12.5 };
 
-describe("a Save of Settings › Office limits' Usage", () => {
-  it("sends nothing while nothing changed, 200,000 against a saved 200000 included", () => {
-    const draft = withCapText(draftOf(SAVED), "claude-code", "dailyTokens", "200,000");
+const SAVED: UsageSettings = { measures: ["tokens", "fiveHourWindow"], caps: [CLAUDE, LAB] };
 
-    expect(saveStepsOf(draft, SAVED)).toEqual([]);
+const draftsOf = (settings: UsageSettings): readonly CapsText[] => settings.caps.map(capsTextOf);
+
+describe("an engine card's Save", () => {
+  it("has nothing to send while nothing changed, 200,000 against a saved 200000 included", () => {
+    const drafted = withCapText(capsTextOf(CLAUDE), "dailyTokens", "200,000");
+
+    expect(engineCapsSaveOf(drafted, CLAUDE)).toEqual({ changed: false, change: undefined });
   });
 
-  it("sends each measure ticked or unticked on its own, in the checkboxes' order", () => {
-    const draft = withMeasure(withMeasure(draftOf(SAVED), "cost", true), "tokens", false);
+  it("sends only the cap kinds the user changed, null for a cap turned off", () => {
+    let drafted = withCapText(capsTextOf(CLAUDE), "sevenDay", "60");
+    drafted = withCapText(drafted, "dailyTokens", "");
 
-    expect(saveStepsOf(draft, SAVED)).toEqual([
-      { kind: "measure", measure: "tokens", ticked: false },
-      { kind: "measure", measure: "cost", ticked: true },
-    ]);
+    expect(engineCapsSaveOf(drafted, CLAUDE)).toEqual({
+      changed: true,
+      change: { windows: { sevenDay: 60 }, dailyTokens: null },
+    });
+    expect(engineCapsSaveOf(withCapText(capsTextOf(LAB), "dailyDollars", "20"), LAB)).toEqual({
+      changed: true,
+      change: { dailyDollars: 20 },
+    });
   });
 
-  it("sends an engine with only the cap kinds the user changed, null for a cap turned off", () => {
-    let draft = withCapText(draftOf(SAVED), "claude-code", "sevenDay", "60");
-    draft = withCapText(draft, "claude-code", "dailyTokens", "");
-    draft = withCapText(draft, "lab", "dailyDollars", "20");
+  it("is held while a field has a problem, the card still changed", () => {
+    const drafted = withCapText(capsTextOf(LAB), "dailyDollars", "ten");
 
-    expect(saveStepsOf(draft, SAVED)).toEqual([
-      {
-        kind: "caps",
-        engineId: "claude-code",
-        change: { windows: { sevenDay: 60 }, dailyTokens: null },
-      },
-      { kind: "caps", engineId: "lab", change: { dailyDollars: 20 } },
-    ]);
-  });
-
-  it("sends nothing while a field has a problem", () => {
-    const draft = withCapText(draftOf(SAVED), "lab", "dailyDollars", "ten");
-
-    expect(saveStepsOf(draft, SAVED)).toBeUndefined();
+    expect(engineCapsSaveOf(drafted, LAB)).toEqual({ changed: true, change: undefined });
   });
 });
 
-describe("the draft once the settings are read again", () => {
-  it("takes another person's changes and keeps the user's own", () => {
-    const mine = withCapText(
-      withMeasure(draftOf(SAVED), "cost", true),
-      "lab",
-      "dailyDollars",
-      "20",
+describe("the drafts once the settings are read again", () => {
+  it("take another person's changes and keep the user's own", () => {
+    const mine = draftsOf(SAVED).map((caps) =>
+      caps.engineId === "lab" ? withCapText(caps, "dailyDollars", "20") : caps,
     );
     const saved: UsageSettings = {
       measures: ["fiveHourWindow"],
       caps: [
-        { ...SAVED.caps[0]!, dailyTokens: 300_000 },
+        { ...CLAUDE, dailyTokens: 300_000 },
         { engineId: "lab", dailyTokens: 5, dailyDollars: 99 },
       ],
     };
 
-    const rebased = rebasedDraft(mine, SAVED, saved);
+    const rebased = rebasedDrafts(mine, SAVED, saved);
 
-    expect(rebased.measures).toEqual(["fiveHourWindow", "cost"]);
-    expect(rebased.caps[0]?.dailyTokens).toBe("300000");
-    expect(rebased.caps[1]).toEqual({ engineId: "lab", dailyTokens: "5", dailyDollars: "20" });
+    expect(rebased[0]?.dailyTokens).toBe("300000");
+    expect(rebased[1]).toEqual({ engineId: "lab", dailyTokens: "5", dailyDollars: "20" });
   });
 
-  it("lets an engine added meanwhile join and one removed leave", () => {
-    const mine = withCapText(draftOf(SAVED), "lab", "dailyDollars", "20");
+  it("let an engine added meanwhile join and one removed leave", () => {
     const saved: UsageSettings = {
       measures: SAVED.measures,
-      caps: [SAVED.caps[0]!, { engineId: "strata", dailyTokens: null, dailyDollars: null }],
+      caps: [CLAUDE, { engineId: "strata", dailyTokens: null, dailyDollars: null }],
     };
 
-    expect(rebasedDraft(mine, SAVED, saved).caps.map(({ engineId }) => engineId)).toEqual([
+    expect(rebasedDrafts(draftsOf(SAVED), SAVED, saved).map(({ engineId }) => engineId)).toEqual([
       "claude-code",
       "strata",
     ]);
   });
 
-  it("gives Window caps an account gained, and takes them from one that lost them", () => {
+  it("give Window caps to an account that gained them, and take them from one that lost them", () => {
     const saved: UsageSettings = {
       measures: SAVED.measures,
       caps: [
         { engineId: "claude-code", dailyTokens: 200_000, dailyDollars: null },
-        { ...SAVED.caps[1]!, windows: { fiveHour: 90, sevenDay: 90 } },
+        { ...LAB, windows: { fiveHour: 90, sevenDay: 90 } },
       ],
     };
 
-    const rebased = rebasedDraft(draftOf(SAVED), SAVED, saved);
+    const rebased = rebasedDrafts(draftsOf(SAVED), SAVED, saved);
 
-    expect(rebased.caps[0]?.windows).toBeUndefined();
-    expect(rebased.caps[1]?.windows).toEqual({ fiveHour: "90", sevenDay: "90" });
+    expect(rebased[0]?.windows).toBeUndefined();
+    expect(rebased[1]?.windows).toEqual({ fiveHour: "90", sevenDay: "90" });
   });
 });
 
-describe("sending the steps", () => {
-  const STEPS: readonly UsageSettingsStep[] = [
-    { kind: "measure", measure: "cost", ticked: true },
-    { kind: "caps", engineId: "lab", change: { dailyDollars: 20 } },
-    { kind: "caps", engineId: "claude-code", change: { dailyTokens: null } },
-  ];
+describe("the drafts once an engine's Save is answered", () => {
+  it("show that engine as saved and keep every other engine's unsaved changes", () => {
+    const mine = [
+      withCapText(capsTextOf(CLAUDE), "dailyTokens", "250,000"),
+      withCapText(capsTextOf(LAB), "dailyDollars", "20"),
+    ];
+    const saved: UsageSettings = {
+      measures: SAVED.measures,
+      caps: [{ ...CLAUDE, dailyTokens: 250_000 }, LAB],
+    };
 
-  it("answers the settings as the last request saved them", async () => {
-    const outcome = await savedSteps(STEPS, async (step) => ({
-      ...SAVED,
-      measures: step.kind === "measure" ? ["cost"] : ["tokens"],
-    }));
+    const after = draftsAfterSave(mine, SAVED, saved, "claude-code");
 
-    expect(outcome.error).toBeUndefined();
-    expect(outcome.saved?.measures).toEqual(["tokens"]);
-  });
-
-  it("stops at the first refusal, what was sent before it staying saved", async () => {
-    const sent: UsageSettingsStep[] = [];
-    const refusal = new ApiError(400, "The engines changed meanwhile.");
-
-    const outcome = await savedSteps(STEPS, async (step) => {
-      sent.push(step);
-      if (step.kind === "caps") throw refusal;
-      return { ...SAVED, measures: ["cost"] };
-    });
-
-    expect(sent).toEqual(STEPS.slice(0, 2));
-    expect(outcome.saved?.measures).toEqual(["cost"]);
-    expect(outcome.error).toBe(refusal);
+    expect(after[0]).toEqual(capsTextOf({ ...CLAUDE, dailyTokens: 250_000 }));
+    expect(after[1]?.dailyDollars).toBe("20");
+    expect(engineCapsSaveOf(after[1]!, LAB).changed).toBe(true);
   });
 });

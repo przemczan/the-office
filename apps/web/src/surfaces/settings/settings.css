@@ -184,88 +184,548 @@
   color: var(--fg-3);
 }
 
-/* ---- Office limits */
-.stepper-row {
+/* ---- Office limits: a tab each, its cards beside what they limit now (In use), the panel above
+   the cards on a narrower page; Usage's engines each in a card of its own. */
+.office-limits {
   display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.stepper-row-words {
-  flex: 1;
+  flex-direction: column;
+  gap: 20px;
   min-width: 0;
 }
 
-.stepper-row-words .settings-note {
-  margin-top: 4px;
+.office-limits-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--warning);
 }
 
-.stepper-note {
-  margin-top: 12px;
+.limits-body {
+  display: grid;
+  grid-template-columns: minmax(0, 720px) minmax(280px, 400px);
+  align-items: start;
+  gap: 24px;
 }
 
-.stepper-note + .settings-banner {
-  margin-top: 12px;
+.limits-body[data-single] {
+  grid-template-columns: minmax(0, 720px);
 }
 
-/* The Usage card: the measures, then per engine id its caps. */
-.usage-measures,
-.usage-caps {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.usage-measures legend {
-  padding: 0;
-}
-
-.usage-measure-boxes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin-top: 10px;
-}
-
-.usage-caps-note {
-  margin-top: 16px;
-}
-
-.usage-engine {
+.limits-cards {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.limit-saves {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 4px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
+.limit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 32px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.limit-rows > .limit-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.limit-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.limit-row-title b {
+  font-weight: 600;
+}
+
+.limit-row-note {
+  max-width: 64ch;
+  margin: 2px 0 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.limit-row-note + .limit-row-note {
+  margin-top: 4px;
+  color: var(--fg-3);
+}
+
+.limit-row-after {
+  margin: -6px 0 0;
+  padding-bottom: 14px;
+}
+
+.limit-row-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.limit-sub-head {
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  font: var(--type-label);
+  font-weight: 600;
+}
+
+.limit-sub-head + .limit-row {
+  border-top: 0;
+}
+
+.limit-card-foot {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font: var(--type-body-sm);
+  color: var(--fg-3);
+}
+
+.limit-card-foot + .settings-banner,
+.limit-rows + .settings-banner {
+  margin-top: 12px;
+}
+
+.limits-alert {
+  padding-bottom: 14px;
+}
+
+/* "2 of 3" beside a limit's title, its meter amber from 80%: never red, as nothing failed. */
+.limit-use {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--type-caption);
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+
+.limit-use-figure {
+  font-variant-numeric: tabular-nums;
+}
+
+.limit-meter {
+  display: inline-block;
+  width: 56px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+
+.limit-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fg-2);
+}
+
+.limit-use[data-near] {
+  color: var(--warning-fg);
+}
+
+.limit-use[data-near] .limit-meter > i {
+  background: var(--warning);
+}
+
+/* In use, This computer, An Agent Stage session: beside a tab's cards. */
+.limits-now {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-sunken);
+}
+
+.limits-now-title {
+  margin: 0 0 12px;
+  font: var(--type-overline);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.limits-now-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font: var(--type-body-sm);
+}
+
+.limits-now-title + .limits-now-line {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.limits-now-figure {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.limits-now-figure small {
+  font-weight: 400;
+  color: var(--fg-3);
+}
+
+.limits-now-bar {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+
+.limits-now-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--fg-2);
+}
+
+.limits-now-line[data-near] .limits-now-figure {
+  color: var(--warning-fg);
+}
+
+.limits-now-line[data-near] .limits-now-bar > i {
+  background: var(--warning);
+}
+
+.limits-now-sub {
+  grid-column: 1 / -1;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.limits-now-note {
+  margin: 12px 0 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+/* The Context policy's limits on one scale. */
+.context-scale {
+  margin: 0 0 4px;
+}
+
+.context-scale-track {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+.context-scale-before,
+.context-scale-between {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.context-scale-before {
+  left: 0;
+  background: color-mix(in oklab, var(--fg-3) 30%, transparent);
+}
+
+.context-scale-between {
+  background: color-mix(in oklab, var(--warning) 45%, transparent);
+}
+
+.context-scale-labels {
+  position: relative;
+  height: 22px;
+  font: var(--type-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+
+.context-scale-tick {
+  position: absolute;
+  top: -4px;
+  width: 1px;
+  height: 8px;
+  background: var(--fg-3);
+}
+
+.context-scale-labels span {
+  position: absolute;
+  top: 6px;
+  white-space: nowrap;
+}
+
+/* The Soft limit's number ends at its mark, the Hard limit's starts at its own, so they never meet. */
+.context-scale-soft {
+  transform: translateX(-100%);
+}
+
+.context-scale-legend {
+  margin: 6px 0 0;
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+.context-scale-legend b {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+/* Usage: the measures as chips, then a card per engine. */
+.measure-chips {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
 
-.usage-engine-name {
+.measure-chip {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+}
+
+.measure-chip > label {
+  padding: 6px 12px 6px 10px;
+}
+
+.measure-chip:hover {
+  border-color: var(--fg-3);
+}
+
+.measure-chip:has([aria-checked="true"]) {
+  border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  background: var(--accent-subtle);
+}
+
+.limits-waiting {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.limits-section-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+
+.limits-section-label h3 {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--type-card-title);
 }
 
-.usage-caps {
+.limits-section-label p {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-3);
+}
+
+.limits-caps-rule {
+  margin: -8px 0 0;
+}
+
+.engine-caps-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.5fr));
-  align-items: end;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
 }
 
-.usage-caps-kind {
-  padding-bottom: 8px;
+.engine-caps-group {
+  margin: 14px 0 2px;
+  font: var(--type-overline);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
 }
 
-.usage-actions {
-  margin-top: 16px;
+.engine-caps-group:first-child {
+  margin-top: 0;
 }
 
-@container page (max-width: 904px) {
-  .usage-caps {
+.engine-caps-no-windows {
+  margin: 0;
+  padding: 10px 0;
+  font: var(--type-body-sm);
+  color: var(--fg-3);
+}
+
+.cap-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 10px 0;
+}
+
+.cap-row + .cap-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cap-row-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cap-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font: var(--type-body-sm);
+}
+
+.cap-row-name {
+  font-weight: 500;
+}
+
+.cap-row[data-off] .cap-row-main {
+  opacity: 0.6;
+}
+
+.cap-row-problem,
+.cap-row-off {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: var(--type-caption);
+}
+
+.cap-row-problem {
+  color: var(--danger-fg);
+}
+
+.cap-row-off {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-3);
+}
+
+.cap-use {
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.cap-use b {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.cap-use[data-level="near"],
+.cap-use[data-level="near"] b {
+  color: var(--warning-fg);
+}
+
+.cap-use[data-level="over"],
+.cap-use[data-level="over"] b {
+  color: var(--danger-fg);
+}
+
+.cap-bar {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--fg-3) 30%, transparent);
+}
+
+.cap-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--fg-2);
+}
+
+.cap-bar[data-level="near"] > i {
+  background: var(--warning);
+}
+
+.cap-bar[data-level="over"] > i {
+  background: var(--danger);
+}
+
+/* The window's cap: a mark across the bar. */
+.cap-bar > em {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--fg-1);
+}
+
+.cap-bar[data-unread] {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--fg-3) 35%, transparent) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.engine-caps-card[data-changed] .card-foot {
+  background: var(--accent-subtle);
+}
+
+.engine-caps-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.engine-caps-state {
+  margin-right: auto;
+  font: var(--type-label);
+  color: var(--accent-subtle-fg);
+}
+
+@container page (max-width: 1180px) {
+  .limits-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .usage-caps-kind {
-    padding-bottom: 0;
+  .limits-now {
+    order: -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .limit-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .limit-row-control {
+    align-items: flex-start;
+  }
+
+  .office-limits-tabs [role="tab"] {
+    min-height: 44px;
+  }
+
+  .measure-chip > label {
+    min-height: 44px;
   }
 }
 
@@ -400,13 +860,6 @@
   .settings-back {
     display: inline-flex;
   }
-}
-
-/* The Run environments card: its limits one under another. */
-.run-environment-limits {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
 }
 
 /* The CPU limit: Automatic or Fixed, and the fixed number beside it. */

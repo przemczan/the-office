@@ -12,7 +12,7 @@ import {
 import { TaskRefused } from "./task-refused.js";
 import type { StartConditions } from "./task-start.js";
 import { nextMidnight } from "./cap-waits.js";
-import { reasonsOf, shortReasonsOf, type Wait } from "./wait.js";
+import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
 import { ANN_LEE, aTask, NO_USAGE_AT_START } from "./work.fixtures.js";
 import { NO_STAND_INS } from "./stand-ins-at-start.js";
 
@@ -58,6 +58,7 @@ function queued(
     queuedBy: ANN_LEE,
     reasons: reasonsOf(waits),
     shortReasons: shortReasonsOf(waits),
+    usageShortReasons: usageShortReasonsOf(waits),
     behind,
   };
 }

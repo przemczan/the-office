@@ -433,6 +433,7 @@ describe("the Publish a branch window", () => {
           queuedAt: "2026-11-10T10:00:00.000Z",
           reasons: ["The Project's limit is reached."],
           shortReasons: [],
+          usageShortReasons: [],
           behind: [],
         } as unknown as PublishBranchAnswer["queued"],
         startRefusal: null,

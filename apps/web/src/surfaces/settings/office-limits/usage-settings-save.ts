@@ -1,34 +1,18 @@
-import type {
-  EngineCaps,
-  EngineCapsChange,
-  EngineId,
-  UsageMeasure,
-  UsageSettings,
-} from "@the-office/contracts";
-import { MEASURES } from "../../../shell/work/usage-estimate-words.ts";
+import type { EngineCaps, EngineCapsChange, EngineId, UsageSettings } from "@the-office/contracts";
 import {
+  CAP_KINDS,
   capFieldProblem,
   capOf,
+  capsTextOf,
   capTextOf,
-  draftOf,
+  isWindowCap,
   type CapKind,
   type CapsText,
-  type UsageSettingsDraft,
 } from "./usage-settings-draft.ts";
-
-/**
- * One request of a Save: a measure ticked or unticked, or the caps of one engine the user changed.
- * Each is merged by the service onto the settings as stored, so nothing is sent whole.
- */
-export type UsageSettingsStep =
-  | { readonly kind: "measure"; readonly measure: UsageMeasure; readonly ticked: boolean }
-  | { readonly kind: "caps"; readonly engineId: EngineId; readonly change: EngineCapsChange };
-
-const CAP_KINDS: readonly CapKind[] = ["fiveHour", "sevenDay", "dailyTokens", "dailyDollars"];
 
 /** The cap as saved, null when off, or when the engine has no such cap. */
 function savedCap(caps: EngineCaps | undefined, kind: CapKind): number | null {
-  if (kind === "fiveHour" || kind === "sevenDay") return caps?.windows?.[kind] ?? null;
+  if (isWindowCap(kind)) return caps?.windows?.[kind] ?? null;
   return caps?.[kind] ?? null;
 }
 
@@ -39,113 +23,97 @@ function readsAs(kind: CapKind, text: string, cap: number | null): boolean {
 
 /** Whether the field of `kind` is there, as Window caps are only on an engine with windows. */
 const hasField = (caps: CapsText, kind: CapKind): boolean =>
-  (kind !== "fiveHour" && kind !== "sevenDay") || caps.windows !== undefined;
+  !isWindowCap(kind) || caps.windows !== undefined;
+
+/** What an engine's card would save against its saved caps. */
+export interface EngineCapsSave {
+  /** Whether a field reads other than as saved: the card shows its foot. */
+  readonly changed: boolean;
+  /** What Save sends: only the cap kinds changed; undefined while nothing changed or a field has a problem. */
+  readonly change: EngineCapsChange | undefined;
+}
 
 /**
- * The requests that save what the user changed against the `saved` settings, measures first, then
- * each engine with only the cap kinds whose fields changed; none for no change. Undefined while a
- * field has a problem.
+ * What saves the user's changes to one engine's caps against `saved`, its caps as stored: only the
+ * cap kinds whose fields changed, null for a cap turned off, so another person's change to another
+ * kind meanwhile stays.
  */
-export function saveStepsOf(
-  draft: UsageSettingsDraft,
-  saved: UsageSettings,
-): readonly UsageSettingsStep[] | undefined {
-  const problem = draft.caps.some((caps) =>
-    CAP_KINDS.some((kind) => capFieldProblem(kind, capTextOf(caps, kind)) !== undefined),
+export function engineCapsSaveOf(drafted: CapsText, saved: EngineCaps | undefined): EngineCapsSave {
+  const changed = CAP_KINDS.filter(
+    (kind) =>
+      hasField(drafted, kind) && !readsAs(kind, capTextOf(drafted, kind), savedCap(saved, kind)),
   );
-  if (problem) return undefined;
-  const measures = MEASURES.flatMap((measure): UsageSettingsStep[] => {
-    const ticked = draft.measures.includes(measure);
-    return ticked === saved.measures.includes(measure)
-      ? []
-      : [{ kind: "measure", measure, ticked }];
-  });
-  const caps = draft.caps.flatMap((drafted): UsageSettingsStep[] => {
-    const was = saved.caps.find(({ engineId }) => engineId === drafted.engineId);
-    if (was === undefined) return [];
-    const changed = CAP_KINDS.filter(
-      (kind) =>
-        hasField(drafted, kind) && !readsAs(kind, capTextOf(drafted, kind), savedCap(was, kind)),
-    );
-    if (changed.length === 0) return [];
-    const cap = (kind: CapKind): number | null => capOf(capTextOf(drafted, kind));
-    const windows = changed.filter((kind) => kind === "fiveHour" || kind === "sevenDay");
-    const change: EngineCapsChange = {
+  if (changed.length === 0) return { changed: false, change: undefined };
+  const problem = CAP_KINDS.some(
+    (kind) => capFieldProblem(kind, capTextOf(drafted, kind)) !== undefined,
+  );
+  if (problem) return { changed: true, change: undefined };
+  const cap = (kind: CapKind): number | null => capOf(capTextOf(drafted, kind));
+  const windows = changed.filter(isWindowCap);
+  return {
+    changed: true,
+    change: {
       ...(windows.length > 0 && {
         windows: Object.fromEntries(windows.map((kind) => [kind, cap(kind)])),
       }),
       ...(changed.includes("dailyTokens") && { dailyTokens: cap("dailyTokens") }),
       ...(changed.includes("dailyDollars") && { dailyDollars: cap("dailyDollars") }),
-    };
-    return [{ kind: "caps", engineId: drafted.engineId, change }];
-  });
-  return [...measures, ...caps];
-}
-
-/**
- * The draft once the settings are read again as `saved`: what the user changed since `base` (a
- * measure ticked or a cap typed) stays as drafted, everything else, another person's saves among
- * them, as `saved` has it. An engine added meanwhile joins the draft, one removed leaves it.
- */
-export function rebasedDraft(
-  draft: UsageSettingsDraft,
-  base: UsageSettings,
-  saved: UsageSettings,
-): UsageSettingsDraft {
-  const now = draftOf(saved);
-  return {
-    measures: MEASURES.filter((measure) => {
-      const mine = draft.measures.includes(measure);
-      return mine === base.measures.includes(measure) ? saved.measures.includes(measure) : mine;
-    }),
-    caps: now.caps.map((current) => {
-      const mine = draft.caps.find(({ engineId }) => engineId === current.engineId);
-      if (mine === undefined) return current;
-      const was = base.caps.find(({ engineId }) => engineId === current.engineId);
-      const kept = (kind: CapKind): string | undefined =>
-        hasField(mine, kind) &&
-        hasField(current, kind) &&
-        !readsAs(kind, capTextOf(mine, kind), savedCap(was, kind))
-          ? capTextOf(mine, kind)
-          : undefined;
-      return {
-        ...current,
-        ...(current.windows && {
-          windows: {
-            fiveHour: kept("fiveHour") ?? current.windows.fiveHour,
-            sevenDay: kept("sevenDay") ?? current.windows.sevenDay,
-          },
-        }),
-        dailyTokens: kept("dailyTokens") ?? current.dailyTokens,
-        dailyDollars: kept("dailyDollars") ?? current.dailyDollars,
-      };
-    }),
+    },
   };
 }
 
-/** What a Save that stopped part way did: the settings as last answered, and the refusal if any. */
-export interface UsageSettingsSaveOutcome {
-  /** Undefined while no request was answered. */
-  readonly saved: UsageSettings | undefined;
-  /** The refusal that stopped it, or undefined once every request was answered. */
-  readonly error: Error | undefined;
+/** The engine's caps as saved, by its id. */
+export const savedCapsOf = (settings: UsageSettings, engineId: EngineId): EngineCaps | undefined =>
+  settings.caps.find((caps) => caps.engineId === engineId);
+
+/**
+ * Every engine's caps as drafted, once the settings are read again as `saved`: what the user
+ * changed since `base` stays as drafted, everything else, another person's saves among them, as
+ * `saved` has it. An engine added meanwhile joins, one removed leaves, and an account that gained or
+ * lost usage windows gains or loses its Window caps.
+ */
+export function rebasedDrafts(
+  drafts: readonly CapsText[],
+  base: UsageSettings,
+  saved: UsageSettings,
+): readonly CapsText[] {
+  return saved.caps.map((savedCaps) => {
+    const current = capsTextOf(savedCaps);
+    const mine = drafts.find(({ engineId }) => engineId === current.engineId);
+    if (mine === undefined) return current;
+    const was = savedCapsOf(base, current.engineId);
+    const kept = (kind: CapKind): string | undefined =>
+      hasField(mine, kind) &&
+      hasField(current, kind) &&
+      !readsAs(kind, capTextOf(mine, kind), savedCap(was, kind))
+        ? capTextOf(mine, kind)
+        : undefined;
+    return {
+      ...current,
+      ...(current.windows && {
+        windows: {
+          fiveHour: kept("fiveHour") ?? current.windows.fiveHour,
+          sevenDay: kept("sevenDay") ?? current.windows.sevenDay,
+        },
+      }),
+      dailyTokens: kept("dailyTokens") ?? current.dailyTokens,
+      dailyDollars: kept("dailyDollars") ?? current.dailyDollars,
+    };
+  });
 }
 
 /**
- * Sends each step in order through `send`, stopping at the first refused, so what was sent before
- * it stays saved and the rest stays drafted.
+ * The drafts once one engine's Save is answered with `saved`: that engine's caps as saved, every
+ * other engine's rebased, so their unsaved changes stay.
  */
-export async function savedSteps(
-  steps: readonly UsageSettingsStep[],
-  send: (step: UsageSettingsStep) => Promise<UsageSettings>,
-): Promise<UsageSettingsSaveOutcome> {
-  let saved: UsageSettings | undefined;
-  for (const step of steps) {
-    try {
-      saved = await send(step);
-    } catch (error) {
-      return { saved, error: error instanceof Error ? error : new Error(String(error)) };
-    }
-  }
-  return { saved, error: undefined };
+export function draftsAfterSave(
+  drafts: readonly CapsText[],
+  base: UsageSettings,
+  saved: UsageSettings,
+  engineId: EngineId,
+): readonly CapsText[] {
+  return rebasedDrafts(drafts, base, saved).map((caps) => {
+    const savedCaps = caps.engineId === engineId ? savedCapsOf(saved, engineId) : undefined;
+    return savedCaps ? capsTextOf(savedCaps) : caps;
+  });
 }

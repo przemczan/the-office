@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { startAnswerSchema, type Task } from "@the-office/contracts";
+import { queueSchema, startAnswerSchema, type Task } from "@the-office/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { ProviderOverride } from "../../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../../test/test-database.js";
@@ -403,6 +403,11 @@ describe("The queue while an engine's usage window is used up", () => {
       expect.stringMatching(/^.+'s 5-hour window is used up until \{time:[^}]+\}\.$/),
     ]);
     expect(answer.queued?.shortReasons).toEqual([
+      "5-hour window used up · until {time:2026-11-13T14:00:00.000Z}",
+    ]);
+    // A used-up window is usage's, as kept with the queue.
+    const listed = queueSchema.parse(await (await sendJson(work, "GET", "/queue")).json());
+    expect(listed.find(({ taskId }) => taskId === task.id)?.usageShortReasons).toEqual([
       "5-hour window used up · until {time:2026-11-13T14:00:00.000Z}",
     ]);
 

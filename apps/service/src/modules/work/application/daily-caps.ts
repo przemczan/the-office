@@ -1,8 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
+import { Schedule } from "../../../platform/schedule/schedule.js";
 import type { EngineId } from "../../engine/index.js";
 import {
   leftOfEstimate,
+  nextMidnight,
   NO_DAY_USE,
   plusDayUse,
   type DailyCapsAtStart,
@@ -17,6 +19,17 @@ import { ModelPrices } from "../ports/model-prices.js";
 import { TaskTokens } from "../ports/task-tokens.js";
 import type { TaskEstimator } from "./usage-estimates.js";
 
+/** One engine id's use today, as its Daily caps weigh it. */
+export interface EngineDayUse extends DayUse {
+  readonly engineId: EngineId;
+}
+
+/** Each engine id's use today, and when the office day ends and the Daily caps reset. */
+export interface UsageToday {
+  readonly resetsAt: Date;
+  readonly engines: readonly EngineDayUse[];
+}
+
 /**
  * What the Daily caps weigh a Start against (spec §2.1, "Usage estimates"): each engine id's use
  * today, priced by the Model prices, and what is left of the estimates of the Tasks in progress.
@@ -27,7 +40,21 @@ export class DailyCaps {
     private readonly dayUsage: DayUsage,
     private readonly prices: ModelPrices,
     private readonly taskTokens: TaskTokens,
+    private readonly schedule: Schedule,
   ) {}
+
+  /**
+   * Each of `engineIds`' use today, in their order, exactly as a Start weighs it against the Daily
+   * caps, and the next midnight of the office's clock, when they reset (`exceededDailyCaps`).
+   */
+  async usageToday(engineIds: readonly EngineId[]): Promise<UsageToday> {
+    const resetsAt = nextMidnight(this.schedule.now());
+    const engines = await readEach(engineIds, async (engineId) => ({
+      engineId,
+      ...(await this.today(engineId)),
+    }));
+    return { resetsAt, engines };
+  }
 
   /**
    * Each engine id with a Daily cap set, as a Start weighs it; read once for every Start, with the

@@ -154,26 +154,64 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 ## Office limits
 
-- **Desks** card: **Running Tasks at once across The Office** (a stepper from 1; "Talking is never limited: chats, consultations and Decisions don't take a desk."). Saves at once.
-- **Usage** card: **Usage estimates in** (checkboxes for the measures, a Usage estimate being given in them); each engine's caps under its name, in the engines list's order: **Window caps** (**5-hour window** and **7-day window**, in %, for an engine with Usage windows, with its own window's use and reset) and **Daily caps** (**Tokens a day**, **Dollars a day**; empty is off). **Save** and **Discard**; Save sends only what the user changed, each measure ticked or unticked and each engine's changed caps on its own ([2.1.5](../2.1.5-planning-and-start.md#usage-estimates)), so another person's change meanwhile stays; a refusal stops the Save there, what was sent before it stays saved and the rest stays in the card; the settings read again meanwhile (another person's save, an event) show everywhere the user hasn't changed, and the user's own changes stay; toast "Usage saved. The queue is weighed against the caps again."
-- **Context policy** card: **Size threshold** (tokens): "Once a Thread's cache has cooled, an hour after its last call, its next message starts a fresh session with a Brief if the conversation has added more than this since the session began; below it, the session continues." Beside it **Soft limit** and **Hard limit** (tokens; defaults 100k and 180k; soft at least 50k, hard at least the soft plus 20k, in steps of 5k): "An Agent Stage's session is asked for a Handover note past the Soft limit and stopped past the Hard limit; a fresh session carries the Stage on." (`GET`/`PUT /settings/stage-context-limits`).
-- **Archive** card: **Archive period** (days): "Done and Dropped Tasks finished longer ago than this are archived at the next daily run, …".
-- **Run environments** card: **Run environments at once**, **CPUs per run environment** (**Automatic** or **Fixed**, the fixed number up to this computer's cores; a note says what Automatic gives here), **Memory per service** ("The most memory each service may use, with no swap."; in GB) and **Processes per service** ("The most processes each service may run at once."); each change sends the whole set; a change applies from each run environment's next start.
-- The warning "Fewer run environments than running Tasks" shows when Run environments at once is below Running Tasks at once.
-- **Test instances** card, under Run environments:
-  - **Test instances at once** (a stepper, 1 to 6; "How many may be Building, Installing or Running together across The Office. Building and Installing count. Counted apart from run environments.");
+- Route: `/settings/office-limits?tab=at-once|usage|context-policy|services|keeping`; the open tab is in the address, **At once** when none.
+- Five tabs: **At once**, **Usage**, **Context policy**, **Services**, **Keeping**; on a phone the tabs scroll sideways.
+- At once, Context policy and Services each have a panel beside their cards (**In use**, "An Agent Stage session", **This computer**); under 1180px it sits above them. Usage and Keeping have none.
+- A card that saves each change as it is made says "Saves as you change it" in its head; an engine's card on Usage saves with its own **Save** instead.
+- Every number is a stepper or a field as it was; each route keeps what it sends.
+
+### At once
+
+- One **At once** card ("Saves as you change it") with four limits, each with "<n> of <limit>" and a small meter, amber near the limit:
+  - **Running Tasks at once** (a stepper from 1; "Talking is never limited: chats, consultations and Decisions don't take a desk."; "Lowering it lets running Tasks finish; nothing new starts until one ends."; use: "desks in use");
+  - **Run environments at once** ("A Stage past them waits for one to stop. Raising it lets a waiting Stage start at once."; use: running); each change sends the whole set of the Run environments' limits, as the Services tab's card does;
+  - **Test instances at once** (a stepper, 1 to 6; "Building, Installing and Running count, apart from run environments. Lowering it stops none: the next launch is refused until fewer are running."; use: running); each change sends the whole set (`PUT /settings/test-instances`), shared with the Services tab's card;
+  - **Actions at once** (a stepper, 1 to 6, 2 at first; "Project command runs of Actions. A Test target run counts as a test instance instead, a Workflow run toward neither. Lowering it stops none: the next start is refused until fewer are running."; use: running); it saves at each step (`PUT /settings/actions`); rules: [2.15](../2.15-actions.md#actions-at-once).
+- The warning "Fewer run environments than running Tasks" shows in the card when Run environments at once is below Running Tasks at once.
+- A refusal shows under the card's limits.
+- **In use** panel: Desks in use ("Each running Task holds a desk."), Run environments ("A running Task's run environment takes one while its Project's Run environment is On."), Test instances ("Building, Installing or Running.") and Action runs ("Project command runs of Actions."), each "<n> of <limit>" on a bar, amber near the limit; "Test instances and Action runs are counted apart from run environments."
+  - Read from Now's desks and `GET /run-environments/in-use`, `GET /test-instances/in-use` and `GET /action-runs/in-use`, each `{ inUse }`, counted as each limit counts.
+
+### Usage
+
+- **Usage estimates in**: chips for the measures, each saving as it changes (`PUT /settings/usage/measures/:measure`); toasts "Usage estimates now in <measures>." and "Usage estimates are off."
+- An alert lists each queued Task held by a usage reason, with a link and its short reasons: "<n> Task(s) wait(s) in the queue for a cap" ([2.1.5](../2.1.5-planning-and-start.md#usage-estimates)).
+- One card per engine, in the engines list's order: its name and a badge:
+  - "Within its caps";
+  - "Near a cap", at 80% of a cap whose measure is on;
+  - "Past a cap";
+  - "Windows not read yet";
+  - "No caps on".
+- **Window caps** (**5-hour window**, **7-day window**, in %; "No Usage windows" for an engine without them) and **Daily caps** (**Tokens a day**, **Dollars a day**; empty is off).
+  - Each cap is drawn on a bar of its use now with the cap marked, the window's use and reset beside a Window cap; a bar turns amber at 80% of its cap (a window with no cap, at 80% of the window) and red once it reaches it; striped while the windows aren't read yet.
+  - A Daily cap shows the engine's tokens and dollars in the office day: "<used> of <cap> today · resets <time>" (`GET /settings/usage/today`).
+  - A cap whose measure is off is greyed with "Holds no Start: Usage estimates aren't made in <measure>." and kept.
+  - Reset times are in the reader's time zone.
+- Each engine card has its own **Save** and **Discard**, shown only while it has changes: Save sends only that engine's changed caps (`PUT /settings/usage/caps/:engineId`); toast "<engine>'s caps saved. The queue is weighed against the caps again."
+  - A refusal stops the Save and the card keeps what was typed; settings read again meanwhile (another person's save, an event) show everywhere the user hasn't changed, and the user's own changes stay.
+- Facts: [2.1.5](../2.1.5-planning-and-start.md#usage-estimates), [2.7](../2.7-notifications.md#todays-figures).
+
+### Context policy
+
+- **Context policy** card ("Saves as you change it"): **Size threshold** (tokens): "Once a Thread's cache has cooled, an hour after its last call, its next message starts a fresh session with a Brief if the conversation has added more than this since the session began." Under it: "It applies from each Thread's next message; a person's session default decides whether it is used."
+- Under **Agent Stage sessions**, **Soft limit** ("Past it a session is asked for a Handover note. At least 50k, and at least 20k below the Hard limit.") and **Hard limit** ("Past it The Office stops the session's turn and asks for a Handover note at once. At most 1M."); tokens, defaults 100k and 180k, in steps of 5k (`GET`/`PUT /settings/stage-context-limits`).
+- Panel "An Agent Stage session": the Soft and Hard limits drawn on one scale with both marks and numbers, a line saying what each does, and "The Stage goes on in a fresh session either way."
+
+### Services
+
+- **Run environments** card: **CPUs per run environment** (**Automatic** or **Fixed**, the fixed number up to this computer's cores; a note says what Automatic gives here), **Memory per service** ("The most memory each service may use, with no swap."; in GB) and **Processes per service** ("The most processes each service may run at once."); each change sends the whole set; foot: a change applies from each run environment's next start, running ones keep their limits.
+- **Test instances** card:
   - **Idle time** (a stepper in minutes, 5 to 240 by 5; "A running test instance stops after this long with no request.");
   - **Proxy ports** (a first and a last port, with the count beside; "Each running test instance is opened at one of these ports on <OFFICE_HOST>. To reach them from another device on your network, The Office must listen on its LAN address and its firewall must let these ports in.");
   - each change sends the whole set (`PUT /settings/test-instances`): a stepper saves at each step, a port when its field loses focus or on Enter;
-  - foot: "Running instances keep their port. Lowering Test instances at once stops none: the next launch waits until fewer are running.";
+  - foot: "Running instances keep their port.";
   - a refusal shows under the card, naming the field, and marks it ([Proxy ports' rules](../2.12-test-instances.md#proxy-ports)).
-- **Actions** card, under Test instances:
-  - **Actions at once** (a stepper, 1 to 6, 2 at first; "How many Project command runs of Actions may be running together across The Office. A Test target run counts as a test instance instead, a Workflow run toward neither.");
-  - it saves at each step (`PUT /settings/actions`);
-  - foot: "Lowering it stops none: the next start is refused until fewer are running.";
-  - a refusal shows under the card.
-  - Rules: [2.15](../2.15-actions.md#actions-at-once).
-- **Files spaces** card, under Actions:
+- **This computer** panel: Cores, what Automatic gives ("<n> checks · <n> each other service") and the Proxy ports' count on <OFFICE_HOST>.
+
+### Keeping
+
+- **Archive** card: **Archive period** (days): "Done and Dropped Tasks finished longer ago than this are archived at the next daily run, …". Foot: it applies from the next daily run.
+- **Files spaces** card:
   - **Upload size limit** (a field in GB, 0.001 to 80, 5 at first; "The largest file one upload, or an Agent's copy, may write into a Files space; a larger one is refused before it is sent.");
   - **Bin period** (a stepper in days, 1 to 365, 30 at first; "What is deleted in a Files space stays in its bin this long, then is deleted for good.");
   - each change sends both (`PUT /settings/files-spaces`): the stepper saves at each step, the field when it loses focus or on Enter;

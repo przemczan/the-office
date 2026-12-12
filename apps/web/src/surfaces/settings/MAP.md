@@ -2,7 +2,7 @@
 
 ## Owns
 
-- Settings (`settings-page.tsx`, the shell's `SectionLayout`): Pipelines and Stage templates (`pipelines/`), Skills (`skills/`), MCP servers (`mcp-servers/`), Engines (`engines/`: Defaults, Stand-in Engines, each kind's fields, accounts, models, Window starts, removal), Office limits (`office-limits/`: limits, Usage, Context policy, Run environments, Test instances, Actions, Files spaces).
+- Settings (`settings-page.tsx`, the shell's `SectionLayout`): Pipelines and Stage templates (`pipelines/`), Skills (`skills/`), MCP servers (`mcp-servers/`), Engines (`engines/`: Defaults, Stand-in Engines, each kind's fields, accounts, models, Window starts, removal), Office limits (`office-limits/`: tabs At once, Usage, Context policy, Services, Keeping, in `?tab=`).
 - Files spaces (`files-spaces/`): the list, a Files space's head and state, its Storage card per kind, the change-storage window, the copy card, Project spaces here, Remove.
 - Also: Duties (`duties/`), Office instructions (`office-instructions/`), Prompt templates (`prompt-templates/`), Drop reasons (`drop-reasons/`), Office identity (`office-identity/`), Users (`users/`), Signing in (`signing-in/`), Telemetry (`telemetry/`), Updates (`updates/`), and First-run setup (`first-run-setup/`, drawn outside the shell at `/setup`).
 
@@ -25,6 +25,8 @@
 - A saved default model no longer listed stays as "<model> · No longer offered".
 - Drop reasons: the list's order is the service's (last used first); `drop-reasons.changed` re-reads it, and the Drop window's pick follows a rename and lets go of a removal.
 - Test instance ports are checked with contracts' `testInstanceSettingsSchema` before sending; refusals mark their field.
+- Office limits: the run environments' limits and the test instances' settings are each saved whole by one route, their fields on two tabs (At once, Services); every change builds its set from the query cache as it sends (`whole-set-saves.ts`), never from what its card drew, and both cards wait while either sends.
+- Office limits › Usage: a measure saves as it is ticked; each engine's caps save on their own (`engineCapsSaveOf`, only the kinds changed). The drafts live in the section (`useEngineCapsDrafts`), so they stay and mark the tab while another is open; each read rebases them (`rebasedDrafts`), and a Save resets only its engine (`draftsAfterSave`).
 - Settings is a `SectionLayout` that folds on a phone: `showingOpen` is true off `/settings`, and the bare address shows the menu alone (`OpensFirstSection`); tables use `DataTable narrow="stacked-rows"`.
 
 ## Spec
@@ -128,16 +130,25 @@
 
 ### office-limits/
 
-- `actions-card.tsx`: ActionsCard
-- `files-spaces-card.tsx`: gbWords, uploadSizeLimitOf, FilesSpacesCard
+- `at-once-tab.tsx`: FEWER_RUN_ENVIRONMENTS, useFewerRunEnvironments, AtOnceTab, AtOnceCard
+- `context-policy-tab.tsx`: ContextPolicyTab
+- `engine-caps-card.tsx`: capFieldLabel, EngineCapsCard
+- `engine-caps-drafts.ts`: EngineCapsDrafts, useEngineCapsDrafts
+- `files-spaces-card.tsx`: gbWords, uploadSizeLimitOf, daysWords, FilesSpacesCard
+- `in-use-panel.tsx`: InUsePanel, NowLine, NowFigure
+- `keeping-tab.tsx`: KeepingTab
+- `limit-row.tsx`: SavesCaption, LimitCard, LimitRow
 - `office-limits-section.tsx`: OfficeLimitsSection
-- `run-environments-card.tsx`: RunEnvironmentsCard
+- `office-limits-tabs.ts`: OFFICE_LIMITS_TABS, OfficeLimitsTab, OFFICE_LIMITS_TAB_LABELS, OfficeLimitsSearch, officeLimitsSearchOf, openTabOf, tabAfterKey
+- `services-tab.tsx`: ServicesTab, TestInstanceProblems
 - `test-instance-settings-draft.ts`: TestInstanceSettingsField, SettingsProblem, PortDrafts, portDraftsOf, settingsWithPorts, problemsOfRefusal, portCountWords, idleWords
-- `test-instances-card.tsx`: TestInstancesCard
-- `usage-card.tsx`: UsageCard
-- `usage-settings-draft.ts`: CapKind, CapsText, UsageSettingsDraft, draftOf, withMeasure, capTextOf, withCapText, capOf, capFieldProblem
-- `usage-settings-save.ts`: UsageSettingsStep, saveStepsOf, rebasedDraft, UsageSettingsSaveOutcome, savedSteps
-- Tests: actions-card.test.tsx, files-spaces-card.test.tsx, test-instance-settings-draft.test.ts, usage-settings-draft.full.test.ts, usage-settings-save.test.ts
+- `usage-caps-words.ts`: CapLevel, CapReading, EngineUse, NOT_READ_YET_WORDS, NO_USAGE_WINDOWS, dollarsWords, capReadingOf, EngineStanding, engineStandingOf, offNoteOf, measuresSavedWords, waitingForCapWords
+- `usage-settings-draft.ts`: CapKind, CAP_KINDS, CAP_MEASURES, isWindowCap, CapsText, capsTextOf, capTextOf, withCapText, capOf, capFieldProblem, capNumberOf
+- `usage-settings-save.ts`: EngineCapsSave, engineCapsSaveOf, savedCapsOf, rebasedDrafts, draftsAfterSave
+- `usage-tab.tsx`: UsageTab
+- `use-meter.tsx`: nearLimit, fillOf, UseMeter
+- `whole-set-saves.ts`: runEnvironmentSetFrom, testInstanceSetFrom, WholeSetSave, useRunEnvironmentLimitsSave, useTestInstanceSettingsSave
+- Tests: at-once-tab.test.tsx, files-spaces-card.test.tsx, office-limits-tabs.test.ts, test-instance-settings-draft.test.ts, usage-caps-words.test.ts, usage-settings-draft.full.test.ts, usage-settings-save.test.ts, usage-tab.test.tsx, whole-set-saves.test.ts
 
 ### pipelines/
 

@@ -1,16 +1,25 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import type { RunEnvironmentWebEvent } from "@the-office/contracts";
 import { WebEventForwarding } from "../../../../platform/websocket/web-event-forwarding.js";
-import { RunEnvironmentSettingsChanged } from "../../domain/run-environment-events.js";
+import {
+  RunEnvironmentSettingsChanged,
+  RunEnvironmentStarted,
+  RunEnvironmentStopped,
+} from "../../domain/run-environment-events.js";
 
 type WebEventOf<Type extends RunEnvironmentWebEvent["type"]> = Omit<
   Extract<RunEnvironmentWebEvent, { type: Type }>,
   "occurredAt"
 >;
 
+/** A run environment started or stopped: Settings › Office limits reads the number in use again. */
+const inUseChanged = (): WebEventOf<"run-environment.in-use-changed"> => ({
+  type: "run-environment.in-use-changed",
+});
+
 /**
- * A change to the run environments' Office limits reaches the web, so Settings › Office limits
- * reads them again.
+ * A change to the run environments' Office limits, and a run environment's start or stop, reach
+ * the web, so Settings › Office limits reads the limits and the number in use again.
  */
 @Injectable()
 export class RunEnvironmentWebEvents implements OnModuleInit {
@@ -23,5 +32,7 @@ export class RunEnvironmentWebEvents implements OnModuleInit {
         type: "run-environment-settings.changed",
       }),
     );
+    this.forwarding.forward(RunEnvironmentStarted, inUseChanged);
+    this.forwarding.forward(RunEnvironmentStopped, inUseChanged);
   }
 }

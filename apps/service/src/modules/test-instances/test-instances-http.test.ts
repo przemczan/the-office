@@ -5,6 +5,7 @@ import type { INestApplication } from "@nestjs/common";
 import {
   DEFAULT_TEST_INSTANCE_SETTINGS,
   initiativeTestInstancesSchema,
+  inUseSchema,
   projectTestInstancesSchema,
   testInstanceLogSchema,
   testInstanceSchema,
@@ -169,6 +170,24 @@ describe("/api/initiatives/:id/test-instances", () => {
     });
     expect((await send("GET", `/initiatives/${randomUUID()}/test-instances`)).status).toBe(404);
     expect((await send("POST", `/test-instances/${randomUUID()}/stop`)).status).toBe(404);
+  });
+});
+
+async function inUse(): Promise<number> {
+  const response = await send("GET", "/test-instances/in-use");
+  expect(response.status).toBe(200);
+  return inUseSchema.parse(await response.json()).inUse;
+}
+
+describe("/api/test-instances/in-use", () => {
+  it("counts the instances that take a slot of Test instances at once, until stopped", async () => {
+    expect(await inUse()).toBe(0);
+
+    const instance = await testbed.launchAndSettle();
+    expect(await inUse()).toBe(1);
+
+    await testbed.instances.stop(instance.id);
+    expect(await inUse()).toBe(0);
   });
 });
 

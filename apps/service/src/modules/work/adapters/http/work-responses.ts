@@ -19,8 +19,10 @@ import type {
   TaskSummary as TaskSummaryResponse,
   UsageEstimate as UsageEstimateResponse,
   UsageSettings as UsageSettingsResponse,
+  UsageToday as UsageTodayResponse,
 } from "@the-office/contracts";
 import { FILES_SPACE_CHANGES, type FilesSpaceChange } from "@the-office/contracts";
+import type { UsageToday } from "../../application/daily-caps.js";
 import type { SearchResults } from "../../application/search-service.js";
 import { toFilesSpaceLinkStateResponse } from "./files-space-link-responses.js";
 import type { AttachmentOwner } from "../../domain/attachment.js";
@@ -343,14 +345,17 @@ export function toSavedViewResponse(savedView: SavedView): SavedViewResponse {
 
 /** The queue, given first place first, each Task with its place counted from 1. */
 export function toQueueResponse(queue: readonly QueuedTask[]): QueuedTaskResponse[] {
-  return queue.map(({ taskId, queuedAt, reasons, shortReasons, behind }, index) => ({
-    taskId,
-    place: index + 1,
-    queuedAt: queuedAt.toISOString(),
-    reasons: [...reasons],
-    shortReasons: [...shortReasons],
-    behind: [...behind],
-  }));
+  return queue.map(
+    ({ taskId, queuedAt, reasons, shortReasons, usageShortReasons, behind }, index) => ({
+      taskId,
+      place: index + 1,
+      queuedAt: queuedAt.toISOString(),
+      reasons: [...reasons],
+      shortReasons: [...shortReasons],
+      usageShortReasons: [...usageShortReasons],
+      behind: [...behind],
+    }),
+  );
 }
 
 /** The estimate in its ticked measures alone; a ticked one with no estimate is null. */
@@ -388,6 +393,14 @@ export function toUsageSettingsResponse({ measures, caps }: UsageSettings): Usag
       dailyTokens: dailyTokens ?? null,
       dailyDollars: dailyDollars ?? null,
     })),
+  };
+}
+
+/** Each engine's use today, in the order read, and when the Daily caps reset. */
+export function toUsageTodayResponse({ resetsAt, engines }: UsageToday): UsageTodayResponse {
+  return {
+    resetsAt: resetsAt.toISOString(),
+    engines: engines.map(({ engineId, tokens, dollars }) => ({ engineId, tokens, dollars })),
   };
 }
 

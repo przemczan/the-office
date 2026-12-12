@@ -65,6 +65,7 @@ import {
   targetBranchChoicesSchema,
   taskWaysBackSchema,
   usageSettingsSchema,
+  usageTodaySchema,
   type ArchiveStateFilter,
   type Attachment,
   type AttachmentOwner,
@@ -154,6 +155,8 @@ export const ATTACHMENTS = ["attachments"] as const;
 const OFFICE_WIDE_LIMIT = ["settings", "office-wide-limit"] as const;
 const ARCHIVE_PERIOD = ["settings", "archive-period"] as const;
 const USAGE_SETTINGS = ["settings", "usage"] as const;
+// Under USAGE_SETTINGS, so `usage-settings.changed` reads it again too, as the engines' caps change.
+const USAGE_TODAY = [...USAGE_SETTINGS, "today"] as const;
 const AUTO_MODE = ["settings", "auto-mode"] as const;
 const SAVED_VIEWS = ["saved-views"] as const;
 const DROP_REASONS = ["drop-reasons"] as const;
@@ -280,6 +283,16 @@ export const usageSettingsQuery = () =>
   queryOptions({
     queryKey: USAGE_SETTINGS,
     queryFn: ({ signal }) => getFromApi("/settings/usage", usageSettingsSchema, signal),
+  });
+
+/**
+ * Settings › Office limits: each engine's use in the office day beside its Daily caps, and when
+ * they reset; read again on each `now.changed`, which follows every count of tokens.
+ */
+export const usageTodayQuery = () =>
+  queryOptions({
+    queryKey: USAGE_TODAY,
+    queryFn: ({ signal }) => getFromApi("/settings/usage/today", usageTodaySchema, signal),
   });
 
 /** Ticks or unticks one measure; answers the settings as saved. */

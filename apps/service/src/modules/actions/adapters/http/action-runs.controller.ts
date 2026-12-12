@@ -17,6 +17,7 @@ import {
   type ActionRunSourceQuery,
   type ActionRunSourceTip,
   type ActionRunStart,
+  type InUse,
   type ProjectActionRuns,
 } from "@the-office/contracts";
 import { z } from "zod";
@@ -31,7 +32,8 @@ type LogQuery = z.infer<typeof logQuerySchema>;
 
 /**
  * The Project page's Actions (spec §2.15): each Action's runs, what a start would run, the start,
- * Stop and each run's log. Any signed-in user starts and stops them.
+ * Stop and each run's log, and how many runs count against Actions at once now. Any signed-in user
+ * starts and stops them.
  */
 @Controller()
 @UseFilters(ActionRunRefusalsFilter)
@@ -65,6 +67,11 @@ export class ActionRunsController {
     @SignedIn() signedIn: SignedIn,
   ): Promise<ActionRunResponse> {
     return actionRunResponse(await this.runs.start(id, key, start, userOf(signedIn)));
+  }
+
+  @Get("action-runs/in-use")
+  async inUse(): Promise<InUse> {
+    return { inUse: await this.runs.commandRunsInUse() };
   }
 
   @Post("action-runs/:id/stop")

@@ -23,11 +23,12 @@ export function toNowResponse(now: Now): NowResponse {
     needsYou: now.needsYou.map(toNeedsYouResponse),
     waitingForYou: now.waitingForYou.map(toWaitingForYouResponse),
     running: now.running.map(toRunningResponse),
-    queue: now.queue.map(({ reasons, shortReasons, madeFor, ...queued }) => ({
+    queue: now.queue.map(({ reasons, shortReasons, usageShortReasons, madeFor, ...queued }) => ({
       ...queued,
       madeFor: toMadeForResponse(madeFor),
       reasons: [...reasons],
       shortReasons: [...shortReasons],
+      usageShortReasons: [...usageShortReasons],
     })),
     shaping: now.shaping.map(({ projectIds, shapedBy, since, ...initiative }) => ({
       ...initiative,

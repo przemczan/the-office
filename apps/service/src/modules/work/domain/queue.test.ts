@@ -7,7 +7,7 @@ import { releaseQueue, startOrQueue, type QueuedTask } from "./queue.js";
 import { startPastLimits } from "./start-past-limits.js";
 import { TaskRefused } from "./task-refused.js";
 import type { StartConditions } from "./task-start.js";
-import { reasonsOf, shortReasonsOf, type Wait } from "./wait.js";
+import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
 import { ANN_LEE, aTask, BEN_ITO, NO_USAGE_AT_START } from "./work.fixtures.js";
 import { NO_STAND_INS } from "./stand-ins-at-start.js";
 import { onWorkWithPersonal } from "./stand-ins-at-start.fixtures.js";
@@ -53,6 +53,7 @@ function queued(
     queuedBy: ANN_LEE,
     reasons: reasonsOf(waits),
     shortReasons: shortReasonsOf(waits),
+    usageShortReasons: usageShortReasonsOf(waits),
     behind,
   };
 }
@@ -200,6 +201,24 @@ describe("startOrQueue", () => {
     );
   });
 
+  it("keeps which short reasons are usage's: the caps', not the Task limit's", () => {
+    const capped = { ...developer, ...onWorkWithPersonal(60, 70) };
+    const held = {
+      startedTasks: [started("x", "developer")],
+      blockers: [],
+      fireAlarmOn: false,
+      initiativePaused: false,
+    };
+
+    const starting = startOrQueue(ready("a"), capped, held, [], NO_CHOICE);
+
+    if (starting.kind !== "queued") throw new Error("Expected the Task queued.");
+    const { shortReasons, usageShortReasons } = starting.queued;
+    expect(shortReasons[0]).toBe(AT_TASK_LIMIT.short);
+    expect(usageShortReasons.length).toBeGreaterThan(0);
+    expect(usageShortReasons).toEqual(shortReasons.slice(1));
+  });
+
   it("starts a Task the Office-wide limit holds, queued or not, when started past the limits", () => {
     const held = {
       startedTasks: [started("x", "developer")],
@@ -308,10 +327,39 @@ describe("releaseQueue", () => {
         ],
       ],
     ]);
+    expect(release.waiting.map(({ usageShortReasons }) => usageShortReasons)).toEqual(
+      release.waiting.map(({ shortReasons }) => shortReasons),
+    );
     expect(release.capResets).toEqual([
       new Date("2026-10-29T12:00:00.000Z"),
       new Date("2026-10-29T12:00:00.000Z"),
     ]);
+  });
+
+  it("gives usage's short reasons to a Task queued before they were kept, as reasons changed", () => {
+    const onStandIn = { ...conditionsFor("developer", 5), ...onWorkWithPersonal(60, 30) };
+    const tasks = {
+      tasks: [ready("one"), ready("two")],
+      fireAlarmOn: false,
+      pausedInitiativeIds: new Set<string>(),
+    };
+    const [two] = releaseQueue(
+      [queued("one", 1), queued("two", 2)],
+      tasks,
+      () => onStandIn,
+    ).waiting;
+    if (two === undefined) throw new Error("Expected the second Task waiting.");
+
+    const before = releaseQueue(
+      [queued("one", 1), { ...two, usageShortReasons: [] }],
+      tasks,
+      () => onStandIn,
+    );
+    const kept = releaseQueue([queued("one", 1), two], tasks, () => onStandIn);
+
+    expect(before.waiting).toEqual([two]);
+    expect(before.reasonsChanged).toEqual(["two"]);
+    expect(kept.reasonsChanged).toEqual([]);
   });
 
   const conditions = new Map([

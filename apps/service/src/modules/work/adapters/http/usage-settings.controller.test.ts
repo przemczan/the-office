@@ -1,12 +1,23 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { usageSettingsSchema, type UsageSettings } from "@the-office/contracts";
+import { usageSettingsSchema, usageTodaySchema, type UsageSettings } from "@the-office/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { EngineModels, FIRST_CLAUDE_CODE_ENGINE, type Engine } from "../../../engine/index.js";
+import {
+  EngineModelLists,
+  EngineModels,
+  FIRST_CLAUDE_CODE_ENGINE,
+  type Engine,
+} from "../../../engine/index.js";
 import { EngineSettingsForTests } from "../../../engine/index.fixtures.js";
+import { Schedule } from "../../../../platform/schedule/schedule.js";
+import { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.js";
 import { UsageSettingsChanged } from "../../domain/office-limit-events.js";
-import { WorkSettingsForTests } from "../../ports/work-ports.fixtures.js";
+import {
+  DayUsageForTests,
+  ModelPricesForTests,
+  WorkSettingsForTests,
+} from "../../ports/work-ports.fixtures.js";
 import { WorkSettings } from "../../ports/work-settings.js";
 import {
   sendJson,
@@ -45,6 +56,9 @@ const LAB: Engine = {
   models: [{ id: "coder", contextWindow: 32_000 }],
 };
 
+/** The office's clock, at 15:00 local time on 12 December 2026. */
+let schedule: ManualSchedule;
+
 beforeEach(async () => {
   // The settings of the test's own: every test file's Starts and estimates read the stored ones.
   const engines = new EngineSettingsForTests({
@@ -52,10 +66,16 @@ beforeEach(async () => {
     searchEndpoint: null,
     modelPrices: [],
   });
+  schedule = new ManualSchedule();
+  schedule.setTime(new Date(2026, 11, 12, 15, 0));
   work = await startWorkApplication(officeData, [
     { provide: WorkSettings, useValue: new WorkSettingsForTests() },
     { provide: EngineModels, useValue: new EngineModels(engines) },
+    { provide: Schedule, useValue: schedule },
   ]);
+  // The models listed as the application starts aren't this file's: only the settings' events count.
+  await work.app.get(EngineModelLists).settled();
+  work.published.length = 0;
 });
 
 afterEach(async () => {
@@ -201,5 +221,40 @@ describe("PUT /api/settings/usage/caps/:engineId", () => {
 
     expect(refused.status).toBe(400);
     expect(work.published).toEqual([]);
+  });
+});
+
+describe("GET /api/settings/usage/today", () => {
+  it("answers each engine of the caps, in their order, with its use today as the Daily caps weigh it", async () => {
+    const dayUsage = work.app.get(DayUsageForTests);
+    dayUsage.usage.set(FIRST_CLAUDE_CODE_ENGINE.id, [
+      {
+        model: "claude-haiku-5-5",
+        tokens: { input: 1000, output: 500, cacheRead: 9000, cacheCreation: 500 },
+      },
+      { model: "unpriced", tokens: { input: 100, output: 0, cacheRead: 0, cacheCreation: 0 } },
+    ]);
+    dayUsage.usage.set(LAB.id, [
+      { model: "coder", tokens: { input: 40, output: 10, cacheRead: 0, cacheCreation: 0 } },
+    ]);
+    work.app.get(ModelPricesForTests).dollarsPerToken.set("claude-haiku-5-5", 0.00001);
+
+    const response = await sendJson(work, "GET", "/settings/usage/today");
+
+    expect(response.status).toBe(200);
+    const today = usageTodaySchema.parse(await response.json());
+    // Cache reads aren't counted, and a model with no price adds no dollars.
+    expect(today.engines.map(({ engineId }) => engineId)).toEqual(
+      (await readUsageSettings()).caps.map(({ engineId }) => engineId),
+    );
+    expect(today.engines).toEqual(
+      expect.arrayContaining([
+        { engineId: FIRST_CLAUDE_CODE_ENGINE.id, tokens: 2100, dollars: expect.closeTo(0.02) },
+        { engineId: WORK_ACCOUNT.id, tokens: 0, dollars: 0 },
+        { engineId: LAB.id, tokens: 50, dollars: 0 },
+      ]),
+    );
+    // The Daily caps reset at the next midnight of the office's clock.
+    expect(new Date(today.resetsAt)).toEqual(new Date(2026, 11, 13));
   });
 });

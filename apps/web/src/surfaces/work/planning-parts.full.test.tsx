@@ -227,6 +227,7 @@ describe("the Plan's block", () => {
       queuedAt: "2026-10-28T10:00:00.000Z",
       reasons: [],
       shortReasons: [],
+      usageShortReasons: [],
       behind: [],
     };
 

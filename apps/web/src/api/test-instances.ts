@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   API_PATH,
   healthReportSchema,
+  inUseSchema,
   testBuildFileLinkSchema,
   initiativeTestInstancesSchema,
   projectTestInstancesSchema,
@@ -63,6 +64,12 @@ export const testInstanceQueries = {
       queryFn: ({ signal }) =>
         getFromApi("/test-instances/addresses", testInstanceAddressesSchema, signal),
       staleTime: 60_000,
+    }),
+  /** Settings › Office limits: how many test instances count against Test instances at once. */
+  inUse: () =>
+    queryOptions({
+      queryKey: [...TEST_INSTANCES, "in-use"],
+      queryFn: ({ signal }) => getFromApi("/test-instances/in-use", inUseSchema, signal),
     }),
   /** Settings › Office limits: Test instances at once, Idle time and Proxy ports. */
   settings: () =>
@@ -191,6 +198,7 @@ export const testInstanceEventInvalidations: Readonly<
     if (!read.success || read.data.type !== "test-instance.changed") return [TEST_INSTANCES];
     const parsed = read.data;
     return [
+      testInstanceQueries.inUse().queryKey,
       testInstanceQueries.ofProject(parsed.projectId).queryKey,
       ...(parsed.initiativeId === null
         ? []

@@ -199,19 +199,22 @@ export class ActionRuns implements OnModuleInit, OnModuleDestroy {
     return run;
   }
 
+  /** How many Project command runs are running now, as Actions at once counts them at a start. */
+  async commandRunsInUse(): Promise<number> {
+    return commandRunsAmong(await this.repository.running()).length;
+  }
+
   /** The Project command runs running now, as Activity lists them (spec §2.14). */
   async runningCommandRuns(): Promise<readonly RunningCommandRun[]> {
-    return (await this.repository.running())
-      .filter(({ status }) => status.kind === "project-command")
-      .map((run) => ({
-        id: run.id,
-        projectId: run.projectId,
-        actionKey: run.actionKey,
-        actionName: run.actionName,
-        branch: run.branch,
-        startedBy: run.startedBy.name,
-        startedAt: run.startedAt,
-      }));
+    return commandRunsAmong(await this.repository.running()).map((run) => ({
+      id: run.id,
+      projectId: run.projectId,
+      actionKey: run.actionKey,
+      actionName: run.actionName,
+      branch: run.branch,
+      startedBy: run.startedBy.name,
+      startedAt: run.startedAt,
+    }));
   }
 
   /** Each Action's last run in the Project, by key, as `list_projects` names it. */
@@ -456,7 +459,7 @@ export class ActionRuns implements OnModuleInit, OnModuleDestroy {
     );
     if (same !== undefined) throw new ActionRunRefused([runningAlready(same, now)]);
     if (action.kind === "project-command") {
-      const commandRuns = running.filter((run) => run.status.kind === "project-command");
+      const commandRuns = commandRunsAmong(running);
       const { actionsAtOnce } = await this.settings.read();
       if (commandRuns.length >= actionsAtOnce) {
         throw new ActionRunRefused([actionsAtOnceFull(commandRuns)]);
@@ -610,4 +613,9 @@ export class ActionRuns implements OnModuleInit, OnModuleDestroy {
     this.starting = next.catch(() => undefined);
     return next;
   }
+}
+
+/** The Project command runs among the running runs: those Actions at once counts. */
+function commandRunsAmong(running: readonly ActionRun[]): ActionRun[] {
+  return running.filter(({ status }) => status.kind === "project-command");
 }

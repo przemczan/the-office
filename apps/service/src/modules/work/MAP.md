@@ -143,6 +143,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `GET /projects/:id/test-targets/set-up-task`: TestTargetsSetUpsController.read
 - `GET /usage-estimates`: UsageEstimatesController.list
 - `GET /settings/usage`: UsageSettingsController.read
+- `GET /settings/usage/today`: UsageSettingsController.today
 
 ## Tables
 
@@ -225,7 +226,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `usage-settings.controller.ts`: UsageSettingsController
 - `work-office-actions.controller.ts`: WorkOfficeActionsController
 - `work-refusals.filter.ts`: WorkRefusalsFilter
-- `work-responses.ts`: toIdeaResponse, toInitiativeResponse, toArchivedInitiativesPageResponse, TaskInitiativeSettings, toTaskResponse, toTaskSummaryResponse, toPullRequestEndedByResponse, toAttachmentResponse, toSearchResultsResponse, toOwnerResponse, toSavedDropReasonResponse, toSavedViewResponse, toQueueResponse, toUsageEstimateResponse, toUsageSettingsResponse, toHistoryResponse, toFireAlarmResponse
+- `work-responses.ts`: toIdeaResponse, toInitiativeResponse, toArchivedInitiativesPageResponse, TaskInitiativeSettings, toTaskResponse, toTaskSummaryResponse, toPullRequestEndedByResponse, toAttachmentResponse, toSearchResultsResponse, toOwnerResponse, toSavedDropReasonResponse, toSavedViewResponse, toQueueResponse, toUsageEstimateResponse, toUsageSettingsResponse, toUsageTodayResponse, toHistoryResponse, toFireAlarmResponse
 - `work-settings-office-actions.controller.ts`: WorkSettingsOfficeActionsController
 - Tests: attachments.controller.full.test.ts, attachments.controller.test.ts, auto-starts.full.test.ts, codex-usage.controller.test.ts, days.controller.test.ts, files-space-attachments.controller.full.test.ts, files-space-attachments.controller.test.ts, git-state.controller.test.ts, ideas.controller.full.test.ts, ideas.controller.test.ts, initiatives.controller.full.test.ts, initiatives.controller.test.ts, office-limits.controller.test.ts, person-tasks.controller.test.ts, records-name-the-user.test.ts, saved-drop-reasons.controller.test.ts, saved-views.controller.full.test.ts, saved-views.controller.test.ts, search.controller.full.test.ts, search.controller.test.ts, target-branch.controller.test.ts, task-kinds.controller.test.ts, task-walks.full.test.ts, task-walks.test.ts, task-ways-back.controller.test.ts, tasks.controller.full.test.ts, tasks.controller.test.ts, test-targets-set-ups.controller.test.ts, usage-settings.controller.full.test.ts, usage-settings.controller.test.ts, usage-window-pause.controller.test.ts, work-engine.controller.test.ts
 
@@ -326,7 +327,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `branch-cleanup.ts`: BRANCH_CLEANUP, BRANCH_CLEANUP_EVERY_MS, KnownBranch, BranchCleanup
 - `branch-publications.ts`: BranchPublicationAsked, BranchPublishing, PublishingStage, PublishingPipeline, BranchPublicationOffer, BranchPublications
 - `conflict-resolutions.ts`: ConflictResolution, ConflictResolutions
-- `daily-caps.ts`: DailyCaps
+- `daily-caps.ts`: EngineDayUse, UsageToday, DailyCaps
 - `day-summary.ts`: DaySummary, DaySummaries
 - `dependency-events.ts`: publishDependencyChanges
 - `dropped-initiative-tasks.ts`: ITS_INITIATIVE_WAS_DROPPED, DroppedInitiativeTasks
@@ -497,7 +498,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `title.ts`: TITLE_LENGTH, titleProblem
 - `usage-estimate.ts`: HISTORY_WINS_AT, USAGE_MEASURES, UsageMeasure, DEFAULT_USAGE_MEASURES, StageTokens, UsageWindowName, StageUsage, StageUsages, WindowRatios, EngineWindowRatios, PipelineStage, EstimatedStage, EngineWindows, EngineUsage, UsageEstimateBasis, UsageEstimate, tasksInHistory, historyUsage, plannerUsage, movedTo, mergedUsage, countedTokens
 - `usage-settings.ts`: DEFAULT_WINDOW_CAP, WindowCaps, EngineCaps, UsageSettings, defaultEngineCaps, DEFAULT_USAGE_SETTINGS, measuresWith, EngineCapsChanges, engineCapsWithChanges, everyEngineCaps
-- `wait.ts`: Wait, reasonsOf, shortReasonsOf
+- `wait.ts`: Wait, reasonsOf, shortReasonsOf, usageShortReasonsOf
 - `who-asked.ts`: AskedMove, TaskWhoAsked, taskWhoAsked, taskWhoAskedSection, initiativePlanningOpenedBy
 - `work-engine.ts`: TaskModelAndEffort, TaskPersonEngine, TaskEngineLevels, TaskEngineMove, TaskEngineChange, sameEngine, changeTaskEngine, changeInitiativeEngine, taskEngineMoves, inheritedEngineMoves, pipelineChoiceMoves, removedEngineChanges, TaskOnItsEngine, tasksOnTheirEngines, onTask, inInitiative, moveTaskEngine, moveInitiativeEngine, EngineNames, taskEngineLines, initiativeEngineLines
 - `work-prompt-templates.fixtures.ts`: defaultWorkPrompts

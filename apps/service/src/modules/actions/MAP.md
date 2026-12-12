@@ -41,6 +41,7 @@ ActionLimits, ActionRuns, ActionRunHistory, ActionRunLogRead, ActionRunSource, A
 - `GET /projects/:id/actions/runs`: ActionRunsController.list
 - `GET /projects/:id/actions/source`: ActionRunsController.source
 - `POST /projects/:id/actions/:key/runs`: ActionRunsController.start
+- `GET /action-runs/in-use`: ActionRunsController.inUse
 - `POST /action-runs/:id/stop`: ActionRunsController.stop
 - `GET /action-runs/:id/log`: ActionRunsController.log
 - `GET /settings/actions`: ActionSettingsController.read

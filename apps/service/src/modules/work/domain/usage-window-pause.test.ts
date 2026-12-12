@@ -282,6 +282,7 @@ describe("startWaitsForUsage, while an engine's usage window is used up", () => 
         {
           reason: `Claude Code's 5-hour window is used up until ${timeMark(RESET, "short")}.`,
           short: `5-hour window used up · until ${timeMark(RESET, "short")}`,
+          usage: true,
         },
       ],
       resetsAt: RESET,

@@ -88,8 +88,8 @@ describe("capWaits", () => {
   it("holds the Start with every cap it would pass, until the last of them resets", () => {
     expect(capWaits([cap(IN_HALF_AN_HOUR), cap(IN_THREE_HOURS)], NOW)).toEqual({
       waits: [
-        { reason: `Resets ${IN_HALF_AN_HOUR.toISOString()}.`, short: "Cap" },
-        { reason: `Resets ${IN_THREE_HOURS.toISOString()}.`, short: "Cap" },
+        { reason: `Resets ${IN_HALF_AN_HOUR.toISOString()}.`, short: "Cap", usage: true },
+        { reason: `Resets ${IN_THREE_HOURS.toISOString()}.`, short: "Cap", usage: true },
       ],
       resetsAt: IN_THREE_HOURS,
     });

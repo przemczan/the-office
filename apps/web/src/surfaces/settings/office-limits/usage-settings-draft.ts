@@ -1,7 +1,25 @@
-import type { EngineId, UsageMeasure, UsageSettings } from "@the-office/contracts";
-import { MEASURES } from "../../../shell/work/usage-estimate-words.ts";
+import type { EngineCaps, EngineId, UsageMeasure } from "@the-office/contracts";
 
 export type CapKind = "fiveHour" | "sevenDay" | "dailyTokens" | "dailyDollars";
+
+/** The caps in the order an engine's card shows them: Window caps, then Daily caps. */
+export const CAP_KINDS: readonly CapKind[] = [
+  "fiveHour",
+  "sevenDay",
+  "dailyTokens",
+  "dailyDollars",
+];
+
+/** The measure a cap kind is estimated in: a cap holds a Start only while its measure is ticked. */
+export const CAP_MEASURES: Readonly<Record<CapKind, UsageMeasure>> = {
+  fiveHour: "fiveHourWindow",
+  sevenDay: "sevenDayWindow",
+  dailyTokens: "tokens",
+  dailyDollars: "cost",
+};
+
+export const isWindowCap = (kind: CapKind): kind is "fiveHour" | "sevenDay" =>
+  kind === "fiveHour" || kind === "sevenDay";
 
 /**
  * One engine id's caps as their fields read while the user types; an empty field is a cap that is
@@ -14,63 +32,28 @@ export interface CapsText {
   readonly dailyDollars: string;
 }
 
-export interface UsageSettingsDraft {
-  /** In `MEASURES` order, so a draft compares with the saved settings whatever order they came in. */
-  readonly measures: readonly UsageMeasure[];
-  readonly caps: readonly CapsText[];
-}
-
 const textOf = (cap: number | null): string => (cap === null ? "" : String(cap));
 
-export function draftOf(settings: UsageSettings): UsageSettingsDraft {
+/** An engine's saved caps as its card's fields read them. */
+export function capsTextOf({ engineId, windows, dailyTokens, dailyDollars }: EngineCaps): CapsText {
   return {
-    measures: MEASURES.filter((measure) => settings.measures.includes(measure)),
-    caps: settings.caps.map(({ engineId, windows, dailyTokens, dailyDollars }) => ({
-      engineId,
-      ...(windows && {
-        windows: { fiveHour: textOf(windows.fiveHour), sevenDay: textOf(windows.sevenDay) },
-      }),
-      dailyTokens: textOf(dailyTokens),
-      dailyDollars: textOf(dailyDollars),
-    })),
+    engineId,
+    ...(windows && {
+      windows: { fiveHour: textOf(windows.fiveHour), sevenDay: textOf(windows.sevenDay) },
+    }),
+    dailyTokens: textOf(dailyTokens),
+    dailyDollars: textOf(dailyDollars),
   };
-}
-
-export function withMeasure(
-  draft: UsageSettingsDraft,
-  measure: UsageMeasure,
-  ticked: boolean,
-): UsageSettingsDraft {
-  const others = draft.measures.filter((each) => each !== measure);
-  const measures = ticked ? [...others, measure] : others;
-  return { ...draft, measures: MEASURES.filter((each) => measures.includes(each)) };
 }
 
 export function capTextOf(caps: CapsText, kind: CapKind): string {
-  switch (kind) {
-    case "fiveHour":
-    case "sevenDay":
-      return caps.windows?.[kind] ?? "";
-    case "dailyTokens":
-    case "dailyDollars":
-      return caps[kind];
-  }
+  return isWindowCap(kind) ? (caps.windows?.[kind] ?? "") : caps[kind];
 }
 
-export function withCapText(
-  draft: UsageSettingsDraft,
-  engineId: EngineId,
-  kind: CapKind,
-  text: string,
-): UsageSettingsDraft {
-  return {
-    ...draft,
-    caps: draft.caps.map((caps) => {
-      if (caps.engineId !== engineId) return caps;
-      if (kind === "dailyTokens" || kind === "dailyDollars") return { ...caps, [kind]: text };
-      return caps.windows ? { ...caps, windows: { ...caps.windows, [kind]: text } } : caps;
-    }),
-  };
+/** The caps with one field as typed; a Window cap's field only on an engine with windows. */
+export function withCapText(caps: CapsText, kind: CapKind, text: string): CapsText {
+  if (!isWindowCap(kind)) return { ...caps, [kind]: text };
+  return caps.windows ? { ...caps, windows: { ...caps.windows, [kind]: text } } : caps;
 }
 
 /** A cap's field read as a number, or null when empty (off). */
@@ -98,4 +81,9 @@ export function capFieldProblem(kind: CapKind, text: string): string | undefined
         ? undefined
         : "Give dollars above 0, such as 20 or 7.5, or leave it empty for no cap.";
   }
+}
+
+/** A cap's field as the number it holds, or null when it is empty or has a problem. */
+export function capNumberOf(kind: CapKind, text: string): number | null {
+  return capFieldProblem(kind, text) === undefined ? capOf(text) : null;
 }

@@ -176,6 +176,12 @@ export const queuedOnNowSchema = z.object({
   reasons: z.array(z.string()),
   /** As `QueuedTask.shortReasons` in work.ts: one per reason, in the same order. */
   shortReasons: z.array(z.string()),
+  /**
+   * The short reasons among `shortReasons` that are usage's: a Window cap, a Daily cap, a used-up
+   * window, no Stand-in Engine with room, or an engine set for the Task until its usage resets;
+   * empty for a Task queued before they were kept, until the queue's next release.
+   */
+  usageShortReasons: z.array(z.string()),
 });
 export type QueuedOnNow = z.infer<typeof queuedOnNowSchema>;
 

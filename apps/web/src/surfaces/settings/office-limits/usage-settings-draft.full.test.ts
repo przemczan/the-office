@@ -1,42 +1,43 @@
-import type { UsageSettings } from "@the-office/contracts";
+import type { EngineCaps } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { capFieldProblem, draftOf, withMeasure } from "./usage-settings-draft.ts";
+import { capFieldProblem, capNumberOf, capsTextOf, withCapText } from "./usage-settings-draft.ts";
 
-const SAVED: UsageSettings = {
-  measures: ["fiveHourWindow", "tokens"],
-  caps: [
-    {
-      engineId: "claude-code",
-      windows: { fiveHour: 90, sevenDay: null },
-      dailyTokens: null,
-      dailyDollars: 12.5,
-    },
-    { engineId: "openai-compatible-api", dailyTokens: 2_000_000, dailyDollars: null },
-  ],
+const WITH_WINDOWS: EngineCaps = {
+  engineId: "claude-code",
+  windows: { fiveHour: 90, sevenDay: null },
+  dailyTokens: null,
+  dailyDollars: 12.5,
 };
 
-describe("the Usage card's draft", () => {
-  it("reads the saved settings back unchanged, the measures in the checkboxes' order", () => {
-    const draft = draftOf(SAVED);
+const WITHOUT_WINDOWS: EngineCaps = {
+  engineId: "openai-compatible-api",
+  dailyTokens: 2_000_000,
+  dailyDollars: null,
+};
 
-    expect(draft.measures).toEqual(["tokens", "fiveHourWindow"]);
-    expect(draft.caps[0]).toEqual({
+describe("an engine card's fields", () => {
+  it("read the saved caps back unchanged, an off cap empty", () => {
+    expect(capsTextOf(WITH_WINDOWS)).toEqual({
       engineId: "claude-code",
       windows: { fiveHour: "90", sevenDay: "" },
       dailyTokens: "",
       dailyDollars: "12.5",
     });
+    expect(capsTextOf(WITHOUT_WINDOWS)).toEqual({
+      engineId: "openai-compatible-api",
+      dailyTokens: "2000000",
+      dailyDollars: "",
+    });
   });
 
-  it("ticks and unticks measures in the checkboxes' order", () => {
-    const ticked = withMeasure(draftOf(SAVED), "cost", true);
-    expect(ticked.measures).toEqual(["tokens", "fiveHourWindow", "cost"]);
-
-    const none = (["tokens", "fiveHourWindow", "cost"] as const).reduce(
-      (draft, measure) => withMeasure(draft, measure, false),
-      ticked,
+  it("take a Window cap only on an engine with windows", () => {
+    expect(withCapText(capsTextOf(WITH_WINDOWS), "sevenDay", "60").windows).toEqual({
+      fiveHour: "90",
+      sevenDay: "60",
+    });
+    expect(withCapText(capsTextOf(WITHOUT_WINDOWS), "fiveHour", "60")).toEqual(
+      capsTextOf(WITHOUT_WINDOWS),
     );
-    expect(none.measures).toEqual([]);
   });
 
   it.each([
@@ -49,5 +50,11 @@ describe("the Usage card's draft", () => {
     ["dailyDollars", "ten"],
   ] as const)("holds Save on a %s cap of %s", (kind, text) => {
     expect(capFieldProblem(kind, text)).toBeDefined();
+    expect(capNumberOf(kind, text)).toBeNull();
+  });
+
+  it("reads tokens typed with thousands separators", () => {
+    expect(capNumberOf("dailyTokens", "200,000")).toBe(200_000);
+    expect(capNumberOf("dailyTokens", "")).toBeNull();
   });
 });

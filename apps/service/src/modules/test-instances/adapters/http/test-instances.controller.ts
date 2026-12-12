@@ -2,6 +2,7 @@ import { Controller, Get, Param, ParseUUIDPipe, Query, UseFilters } from "@nestj
 import {
   type EntryPoint,
   type InitiativeTestInstances,
+  type InUse,
   type ProjectTestInstances as ProjectTestInstancesResponse,
   type TestInstanceLog,
 } from "@the-office/contracts";
@@ -21,8 +22,9 @@ const logQuerySchema = z.object({ from: z.coerce.number().int().min(0).default(0
 type LogQuery = z.infer<typeof logQuerySchema>;
 
 /**
- * The Test instances of the Initiative page and the Project page (spec §2.12): list and log; launching
- * and stopping are Office actions (`TestInstanceOfficeActionsController`).
+ * The Test instances of the Initiative page and the Project page (spec §2.12): list and log, and how
+ * many count against Test instances at once now; launching and stopping are Office actions
+ * (`TestInstanceOfficeActionsController`).
  */
 @Controller()
 @UseFilters(TestInstanceRefusalsFilter)
@@ -37,6 +39,11 @@ export class TestInstancesController {
   @Get("projects/:id/test-instances")
   async listOfProject(@Param("id") id: string): Promise<ProjectTestInstancesResponse> {
     return projectInstancesResponse(await this.instances.listForProject(id));
+  }
+
+  @Get("test-instances/in-use")
+  async inUse(): Promise<InUse> {
+    return { inUse: await this.instances.inUse() };
   }
 
   @Get("test-instances/:id/log")

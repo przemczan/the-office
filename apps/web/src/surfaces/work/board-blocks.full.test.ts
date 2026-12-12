@@ -73,6 +73,7 @@ function queued(taskId: string, place: number): QueuedTask {
     queuedAt: "2026-11-14T09:00:00.000Z",
     reasons: [],
     shortReasons: [],
+    usageShortReasons: [],
     behind: [],
   };
 }

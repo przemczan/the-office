@@ -269,10 +269,12 @@ describe("onStandIns", () => {
       {
         reason: WORK_CAP_WORDS,
         short: `5-hour window cap (80%) · resets ${timeMark(IN_THREE_HOURS, "short")}`,
+        usage: true,
       },
       {
         reason: `No Stand-in Engine has room either: Personal: 5-hour window cap (80%) · resets ${timeMark(IN_FOUR_HOURS, "short")}.`,
         short: "No stand-in with room",
+        usage: true,
       },
     ]);
     expect(weighed.resets).toEqual([IN_THREE_HOURS, IN_FOUR_HOURS]);
@@ -286,6 +288,7 @@ describe("onStandIns", () => {
       {
         reason: WORK_CAP_WORDS,
         short: `5-hour window cap (80%) · resets ${timeMark(IN_THREE_HOURS, "short")}`,
+        usage: true,
       },
     ]);
     expect(withLabOnly).toEqual(withoutStandIns);
@@ -340,10 +343,12 @@ describe("onStandIns past the usage caps", () => {
       {
         reason: `Work's 7-day window is used up until ${timeMark(IN_FOUR_HOURS, "short")}.`,
         short: expect.any(String),
+        usage: true,
       },
       {
         reason: `No Stand-in Engine has room either: Personal: 5-hour window used up · until ${timeMark(IN_THREE_HOURS, "short")}.`,
         short: "No stand-in with room",
+        usage: true,
       },
     ]);
   });
@@ -380,10 +385,12 @@ describe("onStandIns under an engine override", () => {
       {
         reason: WORK_CAP_WORDS,
         short: `5-hour window cap (80%) · resets ${timeMark(IN_THREE_HOURS, "short")}`,
+        usage: true,
       },
       {
         reason: `Work is set for this Task (it uses no Stand-in Engine) and waits for the reset ${timeMark(IN_THREE_HOURS, "sentence")}.`,
         short: `Work is set for this Task · resets ${timeMark(IN_THREE_HOURS, "short")}`,
+        usage: true,
       },
     ]);
     expect(weighed.resets).toEqual([IN_THREE_HOURS]);
@@ -395,6 +402,7 @@ describe("onStandIns under an engine override", () => {
     expect(weighed.waits.at(-1)).toEqual({
       reason: `Work is set for its Initiative (it uses no Stand-in Engine) and waits for the reset ${timeMark(IN_THREE_HOURS, "sentence")}.`,
       short: `Work is set for its Initiative · resets ${timeMark(IN_THREE_HOURS, "short")}`,
+      usage: true,
     });
   });
 
@@ -420,6 +428,7 @@ describe("onStandIns under an engine override", () => {
     expect(weighed.waits.at(-1)).toEqual({
       reason: `Work is set for this Task (it uses no Stand-in Engine) and waits for the reset ${timeMark(new Date(2026, 10, 5, 14, 30), "sentence")}.`,
       short: `Work is set for this Task · resets ${timeMark(new Date(2026, 10, 5, 14, 30), "short")}`,
+      usage: true,
     });
   });
 
@@ -435,10 +444,12 @@ describe("onStandIns under an engine override", () => {
       {
         reason: `Work's 7-day window is used up until ${timeMark(IN_FOUR_HOURS, "short")}.`,
         short: expect.any(String),
+        usage: true,
       },
       {
         reason: `Work is set for this Task (it uses no Stand-in Engine) and waits for the reset ${timeMark(IN_FOUR_HOURS, "sentence")}.`,
         short: `Work is set for this Task · resets ${timeMark(IN_FOUR_HOURS, "short")}`,
+        usage: true,
       },
     ]);
     expect(onStandIns(usage(), forced("task"), "start-anyway").waits).toEqual([]);

@@ -563,8 +563,11 @@ test.describe("the usage figure", () => {
     await page.goto("/now");
     await expect(page.locator(".now-tokens")).toContainText("42% of Home account's 5-hour window");
 
-    await page.goto("/settings/office-limits");
-    await expect(page.getByText(/^The 5-hour window: 42% used · resets /)).toBeVisible();
+    await page.goto("/settings/office-limits?tab=usage");
+    const fiveHour = page
+      .getByRole("region", { name: "Home account", exact: true })
+      .locator(".cap-row", { hasText: "5-hour window" });
+    await expect(fiveHour.getByText(/^42% used · resets /)).toBeVisible();
   });
 
   test("three engines show a column each, 5h over 7d, in the engines' order, and open a list of each", async ({

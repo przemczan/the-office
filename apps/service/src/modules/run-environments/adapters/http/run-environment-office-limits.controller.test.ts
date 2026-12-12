@@ -1,5 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import {
+  inUseSchema,
   runEnvironmentOfficeLimitsSchema,
   type RunEnvironmentOfficeLimits,
   type RunEnvironmentOfficeLimitsChange,
@@ -14,7 +15,11 @@ import { WebEventForwarding } from "../../../../platform/websocket/web-event-for
 import { HostCores } from "../../application/host-cores.js";
 import { RunEnvironmentOfficeLimits as OfficeLimits } from "../../application/run-environment-office-limits.js";
 import { RunEnvironmentSlots } from "../../application/run-environment-slots.js";
-import { RunEnvironmentSettingsChanged } from "../../domain/run-environment-events.js";
+import {
+  RunEnvironmentSettingsChanged,
+  RunEnvironmentStarted,
+  RunEnvironmentStopped,
+} from "../../domain/run-environment-events.js";
 import { DEFAULT_RUN_ENVIRONMENT_OPTIONS } from "../../domain/run-environment.js";
 import { RunEnvironmentSettings } from "../../ports/run-environment-settings.js";
 import { PostgresRunEnvironmentSettings } from "../postgres/postgres-run-environment-settings.js";
@@ -131,5 +136,39 @@ describe("/api/settings/run-environments", () => {
     expect(((await refused.json()) as { message: string }).message).toContain(problem);
     expect(published).toEqual([]);
     expect(await read()).toMatchObject(DEFAULTS);
+  });
+});
+
+async function inUse(): Promise<number> {
+  const response = await fetch(`${url}/api/run-environments/in-use`);
+  expect(response.status).toBe(200);
+  return inUseSchema.parse(await response.json()).inUse;
+}
+
+describe("/api/run-environments/in-use", () => {
+  it("counts the run environments holding a slot of Run environments at once", async () => {
+    const slots = app.get(RunEnvironmentSlots);
+    expect(await inUse()).toBe(0);
+
+    await slots.take("task-1", () => undefined);
+    await slots.take("task-2", () => undefined);
+    expect(await inUse()).toBe(2);
+
+    await slots.release("task-1");
+    expect(await inUse()).toBe(1);
+    await slots.release("task-2");
+  });
+
+  it("is announced as a run environment starts and stops", () => {
+    const forwarding = app.get(WebEventForwarding);
+
+    expect(
+      [new RunEnvironmentStarted("task-1", "project-1"), new RunEnvironmentStopped("task-1")].map(
+        (event) => forwarding.toWebEvent(event),
+      ),
+    ).toEqual([
+      { type: "run-environment.in-use-changed", occurredAt: expect.any(String) },
+      { type: "run-environment.in-use-changed", occurredAt: expect.any(String) },
+    ]);
   });
 });

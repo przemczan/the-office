@@ -151,9 +151,13 @@ export const runEnvironmentOfficeLimitsSchema = runEnvironmentOfficeLimitsChange
 });
 export type RunEnvironmentOfficeLimits = z.infer<typeof runEnvironmentOfficeLimitsSchema>;
 
-/** The run environments' Office limits changed: Settings › Office limits reads them again. */
+/**
+ * The run environments' Office limits changed, or a Task's run environment started or stopped, so
+ * the number in use changed: Settings › Office limits reads them again.
+ */
 export const runEnvironmentWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("run-environment-settings.changed") }),
+  webEventSchema.extend({ type: z.literal("run-environment.in-use-changed") }),
 ]);
 export type RunEnvironmentWebEvent = z.infer<typeof runEnvironmentWebEventSchema>;
 

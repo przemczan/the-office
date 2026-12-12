@@ -1201,7 +1201,12 @@ describe("The queue", () => {
     });
     expect(response.status).toBe(200);
     expect(answer.task.state).toBe("ready");
-    const shortly = { reasons: [ONLY_DESK], shortReasons: ["Office-wide limit reached (1)"] };
+    // The Office-wide limit isn't usage's.
+    const shortly = {
+      reasons: [ONLY_DESK],
+      shortReasons: ["Office-wide limit reached (1)"],
+      usageShortReasons: [],
+    };
     expect(answer.queued).toMatchObject({ taskId: second.id, ...shortly });
     expect(webEventsOf(work)).toEqual([{ type: "task.queued", taskId: second.id }]);
     expect(await ownQueue()).toEqual([second.id]);

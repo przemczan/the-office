@@ -606,6 +606,11 @@ export class TestInstances implements OnModuleInit {
     return { ...instance, branch: launch.branch };
   }
 
+  /** How many instances take a slot of Test instances at once now, as a launch counts them. */
+  async inUse(): Promise<number> {
+    return countedTowardTheLimit(await this.repository.active()).length;
+  }
+
   /** Waits for the launches and stops going on in the background, for a test. */
   async settled(): Promise<void> {
     while (this.background.size > 0) await Promise.all(this.background);

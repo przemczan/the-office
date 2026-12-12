@@ -1608,6 +1608,12 @@ export const queuedTaskSchema = z.object({
    * queued before short reasons until the queue's next release.
    */
   shortReasons: z.array(z.string()),
+  /**
+   * The short reasons among `shortReasons` that are usage's: a Window cap, a Daily cap, a used-up
+   * window, no Stand-in Engine with room, or an engine set for the Task until its usage resets;
+   * empty for a Task queued before they were kept, until the queue's next release.
+   */
+  usageShortReasons: z.array(z.string()),
   /** The Tasks it was queued behind for an Overlap, each until it is Done or Dropped. */
   behind: z.array(z.uuid()),
 });
@@ -2161,6 +2167,25 @@ export const usageSettingsSchema = z.object({
     }),
 });
 export type UsageSettings = z.infer<typeof usageSettingsSchema>;
+
+/** One engine's use in the office day, as its Daily caps weigh it: a model with no price adds no dollars. */
+export const engineDayUseSchema = z.object({
+  engineId: engineIdSchema,
+  tokens: z.int().nonnegative(),
+  dollars: z.number().nonnegative(),
+});
+export type EngineDayUse = z.infer<typeof engineDayUseSchema>;
+
+/**
+ * GET /settings/usage/today, Settings › Office limits: each engine's use in the office day beside
+ * its Daily caps, one entry per engine of `UsageSettings.caps`, in the same order.
+ */
+export const usageTodaySchema = z.object({
+  /** When the office day ends and the Daily caps reset. */
+  resetsAt: z.iso.datetime(),
+  engines: z.array(engineDayUseSchema),
+});
+export type UsageToday = z.infer<typeof usageTodaySchema>;
 
 /**
  * How the fire alarm was sounded (spec §2.8), strictest first: Safe pause ASAP, after the current

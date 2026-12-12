@@ -218,8 +218,12 @@ describe("NowService", () => {
     app.get(StartQueueForTests).queued = [
       {
         taskId: queuedId,
-        reasons: ["The Project limit is reached: 1 of its Tasks is running."],
-        shortReasons: ["Project limit reached (1)"],
+        reasons: [
+          "The Project limit is reached: 1 of its Tasks is running.",
+          "The Claude Code engine's Daily cap of $5.00 would be passed.",
+        ],
+        shortReasons: ["Project limit reached (1)", "Daily cap ($5.00) · resets 00:00"],
+        usageShortReasons: ["Daily cap ($5.00) · resets 00:00"],
       },
     ];
     app.get(OfficeOffBoardTasksForTests).offBoardTasks.set(taskId, {
@@ -257,7 +261,8 @@ describe("NowService", () => {
         taskId: queuedId,
         madeFor: "onboard",
         place: 1,
-        shortReasons: ["Project limit reached (1)"],
+        shortReasons: ["Project limit reached (1)", "Daily cap ($5.00) · resets 00:00"],
+        usageShortReasons: ["Daily cap ($5.00) · resets 00:00"],
       }),
     ]);
   });

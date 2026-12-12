@@ -86,6 +86,7 @@ import { DropReasonsSection } from "./surfaces/settings/drop-reasons/drop-reason
 import { OfficeInstructionsSection } from "./surfaces/settings/office-instructions/office-instructions-section.tsx";
 import { PromptTemplatesSection } from "./surfaces/settings/prompt-templates/prompt-templates-section.tsx";
 import { OfficeLimitsSection } from "./surfaces/settings/office-limits/office-limits-section.tsx";
+import { officeLimitsSearchOf } from "./surfaces/settings/office-limits/office-limits-tabs.ts";
 import { SettingsPage } from "./surfaces/settings/settings-page.tsx";
 import { CodePage } from "./surfaces/sign-in/code-page.tsx";
 import { SignInPage } from "./surfaces/sign-in/sign-in-page.tsx";
@@ -931,6 +932,7 @@ const settingsOfficeLimitsRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: "office-limits",
   component: OfficeLimitsSection,
+  validateSearch: officeLimitsSearchOf,
   staticData: { title: "Settings" },
 });
 

@@ -41,6 +41,7 @@ function queuedTask(reasons: readonly [string, string][]): QueuedTask {
     queuedAt: "2026-11-13T09:00:00.000Z",
     reasons: reasons.map(([reason]) => reason),
     shortReasons: reasons.map(([, short]) => short),
+    usageShortReasons: [],
     behind: [],
   };
 }

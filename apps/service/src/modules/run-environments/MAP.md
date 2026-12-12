@@ -60,6 +60,7 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, R
 - `GET /projects/:id/run-environment`: ProjectRunEnvironmentsController.read
 - `PUT /projects/:id/run-environment`: ProjectRunEnvironmentsController.change
 - `GET /settings/run-environments`: RunEnvironmentOfficeLimitsController.read
+- `GET /run-environments/in-use`: RunEnvironmentOfficeLimitsController.inUse
 
 ## Tables
 

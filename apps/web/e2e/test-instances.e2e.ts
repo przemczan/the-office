@@ -73,30 +73,34 @@ async function portsSaved(page: Page): Promise<void> {
   expect(saved.status()).toBe(200);
 }
 
-/** The Office limits card, by its own first row. */
-function limitsCard(page: Page): Locator {
-  return page.locator("section:not(:has(section))", { hasText: "Test instances at once" });
+/** An Office limits card, by one of its rows. */
+function limitsCard(page: Page, row: string): Locator {
+  return page.locator("section:not(:has(section))", { hasText: row });
 }
 
 test(
-  "Office limits' Test instances card saves the three limits and refuses a port out of range",
+  "Office limits saves the test instances' three limits and refuses a port out of range",
   { tag: "@smoke" },
   async ({ page }) => {
     try {
-      await page.goto("/settings/office-limits");
-      const card = limitsCard(page);
-      const atOnce = card.getByRole("status", { name: "test instances at once" });
+      // Test instances at once is on At once; the Idle time and the Proxy ports on Services.
+      await page.goto("/settings/office-limits?tab=at-once");
+      const atOnceCard = limitsCard(page, "Test instances at once");
+      const atOnce = atOnceCard.getByRole("status", { name: "test instances at once" });
+      await expect(atOnce).toHaveText("2");
+      await atOnceCard.getByRole("button", { name: "Raise test instances at once" }).click();
+      await expect(atOnce).toHaveText("3");
+
+      await page.goto("/settings/office-limits?tab=services");
+      const card = limitsCard(page, "Idle time");
       const idle = card.getByRole("status", { name: "the Idle time" });
       const first = card.getByLabel("First proxy port");
       const last = card.getByLabel("Last proxy port");
-      await expect(atOnce).toHaveText("2");
       await expect(idle).toHaveText("30 min");
       await expect(first).toHaveValue("4400");
       await expect(last).toHaveValue("4419");
       await expect(card).toContainText("20 ports");
 
-      await card.getByRole("button", { name: "Raise test instances at once" }).click();
-      await expect(atOnce).toHaveText("3");
       await card.getByRole("button", { name: "Raise the Idle time" }).click();
       await expect(idle).toHaveText("35 min");
       // The count follows the typed ports at once, so wait for each save before going on.
@@ -108,7 +112,6 @@ test(
       await expect(card).toContainText("4 ports");
 
       await page.reload();
-      await expect(atOnce).toHaveText("3");
       await expect(idle).toHaveText("35 min");
       await expect(first).toHaveValue("4396");
       await expect(last).toHaveValue("4399");
@@ -138,6 +141,10 @@ test(
       await page.reload();
       await expect(first).toHaveValue("4396");
       await expect(refusal).toHaveCount(0);
+
+      // The three are saved whole: Services' saves kept the raised Test instances at once.
+      await page.goto("/settings/office-limits?tab=at-once");
+      await expect(atOnce).toHaveText("3");
     } finally {
       await saveSettings(page, DEFAULT_TEST_INSTANCE_SETTINGS);
     }

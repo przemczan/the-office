@@ -314,6 +314,7 @@ function noStandInWait(
   return {
     reason: `No Stand-in Engine has room either: ${[...new Set(held)].join("; ")}.`,
     short: "No stand-in with room",
+    usage: true,
   };
 }
 
@@ -332,6 +333,7 @@ function forcedEngineWait(
   return {
     reason: `${setFor} (it uses no Stand-in Engine) and waits for the reset ${resetWords(resetsAt)}.`,
     short: `${setFor} · resets ${shortResetWords(resetsAt)}`,
+    usage: true,
   };
 }
 

@@ -430,6 +430,7 @@ describe("Now's Off-board Tasks", () => {
           place: 1,
           reasons: ["The Project limit is reached: 1 of its Tasks is running."],
           shortReasons: ["Project limit reached (1)"],
+          usageShortReasons: [],
         },
       ],
     });
@@ -467,6 +468,7 @@ describe("Now's Queue", () => {
                 "The Project limit is reached: 1 of its Tasks is running.",
               ],
               shortReasons: ["Office-wide limit reached (3)"],
+              usageShortReasons: [],
             },
           ],
         },
@@ -513,6 +515,7 @@ describe("Now's Queue", () => {
           place: 1,
           reasons: [],
           shortReasons: [],
+          usageShortReasons: [],
         },
       ],
     });

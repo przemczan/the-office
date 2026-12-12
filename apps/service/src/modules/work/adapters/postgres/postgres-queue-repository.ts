@@ -203,6 +203,7 @@ async function saveQueued(transaction: Transaction, queued: QueuedTask): Promise
     ...queued,
     reasons: [...queued.reasons],
     shortReasons: [...queued.shortReasons],
+    usageShortReasons: [...queued.usageShortReasons],
     behind: [...queued.behind],
   };
   await transaction
@@ -210,7 +211,12 @@ async function saveQueued(transaction: Transaction, queued: QueuedTask): Promise
     .values(row)
     .onConflictDoUpdate({
       target: queue.taskId,
-      set: { reasons: row.reasons, shortReasons: row.shortReasons, behind: row.behind },
+      set: {
+        reasons: row.reasons,
+        shortReasons: row.shortReasons,
+        usageShortReasons: row.usageShortReasons,
+        behind: row.behind,
+      },
     });
 }
 
@@ -229,7 +235,17 @@ function toQueuedTask({
   queuedBy,
   reasons,
   shortReasons,
+  usageShortReasons,
   behind,
 }: QueueRow): QueuedTask {
-  return { taskId, place, queuedAt, queuedBy: starterOf(queuedBy), reasons, shortReasons, behind };
+  return {
+    taskId,
+    place,
+    queuedAt,
+    queuedBy: starterOf(queuedBy),
+    reasons,
+    shortReasons,
+    usageShortReasons,
+    behind,
+  };
 }

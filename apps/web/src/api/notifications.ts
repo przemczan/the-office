@@ -21,6 +21,7 @@ import {
   sendToApiWithNoAnswer,
 } from "./api-client.ts";
 import { readEvent, type EventCacheUpdates } from "./event-stream-provider.tsx";
+import { usageTodayQuery } from "./work.ts";
 
 export const nowQueries = {
   /** Now and the status strip, kept current by `now.changed`. */
@@ -103,10 +104,12 @@ export function reportActivity(activity: UserActivityReport): Promise<void> {
 /**
  * Now comes whole with each change, and each Notification as raised and as cleared, so the page,
  * the strip and the channels refetch nothing of them. Since you left is each user's own, so each
- * `now.changed` has it read again.
+ * `now.changed` has it read again, as is the use of the office day, which it follows as tokens
+ * are counted.
  */
 export const notificationEventCacheUpdates: EventCacheUpdates = {
   "now.changed": (event, queryClient) => {
+    void queryClient.invalidateQueries({ queryKey: usageTodayQuery().queryKey });
     const now = nowQueries.now().queryKey;
     const sinceYouLeft = nowQueries.sinceYouLeft().queryKey;
     const changed = readEvent(notificationsWebEventSchema, event, queryClient, [now, sinceYouLeft]);

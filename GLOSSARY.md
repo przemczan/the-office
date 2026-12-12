@@ -345,11 +345,11 @@ What a Ready Task's whole Pipeline is expected to use on each engine it uses, in
 _Avoid_: Budget (a Stage's token limit), forecast, quota estimate
 
 **Usage window**:
-One of an engine's limits on use over time, each with a reset time: on a Claude Code engine the 5-hour window, the 7-day window or a model's weekly window; on a Codex engine on a ChatGPT plan the 5-hour and the 7-day window its plan gives (a window of any other length, such as the Free plan's one 30-day window, is left unread). A Codex engine on an API key, a Copilot CLI engine and a Gemini CLI engine have none (Copilot's monthly premium requests aren't read as one). It is **used up** when the engine refuses turns until its reset; a Task whose turn is refused then is paused by the usage window ([2.1](docs/spec/2.1.5-planning-and-start.md#a-pause-by-the-usage-window)). Not a Window cap, which is the user's own limit on what a Start may spend of a window.
+One of an engine's limits on use over time, each with a reset time: on a Claude Code engine signed in with an account the 5-hour window, the 7-day window or a model's weekly window; on a Codex engine on a ChatGPT plan the 5-hour and the 7-day window its plan gives (a window of any other length, such as the Free plan's one 30-day window, is left unread). A Claude Code or Codex engine on an API key, a Copilot CLI engine and a Gemini CLI engine have none (Copilot's monthly premium requests aren't read as one). It is **used up** when the engine refuses turns until its reset; a Task whose turn is refused then is paused by the usage window ([2.1](docs/spec/2.1.5-planning-and-start.md#a-pause-by-the-usage-window)). Not a Window cap, which is the user's own limit on what a Start may spend of a window.
 _Avoid_: Quota, rate limit, plan limit
 
 **Window cap**:
-The cap of a Claude Code engine or a Codex engine on a ChatGPT plan, one for each of its windows, on how much of a Usage window (the 5-hour or the 7-day window) a Start may bring the window to, with its Usage estimate, before it waits in the Queue for the reset. A Start that would pass it first runs the Task on a Stand-in Engine with room, and waits only when none has.
+The cap of an engine with Usage windows (a Claude Code engine signed in with an account, a Codex engine on a ChatGPT plan), one for each of its windows, on how much of a Usage window (the 5-hour or the 7-day window) a Start may bring the window to, with its Usage estimate, before it waits in the Queue for the reset. A Start that would pass it first runs the Task on a Stand-in Engine with room, and waits only when none has.
 _Avoid_: Quota gate, budget, limit (the Office-wide limit, Project limits and Task limits count started Tasks), threshold
 
 **Window start**:
@@ -693,7 +693,7 @@ The CPUs each service of a run environment may use, set Office-wide in Settings 
 _Avoid_: CPU cap, CPU quota, cpus
 
 **Run environments at once**:
-How many run environments may be running together across The Office, 2 by default, set in Settings › Office limits' Run environments card. A Stage past it shows "Waiting for a run environment" until one stops; raising it lets a waiting Stage start at once, lowering it stops none.
+How many run environments may be running together across The Office, 2 by default, set in Settings › Office limits' At once tab. A Stage past it shows "Waiting for a run environment" until one stops; raising it lets a waiting Stage start at once, lowering it stops none.
 _Avoid_: run environment slots, concurrency limit
 
 **Test target**:
@@ -769,15 +769,15 @@ The one named Docker volume per Project that holds the build tools' caches for B
 _Avoid_: cache folder, artifact cache
 
 **Test instances at once**:
-How many Test instances may be Building, Installing or Running together across The Office, 2 by default, 1 to 6, set in Settings › Office limits' Test instances card; counted apart from Run environments at once. A launch over it is refused.
+How many Test instances may be Building, Installing or Running together across The Office, 2 by default, 1 to 6, set in Settings › Office limits' At once tab; counted apart from Run environments at once. A launch over it is refused.
 _Avoid_: preview slots, sandbox limit
 
 **Idle time**:
-How long a Running Hosted Test instance may go with no request before The Office stops it, 30 minutes by default, set in Settings › Office limits' Test instances card.
+How long a Running Hosted Test instance may go with no request before The Office stops it, 30 minutes by default, set in Settings › Office limits' Services tab.
 _Avoid_: timeout, TTL, sleep
 
 **Proxy ports**:
-The range of ports on `OFFICE_HOST` the test instance proxy gives out, one per Hosted Test instance while it is Building or Running, 4400 to 4419 by default, set in Settings › Office limits' Test instances card. Opened in a firewall only to reach Test instances from the local network.
+The range of ports on `OFFICE_HOST` the test instance proxy gives out, one per Hosted Test instance while it is Building or Running, 4400 to 4419 by default, set in Settings › Office limits' Services tab. Opened in a firewall only to reach Test instances from the local network.
 _Avoid_: preview ports, instance ports
 
 **Hand-off link**:

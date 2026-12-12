@@ -440,8 +440,10 @@ describe("a start", () => {
     await expect(
       testbed.runs.start("shop", "install-phone", FROM_MAIN, ANN),
     ).resolves.toMatchObject({ status: { kind: "test-target" } });
+    expect(await testbed.runs.commandRunsInUse()).toBe(1);
     expect(testbed.published.some((event) => event instanceof ActionSettingsChanged)).toBe(true);
     await testbed.runs.stopEachCommandRun({ kind: "restart" });
+    expect(await testbed.runs.commandRunsInUse()).toBe(0);
   });
 
   it("refuses Actions at once outside its bounds", async () => {

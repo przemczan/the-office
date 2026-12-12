@@ -23,6 +23,11 @@ export const queue = pgTable("queue", {
     .array()
     .notNull()
     .default(sql`'{}'`),
+  /** The short reasons among `short_reasons` that are usage's; none until a release on a row queued before them. */
+  usageShortReasons: text("usage_short_reasons")
+    .array()
+    .notNull()
+    .default(sql`'{}'`),
   /** The Tasks it was queued behind for an Overlap; a Task is dropped, never deleted, so ids hold. */
   behind: uuid("behind")
     .array()

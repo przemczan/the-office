@@ -5,6 +5,7 @@ import {
   actionRunSourceTipSchema,
   actionRunWebEventSchema,
   actionSettingsSchema,
+  inUseSchema,
   projectActionRunsSchema,
   type ActionRun,
   type ActionRunLog,
@@ -57,6 +58,12 @@ export const actionRunQueries = {
       gcTime: 0,
       retry: false,
     }),
+  /** Settings › Office limits' Actions card: how many runs count against Actions at once. */
+  inUse: () =>
+    queryOptions({
+      queryKey: [...ACTION_RUNS, "in-use"],
+      queryFn: ({ signal }) => getFromApi("/action-runs/in-use", inUseSchema, signal),
+    }),
   /** Settings › Office limits' Actions card: Actions at once. */
   settings: () =>
     queryOptions({
@@ -106,7 +113,10 @@ export const actionRunEventInvalidations: Readonly<
   [ACTION_RUN_CHANGED]: (event) => {
     const parsed = actionRunWebEventSchema.safeParse(event);
     if (!parsed.success || parsed.data.type !== ACTION_RUN_CHANGED) return [ACTION_RUNS];
-    return [actionRunQueries.ofProject(parsed.data.projectId).queryKey];
+    return [
+      actionRunQueries.inUse().queryKey,
+      actionRunQueries.ofProject(parsed.data.projectId).queryKey,
+    ];
   },
   "action-settings.changed": () => [SETTINGS],
 };

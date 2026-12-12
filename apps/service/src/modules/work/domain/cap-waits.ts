@@ -149,7 +149,7 @@ export function capWaits(exceeded: readonly ExceededCap[], now: Date): CapWaits 
   const lastReset = Math.max(...exceeded.map(({ resetsAt }) => resetsAt.getTime()));
   if (lastReset - now.getTime() <= PROMPT_CACHE_HOUR) return NO_CAP_WAITS;
   return {
-    waits: exceeded.map(({ words, short }) => ({ reason: words, short })),
+    waits: exceeded.map(({ words, short }) => ({ reason: words, short, usage: true })),
     resetsAt: new Date(lastReset),
   };
 }
@@ -167,7 +167,10 @@ export function startWaitsForUsage(usage: UsageAtStart): CapWaits {
     reset === undefined ? [] : [reset.getTime()],
   );
   return {
-    waits: [...usedUp.map(({ words, short }) => ({ reason: words, short })), ...caps.waits],
+    waits: [
+      ...usedUp.map(({ words, short }) => ({ reason: words, short, usage: true as const })),
+      ...caps.waits,
+    ],
     resetsAt: new Date(Math.max(...resets)),
   };
 }

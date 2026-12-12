@@ -4,10 +4,11 @@ import {
   FILES_SPACE_UPLOAD_SIZE_LIMIT,
   type FilesSpaceSettings,
 } from "@the-office/contracts";
-import { Card, Input, Stepper } from "@the-office/ui";
+import { Input, Stepper } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { filesSpaceQueries, setFilesSpaceSettings } from "../../../api/files.ts";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { SettingsProblem } from "../settings-card-parts.tsx";
+import { LimitCard, LimitRow } from "./limit-row.tsx";
 
 /** The Upload size limit is typed in decimal GB, as the spec states it (2.17 Defaults). */
 const BYTES_A_GB = 1_000_000_000;
@@ -38,7 +39,8 @@ export function uploadSizeLimitOf(
   return { bytes };
 }
 
-function daysWords(days: number): string {
+/** "1 day", "30 days". */
+export function daysWords(days: number): string {
   return days === 1 ? "1 day" : `${days} days`;
 }
 
@@ -79,12 +81,18 @@ export function FilesSpacesCard(): ReactNode {
     }
   };
   return (
-    <Card title={<SettingsCardTitle icon="folder">Files spaces</SettingsCardTitle>}>
-      <div className="stepper-row">
-        <div className="stepper-row-words">
-          <b>Upload size limit</b>
-          <p className="settings-note">{UPLOAD_SIZE_LIMIT_HINT}</p>
-        </div>
+    <LimitCard
+      icon="hard-drive"
+      title="Files spaces"
+      foot={FILES_SPACES_FOOT}
+      problems={
+        <>
+          <SettingsProblem title="The Files space settings can't be read" error={read.error} />
+          <SettingsProblem title="The Files space settings can't be saved" error={refusal} />
+        </>
+      }
+    >
+      <LimitRow title="Upload size limit" notes={[UPLOAD_SIZE_LIMIT_HINT]}>
         {shown && (
           <span className="upload-size-limit" onBlur={saveLimit}>
             <Input
@@ -103,12 +111,8 @@ export function FilesSpacesCard(): ReactNode {
             <span>GB</span>
           </span>
         )}
-      </div>
-      <div className="stepper-row">
-        <div className="stepper-row-words">
-          <b>Bin period</b>
-          <p className="settings-note">{BIN_PERIOD_HINT}</p>
-        </div>
+      </LimitRow>
+      <LimitRow title="Bin period" notes={[BIN_PERIOD_HINT]}>
         {shown && (
           <Stepper
             label="the Bin period"
@@ -120,10 +124,7 @@ export function FilesSpacesCard(): ReactNode {
             onChange={(binPeriodDays) => save({ ...shown, binPeriodDays })}
           />
         )}
-      </div>
-      <p className="settings-note stepper-note">{FILES_SPACES_FOOT}</p>
-      <SettingsProblem title="The Files space settings can't be read" error={read.error} />
-      <SettingsProblem title="The Files space settings can't be saved" error={refusal} />
-    </Card>
+      </LimitRow>
+    </LimitCard>
   );
 }

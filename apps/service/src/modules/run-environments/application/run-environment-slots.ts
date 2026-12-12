@@ -72,6 +72,11 @@ export class RunEnvironmentSlots {
     }
   }
 
+  /** How many run environments hold a slot now: those Run environments at once counts. */
+  inUse(): number {
+    return this.holders.size;
+  }
+
   holds(taskId: string): boolean {
     return this.holders.has(taskId);
   }

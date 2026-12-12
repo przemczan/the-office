@@ -52,6 +52,7 @@ RunningTestInstances, RunningTestInstance, TestBuildRetention, TestInstanceProxy
 - `GET /settings/test-instances`: TestInstanceSettingsController.read
 - `GET /initiatives/:id/test-instances`: TestInstancesController.list
 - `GET /projects/:id/test-instances`: TestInstancesController.listOfProject
+- `GET /test-instances/in-use`: TestInstancesController.inUse
 - `GET /test-instances/:id/log`: TestInstancesController.log
 
 ## Tables

@@ -49,11 +49,32 @@ test(
   { tag: "@smoke" },
   async ({ page }) => {
     await page.goto("/settings/office-limits");
+    // At once is the tab Office limits opens on.
+    await expect(page.getByRole("tab", { name: "At once" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     const desks = page.getByRole("status", { name: "running Tasks at once" });
     const threshold = page.getByRole("status", { name: "the size threshold" });
     const archivePeriod = page.getByRole("status", { name: "the Archive period" });
     await expect(desks).toHaveText("3");
+    await expect(page.getByRole("complementary", { name: "In use" })).toBeVisible();
+    await page.screenshot({
+      path: path.join(SCREENSHOTS, "light-1600-settings-office-limits.png"),
+    });
+    await screenshotScenario(page, "office-limits-at-once", { fullPage: true });
+    await page.getByRole("button", { name: "Raise running Tasks at once" }).click();
+    await expect(desks).toHaveText("4");
+    // The status strip's desks follow at once.
+    await expect(page.getByText("/ 4", { exact: true })).toBeVisible();
+
+    await openOfficeLimitsTab(page, "Context policy", "context-policy");
     await expect(threshold).toHaveText("30k");
+    await screenshotScenario(page, "office-limits-context-policy", { fullPage: true });
+    await page.getByRole("button", { name: "Raise the size threshold" }).click();
+    await expect(threshold).toHaveText("35k");
+
+    await openOfficeLimitsTab(page, "Keeping", "keeping");
     await expect(archivePeriod).toHaveText("30 days");
     await expect(
       page.getByText(
@@ -61,35 +82,36 @@ test(
       ),
     ).toBeVisible();
     await page.screenshot({
-      path: path.join(SCREENSHOTS, "light-1600-settings-office-limits.png"),
-    });
-    await archivePeriod.scrollIntoViewIfNeeded();
-    await page.screenshot({
       path: path.join(SCREENSHOTS, "light-1600-settings-office-limits-archive.png"),
     });
-
-    await page.getByRole("button", { name: "Raise running Tasks at once" }).click();
-    await page.getByRole("button", { name: "Raise the size threshold" }).click();
+    await screenshotScenario(page, "office-limits-keeping", { fullPage: true });
     await page.getByRole("button", { name: "Raise the Archive period" }).click();
-    await expect(desks).toHaveText("4");
-    await expect(threshold).toHaveText("35k");
     await expect(archivePeriod).toHaveText("31 days");
-    // The status strip's desks follow at once.
-    await expect(page.getByText("/ 4", { exact: true })).toBeVisible();
 
+    // The open tab is in the address, so a reload keeps it.
     await page.reload();
-    await expect(desks).toHaveText("4");
-    await expect(threshold).toHaveText("35k");
     await expect(archivePeriod).toHaveText("31 days");
-
-    await page.getByRole("button", { name: "Lower running Tasks at once" }).click();
-    await page.getByRole("button", { name: "Lower the size threshold" }).click();
     await page.getByRole("button", { name: "Lower the Archive period" }).click();
-    await expect(desks).toHaveText("3");
-    await expect(threshold).toHaveText("30k");
     await expect(archivePeriod).toHaveText("30 days");
+
+    await page.goto("/settings/office-limits?tab=context-policy");
+    await expect(threshold).toHaveText("35k");
+    await page.getByRole("button", { name: "Lower the size threshold" }).click();
+    await expect(threshold).toHaveText("30k");
+
+    await openOfficeLimitsTab(page, "At once", "at-once");
+    await expect(desks).toHaveText("4");
+    await page.getByRole("button", { name: "Lower running Tasks at once" }).click();
+    await expect(desks).toHaveText("3");
   },
 );
+
+/** Opens a tab of Office limits by its name and waits for the address to carry it. */
+async function openOfficeLimitsTab(page: Page, name: string, tab: string): Promise<void> {
+  // Not exact: a tab's dot adds its words to the name.
+  await page.getByRole("tab", { name }).click();
+  await expect(page).toHaveURL(new RegExp(`/settings/office-limits\\?tab=${tab}$`));
+}
 
 // Every Office setting is an Office action sharing its route's handler; the user's own save goes
 // through the same route as before. The Office instructions are put back at the end.
@@ -122,48 +144,55 @@ test("Settings saves the Office instructions through their Office action's route
 // The e2e files share one database: each limit is raised and put back, never lowered below its
 // default, so no other file's checks wait for a run environment meanwhile.
 test("Office limits keeps the run environments' limits across reloads", async ({ page }) => {
-  await page.goto("/settings/office-limits");
-  const card = page.locator("section:not(:has(section))", {
-    hasText: "CPUs per run environment",
+  await page.goto("/settings/office-limits?tab=at-once");
+  const atOnceCard = page.locator("section:not(:has(section))", {
+    hasText: "Run environments at once",
   });
-  const atOnce = card.getByRole("status", { name: "run environments at once" });
-  const memory = card.getByRole("status", { name: "the memory per service" });
-  const processes = card.getByRole("status", { name: "the processes per service" });
+  const atOnce = atOnceCard.getByRole("status", { name: "run environments at once" });
   // Running Tasks at once is 3 by default, above the 2 run environments at once.
-  const fewerNote = card.getByText(
+  const fewerNote = atOnceCard.getByText(
     "Running Tasks past 2 wait on their checks: they show “Waiting for a run environment” until one stops.",
   );
   await expect(atOnce).toHaveText("2");
+  await expect(fewerNote).toBeVisible();
+  await atOnceCard.getByRole("button", { name: "Raise run environments at once" }).click();
+  await expect(atOnce).toHaveText("3");
+  await expect(atOnceCard.getByText(/^Running Tasks past/)).toBeHidden();
+
+  // Services' fields are saved with Run environments at once, whole: the raise above stays.
+  await page.goto("/settings/office-limits?tab=services");
+  const card = page.locator("section:not(:has(section))", {
+    hasText: "CPUs per run environment",
+  });
+  const memory = card.getByRole("status", { name: "the memory per service" });
+  const processes = card.getByRole("status", { name: "the processes per service" });
   await expect(memory).toHaveText("4 GB");
   await expect(processes).toHaveText("1024");
-  await expect(fewerNote).toBeVisible();
-
-  await card.getByRole("button", { name: "Raise run environments at once" }).click();
+  await screenshotScenario(page, "office-limits-services", { fullPage: true });
   await card.getByRole("button", { name: "Raise the memory per service" }).click();
   await card.getByRole("button", { name: "Raise the processes per service" }).click();
-  await expect(atOnce).toHaveText("3");
   await expect(memory).toHaveText("4.5 GB");
   await expect(processes).toHaveText("1280");
-  await expect(card.getByText(/^Running Tasks past/)).toBeHidden();
 
   await page.reload();
-  await expect(atOnce).toHaveText("3");
   await expect(memory).toHaveText("4.5 GB");
   await expect(processes).toHaveText("1280");
-
-  await card.getByRole("button", { name: "Lower run environments at once" }).click();
   await card.getByRole("button", { name: "Lower the memory per service" }).click();
   await card.getByRole("button", { name: "Lower the processes per service" }).click();
-  await expect(atOnce).toHaveText("2");
   await expect(memory).toHaveText("4 GB");
   await expect(processes).toHaveText("1024");
+
+  await page.goto("/settings/office-limits?tab=at-once");
+  await expect(atOnce).toHaveText("3");
+  await atOnceCard.getByRole("button", { name: "Lower run environments at once" }).click();
+  await expect(atOnce).toHaveText("2");
   await expect(fewerNote).toBeVisible();
 });
 
 // The e2e files share one database: the CPU limit goes back to Automatic at the end. The cores are
 // the e2e machine's, so the numbers are matched by their shape.
 test("Office limits keeps the run environments' CPU limit across reloads", async ({ page }) => {
-  await page.goto("/settings/office-limits");
+  await page.goto("/settings/office-limits?tab=services");
   const card = page.locator("section:not(:has(section))", {
     hasText: "CPUs per run environment",
   });
@@ -327,37 +356,51 @@ test("a Prompt template refuses an unknown variable, keeps a fixed text across r
 test("Office limits' Usage keeps the ticked measures and the caps across reloads", async ({
   page,
 }) => {
-  await page.goto("/settings/office-limits");
-  // The Usage card is the only one on Office limits with Save, Discard and its regions.
-  const usage = page;
-  const measures = usage.getByRole("group", { name: "Usage estimates in" });
+  await page.goto("/settings/office-limits?tab=usage");
+  const measures = page.getByRole("group", { name: "Usage estimates in" });
   const measure = (name: string) =>
     measures.locator("label").filter({ hasText: name }).getByRole("checkbox");
-  // Each engine's caps under its name; people.e2e.ts checks an API engine's.
-  const claudeCode = usage.getByRole("region", { name: "Claude Code", exact: true });
-  const fiveHourCap = claudeCode.getByLabel("5-hour window");
-  const dailyTokens = claudeCode.getByLabel("Tokens a day");
-  const save = usage.getByRole("button", { name: "Save" });
+  // Each engine's card under its name; people.e2e.ts checks an API engine's.
+  const claudeCode = page.getByRole("region", { name: "Claude Code", exact: true });
+  const fiveHourCap = claudeCode.getByLabel("Claude Code: 5-hour window cap");
+  const dailyTokens = claudeCode.getByLabel("Claude Code: Tokens a day cap");
+  const save = claudeCode.getByRole("button", { name: "Save" });
+  const discard = claudeCode.getByRole("button", { name: "Discard" });
 
   await expect(measure("Tokens")).toHaveAttribute("aria-checked", "true");
   await expect(measure("5-hour window")).toHaveAttribute("aria-checked", "true");
   await expect(measure("Cost")).toHaveAttribute("aria-checked", "false");
   await expect(fiveHourCap).toHaveValue("90");
-  await expect(claudeCode.getByLabel("7-day window")).toHaveValue("90");
+  await expect(claudeCode.getByLabel("Claude Code: 7-day window cap")).toHaveValue("90");
   await expect(dailyTokens).toHaveValue("");
-  await expect(usage.getByText("Saved", { exact: true })).toBeVisible();
+  // A cap whose measure isn't ticked holds no Start; the card's foot shows only after a change.
+  // The 7-day window and Cost aren't ticked by default.
+  const offNotes = claudeCode.getByText(/^Holds no Start: /);
+  await expect(offNotes).toHaveCount(2);
+  await expect(save).toBeHidden();
+  await screenshotScenario(page, "office-limits-usage", { fullPage: true });
 
+  // A measure saves as it is ticked.
+  const ticked = savedUsage(page, "measures/cost");
   await measure("Cost").click();
+  expect((await ticked).every((response) => response.ok())).toBe(true);
+  await expect(page.getByText(/^Usage estimates now in /)).toBeVisible();
+  await expect(offNotes).toHaveCount(1);
+
   await fiveHourCap.fill("101");
-  await expect(usage.getByText("Give a whole % from 1 to 100")).toBeVisible();
+  await expect(claudeCode.getByText("Unsaved changes")).toBeVisible();
+  await expect(claudeCode.getByText("Give a whole % from 1 to 100")).toBeVisible();
   await expect(save).toBeDisabled();
+  await screenshotScenario(page, "office-limits-usage-unsaved", { inView: claudeCode });
   await fiveHourCap.fill("100");
   await dailyTokens.fill("900,000,000");
-  // "Saved" is already shown from the read, so the reload waits for the save itself.
-  const saved = savedUsage(page, "measures/cost", "caps/claude-code");
+  const saved = savedUsage(page, "caps/claude-code");
   await save.click();
   expect((await saved).every((response) => response.ok())).toBe(true);
-  await expect(usage.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Claude Code's caps saved. The queue is weighed against the caps again."),
+  ).toBeVisible();
+  await expect(save).toBeHidden();
 
   await page.reload();
   await expect(measure("Cost")).toHaveAttribute("aria-checked", "true");
@@ -365,17 +408,19 @@ test("Office limits' Usage keeps the ticked measures and the caps across reloads
   await expect(dailyTokens).toHaveValue("900000000");
 
   await dailyTokens.fill("1");
-  await usage.getByRole("button", { name: "Discard" }).click();
+  await discard.click();
   await expect(dailyTokens).toHaveValue("900000000");
-  await expect(usage.getByRole("button", { name: "Discard" })).toBeDisabled();
+  await expect(discard).toBeHidden();
 
+  const unticked = savedUsage(page, "measures/cost");
   await measure("Cost").click();
+  expect((await unticked).every((response) => response.ok())).toBe(true);
   await fiveHourCap.fill("90");
   await dailyTokens.fill("");
-  const restored = savedUsage(page, "measures/cost", "caps/claude-code");
+  const restored = savedUsage(page, "caps/claude-code");
   await save.click();
   expect((await restored).every((response) => response.ok())).toBe(true);
-  await expect(usage.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(save).toBeHidden();
   await page.reload();
   await expect(measure("Cost")).toHaveAttribute("aria-checked", "false");
   await expect(fiveHourCap).toHaveValue("90");
@@ -385,10 +430,10 @@ test("Office limits' Usage keeps the ticked measures and the caps across reloads
 test("Office limits' Usage Save keeps another person's change to a cap it doesn't send", async ({
   page,
 }) => {
-  await page.goto("/settings/office-limits");
+  await page.goto("/settings/office-limits?tab=usage");
   const claudeCode = page.getByRole("region", { name: "Claude Code", exact: true });
-  const sevenDayCap = claudeCode.getByLabel("7-day window");
-  const dailyTokens = claudeCode.getByLabel("Tokens a day");
+  const sevenDayCap = claudeCode.getByLabel("Claude Code: 7-day window cap");
+  const dailyTokens = claudeCode.getByLabel("Claude Code: Tokens a day cap");
   await expect(sevenDayCap).toHaveValue("90");
 
   await dailyTokens.fill("800,000,000");
@@ -402,7 +447,7 @@ test("Office limits' Usage Save keeps another person's change to a cap it doesn'
     await expect(dailyTokens).toHaveValue("800,000,000");
 
     const saved = savedUsage(page, "caps/claude-code");
-    await page.getByRole("button", { name: "Save" }).click();
+    await claudeCode.getByRole("button", { name: "Save" }).click();
     expect((await saved).every((response) => response.ok())).toBe(true);
 
     await page.reload();
@@ -2221,7 +2266,7 @@ test.describe("Settings › Files spaces", () => {
     expect(before.ok(), await before.text()).toBe(true);
     const kept = filesSpaceSettingsSchema.parse(await before.json());
     try {
-      await page.goto("/settings/office-limits");
+      await page.goto("/settings/office-limits?tab=keeping");
       const limit = page.getByRole("textbox", { name: "Upload size limit in GB" });
       const binPeriod = page.getByRole("status", { name: "the Bin period" });
       await expect(limit).toHaveValue("5");

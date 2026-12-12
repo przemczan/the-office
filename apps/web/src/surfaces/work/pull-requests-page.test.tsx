@@ -534,6 +534,7 @@ describe("Work › Pull requests", () => {
                 queuedAt: "2026-11-19T10:00:00.000Z",
                 reasons: ["Admin panel's limit of 1 is reached."],
                 shortReasons: ["Project limit"],
+                usageShortReasons: [],
                 behind: [],
               },
               startRefusal: null,

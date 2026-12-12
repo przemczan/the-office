@@ -1,0 +1,2634 @@
+<!doctype html>
+<html lang="en" data-palette="light" data-density="comfortable">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Office limits · design proposal · The Office</title>
+    <style>
+      /* ---------- Tokens (design-system/tokens/ and packages/ui palettes, as in drop-reasons.html) ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--gray-100);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-400);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --primary: var(--gray-900);
+        --primary-hover: var(--gray-700);
+        --primary-fg: var(--white);
+        --control-hover: var(--gray-50);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --text-xl: 20px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-xl: 12px;
+        --radius-full: 999px;
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.05);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-base: 200ms;
+      }
+      [data-theme="dark"] {
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger: #e5475e;
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.04);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      :root[data-palette="light"] {
+        --fg-1: var(--gray-800);
+        --fg-2: var(--gray-500);
+        --fg-3: var(--gray-400);
+        --border: var(--gray-100);
+        --border-subtle: #efefec;
+        --border-strong: var(--gray-150);
+        --neutral-fg: var(--gray-500);
+        --neutral-border: var(--gray-100);
+      }
+      :root[data-palette="dark"] {
+        color-scheme: dark;
+        --bg: #161615;
+        --surface: #1d1d1b;
+        --surface-raised: #242422;
+        --surface-sunken: #131312;
+        --surface-hover: #222220;
+        --surface-selected: #2a2a27;
+        --fg-1: #d9d9d5;
+        --fg-2: #9a9a94;
+        --fg-3: #6f6f69;
+        --fg-disabled: var(--gray-600);
+        --border: #262624;
+        --border-subtle: #222220;
+        --border-strong: #33332f;
+        --primary: #d9d9d5;
+        --primary-fg: #161615;
+        --primary-hover: #e6e6e2;
+        --control-hover: #262624;
+        --neutral-subtle: #242422;
+        --neutral-fg: #9a9a94;
+        --neutral-border: #2e2e2b;
+      }
+
+      /* ---------- Base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      svg.i {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      svg.i.s14 {
+        width: 14px;
+        height: 14px;
+      }
+      svg.i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- The document around the frame ---------- */
+      .doc {
+        max-width: 1560px;
+        margin: 0 auto;
+        padding: 40px 32px 96px;
+      }
+      .overline {
+        margin: 0 0 8px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px 48px;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .doc-head-text {
+        max-width: 78ch;
+      }
+      .doc h1 {
+        margin: 0 0 10px;
+        font-size: 28px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .doc-lede {
+        margin: 0;
+        color: var(--fg-2);
+        font-size: 15px;
+      }
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+      }
+      .control-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .segmented {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: var(--radius-md);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+      }
+      .segmented button {
+        border: 0;
+        background: transparent;
+        padding: 4px 10px;
+        border-radius: var(--radius-sm);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+        min-height: 26px;
+      }
+      .segmented button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+        font-weight: 500;
+      }
+
+      .options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 32px 0 16px;
+      }
+      .option-card {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 4px 12px;
+        text-align: left;
+        padding: 14px 16px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--fg-1);
+      }
+      .option-card:hover {
+        border-color: var(--border-strong);
+      }
+      .option-card[aria-pressed="true"] {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+      .option-letter {
+        grid-row: span 2;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: var(--radius-full);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        font-weight: 600;
+        font-size: var(--text-sm);
+      }
+      .option-card[aria-pressed="true"] .option-letter {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--white);
+      }
+      .option-card b {
+        font-weight: 600;
+      }
+      .option-card b .rec {
+        margin-left: 6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--accent-subtle-fg);
+        background: var(--accent-subtle);
+        padding: 2px 6px;
+        border-radius: var(--radius-full);
+        vertical-align: 1px;
+      }
+      .option-card span:last-child {
+        color: var(--fg-2);
+        font-size: var(--text-sm);
+      }
+      .scenario-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      .chip-button {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: var(--radius-full);
+        padding: 4px 12px;
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .chip-button:hover {
+        color: var(--fg-1);
+        border-color: var(--border-strong);
+      }
+      .chip-button[aria-pressed="true"] {
+        color: var(--accent-subtle-fg);
+        background: var(--accent-subtle);
+        border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+      }
+
+      .doc-section {
+        margin-top: 56px;
+        max-width: 1100px;
+      }
+      .doc-section h2 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        letter-spacing: -0.005em;
+      }
+      .section-lede {
+        margin: 0 0 16px;
+        color: var(--fg-2);
+        max-width: 78ch;
+      }
+      .doc-section ol,
+      .doc-section ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .doc-section li {
+        margin: 6px 0;
+        max-width: 90ch;
+      }
+      .doc-section li b {
+        font-weight: 600;
+      }
+      .findings {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 12px;
+      }
+      .finding {
+        padding: 14px 16px;
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        border: 1px solid var(--border);
+      }
+      .finding b {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .finding p {
+        margin: 0;
+        color: var(--fg-2);
+        font-size: var(--text-sm);
+      }
+      .compare {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        font-size: var(--text-sm);
+      }
+      .compare th,
+      .compare td {
+        text-align: left;
+        vertical-align: top;
+        padding: 10px 14px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .compare thead th {
+        border-top: 0;
+        background: var(--surface-sunken);
+        font-weight: 600;
+      }
+      .compare tbody th {
+        font-weight: 500;
+        color: var(--fg-2);
+        width: 170px;
+      }
+      .compare .good {
+        color: var(--success-fg);
+      }
+      .compare .weak {
+        color: var(--warning-fg);
+      }
+      .questions li {
+        margin: 10px 0;
+      }
+      .questions .rec-line {
+        display: block;
+        color: var(--fg-2);
+        font-size: var(--text-sm);
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.92em;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-sm);
+        padding: 0 4px;
+      }
+
+      /* ---------- The frame: an app window at Wide, 900 or 390 ---------- */
+      .frame-wrap {
+        display: flex;
+        justify-content: center;
+      }
+      .frame {
+        container: frame / inline-size;
+        position: relative;
+        width: 100%;
+        max-width: 1480px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-2);
+        overflow: clip;
+      }
+      .frame-wrap[data-width="900"] .frame {
+        width: 900px;
+      }
+      .frame-wrap[data-width="390"] .frame {
+        width: 390px;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 52px;
+        padding: 0 24px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .topbar b {
+        font-size: var(--text-lg);
+        font-weight: 600;
+      }
+      .topbar .crumb {
+        color: var(--fg-3);
+      }
+      .topbar .back {
+        display: none;
+      }
+      .page {
+        display: grid;
+        grid-template-columns: 208px minmax(0, 1fr);
+        gap: 32px;
+        padding: 24px 28px 40px;
+        min-height: 640px;
+      }
+      .settings-menu {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .settings-menu a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 10px;
+        border-radius: var(--radius-md);
+        color: var(--fg-2);
+        text-decoration: none;
+        font-size: var(--text-sm);
+      }
+      .settings-menu a:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .settings-menu a[aria-current="page"] {
+        background: var(--surface-selected);
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+
+      @container frame (max-width: 600px) {
+        .topbar {
+          padding: 0 8px;
+          gap: 4px;
+        }
+        .topbar .back {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 44px;
+          height: 44px;
+          border: 0;
+          background: transparent;
+          border-radius: var(--radius-md);
+          color: var(--fg-2);
+        }
+        .topbar .wide-title {
+          display: none;
+        }
+        .page {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 16px 12px 32px;
+        }
+        .page > nav {
+          display: none;
+        }
+      }
+      .topbar .phone-title {
+        display: none;
+        font-weight: 600;
+        font-size: var(--text-lg);
+      }
+      @container frame (max-width: 600px) {
+        .topbar .phone-title {
+          display: inline;
+        }
+      }
+
+      /* ---------- Shared parts drawn as packages/ui draws them ---------- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-1);
+        padding: 18px 24px 20px;
+        scroll-margin-top: 16px;
+      }
+      .card + .card {
+        margin-top: 16px;
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 4px;
+      }
+      .card-head h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .card-head > svg {
+        color: var(--fg-2);
+      }
+      .card-head .cap {
+        margin-left: auto;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .card-foot {
+        margin: 12px 0 0;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 32px;
+        align-items: center;
+        padding: 14px 0;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .card-head + .row,
+      .c-edit > .row:first-child {
+        border-top: 0;
+      }
+      .row-words b {
+        font-weight: 600;
+      }
+      .row-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+      }
+      .row-note {
+        margin: 2px 0 0;
+        color: var(--fg-2);
+        font-size: var(--text-sm);
+        max-width: 64ch;
+      }
+      .row-note + .row-note {
+        margin-top: 4px;
+        color: var(--fg-3);
+      }
+      .row-control {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+      .row-control .inline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .row-control .field-error {
+        max-width: 28ch;
+        text-align: right;
+      }
+      .sub-head {
+        margin: 16px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: var(--text-sm);
+        font-weight: 600;
+      }
+      .sub-head + .row-note {
+        margin-bottom: 4px;
+      }
+      @container frame (max-width: 600px) {
+        .card {
+          padding: 16px;
+        }
+        .row {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .row-control {
+          align-items: flex-start;
+        }
+        .row-control .field-error {
+          text-align: left;
+        }
+      }
+
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .stepper button {
+        display: grid;
+        place-items: center;
+        width: var(--control-md);
+        height: var(--control-md);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        color: var(--fg-1);
+      }
+      .stepper button:hover:not(:disabled) {
+        background: var(--control-hover);
+      }
+      .stepper button:disabled {
+        color: var(--fg-disabled);
+        cursor: not-allowed;
+      }
+      .stepper output {
+        min-width: 64px;
+        text-align: center;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+      @container frame (max-width: 600px) {
+        .stepper button {
+          width: 44px;
+          height: 44px;
+        }
+      }
+
+      .use {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+        white-space: nowrap;
+      }
+      .meter {
+        display: inline-block;
+        width: 56px;
+        height: 4px;
+        border-radius: var(--radius-full);
+        background: var(--border-strong);
+        overflow: hidden;
+      }
+      .meter > i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--fg-2);
+      }
+      .use.near {
+        color: var(--warning-fg);
+      }
+      .use.near .meter > i {
+        background: var(--warning);
+      }
+
+      .seg {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        border-radius: var(--radius-md);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+      }
+      .seg button {
+        border: 0;
+        background: transparent;
+        padding: 3px 10px;
+        border-radius: var(--radius-sm);
+        font-size: var(--text-sm);
+        color: var(--fg-2);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+        font-weight: 500;
+      }
+      @container frame (max-width: 600px) {
+        .seg button {
+          min-height: 44px;
+        }
+      }
+
+      .field {
+        display: inline-flex;
+        align-items: center;
+        height: var(--control-md);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        padding: 0 10px;
+        gap: 6px;
+      }
+      .field:focus-within {
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+      }
+      .field input {
+        border: 0;
+        outline: 0;
+        background: transparent;
+        width: 100%;
+        min-width: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .field .suffix {
+        color: var(--fg-3);
+        font-size: var(--text-sm);
+      }
+      .field.bad {
+        border-color: var(--danger);
+      }
+      .field-error {
+        margin: 4px 0 0;
+        font-size: var(--text-xs);
+        color: var(--danger-fg);
+      }
+      @container frame (max-width: 600px) {
+        .field {
+          height: 44px;
+        }
+        .field input {
+          font-size: 16px;
+        }
+      }
+
+      .checks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-top: 10px;
+      }
+      .check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+      .check input {
+        appearance: none;
+        margin: 0;
+        width: 16px;
+        height: 16px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        display: grid;
+        place-items: center;
+      }
+      .check input:checked {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .check input:checked::after {
+        content: "";
+        width: 8px;
+        height: 4px;
+        border: 2px solid var(--white);
+        border-top: 0;
+        border-right: 0;
+        transform: translateY(-1px) rotate(-45deg);
+      }
+      @container frame (max-width: 600px) {
+        .check {
+          min-height: 44px;
+        }
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-md);
+        padding: 0 14px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .btn:hover:not(:disabled) {
+        background: var(--control-hover);
+      }
+      .btn.primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-fg);
+      }
+      .btn.primary:hover:not(:disabled) {
+        background: var(--primary-hover);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn.ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .btn.ghost:hover:not(:disabled) {
+        color: var(--fg-1);
+      }
+      .btn.sm {
+        height: var(--control-sm);
+        padding: 0 10px;
+      }
+      .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: var(--control-sm);
+        height: var(--control-sm);
+        border: 0;
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .icon-btn:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      @container frame (max-width: 600px) {
+        .btn,
+        .icon-btn {
+          min-height: 44px;
+          min-width: 44px;
+        }
+      }
+
+      .alert {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--fg-1);
+        font-size: var(--text-sm);
+      }
+      .alert > svg {
+        margin-top: 2px;
+        color: var(--warning-fg);
+      }
+      .alert b {
+        display: block;
+        color: var(--warning-fg);
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: var(--radius-lg);
+        background: var(--primary);
+        color: var(--primary-fg);
+        box-shadow: var(--shadow-3);
+        font-size: var(--text-sm);
+        max-width: calc(100% - 24px);
+        z-index: 5;
+      }
+      .toast span {
+        min-width: 0;
+      }
+      /* Fixed to the window, so it shows where the user is; on the phone it is as wide as the frame at most and wraps. */
+      @container frame (max-width: 600px) {
+        .toast {
+          width: max-content;
+          max-width: min(366px, calc(100vw - 24px));
+          white-space: normal;
+        }
+      }
+
+      /* Usage caps as one table, an engine a row (DataTable) */
+      .caps-wrap {
+        container: caps / inline-size;
+        margin-top: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow-x: auto;
+      }
+      .caps {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--text-sm);
+      }
+      .caps th,
+      .caps td {
+        padding: 10px 12px;
+        text-align: left;
+        vertical-align: top;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .caps thead th {
+        border-top: 0;
+        background: var(--surface-sunken);
+        color: var(--fg-2);
+        font-weight: 500;
+        font-size: var(--text-xs);
+        white-space: nowrap;
+      }
+      .caps thead th small {
+        display: block;
+        font-weight: 400;
+        color: var(--fg-3);
+      }
+      .caps tbody th {
+        font-weight: 600;
+        white-space: nowrap;
+        padding-top: 16px;
+      }
+      .caps .field {
+        width: 100%;
+        min-width: 96px;
+      }
+      .caps .window-now {
+        margin-top: 6px;
+      }
+      .caps .window-now .use {
+        white-space: normal;
+        flex-wrap: wrap;
+      }
+      .caps .no-window {
+        display: block;
+        padding-top: 7px;
+        color: var(--fg-3);
+      }
+      /* The table stacks by its own width, so it holds in a narrow column (C) as on a phone. */
+      .caps thead tr + tr th {
+        border-top: 1px solid var(--border-subtle);
+      }
+      @container caps (max-width: 760px) {
+        .caps thead {
+          display: none;
+        }
+        .caps tbody th {
+          padding-top: 6px;
+        }
+        .caps,
+        .caps tbody,
+        .caps tr,
+        .caps th,
+        .caps td {
+          display: block;
+          width: 100%;
+        }
+        .caps tr {
+          padding: 4px 0 10px;
+          border-top: 1px solid var(--border-subtle);
+        }
+        .caps tr:first-child {
+          border-top: 0;
+        }
+        .caps th,
+        .caps td {
+          border: 0;
+          padding: 6px 12px;
+        }
+        .caps td::before {
+          content: attr(data-col);
+          display: block;
+          font-size: var(--text-xs);
+          color: var(--fg-2);
+          margin-bottom: 4px;
+        }
+      }
+      .save-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .save-bar .state {
+        margin-right: auto;
+        font-size: var(--text-sm);
+        color: var(--fg-3);
+      }
+      .save-bar .state.dirty {
+        color: var(--accent-subtle-fg);
+        font-weight: 500;
+      }
+
+      /* Context limits drawn on one scale */
+      .scale {
+        margin: 14px 0 4px;
+      }
+      .scale-track {
+        position: relative;
+        height: 8px;
+        border-radius: var(--radius-full);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .scale-track .before {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: color-mix(in oklab, var(--fg-3) 30%, transparent);
+      }
+      .scale-track .between {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: color-mix(in oklab, var(--warning) 45%, transparent);
+      }
+      /* Short numbers at the marks: the Soft limit's ends at its mark, the Hard limit's starts at its mark, so they never meet. */
+      .scale-labels {
+        position: relative;
+        height: 22px;
+        font-size: var(--text-xs);
+        color: var(--fg-1);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .scale-labels .tick {
+        position: absolute;
+        top: -4px;
+        width: 1px;
+        height: 8px;
+        background: var(--fg-3);
+      }
+      .scale-labels span {
+        position: absolute;
+        top: 6px;
+        white-space: nowrap;
+        line-height: 1.3;
+      }
+      .scale-labels .first {
+        color: var(--fg-3);
+        font-weight: 400;
+      }
+      .scale-labels .soft {
+        transform: translateX(-100%);
+        text-align: right;
+      }
+      .scale-labels .hard {
+        text-align: left;
+      }
+      .scale-legend {
+        margin: 6px 0 0;
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+      }
+      .scale-legend b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+
+      /* ---------- Option A: one page, grouped, with On this page ---------- */
+      .a {
+        display: grid;
+        grid-template-columns: minmax(0, 880px) 232px;
+        gap: 40px;
+        align-items: start;
+      }
+      .a-index {
+        position: sticky;
+        top: 16px;
+      }
+      .a-index h4 {
+        margin: 4px 0 8px 10px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .a-index ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-left: 1px solid var(--border);
+      }
+      .a-index a {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 6px 10px;
+        margin-left: -1px;
+        border-left: 2px solid transparent;
+        color: var(--fg-2);
+        text-decoration: none;
+        font-size: var(--text-sm);
+      }
+      .a-index a:hover {
+        color: var(--fg-1);
+        background: var(--control-hover);
+      }
+      .a-index a[aria-current="true"] {
+        color: var(--fg-1);
+        border-left-color: var(--accent);
+        font-weight: 500;
+      }
+      .a-index a small {
+        color: var(--fg-3);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .a-index a small.near {
+        color: var(--warning-fg);
+      }
+      .a-chips {
+        display: none;
+      }
+      @container frame (max-width: 1240px) {
+        .a {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .a-index {
+          display: none;
+        }
+        .a-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin: -4px 0 12px;
+          padding: 4px 2px;
+        }
+        .a-chips a {
+          flex: none;
+          padding: 5px 12px;
+          border: 1px solid var(--border);
+          border-radius: var(--radius-full);
+          background: var(--surface);
+          color: var(--fg-2);
+          text-decoration: none;
+          font-size: var(--text-sm);
+          white-space: nowrap;
+        }
+        .a-chips a:hover {
+          color: var(--fg-1);
+        }
+      }
+      /* Only on the phone does the row of chips scroll sideways. */
+      @container frame (max-width: 600px) {
+        .a-chips {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .a-chips a {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+        }
+      }
+
+      /* ---------- Option B: tabs, each with its In use panel ---------- */
+      .tabs {
+        display: flex;
+        gap: 4px;
+        box-shadow: inset 0 -1px var(--border);
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+      }
+      .tab {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--fg-2);
+        font-size: var(--text-md);
+      }
+      .tab:hover {
+        color: var(--fg-1);
+      }
+      .tab[aria-selected="true"] {
+        color: var(--fg-1);
+        border-bottom-color: var(--accent);
+        font-weight: 500;
+      }
+      .tab .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: var(--radius-full);
+        background: var(--warning);
+      }
+      .b-body {
+        display: grid;
+        grid-template-columns: minmax(0, 720px) minmax(320px, 400px);
+        gap: 24px;
+        margin-top: 20px;
+        align-items: start;
+      }
+      .b-body.single {
+        grid-template-columns: minmax(0, 720px);
+      }
+      .now-panel {
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding: 16px 18px;
+      }
+      .now-panel h4 {
+        margin: 0 0 12px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .now-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        padding: 10px 0;
+        border-top: 1px solid var(--border);
+        font-size: var(--text-sm);
+      }
+      .now-line:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .now-line .big {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      .now-line .big small {
+        color: var(--fg-3);
+        font-weight: 400;
+      }
+      .now-line .bar {
+        grid-column: 1 / -1;
+        position: relative;
+        height: 6px;
+        border-radius: var(--radius-full);
+        background: var(--border-strong);
+      }
+      .now-line .bar > i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: inherit;
+        background: var(--fg-2);
+      }
+      .now-line.near .bar > i {
+        background: var(--warning);
+      }
+      .now-line.near .big {
+        color: var(--warning-fg);
+      }
+      .now-line .bar > em {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 2px;
+        background: var(--fg-1);
+        border-radius: 1px;
+      }
+      .now-line .sub {
+        grid-column: 1 / -1;
+        color: var(--fg-3);
+        font-size: var(--text-xs);
+      }
+      .now-note {
+        margin: 12px 0 0;
+        color: var(--fg-2);
+        font-size: var(--text-sm);
+      }
+      @container frame (max-width: 1180px) {
+        .b-body {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .b-body .now-panel {
+          order: -1;
+        }
+      }
+      @container frame (max-width: 600px) {
+        .tab {
+          min-height: 44px;
+        }
+      }
+
+      /* ---------- Option C: overview, edit in place ---------- */
+      .c-now {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        padding: 14px 16px;
+        box-shadow: var(--shadow-1);
+      }
+      .stat .label {
+        font-size: var(--text-xs);
+        color: var(--fg-2);
+      }
+      .stat .value {
+        margin: 2px 0 8px;
+        font-size: var(--text-xl);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat .value small {
+        font-size: var(--text-md);
+        font-weight: 400;
+        color: var(--fg-3);
+      }
+      .stat .bar {
+        position: relative;
+        height: 4px;
+        border-radius: var(--radius-full);
+        background: var(--border-strong);
+      }
+      .stat .bar > i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: inherit;
+        background: var(--fg-2);
+      }
+      .stat .bar > em {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 2px;
+        background: var(--fg-1);
+      }
+      .stat.near .value {
+        color: var(--warning-fg);
+      }
+      .stat.near .bar > i {
+        background: var(--warning);
+      }
+      .stat .sub {
+        margin-top: 6px;
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+      }
+      /* Two fixed stacks, so a group never moves to the other column as another opens. */
+      .c-columns {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+      .c-column {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+      }
+      .c-group.card {
+        margin: 0;
+        padding: 14px 0 6px;
+      }
+      @container frame (max-width: 1100px) {
+        .c-columns {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .c-group .card-head {
+        padding: 0 20px 6px;
+      }
+      .c-rows {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .c-row {
+        border-top: 1px solid var(--border-subtle);
+      }
+      .c-line {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        padding: 6px 12px 6px 20px;
+      }
+      .c-line .name {
+        color: var(--fg-2);
+        font-size: var(--text-sm);
+      }
+      .c-line .val {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .c-line .val small {
+        color: var(--fg-3);
+        font-weight: 400;
+      }
+      .c-row.open {
+        background: var(--surface-sunken);
+      }
+      .c-row.open .c-line .name {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .c-edit {
+        padding: 2px 20px 16px;
+      }
+      .c-edit > .row-note {
+        margin: 0 0 12px;
+      }
+      .c-edit .card-foot {
+        margin-top: 4px;
+      }
+      .c-warn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: var(--text-xs);
+        font-weight: 400;
+        color: var(--warning-fg);
+      }
+      .c-edit .done {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .c-edit .done .saved {
+        font-size: var(--text-xs);
+        color: var(--fg-3);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      @container frame (max-width: 600px) {
+        .c-now {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .c-now .stat:last-child {
+          grid-column: 1 / -1;
+        }
+        .c-group .card-head {
+          padding: 0 16px 6px;
+        }
+        .c-line {
+          grid-template-columns: minmax(0, 1fr) auto;
+          padding: 8px 8px 8px 16px;
+        }
+        .c-line .val {
+          grid-column: 1;
+          text-align: left;
+        }
+        .c-line .icon-btn {
+          grid-column: 2;
+          grid-row: 1 / span 2;
+        }
+        .c-edit {
+          padding: 2px 16px 16px;
+        }
+      }
+
+      @media (max-width: 1100px) {
+        .options {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z" /><path d="m15 5 4 4" /></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+        <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+        <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3" /><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" /><circle cx="18" cy="5" r="3" /></symbol>
+        <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /><rect width="20" height="14" x="2" y="6" rx="2" /></symbol>
+        <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.13 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z" /></symbol>
+        <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" /></symbol>
+        <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2" /><rect width="6" height="6" x="9" y="9" rx="1" /><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" /></symbol>
+        <symbol id="i-drive" viewBox="0 0 24 24"><line x1="22" x2="2" y1="12" y2="12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /><line x1="6" x2="6.01" y1="16" y2="16" /><line x1="10" x2="10.01" y1="16" y2="16" /></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+        <symbol id="i-log-in" viewBox="0 0 24 24"><path d="m10 17 5-5-5-5" /><path d="M15 12H3" /><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></symbol>
+        <symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /><path d="M14 13.12c0 2.38 0 6.38-1 8.88" /><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" /><path d="M2 12a10 10 0 0 1 18-6" /><path d="M2 16h.01" /><path d="M21.8 16c.2-2 .131-5.354 0-6" /><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" /><path d="M8.65 22c.21-.66.45-1.32.57-2" /><path d="M9 6.8a6 6 0 0 1 9 5.2v2" /></symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol>
+        <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M15 12h-5" /><path d="M15 8h-5" /><path d="M19 17V5a2 2 0 0 0-2-2H4" /><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 13H8M16 17H8M16 13h-2" /></symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" /></symbol>
+        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 16h5v5" /></symbol>
+        <symbol id="i-battery" viewBox="0 0 24 24"><rect width="16" height="10" x="2" y="7" rx="2" ry="2" /><line x1="22" x2="22" y1="11" y2="13" /><line x1="6" x2="6" y1="11" y2="13" /><line x1="10" x2="10" y1="11" y2="13" /></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" /></symbol>
+        <symbol id="i-flask" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /><path d="M6.453 15h11.094" /><path d="M8.5 2h7" /></symbol>
+        <symbol id="i-save-now" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" /></symbol>
+      </defs>
+    </svg>
+
+    <div class="doc" id="doc">
+      <header class="doc-head">
+        <div class="doc-head-text">
+          <p class="overline">Design proposal · Settings › Office limits · B chosen; its Usage tab is redrawn in office-limits-usage.html</p>
+          <h1>Office limits, three ways</h1>
+          <p class="doc-lede">
+            Today Office limits is eight cards in one long column, about 20 settings and 330 words of notes. On a 2880px-wide
+            screen a label and its stepper are about 1,500px apart, the four limits of what runs at once are spread over four
+            cards, and nothing says which card saves at once and which needs Save. Each option below keeps every setting,
+            rule, range and route; it changes only where things sit and how they read. Pick an option, a width and a
+            theme: the steppers, fields, tabs and Save work.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="control-group">
+            Theme
+            <div class="segmented" data-control="theme">
+              <button type="button" data-value="light" aria-pressed="true">Light</button>
+              <button type="button" data-value="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+          <div class="control-group">
+            Width
+            <div class="segmented" data-control="width">
+              <button type="button" data-value="wide" aria-pressed="true">Wide</button>
+              <button type="button" data-value="900" aria-pressed="false">900</button>
+              <button type="button" data-value="390" aria-pressed="false">390</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="options" role="group" aria-label="Options">
+        <button type="button" class="option-card" data-option="A" aria-pressed="true">
+          <span class="option-letter">A</span>
+          <b>One page, grouped<span class="rec">Recommended</span></b>
+          <span>Seven tighter cards in an 880px column, with On this page beside it. The four limits of what runs at once share one card, each with its use now.</span>
+        </button>
+        <button type="button" class="option-card" data-option="B" aria-pressed="false">
+          <span class="option-letter">B</span>
+          <b>Tabs, each with In use</b>
+          <span>Five short tabs in the address. Beside each tab, an In use panel reads what is in use: desks and slots, each engine&#39;s windows against its caps.</span>
+        </button>
+        <button type="button" class="option-card" data-option="C" aria-pressed="false">
+          <span class="option-letter">C</span>
+          <b>Overview, edit in place</b>
+          <span>The page reads first: an In use strip, then every limit as one line with its value. A pencil opens that line&#39;s controls; Close the editor closes them.</span>
+        </button>
+      </div>
+
+      <div class="scenario-row" role="group" aria-label="Scenarios">
+        <span>Try</span>
+        <button type="button" class="chip-button" id="scenario-fewer" aria-pressed="false">Fewer run environments than running Tasks</button>
+        <button type="button" class="chip-button" id="scenario-reset">Start again</button>
+      </div>
+
+      <div class="frame-wrap" id="frame-wrap" data-width="wide">
+        <div class="frame" id="frame">
+          <div class="topbar">
+            <button type="button" class="back" aria-label="Back to Settings"><svg class="i"><use href="#i-chev-left" /></svg></button>
+            <span class="wide-title"><b>Settings</b> <span class="crumb">Office limits</span></span>
+            <span class="phone-title">Office limits</span>
+          </div>
+          <div class="page">
+            <nav aria-label="Settings">
+              <ul class="settings-menu">
+                <li><a href="#frame"><svg class="i s14"><use href="#i-route" /></svg>Pipelines</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-briefcase" /></svg>Duties</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-sparkles" /></svg>Skills</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-plug" /></svg>MCP servers</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-cpu" /></svg>Engines</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-drive" /></svg>Files spaces</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-users" /></svg>Users</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-log-in" /></svg>Signing in</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-fingerprint" /></svg>Office identity</a></li>
+                <li><a href="#frame" aria-current="page"><svg class="i s14"><use href="#i-gauge" /></svg>Office limits</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-scroll" /></svg>Office instructions</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-file" /></svg>Prompt templates</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-tag" /></svg>Drop reasons</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-activity" /></svg>Telemetry</a></li>
+                <li><a href="#frame"><svg class="i s14"><use href="#i-refresh" /></svg>Updates</a></li>
+              </ul>
+            </nav>
+            <div id="section"></div>
+          </div>
+          <div class="toast" id="toast" role="status" hidden><svg class="i s14"><use href="#i-check" /></svg><span></span></div>
+        </div>
+      </div>
+
+      <section class="doc-section">
+        <h2>What is wrong today</h2>
+        <p class="section-lede">From the page as it is on main (<code>docs/screenshots/settings-office-limits.png</code>) and <code>settings.md › Office limits</code>.</p>
+        <div class="findings">
+          <div class="finding"><b>Long, in no clear order</b><p>Desks, Usage, Context policy, Archive, Run environments, Test instances, Actions and Files spaces stack in one column about three screens tall. Seeing what is set means scrolling it all.</p></div>
+          <div class="finding"><b>Controls far from their labels</b><p>Each row stretches the full width: on a 2880px-wide screen a label and its stepper are about 1,500px apart, and a cap field for a two-digit % is 650px wide.</p></div>
+          <div class="finding"><b>Related limits apart</b><p>Running Tasks at once, Run environments at once, Test instances at once and Actions at once sit in four cards. The warning that compares two of them shows in a card away from the first.</p></div>
+          <div class="finding"><b>Two ways to save, unsaid</b><p>Every stepper saves at once; Usage alone keeps a draft with Save and Discard. Nothing on the page says which is which.</p></div>
+          <div class="finding"><b>Use now is buried</b><p>&ldquo;5 in use now.&rdquo; is a sentence under a note. Run environments, test instances and Action runs show no use at all, though each is a limit on something running.</p></div>
+          <div class="finding"><b>Notes twice per card</b><p>A note under the label and a foot note under the card, each a full sentence or two. The context limits&#39; Soft limit and Hard limit are two bare rows under a paragraph.</p></div>
+        </div>
+      </section>
+
+      <section class="doc-section">
+        <h2>The three options side by side</h2>
+        <table class="compare">
+          <thead>
+            <tr><th></th><th>A · One page, grouped</th><th>B · Tabs, each with In use</th><th>C · Overview, edit in place</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>Cards</th><td>At once, Usage, Context policy, Run environments, Test instances, Archive, Files spaces (Actions joins At once)</td><td>Tabs: At once, Usage, Context policy, Services, Keeping</td><td>Groups as in A, each a list of one-line rows</td></tr>
+            <tr><th>Find a setting</th><td class="good">All on one page; On this page with each card&#39;s value; the browser&#39;s Find still works</td><td class="weak">Guess the tab first; two new tab names</td><td class="good">Every value readable at a glance, in two columns</td></tr>
+            <tr><th>Change a setting</th><td class="good">One press, as today</td><td class="good">One press, as today</td><td class="weak">Edit first, then the control: one press more</td></tr>
+            <tr><th>Use now</th><td>Beside each At once limit, &ldquo;2 of 3&rdquo; with a small meter</td><td class="good">An In use panel per tab: slots, each engine&#39;s windows with its cap marked, the context scale</td><td class="good">An In use strip of five figures on top</td></tr>
+            <tr><th>Saving</th><td colspan="3">Steppers, choices and fields save as they change, as today; Usage keeps Save and Discard. Every card head says which: &ldquo;Saves as you change it&rdquo; or &ldquo;Save to apply&rdquo;.</td></tr>
+            <tr><th>Phone</th><td>Cards stack, On this page becomes a row of chips that scrolls</td><td>Tabs scroll sideways, In use sits above the tab&#39;s card</td><td>In use strip in two columns, rows full width</td></tr>
+            <tr><th>Build</th><td class="good">Small: regroup today&#39;s cards, one settings row layout, On this page in the surface</td><td>Medium: tabs in the route, an In use panel per tab</td><td class="weak">Larger: a row-editor pattern Settings has nowhere else</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="doc-section">
+        <h2>Recommendation</h2>
+        <p class="section-lede">
+          <b>A.</b> Office limits is opened rarely and read more than changed, so every value and control should be in sight
+          on one page. A fixes the width, the grouping and the saving signs, keeps one press per change, and is built from
+          today&#39;s cards. B&#39;s In use panels are its strength, but tabs hide settings behind names Office limits has never used.
+          C reads best but adds a press to every change and brings a new editing pattern to Settings. If you like C&#39;s In use
+          strip, it can sit above A&#39;s first card as a later step.
+        </p>
+      </section>
+
+      <section class="doc-section">
+        <h2>Choices to confirm at this Gate</h2>
+        <ol class="questions">
+          <li><b>Which option?</b> A, B, C, or a mix, naming the parts.<span class="rec-line">Recommended: A.</span></li>
+          <li><b>Join the four limits of what runs at once into one At once card?</b> Running Tasks at once, Run environments at once, Test instances at once and Actions at once. The Actions card goes; Run environments and Test instances keep their other settings.<span class="rec-line">Recommended: yes. The warning &ldquo;Fewer run environments than running Tasks&rdquo; then sits beside both limits it compares.</span></li>
+          <li><b>Show use now beside each At once limit?</b> &ldquo;2 of 3&rdquo; with a small meter, amber as it nears the limit (4.1 Components). The page reads desks in use today; it also needs the run environments, test instances and Action runs running now.<span class="rec-line">Recommended: yes, in all three options.</span></li>
+          <li><b>Say how each card saves in its head?</b> &ldquo;Saves as you change it&rdquo; or &ldquo;Save to apply&rdquo;.<span class="rec-line">Recommended: yes.</span></li>
+          <li><b>Usage caps as one table, an engine a row?</b> Window caps (5-hour window, 7-day window) and Daily caps (Tokens a day, Dollars a day) as two header groups; each window shows its use now under its field; an engine with no Usage windows says so. On a phone each engine stacks, each value led by its column&#39;s name (4.1 Phone).<span class="rec-line">Recommended: yes, in all three options.</span></li>
+          <li><b>Draw the Soft limit and Hard limit on one scale?</b> A bar with both marks, their numbers, and a line under it saying what each does.<span class="rec-line">Recommended: yes.</span></li>
+          <li><b>B only: the tab names.</b> &ldquo;Services&rdquo; (run environments&#39; CPUs, memory and processes; test instances&#39; Idle time and Proxy ports) and &ldquo;Keeping&rdquo; (Archive period, Bin period, Upload size limit) are new words.<span class="rec-line">If you pick B, say whether these names stand.</span></li>
+        </ol>
+      </section>
+
+      <section class="doc-section">
+        <h2>Spec and build changes</h2>
+        <ul>
+          <li><b>settings.md › Office limits</b> is rewritten for the chosen option: the cards and their order, the At once card, the Usage table, the scale, the card-head saving words, and On this page (A), the tabs and their route <code>/settings/office-limits/&lt;tab&gt;</code> (B) or the rows and Close the editor (C).</li>
+          <li><b>Every save stays as it is:</b> each card still sends what it sends today (<code>PUT /settings/test-instances</code> the whole set, <code>PUT /settings/actions</code>, the run environments&#39; set, Usage&#39;s steps). Moving a limit to the At once card changes only where its stepper sits, not its route, so no new user action and no change to the write-route register. The Run environments and Test instances whole-set saves are shared between their cards (one mutation per route), so a change in one card never sends a stale set from the other.</li>
+          <li><b>On this page and In use without a drawer:</b> A swaps On this page for a row of chips under 1240px and B puts In use above its card under 1180px, instead of 4.1 Narrow pages&#39; drawer, as the column holds only links and figures.</li>
+          <li><b>Use now</b> needs the counts of run environments running, test instances Building, Installing or Running, and Action runs running, beside desks in use. Implement checks what the Now query and the existing lists give, and adds the counts there if one is missing.</li>
+          <li><b>Components:</b> <code>Card</code>, <code>Stepper</code> (<code>packages/ui</code>), <code>SegmentedControl</code>, <code>Checkbox</code>, <code>Input</code>, <code>Alert</code>, <code>Button</code> as today; the caps table is a table drawn for this card (the design system&#39;s <code>DataTable</code> stacks without column names and clips its cells); the meters and the stat tiles are drawn from the tokens, amber near the limit and never red (<code>ProgressBar</code> turns red at 90% and <code>StatCard</code> has no bar); <code>Tabs</code> for B. On this page and the scale are made for this page alone, in the surface, from the tokens (4.1 Components).</li>
+          <li><b>Words</b> come from today&#39;s cards and the spec; the notes are shortened, never changed in meaning. New words: &ldquo;At once&rdquo; (a card title), &ldquo;On this page&rdquo;, &ldquo;Saves as you change it&rdquo;, &ldquo;Save to apply&rdquo;, &ldquo;In use&rdquo; (B&#39;s panels and C&#39;s strip), and in B the tab names.</li>
+          <li><b>Tests:</b> the e2e tests that find the Run environments card by &ldquo;CPUs per run environment&rdquo; and expect Run environments at once and the warning inside it (<code>settings.e2e.ts</code>), the Test instances card by &ldquo;Test instances at once&rdquo; (<code>test-instances.e2e.ts</code>), and each Usage engine as a region with &ldquo;&lt;engine&gt;&#39;s daily caps&rdquo; groups (<code>settings.e2e.ts</code>, <code>people.e2e.ts</code>) change with the layout; labels such as &ldquo;Upload size limit in GB&rdquo; stay.</li>
+        </ul>
+      </section>
+    </div>
+
+    <script>
+      "use strict";
+
+      // ---------- The settings and what is in use, as the page would read them ----------
+      const START = {
+        runningTasks: 3,
+        runEnvs: 2,
+        testInstances: 2,
+        actions: 2,
+        cpu: "automatic",
+        fixedCpus: 4,
+        memory: 4096,
+        processes: 1024,
+        idle: 30,
+        portFirst: "4400",
+        portLast: "4419",
+        sizeThreshold: 30000,
+        soft: 100000,
+        hard: 180000,
+        archive: 30,
+        bin: 30,
+        upload: "5",
+      };
+      const IN_USE = { runningTasks: 2, runEnvs: 2, testInstances: 1, actions: 0 };
+      // Automatic gives the service of the checks the cores of this computer less 2, every other service 2.
+      const HOST = { cores: 16, checks: 14, other: 2, officeHost: "office.lan" };
+      const ENGINES = [
+        {
+          id: "claude",
+          name: "Claude Code",
+          windows: { fiveHour: { used: 42, resets: "resets at 14:20" }, sevenDay: { used: 61, resets: "resets Mon 09:00" } },
+        },
+        { id: "codex", name: "Codex", windows: "unread" },
+        { id: "api", name: "Claude Code (API key)", windows: null },
+      ];
+      const MEASURES = [
+        ["tokens", "Tokens"],
+        ["fiveHour", "5-hour window"],
+        ["sevenDay", "7-day window"],
+        ["cost", "Cost"],
+      ];
+      const CAP_FIELDS = {
+        fiveHour: { group: "Window caps", label: "5-hour window", suffix: "%" },
+        sevenDay: { group: "Window caps", label: "7-day window", suffix: "%" },
+        dailyTokens: { group: "Daily caps", label: "Tokens a day", suffix: "tokens" },
+        dailyDollars: { group: "Daily caps", label: "Dollars a day", suffix: "$" },
+      };
+      const USAGE_START = {
+        measures: { tokens: true, fiveHour: true, sevenDay: false, cost: false },
+        caps: {
+          claude: { fiveHour: "90", sevenDay: "90", dailyTokens: "", dailyDollars: "" },
+          codex: { fiveHour: "90", sevenDay: "90", dailyTokens: "", dailyDollars: "" },
+          api: { fiveHour: "", sevenDay: "", dailyTokens: "2000000", dailyDollars: "50" },
+        },
+      };
+
+      const clone = (value) => JSON.parse(JSON.stringify(value));
+      const state = {
+        option: "A",
+        width: "wide",
+        tab: "at-once",
+        openRow: null,
+        jumped: "a-at-once",
+        limits: clone(START),
+        usageSaved: clone(USAGE_START),
+        usageDraft: clone(USAGE_START),
+      };
+      const L = state.limits;
+
+      // ---------- Words ----------
+      const tokensShort = (n) => (n >= 1000000 ? `${n / 1000000}M` : `${Math.round(n / 1000)}k`);
+      const gb = (mb) => `${(mb / 1024).toLocaleString("en", { maximumFractionDigits: 1 })} GB`;
+      const days = (n) => (n === 1 ? "1 day" : `${n} days`);
+      const minutes = (n) => (n === 1 ? "1 minute" : `${n} minutes`);
+      const cpus = (n) => (n === 1 ? "1 CPU" : `${n} CPUs`);
+      const plain = (n) => n.toLocaleString("en");
+      const escapeHtml = (text) =>
+        String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+      // Each stepper: its bounds, its words and the name its buttons read.
+      const STEPPERS = {
+        runningTasks: { min: 1, max: () => 12, step: 1, words: String, name: "running Tasks at once" },
+        runEnvs: { min: 1, max: () => 12, step: 1, words: String, name: "run environments at once" },
+        testInstances: { min: 1, max: () => 6, step: 1, words: String, name: "test instances at once" },
+        actions: { min: 1, max: () => 6, step: 1, words: String, name: "Actions at once" },
+        fixedCpus: { min: 1, max: () => HOST.cores, step: 1, words: cpus, name: "the CPUs per service" },
+        memory: { min: 512, max: () => 65536, step: 512, words: gb, name: "the memory per service" },
+        processes: { min: 256, max: () => 65536, step: 256, words: plain, name: "the processes per service" },
+        idle: { min: 5, max: () => 240, step: 5, words: minutes, name: "the Idle time" },
+        sizeThreshold: { min: 5000, max: () => 200000, step: 5000, words: tokensShort, name: "the size threshold" },
+        soft: { min: 50000, max: () => Math.min(1000000, L.hard - 20000), step: 5000, words: tokensShort, name: "the Soft limit" },
+        hard: { min: () => L.soft + 20000, max: () => 1000000, step: 5000, words: tokensShort, name: "the Hard limit" },
+        archive: { min: 1, max: () => 365, step: 1, words: days, name: "the Archive period" },
+        bin: { min: 1, max: () => 365, step: 1, words: days, name: "the Bin period" },
+      };
+      const bound = (value) => (typeof value === "function" ? value() : value);
+
+      // ---------- Parts ----------
+      const icon = (name, size = "") => `<svg class="i ${size}"><use href="#i-${name}" /></svg>`;
+
+      function stepper(key) {
+        const s = STEPPERS[key];
+        const value = L[key];
+        const min = bound(s.min);
+        const max = bound(s.max());
+        return `<span class="stepper">
+          <button type="button" data-step="${key}" data-dir="-1" data-focus="step-${key}-down" aria-label="Lower ${s.name}" ${value <= min ? "disabled" : ""}>${icon("minus", "s14")}</button>
+          <output aria-live="polite">${s.words(value)}</output>
+          <button type="button" data-step="${key}" data-dir="1" data-focus="step-${key}-up" aria-label="Raise ${s.name}" ${value >= max ? "disabled" : ""}>${icon("plus", "s14")}</button>
+        </span>`;
+      }
+
+      const isNear = (used, limit) => used / limit >= 0.8;
+      function use(key, words) {
+        const used = IN_USE[key];
+        const limit = L[key];
+        const share = Math.min(1, used / limit);
+        return `<span class="use ${isNear(used, limit) ? "near" : ""}" title="${used} of ${limit} ${words}">
+          <span class="num">${used} of ${limit}</span><span class="meter" aria-hidden="true"><i style="width:${share * 100}%"></i></span>${words}
+        </span>`;
+      }
+
+      function row(title, notes, control, extra = "") {
+        return `<div class="row">
+          <div class="row-words">
+            <div class="row-title"><b>${title}</b>${extra}</div>
+            ${notes.map((note) => `<p class="row-note">${note}</p>`).join("")}
+          </div>
+          <div class="row-control">${control}</div>
+        </div>`;
+      }
+
+      // The card head says how the card saves, in the caption it is given.
+      const SAVES_NOW = "Saves as you change it";
+      const SAVE_TO_APPLY = "Save to apply";
+      function cardHead(iconName, title, caption) {
+        const cap = `<span class="cap">${caption === SAVES_NOW ? icon("save-now", "s12") : ""}${caption}</span>`;
+        return `<div class="card-head">${icon(iconName)}<h3>${title}</h3>${cap}</div>`;
+      }
+
+      const fewerRunEnvironments = () => L.runEnvs < L.runningTasks;
+      function fewerAlert() {
+        if (!fewerRunEnvironments()) return "";
+        return `<div class="alert" role="status">${icon("alert")}<div><b>Fewer run environments than running Tasks</b>
+          Running Tasks past ${L.runEnvs} wait on their checks: they show &ldquo;Waiting for a run environment&rdquo; until one stops.</div></div>`;
+      }
+
+      // ---------- The cards, shared by A and B (C draws the same controls in its rows) ----------
+      const ROW = {
+        runningTasks: () =>
+          row(
+            "Running Tasks at once",
+            ["Talking is never limited: chats, consultations and Decisions don&#39;t take a desk.", "Lowering it lets running Tasks finish; nothing new starts until one ends."],
+            stepper("runningTasks"),
+            use("runningTasks", "desks in use"),
+          ),
+        runEnvs: () =>
+          row(
+            "Run environments at once",
+            ["A Stage past them waits for one to stop. Raising it lets a waiting Stage start at once."],
+            stepper("runEnvs"),
+            use("runEnvs", "running"),
+          ),
+        testInstances: () =>
+          row(
+            "Test instances at once",
+            ["Building, Installing and Running count, apart from run environments. Lowering it stops none: the next launch is refused until fewer are running."],
+            stepper("testInstances"),
+            use("testInstances", "running"),
+          ),
+        actions: () =>
+          row(
+            "Actions at once",
+            ["Project command runs of Actions. A Test target run counts as a test instance instead, a Workflow run toward neither. Lowering it stops none: the next start is refused until fewer are running."],
+            stepper("actions"),
+            use("actions", "running"),
+          ),
+        sizeThreshold: () =>
+          row(
+            "Size threshold",
+            ["Once a Thread&#39;s cache has cooled, an hour after its last call, its next message starts a fresh session with a Brief if the conversation has added more than this since the session began."],
+            stepper("sizeThreshold"),
+          ),
+        cpu: () => {
+          const choice = `<span class="seg" role="group" aria-label="CPUs per run environment">
+              <button type="button" data-cpu="automatic" data-focus="cpu-automatic" aria-pressed="${L.cpu === "automatic"}">Automatic</button>
+              <button type="button" data-cpu="fixed" data-focus="cpu-fixed" aria-pressed="${L.cpu === "fixed"}">Fixed</button>
+            </span>`;
+          const note =
+            L.cpu === "automatic"
+              ? `Automatic follows this computer&#39;s cores: the checks get ${HOST.checks} of its ${HOST.cores}, Postgres and other services ${HOST.other} each. One running Task can use the idle cores; two share them.`
+              : `Every service gets the same fixed number, up to this computer&#39;s ${HOST.cores} cores.`;
+          return row("CPUs per run environment", [note], `${choice}${L.cpu === "fixed" ? stepper("fixedCpus") : ""}`);
+        },
+        memory: () => row("Memory per service", ["The most memory each service may use, with no swap."], stepper("memory")),
+        processes: () => row("Processes per service", ["The most processes each service may run at once."], stepper("processes")),
+        idle: () => row("Idle time", ["A running test instance stops after this long with no request."], stepper("idle")),
+        // The ports and the Upload size limit are fields: they apply on change or Enter and refresh in place (refreshPorts, refreshUpload), never by drawing again.
+        ports: () => {
+          const problem = portsProblem();
+          return row(
+            "Proxy ports",
+            [`Each running test instance is opened at one of these ports on ${HOST.officeHost}. To reach them from another device on your network, The Office must listen on its LAN address and its firewall must let these ports in.`],
+            `<span class="inline">
+              <span class="field ${problem && problem.field === "first" ? "bad" : ""}" data-port-field="first" style="width:88px"><input aria-label="First proxy port" inputmode="numeric" data-port="portFirst" data-focus="port-first" value="${escapeHtml(L.portFirst)}" /></span>
+              <span aria-hidden="true">–</span>
+              <span class="field ${problem && problem.field === "last" ? "bad" : ""}" data-port-field="last" style="width:88px"><input aria-label="Last proxy port" inputmode="numeric" data-port="portLast" data-focus="port-last" value="${escapeHtml(L.portLast)}" /></span>
+            </span><span class="use num" id="ports-count" ${problem ? "hidden" : ""}>${problem ? "" : `${portCount()} ports`}</span><p class="field-error" id="ports-error" ${problem ? "" : "hidden"}>${problem ? problem.words : ""}</p>`,
+          );
+        },
+        archive: () =>
+          row(
+            "Archive period",
+            ["Done and Dropped Tasks finished longer ago than this are archived at the next daily run, including those already finished. A restored Task gets a full period again from its Restore."],
+            stepper("archive"),
+          ),
+        upload: () => {
+          const problem = uploadProblem();
+          return row(
+            "Upload size limit",
+            ["The largest file one upload, or an Agent&#39;s copy, may write into a Files space; a larger one is refused before it is sent."],
+            `<span class="field ${problem ? "bad" : ""}" data-upload-field style="width:120px"><input aria-label="Upload size limit in GB" inputmode="decimal" data-upload data-focus="upload" value="${escapeHtml(L.upload)}" /><span class="suffix">GB</span></span><p class="field-error" id="upload-error" ${problem ? "" : "hidden"}>${problem || ""}</p>`,
+          );
+        },
+        bin: () =>
+          row(
+            "Bin period",
+            ["What is deleted in a Files space stays in its bin this long, then is deleted for good."],
+            stepper("bin"),
+          ),
+      };
+
+      // The feet of the cards, shared by A, B and C (C shows each under the controls of its row).
+      const FOOT = {
+        runEnvironments: "A change applies from each run environment&#39;s next start; running ones keep their limits.",
+        testInstances: "Running instances keep their port.",
+        archive: "A change applies from the next daily run.",
+        bin: "A change applies to what is deleted from now on; what is in a bin already keeps its date.",
+        sizeThreshold: "It applies from each Thread&#39;s next message; a person&#39;s session default decides whether it is used.",
+      };
+      const foot = (key) => `<p class="card-foot">${FOOT[key]}</p>`;
+
+      // Whole numbers and decimals are read by their text first, so "0x5A" or "1e2" are refused.
+      const WHOLE = /^\d+$/;
+      const DECIMAL = /^\d+(\.\d+)?$/;
+      function portCount() {
+        return Number(L.portLast) - Number(L.portFirst) + 1;
+      }
+      function portsProblem() {
+        const isPort = (text) => WHOLE.test(text) && Number(text) >= 1024 && Number(text) <= 65535;
+        if (!isPort(L.portFirst)) return { field: "first", words: "First proxy port: A Proxy port is a whole number from 1024 to 65535." };
+        if (!isPort(L.portLast)) return { field: "last", words: "Last proxy port: A Proxy port is a whole number from 1024 to 65535." };
+        const first = Number(L.portFirst);
+        const last = Number(L.portLast);
+        if (last < first) return { field: "last", words: "The last Proxy port can&#39;t be below the first." };
+        if (last - first + 1 > 100) return { field: "last", words: "Proxy ports hold at most 100 ports." };
+        return null;
+      }
+      function uploadProblem() {
+        const text = L.upload.trim();
+        const value = Number(text);
+        return DECIMAL.test(text) && value >= 0.001 && value <= 80 ? null : "The Upload size limit is from 0.001 GB to 80 GB.";
+      }
+
+      // Short numbers at the marks (the Soft limit number ends at its mark, the Hard limit number starts at its mark), what each does in a legend under them.
+      function contextScale() {
+        const end = Math.ceil((L.hard * 1.25) / 50000) * 50000;
+        const soft = (L.soft / end) * 100;
+        const hard = (L.hard / end) * 100;
+        return `<div class="scale">
+          <div aria-hidden="true">
+            <div class="scale-track"><span class="before" style="width:${soft}%"></span><span class="between" style="left:${soft}%;width:${hard - soft}%"></span></div>
+            <div class="scale-labels">
+              <i class="tick" style="left:${soft}%"></i><i class="tick" style="left:${hard}%"></i>
+              ${soft < 25 ? "" : `<span class="first" style="left:0">0</span>`}
+              <span class="soft" style="left:max(${soft}%, 32px)">${tokensShort(L.soft)}</span>
+              <span class="hard" style="left:max(${hard}%, 38px)">${tokensShort(L.hard)}</span>
+            </div>
+          </div>
+          <p class="scale-legend"><b>${tokensShort(L.soft)}</b> Soft limit: asked for a Handover note · <b>${tokensShort(L.hard)}</b> Hard limit: turn stopped, Handover note asked</p>
+        </div>`;
+      }
+
+      function contextLimitsBlock() {
+        return `<p class="sub-head">Agent Stage sessions</p>
+          <p class="row-note">Past the Soft limit a session is asked for a Handover note; past the Hard limit The Office stops the session&#39;s turn and asks for a Handover note at once. The Stage goes on in a fresh session.</p>
+          ${contextScale()}
+          ${row("Soft limit", ["At least 50k, and at least 20k below the Hard limit."], stepper("soft"))}
+          ${row("Hard limit", ["At most 1M."], stepper("hard"))}`;
+      }
+
+      // ---------- Usage: measures, then the caps as one table ----------
+      const usageDirty = () => JSON.stringify(state.usageDraft) !== JSON.stringify(state.usageSaved);
+      function capProblem(kind, text) {
+        const t = text.trim();
+        if (t === "") return null;
+        const value = Number(t);
+        if (kind === "fiveHour" || kind === "sevenDay")
+          return WHOLE.test(t) && value >= 1 && value <= 100 ? null : "Give a whole % from 1 to 100, or leave it empty for no cap.";
+        if (kind === "dailyTokens")
+          return WHOLE.test(t) && value > 0 ? null : "Give a whole number of tokens above 0, or leave it empty for no cap.";
+        return DECIMAL.test(t) && value > 0 ? null : "Give dollars above 0, such as 20 or 7.5, or leave it empty for no cap.";
+      }
+      // A cap as a number, or null when it is empty or refused: only this number ever goes into a style.
+      const capNumber = (kind, text) => (text.trim() !== "" && !capProblem(kind, text) ? Number(text.trim()) : null);
+      // A window is near when its use reaches 80% of its cap, or of the whole window with no cap.
+      const windowNear = (used, cap) => used >= (cap === null ? 100 : cap) * 0.8;
+      const usageHasProblem = () =>
+        ENGINES.some((engine) => Object.keys(CAP_FIELDS).some((kind) => capProblem(kind, state.usageDraft.caps[engine.id][kind])));
+
+      function windowNow(engine, kind) {
+        if (engine.windows === "unread") return `<p class="row-note window-now">Not read yet</p>`;
+        const w = engine.windows[kind];
+        const cap = capNumber(kind, state.usageDraft.caps[engine.id][kind]);
+        return `<p class="window-now"><span class="use ${windowNear(w.used, cap) ? "near" : ""}"><span class="meter" aria-hidden="true"><i style="width:${w.used}%"></i></span><span><span class="num">${w.used}% used</span> · ${w.resets}</span></span></p>`;
+      }
+
+      function capCell(engine, kind) {
+        const f = CAP_FIELDS[kind];
+        const col = `${f.group} · ${f.label}`;
+        if ((kind === "fiveHour" || kind === "sevenDay") && engine.windows === null)
+          return `<td data-col="${col}"><span class="no-window">No Usage windows</span></td>`;
+        const text = state.usageDraft.caps[engine.id][kind];
+        const problem = capProblem(kind, text);
+        const now = kind === "fiveHour" || kind === "sevenDay" ? windowNow(engine, kind) : "";
+        return `<td data-col="${col}">
+          <span class="field ${problem ? "bad" : ""}" data-field="${engine.id}-${kind}"><input aria-label="${escapeHtml(engine.name)}&#39;s ${f.label} cap" inputmode="decimal" data-cap="${engine.id}" data-kind="${kind}" value="${escapeHtml(text)}" placeholder="No cap" /><span class="suffix">${f.suffix}</span></span>
+          <p class="field-error" data-error="${engine.id}-${kind}" ${problem ? "" : "hidden"}>${problem || ""}</p>
+          ${now}
+        </td>`;
+      }
+
+      function usageBody() {
+        const draft = state.usageDraft;
+        const measures = MEASURES.map(
+          ([key, label]) => `<label class="check"><input type="checkbox" data-measure="${key}" data-focus="measure-${key}" ${draft.measures[key] ? "checked" : ""} />${label}</label>`,
+        ).join("");
+        const rows = ENGINES.map(
+          (engine) => `<tr><th scope="row">${escapeHtml(engine.name)}</th>${Object.keys(CAP_FIELDS).map((kind) => capCell(engine, kind)).join("")}</tr>`,
+        ).join("");
+        return `<div class="row-words" style="margin-top:8px">
+            <div class="row-title"><b>Usage estimates in</b></div>
+            <p class="row-note">A Ready Task shows what its Pipeline is expected to use in each ticked measure. With none ticked, no estimate is made.</p>
+          </div>
+          <div class="checks">${measures}</div>
+          <p class="sub-head">Caps</p>
+          <p class="row-note">A Start that would pass a cap, with its Usage estimate, waits in the queue until the cap resets, unless every cap it would pass resets within the hour. Empty is no cap.</p>
+          <div class="caps-wrap"><table class="caps">
+            <thead>
+              <tr><th scope="col" rowspan="2">Engine</th><th scope="colgroup" colspan="2">Window caps</th><th scope="colgroup" colspan="2">Daily caps</th></tr>
+              <tr><th scope="col">5-hour window<small>% of the window</small></th><th scope="col">7-day window<small>% of the window</small></th><th scope="col">Tokens a day</th><th scope="col">Dollars a day</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+          ${saveBar()}`;
+      }
+
+      function saveBar() {
+        const dirty = usageDirty();
+        const blocked = usageHasProblem();
+        return `<div class="save-bar" id="usage-save-bar">
+          <span class="state ${dirty ? "dirty" : ""}" id="usage-state" tabindex="-1">${dirty ? "Unsaved changes" : "Saved"}</span>
+          <button type="button" class="btn" data-usage="discard" data-focus="usage-discard" ${dirty ? "" : "disabled"} title="${dirty ? "" : "No changes to discard"}">Discard</button>
+          <button type="button" class="btn primary" data-usage="save" data-focus="usage-save" ${dirty && !blocked ? "" : "disabled"} title="${dirty ? (blocked ? "A cap&#39;s field says what holds it" : "") : "No changes to save"}">Save</button>
+        </div>`;
+      }
+
+      // The save bar and the field errors follow typing without drawing the table again, so focus stays.
+      function refreshUsage() {
+        const bar = document.getElementById("usage-save-bar");
+        if (bar) bar.outerHTML = saveBar();
+        ENGINES.forEach((engine) =>
+          Object.keys(CAP_FIELDS).forEach((kind) => {
+            const error = document.querySelector(`[data-error="${engine.id}-${kind}"]`);
+            const field = document.querySelector(`[data-field="${engine.id}-${kind}"]`);
+            if (!error || !field) return;
+            const text = state.usageDraft.caps[engine.id][kind];
+            const problem = capProblem(kind, text);
+            error.hidden = !problem;
+            error.textContent = problem || "";
+            field.classList.toggle("bad", Boolean(problem));
+            // The window line under the cap being typed in turns amber against the draft cap.
+            const windowUse = field.closest("td").querySelector(".window-now .use");
+            if (windowUse && engine.windows && engine.windows[kind]) windowUse.classList.toggle("near", windowNear(engine.windows[kind].used, capNumber(kind, text)));
+          }),
+        );
+        // On this page (A) and the Usage tab (B) mark unsaved changes too.
+        refreshSummaries();
+        const tab = document.querySelector(`[data-tab="usage"]`);
+        if (tab) tab.innerHTML = `Usage${usageDirty() ? `<span class="dot" title="Unsaved changes"></span>` : ""}`;
+      }
+
+      // What reads a field value elsewhere on the page follows it in place: On this page (A), the This computer panel (B), the row values (C).
+      function refreshSummaries() {
+        A_CARDS.forEach((card) => {
+          const summary = document.querySelector(`.a-index a[data-jump="a-${card.id}"] small`);
+          if (!summary) return;
+          summary.innerHTML = card.summary();
+          summary.classList.toggle("near", Boolean(card.near && card.near()));
+        });
+        const bPorts = document.getElementById("b-ports-count");
+        if (bPorts) bPorts.textContent = portsProblem() ? "–" : String(portCount());
+        C_GROUPS.forEach((group) =>
+          group.rows.forEach((item) => {
+            const value = document.querySelector(`[data-val="${item.id}"]`);
+            if (value) value.innerHTML = item.value();
+          }),
+        );
+      }
+
+      function refreshPorts() {
+        const problem = portsProblem();
+        document.querySelectorAll("[data-port-field]").forEach((field) => field.classList.toggle("bad", Boolean(problem && problem.field === field.dataset.portField)));
+        const error = document.getElementById("ports-error");
+        if (error) {
+          error.hidden = !problem;
+          error.innerHTML = problem ? problem.words : "";
+        }
+        const count = document.getElementById("ports-count");
+        if (count) {
+          count.hidden = Boolean(problem);
+          count.textContent = problem ? "" : `${portCount()} ports`;
+        }
+        refreshSummaries();
+      }
+
+      function refreshUpload() {
+        const problem = uploadProblem();
+        const field = document.querySelector("[data-upload-field]");
+        if (field) field.classList.toggle("bad", Boolean(problem));
+        const error = document.getElementById("upload-error");
+        if (error) {
+          error.hidden = !problem;
+          error.textContent = problem || "";
+        }
+        refreshSummaries();
+      }
+
+      // ---------- Option A ----------
+      const A_CARDS = [
+        { id: "at-once", title: "At once", icon: "gauge", summary: () => `${L.runningTasks} Tasks`, near: () => fewerRunEnvironments() || isNear(IN_USE.runningTasks, L.runningTasks) },
+        { id: "usage", title: "Usage", icon: "battery", summary: () => (usageDirty() ? "Unsaved" : `${Object.values(state.usageSaved.measures).filter(Boolean).length} measures`), near: usageDirty },
+        { id: "context", title: "Context policy", icon: "layers", summary: () => `${tokensShort(L.soft)} · ${tokensShort(L.hard)}` },
+        { id: "run-environments", title: "Run environments", icon: "cpu", summary: () => (L.cpu === "automatic" ? "Automatic" : cpus(L.fixedCpus)) },
+        { id: "test-instances", title: "Test instances", icon: "flask", summary: () => `${L.idle} min idle` },
+        { id: "archive", title: "Archive", icon: "archive", summary: () => days(L.archive) },
+        { id: "files-spaces", title: "Files spaces", icon: "drive", summary: () => `${escapeHtml(L.upload)} GB` },
+      ];
+
+      function aCardBody(id) {
+        switch (id) {
+          case "at-once":
+            return `${ROW.runningTasks()}${ROW.runEnvs()}${fewerAlert()}${ROW.testInstances()}${ROW.actions()}`;
+          case "usage":
+            return usageBody();
+          case "context":
+            return `${ROW.sizeThreshold()}<p class="row-note" style="margin-top:-6px">${FOOT.sizeThreshold}</p>${contextLimitsBlock()}`;
+          case "run-environments":
+            return `${ROW.cpu()}${ROW.memory()}${ROW.processes()}${foot("runEnvironments")}`;
+          case "test-instances":
+            return `${ROW.idle()}${ROW.ports()}${foot("testInstances")}`;
+          case "archive":
+            return `${ROW.archive()}${foot("archive")}`;
+          case "files-spaces":
+            return `${ROW.upload()}${ROW.bin()}${foot("bin")}`;
+        }
+        return "";
+      }
+
+      function renderA() {
+        const cards = A_CARDS.map(
+          (card) => `<section class="card" id="a-${card.id}" aria-labelledby="a-${card.id}-title">
+            ${cardHead(card.icon, `<span id="a-${card.id}-title">${card.title}</span>`, card.id === "usage" ? SAVE_TO_APPLY : SAVES_NOW)}
+            ${aCardBody(card.id)}
+          </section>`,
+        ).join("");
+        // The card last jumped to stays current as the page draws again.
+        const index = A_CARDS.map(
+          (card) =>
+            `<li><a href="#a-${card.id}" data-jump="a-${card.id}" ${state.jumped === `a-${card.id}` ? `aria-current="true"` : ""}><span>${card.title}</span><small class="${card.near && card.near() ? "near" : ""}">${card.summary()}</small></a></li>`,
+        ).join("");
+        const chips = A_CARDS.map((card) => `<a href="#a-${card.id}" data-jump="a-${card.id}">${card.title}</a>`).join("");
+        return `<div class="a">
+          <div>
+            <nav class="a-chips" aria-label="On this page">${chips}</nav>
+            ${cards}
+          </div>
+          <nav class="a-index" aria-label="On this page"><h4>On this page</h4><ul>${index}</ul></nav>
+        </div>`;
+      }
+
+      // ---------- Option B ----------
+      const B_TABS = [
+        { id: "at-once", title: "At once" },
+        { id: "usage", title: "Usage" },
+        { id: "context", title: "Context policy" },
+        { id: "services", title: "Services" },
+        { id: "keeping", title: "Keeping" },
+      ];
+
+      function nowLine(label, used, limit, sub) {
+        const share = Math.min(1, used / limit);
+        return `<div class="now-line ${isNear(used, limit) ? "near" : ""}">
+          <span>${label}</span><span class="big">${used} <small>of ${limit}</small></span>
+          <span class="bar" aria-hidden="true"><i style="width:${share * 100}%"></i></span>
+          ${sub ? `<span class="sub">${sub}</span>` : ""}
+        </div>`;
+      }
+
+      function windowLine(engine, kind, label) {
+        const w = engine.windows[kind];
+        const cap = capNumber(kind, state.usageSaved.caps[engine.id][kind]);
+        return `<div class="now-line ${windowNear(w.used, cap) ? "near" : ""}">
+          <span>${escapeHtml(engine.name)} · ${label}</span><span class="big">${w.used}% <small>${cap === null ? "no cap" : `cap ${cap}%`}</small></span>
+          <span class="bar" aria-hidden="true"><i style="width:${w.used}%"></i>${cap === null ? "" : `<em style="left:calc(${cap}% - 1px)"></em>`}</span>
+          <span class="sub">${w.resets}</span>
+        </div>`;
+      }
+
+      function bNow(tab) {
+        if (tab === "at-once")
+          return `<aside class="now-panel" aria-label="In use"><h4>In use</h4>
+            ${nowLine("Desks in use", IN_USE.runningTasks, L.runningTasks, "Each running Task holds a desk.")}
+            ${nowLine("Run environments", IN_USE.runEnvs, L.runEnvs, "A running Task&#39;s run environment takes one while its Project&#39;s Run environment is On.")}
+            ${nowLine("Test instances", IN_USE.testInstances, L.testInstances, "Building, Installing or Running.")}
+            ${nowLine("Action runs", IN_USE.actions, L.actions, "Project command runs of Actions.")}
+            <p class="now-note">Test instances and Action runs are counted apart from run environments.</p>
+          </aside>`;
+        if (tab === "usage") {
+          const lines = ENGINES.map((engine) => {
+            if (engine.windows === null) return `<div class="now-line"><span>${escapeHtml(engine.name)}</span><span class="sub" style="grid-column:auto">No Usage windows</span></div>`;
+            if (engine.windows === "unread") return `<div class="now-line"><span>${escapeHtml(engine.name)}</span><span class="sub" style="grid-column:auto">Windows not read yet: read as each Stage runs</span></div>`;
+            return `${windowLine(engine, "fiveHour", "5-hour window")}${windowLine(engine, "sevenDay", "7-day window")}`;
+          }).join("");
+          return `<aside class="now-panel" aria-label="In use"><h4>In use</h4>${lines}<p class="now-note">The line on each bar is its saved cap.</p></aside>`;
+        }
+        if (tab === "context")
+          return `<aside class="now-panel" aria-label="Where the limits fall"><h4>An Agent Stage session</h4>${contextScale()}
+            <p class="now-note">Past ${tokensShort(L.soft)} the session is asked for a Handover note; past ${tokensShort(L.hard)} The Office stops its turn and asks for a Handover note at once. The Stage goes on in a fresh session either way.</p></aside>`;
+        if (tab === "services")
+          return `<aside class="now-panel" aria-label="This computer"><h4>This computer</h4>
+            <div class="now-line"><span>Cores</span><span class="big">${HOST.cores}</span></div>
+            <div class="now-line"><span>Automatic gives</span><span class="big">${HOST.checks} <small>checks · ${HOST.other} each other service</small></span></div>
+            <div class="now-line"><span>Proxy ports</span><span class="big"><span id="b-ports-count">${portsProblem() ? "–" : portCount()}</span> <small>on ${HOST.officeHost}</small></span></div>
+          </aside>`;
+        return "";
+      }
+
+      function bBody(tab) {
+        if (tab === "at-once")
+          return `<section class="card">${cardHead("gauge", "At once", SAVES_NOW)}${ROW.runningTasks()}${ROW.runEnvs()}${fewerAlert()}${ROW.testInstances()}${ROW.actions()}</section>`;
+        if (tab === "usage") return `<section class="card">${cardHead("battery", "Usage", SAVE_TO_APPLY)}${usageBody()}</section>`;
+        if (tab === "context")
+          return `<section class="card">${cardHead("layers", "Context policy", SAVES_NOW)}${ROW.sizeThreshold()}<p class="row-note" style="margin-top:-6px">${FOOT.sizeThreshold}</p><p class="sub-head">Agent Stage sessions</p>${row("Soft limit", ["Past it a session is asked for a Handover note. At least 50k, and at least 20k below the Hard limit."], stepper("soft"))}${row("Hard limit", ["Past it The Office stops the session&#39;s turn and asks for a Handover note at once. At most 1M."], stepper("hard"))}</section>`;
+        if (tab === "services")
+          return `<section class="card">${cardHead("cpu", "Run environments", SAVES_NOW)}${ROW.cpu()}${ROW.memory()}${ROW.processes()}${foot("runEnvironments")}</section>
+            <section class="card">${cardHead("flask", "Test instances", SAVES_NOW)}${ROW.idle()}${ROW.ports()}${foot("testInstances")}</section>`;
+        return `<section class="card">${cardHead("archive", "Archive", SAVES_NOW)}${ROW.archive()}${foot("archive")}</section>
+          <section class="card">${cardHead("drive", "Files spaces", SAVES_NOW)}${ROW.upload()}${ROW.bin()}${foot("bin")}</section>`;
+      }
+
+      function renderB() {
+        const tabs = B_TABS.map((tab) => {
+          const mark = (tab.id === "at-once" && fewerRunEnvironments()) || (tab.id === "usage" && usageDirty());
+          return `<button type="button" class="tab" role="tab" id="b-tab-${tab.id}" data-tab="${tab.id}" data-focus="tab-${tab.id}" aria-selected="${state.tab === tab.id}" aria-controls="b-panel" tabindex="${state.tab === tab.id ? 0 : -1}">${tab.title}${mark ? `<span class="dot" title="${tab.id === "usage" ? "Unsaved changes" : "Fewer run environments than running Tasks"}"></span>` : ""}</button>`;
+        }).join("");
+        const now = bNow(state.tab);
+        return `<div class="tabs" role="tablist" aria-label="Office limits">${tabs}</div>
+          <div class="b-body ${now ? "" : "single"}" id="b-panel" role="tabpanel" aria-labelledby="b-tab-${state.tab}">
+            <div>${bBody(state.tab)}</div>${now}
+          </div>`;
+      }
+
+      // ---------- Option C ----------
+      function stat(label, used, limit, sub) {
+        const share = Math.min(1, used / limit);
+        return `<div class="stat ${isNear(used, limit) ? "near" : ""}"><div class="label">${label}</div><div class="value">${used} <small>of ${limit}</small></div><div class="bar" aria-hidden="true"><i style="width:${share * 100}%"></i></div><div class="sub">${sub}</div></div>`;
+      }
+      function windowStat() {
+        const engine = ENGINES[0];
+        const w = engine.windows.fiveHour;
+        const cap = capNumber("fiveHour", state.usageSaved.caps[engine.id].fiveHour);
+        return `<div class="stat ${windowNear(w.used, cap) ? "near" : ""}"><div class="label">${engine.name} · 5-hour window</div><div class="value">${w.used}% <small>${cap === null ? "no cap" : `cap ${cap}%`}</small></div><div class="bar" aria-hidden="true"><i style="width:${w.used}%"></i>${cap === null ? "" : `<em style="left:calc(${cap}% - 1px)"></em>`}</div><div class="sub">${w.resets}</div></div>`;
+      }
+
+      const capsWords = (id) => {
+        const caps = state.usageSaved.caps[id];
+        const parts = [];
+        if (caps.fiveHour || caps.sevenDay) parts.push(`${caps.fiveHour || "–"}% · ${caps.sevenDay || "–"}%`);
+        if (caps.dailyTokens) parts.push(`${tokensShort(Number(caps.dailyTokens))} a day`);
+        if (caps.dailyDollars) parts.push(`$${caps.dailyDollars} a day`);
+        return parts.length ? parts.join(" · ") : "No caps";
+      };
+
+      // Each group, each row: its words, its value and the controls its Edit opens.
+      const C_GROUPS = [
+        {
+          title: "At once",
+          icon: "gauge",
+          rows: [
+            { id: "runningTasks", name: "Running Tasks at once", value: () => L.runningTasks, edit: ROW.runningTasks },
+            { id: "runEnvs", name: "Run environments at once", value: () => `${fewerRunEnvironments() ? `<span class="c-warn" title="Fewer run environments than running Tasks">${icon("alert", "s12")}Fewer than running Tasks</span> ` : ""}${L.runEnvs}`, edit: () => ROW.runEnvs() + fewerAlert() },
+            { id: "testInstances", name: "Test instances at once", value: () => L.testInstances, edit: ROW.testInstances },
+            { id: "actions", name: "Actions at once", value: () => L.actions, edit: ROW.actions },
+          ],
+        },
+        {
+          title: "Usage",
+          icon: "battery",
+          draft: true,
+          rows: [
+            { id: "usage", name: "Usage estimates in", value: () => MEASURES.filter(([key]) => state.usageSaved.measures[key]).map(([, label]) => label).join(", ") || "No estimate", edit: usageBody },
+            ...ENGINES.map((engine) => ({ id: `usage-${engine.id}`, opens: "usage", name: `${escapeHtml(engine.name)} caps`, value: () => capsWords(engine.id), edit: usageBody })),
+          ],
+        },
+        {
+          title: "Context policy",
+          icon: "layers",
+          rows: [
+            { id: "sizeThreshold", name: "Size threshold", value: () => tokensShort(L.sizeThreshold), edit: ROW.sizeThreshold, foot: "sizeThreshold" },
+            { id: "contextLimits", name: "Soft and Hard limits", value: () => `${tokensShort(L.soft)} <small>·</small> ${tokensShort(L.hard)}`, edit: contextLimitsBlock },
+          ],
+        },
+        {
+          title: "Run environments",
+          icon: "cpu",
+          rows: [
+            { id: "cpu", name: "CPUs per run environment", value: () => (L.cpu === "automatic" ? `Automatic <small>· ${HOST.checks} of ${HOST.cores} for checks</small>` : cpus(L.fixedCpus)), edit: ROW.cpu, foot: "runEnvironments" },
+            { id: "memory", name: "Memory per service", value: () => gb(L.memory), edit: ROW.memory, foot: "runEnvironments" },
+            { id: "processes", name: "Processes per service", value: () => plain(L.processes), edit: ROW.processes, foot: "runEnvironments" },
+          ],
+        },
+        {
+          title: "Test instances",
+          icon: "flask",
+          rows: [
+            { id: "idle", name: "Idle time", value: () => minutes(L.idle), edit: ROW.idle, foot: "testInstances" },
+            { id: "ports", name: "Proxy ports", value: () => (portsProblem() ? "Check the ports" : `${escapeHtml(L.portFirst)}–${escapeHtml(L.portLast)} <small>· ${portCount()} ports</small>`), edit: ROW.ports, foot: "testInstances" },
+          ],
+        },
+        {
+          title: "Archive and Files spaces",
+          icon: "archive",
+          rows: [
+            { id: "archive", name: "Archive period", value: () => days(L.archive), edit: ROW.archive, foot: "archive" },
+            { id: "upload", name: "Upload size limit", value: () => `${escapeHtml(L.upload)} GB`, edit: ROW.upload },
+            { id: "bin", name: "Bin period", value: () => days(L.bin), edit: ROW.bin, foot: "bin" },
+          ],
+        },
+      ];
+      // Two fixed stacks, so no group moves to the other column as a row opens.
+      const C_COLUMNS = [
+        ["At once", "Usage", "Context policy"],
+        ["Run environments", "Test instances", "Archive and Files spaces"],
+      ];
+
+      function cRow(group, item) {
+        const key = item.opens || item.id;
+        const open = state.openRow === key;
+        // One Usage editor opens for the measures and every engine's caps: it shows under the first of its rows.
+        const showsEditor = open && !item.opens;
+        const doneWords = group.draft ? "" : `<span class="saved">${icon("check", "s12")}Each change saves at once</span>`;
+        return `<li class="c-row ${open ? "open" : ""}">
+          <div class="c-line">
+            <span class="name">${item.name}</span>
+            <span class="val" data-val="${item.id}">${item.value()}</span>
+            <button type="button" class="icon-btn" data-edit="${key}" data-focus="edit-${item.id}" aria-expanded="${open}" aria-label="${open ? "Close" : "Edit"} ${item.name.replace(/<[^>]+>/g, "")}">${icon(open ? "check" : "pencil", "s14")}</button>
+          </div>
+          ${showsEditor ? `<div class="c-edit">${item.edit()}${item.foot ? foot(item.foot) : ""}${group.draft ? "" : `<div class="done"><button type="button" class="btn sm" data-edit="${key}" data-focus="done-${item.id}">Close the editor</button>${doneWords}</div>`}</div>` : ""}
+        </li>`;
+      }
+
+      function renderC() {
+        const group = (title) => C_GROUPS.find((each) => each.title === title);
+        const columns = C_COLUMNS.map(
+          (titles) =>
+            `<div class="c-column">${titles
+              .map(group)
+              .map((each) => `<section class="card c-group">${cardHead(each.icon, each.title, each.draft ? SAVE_TO_APPLY : SAVES_NOW)}<ul class="c-rows">${each.rows.map((item) => cRow(each, item)).join("")}</ul></section>`)
+              .join("")}</div>`,
+        ).join("");
+        return `<div class="c-now" role="group" aria-label="In use">
+            ${stat("Desks in use", IN_USE.runningTasks, L.runningTasks, "Running Tasks")}
+            ${stat("Run environments", IN_USE.runEnvs, L.runEnvs, "Running")}
+            ${stat("Test instances", IN_USE.testInstances, L.testInstances, "Building, Installing or Running")}
+            ${stat("Action runs", IN_USE.actions, L.actions, "Running")}
+            ${windowStat()}
+          </div>
+          <div class="c-groups c-columns">${columns}</div>`;
+      }
+
+      // ---------- Drawing and keeping focus ----------
+      function render() {
+        const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.focus : undefined;
+        const section = document.getElementById("section");
+        section.innerHTML = state.option === "A" ? renderA() : state.option === "B" ? renderB() : renderC();
+        if (focused) {
+          let again = section.querySelector(`[data-focus="${focused}"]`);
+          // A stepper at its bound disables the button just pressed: focus moves to its other button. Save or Discard just disabled: to the save state.
+          if (again && again.disabled) {
+            if (again.dataset.step) again = section.querySelector(`[data-step="${again.dataset.step}"]:not([data-focus="${focused}"])`);
+            else if (again.dataset.usage) again = document.getElementById("usage-state");
+          }
+          if (again && !again.disabled) again.focus();
+        }
+        document.getElementById("scenario-fewer").setAttribute("aria-pressed", String(fewerRunEnvironments()));
+      }
+
+      let toastTimer = 0;
+      function toast(words) {
+        const box = document.getElementById("toast");
+        box.querySelector("span").textContent = words;
+        box.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => (box.hidden = true), 3200);
+      }
+
+      // ---------- Events ----------
+      const frame = document.getElementById("frame");
+      frame.addEventListener("click", (event) => {
+        const target = event.target.closest("button, a");
+        if (!target || !frame.contains(target)) return;
+        if (target.dataset.step) {
+          const key = target.dataset.step;
+          const s = STEPPERS[key];
+          const next = L[key] + Number(target.dataset.dir) * s.step;
+          L[key] = Math.min(bound(s.max()), Math.max(bound(s.min), next));
+          render();
+          return;
+        }
+        if (target.dataset.cpu) {
+          L.cpu = target.dataset.cpu;
+          render();
+          return;
+        }
+        if (target.dataset.usage === "discard") {
+          state.usageDraft = clone(state.usageSaved);
+          render();
+          return;
+        }
+        if (target.dataset.usage === "save") {
+          state.usageSaved = clone(state.usageDraft);
+          render();
+          toast("Usage saved. The queue is weighed against the caps again.");
+          return;
+        }
+        if (target.dataset.tab) {
+          state.tab = target.dataset.tab;
+          render();
+          return;
+        }
+        if (target.dataset.edit) {
+          const key = target.dataset.edit;
+          const closing = state.openRow === key;
+          const fromClose = (target.dataset.focus || "").startsWith("done-");
+          state.openRow = closing ? null : key;
+          render();
+          // Closing the editor by its button gives focus back to the row it opened from.
+          if (closing && fromClose) {
+            const edit = frame.querySelector(`[data-focus="edit-${key}"]`);
+            if (edit) edit.focus();
+          }
+          return;
+        }
+        if (target.dataset.jump) {
+          event.preventDefault();
+          state.jumped = target.dataset.jump;
+          const card = document.getElementById(target.dataset.jump);
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+          document.querySelectorAll(".a-index a").forEach((link) => {
+            if (link.dataset.jump === state.jumped) link.setAttribute("aria-current", "true");
+            else link.removeAttribute("aria-current");
+          });
+          return;
+        }
+        if (target.tagName === "A") event.preventDefault();
+      });
+
+      // Arrow keys move between tabs, as Tabs does.
+      frame.addEventListener("keydown", (event) => {
+        const tab = event.target.closest && event.target.closest("[data-tab]");
+        if (!tab || (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
+        const at = B_TABS.findIndex((each) => each.id === tab.dataset.tab);
+        const next = B_TABS[(at + (event.key === "ArrowRight" ? 1 : B_TABS.length - 1)) % B_TABS.length];
+        state.tab = next.id;
+        render();
+        const again = frame.querySelector(`[data-tab="${next.id}"]`);
+        if (again) again.focus();
+        event.preventDefault();
+      });
+
+      frame.addEventListener("input", (event) => {
+        const input = event.target;
+        if (input.dataset.cap) {
+          state.usageDraft.caps[input.dataset.cap][input.dataset.kind] = input.value;
+          refreshUsage();
+        }
+      });
+
+      frame.addEventListener("change", (event) => {
+        const input = event.target;
+        if (input.dataset.measure) {
+          state.usageDraft.measures[input.dataset.measure] = input.checked;
+          render();
+          return;
+        }
+        applyField(input);
+      });
+      // Enter applies a port or the Upload size limit as leaving the field does, and focus stays in it.
+      frame.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && event.target.dataset && applyField(event.target)) event.preventDefault();
+      });
+
+      // A port or the Upload size limit saves on change or Enter, and the page follows it in place: drawing again would take away the element the user is moving to.
+      function applyField(input) {
+        if (input.dataset.port) {
+          L[input.dataset.port] = input.value.trim();
+          refreshPorts();
+          return true;
+        }
+        if ("upload" in input.dataset) {
+          L.upload = input.value.trim();
+          refreshUpload();
+          return true;
+        }
+        return false;
+      }
+
+      // ---------- The controls around the frame ----------
+      document.querySelectorAll("[data-option]").forEach((button) =>
+        button.addEventListener("click", () => {
+          state.option = button.dataset.option;
+          state.openRow = null;
+          document.querySelectorAll("[data-option]").forEach((each) => each.setAttribute("aria-pressed", String(each === button)));
+          render();
+        }),
+      );
+      document.querySelectorAll(".doc-controls .segmented").forEach((group) =>
+        group.addEventListener("click", (event) => {
+          const button = event.target.closest("button");
+          if (!button) return;
+          group.querySelectorAll("button").forEach((each) => each.setAttribute("aria-pressed", String(each === button)));
+          if (group.dataset.control === "theme") {
+            document.documentElement.dataset.palette = button.dataset.value;
+            document.documentElement.dataset.theme = button.dataset.value;
+          } else {
+            state.width = button.dataset.value;
+            document.getElementById("frame-wrap").dataset.width = button.dataset.value;
+          }
+        }),
+      );
+      document.getElementById("scenario-fewer").addEventListener("click", () => {
+        if (fewerRunEnvironments()) {
+          L.runEnvs = Math.max(START.runEnvs, L.runningTasks);
+        } else {
+          if (L.runningTasks === 1) L.runningTasks = 3;
+          L.runEnvs = Math.max(1, L.runningTasks - 2);
+        }
+        render();
+      });
+      document.getElementById("scenario-reset").addEventListener("click", () => {
+        Object.assign(L, clone(START));
+        state.usageSaved = clone(USAGE_START);
+        state.usageDraft = clone(USAGE_START);
+        state.openRow = null;
+        state.tab = "at-once";
+        state.jumped = "a-at-once";
+        render();
+      });
+
+      render();
+    </script>
+  </body>
+</html>

@@ -17,7 +17,7 @@ import {
 } from "./task-start.js";
 import { overlapsOf, overlapWords } from "./task-overlap.js";
 import { STARTED_STATES } from "./task-states.js";
-import { reasonsOf, shortReasonsOf, type Wait } from "./wait.js";
+import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
 
 /**
  * A Ready Task in the one Office-wide queue (spec §2.1, "A queue for Start"): only waits kept Start
@@ -35,6 +35,11 @@ export interface QueuedTask {
   readonly reasons: readonly string[];
   /** The short reason of each of `reasons`, in the same order, as the board card shows them. */
   readonly shortReasons: readonly string[];
+  /**
+   * The short reasons among `shortReasons` that are usage's (`Wait.usage`), in the same order; none
+   * on a Task queued before they were kept, until the queue's next release.
+   */
+  readonly usageShortReasons: readonly string[];
   /** The Tasks it was queued behind for an Overlap: it waits until each is Done or Dropped. */
   readonly behind: readonly string[];
 }
@@ -134,9 +139,15 @@ function startedByQueue(
   return { kind: "queue", queuedBy, ...(rejoinedAfter !== undefined && { rejoinedAfter }) };
 }
 
-/** A queued Task's reasons and short reasons, from the waits that hold it. */
-function heldBy(waits: readonly Wait[]): Pick<QueuedTask, "reasons" | "shortReasons"> {
-  return { reasons: reasonsOf(waits), shortReasons: shortReasonsOf(waits) };
+/** A queued Task's reasons, short reasons and usage's short reasons, from the waits that hold it. */
+function heldBy(
+  waits: readonly Wait[],
+): Pick<QueuedTask, "reasons" | "shortReasons" | "usageShortReasons"> {
+  return {
+    reasons: reasonsOf(waits),
+    shortReasons: shortReasonsOf(waits),
+    usageShortReasons: usageShortReasonsOf(waits),
+  };
 }
 
 /**
@@ -166,7 +177,7 @@ export interface Release {
   readonly refused: readonly { readonly taskId: string; readonly refusals: readonly string[] }[];
   /** Tasks still waiting, with the waits that hold them now. */
   readonly waiting: readonly QueuedTask[];
-  /** The ids of those held by other reasons (or short reasons) than at their last turn. */
+  /** The ids of those held by other reasons (or short reasons, or usage's) than at their last turn. */
   readonly reasonsChanged: readonly string[];
   /** When each cap holding a waiting Task resets, or a Stand-in Engine that could take it frees. */
   readonly capResets: readonly Date[];
@@ -241,9 +252,16 @@ export function releaseQueue(
   return { started, startedEstimates, refused, waiting, reasonsChanged, capResets };
 }
 
-/** Whether both hold the same reasons and short reasons; a Task queued before short reasons has none. */
+/**
+ * Whether both hold the same reasons, short reasons and usage's short reasons; a Task queued before
+ * short reasons, or before usage's were kept, has none.
+ */
 function sameReasons(one: QueuedTask, other: QueuedTask): boolean {
-  return sameWords(one.reasons, other.reasons) && sameWords(one.shortReasons, other.shortReasons);
+  return (
+    sameWords(one.reasons, other.reasons) &&
+    sameWords(one.shortReasons, other.shortReasons) &&
+    sameWords(one.usageShortReasons, other.usageShortReasons)
+  );
 }
 
 function sameWords(one: readonly string[], other: readonly string[]): boolean {

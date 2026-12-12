@@ -322,6 +322,7 @@ describe("nowOf", () => {
     const held = {
       reasons: ["The Office-wide limit is reached: all 3 desks are in use."],
       shortReasons: ["Office-wide limit reached (3)"],
+      usageShortReasons: [],
     };
     const now = nowOf({
       ...PARTS,
@@ -349,7 +350,7 @@ describe("nowOf", () => {
         { task: onboard, stages: undefined },
       ],
       tasks: [setUp],
-      queued: [{ taskId: "t3", reasons: [], shortReasons: [] }],
+      queued: [{ taskId: "t3", reasons: [], shortReasons: [], usageShortReasons: [] }],
     });
 
     expect(now.running.map(({ taskId, madeFor }) => ({ taskId, madeFor }))).toEqual([

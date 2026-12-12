@@ -374,6 +374,8 @@ export interface QueuedOnNow {
   readonly reasons: readonly string[];
   /** One per reason, in the same order, as Work's queue words them for a card. */
   readonly shortReasons: readonly string[];
+  /** The short reasons among `shortReasons` that are usage's, as Work's queue keeps them. */
+  readonly usageShortReasons: readonly string[];
 }
 
 /** A queued Task as Now shows it: its place, counted from 1, and why it waits. */
@@ -386,6 +388,7 @@ export interface QueuedTask {
   readonly place: number;
   readonly reasons: readonly string[];
   readonly shortReasons: readonly string[];
+  readonly usageShortReasons: readonly string[];
 }
 
 /** A Task the fire alarm paused, with how it would go on at the all clear. */
@@ -617,7 +620,7 @@ function projectsOf(tasks: readonly InitiativeTask[] | undefined): string[] {
 const ENDED_INITIATIVE_STATES: readonly string[] = ["done", "dropped"];
 
 function queueOf(queued: readonly QueuedOnNow[], tasks: readonly OfficeTask[]): QueuedTask[] {
-  return queued.flatMap(({ taskId, reasons, shortReasons }, index) => {
+  return queued.flatMap(({ taskId, reasons, shortReasons, usageShortReasons }, index) => {
     const task = tasks.find(({ id }) => id === taskId);
     if (!task) return [];
     return [
@@ -629,6 +632,7 @@ function queueOf(queued: readonly QueuedOnNow[], tasks: readonly OfficeTask[]): 
         place: index + 1,
         reasons,
         shortReasons,
+        usageShortReasons,
       },
     ];
   });

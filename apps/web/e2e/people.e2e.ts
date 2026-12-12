@@ -763,11 +763,11 @@ test("the user lists an API endpoint in Settings › Engines and puts Mia on one
   ).toBeVisible();
 
   // An API engine has Daily caps only: it has no usage windows.
-  await page.goto("/settings/office-limits");
+  await page.goto("/settings/office-limits?tab=usage");
   const strataCaps = page.getByRole("region", { name: "People Strata", exact: true });
-  await expect(strataCaps.getByRole("group", { name: "People Strata's daily caps" })).toBeVisible();
-  await expect(strataCaps.getByLabel("Tokens a day")).toHaveValue("");
-  await expect(strataCaps.getByLabel("5-hour window")).toHaveCount(0);
+  await expect(strataCaps.getByText("No Usage windows", { exact: true })).toBeVisible();
+  await expect(strataCaps.getByLabel("People Strata: Tokens a day cap")).toHaveValue("");
+  await expect(strataCaps.getByLabel("People Strata: 5-hour window cap")).toHaveCount(0);
 });
 
 // Here, not in settings.e2e.ts: a Save sends every API endpoint, so one from a page read before the
@@ -858,7 +858,7 @@ test("the user sets Model prices in Settings › Engines, a new API endpoint's b
 });
 
 // Here for the same reason as the test above. The engine it adds is removed through the API at the
-// end, since each engine has its caps: Office limits' Save, in settings.e2e.ts, names every engine.
+// end, since each engine has its caps and its own card on Office limits' Usage tab.
 test("the user adds a Claude Code engine with its default model and -p switch, and picks the Office default", async ({
   page,
 }) => {
