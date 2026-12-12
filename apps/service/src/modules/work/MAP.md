@@ -33,7 +33,7 @@
 - Hold order: the Initiative's row, dependencies, then Task rows in id order (`updateWithTasks`, `changeDependencies`, `changeTask`); deadlocks rerun via `retriedTransaction`.
 - Start, every release and every queue change hold Starts (`holdStarts`); the fire alarm is read in that hold on its own transaction (`heldFireAlarm`, `FOR SHARE`), never a second pooled connection.
 - Dependency changes take one lock and read every Task (`TaskRepository.changeDependencies`, `changeEveryDependency`); never `update` for them, or two changes close a cycle.
-- Moves outside `NEXT_STATES` (Shaping→Backlog by Confirm, Ready→Planning by a changing Save) ride on the saved event as `leftReady`. Never assume a Ready Task was planned or has a worktree or planning Thread.
+- Moves outside `NEXT_STATES` (Shaping→Backlog by Confirm, Ready→Planning by a changing Save) ride on the saved event as `leftReady`. A Ready Task may be unplanned, with no worktree or planning Thread.
 - A user's removal of Attachments is `AttachmentService.removeAll` (only their own, all or none, a History line in `attachment_removals`, read by `RecordEdits.attachmentRemovalsOf`); `remove(id)` is Office housekeeping with no check and no History line.
 - `task_state_changes` is written only from a `TaskChange`'s `stateChange` (`saveTask`, `insertTask`, `saveStarted`): a new way to change a Task saves through them. Move reads the planning history from it, never the state.
 - `pausedBy` (`alarm`, `initiative`, `usage-window`) and `madeFor` are single fields, never flags. `resumeTaskAtReset` is a no-op once a Task is no longer paused by the window, as the reset and the early resume race.
@@ -46,13 +46,13 @@
 - A Task of an Initiative with a Pipeline never falls back to the base branch: `taskBranchBase` refuses without the branch. A Publishing Task's branch is the Initiative's; never name `office/<task>` for it. `tasks_open_publishing_task_per_project` catches racing settles.
 - Prompt template texts load at use time (`PromptTemplates.textsOf`), never in a constructor; records go in whole as values. Regenerate `work-prompts.golden.ts` only for a deliberate text change.
 - `find` goes through `readOnce` (shared objects within a GET: never change them); writes through `forgettingReads`.
-- `TaskRepository.list()` reads all Tasks: for cycle checks.
+- `TaskRepository.list()` reads all Tasks (cycle checks).
 - Author jsonb may be `{kind:"user"}` with no `user` key: read it through `authorOf`/`causeOf` (`work-rows.ts`).
-- Rollback: the old `planning_*` columns, `tasks.model`, `tasks.auto_mode` and `initiative_planning_threads.auto_mode` are still written for the previous release (`toInitiativeRow`, `taskRowUpdate`); write them, never read them. It doesn't read `initiatives.auto_mode`, `tasks.own_auto_mode` or `auto_mode_changes`.
+- Rollback: the old `planning_*` columns, `tasks.model`, `tasks.auto_mode` and `initiative_planning_threads.auto_mode` are still written for the previous release (`toInitiativeRow`, `taskRowUpdate`); never read them. It doesn't read `initiatives.auto_mode`, `tasks.own_auto_mode` or `auto_mode_changes`.
 - `AutoStarts` never passes `usageCaps` or `limits`. `queuedBy` may be `{kind:"auto-mode"}`; the release before reads it as a user.
 - Parked is never written as a state: a row is `paused` with `parked_at`, a History move `paused` with `from_parked`/`to_parked`. Query a list holding Paused or Parked through `inTaskStates`, not `inArray(tasks.state, …)`.
 - An engine override's save reads, checks and writes under `EngineReferenceLock`, and publishes after.
-- Ways back, Resume, Restart from…, Drops, Start, Make a plan, Plan with, start_planning and `TaskGitState` hold `TaskLocks` (an Initiative's Drop or Pause: `runAll`); publish after, or a subscriber's work inherits the hold.
+- Ways back, Resume, Restart from…, Drops, Start, Make a plan, Plan with, start_planning and `TaskGitState` hold `TaskLocks` (an Initiative's Drop or Pause: `runAll`); publish after, or a subscriber inherits the hold (`AutoAcceptance` takes none).
 - `dropTask` refuses a person's Drop of a started Task; `StaffingHolds` drops as a person.
 - The office day comes from `platform/office-day.ts`, never a copy; `DayFiguresModule` doesn't import Work.
 - Work serves `GET /onboardings` (Projects can't ask Work). A pull request's end is recorded idempotently by outcome and number.
@@ -322,6 +322,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 
 - `attachment-contents.ts`: AttachmentFileFound, AttachmentContentsOfWork
 - `attachment-service.ts`: UploadedFile, WorktreeUpload, WorktreeAttaching, OpenedFile, Picture, ZipEntryRead, AttachmentService
+- `auto-acceptance.ts`: AutoAcceptance
 - `auto-modes.ts`: AutoModes
 - `auto-starts.ts`: AutoStarts
 - `branch-cleanup.ts`: BRANCH_CLEANUP, BRANCH_CLEANUP_EVERY_MS, KnownBranch, BranchCleanup

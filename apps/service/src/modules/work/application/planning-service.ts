@@ -222,8 +222,8 @@ export class PlanningService {
    * or before the Plan and the Definition of Done are written. While a Decision on it is open it
    * isn't marked planned, so the Tasks waiting for it aren't planned either: the Planner marks it
    * planned again once the answer comes. While the Task is not in Auto mode it is marked planned and
-   * the user confirms; while it is, The Office accepts it and marks it Ready. Whether it is is read
-   * as it is marked, so a switch turned on after an earlier mark_planned counts at the next one.
+   * the user confirms; while it is, The Office accepts it and marks it Ready (`acceptInAutoMode`).
+   * A Task marked planned before Auto mode reached it is accepted as it does (`AutoAcceptance`).
    */
   async markPlanned(taskId: string): Promise<MarkedPlanned> {
     const task = await this.tasks.find(taskId);
@@ -232,23 +232,33 @@ export class PlanningService {
     // One put to a person in Auto mode holds it too: its answer may change the Plan.
     const openDecisions = await this.decisions.awaitingTheUsersAnswerOn(taskId);
     if (openDecisions > 0) return { outcome: "waiting-for-a-decision", openDecisions };
-    const { on: inAutoMode } = await this.autoModes.ofTask(taskId);
-    if (!inAutoMode) {
+    if (!(await this.autoModes.ofTask(taskId)).on) {
       await this.update(taskId, markPlanned);
       return { outcome: "for-the-user" };
     }
+    return { outcome: "ready", task: await this.acceptInAutoMode(task) };
+  }
+
+  /**
+   * Auto mode accepts the Task, in Planning with no Decision open on it, as `mark_planned` in Auto
+   * mode does: it marks it planned, confirms the parts not confirmed yet and the proposed Pipeline,
+   * and marks it Ready, made by auto mode. Refused with the reasons when its proposed Pipeline is
+   * one it can't follow, or when it is no longer in Planning or in Auto mode as it is saved.
+   */
+  async acceptInAutoMode(task: Task): Promise<Task> {
     if (task.proposedPipeline) {
       await this.refusePipelineFor(task, task.proposedPipeline.pipelineId);
     }
-    const { task: ready, event } = await this.tasks.update(taskId, (latest) =>
-      acceptInAutoMode(latest, openDecisions, inAutoMode),
+    const { on: inAutoMode } = await this.autoModes.ofTask(task.id);
+    const { task: ready, event } = await this.tasks.update(task.id, (latest) =>
+      acceptInAutoMode(latest, 0, inAutoMode),
     );
     if (event) {
-      await this.events.publish(new TaskMarkedPlanned(taskId));
+      if (!task.markedPlanned) await this.events.publish(new TaskMarkedPlanned(task.id));
       for (const confirmation of event.confirmations) await this.events.publish(confirmation);
       await this.events.publish(event.stateChanged);
     }
-    return { outcome: "ready", task: ready };
+    return ready;
   }
 
   /**

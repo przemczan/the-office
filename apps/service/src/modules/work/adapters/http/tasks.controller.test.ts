@@ -639,19 +639,77 @@ describe("Auto mode", () => {
     ]);
   });
 
-  it("marks a Task Ready by its own switch turned on after an earlier mark_planned left it waiting", async () => {
+  it("marks a Task Ready at once by its own switch turned on after an earlier mark_planned left it waiting", async () => {
     const task = await proposedTask();
     const planning = work.app.get(PlanningService);
 
     const waiting = await planning.markPlanned(task.id);
     await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: true });
-    const stillWaiting = await readTask(task.id);
-    const accepted = await planning.markPlanned(task.id);
 
     expect(waiting).toEqual({ outcome: "for-the-user" });
-    expect(stillWaiting).toMatchObject({ state: "planning", markedPlanned: true });
-    expect(accepted.outcome).toBe("ready");
-    expect(await readTask(task.id)).toMatchObject({ state: "in-progress", ownAutoMode: true });
+    expect(await readTask(task.id)).toMatchObject({
+      state: "in-progress",
+      ownAutoMode: true,
+      planConfirmed: true,
+      definitionOfDoneConfirmed: true,
+      pipelineId: "full",
+    });
+    const changes = await work.app.get(TaskRepository).stateChangesOf(task.id);
+    expect(changes.find(({ to }) => to === "ready")).toMatchObject({
+      from: "planning",
+      by: {
+        kind: "auto-mode",
+        confirmed: [
+          { part: "plan" },
+          { part: "definition-of-done" },
+          { part: "pipeline", pipelineId: "full" },
+        ],
+      },
+    });
+  });
+
+  it("leaves a Task marked planned in Planning when its own switch turns on with a Decision open, or turns off", async () => {
+    const [waitingForDecision, turnedOff] = [await proposedTask(), await proposedTask()];
+    const planning = work.app.get(PlanningService);
+    await planning.markPlanned(waitingForDecision.id);
+    await planning.markPlanned(turnedOff.id);
+    work.app.get(TaskDecisionsForTests).open.set(waitingForDecision.id, 1);
+
+    await sendJson(work, "PUT", `/tasks/${waitingForDecision.id}/auto-mode`, { autoMode: true });
+    await sendJson(work, "PUT", `/tasks/${turnedOff.id}/auto-mode`, { autoMode: false });
+
+    for (const { id } of [waitingForDecision, turnedOff]) {
+      expect(await readTask(id)).toMatchObject({
+        state: "planning",
+        markedPlanned: true,
+        planConfirmed: false,
+      });
+    }
+  });
+
+  it("leaves a Task marked planned in Planning when its own switch turns on and its proposed Pipeline is refused", async () => {
+    const library = projectPipelinesForTests(work.app);
+    const own = await library.aProjectPipeline(projectId, await library.anOfficeWidePipeline());
+    const task = await proposedTask();
+    const planning = work.app.get(PlanningService);
+    await planning.proposePipeline(
+      task.id,
+      { pipelineId: own.id, reason: "It follows the Project's own Stages." },
+      THE_PLANNER,
+    );
+    await planning.markPlanned(task.id);
+    await library.breakProjectPipeline(own);
+
+    const switched = await sendJson(work, "PUT", `/tasks/${task.id}/auto-mode`, { autoMode: true });
+
+    expect(switched.status).toBe(200);
+    expect(await readTask(task.id)).toMatchObject({
+      state: "planning",
+      markedPlanned: true,
+      ownAutoMode: true,
+      planConfirmed: false,
+      proposedPipeline: { pipelineId: own.id },
+    });
   });
 
   it("marks a Task Ready again once Back to Backlog and start_planning have it planned anew", async () => {
@@ -701,6 +759,89 @@ describe("Auto mode", () => {
       state: "planning",
       autoMode: false,
       autoModeFrom: "task",
+    });
+  });
+
+  it("marks Ready at once the planned Tasks that follow an Initiative switched on, leaving the others where they are", async () => {
+    const initiative = await shape(await capture());
+    const [planned, overrides, notMarked, withDecision, inBacklog] = [
+      await addTask(initiative),
+      await addTask(initiative),
+      await addTask(initiative),
+      await addTask(initiative),
+      await addTask(initiative),
+    ];
+    await postToInitiative(initiative, "confirm");
+    await sendJson(work, "PUT", `/tasks/${overrides.id}/auto-mode`, { autoMode: false });
+    const planning = work.app.get(PlanningService);
+    for (const { id } of [planned, overrides, notMarked, withDecision]) {
+      await toPlanning(id);
+      await proposeParts(id);
+    }
+    for (const { id } of [planned, overrides, withDecision]) await planning.markPlanned(id);
+    work.app.get(TaskDecisionsForTests).open.set(withDecision.id, 1);
+
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: true });
+
+    expect(await readTask(planned.id)).toMatchObject({
+      state: "in-progress",
+      autoModeFrom: "initiative",
+      planConfirmed: true,
+      definitionOfDoneConfirmed: true,
+      pipelineId: "full",
+    });
+    const changes = await work.app.get(TaskRepository).stateChangesOf(planned.id);
+    expect(changes.find(({ to }) => to === "ready")).toMatchObject({
+      from: "planning",
+      by: {
+        kind: "auto-mode",
+        confirmed: [
+          { part: "plan" },
+          { part: "definition-of-done" },
+          { part: "pipeline", pipelineId: "full" },
+        ],
+      },
+    });
+    for (const { id } of [overrides, withDecision]) {
+      expect(await readTask(id)).toMatchObject({ state: "planning", markedPlanned: true });
+    }
+    expect(await readTask(notMarked.id)).toMatchObject({
+      state: "planning",
+      markedPlanned: false,
+    });
+    expect(await readTask(inBacklog.id)).toMatchObject({ state: "backlog" });
+  });
+
+  it("moves no Task as an Initiative's switch turns off", async () => {
+    const initiative = await shape(await capture());
+    const task = await addTask(initiative);
+    await postToInitiative(initiative, "confirm");
+    await toPlanning(task.id);
+    await proposeParts(task.id);
+    await work.app.get(PlanningService).markPlanned(task.id);
+    const decisions = work.app.get(TaskDecisionsForTests);
+    decisions.open.set(task.id, 1);
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: true });
+    decisions.open.delete(task.id);
+
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: false });
+
+    expect(await readTask(task.id)).toMatchObject({ state: "planning", markedPlanned: true });
+  });
+
+  it("marks Ready at once a planned Task that joins an Initiative in Auto mode", async () => {
+    const initiative = await shape(await capture());
+    await postToInitiative(initiative, "confirm");
+    await sendJson(work, "PUT", `/initiatives/${initiative.id}/auto-mode`, { autoMode: true });
+    const task = await proposedTask();
+    await work.app.get(PlanningService).markPlanned(task.id);
+
+    const joined = await sendJson(work, "PUT", `/initiatives/${initiative.id}/tasks/${task.id}`);
+
+    expect(joined.status).toBe(200);
+    expect(await readTask(task.id)).toMatchObject({
+      state: "in-progress",
+      autoModeFrom: "initiative",
     });
   });
 

@@ -106,6 +106,7 @@ import { InitiativeService } from "./application/initiative-service.js";
 import { OfficeLimits } from "./application/office-limits.js";
 import { RemovedEngineCaps } from "./application/removed-engine-caps.js";
 import { AutoModes } from "./application/auto-modes.js";
+import { AutoAcceptance } from "./application/auto-acceptance.js";
 import { AutoStarts } from "./application/auto-starts.js";
 import { OffBoardTaskReader } from "./application/off-board-task-reader.js";
 import { OffBoardTasks } from "./application/off-board-tasks.js";
@@ -434,6 +435,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         UsageEstimates,
         QueueService,
         AutoStarts,
+        AutoAcceptance,
         FireAlarmService,
         UsageWindowResumes,
         TaskConnectedDevices,
