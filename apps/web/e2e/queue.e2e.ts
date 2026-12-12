@@ -772,7 +772,7 @@ test("Start warns of an Overlap with a Task in progress, naming it, and queues b
   await page.reload();
   await expect(
     page.getByText(
-      /^Place \d+ · Queued behind "Rework the sign-in" until it is Done or Dropped\.$/,
+      /^Place \d+ · Queued behind "Rework the sign-in" until it is Done, Dropped or Parked\.$/,
     ),
   ).toBeVisible();
 
@@ -1021,7 +1021,7 @@ test("a blocked Task that also overlaps says Queue behind them, and waits for bo
   await page.reload();
   await expect(
     page.getByText(
-      /^Place \d+ · Blocked by "Name the import formats", which must be Done first\. Queued behind "Rework the importer" until it is Done or Dropped\.$/,
+      /^Place \d+ · Blocked by "Name the import formats", which must be Done first\. Queued behind "Rework the importer" until it is Done, Dropped or Parked\.$/,
     ),
   ).toBeVisible();
 
@@ -1091,7 +1091,7 @@ test(
     ]);
     await expect(note.getByRole("region", { name: "Queued" }).getByRole("listitem")).toHaveText([
       /^Map the spreadsheet columns · place \d+: Blocked by "Read the spreadsheet", which must be Done first\.$/,
-      /^Import the spreadsheet rows · place \d+: Queued behind "Read the spreadsheet" until it is Done or Dropped\.$/,
+      /^Import the spreadsheet rows · place \d+: Queued behind "Read the spreadsheet" until it is Done, Dropped or Parked\.$/,
     ]);
     await expect(note.getByRole("region", { name: "Refused" })).toBeHidden();
     await expect(note.getByRole("link", { name: blocked.title })).toHaveAttribute(

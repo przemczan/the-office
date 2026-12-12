@@ -21,7 +21,7 @@ describe("reasonsBesideBlockers", () => {
       short: "Project limit reached (2)",
     };
     const behind = {
-      reason: 'Queued behind "Rework the importer" until it is Done or Dropped.',
+      reason: 'Queued behind "Rework the importer" until it is Done, Dropped or Parked.',
       short: 'Behind "Rework the importer"',
     };
     const waits = [

@@ -1570,7 +1570,7 @@ export type StartCheck = z.infer<typeof startCheckSchema>;
 
 /**
  * The user's answer to an Overlap at Start: "start-anyway", or "queue-behind" the Tasks it
- * overlaps until each is Done or Dropped.
+ * overlaps until each is Done, Dropped or Parked.
  */
 export const overlapChoiceSchema = z.enum(["start-anyway", "queue-behind"]);
 export type OverlapChoice = z.infer<typeof overlapChoiceSchema>;
@@ -1614,7 +1614,7 @@ export const queuedTaskSchema = z.object({
    * empty for a Task queued before they were kept, until the queue's next release.
    */
   usageShortReasons: z.array(z.string()),
-  /** The Tasks it was queued behind for an Overlap, each until it is Done or Dropped. */
+  /** The Tasks it was queued behind for an Overlap, each until it is Done, Dropped or Parked. */
   behind: z.array(z.uuid()),
 });
 export type QueuedTask = z.infer<typeof queuedTaskSchema>;

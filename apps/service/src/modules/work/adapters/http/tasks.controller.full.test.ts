@@ -1195,7 +1195,7 @@ describe("The queue", () => {
     const first = await ownReadyTask({ ...MY_PLAN, filesToChange: ["src/auth"] });
     await requestStart(first.id);
     const second = await ownReadyTask({ ...MY_PLAN, filesToChange: ["src/auth/login.ts"] });
-    const behind = `Queued behind "${first.title}" until it is Done or Dropped.`;
+    const behind = `Queued behind "${first.title}" until it is Done, Dropped or Parked.`;
 
     const response = await sendJson(work, "POST", `/tasks/${second.id}/start`, {
       onOverlap: "queue-behind",
@@ -1354,7 +1354,7 @@ describe("The queue", () => {
       const blocker = await ownBlocker("Queue schema");
       const task = await ownReadyTask({ ...MY_PLAN, filesToChange: ["src/auth/login.ts"] });
       await addDependency(task.id, blocker.id);
-      const behind = `Queued behind "${overlapping.title}" until it is Done or Dropped.`;
+      const behind = `Queued behind "${overlapping.title}" until it is Done, Dropped or Parked.`;
 
       const check = await startCheck(task.id);
       const unanswered = await requestStart(task.id);

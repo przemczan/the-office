@@ -195,7 +195,7 @@ describe("Auto mode starts a Ready Task by itself", () => {
 
     expect(await ownQueue()).toEqual([task.id]);
     expect(await reasonsOf(task.id)).toEqual([
-      `Queued behind "${overlapping.title}" until it is Done or Dropped.`,
+      `Queued behind "${overlapping.title}" until it is Done, Dropped or Parked.`,
     ]);
     await finish(overlapping.id);
     expect((await readTask(task.id)).state).toBe("in-progress");

@@ -16,7 +16,7 @@ import {
   type StartConditions,
 } from "./task-start.js";
 import { overlapsOf, overlapWords } from "./task-overlap.js";
-import { STARTED_STATES } from "./task-states.js";
+import { DESK_STATES, STARTED_STATES } from "./task-states.js";
 import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
 
 /**
@@ -40,7 +40,7 @@ export interface QueuedTask {
    * on a Task queued before they were kept, until the queue's next release.
    */
   readonly usageShortReasons: readonly string[];
-  /** The Tasks it was queued behind for an Overlap: it waits until each is Done or Dropped. */
+  /** The Tasks it was queued behind for an Overlap: it waits until each is Done, Dropped or Parked. */
   readonly behind: readonly string[];
 }
 
@@ -57,7 +57,7 @@ export type Starting =
 
 /**
  * Start (spec §2.1): starts the Task, queues it when only waits stand in its way, or refuses with
- * every reason when any refuses. An Overlap with a started Task refuses until the user chooses to
+ * every reason when any refuses. An Overlap with a Task at a desk refuses until the user chooses to
  * start anyway or to queue behind it (spec §2.1, "Overlaps at Start"); a Task already queued had
  * its Overlaps answered as it joined. It keeps its place, and the Tasks it is behind unless queued
  * behind others now. `by` asked for the Start.
@@ -151,14 +151,14 @@ function heldBy(
 }
 
 /**
- * What holds a Task queued behind others: each of them not yet Done or Dropped, which `tasks`
- * holds as started (a Task it is behind that isn't there has ended or left).
+ * What holds a Task queued behind others: each of them still at a desk (In progress, Waiting on
+ * you or Paused) among `tasks`; one Done, Dropped or Parked, or not there, no longer holds it.
  */
 export function behindWaits(behind: readonly string[], tasks: readonly TaskSummary[]): Wait[] {
   return tasks
-    .filter(({ id, state }) => behind.includes(id) && STARTED_STATES.includes(state))
+    .filter(({ id, state }) => behind.includes(id) && DESK_STATES.includes(state))
     .map(({ title }) => ({
-      reason: `Queued behind "${title}" until it is Done or Dropped.`,
+      reason: `Queued behind "${title}" until it is Done, Dropped or Parked.`,
       short: `Behind "${title}"`,
     }));
 }

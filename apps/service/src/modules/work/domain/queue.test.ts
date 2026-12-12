@@ -287,7 +287,7 @@ describe("startPastLimits", () => {
     const behindX = queued("a", 1, [], ["x"]);
 
     expect(startPastLimits(ready("a"), full, held, behindX)?.refusals).toEqual([
-      'Queued behind "Task x" until it is Done or Dropped.',
+      'Queued behind "Task x" until it is Done, Dropped or Parked.',
     ]);
   });
 });

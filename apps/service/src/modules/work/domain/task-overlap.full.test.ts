@@ -39,7 +39,16 @@ describe("overlapsOf", () => {
     expect(overlapsOf(task, [started("b", ["src/au", "src/auth/login.tsx"])])).toEqual([]);
   });
 
-  it("weighs only started Tasks of the same Project, never the Task itself", () => {
+  it("names a Paused Task, but never a Parked one, which holds no desk", () => {
+    const tasks = [
+      started("paused", ["src/auth"], { state: "paused" }),
+      started("parked", ["src/auth"], { state: "parked" }),
+    ];
+
+    expect(overlapsOf(STARTING, tasks)).toEqual([{ taskId: "paused", title: "Task paused" }]);
+  });
+
+  it("weighs only Tasks at a desk in the same Project, never the Task itself", () => {
     const tasks = [
       started("other-project", ["src/auth"], { projectId: "project-2" }),
       started("ready", ["src/auth"], { state: "ready" }),

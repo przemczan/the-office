@@ -333,7 +333,7 @@ describe("POST /api/initiatives/:id/start", () => {
           taskId: overlapping.id,
           title: overlapping.title,
           place: 1,
-          reasons: [`Queued behind "${first.title}" until it is Done or Dropped.`],
+          reasons: [`Queued behind "${first.title}" until it is Done, Dropped or Parked.`],
         },
       ],
       refused: [],

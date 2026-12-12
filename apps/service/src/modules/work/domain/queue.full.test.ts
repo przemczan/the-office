@@ -107,7 +107,7 @@ describe("startOrQueue with an Overlap", () => {
   };
   const task = ready("a", { filesToChange: ["src/auth/login.ts"] });
   const BEHIND_LOGIN: Wait = {
-    reason: 'Queued behind "Login" until it is Done or Dropped.',
+    reason: 'Queued behind "Login" until it is Done, Dropped or Parked.',
     short: 'Behind "Login"',
   };
 
@@ -195,6 +195,42 @@ describe("startOrQueue with an Overlap", () => {
     expect(waiting.waiting).toEqual(queue);
     expect(done.started.map(({ task: { id } }) => id)).toEqual(["a"]);
     expect(dropped.started.map(({ task: { id } }) => id)).toEqual(["a"]);
+  });
+
+  it("is released once the Task it is behind is Parked, which holds no desk", () => {
+    const queue = [queued("a", 1, [BEHIND_LOGIN], ["x"])];
+
+    const release = releaseQueue(
+      queue,
+      alarmOff([{ ...overlapping, state: "parked" }, task]),
+      developerFor,
+    );
+
+    expect(release.started.map(({ task: { id } }) => id)).toEqual(["a"]);
+    expect(release.waiting).toEqual([]);
+  });
+
+  it("stays queued behind a Task Waiting on you or Paused", () => {
+    const queue = [queued("a", 1, [BEHIND_LOGIN], ["x"])];
+
+    for (const state of ["waiting-on-you", "paused"] as const) {
+      const release = releaseQueue(
+        queue,
+        alarmOff([{ ...overlapping, state }, task]),
+        developerFor,
+      );
+
+      expect(release.started).toEqual([]);
+      expect(release.waiting).toEqual(queue);
+    }
+  });
+
+  it("starts without asking about a Parked Task that expects to change the same files", () => {
+    const parked = { ...held, startedTasks: [{ ...overlapping, state: "parked" as const }] };
+
+    const starting = startOrQueue(task, developer, parked, [], NO_CHOICE);
+
+    expect(starting.kind).toBe("started");
   });
 });
 

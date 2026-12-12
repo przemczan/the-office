@@ -30,7 +30,7 @@ const WINDOW_CAP =
   "The Claude Code engine's 5-hour window would pass its 80% cap: 78% used, 0% expected of the Tasks started since it was read and 4% of this Task. It resets at 14:30.";
 const OTHER_ENGINE_WINDOW_CAP = WINDOW_CAP.replace("Claude Code", "Work account");
 const BLOCKED = 'Blocked by "Queue schema", which must be Done first.';
-const OVERLAP = 'Queued behind "Rework the importer" until it is Done or Dropped.';
+const OVERLAP = 'Queued behind "Rework the importer" until it is Done, Dropped or Parked.';
 
 const TASK = { id: "6f1e2d3c-4b5a-4c7d-8e9f-0a1b2c3d4e5f", title: "Hosted test instances" };
 
