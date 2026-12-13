@@ -125,6 +125,24 @@ describe("removeWait", () => {
       "Offline sync doesn't wait for New auth.",
     ]);
   });
+
+  it("removes the wait for the Initiative an Idea named was shaped into", () => {
+    const shaped = idea("raw", "Auth idea", {
+      state: "shaped",
+      shapedInto: { kind: "initiative", id: "auth" },
+    });
+
+    const removed = removeWait(
+      held([sync, auth, shaped], [wait(sync, auth)]),
+      "sync",
+      "raw",
+      ANN_LEE,
+      AT,
+    );
+
+    expect(removed.wait).toEqual(wait(sync, auth));
+    expect(removed.change.name).toBe("New auth");
+  });
 });
 
 describe("holds", () => {

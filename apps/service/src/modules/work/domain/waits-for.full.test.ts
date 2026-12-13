@@ -75,7 +75,7 @@ describe("addWait, its other refusals", () => {
     expect(addWait(state, "sync", "billing", ANN_LEE, AT).wait.waitsFor.id).toBe("billing");
   });
 
-  it("counts no cycle through a Task dependency whose Tasks are Done or Dropped", () => {
+  it("counts no cycle through a Task dependency on a Done Task", () => {
     const tasks = [
       { id: "a1", initiativeId: "sync", blockedBy: [], state: "done" as const },
       { id: "b1", initiativeId: "auth", blockedBy: ["a1"], state: "backlog" as const },
@@ -84,6 +84,19 @@ describe("addWait, its other refusals", () => {
     expect(
       addWait(held([sync, auth], [], tasks), "sync", "auth", ANN_LEE, AT).wait.waitsFor.id,
     ).toBe("auth");
+  });
+
+  it("counts a cycle through a Dropped Task's dependency, as Reopen brings it back", () => {
+    const tasks = [
+      { id: "a1", initiativeId: "sync", blockedBy: [], state: "dropped" as const },
+      { id: "b1", initiativeId: "auth", blockedBy: ["a1"], state: "backlog" as const },
+    ];
+
+    expect(
+      refusalOf(() => addWait(held([sync, auth], [], tasks), "sync", "auth", ANN_LEE, AT)),
+    ).toEqual([
+      "New auth already waits for Offline sync, so Offline sync can't wait for New auth.",
+    ]);
   });
 
   it("counts no cycle through a dependency inside one Initiative", () => {

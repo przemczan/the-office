@@ -50,7 +50,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - **Shaping reply**: "<shaper> answered", linking to `/work/initiatives/<id>?initiativeThread=<thread>`.
 - **Ready to shape**: the Idea's title, linking to `/work/ideas?idea=<id>`, then "Everything it waited for is done" and, when it is in one, "· in <Roadmap>" linking to the Roadmap ([2.7](../2.7-notifications.md#ready-to-shape-and-ready-to-start-on-now)).
 - **Ready to start**: the Initiative's name, linking to `/work/initiatives/<id>`, then "Everything it waited for is done" and its Roadmap the same way.
-- A Ready to shape or Ready to start item waits since its last wait was Done or Dropped; an Office-wide Idea's shows whatever the Project filter.
+- A Ready to shape or Ready to start item waits since its last wait was Done, Dropped or added, whichever came last; an Office-wide Idea's shows whatever the Project filter.
 - An Office-wide item (Skill updates, the Office update, a chat's Proposal) shows whatever the Project filter.
 - The note "N more wait for you in other Projects" ("1 more waits for you…") with **Show all projects**.
 - Never counted in Needs you's heading, the strip's main Needs you count, the tab title or the favicon; the strip shows its own small count ([shell.md](shell.md#status-strip)).

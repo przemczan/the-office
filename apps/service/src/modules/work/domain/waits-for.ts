@@ -131,7 +131,10 @@ export function addWait(
   };
 }
 
-/** `waitingId` no longer waits for `waitsForId`; refused when it doesn't, or takes no wait. */
+/**
+ * `waitingId` no longer waits for `waitsForId`; refused when it doesn't, or takes no wait. An Idea
+ * shaped into an Initiative names the wait for that Initiative, as `addWait` records it.
+ */
 export function removeWait(
   held: WaitsHeld,
   waitingId: string,
@@ -140,10 +143,11 @@ export function removeWait(
   at: Date,
 ): WaitChanged<WaitRemoved> {
   const waiting = takingWaits(held, waitingId);
-  const wait = held.waits.find((each) => sameWait(each, waiting.id, waitsForId));
-  const waitsFor = held.records.get(waitsForId);
+  const named = held.records.get(waitsForId);
+  const waitsFor = named ? waitedForAs(held, named) : undefined;
+  const wait = waitsFor && held.waits.find((each) => sameWait(each, waiting.id, waitsFor.id));
   if (!wait || !waitsFor) {
-    throw new WaitRefused([`${waiting.name} doesn't wait for ${waitsFor?.name ?? waitsForId}.`]);
+    throw new WaitRefused([`${waiting.name} doesn't wait for ${named?.name ?? waitsForId}.`]);
   }
   return {
     wait,
@@ -405,8 +409,8 @@ function changeOf(
 }
 
 /**
- * Who waits for whom, by id: every wait, and every Initiative one of whose Tasks not yet Done or
- * Dropped waits for such a Task of another Initiative.
+ * Who waits for whom, by id: every wait, and every Initiative one of whose Tasks not yet Done
+ * waits for such a Task of another Initiative.
  */
 function waitEdges(held: WaitsHeld): Map<string, Set<string>> {
   const edges = dependencyEdges(held);
@@ -416,16 +420,17 @@ function waitEdges(held: WaitsHeld): Map<string, Set<string>> {
   return edges;
 }
 
-/** Every Initiative one of whose open Tasks waits for an open Task of another, by id. */
+/**
+ * Every Initiative one of whose Tasks not yet Done waits for such a Task of another, by id. A
+ * Dropped Task counts, as Reopen brings it back with its dependencies and checks no cycle.
+ */
 function dependencyEdges(held: WaitsHeld): Map<string, Set<string>> {
   const edges = new Map<string, Set<string>>();
   const add = (from: string, to: string): void => {
     edges.set(from, (edges.get(from) ?? new Set()).add(to));
   };
   const open = new Map(
-    held.tasks
-      .filter(({ state }) => state !== "done" && state !== "dropped")
-      .map((task) => [task.id, task]),
+    held.tasks.filter(({ state }) => state !== "done").map((task) => [task.id, task]),
   );
   for (const task of open.values()) {
     if (task.initiativeId === undefined) continue;

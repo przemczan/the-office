@@ -40,7 +40,7 @@ export async function everyWait(reader: WaitReader): Promise<RecordWait[]> {
 }
 
 /** The waits `recordId` has or is waited for by, in the order they were added. */
-async function waitsTouching(reader: WaitReader, recordId: string): Promise<RecordWait[]> {
+export async function waitsTouching(reader: WaitReader, recordId: string): Promise<RecordWait[]> {
   const rows = await reader
     .select()
     .from(waits)

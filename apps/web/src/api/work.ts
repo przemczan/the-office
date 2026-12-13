@@ -1145,10 +1145,11 @@ export const workEventInvalidations: Readonly<
   "idea.edited": () => [IDEAS, WAITS, ROADMAPS],
   "idea.shaped": () => [IDEAS, TASKS, WAITS, ROADMAPS],
   "idea.shaped-into-initiative": () => [IDEAS, INITIATIVES, WAITS, ROADMAPS],
-  "idea.dropped": () => [IDEAS, WAITS, ROADMAPS],
-  "idea.restored": () => [IDEAS, WAITS, ROADMAPS],
+  // A Task's Start check reads whether its Initiative still waits for the Idea.
+  "idea.dropped": () => [IDEAS, TASKS, WAITS, ROADMAPS],
+  "idea.restored": () => [IDEAS, TASKS, WAITS, ROADMAPS],
   "initiative.created": () => [INITIATIVES, ROADMAPS],
-  "initiative.state-changed": () => [INITIATIVES, WAITS, ROADMAPS],
+  "initiative.state-changed": () => [INITIATIVES, TASKS, WAITS, ROADMAPS],
   "initiative.outcome-written": () => [INITIATIVES],
   "initiative.pipeline-chosen": () => [INITIATIVES],
   "initiative.pipelines-set": () => [INITIATIVES],
@@ -1166,9 +1167,24 @@ export const workEventInvalidations: Readonly<
   "initiative.paused": () => [INITIATIVES, TASKS],
   "initiative.resumed": () => [INITIATIVES, TASKS],
   "initiative.planning-started": () => [INITIATIVES],
-  "task.created": () => [TASKS, INITIATIVES, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS],
+  // A Task made in an Initiative changes its Projects, which waits show, and a Roadmap's count.
+  "task.created": () => [
+    TASKS,
+    INITIATIVES,
+    WAITS,
+    ROADMAPS,
+    RUN_ENVIRONMENTS,
+    TEST_TARGETS_SET_UPS,
+  ],
   // An Off-board Task whose Start was refused after it was made leaves whatever showed it.
-  "task.discarded": () => [TASKS, INITIATIVES, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS],
+  "task.discarded": () => [
+    TASKS,
+    INITIATIVES,
+    WAITS,
+    ROADMAPS,
+    RUN_ENVIRONMENTS,
+    TEST_TARGETS_SET_UPS,
+  ],
   // A move to Planning in its Initiative's planning Thread changes the planning tab too.
   // A Roadmap counts its active Initiatives' Tasks done.
   "task.state-changed": (event) => [

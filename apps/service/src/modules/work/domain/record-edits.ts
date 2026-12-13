@@ -260,8 +260,8 @@ function entryCauseWords(entry: Exclude<HistoryEntry, OwnCauseEntry>): string {
  * by their time, a state change first of any made at once, as the creation comes before anything
  * done to the record, then an edit, then a removal, then an Auto mode change, then a Decision, then
  * an Auto mode action, then a git-state operation (a Task's alone, by when it started), then the
- * Files spaces' changes, then a change of its waits, then a move into or out of a Roadmap (an
- * Idea's or an Initiative's).
+ * Files spaces' changes, then a move into or out of a Roadmap, then a change of its waits (an
+ * Idea's or an Initiative's), as a capture into a Roadmap names its Roadmap before its waits.
  */
 export function historyOf(
   stateChanges: readonly StateChange[],
@@ -291,19 +291,19 @@ export function historyOf(
       by: madeBy,
       at,
     })),
-    waitChanges.map(({ change, name, ideaTitle, at, by }) => ({
-      kind: "wait",
-      change,
-      name,
-      ideaTitle,
-      at,
-      by,
-    })),
     roadmapChanges.map(({ change, roadmapId, roadmapName, at, by }) => ({
       kind: "roadmap",
       change,
       roadmapId,
       roadmapName,
+      at,
+      by,
+    })),
+    waitChanges.map(({ change, name, ideaTitle, at, by }) => ({
+      kind: "wait",
+      change,
+      name,
+      ideaTitle,
       at,
       by,
     })),

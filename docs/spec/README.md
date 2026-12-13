@@ -791,6 +791,7 @@ Where each default lives, by page:
   - [Prompt templates is its own module](5.3-modules.md#prompt-templates-is-its-own-module)
   - [GitHub is its own module](5.3-modules.md#github-is-its-own-module)
   - [Now lives in the Notifications module](5.3-modules.md#now-lives-in-the-notifications-module)
+  - [Roadmaps live in Work](5.3-modules.md#roadmaps-live-in-work)
   - [The Live view's read model lives in Conversations](5.3-modules.md#the-live-views-read-model-lives-in-conversations)
   - [Users is its own module](5.3-modules.md#users-is-its-own-module)
   - [Telemetry owns Stats](5.3-modules.md#telemetry-owns-stats)

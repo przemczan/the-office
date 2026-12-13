@@ -198,6 +198,8 @@ describe("capture_idea into a Roadmap", () => {
     expect(read.view.items.map(({ record }) => record.id)).toEqual([sync.id, sharing?.id]);
     const { waitsFor } = await work.app.get(WaitService).waitsOf(sharing?.id ?? "");
     expect(waitsFor.map(({ id }) => id).toSorted()).toEqual([sync.id, accounts.id].toSorted());
+    const history = await work.app.get(IdeaService).history(sharing?.id ?? "");
+    expect(history.map(({ kind }) => kind)).toEqual(["roadmap", "wait", "wait"]);
     expect(work.app.get(IdeaCardsForTests).posted).toEqual([
       { sessionId: "planner-session", ideaId: sharing?.id },
     ]);

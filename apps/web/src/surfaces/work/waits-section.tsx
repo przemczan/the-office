@@ -83,7 +83,7 @@ export function IdeaWaits({ idea }: { readonly idea: Idea }): ReactNode {
   const editable = ideaTakesWaits(idea);
   if (waits.waitsFor.length === 0 && waits.waitedForBy.length === 0) return null;
   return (
-    <div className="record-waits" aria-label="Waits">
+    <div className="record-waits" role="group" aria-label="Waits">
       {waits.waitsFor.length > 0 && (
         <WaitsLine label="Waits for">
           {waits.waitsFor.map(({ waitsFor: record }) => (

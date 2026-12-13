@@ -44,6 +44,9 @@ export abstract class WaitRepository {
   /** Every wait, the oldest added first, with the records they name. */
   abstract all(): Promise<EveryWait>;
 
+  /** The waits the record has or is waited for by, the oldest added first, with the records they name. */
+  abstract touching(recordId: string): Promise<EveryWait>;
+
   /**
    * For each of `initiativeIds` held back by a wait, the records it waits for that still hold it
    * (`holds`), in the order the waits were added; an Initiative held by none is left out.

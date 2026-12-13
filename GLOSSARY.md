@@ -94,7 +94,7 @@ A named plan with a one-line goal and one or several Projects, holding Ideas and
 _Avoid_: Milestone, release plan, epic
 
 **Ready to shape**:
-A new Idea in a Roadmap that waits for nothing not yet Done; on Now, a new Idea whose last wait has just been Done or Dropped, nudging the user to shape it.
+A new Idea none of whose waits still holds: the state of such an Idea in a Roadmap, and, on Now, the nudge to shape one that had a wait once the last is Done or Dropped.
 _Avoid_: Unblocked Idea, ready Idea
 
 **Ready to start**:

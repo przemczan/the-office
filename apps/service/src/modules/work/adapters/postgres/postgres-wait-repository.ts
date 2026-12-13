@@ -6,6 +6,7 @@ import type { WaitAdded, WaitRemoved } from "../../domain/wait-events.js";
 import {
   addWait,
   removeWait,
+  type RecordWait,
   type WaitChange,
   type WaitChanged,
   type WaitRecord,
@@ -20,8 +21,9 @@ import {
   waitChangesOf,
   waitRecords,
   waitsHeld,
+  waitsTouching,
 } from "./wait-rows.js";
-import { holdDependencies, type Transaction } from "./work-rows.js";
+import { canBeRowId, holdDependencies, type Transaction } from "./work-rows.js";
 
 @Injectable()
 export class PostgresWaitRepository extends WaitRepository {
@@ -57,9 +59,12 @@ export class PostgresWaitRepository extends WaitRepository {
   }
 
   async all(): Promise<EveryWait> {
-    const waits = await everyWait(this.database);
-    const ids = new Set(waits.flatMap(({ waiting, waitsFor }) => [waiting.id, waitsFor.id]));
-    return { waits, records: await waitRecords(this.database, [...ids]) };
+    return this.withRecords(await everyWait(this.database));
+  }
+
+  async touching(recordId: string): Promise<EveryWait> {
+    if (!canBeRowId(recordId)) return { waits: [], records: new Map() };
+    return this.withRecords(await waitsTouching(this.database, recordId));
   }
 
   holdingFor(
@@ -70,6 +75,11 @@ export class PostgresWaitRepository extends WaitRepository {
 
   changesOf(recordId: string): Promise<readonly WaitChange[]> {
     return waitChangesOf(this.database, recordId);
+  }
+
+  private async withRecords(waits: RecordWait[]): Promise<EveryWait> {
+    const ids = new Set(waits.flatMap(({ waiting, waitsFor }) => [waiting.id, waitsFor.id]));
+    return { waits, records: await waitRecords(this.database, [...ids]) };
   }
 
   /**

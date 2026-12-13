@@ -66,7 +66,7 @@ export class WaitService {
 
   /** What the Idea or Initiative waits for and what waits for it, Done and Dropped ones kept. */
   async waitsOf(recordId: string): Promise<RecordWaits> {
-    const { waits, records } = await this.repository.all();
+    const { waits, records } = await this.repository.touching(recordId);
     return waitsOfRecord(recordId, waits, records);
   }
 
