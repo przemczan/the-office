@@ -1,11 +1,11 @@
 /**
- * The Task graph's edges, routed square (docs/design/initiative-page.html): straight out of the
- * blocker, two rounded corners on a vertical in the column gap, and straight into an arrowhead of
+ * The wait graph's edges, routed square (docs/design/initiative-page.html): straight out of the
+ * node waited for, two rounded corners on a vertical in the column gap, and straight into an arrowhead of
  * its own, so the head always points along the line.
  */
 
-/** A Task's box in the graph's own coordinates, and the column it stands in. */
-export interface TaskBox {
+/** A node's box in the graph's own coordinates, and the column it stands in. */
+export interface NodeBox {
   readonly left: number;
   readonly right: number;
   readonly top: number;
@@ -13,26 +13,26 @@ export interface TaskBox {
   readonly column: number;
 }
 
-/** "Must be Done first": an edge from the blocker to the Task waiting for it. */
+/** A wait: an edge from the node waited for to the node waiting for it. */
 export interface RouteEdge {
   readonly from: string;
   readonly to: string;
-  readonly blockerDone: boolean;
-  /** The blocker stands outside the Initiative. */
+  readonly done: boolean;
+  /** The node waited for is outside the graph's own group. */
   readonly fromOutside: boolean;
 }
 
 export interface EdgeRoute {
   readonly key: string;
-  /** The blocker's id. */
+  /** The id of the node waited for. */
   readonly from: string;
-  /** The id of the Task waiting for it. */
+  /** The id of the node waiting for it. */
   readonly to: string;
-  /** The line, from the blocker's right edge to under the arrowhead's base. */
+  /** The line, from the right edge of the node waited for to under the arrowhead's base. */
   readonly line: string;
-  /** The arrowhead, a closed triangle whose tip stands off the waiting Task. */
+  /** The arrowhead, a closed triangle whose tip stands off the waiting node. */
   readonly head: string;
-  readonly blockerDone: boolean;
+  readonly done: boolean;
   readonly fromOutside: boolean;
   /** How high the drawn line and head reach, the stroke's half width included. */
   readonly top: number;
@@ -40,7 +40,7 @@ export interface EdgeRoute {
   readonly bottom: number;
 }
 
-/** The numbers the build takes, in px; `stroke` is `.task-graph-edge`'s stroke width. */
+/** The numbers the build takes, in px; `stroke` is `.wait-graph-edge`'s stroke width. */
 export const EDGE_ROUTING = {
   stroke: 1.5,
   runOut: 6,
@@ -59,14 +59,14 @@ export const EDGE_ROUTING = {
 
 interface Ends {
   readonly edge: RouteEdge;
-  readonly from: TaskBox;
-  readonly to: TaskBox;
+  readonly from: NodeBox;
+  readonly to: NodeBox;
 }
 
 interface Column {
   readonly left: number;
   readonly right: number;
-  readonly boxes: readonly TaskBox[];
+  readonly boxes: readonly NodeBox[];
 }
 
 interface Lane {
@@ -77,24 +77,24 @@ interface Lane {
 
 interface Route {
   readonly ends: Ends;
-  /** The heights it runs at: the blocker's port, a lane through each skipped column, the waiting Task's port. */
+  /** The heights it runs at: the waited-for node's port, a lane through each skipped column, the waiting node's port. */
   readonly levels: readonly number[];
 }
 
 interface Bend {
   readonly route: Route;
-  /** Which change of level it is: it stands in that many gaps after the blocker's column. */
+  /** Which change of level it is: it stands in that many gaps after the waited-for node's column. */
   readonly transition: number;
   readonly y0: number;
   readonly y1: number;
 }
 
-/** The height an edge runs at next to one of its Tasks. */
+/** The height an edge runs at next to one of its nodes. */
 type Height = (ends: Ends) => number;
 
-/** Each edge whose two Tasks were measured, routed among all the others. */
+/** Each edge whose two nodes were measured, routed among all the others. */
 export function routeEdges(
-  boxes: ReadonlyMap<string, TaskBox>,
+  boxes: ReadonlyMap<string, NodeBox>,
   edges: readonly RouteEdge[],
 ): EdgeRoute[] {
   const ends = edges.flatMap((edge) => {
@@ -120,11 +120,11 @@ export function routeEdges(
   return routes.map((route) => drawn(route, bendXs));
 }
 
-function middle(box: TaskBox): number {
+function middle(box: NodeBox): number {
   return (box.top + box.bottom) / 2;
 }
 
-function columnsOf(boxes: readonly TaskBox[]): Map<number, Column> {
+function columnsOf(boxes: readonly NodeBox[]): Map<number, Column> {
   const columns = new Map<number, Column>();
   for (const box of boxes) {
     const column = columns.get(box.column);
@@ -184,11 +184,11 @@ function rawLanes(
 }
 
 /**
- * Where an edge crosses a column it skips: at its own height if that misses every Task there by
- * 10px, else just above or below the column, whichever is shorter. Never between two Tasks: their
- * 12px gap leaves a line 6px from each, and it reads as leaving the Task beside it.
+ * Where an edge crosses a column it skips: at its own height if that misses every node there by
+ * 10px, else just above or below the column, whichever is shorter. Never between two nodes: their
+ * 12px gap leaves a line 6px from each, and it reads as leaving the node beside it.
  */
-function laneThrough(column: number, boxes: readonly TaskBox[], y: number, target: number): Lane {
+function laneThrough(column: number, boxes: readonly NodeBox[], y: number, target: number): Lane {
   const { clearance } = EDGE_ROUTING;
   if (!boxes.some(({ top, bottom }) => y > top - clearance && y < bottom + clearance)) {
     return { column, side: "level", y };
@@ -230,8 +230,8 @@ function laneOffsets(
 // ---------- Ports ----------
 
 /**
- * Several edges at one side of a Task spread 8px apart, centred on mid-height, ordered by the
- * height each runs at next to it so they don't cross, kept 12px inside the Task's corners.
+ * Several edges at one side of a node spread 8px apart, centred on mid-height, ordered by the
+ * height each runs at next to it so they don't cross, kept 12px inside the node's corners.
  */
 function portsOf(
   ends: readonly Ends[],
@@ -255,7 +255,7 @@ function portsOf(
 
 function spreadPorts(
   group: readonly Ends[],
-  boxOf: (each: Ends) => TaskBox,
+  boxOf: (each: Ends) => NodeBox,
   nextHeight: Height,
   ports: Map<Ends, number>,
 ): void {
@@ -269,8 +269,8 @@ function spreadPorts(
   });
 }
 
-/** How far from mid-height a port may stand, 12px inside the Task's corners. */
-function portReach(box: TaskBox): number {
+/** How far from mid-height a port may stand, 12px inside the node's corners. */
+function portReach(box: NodeBox): number {
   return Math.max(0, (box.bottom - box.top) / 2 - EDGE_ROUTING.portInset);
 }
 
@@ -307,7 +307,7 @@ function levelsOf(
 
 /**
  * Ends 8px apart or less make one straight line, no small S-bend: the end that is alone on its
- * side of its Task moves to meet the other; if neither is alone, it bends.
+ * side of its node moves to meet the other; if neither is alone, it bends.
  */
 function straightened(each: Ends, ends: readonly Ends[], start: number, finish: number): number[] {
   if (start === finish || Math.abs(finish - start) > EDGE_ROUTING.straighten)
@@ -319,7 +319,7 @@ function straightened(each: Ends, ends: readonly Ends[], start: number, finish: 
   return [start, finish];
 }
 
-function portFits(box: TaskBox, y: number): boolean {
+function portFits(box: NodeBox, y: number): boolean {
   return Math.abs(y - middle(box)) <= portReach(box);
 }
 
@@ -410,7 +410,7 @@ function drawn(route: Route, bendXs: ReadonlyMap<Route, readonly number[]>): Edg
     to: edge.to,
     line,
     head: `M${n(base)},${n(y - half)} L${n(tip)},${n(y)} L${n(base)},${n(y + half)} Z`,
-    blockerDone: edge.blockerDone,
+    done: edge.done,
     fromOutside: edge.fromOutside,
     top: Math.min(y - half, ...route.levels.map((level) => level - halfStroke)),
     bottom: Math.max(y + half, ...route.levels.map((level) => level + halfStroke)),
@@ -418,8 +418,8 @@ function drawn(route: Route, bendXs: ReadonlyMap<Route, readonly number[]>): Edg
 }
 
 /**
- * The room the routes need beyond the Tasks' own height (0 to `height`, in the same coordinates):
- * a line routed above the top Task or below the bottom one, with its stroke and arrowhead.
+ * The room the routes need beyond the nodes' own height (0 to `height`, in the same coordinates):
+ * a line routed above the top node or below the bottom one, with its stroke and arrowhead.
  */
 export function edgeRoom(
   routes: readonly EdgeRoute[],

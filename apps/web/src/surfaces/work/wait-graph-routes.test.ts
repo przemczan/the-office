@@ -4,24 +4,24 @@ import {
   routeEdges,
   type EdgeRoute,
   type RouteEdge,
-  type TaskBox,
-} from "./task-graph-routes.ts";
+  type NodeBox,
+} from "./wait-graph-routes.ts";
 
-// Columns as the graph lays them out: 200px Tasks, 44px apart. Column 0's right edge is at 200 and
+// Columns as the graph lays them out: 200px nodes, 44px apart. Column 0's right edge is at 200 and
 // column 1's left at 244, so a bend's vertical stands in 212–224, centred on 218.
 const COLUMN_STEP = 244;
 
-function box(column: number, top: number, height = 60): TaskBox {
+function box(column: number, top: number, height = 60): NodeBox {
   const left = column * COLUMN_STEP;
   return { left, right: left + 200, top, bottom: top + height, column };
 }
 
 function edge(from: string, to: string, more: Partial<RouteEdge> = {}): RouteEdge {
-  return { from, to, blockerDone: false, fromOutside: false, ...more };
+  return { from, to, done: false, fromOutside: false, ...more };
 }
 
 function routed(
-  boxes: Record<string, TaskBox>,
+  boxes: Record<string, NodeBox>,
   edges: readonly RouteEdge[],
 ): Map<string, EdgeRoute> {
   return new Map(
@@ -35,12 +35,12 @@ function routeOf(routes: Map<string, EdgeRoute>, key: string): EdgeRoute {
   return route;
 }
 
-/** The height the line leaves its blocker at. */
+/** The height the line leaves the node it waits for at. */
 function startY(route: EdgeRoute): number {
   return Number(/^M[\d.-]+,([\d.-]+)/.exec(route.line)?.[1]);
 }
 
-/** The height of the arrowhead's tip, where the line meets the waiting Task. */
+/** The height of the arrowhead's tip, where the line meets the waiting node. */
 function tipY(route: EdgeRoute): number {
   return Number(/ L[\d.-]+,([\d.-]+) L/.exec(route.head)?.[1]);
 }
@@ -53,7 +53,7 @@ function verticalXs(route: EdgeRoute): number[] {
 }
 
 describe("routeEdges", () => {
-  it("runs straight out of the blocker and straight into an 8×8 head whose tip is 2 off the Task", () => {
+  it("runs straight out of the node waited for and straight into an 8×8 head whose tip is 2 off the node", () => {
     const routes = routed({ a: box(0, 0), b: box(1, 100) }, [edge("a", "b")]);
     const route = routeOf(routes, "a>b");
     // 12px straight out before the first corner, 6px corners, the vertical at 218, and 11px of line
@@ -64,13 +64,13 @@ describe("routeEdges", () => {
     expect(route.head).toBe("M234,126 L242,130 L234,134 Z");
   });
 
-  it("draws ends 8 apart or less as one line, the waiting Task's end moving when it is alone", () => {
+  it("draws ends 8 apart or less as one line, the waiting node's end moving when it is alone", () => {
     const route = routeOf(routed({ a: box(0, 0), b: box(1, 6) }, [edge("a", "b")]), "a>b");
     expect(route.line).toBe("M200,30 L235,30");
     expect(tipY(route)).toBe(30);
   });
 
-  it("moves the blocker's end instead when only it is alone on its side", () => {
+  it("moves the waited-for node's end instead when only it is alone on its side", () => {
     const routes = routed({ a: box(0, 0), e: box(0, 300), b: box(1, 10) }, [
       edge("a", "b"),
       edge("e", "b"),
@@ -93,7 +93,7 @@ describe("routeEdges", () => {
     expect(verticalXs(route)).toHaveLength(1);
   });
 
-  it("spreads a Task's ports 8 apart around mid-height, ordered by where each edge heads", () => {
+  it("spreads a node's ports 8 apart around mid-height, ordered by where each edge heads", () => {
     const routes = routed({ a: box(0, 100), b: box(1, 0), c: box(1, 100), d: box(1, 200) }, [
       edge("a", "d"),
       edge("a", "b"),
@@ -104,7 +104,7 @@ describe("routeEdges", () => {
     expect(startY(routeOf(routes, "a>d"))).toBe(138);
   });
 
-  it("keeps ports 12 inside a short Task's corners", () => {
+  it("keeps ports 12 inside a short node's corners", () => {
     const routes = routed({ a: box(0, 100, 30), b: box(1, 0), c: box(1, 200) }, [
       edge("a", "b"),
       edge("a", "c"),
@@ -113,17 +113,17 @@ describe("routeEdges", () => {
     expect(startY(routeOf(routes, "a>c"))).toBe(118);
   });
 
-  it("gives each of several edges into one Task its own port and head, without crossing", () => {
+  it("gives each of several edges into one node its own port and head, without crossing", () => {
     const routes = routed({ a: box(0, 0), b: box(0, 100), e: box(0, 200), c: box(1, 100) }, [
       edge("e", "c"),
       edge("a", "c"),
-      edge("b", "c", { blockerDone: true }),
+      edge("b", "c", { done: true }),
     ]);
     expect(tipY(routeOf(routes, "a>c"))).toBe(122);
     expect(tipY(routeOf(routes, "b>c"))).toBe(130);
     expect(tipY(routeOf(routes, "e>c"))).toBe(138);
     expect(new Set([...routes.values()].map(({ head }) => head)).size).toBe(3);
-    expect(routeOf(routes, "b>c")).toMatchObject({ blockerDone: true, line: "M200,130 L235,130" });
+    expect(routeOf(routes, "b>c")).toMatchObject({ done: true, line: "M200,130 L235,130" });
     // The rising edge's vertical stands left of the falling one's, 4px apart.
     expect(verticalXs(routeOf(routes, "e>c"))).toEqual([216]);
     expect(verticalXs(routeOf(routes, "a>c"))).toEqual([220]);
@@ -164,7 +164,7 @@ describe("routeEdges", () => {
     expect(line).toContain("L218,54 A6,6 0 0 0 224,60 L456,60 A6,6 0 0 0 462,54");
   });
 
-  it("never runs between two Tasks of a skipped column", () => {
+  it("never runs between two nodes of a skipped column", () => {
     const routes = routed({ a: box(0, 36), x: box(1, 0), y: box(1, 72), c: box(2, 36) }, [
       edge("a", "c"),
     ]);
@@ -196,7 +196,7 @@ describe("routeEdges", () => {
     expect(below).toMatchObject({ top: 26, bottom: 60.75 });
   });
 
-  it("asks for room above and below the Tasks' height for the routes that run outside it", () => {
+  it("asks for room above and below the nodes' height for the routes that run outside it", () => {
     const routes = routeEdges(
       new Map([
         ["a", box(0, 0)],
@@ -208,20 +208,20 @@ describe("routeEdges", () => {
       ]),
       [edge("a", "c"), edge("d", "e")],
     );
-    // a>c runs 10 above x (at 0), d>e 10 below y (at 160); the Tasks span 0 to 160.
+    // a>c runs 10 above x (at 0), d>e 10 below y (at 160); the nodes span 0 to 160.
     expect(edgeRoom(routes, 160)).toEqual({ above: 1, below: 1 });
     expect(edgeRoom(routes, 200)).toEqual({ above: 1, below: 0 });
     expect(edgeRoom([], 160)).toEqual({ above: 0, below: 0 });
   });
 
-  it("carries what the drawing needs: the edge's key, a Done blocker and one from outside", () => {
+  it("carries what the drawing needs: the edge's key, a Done wait and one from outside", () => {
     const [route] = routeEdges(
       new Map([
         ["a", box(0, 0)],
         ["b", box(1, 0)],
       ]),
-      [edge("a", "b", { blockerDone: true, fromOutside: true }), edge("a", "missing")],
+      [edge("a", "b", { done: true, fromOutside: true }), edge("a", "missing")],
     );
-    expect(route).toMatchObject({ key: "a>b", blockerDone: true, fromOutside: true });
+    expect(route).toMatchObject({ key: "a>b", done: true, fromOutside: true });
   });
 });

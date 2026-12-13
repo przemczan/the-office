@@ -527,7 +527,7 @@
   opacity: 0.32;
 }
 
-/* Hovering or focusing a Stage, End or a route, as the Initiative's Task graph: in red, out blue, the rest dimmed */
+/* Hovering or focusing a Stage, End or a route, as the wait graph (work.css) does: in red, out blue, the rest dimmed */
 .flow-canvas-route-line--highlight-into {
   --flow-line: var(--danger);
 }

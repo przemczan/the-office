@@ -3873,16 +3873,16 @@
   }
 }
 
-/* The room above and below is what the routes say they reach past the Tasks (`edgeRoom`): the box
+/* The room above and below is what the routes say they reach past the nodes (`edgeRoom`): the box
    scrolls sideways, and so clips whatever stands outside it up and down too. */
-.task-graph {
+.wait-graph {
   position: relative;
   overflow-x: auto;
-  padding: calc(4px + var(--task-graph-room-above, 0px)) 2px
-    calc(8px + var(--task-graph-room-below, 0px));
+  padding: calc(4px + var(--wait-graph-room-above, 0px)) 2px
+    calc(8px + var(--wait-graph-room-below, 0px));
 }
 
-.task-graph-edges {
+.wait-graph-edges {
   position: absolute;
   top: 0;
   left: 0;
@@ -3892,70 +3892,71 @@
   pointer-events: none;
 }
 
-.task-graph-edge {
+.wait-graph-edge {
   fill: none;
   stroke: var(--border-strong);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
-.task-graph-edge.from-outside {
+.wait-graph-edge.from-outside {
   stroke-dasharray: 4 3;
 }
 
-.task-graph-head {
+.wait-graph-head {
   fill: var(--border-strong);
   stroke: none;
 }
 
-.task-graph-edge.blocker-done {
+.wait-graph-edge.done {
   stroke: var(--success-border);
 }
 
-.task-graph-head.blocker-done {
+.wait-graph-head.done {
   fill: var(--success-border);
 }
 
 /* Light's success border (green-100) all but vanishes on white. */
-:root[data-palette="light"] .task-graph-edge.blocker-done {
+:root[data-palette="light"] .wait-graph-edge.done {
   stroke: color-mix(in oklab, var(--success) 45%, var(--success-border));
 }
 
-:root[data-palette="light"] .task-graph-head.blocker-done {
+:root[data-palette="light"] .wait-graph-head.done {
   fill: color-mix(in oklab, var(--success) 45%, var(--success-border));
 }
 
-/* A Task hovered or focused: the arrows from its blockers red, or green while that blocker is Done,
-   those to the Tasks waiting for it blue, every other one dimmed (`edgeHighlight`). */
-.task-graph-edges g {
+/* A node hovered or focused: the arrows from the nodes it waits for red, or green while the node
+   waited for is Done, those to the nodes waiting for it blue, every other one dimmed
+   (`edgeHighlight`). */
+.wait-graph-edges g {
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
-.task-graph-edges .highlight-into {
+.wait-graph-edges .highlight-into {
   color: var(--danger);
 }
 
-.task-graph-edges .highlight-into-done {
+.wait-graph-edges .highlight-into-done {
   color: var(--success);
 }
 
-.task-graph-edges .highlight-out {
+.wait-graph-edges .highlight-out {
   color: var(--info);
 }
 
-.task-graph .task-graph-edges .highlighted .task-graph-edge {
+.wait-graph .wait-graph-edges .highlighted .wait-graph-edge {
   stroke: currentColor;
 }
 
-.task-graph .task-graph-edges .highlighted .task-graph-head {
+.wait-graph .wait-graph-edges .highlighted .wait-graph-head {
   fill: currentColor;
 }
 
-.task-graph-edges .highlight-dimmed {
+.wait-graph-edges .highlight-dimmed {
   opacity: 0.25;
 }
 
-.task-graph-legend {
+.wait-graph-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
@@ -3966,19 +3967,19 @@
   color: var(--fg-3);
 }
 
-.task-graph-legend li {
+.wait-graph-legend li {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.task-graph-legend-sample {
+.wait-graph-legend-sample {
   width: 28px;
   height: 8px;
   overflow: visible;
 }
 
-.task-graph-columns {
+.wait-graph-columns {
   position: relative;
   display: flex;
   align-items: center;
@@ -3987,15 +3988,15 @@
   min-width: 100%;
 }
 
-/* Positioned, so the Tasks stand over the edges' layer. */
-.task-graph-column {
+/* Positioned, so the nodes stand over the edges' layer. */
+.wait-graph-column {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--gap-card);
 }
 
-.task-graph-node {
+.wait-graph-node {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -4009,23 +4010,23 @@
   text-decoration: none;
 }
 
-.task-graph-node:hover {
+.wait-graph-node:hover {
   border-color: var(--border-strong);
 }
 
-.task-graph-node.outside {
+.wait-graph-node.outside {
   border-style: dashed;
   background: transparent;
 }
 
-.task-graph-node-title {
+.wait-graph-node-title {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   font-weight: 500;
 }
 
-.task-graph-node-sub {
+.wait-graph-node-sub {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4035,7 +4036,7 @@
 }
 
 /* A Task's planning step while its Initiative is planned (Plan the Initiative). */
-.task-graph-node-step {
+.wait-graph-node-step {
   color: var(--fg-2);
 }
 

@@ -3,6 +3,7 @@ import type { BadgeProps } from "@the-office/ui";
 import { blockersOf, blockingTasksOf } from "../../shell/work/initiative-progress.ts";
 import { NOT_STARTED } from "../../shell/work/work-words.ts";
 import { firstLine, withoutMarkdownMarks } from "./stage-words.ts";
+import { waitGraph, type WaitGraphLayout } from "./wait-graph-layout.ts";
 
 export const INITIATIVE_STATE_TONES: Readonly<
   Record<InitiativeState, NonNullable<BadgeProps["tone"]>>
@@ -158,80 +159,34 @@ export function tasksFoldSummary(
   return [across, ...counts].join(" · ");
 }
 
-/** A kind of line the Task graph draws, as its legend samples it. */
-export type GraphLineKind = "must-be-done-first" | "blocker-done" | "from-outside";
-
 /**
- * The kinds of line the graph holds, in the legend's order: "must be Done first" always, then a
- * Done blocker's green line and an outside blocker's dashed one when an edge is drawn so.
- */
-export function graphLineKinds(graph: TaskGraph): GraphLineKind[] {
-  const outsideIds = new Set(
-    graph.columns.flat().flatMap(({ task, outside }) => (outside ? [task.id] : [])),
-  );
-  return [
-    "must-be-done-first",
-    ...(graph.edges.some(({ blockerDone }) => blockerDone) ? (["blocker-done"] as const) : []),
-    ...(graph.edges.some(({ from }) => outsideIds.has(from)) ? (["from-outside"] as const) : []),
-  ];
-}
-
-/** A Task in the graph; a blocker from outside the Initiative is drawn too, marked. */
-export interface GraphNode {
-  readonly task: TaskSummary;
-  readonly outside: boolean;
-}
-
-/** "Must be Done first": an arrow from the blocker to the Task waiting for it. */
-export interface GraphEdge {
-  readonly from: string;
-  readonly to: string;
-  readonly blockerDone: boolean;
-}
-
-export interface TaskGraph {
-  /** A column per dependency depth: a Task stands right of every Task it waits for. */
-  readonly columns: readonly (readonly GraphNode[])[];
-  readonly edges: readonly GraphEdge[];
-}
-
-/**
- * The Initiative's Tasks and the blockers they wait for from outside it, laid out by depth over
- * the edges among them only, so an outside blocker's own blockers add no empty columns.
+ * The Initiative's Tasks and the blockers they wait for from outside it, laid out by wait depth over
+ * the waits among them only, so an outside blocker's own blockers add no empty columns; each column
+ * by Project.
  */
 export function taskGraph(
   initiativeTasks: readonly TaskSummary[],
   tasks: readonly TaskSummary[],
-): TaskGraph {
+): WaitGraphLayout<TaskSummary> {
   const inside = new Set(initiativeTasks.map(({ id }) => id));
   const outsideBlockers = uniqueById(
     initiativeTasks.flatMap((task) => blockersOf(task, tasks)).filter(({ id }) => !inside.has(id)),
   );
-  const nodes: GraphNode[] = [
-    ...outsideBlockers.map((task) => ({ task, outside: true })),
-    ...initiativeTasks.map((task) => ({ task, outside: false })),
+  const nodes = [
+    ...outsideBlockers.map((task) => ({ id: task.id, item: task, outside: true })),
+    ...initiativeTasks.map((task) => ({ id: task.id, item: task, outside: false })),
   ];
-  const byId = new Map(nodes.map((node) => [node.task.id, node]));
-  const edges = initiativeTasks.flatMap((task) =>
-    task.blockedBy.flatMap((blockerId) => {
-      const blocker = byId.get(blockerId)?.task;
-      return blocker
-        ? [{ from: blocker.id, to: task.id, blockerDone: blocker.state === "done" }]
-        : [];
-    }),
+  const byId = new Map(nodes.map((node) => [node.id, node.item]));
+  const waits = initiativeTasks.flatMap((task) =>
+    task.blockedBy.map((blockerId) => ({
+      from: blockerId,
+      to: task.id,
+      done: byId.get(blockerId)?.state === "done",
+    })),
   );
-  const depths = depthsOf(nodes, edges);
-  const columns: GraphNode[][] = [];
-  for (const node of nodes) {
-    const depth = depths.get(node.task.id) ?? 0;
-    (columns[depth] ??= []).push(node);
-  }
-  return {
-    columns: columns.map((column) =>
-      column.toSorted((first, second) => first.task.projectId.localeCompare(second.task.projectId)),
-    ),
-    edges,
-  };
+  return waitGraph(nodes, waits, (first, second) =>
+    first.item.projectId.localeCompare(second.item.projectId),
+  );
 }
 
 /** A Task of the Initiative's list, with the Tasks it waits for, those outside the Initiative marked. */
@@ -254,7 +209,7 @@ export function taskList(
   return taskGraph(initiativeTasks, tasks)
     .columns.flat()
     .filter(({ outside }) => !outside)
-    .map(({ task }) => ({
+    .map(({ item: task }) => ({
       task,
       waitsFor: blockersOf(task, tasks).map((blocker) => ({
         task: blocker,
@@ -287,24 +242,6 @@ export function outsideWords(
 ): string {
   const initiative = initiatives?.find(({ id }) => id === task.initiativeId);
   return initiative ? `Initiative ${initiative.name}` : "outside this Initiative";
-}
-
-function depthsOf(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): Map<string, number> {
-  const blockersById = new Map<string, string[]>();
-  for (const { from, to } of edges) blockersById.set(to, [...(blockersById.get(to) ?? []), from]);
-  const depths = new Map<string, number>();
-  const depthOf = (id: string): number => {
-    const known = depths.get(id);
-    if (known !== undefined) return known;
-    // Seeded first, so a cycle the service should never allow still ends.
-    depths.set(id, 0);
-    const blockers = blockersById.get(id) ?? [];
-    const depth = blockers.length === 0 ? 0 : 1 + Math.max(...blockers.map(depthOf));
-    depths.set(id, depth);
-    return depth;
-  };
-  for (const { task } of nodes) depthOf(task.id);
-  return depths;
 }
 
 function uniqueById(tasks: readonly TaskSummary[]): TaskSummary[] {

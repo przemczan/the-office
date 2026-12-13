@@ -6,7 +6,6 @@ import {
   droppedWithIt,
   droppedWords,
   dropTasksWords,
-  graphLineKinds,
   initiativePipelineIn,
   ordinaryTasksOf,
   outcomeSummary,
@@ -73,19 +72,9 @@ function aTask(id: string, fields: Partial<Task> = {}): Task {
 }
 
 const columnIds = (graph: ReturnType<typeof taskGraph>): string[][] =>
-  graph.columns.map((column) => column.map(({ task }) => task.id));
+  graph.columns.map((column) => column.map(({ id }) => id));
 
 describe("taskGraph", () => {
-  it("puts each Task right of every Task it waits for", () => {
-    const schema = aTask("schema");
-    const api = aTask("api", { blockedBy: ["schema"], projectId: "service" });
-    const app = aTask("app", { blockedBy: ["api"], projectId: "app" });
-    const docs = aTask("docs", { blockedBy: ["schema", "app"] });
-    const tasks = [schema, api, app, docs];
-
-    expect(columnIds(taskGraph(tasks, tasks))).toEqual([["schema"], ["api"], ["app"], ["docs"]]);
-  });
-
   it("draws an outside blocker once, marked, with no columns for its own blockers", () => {
     const older = aTask("older", { initiativeId: null });
     const elsewhere = aTask("elsewhere", {
@@ -99,9 +88,9 @@ describe("taskGraph", () => {
 
     expect(columnIds(graph)).toEqual([["elsewhere"], ["first", "second"]]);
     expect(graph.columns[0]?.[0]?.outside).toBe(true);
-    expect(graph.edges).toEqual([
-      { from: "elsewhere", to: "first", blockerDone: true },
-      { from: "elsewhere", to: "second", blockerDone: true },
+    expect(graph.waits).toEqual([
+      { from: "elsewhere", to: "first", done: true },
+      { from: "elsewhere", to: "second", done: true },
     ]);
   });
 
@@ -112,13 +101,6 @@ describe("taskGraph", () => {
     expect(columnIds(taskGraph([service, app], [service, app]))).toEqual([
       ["app-task", "service-task"],
     ]);
-  });
-
-  it("still ends on a cycle", () => {
-    const first = aTask("first", { blockedBy: ["second"] });
-    const second = aTask("second", { blockedBy: ["first"] });
-
-    expect(taskGraph([first, second], [first, second]).columns.flat()).toHaveLength(2);
   });
 });
 
@@ -293,25 +275,6 @@ describe("the folded lines", () => {
       tasksFoldSummary({ state: "shaping" }, [aTask("a"), aTask("b", { projectId: "app" })]),
     ).toBe("2 across 2 Projects · in Shaping until you confirm");
     expect(tasksFoldSummary({ state: "shaping" }, [])).toBe("None yet");
-  });
-});
-
-describe("graphLineKinds", () => {
-  it("samples only the kinds of line the graph draws", () => {
-    const schema = aTask("schema", { state: "done" });
-    const api = aTask("api", { blockedBy: ["schema"] });
-    const outside = aTask("outside", { initiativeId: null });
-    const app = aTask("app", { blockedBy: ["api", "outside"] });
-
-    expect(graphLineKinds(taskGraph([api, app], [api, app]))).toEqual(["must-be-done-first"]);
-    expect(graphLineKinds(taskGraph([schema, api], [schema, api]))).toEqual([
-      "must-be-done-first",
-      "blocker-done",
-    ]);
-    expect(graphLineKinds(taskGraph([api, app], [api, app, outside]))).toEqual([
-      "must-be-done-first",
-      "from-outside",
-    ]);
   });
 });
 
