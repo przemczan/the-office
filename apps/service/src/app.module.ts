@@ -108,6 +108,7 @@ import {
   FireAlarmService,
   InitiativeService,
   OffBoardTaskReader,
+  WaitService,
   OfficeLimits,
   QueueService,
   StageScreenshots,
@@ -299,6 +300,7 @@ export class AppModule {
       waitingInConversations: WaitingOnTheUser,
       officeUsers: Users,
       officeOffBoardTasks: OffBoardTaskReader,
+      readyAfterWaits: WaitService,
     });
     // Work's Tasks and the run environments their devices are relayed into.
     const devices = DevicesModule.register({

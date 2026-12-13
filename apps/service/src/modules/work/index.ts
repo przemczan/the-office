@@ -91,6 +91,7 @@ export { WorkEngineLevels } from "./adapters/people/work-engine-levels.js";
 export { ConversationsThreadTurns } from "./adapters/conversations/conversations-thread-turns.js";
 export { WorkEngineLevelsModule } from "./work-engine-levels.module.js";
 export { UsageWindowResumes } from "./application/usage-window-resumes.js";
+export { WaitService } from "./application/wait-service.js";
 export {
   AttachmentAdded,
   AttachmentMoved,
@@ -100,11 +101,13 @@ export {
 export {
   IdeaCaptured,
   IdeaDropped,
+  IdeaEdited,
   IdeaRestored,
   IdeaShaped,
   IdeaShapedIntoInitiative,
 } from "./domain/idea-events.js";
 export { AlarmSounded, AllClearGiven } from "./domain/fire-alarm-events.js";
+export { WaitAdded, WaitRemoved, WaitsChangedOnShaping } from "./domain/wait-events.js";
 export { InitiativeCreated, InitiativeStateChanged } from "./domain/initiative-events.js";
 export { InitiativeNotFound } from "./domain/initiative-not-found.js";
 export { initiativeBranchOf } from "./domain/short-name.js";

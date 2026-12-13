@@ -135,6 +135,29 @@ export const waitingForYouItemSchema = z.discriminatedUnion("kind", [
     /** The shaper's last message. */
     waitingSince: z.iso.datetime(),
   }),
+  /** A new Idea that waited, everything it waited for now Done, until it is shaped or Dropped. */
+  z.object({
+    kind: z.literal("idea-ready-to-shape"),
+    ideaId: z.uuid(),
+    title: z.string().min(1),
+    /** Its own Project; none for an Office-wide Idea. */
+    projectIds: z.array(z.string()),
+    /** When its last wait was Done or Dropped. */
+    waitingSince: z.iso.datetime(),
+  }),
+  /**
+   * An active Initiative that waited, everything it waited for now Done, until one of its Tasks
+   * starts or it is Done or Dropped.
+   */
+  z.object({
+    kind: z.literal("initiative-ready-to-start"),
+    initiativeId: z.uuid(),
+    /** The Initiative's name. */
+    title: z.string().min(1),
+    projectIds: z.array(z.string()),
+    /** When its last wait was Done or Dropped. */
+    waitingSince: z.iso.datetime(),
+  }),
 ]);
 export type WaitingForYouItem = z.infer<typeof waitingForYouItemSchema>;
 

@@ -46,6 +46,7 @@ const THREAD_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a02";
 const TASK_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a03";
 const INITIATIVE_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a04";
 const PULL_REQUEST_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a05";
+const IDEA_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a06";
 const PULL_REQUEST_URL = "https://github.com/acme/billing/pull/42";
 const SINCE = "2026-11-21T14:02:00.000Z";
 
@@ -102,6 +103,22 @@ const SHAPING_REPLY: WaitingForYouItem = {
   threadId: THREAD_ID,
   roleKey: "reviewer",
   projectIds: ["billing", "search"],
+  waitingSince: SINCE,
+};
+
+const IDEA_READY_TO_SHAPE: WaitingForYouItem = {
+  kind: "idea-ready-to-shape",
+  ideaId: IDEA_ID,
+  title: "Dark mode",
+  projectIds: [],
+  waitingSince: SINCE,
+};
+
+const INITIATIVE_READY_TO_START: WaitingForYouItem = {
+  kind: "initiative-ready-to-start",
+  initiativeId: INITIATIVE_ID,
+  title: "Roadmaps",
+  projectIds: ["search"],
   waitingSince: SINCE,
 };
 
@@ -286,6 +303,27 @@ describe("the other kinds in Waiting for you", () => {
     expect(badgeOf(item)).toBe("Shaping reply");
     expect(hrefOf(item)).toBe(`/work/initiatives/${INITIATIVE_ID}?initiativeThread=${THREAD_ID}`);
   });
+
+  it("an Idea ready to shape links to it on the Ideas page, saying everything it waited for is done", async () => {
+    const page = await shown([IDEA_READY_TO_SHAPE]);
+
+    const item = card(page, "Ready to shape: Dark mode");
+    expect(badgeOf(item)).toBe("Ready to shape");
+    expect(hrefOf(item)).toBe(`/work/ideas?idea=${IDEA_ID}`);
+    expect(item.textContent).toContain("Everything it waited for is done");
+    expect(item.querySelector("time")?.getAttribute("dateTime")).toBe(SINCE);
+    expect(item.querySelector(".project-chip")).toBeNull();
+  });
+
+  it("an Initiative ready to start links to its page, with its Projects", async () => {
+    const page = await shown([INITIATIVE_READY_TO_START]);
+
+    const item = card(page, "Ready to start: Roadmaps");
+    expect(badgeOf(item)).toBe("Ready to start");
+    expect(hrefOf(item)).toBe(`/work/initiatives/${INITIATIVE_ID}`);
+    expect(item.textContent).toContain("Everything it waited for is done");
+    expect(item.textContent).toContain("Search");
+  });
 });
 
 describe("the Waiting for you group", () => {
@@ -307,6 +345,18 @@ describe("the Waiting for you group", () => {
     expect(page.querySelector("[aria-label^='Skill updates: ']")).not.toBeNull();
     expect(page.querySelector("[aria-label^='Office update: ']")).not.toBeNull();
     expect(page.querySelector(".waiting-for-you-count")?.textContent).toBe("2");
+    expect(page.textContent).toContain("1 more waits for you in other Projects");
+  });
+
+  it("narrows an Initiative ready to start by its Projects and keeps an Office-wide Idea ready to shape", async () => {
+    localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["billing"]));
+    const page = await shown([INITIATIVE_READY_TO_START, IDEA_READY_TO_SHAPE]);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+    });
+
+    expect(page.querySelector("[aria-label^='Ready to start: ']")).toBeNull();
+    expect(page.querySelector("[aria-label='Ready to shape: Dark mode']")).not.toBeNull();
     expect(page.textContent).toContain("1 more waits for you in other Projects");
   });
 

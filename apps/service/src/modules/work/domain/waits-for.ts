@@ -26,6 +26,8 @@ export interface WaitRecord extends WaitRecordRef {
   readonly shapedInto?:
     | { readonly kind: "initiative"; readonly id: string }
     | { readonly kind: "task"; readonly id: string };
+  /** When it was Done or Dropped (an Idea only Dropped); undefined for any other state. */
+  readonly endedAt?: Date;
 }
 
 /** One record waiting for another, with who added it and when. */
@@ -194,6 +196,42 @@ export function holdingWaits(
     .filter(({ waiting }) => waiting.id === waitingId)
     .flatMap(({ waitsFor }) => records.get(waitsFor.id) ?? [])
     .filter(holds);
+}
+
+/** A record whose every wait is met, since the last of them was (spec 2.7, "Ready to shape…"). */
+export interface ReadyRecord extends WaitRecord {
+  readonly readySince: Date;
+}
+
+/**
+ * Every record that waits for at least one other, none of which still holds it back, in the order
+ * their first waits were added. A wait is met when the record it names was Done or Dropped, or when
+ * it was added, whichever came last; a record ready since its last wait was met.
+ */
+export function readyRecords(
+  waits: readonly RecordWait[],
+  records: ReadonlyMap<string, WaitRecord>,
+): ReadyRecord[] {
+  const metAt = new Map<string, Date | null>();
+  for (const { waiting, waitsFor, addedAt } of waits) {
+    const named = records.get(waitsFor.id);
+    const since = metAt.get(waiting.id);
+    if (since === null) continue;
+    if (named && holds(named)) {
+      metAt.set(waiting.id, null);
+      continue;
+    }
+    const met = latest(addedAt, named?.endedAt);
+    metAt.set(waiting.id, since === undefined ? met : latest(since, met));
+  }
+  return [...metAt].flatMap(([id, readySince]) => {
+    const record = records.get(id);
+    return record && readySince ? [{ ...record, readySince }] : [];
+  });
+}
+
+function latest(one: Date, other: Date | undefined): Date {
+  return other && other > one ? other : one;
 }
 
 /**

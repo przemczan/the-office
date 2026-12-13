@@ -68,6 +68,7 @@ export async function waitRecords(
       projectId: ideas.projectId,
       taskId: ideas.taskId,
       initiativeId: ideas.initiativeId,
+      droppedAt: ideas.droppedAt,
     })
     .from(ideas)
     .where(wanted && isAnyUuid(ideas.id, wanted));
@@ -77,6 +78,7 @@ export async function waitRecords(
       name: initiatives.name,
       state: initiatives.state,
       archivedAt: initiatives.archivedAt,
+      endedAt: initiatives.endedAt,
     })
     .from(initiatives)
     .where(wanted && isAnyUuid(initiatives.id, wanted));
@@ -108,6 +110,7 @@ export async function waitRecords(
       archived: false,
       projectIds: row.projectId === null ? [] : [row.projectId],
       ...(shapedInto && { shapedInto }),
+      ...(row.state === "dropped" && row.droppedAt !== null && { endedAt: row.droppedAt }),
     });
   }
   for (const row of initiativeRows) {
@@ -118,6 +121,8 @@ export async function waitRecords(
       state: row.state,
       archived: row.archivedAt !== null,
       projectIds: projectsOf.get(row.id) ?? [],
+      ...(!holds({ kind: "initiative", state: row.state }) &&
+        row.endedAt !== null && { endedAt: row.endedAt }),
     });
   }
   return records;

@@ -54,6 +54,12 @@ import {
 import {
   AlarmSounded,
   AllClearGiven,
+  IdeaCaptured,
+  IdeaDropped,
+  IdeaEdited,
+  IdeaRestored,
+  IdeaShaped,
+  IdeaShapedIntoInitiative,
   InitiativeCreated,
   InitiativeStateChanged,
   OfficeWideLimitChanged,
@@ -71,6 +77,9 @@ import {
   TaskStopped,
   TaskMovedToProject,
   TaskTakenOutOfInitiative,
+  WaitAdded,
+  WaitRemoved,
+  WaitsChangedOnShaping,
 } from "../../work/index.js";
 import {
   nowOf,
@@ -98,6 +107,7 @@ import { OfficeOffBoardTasks } from "../ports/office-off-board-tasks.js";
 import { OfficeTasks } from "../ports/office-tasks.js";
 import { OfficeUpdateAvailable } from "../ports/office-update-available.js";
 import { PullRequestsWaiting } from "../ports/pull-requests-waiting.js";
+import { ReadyAfterWaits } from "../ports/ready-after-waits.js";
 import { ResumePlans } from "../ports/resume-plans.js";
 import { SkillUpdatesFound } from "../ports/skill-updates-found.js";
 import { StandInChoicesWaiting } from "../ports/stand-in-choices-waiting.js";
@@ -165,6 +175,17 @@ const NOW_CHANGES: readonly DomainEventClass[] = [
   OfficeUpdateScheduled,
   OfficeRestartScheduled,
   ScheduledExitCancelled,
+  // Ready to shape and ready to start: a wait added or removed, an Idea's waits carried over as it
+  // is shaped, and the Ideas themselves; an Initiative Done or Dropped and a Task started are above.
+  WaitAdded,
+  WaitRemoved,
+  WaitsChangedOnShaping,
+  IdeaCaptured,
+  IdeaEdited,
+  IdeaShaped,
+  IdeaShapedIntoInitiative,
+  IdeaDropped,
+  IdeaRestored,
 ];
 
 /** What an event can have changed of Now: all of it, or only today's tokens. */
@@ -206,6 +227,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     private readonly officeUpdate: OfficeUpdateAvailable,
     private readonly conversations: WaitingInConversations,
     private readonly offBoardTasks: OfficeOffBoardTasks,
+    private readonly ready: ReadyAfterWaits,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
   ) {}
@@ -257,6 +279,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       skillUpdates,
       officeUpdate,
       shapingReplies,
+      readyToShape,
+      readyToStart,
     ] = await Promise.all([
       this.startedTasks(),
       waitingOnTasks,
@@ -279,6 +303,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
           all.filter(({ state }) => state === "shaping").map(({ id }) => id),
         ),
       ),
+      this.ready.readyToShape(),
+      this.ready.readyToStart(),
     ]);
     return nowOf({
       started,
@@ -304,6 +330,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       skillUpdates,
       officeUpdate,
       shapingReplies,
+      readyToShape,
+      readyToStart,
     });
   }
 

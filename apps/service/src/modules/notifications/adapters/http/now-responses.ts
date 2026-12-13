@@ -118,6 +118,8 @@ function toWaitingForYouResponse(item: WaitingForYouItem): WaitingForYouResponse
       };
     case "pull-request":
     case "shaping-reply":
+    case "idea-ready-to-shape":
+    case "initiative-ready-to-start":
       return { ...item, projectIds, waitingSince: item.waitingSince.toISOString() };
   }
 }

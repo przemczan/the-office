@@ -37,6 +37,7 @@ import { StandInChoicesWaiting } from "./ports/stand-in-choices-waiting.js";
 import { DayFiguresModule } from "./day-figures.module.js";
 import { TaskStageProgress } from "./ports/task-stage-progress.js";
 import { UserActivityRepository } from "./ports/user-activity-repository.js";
+import { ReadyAfterWaits } from "./ports/ready-after-waits.js";
 import { WaitingInConversations } from "./ports/waiting-in-conversations.js";
 
 export interface NotificationsModuleOptions {
@@ -63,6 +64,7 @@ export interface NotificationsModuleOptions {
   readonly waitingInConversations: Type<WaitingInConversations>;
   readonly officeUsers: Type<OfficeUsers>;
   readonly officeOffBoardTasks: Type<OfficeOffBoardTasks>;
+  readonly readyAfterWaits: Type<ReadyAfterWaits>;
 }
 
 /**
@@ -91,6 +93,7 @@ export class NotificationsModule {
     waitingInConversations,
     officeUsers,
     officeOffBoardTasks,
+    readyAfterWaits,
   }: NotificationsModuleOptions): DynamicModule {
     return {
       module: NotificationsModule,
@@ -118,6 +121,7 @@ export class NotificationsModule {
         { provide: SkillUpdatesFound, useExisting: skillUpdatesFound },
         { provide: OfficeUpdateAvailable, useExisting: officeUpdateAvailable },
         { provide: WaitingInConversations, useExisting: waitingInConversations },
+        { provide: ReadyAfterWaits, useExisting: readyAfterWaits },
         { provide: OfficeUsers, useExisting: officeUsers },
         { provide: OfficeOffBoardTasks, useExisting: officeOffBoardTasks },
         NowService,

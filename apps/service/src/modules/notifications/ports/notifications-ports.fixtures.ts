@@ -13,6 +13,7 @@ import type {
   OpenProposal,
   PullRequestNeedingAttention,
   QueuedOnNow,
+  ReadyRecord,
   ShapingReply,
   StageOfTask,
   StandInChoiceWaiting,
@@ -28,6 +29,7 @@ import { OfficeStatusCards } from "./office-status-cards.js";
 import { OfficeTasks } from "./office-tasks.js";
 import { OfficeUpdateAvailable } from "./office-update-available.js";
 import { OfficeUsers } from "./office-users.js";
+import { ReadyAfterWaits } from "./ready-after-waits.js";
 import { PullRequestsWaiting } from "./pull-requests-waiting.js";
 import { ResumePlans } from "./resume-plans.js";
 import { SkillUpdatesFound } from "./skill-updates-found.js";
@@ -77,6 +79,20 @@ export class OfficeInitiativesForTests extends OfficeInitiatives {
 
   async tasksByInitiative(): Promise<ReadonlyMap<string, readonly InitiativeTask[]>> {
     return this.tasks;
+  }
+}
+
+/** Work's ready Ideas and Initiatives, as a test sets them. */
+export class ReadyAfterWaitsForTests extends ReadyAfterWaits {
+  ideas: ReadyRecord[] = [];
+  initiatives: ReadyRecord[] = [];
+
+  async readyToShape(): Promise<readonly ReadyRecord[]> {
+    return this.ideas;
+  }
+
+  async readyToStart(): Promise<readonly ReadyRecord[]> {
+    return this.initiatives;
   }
 }
 
@@ -242,6 +258,7 @@ const PORTS = [
   OfficeUpdateAvailableForTests,
   OfficeUsersForTests,
   OfficeOffBoardTasksForTests,
+  ReadyAfterWaitsForTests,
   OfficeToolRegistry,
 ];
 

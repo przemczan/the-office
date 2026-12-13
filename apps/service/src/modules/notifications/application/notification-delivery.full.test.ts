@@ -43,6 +43,7 @@ import {
   WaitingInConversationsForTests,
   OfficeUsersForTests,
   OfficeOffBoardTasksForTests,
+  ReadyAfterWaitsForTests,
   OfficeInitiativesForTests,
   OfficeTasksForTests,
   StartQueueForTests,
@@ -123,6 +124,7 @@ describe("NotificationDelivery", () => {
           waitingInConversations: WaitingInConversationsForTests,
           officeUsers: OfficeUsersForTests,
           officeOffBoardTasks: OfficeOffBoardTasksForTests,
+          readyAfterWaits: ReadyAfterWaitsForTests,
         }),
       ],
       overrides: [

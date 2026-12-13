@@ -530,6 +530,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         FilesSpaceWorkChanges,
         FilesSpaceEntries,
         FilesSpaceEntriesFound,
+        WaitService,
       ],
     };
   }

@@ -60,6 +60,8 @@ const PARTS: NowParts = {
   skillUpdates: [],
   officeUpdate: undefined,
   shapingReplies: [],
+  readyToShape: [],
+  readyToStart: [],
 };
 
 describe("currentStageOf", () => {
@@ -631,6 +633,8 @@ describe("nowOf's Waiting for you", () => {
     shapingReplies: [
       { initiativeId: "i1", threadId: "shaping-thread", roleKey: "cto", answeredAt: at(1) },
     ],
+    readyToShape: [{ id: "idea1", name: "Dark mode", projectIds: [], readySince: at(8) }],
+    readyToStart: [{ id: "i2", name: "Roadmaps", projectIds: ["p1", "p2"], readySince: at(7) }],
   };
 
   it("lists each kind oldest first, the undated Skill updates last", () => {
@@ -674,6 +678,20 @@ describe("nowOf's Waiting for you", () => {
         waitingSince: at(6),
       },
       {
+        kind: "initiative-ready-to-start",
+        initiativeId: "i2",
+        title: "Roadmaps",
+        projectIds: ["p1", "p2"],
+        waitingSince: at(7),
+      },
+      {
+        kind: "idea-ready-to-shape",
+        ideaId: "idea1",
+        title: "Dark mode",
+        projectIds: [],
+        waitingSince: at(8),
+      },
+      {
         kind: "skill-updates",
         skillNames: ["pdf", "docx"],
         count: 2,
@@ -685,6 +703,25 @@ describe("nowOf's Waiting for you", () => {
 
   it("never adds to Needs you", () => {
     expect(nowOf(EVERY_KIND).needsYou).toEqual([]);
+  });
+
+  it("shows nothing ready while Work reads no Idea or Initiative ready", () => {
+    const { waitingForYou } = nowOf(PARTS);
+
+    expect(waitingForYou).toEqual([]);
+  });
+
+  it("dates an Idea ready to shape and an Initiative ready to start by when their last wait was met", () => {
+    const { waitingForYou } = nowOf({
+      ...PARTS,
+      readyToShape: [{ id: "idea1", name: "Dark mode", projectIds: ["p1"], readySince: at(3) }],
+      readyToStart: [{ id: "i2", name: "Roadmaps", projectIds: [], readySince: at(2) }],
+    });
+
+    expect(waitingForYou.map((item) => [item.kind, item.projectIds, item.waitingSince])).toEqual([
+      ["initiative-ready-to-start", [], at(2)],
+      ["idea-ready-to-shape", ["p1"], at(3)],
+    ]);
   });
 
   it("leaves out a Proposal whose Task is unknown, Done or Dropped", () => {

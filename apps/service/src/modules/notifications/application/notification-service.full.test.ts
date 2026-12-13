@@ -78,6 +78,7 @@ import {
   WaitingInConversationsForTests,
   OfficeUsersForTests,
   OfficeOffBoardTasksForTests,
+  ReadyAfterWaitsForTests,
   OfficeInitiativesForTests,
   OfficeTasksForTests,
   TaskStageProgressForTests,
@@ -285,6 +286,7 @@ describe("NotificationService", () => {
           waitingInConversations: WaitingInConversationsForTests,
           officeUsers: OfficeUsersForTests,
           officeOffBoardTasks: OfficeOffBoardTasksForTests,
+          readyAfterWaits: ReadyAfterWaitsForTests,
         }),
       ],
     }));

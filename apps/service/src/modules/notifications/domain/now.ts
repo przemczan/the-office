@@ -326,6 +326,35 @@ export interface WaitingShapingReply {
 }
 
 /**
+ * An Idea ready to shape or an Initiative ready to start, from Work's waits (spec §2.7, "Ready to
+ * shape and ready to start on Now"): its name (an Idea's title), its Projects, and since when.
+ */
+export interface ReadyRecord {
+  readonly id: string;
+  readonly name: string;
+  /** An Idea's own Project, an Initiative's Tasks' Projects; empty for an Office-wide Idea. */
+  readonly projectIds: readonly string[];
+  /** When its last wait was met. */
+  readonly readySince: Date;
+}
+
+export interface WaitingIdeaReadyToShape {
+  readonly kind: "idea-ready-to-shape";
+  readonly ideaId: string;
+  readonly title: string;
+  readonly projectIds: readonly string[];
+  readonly waitingSince: Date;
+}
+
+export interface WaitingInitiativeReadyToStart {
+  readonly kind: "initiative-ready-to-start";
+  readonly initiativeId: string;
+  readonly title: string;
+  readonly projectIds: readonly string[];
+  readonly waitingSince: Date;
+}
+
+/**
  * What waits on the user without blocking anyone (spec §2.4.2, "Waiting for you"). No Project
  * (`projectIds` empty) is Office-wide, shown whatever the Project filter.
  */
@@ -334,7 +363,9 @@ export type WaitingForYouItem =
   | WaitingPullRequest
   | WaitingSkillUpdates
   | WaitingOfficeUpdate
-  | WaitingShapingReply;
+  | WaitingShapingReply
+  | WaitingIdeaReadyToShape
+  | WaitingInitiativeReadyToStart;
 
 /** The Stage a started Task is at: the one with its latest run. */
 export interface CurrentStage {
@@ -514,6 +545,10 @@ export interface NowParts {
   readonly officeUpdate: OfficeUpdateFound | undefined;
   /** For the Initiatives in Shaping alone. */
   readonly shapingReplies: readonly ShapingReply[];
+  /** The new Ideas whose every wait is met. */
+  readonly readyToShape: readonly ReadyRecord[];
+  /** The active Initiatives whose every wait is met, none of whose Tasks has started. */
+  readonly readyToStart: readonly ReadyRecord[];
 }
 
 export function nowOf(parts: NowParts): Now {
@@ -780,6 +815,22 @@ function waitingForYouOf(parts: NowParts): WaitingForYouItem[] {
         ]
       : []),
     ...waitingShapingRepliesOf(parts),
+    ...parts.readyToShape.map(({ id, name, projectIds, readySince }): WaitingIdeaReadyToShape => ({
+      kind: "idea-ready-to-shape",
+      ideaId: id,
+      title: name,
+      projectIds,
+      waitingSince: readySince,
+    })),
+    ...parts.readyToStart.map(
+      ({ id, name, projectIds, readySince }): WaitingInitiativeReadyToStart => ({
+        kind: "initiative-ready-to-start",
+        initiativeId: id,
+        title: name,
+        projectIds,
+        waitingSince: readySince,
+      }),
+    ),
   ];
   return waiting.toSorted(
     (one, other) =>

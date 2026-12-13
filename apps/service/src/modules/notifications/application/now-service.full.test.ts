@@ -33,6 +33,7 @@ import {
   WaitingInConversationsForTests,
   OfficeUsersForTests,
   OfficeOffBoardTasksForTests,
+  ReadyAfterWaitsForTests,
   OfficeInitiativesForTests,
   OfficeTasksForTests,
   TaskStageProgressForTests,
@@ -91,6 +92,7 @@ describe("NowService", () => {
           waitingInConversations: WaitingInConversationsForTests,
           officeUsers: OfficeUsersForTests,
           officeOffBoardTasks: OfficeOffBoardTasksForTests,
+          readyAfterWaits: ReadyAfterWaitsForTests,
         }),
       ],
     }));

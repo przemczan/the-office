@@ -471,7 +471,7 @@
 - `use-usage-windows.ts`: useUsageWindows
 - `use-waiting-for-you.ts`: useWaitingForYou
 - `waiting-for-you-feed.tsx`: WaitingForYouGroup, WaitingForYouFeed
-- `waiting-for-you-words.ts`: WAITING_FOR_YOU_KIND_NAMES, WAITING_FOR_YOU_KIND_TONES, pullRequestTroubleWords, skillUpdatesWords, officeUpdateWords
+- `waiting-for-you-words.ts`: WAITING_FOR_YOU_KIND_NAMES, WAITING_FOR_YOU_KIND_TONES, EVERYTHING_IT_WAITED_FOR_IS_DONE, pullRequestTroubleWords, skillUpdatesWords, officeUpdateWords
 - Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, waiting-for-you-feed.full.test.tsx
 
 ### shell/page-bridge/

@@ -9,7 +9,7 @@
 ## Talks to
 
 - Reacts to the events of Work, Pipelines, Conversations, People, Engine, Test instances, Actions, Files and Busy work; only Telemetry's Stats calls it (`DayTokenHistory`).
-- Ports: `WaitingInConversations`, `PullRequestsWaiting`→`PullRequestRecords`, `SkillUpdatesFound`→`SkillLibrary`, `OfficeUpdateAvailable`→`OfficeUpdates`, `StandInChoicesWaiting`→`StandInChoices`, `OfficeStatusCards`→`ThreadCards`, `OfficeInitiatives`; Work's `FireAlarmService.read`. Bindings in [app.module.ts](../../app.module.ts).
+- Ports: `WaitingInConversations`, `PullRequestsWaiting`→`PullRequestRecords`, `SkillUpdatesFound`→`SkillLibrary`, `OfficeUpdateAvailable`→`OfficeUpdates`, `StandInChoicesWaiting`→`StandInChoices`, `OfficeStatusCards`→`ThreadCards`, `OfficeInitiatives`, `ReadyAfterWaits`→Work's `WaitService`; Work's `FireAlarmService.read`. Bindings in [app.module.ts](../../app.module.ts).
 
 ## Traps
 
@@ -22,7 +22,7 @@
 - `user_activity.time_zone` comes from the browser's activity report (`POST /activity`, the latest wins, a report without one keeps it) and is the zone the phone words times in (`withTimeWorded`); null means the service's.
 - Routing, timing and activity rows are by user and shared: tests use users of their own (`OfficeUsersForTests`, `signedInAs` with a random id).
 - A Decision raises `needs-you.decision` only when it waits on the user on a Task or in an Initiative's Thread on no Task; never put to a Consultant or in a chat (a test publishing `DecisionOpened` gives its Thread a `home`).
-- Waiting for you never joins `needsYou` (no tab title count, no Notification).
+- Waiting for you never joins `needsYou` (no tab title count, no Notification). Ready to shape and ready to start come from Work's waits (`ReadyAfterWaits`), read afresh on each wait, Idea, Initiative and Task event; never a Notification, never stored.
 - `EventBus.publish` waits for handlers: Now is read and announced in the background (`announceInBackground`). `TokensCounted` reads only `tokensToday` onto the last Now; never make it read Now whole.
 - Since you left is not in Now: a change announces `now.changed` even when Now is unchanged.
 - "Today" is `officeDayOf`; an Office kind's `shortLine` is made by the same function as its line, never in a person's voice.
@@ -118,7 +118,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `notification-timing.ts`: TimeOfDay, QuietHours, NotificationTiming, DEFAULT_TIMING, minutesMs, inQuietHours, quietHoursEnd
 - `notification.ts`: Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
 - `now-events.ts`: NowChanged
-- `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, SinceYouLeft, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
+- `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, ReadyRecord, WaitingIdeaReadyToShape, WaitingInitiativeReadyToStart, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, SinceYouLeft, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
 - `office-day.ts`: TokenKinds, NO_TOKENS, addTokenKinds, tokensGrown
 - `office-status.ts`: officeStatusText
 - `task-outcome.ts`: TaskOutcomeKind, TaskOutcome, latestPerTask
@@ -134,7 +134,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `notification-repository.ts`: NotificationRepository
 - `notification-routing-repository.ts`: NotificationRoutingRepository
 - `notification-timing-repository.ts`: NotificationTimingRepository
-- `notifications-ports.fixtures.ts`: OfficeTasksForTests, OfficeOffBoardTasksForTests, OfficeInitiativesForTests, TaskStageProgressForTests, DeskLimitForTests, StartQueueForTests, KnownPeopleForTests, AccountUsageForTests, OfficeStatusCardsForTests, OfficeFireAlarmForTests, ResumePlansForTests, StandInChoicesWaitingForTests, PullRequestsWaitingForTests, SkillUpdatesFoundForTests, OfficeUpdateAvailableForTests, WaitingInConversationsForTests, OfficeUsersForTests, NotificationsPortsForTestsModule
+- `notifications-ports.fixtures.ts`: OfficeTasksForTests, OfficeOffBoardTasksForTests, OfficeInitiativesForTests, ReadyAfterWaitsForTests, TaskStageProgressForTests, DeskLimitForTests, StartQueueForTests, KnownPeopleForTests, AccountUsageForTests, OfficeStatusCardsForTests, OfficeFireAlarmForTests, ResumePlansForTests, StandInChoicesWaitingForTests, PullRequestsWaitingForTests, SkillUpdatesFoundForTests, OfficeUpdateAvailableForTests, WaitingInConversationsForTests, OfficeUsersForTests, NotificationsPortsForTestsModule
 - `office-day-figures.ts`: ThreadTokens, OfficeDayFigures
 - `office-fire-alarm.ts`: OfficeFireAlarm
 - `office-initiatives.ts`: OfficeInitiatives
@@ -145,6 +145,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `office-users.ts`: OfficeUsers
 - `phone-push.ts`: PhonePush
 - `pull-requests-waiting.ts`: PullRequestsWaiting
+- `ready-after-waits.ts`: ReadyAfterWaits
 - `resume-plans.ts`: ResumePlans
 - `skill-updates-found.ts`: SkillUpdatesFound
 - `stand-in-choices-waiting.ts`: StandInChoicesWaiting

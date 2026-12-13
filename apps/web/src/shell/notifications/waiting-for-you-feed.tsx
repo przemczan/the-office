@@ -15,6 +15,7 @@ import type { Narrowed } from "../project-filter/project-filter-choices.ts";
 import { clockOf } from "../time.ts";
 import { waitingForYouWords } from "./now-words.ts";
 import {
+  EVERYTHING_IT_WAITED_FOR_IS_DONE,
   officeUpdateWords,
   pullRequestTroubleWords,
   skillUpdatesWords,
@@ -81,6 +82,12 @@ export function WaitingForYouFeed({
             projects={projects}
             roles={roles}
           />
+        );
+      case "idea-ready-to-shape":
+        return <WaitingIdeaReadyToShape key={item.ideaId} item={item} projects={projects} />;
+      case "initiative-ready-to-start":
+        return (
+          <WaitingInitiativeReadyToStart key={item.initiativeId} item={item} projects={projects} />
         );
     }
   });
@@ -207,6 +214,48 @@ function WaitingShapingReply({
         className="needs-you-title"
       >
         {what}
+      </Link>
+    </WaitingCard>
+  );
+}
+
+/** Handled by shaping the Idea, on Work › Ideas. */
+function WaitingIdeaReadyToShape({
+  item,
+  projects,
+}: ProjectsProps & { readonly item: ItemOf<"idea-ready-to-shape"> }): ReactNode {
+  return (
+    <WaitingCard
+      item={item}
+      what={item.title}
+      projects={projects}
+      detail={EVERYTHING_IT_WAITED_FOR_IS_DONE}
+    >
+      <Link to="/work/ideas" search={{ idea: item.ideaId }} className="needs-you-title">
+        {item.title}
+      </Link>
+    </WaitingCard>
+  );
+}
+
+/** Handled by starting one of the Initiative's Tasks, on its page. */
+function WaitingInitiativeReadyToStart({
+  item,
+  projects,
+}: ProjectsProps & { readonly item: ItemOf<"initiative-ready-to-start"> }): ReactNode {
+  return (
+    <WaitingCard
+      item={item}
+      what={item.title}
+      projects={projects}
+      detail={EVERYTHING_IT_WAITED_FOR_IS_DONE}
+    >
+      <Link
+        to="/work/initiatives/$initiativeId"
+        params={{ initiativeId: item.initiativeId }}
+        className="needs-you-title"
+      >
+        {item.title}
       </Link>
     </WaitingCard>
   );

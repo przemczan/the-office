@@ -40,6 +40,7 @@ import {
   WaitingInConversationsForTests,
   OfficeUsersForTests,
   OfficeOffBoardTasksForTests,
+  ReadyAfterWaitsForTests,
   StartQueueForTests,
   TaskStageProgressForTests,
 } from "../ports/notifications-ports.fixtures.js";
@@ -65,6 +66,7 @@ const NOTIFICATIONS_FOR_TESTS = NotificationsModule.register({
   waitingInConversations: WaitingInConversationsForTests,
   officeUsers: OfficeUsersForTests,
   officeOffBoardTasks: OfficeOffBoardTasksForTests,
+  readyAfterWaits: ReadyAfterWaitsForTests,
 });
 
 /** A user of this test alone: the stored activity is one row a user for every test file. */

@@ -1,13 +1,17 @@
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import type { Author } from "../domain/author.js";
+import { taskHasStarted } from "../domain/initiative-changes.js";
 import type { WaitAdded, WaitRemoved } from "../domain/wait-events.js";
 import {
+  readyRecords,
   waitsOfRecord,
+  type ReadyRecord,
   type RecordWaits,
   type WaitChange,
   type WaitRecord,
 } from "../domain/waits-for.js";
+import { TaskRepository } from "../ports/task-repository.js";
 import { WaitRepository, type EveryWait, type WaitSaved } from "../ports/wait-repository.js";
 
 /**
@@ -18,6 +22,7 @@ import { WaitRepository, type EveryWait, type WaitSaved } from "../ports/wait-re
 export class WaitService {
   constructor(
     private readonly repository: WaitRepository,
+    private readonly tasks: TaskRepository,
     private readonly events: EventBus,
   ) {}
 
@@ -63,6 +68,35 @@ export class WaitService {
   async waitsOf(recordId: string): Promise<RecordWaits> {
     const { waits, records } = await this.repository.all();
     return waitsOfRecord(recordId, waits, records);
+  }
+
+  /**
+   * The new Ideas whose every wait is met, ready to shape (spec 2.7, "Ready to shape and ready to
+   * start on Now"); one that never waited is left out.
+   */
+  async readyToShape(): Promise<readonly ReadyRecord[]> {
+    const { waits, records } = await this.repository.all();
+    return readyRecords(waits, records).filter(
+      ({ kind, state }) => kind === "idea" && state === "new",
+    );
+  }
+
+  /**
+   * The active Initiatives whose every wait is met and none of whose Tasks has started, ready to
+   * start; one that never waited, or is archived, is left out.
+   */
+  async readyToStart(): Promise<readonly ReadyRecord[]> {
+    const { waits, records } = await this.repository.all();
+    const ready = readyRecords(waits, records).filter(
+      ({ kind, state, archived }) => kind === "initiative" && state === "active" && !archived,
+    );
+    if (ready.length === 0) return [];
+    const started = new Set(
+      (await this.tasks.inInitiatives(ready.map(({ id }) => id)))
+        .filter(taskHasStarted)
+        .flatMap(({ initiativeId }) => initiativeId ?? []),
+    );
+    return ready.filter(({ id }) => !started.has(id));
   }
 
   /** The History lines of the Idea's or the Initiative's waits, the oldest first. */

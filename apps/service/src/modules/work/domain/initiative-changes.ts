@@ -156,6 +156,14 @@ const CONFIRM_AGAIN = "The Initiative changed while it was being confirmed; conf
 const MOVED_BACK_TO_SHAPING: ReadonlySet<TaskState> = new Set(["backlog", "planning", "ready"]);
 
 /**
+ * Whether an Initiative's Task has started: In progress, Waiting on you, Paused, Parked or Done, as
+ * Back to Shaping reads it.
+ */
+export function taskHasStarted({ state }: Pick<Task, "state">): boolean {
+  return state !== "dropped" && !NOT_STARTED_STATES.includes(state);
+}
+
+/**
  * Why Back to Shaping is refused, none when it is allowed: the Initiative must be active, and none
  * of its Tasks started, with a worktree (`withWorktree`, by Task id), being planned right now or a
  * Publishing Task (spec 2.1, "Back to Shaping"). Its branches are judged apart, in git.
@@ -172,7 +180,7 @@ export function backToShapingProblems(
     if (isPublishingTask(task)) {
       return [`It has the Publishing Task "${task.title}".`];
     }
-    if (task.state !== "dropped" && !MOVED_BACK_TO_SHAPING.has(task.state)) {
+    if (taskHasStarted(task)) {
       return [`Its Task "${task.title}" has started.`];
     }
     if (withWorktree.has(task.id)) return [`Its Task "${task.title}" has a worktree.`];

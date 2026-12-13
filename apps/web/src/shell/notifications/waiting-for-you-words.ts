@@ -11,6 +11,8 @@ export const WAITING_FOR_YOU_KIND_NAMES: Readonly<Record<WaitingForYouKind, stri
   "skill-updates": "Skill updates",
   "office-update": "Office update",
   "shaping-reply": "Shaping reply",
+  "idea-ready-to-shape": "Ready to shape",
+  "initiative-ready-to-start": "Ready to start",
 };
 
 export const WAITING_FOR_YOU_KIND_TONES: Readonly<
@@ -21,7 +23,12 @@ export const WAITING_FOR_YOU_KIND_TONES: Readonly<
   "skill-updates": "info",
   "office-update": "info",
   "shaping-reply": "info",
+  "idea-ready-to-shape": "success",
+  "initiative-ready-to-start": "success",
 };
+
+/** What a Ready to shape or Ready to start card says under its title (spec §2.7). */
+export const EVERYTHING_IT_WAITED_FOR_IS_DONE = "Everything it waited for is done";
 
 /** "Checks failing · Conflicts", what holds the pull request up. */
 export function pullRequestTroubleWords({

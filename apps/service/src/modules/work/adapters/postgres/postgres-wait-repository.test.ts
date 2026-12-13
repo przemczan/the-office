@@ -7,9 +7,11 @@ import { IdeaService } from "../../application/idea-service.js";
 import { InitiativeService } from "../../application/initiative-service.js";
 import { TaskService } from "../../application/task-service.js";
 import { WaitService } from "../../application/wait-service.js";
+import { TaskStateChanged } from "../../domain/task-events.js";
 import { TaskRefused } from "../../domain/task-refused.js";
 import { WaitRefused } from "../../domain/waits-for.js";
 import { ANN_LEE } from "../../domain/work.fixtures.js";
+import { TaskRepository } from "../../ports/task-repository.js";
 import { WaitRepository } from "../../ports/wait-repository.js";
 import { startWorkApplication, type WorkApplication } from "../../work-application.fixtures.js";
 
@@ -139,5 +141,58 @@ describe("PostgresWaitRepository", () => {
       );
 
     await expect(adding).rejects.toBeInstanceOf(TaskRefused);
+  });
+});
+
+const ids = (records: readonly { readonly id: string }[]) => records.map(({ id }) => id);
+
+describe("WaitService's ready reads", () => {
+  it("names a new Idea ready to shape once what it waits for is Dropped, and none that never waited", async () => {
+    const auth = await anInitiative("New auth");
+    const darkMode = await anIdea("Dark mode");
+    const neverWaited = await anIdea("Never waited");
+    const waits = work.app.get(WaitService);
+    await waits.addWait(darkMode.id, auth.initiative.id, ANN_LEE);
+
+    expect(ids(await waits.readyToShape())).not.toContain(darkMode.id);
+
+    const dropped = await work.app.get(InitiativeService).drop(auth.initiative.id, ANN_LEE);
+
+    const ready = await waits.readyToShape();
+    expect(ready.find(({ id }) => id === darkMode.id)).toMatchObject({
+      kind: "idea",
+      name: "Dark mode",
+      projectIds: [darkMode.projectId],
+      readySince: dropped.endedAt,
+    });
+    expect(ids(ready)).not.toContain(neverWaited.id);
+
+    await work.app.get(IdeaService).drop(darkMode.id);
+
+    expect(ids(await waits.readyToShape())).not.toContain(darkMode.id);
+  });
+
+  it("names an active Initiative ready to start until one of its Tasks starts, never one in Shaping", async () => {
+    const auth = await anInitiative("New auth");
+    const sync = await anInitiative("Offline sync");
+    const waits = work.app.get(WaitService);
+    await waits.addWait(sync.initiative.id, auth.initiative.id, ANN_LEE);
+    await work.app.get(InitiativeService).drop(auth.initiative.id, ANN_LEE);
+
+    expect(ids(await waits.readyToStart())).not.toContain(sync.initiative.id);
+
+    await work.app.get(InitiativeService).confirm(sync.initiative.id, ANN_LEE);
+
+    expect((await waits.readyToStart()).find(({ id }) => id === sync.initiative.id)).toMatchObject({
+      name: "Offline sync",
+      projectIds: [sync.task.projectId],
+    });
+
+    await work.app.get(TaskRepository).update(sync.task.id, (task) => ({
+      task: { ...task, state: "in-progress" },
+      event: new TaskStateChanged(task.id, task.state, "in-progress"),
+    }));
+
+    expect(ids(await waits.readyToStart())).not.toContain(sync.initiative.id);
   });
 });

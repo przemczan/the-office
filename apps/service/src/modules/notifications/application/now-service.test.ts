@@ -35,7 +35,19 @@ import {
   SkillUpdateFound,
   SkillUpdateGone,
 } from "../../skills/index.js";
-import { InitiativeStateChanged } from "../../work/index.js";
+import {
+  IdeaCaptured,
+  IdeaDropped,
+  IdeaEdited,
+  IdeaRestored,
+  IdeaShaped,
+  IdeaShapedIntoInitiative,
+  InitiativeStateChanged,
+  TaskStarted,
+  WaitAdded,
+  WaitRemoved,
+  WaitsChangedOnShaping,
+} from "../../work/index.js";
 import { NowChanged } from "../domain/now-events.js";
 import { NotificationsModule } from "../notifications.module.js";
 import {
@@ -54,6 +66,7 @@ import {
   WaitingInConversationsForTests,
   OfficeUsersForTests,
   OfficeOffBoardTasksForTests,
+  ReadyAfterWaitsForTests,
   OfficeInitiativesForTests,
   OfficeTasksForTests,
   TaskStageProgressForTests,
@@ -91,6 +104,7 @@ describe("NowService", () => {
           waitingInConversations: WaitingInConversationsForTests,
           officeUsers: OfficeUsersForTests,
           officeOffBoardTasks: OfficeOffBoardTasksForTests,
+          readyAfterWaits: ReadyAfterWaitsForTests,
         }),
       ],
     }));
@@ -593,6 +607,15 @@ describe("NowService", () => {
       OfficeUpdateScheduled,
       OfficeRestartScheduled,
       ScheduledExitCancelled,
+      WaitAdded,
+      WaitRemoved,
+      WaitsChangedOnShaping,
+      IdeaCaptured,
+      IdeaEdited,
+      IdeaShaped,
+      IdeaShapedIntoInitiative,
+      IdeaDropped,
+      IdeaRestored,
     ])("announces Now on %O", async (eventClass) => {
       const name = randomUUID();
       app.get(SkillUpdatesFoundForTests).names = [name];
@@ -604,6 +627,59 @@ describe("NowService", () => {
           expect.objectContaining({ kind: "skill-updates", skillNames: [name] }),
         ]),
       );
+    });
+
+    it("lists an Idea ready to shape and an Initiative ready to start, each leaving as Work stops reading it ready", async () => {
+      const [ideaId, initiativeId] = [randomUUID(), randomUUID()];
+      const ready = app.get(ReadyAfterWaitsForTests);
+      ready.ideas = [
+        {
+          id: ideaId,
+          name: "Dark mode",
+          projectIds: [],
+          readySince: new Date("2026-11-20T09:05:00Z"),
+        },
+      ];
+      ready.initiatives = [
+        {
+          id: initiativeId,
+          name: "Roadmaps",
+          projectIds: ["p1"],
+          readySince: new Date("2026-11-20T09:04:00Z"),
+        },
+      ];
+
+      const now = await readNow();
+
+      expect(now.needsYou).toEqual([]);
+      expect(now.waitingForYou).toEqual([
+        {
+          kind: "initiative-ready-to-start",
+          initiativeId,
+          title: "Roadmaps",
+          projectIds: ["p1"],
+          waitingSince: "2026-11-20T09:04:00.000Z",
+        },
+        {
+          kind: "idea-ready-to-shape",
+          ideaId,
+          title: "Dark mode",
+          projectIds: [],
+          waitingSince: "2026-11-20T09:05:00.000Z",
+        },
+      ]);
+
+      ready.ideas = [];
+      await events.publish(bareEvent(IdeaShapedIntoInitiative));
+      await vi.waitFor(() =>
+        expect(announced.at(-1)?.now.waitingForYou).toEqual([
+          expect.objectContaining({ kind: "initiative-ready-to-start", initiativeId }),
+        ]),
+      );
+
+      ready.initiatives = [];
+      await events.publish(bareEvent(TaskStarted));
+      await vi.waitFor(() => expect(announced.at(-1)?.now.waitingForYou).toEqual([]));
     });
 
     it("announces Now on the user's message in an Initiative's Thread", async () => {

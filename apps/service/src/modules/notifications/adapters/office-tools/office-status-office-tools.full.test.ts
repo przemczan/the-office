@@ -23,6 +23,7 @@ import {
   WaitingInConversationsForTests,
   OfficeUsersForTests,
   OfficeOffBoardTasksForTests,
+  ReadyAfterWaitsForTests,
   OfficeInitiativesForTests,
   OfficeTasksForTests,
   TaskStageProgressForTests,
@@ -58,6 +59,7 @@ describe("the show_office_status tool", () => {
           waitingInConversations: WaitingInConversationsForTests,
           officeUsers: OfficeUsersForTests,
           officeOffBoardTasks: OfficeOffBoardTasksForTests,
+          readyAfterWaits: ReadyAfterWaitsForTests,
         }),
       ],
     }));

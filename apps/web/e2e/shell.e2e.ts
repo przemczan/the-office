@@ -4,9 +4,11 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test, type Locator, type Page, type WebSocketRoute } from "@playwright/test";
 import {
+  ideaSchema,
   projectSchema,
   roleCardSchema,
   roleSchema,
+  taskSchema,
   threadSchema,
   type Engine,
   type EngineSettings,
@@ -18,6 +20,7 @@ import {
 import { desktopShown, focusTab, recordDesktopNotifications } from "./desktop-notifications.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
 import { asOwnUser } from "./own-user.ts";
+import { seedInitiative } from "./seeded-initiative.ts";
 import { screenshotScenario } from "./task-screenshots.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
@@ -1287,6 +1290,92 @@ test.describe("Waiting for you", () => {
     } finally {
       await repository.remove();
     }
+  });
+
+  test("an Idea is ready to shape and an Initiative ready to start once all they wait for is met, and leave once shaped or started", async ({
+    page,
+  }) => {
+    const stamp = Date.now();
+    const awaited = await seedInitiative(page, `Awaited ${stamp}`, {
+      state: "active",
+      createdAt: new Date().toISOString(),
+    });
+    const ideaTitle = `Ready idea ${stamp}`;
+    const created = await page.request.post("/api/ideas", {
+      data: { title: ideaTitle, notes: "", projectId: null },
+    });
+    expect(created.status()).toBe(201);
+    const { id: ideaId } = ideaSchema.parse(await created.json());
+    const initiativeName = `Ready initiative ${stamp}`;
+    const initiativeId = await seedInitiative(page, initiativeName, {
+      state: "active",
+      createdAt: new Date().toISOString(),
+    });
+    for (const waitingId of [ideaId, initiativeId]) {
+      const added = await page.request.post("/api/waits", {
+        data: { waitingId, waitsForId: awaited },
+      });
+      expect(added.status()).toBe(200);
+    }
+
+    await page.goto("/now");
+    const waiting = page
+      .getByRole("region", { name: "Needs you" })
+      .getByRole("region", { name: "Waiting for you" });
+    const ideaCard = waiting.getByRole("article", { name: `Ready to shape: ${ideaTitle}` });
+    const initiativeCard = waiting.getByRole("article", {
+      name: `Ready to start: ${initiativeName}`,
+    });
+    await expect(page.getByRole("region", { name: "Needs you" })).toBeVisible();
+    await expect(ideaCard).toHaveCount(0);
+    await expect(initiativeCard).toHaveCount(0);
+
+    // A Dropped wait counts as met: both cards come in live.
+    expect((await page.request.post(`/api/initiatives/${awaited}/drop`)).ok()).toBe(true);
+    await expect(ideaCard).toBeVisible();
+    await expect(initiativeCard).toBeVisible();
+    await expect(ideaCard.getByText("Everything it waited for is done")).toBeVisible();
+    await screenshotScenario(page, "now-ready-to-shape", { inView: ideaCard });
+
+    // Neither counts in Needs you: only Waiting for you holds them.
+    const figure = page
+      .getByRole("status", { name: "Status strip" })
+      .getByRole("button", { name: /needs? you/ });
+    await expect(figure).toHaveAccessibleName(/, \d+ waiting for you$/);
+
+    await ideaCard.getByRole("link", { name: ideaTitle }).click();
+    await expect(page).toHaveURL(new RegExp(`/work/ideas\\?idea=${ideaId}`));
+    await page.goto("/now");
+    await initiativeCard.getByRole("link", { name: initiativeName }).click();
+    await expect(page).toHaveURL(new RegExp(`/work/initiatives/${initiativeId}`));
+
+    // Once one of its Tasks has started, the Initiative isn't nudged any more. Nothing announces
+    // a state set here, so Now is loaded again; the Idea's card shows it has loaded.
+    const repository = await createTemporaryRepository();
+    try {
+      const project = await shellProject(page, repository);
+      const task = await page.request.post("/api/tasks", {
+        data: { title: `Ready task ${stamp}`, projectId: project.id, priority: "normal" },
+      });
+      expect(task.status()).toBe(201);
+      const { id: taskId } = taskSchema.parse(await task.json());
+      await queryOfficeDatabase(
+        `update tasks set initiative_id = $2, state = 'in-progress' where id = $1`,
+        [taskId, initiativeId],
+      );
+      await page.goto("/now");
+      await expect(ideaCard).toBeVisible();
+      await expect(initiativeCard).toHaveCount(0);
+      await queryOfficeDatabase(`update tasks set state = 'dropped' where id = $1`, [taskId]);
+    } finally {
+      await repository.remove();
+      // Dropped, so other files' Now no longer lists it.
+      expect((await page.request.post(`/api/initiatives/${initiativeId}/drop`)).ok()).toBe(true);
+    }
+
+    // Dropping the Idea takes its card away live.
+    expect((await page.request.post(`/api/ideas/${ideaId}/drop`)).ok()).toBe(true);
+    await expect(ideaCard).toHaveCount(0);
   });
 });
 
