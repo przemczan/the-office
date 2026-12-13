@@ -53,6 +53,7 @@ export const WORK_SECTIONS = [
     crumb: "Initiatives",
     countWords: "in Shaping or Active",
   },
+  { key: "roadmaps", to: "/work/roadmaps", label: "Roadmaps", icon: "route", crumb: "Roadmaps" },
   {
     key: "pull-requests",
     to: "/work/pull-requests",

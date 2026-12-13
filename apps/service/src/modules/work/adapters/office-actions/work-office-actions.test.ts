@@ -4,6 +4,16 @@ import { join } from "node:path";
 import {
   ADD_DEPENDENCY_ACTION,
   ADD_TO_INITIATIVE_ACTION,
+  ADD_TO_ROADMAP_ACTION,
+  ARCHIVE_ROADMAP_ACTION,
+  CHANGE_ROADMAP_ACTION,
+  CREATE_ROADMAP_ACTION,
+  NEW_ROADMAP_SUBJECT_ID,
+  RESTORE_ROADMAP_ACTION,
+  ROADMAP_OFFICE_ACTIONS,
+  TAKE_OUT_OF_ROADMAP_ACTION,
+  roadmapListSchema,
+  roadmapSchema,
   ADD_WAIT_ACTION,
   ARCHIVE_INITIATIVE_ACTION,
   ARCHIVE_TASK_ACTION,
@@ -53,6 +63,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { anOfficeToolCall } from "../../../engine/index.fixtures.js";
 import { OfficeToolRegistry } from "../../../engine/index.js";
+import { WorkRecords } from "../../../conversations/index.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { PlanningService } from "../../application/planning-service.js";
 import { TaskService } from "../../application/task-service.js";
@@ -1320,5 +1331,131 @@ describe("sound_fire_alarm", () => {
 
     expect(route.status).toBe(422);
     expect(tool.isError).toBe(true);
+  });
+});
+
+/** A Roadmap made by the user through New Roadmap's route. */
+async function aRoadmap(name = "NotHomeAlone v1") {
+  const response = await sendJson(work, "POST", "/roadmaps", {
+    name,
+    goal: "A family can use it daily",
+    projectIds: [aProjectId()],
+  });
+  expect(response.status).toBe(201);
+  return roadmapSchema.parse(await response.json());
+}
+
+describe("the Roadmap actions", () => {
+  it("make, change and fill a Roadmap through the routes and the tools alike, each answering the Roadmap", async () => {
+    const roadmap = await aRoadmap();
+    const idea = await http.capture();
+    const initiative = await anActiveInitiative();
+    work.published.length = 0;
+
+    const changed = await callTool(CHANGE_ROADMAP_ACTION.name, {
+      roadmapId: roadmap.id,
+      goal: "Daily use",
+    });
+    const added = await sendJson(work, "POST", `/roadmaps/${roadmap.id}/items`, {
+      itemId: idea.id,
+    });
+    await callTool(ADD_TO_ROADMAP_ACTION.name, { roadmapId: roadmap.id, itemId: initiative.id });
+    const read = roadmapSchema.parse(
+      await (await sendJson(work, "GET", `/roadmaps/${roadmap.id}`)).json(),
+    );
+    const out = await callTool(TAKE_OUT_OF_ROADMAP_ACTION.name, { itemId: idea.id });
+    const listed = roadmapListSchema.parse(await (await sendJson(work, "GET", "/roadmaps")).json());
+
+    expect(roadmap).toMatchObject({
+      name: "NotHomeAlone v1",
+      progress: { done: 0, counted: 0 },
+      createdBy: "the user Ann Lee",
+      archivedAt: null,
+      items: [],
+    });
+    expect(changed.isError).toBe(false);
+    expect(changed.text).toContain("- Goal: Daily use");
+    expect(added.status).toBe(201);
+    expect(read.goal).toBe("Daily use");
+    expect(read.items.map(({ id, state }) => [id, state])).toEqual([
+      [idea.id, "ready-to-shape"],
+      [initiative.id, "active"],
+    ]);
+    expect(read.items[1]?.tasks).toEqual({ done: 0, counted: 1 });
+    expect(out.isError).toBe(false);
+    expect(out.text).toContain("Taken out of the Roadmap");
+    expect(out.text).toContain(
+      `1. the Initiative ${initiative.name} (Initiative ${initiative.id}): Active`,
+    );
+    expect(listed.roadmaps.find(({ id }) => id === roadmap.id)?.items).toEqual([
+      { kind: "initiative", id: initiative.id },
+    ]);
+    expect(webEventsOf(work)).toEqual(
+      expect.arrayContaining([{ type: "roadmap.changed", roadmapId: roadmap.id }]),
+    );
+    expect(
+      historySchema
+        .parse(await (await sendJson(work, "GET", `/ideas/${idea.id}/history`)).json())
+        .filter(({ kind }) => kind === "roadmap")
+        .map((entry) => entry.kind === "roadmap" && [entry.change, entry.roadmapName]),
+    ).toEqual([
+      ["added", "NotHomeAlone v1"],
+      ["taken-out", "NotHomeAlone v1"],
+    ]);
+  });
+
+  it("refuse a change of an archived Roadmap in the same words to the user and the Agent, until it is restored", async () => {
+    const roadmap = await aRoadmap("Archived one");
+    const idea = await http.capture();
+
+    const archived = await callTool(ARCHIVE_ROADMAP_ACTION.name, { roadmapId: roadmap.id });
+    const byRoute = await refusalOf(
+      await sendJson(work, "POST", `/roadmaps/${roadmap.id}/items`, { itemId: idea.id }),
+    );
+    const byTool = await callTool(ADD_TO_ROADMAP_ACTION.name, {
+      roadmapId: roadmap.id,
+      itemId: idea.id,
+    });
+    const restored = await sendJson(work, "POST", `/roadmaps/${roadmap.id}/restore`);
+
+    expect(archived.text).toContain("- Archived on");
+    expect(byRoute).toEqual(["The Roadmap Archived one is archived: restore it first."]);
+    expect(byTool).toEqual({
+      text: "The Roadmap Archived one is archived: restore it first.",
+      isError: true,
+    });
+    expect(roadmapSchema.parse(await restored.json()).archivedAt).toBeNull();
+    expect((await sendJson(work, "GET", `/roadmaps/${idea.id}`)).status).toBe(404);
+  });
+
+  it("are ruled by Initiatives › Roadmaps, a Roadmap the person made, or one to make, their own work", async () => {
+    const registry = work.app.get(OfficeToolRegistry);
+    for (const action of ROADMAP_OFFICE_ACTIONS) {
+      const [tool] = registry.named([action.name], RUN_EVERY_CALL);
+      expect(tool).toMatchObject({ authority: { group: "roadmaps" }, input: action.input });
+    }
+    expect([CREATE_ROADMAP_ACTION, RESTORE_ROADMAP_ACTION].map(({ group }) => group)).toEqual([
+      "roadmaps",
+      "roadmaps",
+    ]);
+
+    const made = await callTool(CREATE_ROADMAP_ACTION.name, {
+      name: "The CTO's",
+      goal: "Ship it",
+      projectIds: [aProjectId()],
+    });
+    const id = /\(Roadmap ([0-9a-f-]+)\)/.exec(made.text)?.[1] ?? "";
+    const idea = await http.capture();
+    await callTool(ADD_TO_ROADMAP_ACTION.name, { roadmapId: id, itemId: idea.id });
+    const theUsers = await aRoadmap("The user's");
+    const records = work.app.get(WorkRecords);
+
+    expect(await records.isOwnWork("cto", { kind: "roadmap", id: NEW_ROADMAP_SUBJECT_ID })).toBe(
+      true,
+    );
+    expect(await records.isOwnWork("cto", { kind: "roadmap", id })).toBe(true);
+    expect(await records.isOwnWork("cto", { kind: "roadmap-item", id: idea.id })).toBe(true);
+    expect(await records.isOwnWork("cto", { kind: "roadmap", id: theUsers.id })).toBe(false);
+    expect(await records.isOwnWork("planner", { kind: "roadmap", id })).toBe(false);
   });
 });

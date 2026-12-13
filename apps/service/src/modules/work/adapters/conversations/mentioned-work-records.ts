@@ -1,5 +1,6 @@
-import type { OfficeToolSubject } from "../../../engine/index.js";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { NEW_ROADMAP_SUBJECT_ID } from "@the-office/contracts";
+import type { OfficeToolSubject } from "../../../engine/index.js";
 import {
   WorkRecords,
   type ProjectWork,
@@ -11,12 +12,14 @@ import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaRecords } from "../../application/idea-records.js";
 import { IdeaService } from "../../application/idea-service.js";
 import { InitiativeService } from "../../application/initiative-service.js";
+import { RoadmapService } from "../../application/roadmap-service.js";
 import { TaskRecords } from "../../application/task-records.js";
 import { TaskService } from "../../application/task-service.js";
 import { IdeaNotFound } from "../../domain/idea-not-found.js";
 import { planningThreadOf, type Initiative } from "../../domain/initiative.js";
 import { InitiativeNotFound } from "../../domain/initiative-not-found.js";
 import { PLANS } from "../../domain/duties.js";
+import { RoadmapNotFound } from "../../domain/roadmap.js";
 import { plansTheTask } from "../../domain/planning.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import type { Author } from "../../domain/author.js";
@@ -45,6 +48,7 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
     private readonly taskThreads: TaskThreads,
     private readonly initiativeThreads: InitiativeThreads,
     private readonly people: KnownPeople,
+    private readonly roadmaps: RoadmapService,
   ) {}
 
   onModuleInit(): void {
@@ -67,6 +71,14 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
         }
         case "idea":
           return createdBy(roleKey, (await this.ideas.read(id)).capturedBy);
+        case "roadmap":
+          // Making a Roadmap is the person's own new work; one they made stays theirs (spec 6).
+          if (id === NEW_ROADMAP_SUBJECT_ID) return true;
+          return createdBy(roleKey, (await this.roadmaps.find(id)).createdBy);
+        case "roadmap-item": {
+          const holder = await this.roadmaps.holderOf(id);
+          return holder !== undefined && createdBy(roleKey, holder.createdBy);
+        }
         default:
           return false;
       }
@@ -74,7 +86,8 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
       if (
         error instanceof TaskNotFound ||
         error instanceof InitiativeNotFound ||
-        error instanceof IdeaNotFound
+        error instanceof IdeaNotFound ||
+        error instanceof RoadmapNotFound
       ) {
         return false;
       }

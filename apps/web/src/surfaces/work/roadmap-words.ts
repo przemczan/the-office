@@ -1,0 +1,223 @@
+import {
+  ROADMAP_GOAL_MAX_LENGTH,
+  ROADMAP_NAME_MAX_LENGTH,
+  type Idea,
+  type Initiative,
+  type RoadmapItem,
+  type RoadmapItemState,
+  type RoadmapItemWait,
+  type RoadmapProgress,
+  type RoadmapSummary,
+} from "@the-office/contracts";
+import type { BadgeProps } from "@the-office/ui";
+import type { WaitCandidate } from "./waits-words.ts";
+
+/** The Roadmaps list's head line (spec screens/roadmaps.md, "Roadmaps list"). */
+export const ROADMAPS_HEAD_LINE = "A plan of Ideas and Initiatives, in the order they can be done.";
+
+export const NO_ROADMAPS_YET =
+  "No Roadmaps yet. Make one with New Roadmap, or ask the CTO to plan one with you.";
+
+export const NO_ROADMAP_IN_PROJECTS_SHOWN = "No Roadmap in the Projects shown.";
+
+export const ITEMS_LIST_NAME = "Items in the order they can be done";
+
+export const ITEMS_LIST_LINE = "Each item stands after every item it waits for.";
+
+export const NO_ITEM_IN_ROADMAP =
+  "Nothing in this Roadmap yet. Add an Idea or an Initiative to it.";
+
+/**
+ * A Roadmap's progress (spec 2.1.7, "Progress"): "No item yet" with none, "All done" once every
+ * item is Done or Dropped, else "<done> of <counted> done".
+ */
+export function roadmapProgressWords(progress: RoadmapProgress, itemCount: number): string {
+  if (itemCount === 0) return "No item yet";
+  if (progress.done === progress.counted) return "All done";
+  return `${progress.done} of ${progress.counted} done`;
+}
+
+/** "<n> ready to shape · <n> waiting", each count only while above 0; undefined with neither. */
+export function roadmapCountsWords({
+  readyToShape,
+  waiting,
+}: Pick<RoadmapSummary, "readyToShape" | "waiting">): string | undefined {
+  const parts = [
+    ...(readyToShape > 0 ? [`${readyToShape} ready to shape`] : []),
+    ...(waiting > 0 ? [`${waiting} waiting`] : []),
+  ];
+  return parts.length === 0 ? undefined : parts.join(" · ");
+}
+
+/** "· made by <name> · <day>", after the Project chips on a Roadmap's page. */
+export function madeByWords(createdBy: string, day: string): string {
+  return `· made by ${createdBy} · ${day}`;
+}
+
+/** An item's state badge: its words, icon and tone (spec screens/roadmaps.md, "Items"). */
+export interface ItemStateMark {
+  readonly name: string;
+  readonly icon?: string;
+  readonly tone: NonNullable<BadgeProps["tone"]>;
+}
+
+export const ITEM_STATE_MARKS: Readonly<Record<RoadmapItemState, ItemStateMark>> = {
+  waiting: { name: "Waiting", icon: "hourglass", tone: "warning" },
+  "ready-to-shape": { name: "Ready to shape", icon: "lightbulb", tone: "accent" },
+  shaping: { name: "Shaping", tone: "neutral" },
+  active: { name: "Active", tone: "info" },
+  done: { name: "Done", icon: "check", tone: "success" },
+  dropped: { name: "Dropped", tone: "neutral" },
+};
+
+/** The state badge's words: "Waiting · Shaping" for a Waiting Initiative, else its state's name. */
+export function itemStateWords({
+  state,
+  waitingWhile,
+}: Pick<RoadmapItem, "state" | "waitingWhile">): string {
+  const { name } = ITEM_STATE_MARKS[state];
+  if (state !== "waiting" || waitingWhile === null) return name;
+  return `${name} · ${ITEM_STATE_MARKS[waitingWhile].name}`;
+}
+
+/** "<done> of <counted> Tasks done" on an active Initiative's row, waiting or not. */
+export function itemTasksWords({
+  state,
+  waitingWhile,
+  tasks,
+}: Pick<RoadmapItem, "state" | "waitingWhile" | "tasks">): string | undefined {
+  if (tasks === null || tasks.counted === 0) return undefined;
+  if (state !== "active" && waitingWhile !== "active") return undefined;
+  return `${tasks.done} of ${tasks.counted} Tasks done`;
+}
+
+/** What follows a record the item waits for: "(done)", "(dropped)", "(outside this Roadmap)". */
+export function waitMarkWords(wait: Pick<RoadmapItemWait, "standing" | "inThisRoadmap">): string {
+  const marks = [
+    ...(wait.standing === "done" ? ["(done)"] : []),
+    ...(wait.standing === "dropped" ? ["(dropped)"] : []),
+    ...(wait.inThisRoadmap ? [] : ["(outside this Roadmap)"]),
+  ];
+  return marks.join(" ");
+}
+
+/** The Take out button's name on an item's row. */
+export function takeOutLabel(name: string): string {
+  return `Take ${name} out of the Roadmap`;
+}
+
+export function createdToast(name: string): string {
+  return `Roadmap created: ${name}.`;
+}
+
+export function savedToast(name: string): string {
+  return `Roadmap saved: ${name}.`;
+}
+
+export function archivedToast(name: string): string {
+  return `${name} is archived.`;
+}
+
+export function restoredToast(name: string): string {
+  return `${name} is back among the Roadmaps.`;
+}
+
+/** After an item joins a Roadmap, from its page, an Idea's card or an Initiative's page. */
+export function addedToast(itemName: string, roadmapName: string): string {
+  return `${itemName} is in the Roadmap ${roadmapName}.`;
+}
+
+export function takenOutToast(itemName: string, roadmapName: string): string {
+  return `${itemName} is no longer in the Roadmap ${roadmapName}.`;
+}
+
+/** A Roadmap's name, goal and Projects as New Roadmap and Edit hold them. */
+export interface RoadmapDraft {
+  readonly name: string;
+  readonly goal: string;
+  readonly projectIds: readonly string[];
+}
+
+/**
+ * Why the draft can't be saved yet, or undefined once it can: a name, a goal on one line and a
+ * Project, within the limits (spec 2.1.7, "A Roadmap's name and goal").
+ */
+export function draftProblem({ name, goal, projectIds }: RoadmapDraft): string | undefined {
+  if (name.trim() === "") return "Give the Roadmap a name.";
+  if (name.trim().length > ROADMAP_NAME_MAX_LENGTH) {
+    return `A name is at most ${ROADMAP_NAME_MAX_LENGTH} characters.`;
+  }
+  if (goal.trim() === "") return "Give the Roadmap a goal.";
+  if (goal.trim().length > ROADMAP_GOAL_MAX_LENGTH) {
+    return `A goal is at most ${ROADMAP_GOAL_MAX_LENGTH} characters.`;
+  }
+  if (/[\r\n]/.test(goal)) return "A goal is one line.";
+  if (projectIds.length === 0) return "Choose a Project.";
+  return undefined;
+}
+
+/**
+ * What a new Roadmap's Projects start as: those the Project filter shows while it is narrowed, else
+ * the one Project when there is only one, else none.
+ */
+export function firstProjectsFor(
+  filter: "all" | readonly string[],
+  projectIds: readonly string[],
+): string[] {
+  if (filter !== "all") return projectIds.filter((id) => filter.includes(id));
+  return projectIds.length === 1 ? [...projectIds] : [];
+}
+
+/** The Projects offered, those chosen first, each group in the Projects' own order. */
+export function projectsChosenFirst<Item extends { readonly id: string }>(
+  projects: readonly Item[],
+  chosen: readonly string[],
+): Item[] {
+  return [
+    ...projects.filter(({ id }) => chosen.includes(id)),
+    ...projects.filter(({ id }) => !chosen.includes(id)),
+  ];
+}
+
+function byName(a: WaitCandidate, b: WaitCandidate): number {
+  return a.name.localeCompare(b.name);
+}
+
+/**
+ * What Add an item offers: new Ideas and Initiatives not Dropped, in every Project, in no Roadmap
+ * (spec screens/roadmaps.md, "Add an item"). Initiatives first, then Ideas, each by name.
+ */
+export function roadmapCandidates(
+  ideas: readonly Idea[],
+  initiatives: readonly Initiative[],
+  roadmaps: readonly Pick<RoadmapSummary, "items">[],
+): WaitCandidate[] {
+  const held = new Set(roadmaps.flatMap(({ items }) => items.map(({ id }) => id)));
+  return [
+    ...initiatives
+      .filter(({ id, state }) => state !== "dropped" && !held.has(id))
+      .map(({ id, name, projectIds }): WaitCandidate => ({
+        kind: "initiative",
+        id,
+        name,
+        projectIds,
+      }))
+      .toSorted(byName),
+    ...ideas
+      .filter(({ id, state }) => state === "new" && !held.has(id))
+      .map(({ id, title, projectId }): WaitCandidate => ({
+        kind: "idea",
+        id,
+        name: title,
+        projectIds: projectId === null ? [] : [projectId],
+      }))
+      .toSorted(byName),
+  ];
+}
+
+/** The Roadmaps an Idea or Initiative can be added to from its own page: those not archived. */
+export function roadmapsToAddTo<Summary extends Pick<RoadmapSummary, "archivedAt">>(
+  roadmaps: readonly Summary[],
+): Summary[] {
+  return roadmaps.filter(({ archivedAt }) => archivedAt === null);
+}

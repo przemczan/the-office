@@ -206,6 +206,28 @@ describe("a record's History", () => {
     ).toContain("closed unanswered");
   });
 
+  it("words a move into or out of a Roadmap, naming the Roadmap and who", () => {
+    const entry = {
+      kind: "roadmap" as const,
+      at: "2026-11-21T10:00:00.000Z",
+      roadmapId: "00000000-0000-4000-8000-000000000071",
+      roadmapName: "NotHomeAlone v1",
+      by: "the user Ann Lee",
+    };
+    expect(historyEntryWords({ ...entry, change: "added" })).toBe(
+      "Added to the Roadmap NotHomeAlone v1 by the user Ann Lee",
+    );
+    expect(historyEntryWords({ ...entry, change: "taken-out" })).toBe(
+      "Taken out of the Roadmap NotHomeAlone v1 by the user Ann Lee",
+    );
+    expect(historyEntryWords({ ...entry, change: "took-idea-place" })).toBe(
+      "Took the Idea's place in the Roadmap NotHomeAlone v1",
+    );
+    expect(historyEntryWords({ ...entry, change: "left-on-shaping" })).toBe(
+      "Left the Roadmap NotHomeAlone v1 as it was shaped",
+    );
+  });
+
   it("words an Attachment's removal with its name and who removed it", () => {
     expect(
       historyEntryWords({

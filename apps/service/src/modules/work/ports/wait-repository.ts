@@ -38,6 +38,9 @@ export abstract class WaitRepository {
   /** The Idea or Initiative of the id as waits read it; undefined for any other id. */
   abstract record(id: string): Promise<WaitRecord | undefined>;
 
+  /** The Ideas and Initiatives of these ids as waits read them, by id; any other id left out. */
+  abstract records(ids: readonly string[]): Promise<ReadonlyMap<string, WaitRecord>>;
+
   /** Every wait, the oldest added first, with the records they name. */
   abstract all(): Promise<EveryWait>;
 

@@ -36,6 +36,7 @@ export * from "./projects.js";
 export * from "./prompt-templates.js";
 export * from "./pull-requests.js";
 export * from "./record-links.js";
+export * from "./roadmaps.js";
 export * from "./run-environments.js";
 export * from "./skills.js";
 export * from "./stage-context-limits.js";

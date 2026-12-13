@@ -4,6 +4,7 @@ import type { AttachmentChange } from "../domain/attachment-changes.js";
 import type { AttachmentMoved } from "../domain/attachment-events.js";
 import type { Idea } from "../domain/idea.js";
 import type { IdeaChange, Shaping, ShapingIntoInitiative } from "../domain/idea-changes.js";
+import type { RoadmapChanged } from "../domain/roadmap-events.js";
 import type { WaitsChangedOnShaping } from "../domain/wait-events.js";
 
 /** The Idea after an update, with the change's event, or undefined when nothing changed. */
@@ -17,6 +18,8 @@ export interface ShapedIdea extends Shaping {
   readonly moves: readonly AttachmentChange<AttachmentMoved>[];
   /** Set by the repository when the Idea's waits, or the waits on it, were removed. */
   readonly waitsChanged?: WaitsChangedOnShaping;
+  /** Set by the repository when the Idea left its Roadmap, as a Task is never an item. */
+  readonly roadmapChanged?: RoadmapChanged;
 }
 
 /** An Idea shaped into an Initiative, with its Attachments moved to the Initiative. */
@@ -24,6 +27,8 @@ export interface IdeaShapedIntoInitiative extends ShapingIntoInitiative {
   readonly moves: readonly AttachmentChange<AttachmentMoved>[];
   /** Set by the repository when the Idea's waits, or the waits on it, moved to the Initiative. */
   readonly waitsChanged?: WaitsChangedOnShaping;
+  /** Set by the repository when the Initiative took the Idea's place in its Roadmap. */
+  readonly roadmapChanged?: RoadmapChanged;
 }
 
 /** Where Ideas are kept. */

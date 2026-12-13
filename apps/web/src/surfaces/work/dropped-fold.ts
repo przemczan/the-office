@@ -13,9 +13,12 @@ export interface DroppedFoldStore {
   subscribe(onChange: () => void): () => void;
 }
 
-/** Keeps the fold in local storage, or for this page alone where storage is blocked. */
-export function createDroppedFoldStore(): DroppedFoldStore {
-  let open = storedOpen();
+/**
+ * Keeps the fold in local storage under `key`, or for this page alone where storage is blocked;
+ * Roadmaps' Archived fold is kept the same way under its own key.
+ */
+export function createDroppedFoldStore(key = DROPPED_FOLD_STORAGE_KEY): DroppedFoldStore {
+  let open = storedOpen(key);
   const listeners = new Set<() => void>();
 
   const update = (next: boolean): void => {
@@ -24,15 +27,15 @@ export function createDroppedFoldStore(): DroppedFoldStore {
   };
   // Another tab folded or unfolded it.
   const onStorage = (event: StorageEvent): void => {
-    if (event.key !== null && event.key !== DROPPED_FOLD_STORAGE_KEY) return;
-    update(storedOpen());
+    if (event.key !== null && event.key !== key) return;
+    update(storedOpen(key));
   };
 
   return {
     open: () => open,
     remember: (next) => {
       try {
-        localStorage.setItem(DROPPED_FOLD_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(key, JSON.stringify(next));
       } catch {
         // Storage is blocked: the fold lasts until the page is closed.
       }
@@ -49,9 +52,9 @@ export function createDroppedFoldStore(): DroppedFoldStore {
   };
 }
 
-function storedOpen(): boolean {
+function storedOpen(key: string): boolean {
   try {
-    return localStorage.getItem(DROPPED_FOLD_STORAGE_KEY) === "true";
+    return localStorage.getItem(key) === "true";
   } catch {
     return false;
   }

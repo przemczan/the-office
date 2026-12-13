@@ -11,6 +11,7 @@ import type { Initiative } from "./initiative.js";
 import { stateChangeCauseWords, type StateChange, type StateChangeCause } from "./state-change.js";
 import type { Task } from "./task.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
+import type { RoadmapItemChange } from "./roadmap.js";
 import type { WaitChange } from "./waits-for.js";
 
 /** A field of a Task, an Idea or an Initiative whose edits its History keeps. */
@@ -209,7 +210,7 @@ export interface AutoModeActionDetails {
  * A line of a record's History: a Task's move between states, an edit of one field, the removal
  * of an Attachment, a change of its Auto mode, an action of Auto mode, a Decision routed in Auto
  * mode, a Task's git-state operation on its worktree, or a change of an Idea's or an Initiative's
- * waits.
+ * waits or of its place in a Roadmap.
  */
 export type HistoryEntry =
   | ({ readonly kind: "auto-mode-action" } & AutoModeAction)
@@ -220,7 +221,8 @@ export type HistoryEntry =
   | ({ readonly kind: "decision" } & AutoModeDecision)
   | ({ readonly kind: "git-state-operation" } & TaskGitStateOperation)
   | ({ readonly kind: "files-space-changes" } & FilesSpaceChangesEntry)
-  | ({ readonly kind: "wait" } & Omit<WaitChange, "record">);
+  | ({ readonly kind: "wait" } & Omit<WaitChange, "record">)
+  | ({ readonly kind: "roadmap" } & Omit<RoadmapItemChange, "record">);
 
 /** The changes an Agent made in the Files spaces in one Stage run, or one turn of a Thread. */
 export interface FilesSpaceChangesEntry extends Pick<
@@ -258,7 +260,8 @@ function entryCauseWords(entry: Exclude<HistoryEntry, OwnCauseEntry>): string {
  * by their time, a state change first of any made at once, as the creation comes before anything
  * done to the record, then an edit, then a removal, then an Auto mode change, then a Decision, then
  * an Auto mode action, then a git-state operation (a Task's alone, by when it started), then the
- * Files spaces' changes, then a change of its waits (an Idea's or an Initiative's).
+ * Files spaces' changes, then a change of its waits, then a move into or out of a Roadmap (an
+ * Idea's or an Initiative's).
  */
 export function historyOf(
   stateChanges: readonly StateChange[],
@@ -270,6 +273,7 @@ export function historyOf(
   gitStateOperations: readonly TaskGitStateOperation[] = [],
   filesSpaceChanges: readonly KeptFilesSpaceChanges[] = [],
   waitChanges: readonly WaitChange[] = [],
+  roadmapChanges: readonly RoadmapItemChange[] = [],
 ): HistoryEntry[] {
   const lists: HistoryEntry[][] = [
     stateChanges.map((change) => ({ kind: "state-change", ...change })),
@@ -292,6 +296,14 @@ export function historyOf(
       change,
       name,
       ideaTitle,
+      at,
+      by,
+    })),
+    roadmapChanges.map(({ change, roadmapId, roadmapName, at, by }) => ({
+      kind: "roadmap",
+      change,
+      roadmapId,
+      roadmapName,
       at,
       by,
     })),
@@ -331,6 +343,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
   if (entry.kind === "files-space-changes") return filesSpaceChangesWords(entry.changes);
   if (entry.kind === "wait") return waitChangeWords(entry);
+  if (entry.kind === "roadmap") return roadmapChangeWords(entry);
   if (entry.kind === "auto-mode") {
     if (entry.autoMode === null) return "Auto mode follows the Initiative";
     return `Auto mode turned ${entry.autoMode ? "on" : "off"}`;
@@ -357,6 +370,23 @@ export function waitChangeWords({
       return `Now waits for ${name}, in place of the Idea ${ideaTitle ?? ""}`.trimEnd();
     case "removed-on-shaping":
       return `No longer waits for ${name}: it was shaped into a Task`;
+  }
+}
+
+/** A move into or out of a Roadmap in the spec's words (2.1.7, "Items"); "by …" follows it. */
+export function roadmapChangeWords({
+  change,
+  roadmapName,
+}: Pick<RoadmapItemChange, "change" | "roadmapName">): string {
+  switch (change) {
+    case "added":
+      return `Added to the Roadmap ${roadmapName}`;
+    case "taken-out":
+      return `Taken out of the Roadmap ${roadmapName}`;
+    case "took-idea-place":
+      return `Took the Idea's place in the Roadmap ${roadmapName}`;
+    case "left-on-shaping":
+      return `Left the Roadmap ${roadmapName} as it was shaped`;
   }
 }
 

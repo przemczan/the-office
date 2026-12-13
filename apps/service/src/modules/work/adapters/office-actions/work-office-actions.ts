@@ -42,6 +42,12 @@ import {
   TAKE_OUT_OF_QUEUE_ACTION,
   ADD_DEPENDENCY_ACTION,
   ADD_WAIT_ACTION,
+  ADD_TO_ROADMAP_ACTION,
+  ARCHIVE_ROADMAP_ACTION,
+  CHANGE_ROADMAP_ACTION,
+  CREATE_ROADMAP_ACTION,
+  RESTORE_ROADMAP_ACTION,
+  TAKE_OUT_OF_ROADMAP_ACTION,
   ADD_TASK_ACTION,
   ADD_TO_INITIATIVE_ACTION,
   CHOOSE_PIPELINE_ACTION,
@@ -111,7 +117,10 @@ import { StartService } from "../../application/start-service.js";
 import { TargetBranches } from "../../application/target-branches.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskWaysBack } from "../../application/task-ways-back.js";
+import { RoadmapService } from "../../application/roadmap-service.js";
 import { WaitService } from "../../application/wait-service.js";
+import type { RoadmapRead } from "../../domain/roadmap-view.js";
+import { roadmapText } from "../../domain/roadmap-words.js";
 import type { Attachment } from "../../domain/attachment.js";
 import type { Author } from "../../domain/author.js";
 import type { FireAlarm, FireAlarmWay } from "../../domain/fire-alarm.js";
@@ -137,6 +146,7 @@ import {
 } from "../http/initiative-response.js";
 import { toOffBoardTaskStartResponse } from "../http/off-board-task-responses.js";
 import { TaskResponses } from "../http/task-responses.js";
+import { toRoadmapResponse } from "../http/roadmap-responses.js";
 import { toWaitResponse } from "../http/wait-responses.js";
 import {
   toAttachmentResponse,
@@ -194,6 +204,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly taskGitState: TaskGitStateOfficeActions,
     private readonly filesSpaceLinks: FilesSpaceLinkService,
     private readonly waits: WaitService,
+    private readonly roadmaps: RoadmapService,
   ) {
     this.handlers = new Map(
       [
@@ -202,6 +213,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.removeDependency(),
         this.addWait(),
         this.removeWait(),
+        ...this.roadmapHandlers(),
         this.addToInitiative(),
         this.addTask(),
         this.choosePipeline(),
@@ -792,6 +804,50 @@ export class WorkOfficeActions implements OnModuleInit {
     return { group: IDEAS_GROUP, subject: { kind: "idea", id: waiting.id } };
   }
 
+  /** Initiatives › Roadmaps (spec 2.1.7, "Office actions on a Roadmap"), each answering the Roadmap. */
+  private roadmapHandlers(): AnyWorkActionHandler[] {
+    return [
+      handler({
+        action: CREATE_ROADMAP_ACTION,
+        handle: (fields, by) => this.roadmaps.create(fields, by),
+        response: roadmapResponse,
+        words: async (read) => `Created the Roadmap.\n\n${roadmapText(read)}`,
+      }),
+      handler({
+        action: CHANGE_ROADMAP_ACTION,
+        handle: ({ roadmapId, ...fields }) => this.roadmaps.change(roadmapId, fields),
+        response: roadmapResponse,
+        words: async (read) => `The Roadmap now reads:\n\n${roadmapText(read)}`,
+      }),
+      handler({
+        action: ARCHIVE_ROADMAP_ACTION,
+        handle: ({ roadmapId }, by) => this.roadmaps.archive(roadmapId, by),
+        response: roadmapResponse,
+        words: async (read) =>
+          `The Roadmap is archived, keeping its items.\n\n${roadmapText(read)}`,
+      }),
+      handler({
+        action: RESTORE_ROADMAP_ACTION,
+        handle: ({ roadmapId }, by) => this.roadmaps.restore(roadmapId, by),
+        response: roadmapResponse,
+        words: async (read) => `The Roadmap is restored.\n\n${roadmapText(read)}`,
+      }),
+      handler({
+        action: ADD_TO_ROADMAP_ACTION,
+        handle: ({ roadmapId, itemId }, by) => this.roadmaps.addItem(roadmapId, itemId, by),
+        response: roadmapResponse,
+        words: async (read) => `Added to the Roadmap.\n\n${roadmapText(read)}`,
+      }),
+      handler({
+        action: TAKE_OUT_OF_ROADMAP_ACTION,
+        handle: ({ itemId }, by) => this.roadmaps.takeOut(itemId, by),
+        response: roadmapResponse,
+        words: async (read) =>
+          `Taken out of the Roadmap; its waits stay as they are.\n\n${roadmapText(read)}`,
+      }),
+    ];
+  }
+
   private addToInitiative(): AnyWorkActionHandler {
     return handler({
       action: ADD_TO_INITIATIVE_ACTION,
@@ -1277,6 +1333,11 @@ function withOwnRefusals(each: AnyWorkActionHandler, tool: OfficeTool): OfficeTo
       }),
     },
   };
+}
+
+/** A Roadmap as every Roadmap action answers the web: its items in order. */
+async function roadmapResponse(read: RoadmapRead): Promise<ReturnType<typeof toRoadmapResponse>> {
+  return toRoadmapResponse(read);
 }
 
 /** The Authority group that rules a wait of an Idea, as the Idea actions declare it. */

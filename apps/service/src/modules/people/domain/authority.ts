@@ -30,6 +30,7 @@ export const AUTHORITY_GROUPS = [
   "discardUncommittedChanges",
   "initiativeRecords",
   "runningAnInitiative",
+  "roadmaps",
   "ideas",
   "captureIdea",
   "changeProjectSettings",
@@ -253,6 +254,11 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("runningAnInitiative", "Running an Initiative", {
         description:
           "Confirming an Initiative, starting its Ready Tasks, sending it back to Shaping, pausing and resuming it.",
+      }),
+      row("roadmaps", "Roadmaps", {
+        description:
+          "Creating, changing, archiving and restoring Roadmaps, and adding Ideas and Initiatives to them and taking them out (create_roadmap, change_roadmap, archive_roadmap, restore_roadmap, add_to_roadmap, take_out_of_roadmap).",
+        ownAndOthers: true,
       }),
     ],
   },
@@ -568,6 +574,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     continueAtGateOnOwnWork: ASK_ME,
     initiativeRecords: own(ALLOWED, ASK_ME),
     runningAnInitiative: ASK_ME,
+    roadmaps: own(ALLOWED, ASK_ME),
     changeProjectSettings: consult(DEVOPS),
     memoryAndAvatar: ASK_ME,
     testInstances: ALLOWED,
@@ -604,6 +611,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     gatesAndRuns: ASK_ME,
     initiativeRecords: own(ALLOWED, ASK_ME),
     runningAnInitiative: ASK_ME,
+    roadmaps: own(ALLOWED, ASK_ME),
     changeRoles: PROPOSAL,
     memoryAndAvatar: ASK_ME,
     promptTemplates: PROPOSAL,

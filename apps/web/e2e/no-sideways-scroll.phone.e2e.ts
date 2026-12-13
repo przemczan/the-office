@@ -5,6 +5,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import {
   pipelineSchema,
   projectSchema,
+  roadmapSchema,
   stageTemplateListSchema,
   taskSchema,
   type CiRunList,
@@ -35,6 +36,7 @@ interface Seeded {
   readonly projectId: string;
   readonly taskId: string;
   readonly initiativeId: string;
+  readonly roadmapId: string;
   readonly projectPipelineId: string;
   readonly pipelineId: string;
   readonly stageTemplateId: string;
@@ -58,6 +60,7 @@ interface PhoneRoute {
 
 const ARCHIVED_TASK_TITLE = "A Task dropped, then archived";
 const ARCHIVED_INITIATIVE_NAME = "Phone sweep done";
+const ROADMAP_NAME = "A Roadmap whose name is long enough to wrap on a phone";
 const PULL_REQUEST_TITLE =
   "A pull request whose title is long enough to need its own box on a phone";
 const CI_RUN_TITLE = "A run whose title is long enough to need its own box on a phone";
@@ -91,6 +94,11 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   },
   { path: () => "/work/ci", stub: stubCiRuns, ready: (page) => page.getByText(CI_RUN_TITLE) },
   { path: () => "/work/days" },
+  { path: () => "/work/roadmaps", ready: (page) => page.getByText(ROADMAP_NAME) },
+  {
+    path: ({ roadmapId }) => `/work/roadmaps/${roadmapId}`,
+    ready: (page) => page.getByRole("list", { name: "Items in the order they can be done" }),
+  },
   { path: ({ initiativeId }) => `/work/initiatives/${initiativeId}` },
   { path: ({ taskId }) => `/tasks/${taskId}` },
   { path: () => "/people" },
@@ -246,6 +254,22 @@ test.beforeAll(async ({ request }) => {
     endedAt: now,
   });
   expect((await request.post(`/api/initiatives/${archivedId}/archive`)).ok()).toBe(true);
+  const roadmapAdded = await request.post("/api/roadmaps", {
+    data: {
+      name: `${ROADMAP_NAME} ${suffix}`,
+      goal: "A goal long enough to need more than one line on a phone, as goals often are",
+      projectIds: [project.id],
+    },
+  });
+  expect(roadmapAdded.status(), await roadmapAdded.text()).toBe(201);
+  const roadmap = roadmapSchema.parse(await roadmapAdded.json());
+  expect(
+    (
+      await request.post(`/api/roadmaps/${roadmap.id}/items`, {
+        data: { itemId: initiativeId },
+      })
+    ).status(),
+  ).toBe(201);
 
   const pipelines = z
     .array(pipelineSchema)
@@ -278,6 +302,7 @@ test.beforeAll(async ({ request }) => {
     projectId: project.id,
     taskId: task.id,
     initiativeId,
+    roadmapId: roadmap.id,
     projectPipelineId: projectPipeline.id,
     pipelineId: library.id,
     stageTemplateId: templates[0]?.id ?? failed("The Office has no Stage template."),
@@ -407,6 +432,7 @@ for (const size of SIZES) {
         projectId: ":project",
         taskId: ":task",
         initiativeId: ":initiative",
+        roadmapId: ":roadmap",
         projectPipelineId: ":project-pipeline",
         pipelineId: ":pipeline",
         stageTemplateId: ":stage-template",

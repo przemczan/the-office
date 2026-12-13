@@ -5,13 +5,14 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { Now, Project, Task, WaitingForYouItem } from "@the-office/contracts";
+import type { Now, Project, RoadmapSummary, Task, WaitingForYouItem } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nowQueries } from "../../api/notifications.ts";
 import { roleQueries } from "../../api/people.ts";
 import { projectQueries } from "../../api/projects.ts";
+import { roadmapQueries } from "../../api/roadmaps.ts";
 import { taskQueries } from "../../api/work.ts";
 import { ChatProvider, useChat } from "../chat/use-chat.tsx";
 import { PLANNER, REVIEWER } from "../conversation/decision-card.fixtures.tsx";
@@ -46,6 +47,7 @@ const THREAD_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a02";
 const TASK_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a03";
 const INITIATIVE_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a04";
 const PULL_REQUEST_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a05";
+const ROADMAP_ID = "00000000-0000-4000-8000-0000000000a1";
 const IDEA_ID = "1a0e7c52-3b4d-4e5f-8a6b-7c8d9e0f1a06";
 const PULL_REQUEST_URL = "https://github.com/acme/billing/pull/42";
 const SINCE = "2026-11-21T14:02:00.000Z";
@@ -155,6 +157,7 @@ function ChatProbe(): ReactNode {
 async function shown(
   waitingForYou: readonly WaitingForYouItem[],
   tasks: readonly Task[] = [],
+  roadmaps: readonly RoadmapSummary[] = [],
 ): Promise<HTMLElement> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
@@ -163,6 +166,7 @@ async function shown(
   queryClient.setQueryData(roleQueries.list().queryKey, [PLANNER, REVIEWER]);
   queryClient.setQueryData(projectQueries.list().queryKey, PROJECTS);
   queryClient.setQueryData(nowQueries.now().queryKey, { waitingForYou } as unknown as Now);
+  queryClient.setQueryData(roadmapQueries.list().queryKey, { roadmaps: [...roadmaps] });
   for (const task of tasks) queryClient.setQueryData(taskQueries.one(task.id).queryKey, task);
   const router = createRouter({
     routeTree: createRootRoute({
@@ -323,6 +327,34 @@ describe("the other kinds in Waiting for you", () => {
     expect(hrefOf(item)).toBe(`/work/initiatives/${INITIATIVE_ID}`);
     expect(item.textContent).toContain("Everything it waited for is done");
     expect(item.textContent).toContain("Search");
+    expect(item.textContent).not.toContain("· in");
+  });
+
+  it("names the Roadmap a ready Idea or Initiative is in, linking to it", async () => {
+    const roadmap: RoadmapSummary = {
+      id: ROADMAP_ID,
+      name: "NotHomeAlone v1",
+      goal: "A family can use it daily",
+      projectIds: ["search"],
+      createdAt: SINCE,
+      createdBy: "the user Ann Lee",
+      archivedAt: null,
+      progress: { done: 0, counted: 2 },
+      readyToShape: 1,
+      waiting: 0,
+      items: [
+        { kind: "idea", id: IDEA_ID },
+        { kind: "initiative", id: INITIATIVE_ID },
+      ],
+    };
+    const page = await shown([IDEA_READY_TO_SHAPE, INITIATIVE_READY_TO_START], [], [roadmap]);
+
+    for (const name of ["Ready to shape: Dark mode", "Ready to start: Roadmaps"]) {
+      const item = card(page, name);
+      expect(item.textContent).toContain("Everything it waited for is done · in NotHomeAlone v1");
+      const link = [...item.querySelectorAll("a")].find((a) => a.textContent === "NotHomeAlone v1");
+      expect(link?.getAttribute("href")).toBe(`/work/roadmaps/${ROADMAP_ID}`);
+    }
   });
 });
 

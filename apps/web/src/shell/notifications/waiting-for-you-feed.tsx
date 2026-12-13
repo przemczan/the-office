@@ -5,6 +5,7 @@ import { Badge, TextButton } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { roleQueries } from "../../api/people.ts";
 import { projectQueries } from "../../api/projects.ts";
+import { useRoadmapHolding } from "../../api/roadmaps.ts";
 import { taskQueries } from "../../api/work.ts";
 import { useChat } from "../chat/use-chat.tsx";
 import { ItemCard } from "../item-card.tsx";
@@ -229,7 +230,7 @@ function WaitingIdeaReadyToShape({
       item={item}
       what={item.title}
       projects={projects}
-      detail={EVERYTHING_IT_WAITED_FOR_IS_DONE}
+      detail={<ReadyDetail recordId={item.ideaId} />}
     >
       <Link to="/work/ideas" search={{ idea: item.ideaId }} className="needs-you-title">
         {item.title}
@@ -248,7 +249,7 @@ function WaitingInitiativeReadyToStart({
       item={item}
       what={item.title}
       projects={projects}
-      detail={EVERYTHING_IT_WAITED_FOR_IS_DONE}
+      detail={<ReadyDetail recordId={item.initiativeId} />}
     >
       <Link
         to="/work/initiatives/$initiativeId"
@@ -258,6 +259,27 @@ function WaitingInitiativeReadyToStart({
         {item.title}
       </Link>
     </WaitingCard>
+  );
+}
+
+/**
+ * "Everything it waited for is done", then "· in <Roadmap>" linking to the Roadmap the Idea or
+ * Initiative is in, while it is in one (spec screens/now.md).
+ */
+function ReadyDetail({ recordId }: { readonly recordId: string }): ReactNode {
+  const roadmap = useRoadmapHolding(recordId);
+  return (
+    <>
+      {EVERYTHING_IT_WAITED_FOR_IS_DONE}
+      {roadmap && (
+        <span>
+          {" · in "}
+          <Link to="/work/roadmaps/$roadmapId" params={{ roadmapId: roadmap.id }}>
+            {roadmap.name}
+          </Link>
+        </span>
+      )}
+    </>
   );
 }
 

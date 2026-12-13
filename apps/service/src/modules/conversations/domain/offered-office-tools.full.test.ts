@@ -258,7 +258,9 @@ describe("the Caretaker's tools", () => {
     const retired = Object.keys(REPLACED_BY);
     const expected = new Set([
       ...OLD.filter((name) => !retired.includes(name)),
-      // Core reading tools: git state, the repository, a Source's skills and an installed skill's update.
+      // Core reading tools: Roadmaps, git state, the repository, a Source's skills and an installed skill's update.
+      "list_roadmaps",
+      "read_roadmap",
       "read_git_state",
       // The Files spaces, offered while Read files isn't Never.
       "list_files_spaces",

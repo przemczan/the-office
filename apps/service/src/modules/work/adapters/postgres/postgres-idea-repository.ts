@@ -13,9 +13,11 @@ import {
   type IdeaUpdate,
   type ShapedIdea,
 } from "../../ports/idea-repository.js";
+import type { RoadmapChanged } from "../../domain/roadmap-events.js";
 import type { WaitsChangedOnShaping } from "../../domain/wait-events.js";
 import { waitsOnShapingIntoInitiative, waitsOnShapingIntoTask } from "../../domain/waits-for.js";
 import { moveIdeaLinksIn } from "./postgres-files-space-link-repository.js";
+import { shapeRoadmapItem } from "./roadmap-rows.js";
 import { shapeWaits } from "./wait-rows.js";
 import { attachments, ideas, initiatives } from "./work.schema.js";
 import {
@@ -103,7 +105,7 @@ export class PostgresIdeaRepository extends IdeaRepository {
           await takenOrders(transaction),
         );
         await insertTask(transaction, shaped.taskCreated);
-        return withWaitsChanged(shaped, await saveShapedIdea(transaction, shaped));
+        return withShapingEvents(shaped, await saveShapedIdea(transaction, shaped));
       }),
     );
   }
@@ -120,22 +122,29 @@ export class PostgresIdeaRepository extends IdeaRepository {
           .insert(initiatives)
           .values(toInitiativeRow(shaped.initiativeCreated.initiative));
         await keepNewInitiativeMentions(transaction, shaped.initiativeCreated.initiative);
-        return withWaitsChanged(shaped, await saveShapedIdea(transaction, shaped));
+        return withShapingEvents(shaped, await saveShapedIdea(transaction, shaped));
       }),
     );
   }
 }
 
+/** What shaping changed beside the Idea, each event to publish once saved. */
+interface ShapingEvents {
+  readonly waitsChanged: WaitsChangedOnShaping | undefined;
+  readonly roadmapChanged: RoadmapChanged | undefined;
+}
+
 /**
- * The shaped Idea, its Attachments and Files space links with what it became as their owner, and
- * its waits and the waits on it moved to the Initiative or removed for a Task (spec 2.1.4, "Waits
- * carried over on shaping"), written by whoever made the Task or the Initiative. Answers the waits'
- * event to publish once saved, when any changed.
+ * The shaped Idea, its Attachments and Files space links with what it became as their owner, its
+ * waits and the waits on it moved to the Initiative or removed for a Task (spec 2.1.4, "Waits
+ * carried over on shaping"), and its place in a Roadmap taken by the Initiative or left for a Task
+ * (spec 2.1.7, "Items"), written by whoever made the Task or the Initiative. Holds the Idea's row,
+ * then the dependencies, then the Roadmap's row. Answers the events to publish once saved.
  */
 async function saveShapedIdea(
   transaction: Transaction,
   shaped: ShapedIdea | IdeaShapedIntoInitiative,
-): Promise<WaitsChangedOnShaping | undefined> {
+): Promise<ShapingEvents> {
   const { idea } = shaped.ideaShaped;
   await transaction.update(ideas).set(toIdeaRow(idea)).where(eq(ideas.id, idea.id));
   for (const { attachment } of shaped.moves) {
@@ -155,15 +164,17 @@ async function saveShapedIdea(
   const named = { id: idea.id, name: idea.title };
   if ("taskCreated" in shaped) {
     const by = shaped.taskCreated.task.createdBy;
-    return shapeWaits(
+    const waitsChanged = await shapeWaits(
       transaction,
       idea.id,
       (touching, records) => waitsOnShapingIntoTask(named, touching, records, by, at),
       at,
     );
+    const roadmapChanged = await shapeRoadmapItem(transaction, idea.id, undefined, by, at);
+    return { waitsChanged, roadmapChanged };
   }
   const { initiative } = shaped.initiativeCreated;
-  return shapeWaits(
+  const waitsChanged = await shapeWaits(
     transaction,
     idea.id,
     (touching) =>
@@ -176,13 +187,25 @@ async function saveShapedIdea(
       ),
     at,
   );
+  const roadmapChanged = await shapeRoadmapItem(
+    transaction,
+    idea.id,
+    { kind: "initiative", id: initiative.id },
+    initiative.createdBy,
+    at,
+  );
+  return { waitsChanged, roadmapChanged };
 }
 
-function withWaitsChanged<Shaped extends ShapedIdea | IdeaShapedIntoInitiative>(
+function withShapingEvents<Shaped extends ShapedIdea | IdeaShapedIntoInitiative>(
   shaped: Shaped,
-  waitsChanged: WaitsChangedOnShaping | undefined,
+  { waitsChanged, roadmapChanged }: ShapingEvents,
 ): Shaped {
-  return waitsChanged ? { ...shaped, waitsChanged } : shaped;
+  return {
+    ...shaped,
+    ...(waitsChanged && { waitsChanged }),
+    ...(roadmapChanged && { roadmapChanged }),
+  };
 }
 
 async function heldIdea(transaction: Transaction, id: string): Promise<Idea> {

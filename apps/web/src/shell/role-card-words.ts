@@ -143,6 +143,7 @@ export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   discardUncommittedChanges: "Discard uncommitted changes",
   initiativeRecords: "Initiative records",
   runningAnInitiative: "Running an Initiative",
+  roadmaps: "Roadmaps",
   ideas: "Ideas",
   captureIdea: "capture_idea",
   changeProjectSettings: "Change Project settings",

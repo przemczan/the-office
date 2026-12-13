@@ -27,6 +27,7 @@ import {
   InitiativeService,
   type ShapingThreadOpening,
 } from "../../application/initiative-service.js";
+import { RoadmapService } from "../../application/roadmap-service.js";
 import { TaskRecords } from "../../application/task-records.js";
 import { TaskService } from "../../application/task-service.js";
 import {
@@ -38,6 +39,7 @@ import {
 import type { ListedFilesSpaceLink } from "../../domain/listed-attachments.js";
 import type { Idea } from "../../domain/idea.js";
 import { whereOf } from "../../domain/linked-records.js";
+import { roadmapListText, roadmapText } from "../../domain/roadmap-words.js";
 import { PRIORITIES, TASK_KINDS, type Task, type TaskSummary } from "../../domain/task.js";
 import { isArchived } from "../../domain/task-archive.js";
 import { TASK_STATE_NAMES } from "../../domain/task-states.js";
@@ -56,6 +58,8 @@ export const LIST_TASKS = "list_tasks";
 export const READ_TASK = "read_task";
 export const LIST_IDEAS = "list_ideas";
 export const READ_IDEA = "read_idea";
+export const LIST_ROADMAPS = "list_roadmaps";
+export const READ_ROADMAP = "read_roadmap";
 export const READ_ATTACHMENT = "read_attachment";
 export const CREATE_TASK = "create_task";
 export const CREATE_INITIATIVE = "create_initiative";
@@ -92,6 +96,7 @@ export class WorkOfficeTools implements OnModuleInit {
     private readonly ideaCards: IdeaCards,
     private readonly filesSpaceLinks: FilesSpaceLinkService,
     private readonly filesSpaceEntries: FilesSpaceEntries,
+    private readonly roadmaps: RoadmapService,
   ) {}
 
   onModuleInit(): void {
@@ -99,6 +104,7 @@ export class WorkOfficeTools implements OnModuleInit {
     this.registerReadTask();
     this.registerListIdeas();
     this.registerReadIdea();
+    this.registerRoadmapTools();
     this.registerReadAttachment();
     this.registerCaptureIdea();
     this.registerCreateTask();
@@ -160,6 +166,29 @@ export class WorkOfficeTools implements OnModuleInit {
         ideaId: z.string().describe("The Idea's id, as list_ideas or another record gives it."),
       }),
       run: ({ ideaId }) => answered(() => this.ideaRecords.recordText(ideaId)),
+    });
+  }
+
+  /** Core: every Roadmap, and one with its items in order (spec 2.1.7, "Office actions on a Roadmap"). */
+  private registerRoadmapTools(): void {
+    this.registry.register({
+      name: LIST_ROADMAPS,
+      area: CORE_AREA,
+      description:
+        'Lists The Office\'s Roadmaps, the one made last first, archived ones too: each one\'s id, name, goal, Projects and progress ("<done> of <counted> done", Dropped items left out, or "All done"), how many items are Ready to shape and Waiting, and when it was archived.',
+      input: z.object({}),
+      run: () => answered(async () => roadmapListText(await this.roadmaps.list())),
+    });
+    this.registry.register({
+      name: READ_ROADMAP,
+      area: CORE_AREA,
+      description:
+        "Reads a Roadmap: its name, goal, Projects and progress, and its Ideas and Initiatives in the order they can be done, each with its id, state (Done, Dropped, Waiting, Ready to shape, Shaping or Active; a Waiting Initiative with its own state too), an active Initiative's Tasks done, and what it waits for: still holding it back, Done or Dropped, and whether outside this Roadmap.",
+      input: z.object({
+        roadmapId: z.string().describe("The Roadmap's id, as list_roadmaps gives it."),
+      }),
+      run: ({ roadmapId }) =>
+        answered(async () => roadmapText(await this.roadmaps.read(roadmapId))),
     });
   }
 

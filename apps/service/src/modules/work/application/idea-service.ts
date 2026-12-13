@@ -27,6 +27,7 @@ import type { Task } from "../domain/task.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
 import { KnownProjects } from "../ports/known-projects.js";
 import { RecordEdits } from "../ports/record-edits.js";
+import { RoadmapRepository } from "../ports/roadmap-repository.js";
 import { WaitRepository } from "../ports/wait-repository.js";
 
 /**
@@ -41,6 +42,7 @@ export class IdeaService {
     private readonly events: EventBus,
     private readonly edits: RecordEdits,
     private readonly waits: WaitRepository,
+    private readonly roadmaps: RoadmapRepository,
   ) {}
 
   /**
@@ -76,18 +78,19 @@ export class IdeaService {
   }
 
   /**
-   * The Idea's History, oldest first: the edits of its fields, the removals of its Attachments and
-   * the changes of its waits, each with who made it.
+   * The Idea's History, oldest first: the edits of its fields, the removals of its Attachments, the
+   * changes of its waits and its moves into and out of a Roadmap, each with who made it.
    */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "idea", id } as const;
-    const [edits, removals, waitChanges] = await Promise.all([
+    const [edits, removals, waitChanges, roadmapChanges] = await Promise.all([
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
       this.waits.changesOf(id),
+      this.roadmaps.changesOf(id),
     ]);
-    return historyOf([], edits, removals, [], [], [], [], [], waitChanges);
+    return historyOf([], edits, removals, [], [], [], [], [], waitChanges, roadmapChanges);
   }
 
   /** The Idea's kept edits, oldest first, each with who made it. */
@@ -131,6 +134,7 @@ export class IdeaService {
       shaped.ideaShaped.event,
       ...shaped.moves.map((move) => move.event),
       ...(shaped.waitsChanged ? [shaped.waitsChanged] : []),
+      ...(shaped.roadmapChanged ? [shaped.roadmapChanged] : []),
     ];
     for (const event of events) await this.events.publish(event);
     return shaped.taskCreated.task;

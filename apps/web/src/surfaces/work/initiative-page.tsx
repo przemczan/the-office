@@ -41,6 +41,7 @@ import { InitiativeEngineBlock } from "./work-engine-block.tsx";
 import { StartReadyTasksNote } from "./start-ready-tasks.tsx";
 import { TaskGraph } from "./task-graph.tsx";
 import { TaskList } from "./task-list.tsx";
+import { RecordRoadmapChip } from "./roadmap-parts.tsx";
 import { InitiativeWaitsFold, WaitingBadge } from "./waits-section.tsx";
 import "./initiative-page.css";
 
@@ -165,6 +166,7 @@ function InitiativeHead({
             <ArchivedBadge record={initiative} />
           </span>
           <InitiativeProjects initiative={initiative} projects={projects} />
+          <RecordRoadmapChip recordId={initiative.id} />
           {/* The meta line puts the dot between its items. */}
           <span>{progressWords(initiativeProgress(initiativeTasks, tasks))}</span>
           {planningProgress && <span>{planningProgress}</span>}

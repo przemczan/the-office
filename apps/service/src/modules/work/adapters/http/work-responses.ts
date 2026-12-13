@@ -492,6 +492,15 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
         ideaTitle: entry.ideaTitle ?? null,
         by,
       };
+    case "roadmap":
+      return {
+        kind: "roadmap",
+        at,
+        change: entry.change,
+        roadmapId: entry.roadmapId,
+        roadmapName: entry.roadmapName,
+        by,
+      };
   }
 }
 

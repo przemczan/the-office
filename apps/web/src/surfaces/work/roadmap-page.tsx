@@ -1,0 +1,503 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "@tanstack/react-router";
+import type { Project, Roadmap, RoadmapItem, RoadmapItemWait } from "@the-office/contracts";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  EmptyState,
+  Icon,
+  IconButton,
+  Input,
+  Menu,
+  RadioGroup,
+  type MenuItem,
+} from "@the-office/ui";
+import { useState, type ReactNode } from "react";
+import { ApiError } from "../../api/api-client.ts";
+import { projectQueries } from "../../api/projects.ts";
+import {
+  addToRoadmap,
+  archiveRoadmap,
+  changeRoadmap,
+  restoreRoadmap,
+  roadmapQueries,
+  takeOutOfRoadmap,
+} from "../../api/roadmaps.ts";
+import { ideaQueries, initiativeQueries } from "../../api/work.ts";
+import { useCopyText } from "../../shell/copy-text.ts";
+import { usePageHeading } from "../../shell/page-heading.tsx";
+import { ProjectChip } from "../../shell/project-chip.tsx";
+import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { dayOf } from "../../shell/time.ts";
+import { useToast } from "../../shell/toasts.tsx";
+import { RoadmapProgressLine, RoadmapWindow, useRoadmapAnswer } from "./roadmap-parts.tsx";
+import {
+  addedToast,
+  archivedToast,
+  ITEM_STATE_MARKS,
+  itemStateWords,
+  itemTasksWords,
+  ITEMS_LIST_LINE,
+  ITEMS_LIST_NAME,
+  madeByWords,
+  NO_ITEM_IN_ROADMAP,
+  restoredToast,
+  roadmapCandidates,
+  savedToast,
+  takenOutToast,
+  takeOutLabel,
+  waitMarkWords,
+  type RoadmapDraft,
+} from "./roadmap-words.ts";
+import { candidatesMatching, type WaitCandidate } from "./waits-words.ts";
+import "./work.css";
+
+/**
+ * A Roadmap's page (spec screens/roadmaps.md, "A Roadmap's page"): its head, progress and items in
+ * the order they can be done, whatever the Project filter; read-only while archived, with Restore.
+ */
+export function RoadmapPage(): ReactNode {
+  const { roadmapId } = useParams({ from: "/work/roadmaps/$roadmapId" });
+  const roadmap = useQuery(roadmapQueries.one(roadmapId));
+  const projects = useQuery(projectQueries.list()).data;
+  usePageHeading({
+    title: roadmap.data?.name ?? "Work",
+    parent: { label: "Roadmaps", to: "/work/roadmaps" },
+    crumb: roadmap.data?.name,
+  });
+  if (roadmap.error) return <MissingRoadmap error={roadmap.error} />;
+  if (!roadmap.data) return <div className="roadmap-page" />;
+  return <RoadmapShown roadmap={roadmap.data} projects={projects} />;
+}
+
+function RoadmapShown({
+  roadmap,
+  projects,
+}: {
+  readonly roadmap: Roadmap;
+  readonly projects: readonly Project[] | undefined;
+}): ReactNode {
+  const [adding, setAdding] = useState(false);
+  const archived = roadmap.archivedAt !== null;
+  return (
+    <div className="roadmap-page">
+      <RoadmapHead roadmap={roadmap} projects={projects} onAdd={() => setAdding(true)} />
+      <section className="roadmap-items" aria-labelledby="roadmap-items-line">
+        <p className="roadmap-items-line" id="roadmap-items-line">
+          {ITEMS_LIST_LINE}
+        </p>
+        {roadmap.items.length === 0 ? (
+          <EmptyState
+            compact
+            icon="route"
+            title={NO_ITEM_IN_ROADMAP}
+            {...(!archived && {
+              action: (
+                <Button
+                  size="sm"
+                  iconLeft={<Icon name="plus" size={14} />}
+                  onClick={() => setAdding(true)}
+                >
+                  Add an item
+                </Button>
+              ),
+            })}
+          />
+        ) : (
+          <ol className="roadmap-item-list" aria-label={ITEMS_LIST_NAME}>
+            {roadmap.items.map((item) => (
+              <li key={item.id}>
+                <ItemRow item={item} roadmap={roadmap} projects={projects} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      {adding && !archived && (
+        <AddAnItemDialog roadmap={roadmap} onClose={() => setAdding(false)} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The head: name, Archived badge, goal, Project chips with who made it and when, progress, and
+ * Edit, Add an item and More (Copy link, Archive); while archived, Restore and More (Copy link).
+ */
+function RoadmapHead({
+  roadmap,
+  projects,
+  onAdd,
+}: {
+  readonly roadmap: Roadmap;
+  readonly projects: readonly Project[] | undefined;
+  readonly onAdd: () => void;
+}): ReactNode {
+  const archived = roadmap.archivedAt !== null;
+  const [editing, setEditing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const showToast = useToast();
+  const copyText = useCopyText();
+  const answered = useRoadmapAnswer();
+  const archiving = useMutation({
+    mutationFn: () => archiveRoadmap(roadmap.id),
+    onSuccess: async (changed) => {
+      showToast(archivedToast(changed.name));
+      await answered(changed);
+    },
+    onError: (error) => showToast(error.message),
+  });
+  const restoring = useMutation({
+    mutationFn: () => restoreRoadmap(roadmap.id),
+    onSuccess: async (changed) => {
+      showToast(restoredToast(changed.name));
+      await answered(changed);
+    },
+    onError: (error) => showToast(error.message),
+  });
+  const menu: MenuItem[] = [
+    {
+      icon: <Icon name="link" size={14} />,
+      label: "Copy link",
+      onSelect: () => {
+        const url = new URL(`/work/roadmaps/${roadmap.id}`, window.location.origin).href;
+        copyText(url, {
+          copied: "Link to the Roadmap copied.",
+          notCopied: `The link couldn't be copied: ${url}`,
+        });
+      },
+    },
+    ...(archived
+      ? []
+      : [
+          {
+            icon: <Icon name="archive" size={14} />,
+            label: "Archive",
+            disabled: archiving.isPending,
+            onSelect: () => archiving.mutate(),
+          },
+        ]),
+  ];
+  return (
+    <header className="roadmap-head">
+      <div className="roadmap-head-grow">
+        <div className="roadmap-head-title">
+          <h2>{roadmap.name}</h2>
+          {roadmap.archivedAt !== null && (
+            <Badge tone="neutral">
+              <Icon name="archive" size={12} />
+              Archived {dayOf(roadmap.archivedAt)}
+            </Badge>
+          )}
+        </div>
+        <p className="roadmap-head-goal">{roadmap.goal}</p>
+        <div className="roadmap-head-meta">
+          {roadmap.projectIds.map((projectId) => (
+            <ProjectChip key={projectId} projectId={projectId} projects={projects} />
+          ))}
+          <span>{madeByWords(roadmap.createdBy, dayOf(roadmap.createdAt))}</span>
+        </div>
+        <RoadmapProgressLine progress={roadmap.progress} itemCount={roadmap.items.length} />
+      </div>
+      <div className="roadmap-head-actions">
+        {archived ? (
+          <Button
+            size="sm"
+            iconLeft={<Icon name="archive-restore" size={14} />}
+            loading={restoring.isPending}
+            onClick={() => restoring.mutate()}
+          >
+            Restore
+          </Button>
+        ) : (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              iconLeft={<Icon name="pencil" size={14} />}
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+            <Button size="sm" iconLeft={<Icon name="plus" size={14} />} onClick={onAdd}>
+              Add an item
+            </Button>
+          </>
+        )}
+        <Menu
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          align="end"
+          width={200}
+          trigger={
+            <IconButton
+              size="sm"
+              variant="secondary"
+              icon={<Icon name="ellipsis" size={14} />}
+              label={`More for ${roadmap.name}`}
+            />
+          }
+          items={menu}
+        />
+      </div>
+      {editing && !archived && (
+        <EditRoadmapWindow roadmap={roadmap} onClose={() => setEditing(false)} />
+      )}
+    </header>
+  );
+}
+
+/** One item in its place: its kind, its link, its Projects, its state, its Tasks and its waits. */
+function ItemRow({
+  item,
+  roadmap,
+  projects,
+}: {
+  readonly item: RoadmapItem;
+  readonly roadmap: Roadmap;
+  readonly projects: readonly Project[] | undefined;
+}): ReactNode {
+  const showToast = useToast();
+  const answered = useRoadmapAnswer();
+  const takingOut = useMutation({
+    mutationFn: () => takeOutOfRoadmap(item.id),
+    onSuccess: async (changed) => {
+      showToast(takenOutToast(item.name, changed.name));
+      await answered(changed);
+    },
+    onError: (error) => showToast(error.message),
+  });
+  const dropped = item.state === "dropped";
+  const mark = ITEM_STATE_MARKS[item.state];
+  const tasks = itemTasksWords(item);
+  return (
+    <article className={dropped ? "roadmap-item dropped" : "roadmap-item"} aria-label={item.name}>
+      <div className="roadmap-item-main">
+        <span className="roadmap-item-title">
+          <Icon name={item.kind === "idea" ? "lightbulb" : "flag"} size={14} />
+          <RecordLink kind={item.kind} id={item.id} className="roadmap-item-link">
+            {dropped ? <s>{item.name}</s> : item.name}
+          </RecordLink>
+        </span>
+        <span className="roadmap-item-marks">
+          {item.projectIds.length === 0 ? (
+            <ProjectChip projectId={null} projects={projects} />
+          ) : (
+            item.projectIds.map((projectId) => (
+              <ProjectChip key={projectId} projectId={projectId} projects={projects} />
+            ))
+          )}
+          <Badge tone={mark.tone} size="sm">
+            {mark.icon && <Icon name={mark.icon} size={11} />}
+            {itemStateWords(item)}
+          </Badge>
+          {tasks && <span className="roadmap-item-tasks">{tasks}</span>}
+        </span>
+        {item.waitsFor.length > 0 && <WaitsLine waits={item.waitsFor} />}
+      </div>
+      {roadmap.archivedAt === null && (
+        <IconButton
+          size="sm"
+          icon={<Icon name="x" size={14} />}
+          label={takeOutLabel(item.name)}
+          disabled={takingOut.isPending}
+          onClick={() => takingOut.mutate()}
+        />
+      )}
+    </article>
+  );
+}
+
+/** "Waits for “A”, “B”", each a link with its mark: (done), (dropped) struck, (outside this Roadmap). */
+function WaitsLine({ waits }: { readonly waits: readonly RoadmapItemWait[] }): ReactNode {
+  return (
+    <span className="roadmap-item-waits">
+      Waits for{" "}
+      {waits.map((wait, index) => {
+        const marks = waitMarkWords(wait);
+        return (
+          <span key={wait.id} className="roadmap-item-wait">
+            <RecordLink kind={wait.kind} id={wait.id} className="roadmap-item-wait-link">
+              {wait.standing === "dropped" ? <s>“{wait.name}”</s> : `“${wait.name}”`}
+            </RecordLink>
+            {marks !== "" && ` ${marks}`}
+            {index < waits.length - 1 && ", "}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/** A link to an Idea on Work › Ideas or to an Initiative's page. */
+function RecordLink({
+  kind,
+  id,
+  className,
+  children,
+}: {
+  readonly kind: RoadmapItem["kind"];
+  readonly id: string;
+  readonly className: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  return kind === "idea" ? (
+    <Link to="/work/ideas" search={{ idea: id }} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <Link to="/work/initiatives/$initiativeId" params={{ initiativeId: id }} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+/** Edit the Roadmap: its name, goal and Projects; closing with changes asks first. */
+function EditRoadmapWindow({
+  roadmap,
+  onClose,
+}: {
+  readonly roadmap: Roadmap;
+  readonly onClose: () => void;
+}): ReactNode {
+  const showToast = useToast();
+  const answered = useRoadmapAnswer();
+  const saving = useMutation({
+    mutationFn: ({ name, goal, projectIds }: RoadmapDraft) =>
+      changeRoadmap(roadmap.id, { name, goal, projectIds: [...projectIds] }),
+    onSuccess: async (changed) => {
+      showToast(savedToast(changed.name));
+      onClose();
+      await answered(changed);
+    },
+  });
+  return (
+    <RoadmapWindow
+      title="Edit the Roadmap"
+      button="Save"
+      refusedTitle="The Roadmap can't be saved"
+      start={{ name: roadmap.name, goal: roadmap.goal, projectIds: roadmap.projectIds }}
+      saving={saving}
+      onSave={(draft) => saving.mutate(draft)}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * Add an item: one search over the new Ideas and the Initiatives not Dropped of every Project that
+ * are in no Roadmap, and Add; a refusal shows in the window in the service's words.
+ */
+function AddAnItemDialog({
+  roadmap,
+  onClose,
+}: {
+  readonly roadmap: Roadmap;
+  readonly onClose: () => void;
+}): ReactNode {
+  const ideas = useQuery(ideaQueries.list()).data;
+  const initiatives = useQuery(initiativeQueries.list()).data;
+  const roadmaps = useQuery(roadmapQueries.list()).data?.roadmaps;
+  const projects = useQuery(projectQueries.list()).data;
+  const showToast = useToast();
+  const answered = useRoadmapAnswer();
+  const [search, setSearch] = useState("");
+  const [chosen, setChosen] = useState<string>();
+  const read = ideas !== undefined && initiatives !== undefined && roadmaps !== undefined;
+  const candidates = read ? roadmapCandidates(ideas, initiatives, roadmaps) : [];
+  const found = candidatesMatching(candidates, search);
+  // A choice the search hides is no longer what the user sees chosen.
+  const chosenOne = found.find(({ id }) => id === chosen);
+  const adding = useMutation({
+    mutationFn: (candidate: WaitCandidate) => addToRoadmap(roadmap.id, candidate.id),
+    onSuccess: async (changed, candidate) => {
+      showToast(addedToast(candidate.name, changed.name));
+      onClose();
+      await answered(changed);
+    },
+  });
+  return (
+    <Dialog
+      size="medium"
+      title={`Add to ${roadmap.name}`}
+      unsavedChanges={chosenOne !== undefined}
+      onClose={onClose}
+      actions={
+        <Button
+          loading={adding.isPending}
+          disabled={chosenOne === undefined}
+          {...(chosenOne === undefined && { title: "Choose an Idea or an Initiative." })}
+          onClick={() => {
+            if (chosenOne !== undefined) adding.mutate(chosenOne);
+          }}
+        >
+          Add
+        </Button>
+      }
+    >
+      <div className="dialog-stack">
+        {adding.error && <RefusalAlert title="The item can't be added" error={adding.error} />}
+        <Input
+          aria-label="Idea or Initiative"
+          placeholder="Find an Idea or an Initiative by its name"
+          iconLeft={<Icon name="search" size={14} />}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {!read ? (
+          <p className="task-quiet">Reading the Ideas and Initiatives…</p>
+        ) : candidates.length === 0 ? (
+          <p className="task-quiet">
+            Nothing to add: every new Idea and Initiative is in a Roadmap. Capture an Idea first.
+          </p>
+        ) : found.length === 0 ? (
+          <p className="task-quiet">No Idea or Initiative is named “{search.trim()}”.</p>
+        ) : (
+          <RadioGroup
+            options={found.map((candidate) => ({
+              value: candidate.id,
+              label: (
+                <span className="task-dependencies-option">
+                  <Icon name={candidate.kind === "idea" ? "lightbulb" : "flag"} size={13} />
+                  <span>{candidate.name}</span>
+                  {candidate.projectIds.length === 0 ? (
+                    <ProjectChip projectId={null} projects={projects} />
+                  ) : (
+                    candidate.projectIds.map((projectId) => (
+                      <ProjectChip key={projectId} projectId={projectId} projects={projects} />
+                    ))
+                  )}
+                </span>
+              ),
+            }))}
+            value={chosenOne?.id}
+            onChange={setChosen}
+          />
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+/** The page when the Roadmap can't be read: no Roadmap has that id (404), or the service refused. */
+function MissingRoadmap({ error }: { readonly error: Error }): ReactNode {
+  const gone = error instanceof ApiError && error.status === 404;
+  if (!gone) {
+    return (
+      <div className="roadmap-page">
+        <Alert tone="danger" title={error.message} />
+      </div>
+    );
+  }
+  return (
+    <div className="roadmap-page">
+      <EmptyState
+        icon="file-x"
+        title={error.message}
+        action={<Link to="/work/roadmaps">Back to Roadmaps</Link>}
+      />
+    </div>
+  );
+}

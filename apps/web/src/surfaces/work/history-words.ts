@@ -31,6 +31,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
   if (entry.kind === "files-space-changes") return filesSpaceChangesWords(entry);
   if (entry.kind === "wait") return waitWords(entry);
+  if (entry.kind === "roadmap") return roadmapWords(entry);
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`
@@ -55,6 +56,24 @@ function waitWords({
       return `Now waits for ${name}, in place of the Idea ${ideaTitle ?? ""}, by ${by}`;
     case "removed-on-shaping":
       return `No longer waits for ${name}: it was shaped into a Task, by ${by}`;
+  }
+}
+
+/** A move into or out of a Roadmap, in the spec's words (2.1.7, "Items"). */
+function roadmapWords({
+  change,
+  roadmapName,
+  by,
+}: Extract<HistoryEntry, { kind: "roadmap" }>): string {
+  switch (change) {
+    case "added":
+      return `Added to the Roadmap ${roadmapName} by ${by}`;
+    case "taken-out":
+      return `Taken out of the Roadmap ${roadmapName} by ${by}`;
+    case "took-idea-place":
+      return `Took the Idea's place in the Roadmap ${roadmapName}`;
+    case "left-on-shaping":
+      return `Left the Roadmap ${roadmapName} as it was shaped`;
   }
 }
 

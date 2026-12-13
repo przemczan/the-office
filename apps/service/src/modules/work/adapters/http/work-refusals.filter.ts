@@ -15,6 +15,7 @@ import { SavedViewNotFound } from "../../domain/saved-view-not-found.js";
 import { SavedViewRefused } from "../../domain/saved-view-refused.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import { TaskRefused } from "../../domain/task-refused.js";
+import { RoadmapNotFound, RoadmapRefused } from "../../domain/roadmap.js";
 import { WaitRefused } from "../../domain/waits-for.js";
 
 type WorkRefused =
@@ -22,6 +23,7 @@ type WorkRefused =
   | InitiativeRefused
   | TaskRefused
   | WaitRefused
+  | RoadmapRefused
   | AttachmentRefused
   | SavedViewRefused
   | SavedDropReasonRefused
@@ -30,6 +32,7 @@ type WorkNotFound =
   | IdeaNotFound
   | InitiativeNotFound
   | TaskNotFound
+  | RoadmapNotFound
   | AttachmentNotFound
   | SavedViewNotFound
   | SavedDropReasonNotFound
@@ -41,6 +44,7 @@ type WorkNotFound =
   InitiativeRefused,
   TaskRefused,
   WaitRefused,
+  RoadmapRefused,
   AttachmentRefused,
   SavedViewRefused,
   SavedDropReasonRefused,
@@ -48,6 +52,7 @@ type WorkNotFound =
   IdeaNotFound,
   InitiativeNotFound,
   TaskNotFound,
+  RoadmapNotFound,
   AttachmentNotFound,
   SavedViewNotFound,
   SavedDropReasonNotFound,

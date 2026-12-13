@@ -16,6 +16,7 @@ import {
   IdeaShaped,
   IdeaShapedIntoInitiative,
 } from "../../domain/idea-events.js";
+import { RoadmapChanged } from "../../domain/roadmap-events.js";
 import { WaitAdded, WaitRemoved, WaitsChangedOnShaping } from "../../domain/wait-events.js";
 import {
   InitiativeArchived,
@@ -172,6 +173,10 @@ export class WorkWebEvents implements OnModuleInit {
       ideaId: event.ideaId,
     }));
     this.forwardWaitEvents();
+    this.forwarding.forward(RoadmapChanged, (event): WebEventOf<"roadmap.changed"> => ({
+      type: "roadmap.changed",
+      roadmapId: event.roadmapId,
+    }));
   }
 
   /** A wait added or removed, or moved or removed by shaping: each record whose waits changed. */

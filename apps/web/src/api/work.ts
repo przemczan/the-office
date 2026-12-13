@@ -149,6 +149,7 @@ import {
 } from "./event-stream-provider.tsx";
 import { ENGINE_CASCADE, taskEngineCascadeKey } from "./people.ts";
 import { RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS } from "./projects.ts";
+import { ROADMAPS } from "./roadmaps.ts";
 
 const IDEAS = ["ideas"] as const;
 const INITIATIVES = ["initiatives"] as const;
@@ -1138,15 +1139,16 @@ function taskConversationKeys(event: WebEvent): QueryKey[] {
 export const workEventInvalidations: Readonly<
   Record<Exclude<WorkWebEvent["type"], ReplacingEventType>, EventInvalidations[string]>
 > = {
-  "idea.captured": () => [IDEAS],
+  // A Roadmap's items show as their records are now: names, states, waits and Tasks.
+  "idea.captured": () => [IDEAS, ROADMAPS],
   // A wait names its records as they are now: their names, states and Projects.
-  "idea.edited": () => [IDEAS, WAITS],
-  "idea.shaped": () => [IDEAS, TASKS, WAITS],
-  "idea.shaped-into-initiative": () => [IDEAS, INITIATIVES, WAITS],
-  "idea.dropped": () => [IDEAS, WAITS],
-  "idea.restored": () => [IDEAS, WAITS],
-  "initiative.created": () => [INITIATIVES],
-  "initiative.state-changed": () => [INITIATIVES, WAITS],
+  "idea.edited": () => [IDEAS, WAITS, ROADMAPS],
+  "idea.shaped": () => [IDEAS, TASKS, WAITS, ROADMAPS],
+  "idea.shaped-into-initiative": () => [IDEAS, INITIATIVES, WAITS, ROADMAPS],
+  "idea.dropped": () => [IDEAS, WAITS, ROADMAPS],
+  "idea.restored": () => [IDEAS, WAITS, ROADMAPS],
+  "initiative.created": () => [INITIATIVES, ROADMAPS],
+  "initiative.state-changed": () => [INITIATIVES, WAITS, ROADMAPS],
   "initiative.outcome-written": () => [INITIATIVES],
   "initiative.pipeline-chosen": () => [INITIATIVES],
   "initiative.pipelines-set": () => [INITIATIVES],
@@ -1158,8 +1160,8 @@ export const workEventInvalidations: Readonly<
   "initiative.branch-made": () => [INITIATIVES],
   "initiative.branch-deleted": () => [INITIATIVES],
   "task.branch-deleted": () => [TASKS],
-  "initiative.archived": () => [INITIATIVES, WAITS],
-  "initiative.restored": () => [INITIATIVES, WAITS],
+  "initiative.archived": () => [INITIATIVES, WAITS, ROADMAPS],
+  "initiative.restored": () => [INITIATIVES, WAITS, ROADMAPS],
   // A Task's Start check and its place in the queue wait on the Initiative's Pause.
   "initiative.paused": () => [INITIATIVES, TASKS],
   "initiative.resumed": () => [INITIATIVES, TASKS],
@@ -1168,9 +1170,11 @@ export const workEventInvalidations: Readonly<
   // An Off-board Task whose Start was refused after it was made leaves whatever showed it.
   "task.discarded": () => [TASKS, INITIATIVES, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS],
   // A move to Planning in its Initiative's planning Thread changes the planning tab too.
+  // A Roadmap counts its active Initiatives' Tasks done.
   "task.state-changed": (event) => [
     TASKS,
     INITIATIVES,
+    ROADMAPS,
     RUN_ENVIRONMENTS,
     TEST_TARGETS_SET_UPS,
     ...taskConversationKeys(event),
@@ -1201,13 +1205,15 @@ export const workEventInvalidations: Readonly<
   "task.dependency-added": () => [TASKS],
   "task.dependency-removed": () => [TASKS],
   // The records' Histories, and the Start check of a waiting Initiative's Tasks.
-  "wait.changed": () => [WAITS, IDEAS, INITIATIVES, TASKS],
+  "wait.changed": () => [WAITS, IDEAS, INITIATIVES, TASKS, ROADMAPS],
+  // The Roadmaps, and the Histories of the Ideas and Initiatives that moved in or out.
+  "roadmap.changed": () => [ROADMAPS, IDEAS, INITIATIVES],
   // An Initiative's Tasks and Projects are its Tasks'.
   // An Initiative's engine override applies to its Tasks, so what their Roles run on changes too.
-  "task.added-to-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS],
-  "task.taken-out-of-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS],
+  "task.added-to-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS, ROADMAPS],
+  "task.taken-out-of-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS, ROADMAPS],
   // An Initiative's Projects are its Tasks', and a Project's levels apply to them.
-  "task.moved-to-project": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS],
+  "task.moved-to-project": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS, ROADMAPS],
   "task.plan-proposed": () => [TASKS],
   "task.plan-saved": () => [TASKS],
   "task.engine-override-set": (event) => [

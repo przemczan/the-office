@@ -15,6 +15,7 @@ export const authorityGroupSchema = z.enum([
   "discardUncommittedChanges",
   "initiativeRecords",
   "runningAnInitiative",
+  "roadmaps",
   "ideas",
   "captureIdea",
   "changeProjectSettings",
@@ -62,7 +63,7 @@ export const AUTHORITY_AREA_GROUPS = {
     "branchesAndWorktrees",
     "discardUncommittedChanges",
   ],
-  initiatives: ["initiativeRecords", "runningAnInitiative"],
+  initiatives: ["initiativeRecords", "runningAnInitiative", "roadmaps"],
   ideas: ["ideas", "captureIdea"],
   projectsAndSettings: [
     "changeProjectSettings",

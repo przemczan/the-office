@@ -5,6 +5,7 @@ import { FilesSpaceLinkService } from "./files-space-link-service.js";
 import { IdeaService } from "./idea-service.js";
 import { InitiativeService } from "./initiative-service.js";
 import { TaskService } from "./task-service.js";
+import { RoadmapRepository } from "../ports/roadmap-repository.js";
 import { WaitService } from "./wait-service.js";
 
 /** The Ideas' records, as an Agent reads one. */
@@ -16,6 +17,7 @@ export class IdeaRecords {
     private readonly initiatives: InitiativeService,
     private readonly attachments: FilesSpaceLinkService,
     private readonly waits: WaitService,
+    private readonly roadmaps: RoadmapRepository,
   ) {}
 
   /**
@@ -24,17 +26,27 @@ export class IdeaRecords {
    */
   async recordText(ideaId: string): Promise<string> {
     const idea = await this.ideas.read(ideaId);
-    const [shapedInto, attachments, edits, foundWhileWorkingOn, waits, waitChanges] =
-      await Promise.all([
-        this.shapedInto(idea),
-        this.attachments.listOf({ kind: "idea", ideaId }),
-        this.ideas.editsOf(ideaId),
-        idea.foundWhileWorkingOn === undefined
-          ? undefined
-          : this.tasks.find(idea.foundWhileWorkingOn),
-        this.waits.waitsOf(ideaId),
-        this.waits.changesOf(ideaId),
-      ]);
+    const [
+      shapedInto,
+      attachments,
+      edits,
+      foundWhileWorkingOn,
+      waits,
+      waitChanges,
+      roadmap,
+      roadmapChanges,
+    ] = await Promise.all([
+      this.shapedInto(idea),
+      this.attachments.listOf({ kind: "idea", ideaId }),
+      this.ideas.editsOf(ideaId),
+      idea.foundWhileWorkingOn === undefined
+        ? undefined
+        : this.tasks.find(idea.foundWhileWorkingOn),
+      this.waits.waitsOf(ideaId),
+      this.waits.changesOf(ideaId),
+      this.roadmaps.holderOf(ideaId),
+      this.roadmaps.changesOf(ideaId),
+    ]);
     return ideaRecordText(
       idea,
       shapedInto,
@@ -43,6 +55,8 @@ export class IdeaRecords {
       foundWhileWorkingOn,
       waits,
       waitChanges,
+      roadmap,
+      roadmapChanges,
     );
   }
 

@@ -60,6 +60,7 @@ import {
 } from "./record-actions.tsx";
 import { SelectableAttachments } from "./select-attachments.tsx";
 import { useShaping, useShapingIntoInitiative } from "./use-shaping.ts";
+import { RecordRoadmapChip, useRoadmapMenuItem } from "./roadmap-parts.tsx";
 import { AddWaitDialog, IdeaWaits, WaitingBadge } from "./waits-section.tsx";
 import { ideaTakesWaits } from "./waits-words.ts";
 
@@ -211,6 +212,7 @@ function IdeaCard({
   const signedInUserId = useSignedInUserId();
   const authors = useAttachmentAuthors();
   const shapingIntoInitiative = useShapingIntoInitiative(idea);
+  const roadmapItem = useRoadmapMenuItem({ id: idea.id, name: idea.title, kind: "idea" });
   const actions: Readonly<Record<IdeaAction, IdeaActionWords>> = {
     shape: { label: "Shape into a Task", icon: "list-checks", tone: "go", mutation: shaping },
     plan: {
@@ -336,6 +338,7 @@ function IdeaCard({
                   },
                 ]
               : []),
+            roadmapItem.item,
             {
               icon: <Icon name="link" size={14} />,
               label: "Copy link",
@@ -356,6 +359,7 @@ function IdeaCard({
         <span>
           · {capturedBy(idea, roles, signedInUserId)} · {dayAndClockOf(idea.capturedAt)}
         </span>
+        <RecordRoadmapChip recordId={idea.id} />
       </div>
       <FoundWhileWorkingOn idea={idea} tasks={tasks} />
       {idea.notes !== "" && <p className="idea-card-notes">{idea.notes}</p>}
@@ -369,6 +373,7 @@ function IdeaCard({
       <RecordActions actions={options} size="sm" align="start" className="idea-card-options" />
       <IdeaHistory ideaId={idea.id} />
       {editing && <EditIdeaDialog idea={idea} onClose={() => setEditing(false)} />}
+      {roadmapItem.dialog}
       {addingWait && (
         <AddWaitDialog
           waiting={{ id: idea.id, name: idea.title }}

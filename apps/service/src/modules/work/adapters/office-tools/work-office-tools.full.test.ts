@@ -43,11 +43,15 @@ import {
   CREATE_TASK,
   ATTACHMENT_ANSWER_BUDGET,
   LIST_IDEAS,
+  LIST_ROADMAPS,
   LIST_TASKS,
   READ_ATTACHMENT,
   READ_IDEA,
+  READ_ROADMAP,
   READ_TASK,
 } from "./work-office-tools.js";
+import { RoadmapService } from "../../application/roadmap-service.js";
+import { WaitService } from "../../application/wait-service.js";
 import { anOfficeToolCall } from "../../../engine/index.fixtures.js";
 import { ANN_LEE, anInitiative, BEN_ITO } from "../../domain/work.fixtures.js";
 import { RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
@@ -671,6 +675,69 @@ function fromLineToGoOn(goOn: "Read on" | "Search on", answer: string): string |
 function aTaskNamed(title: string) {
   return work.app.get(TaskService).create({ title, projectId, priority: "normal" }, ANN_LEE);
 }
+
+describe("list_roadmaps and read_roadmap", () => {
+  it("list each Roadmap with its progress, and read one's items in order with their states and waits", async () => {
+    const roadmaps = work.app.get(RoadmapService);
+    const ideas = work.app.get(IdeaService);
+    const waits = work.app.get(WaitService);
+    const read = await roadmaps.create(
+      {
+        name: `Family v1 ${randomUUID()}`,
+        goal: "A family can use it daily",
+        projectIds: [projectId],
+      },
+      ANN_LEE,
+    );
+    const { roadmap } = read;
+    const shaped = await ideas.capture({ title: "Sync", notes: "", projectId }, ANN_LEE);
+    const later = await ideas.capture({ title: "Sharing", notes: "", projectId }, ANN_LEE);
+    const outside = await ideas.capture(
+      { title: "Accounts", notes: "", projectId: undefined },
+      ANN_LEE,
+    );
+    const dropped = await ideas.capture({ title: "Old plan", notes: "", projectId }, ANN_LEE);
+    await roadmaps.addItem(roadmap.id, later.id, ANN_LEE);
+    await roadmaps.addItem(roadmap.id, shaped.id, ANN_LEE);
+    await roadmaps.addItem(roadmap.id, dropped.id, ANN_LEE);
+    const initiative = await work.app.get(InitiativeService).shape(shaped.id, ANN_LEE);
+    await waits.addWait(later.id, initiative.id, ANN_LEE);
+    await waits.addWait(initiative.id, outside.id, ANN_LEE);
+    await ideas.drop(dropped.id);
+
+    const list = await call(LIST_ROADMAPS, {});
+    const one = await call(READ_ROADMAP, { roadmapId: roadmap.id });
+    const idea = await call(READ_IDEA, { ideaId: later.id });
+
+    expect(list.text).toContain(
+      [
+        `${roadmap.name} (Roadmap ${roadmap.id})`,
+        "- Goal: A family can use it daily",
+        `- Projects: ${projectId}`,
+        "- Progress: 0 of 2 done",
+        "- Waiting: 2",
+      ].join("\n"),
+    );
+    expect(one.text).toContain(
+      [
+        "Items, in the order they can be done:",
+        `1. the Initiative ${initiative.name} (Initiative ${initiative.id}): Waiting · Shaping; no Project yet`,
+        `   - Waits for the Idea Accounts (Idea ${outside.id}): still holding it back, outside this Roadmap`,
+        `2. the Idea Sharing (Idea ${later.id}): Waiting; ${projectId}`,
+        `   - Waits for the Initiative ${initiative.name} (Initiative ${initiative.id}): still holding it back`,
+        `3. the Idea Old plan (Idea ${dropped.id}): Dropped; ${projectId}`,
+      ].join("\n"),
+    );
+    expect(idea.text).toContain(
+      `- Roadmap: ${roadmap.name} (${roadmap.id}); read_roadmap reads it`,
+    );
+    expect(idea.text).toContain(`Added to the Roadmap ${roadmap.name}, by the user Ann Lee`);
+    expect(await call(READ_ROADMAP, { roadmapId: later.id })).toEqual({
+      text: `There is no Roadmap "${later.id}".`,
+      isError: true,
+    });
+  });
+});
 
 describe("read_attachment", () => {
   it("reads any Task's document, in a session on no Task, naming the Task it belongs to", async () => {

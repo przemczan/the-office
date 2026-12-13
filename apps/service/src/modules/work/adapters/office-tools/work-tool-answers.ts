@@ -12,6 +12,7 @@ import { InitiativeNotFound } from "../../domain/initiative-not-found.js";
 import { InitiativeRefused } from "../../domain/initiative-refused.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import { TaskRefused } from "../../domain/task-refused.js";
+import { RoadmapNotFound, RoadmapRefused } from "../../domain/roadmap.js";
 import { WaitRefused } from "../../domain/waits-for.js";
 import type { SessionPeople } from "../../ports/session-people.js";
 
@@ -82,11 +83,13 @@ function isWorkRefusal(error: unknown): error is Error {
     InitiativeRefused,
     TaskRefused,
     WaitRefused,
+    RoadmapRefused,
     AttachmentRefused,
     FireAlarmRefused,
     IdeaNotFound,
     InitiativeNotFound,
     TaskNotFound,
+    RoadmapNotFound,
     AttachmentNotFound,
     ProjectNotFound,
     WorkToolRefused,

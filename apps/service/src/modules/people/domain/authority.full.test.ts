@@ -32,6 +32,7 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   discardUncommittedChanges: ["N", "N", "N", "N", "N", "N", "N"],
   initiativeRecords: ["N", "N", "N", "A·Q", "N", "A·Q", "Q"],
   runningAnInitiative: ["N", "N", "N", "Q", "N", "Q", "Q"],
+  roadmaps: ["N", "N", "N", "A·Q", "N", "A·Q", "Q"],
   ideas: ["A·Q", "A·Q", "A·N", "A·Q", "A·Q", "A·Q", "Q"],
   captureIdea: ["A", "A", "A", "A", "A", "A", "A"],
   changeProjectSettings: ["N", "C devops", "N", "C devops", "A", "N", "Q"],

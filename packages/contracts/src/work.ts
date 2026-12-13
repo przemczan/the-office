@@ -14,6 +14,7 @@ import { pageQuerySchema, pageSchemaOf } from "./paging.js";
 import { personEngineSettingsSchema } from "./people.js";
 import { projectFilterParamSchema } from "./project-filter.js";
 import { mergeMethodSchema } from "./pull-requests.js";
+import { ROADMAP_OFFICE_ACTIONS } from "./roadmaps.js";
 import { userRefSchema } from "./users.js";
 import {
   initiativeStateSchema,
@@ -1454,6 +1455,19 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     ideaTitle: z.string().nullable(),
     by: z.string(),
   }),
+  /**
+   * An Idea or an Initiative moved into or out of a Roadmap (spec 2.1.7, "Items"): `roadmapName` as
+   * the Roadmap was named then. `took-idea-place` is on an Initiative shaped from an Idea of it,
+   * `left-on-shaping` on that Idea, or on one shaped into a Task, which is never an item.
+   */
+  z.object({
+    kind: z.literal("roadmap"),
+    at: z.iso.datetime(),
+    change: z.enum(["added", "taken-out", "took-idea-place", "left-on-shaping"]),
+    roadmapId: z.uuid(),
+    roadmapName: z.string(),
+    by: z.string(),
+  }),
   z.object({
     kind: z.literal("auto-mode"),
     at: z.iso.datetime(),
@@ -2355,6 +2369,11 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("idea.restored"), ideaId: z.uuid() }),
   /** Waits between Ideas and Initiatives changed: each record whose waits did, by id. */
   webEventSchema.extend({ type: z.literal("wait.changed"), recordIds: z.array(z.uuid()) }),
+  /**
+   * A Roadmap was made, changed, archived or restored, or an item joined, left or was replaced by
+   * the Initiative its Idea was shaped into (spec 2.1.7).
+   */
+  webEventSchema.extend({ type: z.literal("roadmap.changed"), roadmapId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("initiative.created"), initiativeId: z.uuid() }),
   webEventSchema.extend({
     type: z.literal("initiative.state-changed"),
@@ -3188,6 +3207,7 @@ export const WORK_OFFICE_ACTIONS = [
   REMOVE_DEPENDENCY_ACTION,
   ADD_WAIT_ACTION,
   REMOVE_WAIT_ACTION,
+  ...ROADMAP_OFFICE_ACTIONS,
   ADD_TO_INITIATIVE_ACTION,
   TAKE_OUT_OF_INITIATIVE_ACTION,
   ADD_TASK_ACTION,

@@ -15,6 +15,7 @@ const ROUTES = {
   work: Rail,
   "work/ideas": Rail,
   "work/initiatives/$id": Rail,
+  "work/roadmaps/$id": Rail,
   "tasks/$id": Rail,
   people: Rail,
   "people/$id": Rail,
@@ -29,6 +30,7 @@ const SECTION_NAMES = [
   "Tasks, 24 open",
   "Ideas, 3 new",
   "Initiatives, 5 in Shaping or Active",
+  "Roadmaps",
   "Pull requests",
   "CI runs",
   "Days",
@@ -80,7 +82,7 @@ afterEach(() => {
 });
 
 describe("the expanded rail's Work sections", () => {
-  it("lists the seven sections in order under Work, with their counts while above 0", async () => {
+  it("lists the eight sections in order under Work, with their counts while above 0", async () => {
     const page = await openRail("/now");
     expand(page);
 
@@ -93,6 +95,7 @@ describe("the expanded rail's Work sections", () => {
     ["/work/ideas", "Ideas, 3 new"],
     ["/tasks/abc", "Tasks, 24 open"],
     ["/work/initiatives/abc", "Initiatives, 5 in Shaping or Active"],
+    ["/work/roadmaps/abc", "Roadmaps"],
   ])("lights only the section shown on %s", async (path, shown) => {
     const page = await openRail(path);
     expand(page);

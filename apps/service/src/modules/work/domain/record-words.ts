@@ -25,6 +25,7 @@ import {
   type RecordEdit,
 } from "./record-edits.js";
 import { autoModeWords, taskAutoMode } from "./auto-mode.js";
+import type { Roadmap, RoadmapItemChange } from "./roadmap.js";
 import type { StateChange } from "./state-change.js";
 import { isPublishingTask, type Task } from "./task.js";
 import { commitMessageOf } from "./task-commit-message.js";
@@ -338,6 +339,10 @@ export interface InitiativeRecord {
   readonly waits?: RecordWaits;
   /** The changes of its waits, oldest first; none when left out. */
   readonly waitChanges?: readonly WaitChange[];
+  /** The Roadmap it is in; none when left out. */
+  readonly roadmap?: Roadmap | undefined;
+  /** Its moves into and out of Roadmaps, oldest first; none when left out. */
+  readonly roadmapChanges?: readonly RoadmapItemChange[];
 }
 
 /**
@@ -360,6 +365,8 @@ export function initiativeRecordText({
   filesSpaceChanges = [],
   waits = NO_RECORD_WAITS,
   waitChanges = [],
+  roadmap,
+  roadmapChanges = [],
 }: InitiativeRecord): string {
   const ordinary = tasks.filter((task) => !isPublishingTask(task));
   const publishing = tasks.filter(isPublishingTask);
@@ -367,6 +374,7 @@ export function initiativeRecordText({
     `${initiative.name} (Initiative ${initiative.id})`,
     `- ${initiative.state}; spans ${projectsWords(initiativeProjectIds(tasks))}`,
     ...(idea ? [`- Shaped from: ${linkedIdeaWords(idea)}`] : []),
+    ...roadmapLines(roadmap),
     ...recordWaitLines(waits),
     `- Created by ${authorWords(initiative.createdBy)} on ${initiative.createdAt.toISOString()}`,
     ...(initiative.endedAt
@@ -398,7 +406,18 @@ export function initiativeRecordText({
     ...attachmentLines(attachments),
     "",
     ...historyLines(
-      historyOf([], edits, [], autoModeChanges, [], [], [], filesSpaceChanges, waitChanges),
+      historyOf(
+        [],
+        edits,
+        [],
+        autoModeChanges,
+        [],
+        [],
+        [],
+        filesSpaceChanges,
+        waitChanges,
+        roadmapChanges,
+      ),
     ),
   ].join("\n");
 }
@@ -480,6 +499,8 @@ export function ideaRecordText(
   foundWhileWorkingOn: Task | undefined = undefined,
   waits: RecordWaits = NO_RECORD_WAITS,
   waitChanges: readonly WaitChange[] = [],
+  roadmap: Roadmap | undefined = undefined,
+  roadmapChanges: readonly RoadmapItemChange[] = [],
 ): string {
   return [
     `${idea.title} (Idea ${idea.id})`,
@@ -488,6 +509,7 @@ export function ideaRecordText(
     ...(foundWhileWorkingOn
       ? [`- Found while working on: ${linkedTaskWords(foundWhileWorkingOn)}`]
       : []),
+    ...roadmapLines(roadmap),
     ...recordWaitLines(waits),
     `- Captured by ${authorWords(idea.capturedBy)} on ${idea.capturedAt.toISOString()}`,
     "",
@@ -497,7 +519,7 @@ export function ideaRecordText(
     "Attachments:",
     ...attachmentLines(attachments),
     "",
-    ...historyLines(historyOf([], edits, [], [], [], [], [], [], waitChanges)),
+    ...historyLines(historyOf([], edits, [], [], [], [], [], [], waitChanges, roadmapChanges)),
   ].join("\n");
 }
 
@@ -530,4 +552,11 @@ function waitRecordWords(record: WaitRecord, note = ""): string {
 function waitedForNote(record: WaitRecord): string {
   if (holds(record)) return record.kind === "idea" ? ", not yet shaped, so it holds" : "";
   return ", so it no longer holds it back";
+}
+
+/** The Roadmap the Idea or Initiative is in, by its name and id (spec 2.1.7, "Items"). */
+function roadmapLines(roadmap: Roadmap | undefined): string[] {
+  if (!roadmap) return [];
+  const archived = roadmap.archivedAt ? ", archived" : "";
+  return [`- Roadmap: ${roadmap.name} (${roadmap.id})${archived}; read_roadmap reads it`];
 }

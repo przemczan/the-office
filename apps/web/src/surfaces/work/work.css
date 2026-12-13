@@ -5861,3 +5861,246 @@ button.initiative-track-body:hover .stage-mark {
     overflow-wrap: anywhere;
   }
 }
+
+/* ---- Roadmaps: the list (spec screens/roadmaps.md) and a Roadmap's page */
+.roadmaps-page,
+.roadmap-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  /* The same padding as .task-page, so a Roadmap's page starts where a Work section does. */
+  padding: var(--pad-page);
+}
+
+.roadmaps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.roadmaps-head-line,
+.roadmaps-empty,
+.roadmap-items-line {
+  margin: 0;
+  font: var(--type-body);
+  color: var(--fg-2);
+}
+
+.roadmaps-list,
+.roadmap-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roadmap-row,
+.roadmap-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.roadmap-row-main,
+.roadmap-item-main {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.roadmap-row-name,
+.roadmap-item-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: 600 14px/1.3 var(--font-sans);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.roadmap-row-name svg,
+.roadmap-item-title svg {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.roadmap-row-goal,
+.roadmap-head-goal {
+  margin: 0;
+  font: var(--type-body);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+.roadmap-row-projects,
+.roadmap-item-marks,
+.roadmap-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.roadmap-row-progress {
+  display: flex;
+  flex: 0 1 240px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.roadmap-row-counts,
+.roadmap-item-tasks {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.roadmap-row.archived .roadmap-row-name {
+  color: var(--fg-2);
+}
+
+.roadmap-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.roadmap-progress > :first-child:not(.roadmap-progress-words) {
+  flex: 1 1 120px;
+  min-width: 80px;
+  max-width: 240px;
+}
+
+.roadmap-progress-words {
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+.roadmaps-archived {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.roadmaps-archived-line {
+  gap: 6px;
+  width: 100%;
+  padding: 2px;
+  border-radius: 4px;
+  font: 600 13px/1.2 var(--font-sans);
+  color: var(--fg-1);
+}
+
+.roadmaps-archived-line:hover {
+  background: var(--control-hover);
+}
+
+.roadmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.roadmap-head-grow {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.roadmap-head-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.roadmap-head-title h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.roadmap-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.roadmap-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.roadmap-item-link,
+.roadmap-item-wait-link {
+  color: inherit;
+}
+
+.roadmap-item-waits {
+  font: var(--type-caption);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+.roadmap-item.dropped {
+  background: var(--surface-sunken);
+}
+
+.roadmap-item.dropped .roadmap-item-title,
+.roadmap-item.dropped .roadmap-item-waits {
+  color: var(--fg-3);
+}
+
+.roadmap-item-wait s,
+.roadmap-item-title s {
+  color: var(--fg-3);
+}
+
+.roadmap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+.roadmap-chip svg {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.roadmap-chip-name {
+  overflow-wrap: anywhere;
+}
+
+.roadmap-project-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

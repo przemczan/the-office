@@ -52,6 +52,10 @@ export class PostgresWaitRepository extends WaitRepository {
     return (await waitRecords(this.database, [id])).get(id);
   }
 
+  records(ids: readonly string[]): Promise<ReadonlyMap<string, WaitRecord>> {
+    return waitRecords(this.database, ids);
+  }
+
   async all(): Promise<EveryWait> {
     const waits = await everyWait(this.database);
     const ids = new Set(waits.flatMap(({ waiting, waitsFor }) => [waiting.id, waitsFor.id]));

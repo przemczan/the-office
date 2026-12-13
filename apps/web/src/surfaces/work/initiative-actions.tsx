@@ -33,6 +33,7 @@ import {
   type RecordAction,
 } from "./record-actions.tsx";
 import { initiativeBarWords } from "./control-bar-words.ts";
+import { useRoadmapMenuItem } from "./roadmap-parts.tsx";
 import { useStartReadyTasksAction } from "./start-ready-tasks.tsx";
 import { useRecordWaits } from "./waits-section.tsx";
 import { holdingOf, waitingWords } from "./waits-words.ts";
@@ -253,6 +254,11 @@ function InitiativeMenu({
   const [dropping, setDropping] = useState(false);
   const copyLink = useCopyRecordLink();
   const archiving = useArchivingInitiative();
+  const roadmap = useRoadmapMenuItem({
+    id: initiative.id,
+    name: initiative.name,
+    kind: "initiative",
+  });
   const items: MenuItem[] = [
     {
       icon: <Icon name="link" size={14} />,
@@ -260,6 +266,7 @@ function InitiativeMenu({
       onSelect: () => copyLink({ kind: "initiative", initiativeId: initiative.id }),
     },
   ];
+  if (initiative.state !== "dropped") items.push(roadmap.item);
   if (canBeArchived(initiative)) {
     items.push({
       icon: <Icon name="archive" size={14} />,
@@ -294,6 +301,7 @@ function InitiativeMenu({
       {actions.map(
         (action) => action.dialog && <Fragment key={action.key}>{action.dialog}</Fragment>,
       )}
+      {roadmap.dialog}
       {dropping && (
         <DropInitiativeDialog
           initiative={initiative}
