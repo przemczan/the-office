@@ -3,6 +3,7 @@ import {
   ROADMAP_NAME_MAX_LENGTH,
   type Idea,
   type Initiative,
+  type Roadmap,
   type RoadmapItem,
   type RoadmapItemState,
   type RoadmapItemWait,
@@ -10,6 +11,12 @@ import {
   type RoadmapSummary,
 } from "@the-office/contracts";
 import type { BadgeProps } from "@the-office/ui";
+import {
+  waitGraph,
+  type WaitGraphLayout,
+  type WaitGraphLineKind,
+  type WaitGraphNode,
+} from "./wait-graph-layout.ts";
 import type { WaitCandidate } from "./waits-words.ts";
 
 /** The Roadmaps list's head line (spec screens/roadmaps.md, "Roadmaps list"). */
@@ -99,6 +106,52 @@ export function waitMarkWords(wait: Pick<RoadmapItemWait, "standing" | "inThisRo
     ...(wait.inThisRoadmap ? [] : ["(outside this Roadmap)"]),
   ];
   return marks.join(" ");
+}
+
+/** What each kind of the Diagram's lines means, in the Roadmap's words. */
+export const ROADMAP_LINE_WORDS: Readonly<Record<WaitGraphLineKind, string>> = {
+  waits: "must be Done or Dropped first",
+  done: "the item it waits for is Done",
+  outside: "from outside this Roadmap",
+};
+
+/** A node of the Roadmap's Diagram: one of its items, or a record from outside it an item waits for. */
+export type RoadmapGraphRecord =
+  | { readonly outside: false; readonly item: RoadmapItem }
+  | { readonly outside: true; readonly record: RoadmapItemWait };
+
+/**
+ * The Roadmap's items as a wait graph (spec screens/roadmaps.md, "Diagram"): the records from
+ * outside it that its items wait for first, each once, then its items in the Roadmap's own order,
+ * Dropped ones too, laid out by wait depth. A wait on a Done record is done; a wait on a Dropped one
+ * is an ordinary wait, its node showing that it no longer holds.
+ */
+export function roadmapWaitGraph({
+  items,
+}: Pick<Roadmap, "items">): WaitGraphLayout<RoadmapGraphRecord> {
+  const itemIds = new Set(items.map(({ id }) => id));
+  const outsideRecords = new Map<string, RoadmapItemWait>();
+  for (const wait of items.flatMap(({ waitsFor }) => waitsFor)) {
+    if (!wait.inThisRoadmap && !itemIds.has(wait.id) && !outsideRecords.has(wait.id)) {
+      outsideRecords.set(wait.id, wait);
+    }
+  }
+  const nodes: WaitGraphNode<RoadmapGraphRecord>[] = [
+    ...[...outsideRecords.values()].map((record) => ({
+      id: record.id,
+      item: { outside: true, record } as const,
+      outside: true,
+    })),
+    ...items.map((item) => ({
+      id: item.id,
+      item: { outside: false, item } as const,
+      outside: false,
+    })),
+  ];
+  const waits = items.flatMap((item) =>
+    item.waitsFor.map((wait) => ({ from: wait.id, to: item.id, done: wait.standing === "done" })),
+  );
+  return waitGraph(nodes, waits);
 }
 
 /** The Take out button's name on an item's row. */

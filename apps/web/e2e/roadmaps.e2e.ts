@@ -155,6 +155,26 @@ test(
     );
     await expect(page.getByText("0 of 3 done")).toBeVisible();
 
+    // The Diagram draws the same items as links, Sync's wait on Accounts as an arrow.
+    await expect(page.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "Diagram" }).click();
+    const diagram = page.getByRole("group", { name: "Roadmap diagram" });
+    await expect(diagram.getByRole("link")).toHaveCount(3);
+    await expect(diagram.getByRole("link").filter({ hasText: accounts })).toHaveAttribute(
+      "href",
+      `/work/initiatives/${accountsId}`,
+    );
+    await expect(diagram.getByRole("link").filter({ hasText: sync })).toHaveAttribute(
+      "href",
+      `/work/ideas?idea=${syncId}`,
+    );
+    await expect(diagram.getByRole("link").filter({ hasText: exportIdea })).toContainText(
+      "Ready to shape",
+    );
+    await expect(page.getByText("must be Done or Dropped first")).toBeVisible();
+    await page.getByRole("tab", { name: "List" }).click();
+    await expect(items(page)).toBeVisible();
+
     await page.getByRole("button", { name: `More for ${roadmap}` }).click();
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     await expect(page.getByText(`${roadmap} is archived.`)).toBeVisible();

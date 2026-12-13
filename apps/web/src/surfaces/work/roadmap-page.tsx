@@ -12,6 +12,8 @@ import {
   Input,
   Menu,
   RadioGroup,
+  Tabs,
+  usePhone,
   type MenuItem,
 } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
@@ -32,7 +34,13 @@ import { ProjectChip } from "../../shell/project-chip.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
-import { RoadmapProgressLine, RoadmapWindow, useRoadmapAnswer } from "./roadmap-parts.tsx";
+import { RoadmapDiagram } from "./roadmap-diagram.tsx";
+import {
+  RecordLink,
+  RoadmapProgressLine,
+  RoadmapWindow,
+  useRoadmapAnswer,
+} from "./roadmap-parts.tsx";
 import {
   addedToast,
   archivedToast,
@@ -72,6 +80,9 @@ export function RoadmapPage(): ReactNode {
   return <RoadmapShown roadmap={roadmap.data} projects={projects} />;
 }
 
+/** The items section's tab, above a phone (spec screens/roadmaps.md, "List and Diagram"). */
+type ItemsView = "list" | "diagram";
+
 function RoadmapShown({
   roadmap,
   projects,
@@ -80,11 +91,24 @@ function RoadmapShown({
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
   const [adding, setAdding] = useState(false);
+  // Neither in the address nor in the browser: the page always opens on List.
+  const [view, setView] = useState<ItemsView>("list");
+  const phone = usePhone();
   const archived = roadmap.archivedAt !== null;
   return (
     <div className="roadmap-page">
       <RoadmapHead roadmap={roadmap} projects={projects} onAdd={() => setAdding(true)} />
       <section className="roadmap-items" aria-labelledby="roadmap-items-line">
+        {!phone && (
+          <Tabs
+            tabs={[
+              { value: "list", label: "List" },
+              { value: "diagram", label: "Diagram" },
+            ]}
+            value={view}
+            onChange={(value) => setView(value === "diagram" ? "diagram" : "list")}
+          />
+        )}
         <p className="roadmap-items-line" id="roadmap-items-line">
           {ITEMS_LIST_LINE}
         </p>
@@ -105,6 +129,8 @@ function RoadmapShown({
               ),
             })}
           />
+        ) : !phone && view === "diagram" ? (
+          <RoadmapDiagram roadmap={roadmap} projects={projects} />
         ) : (
           <ol className="roadmap-item-list" aria-label={ITEMS_LIST_NAME}>
             {roadmap.items.map((item) => (
@@ -328,29 +354,6 @@ function WaitsLine({ waits }: { readonly waits: readonly RoadmapItemWait[] }): R
         );
       })}
     </span>
-  );
-}
-
-/** A link to an Idea on Work › Ideas or to an Initiative's page. */
-function RecordLink({
-  kind,
-  id,
-  className,
-  children,
-}: {
-  readonly kind: RoadmapItem["kind"];
-  readonly id: string;
-  readonly className: string;
-  readonly children: ReactNode;
-}): ReactNode {
-  return kind === "idea" ? (
-    <Link to="/work/ideas" search={{ idea: id }} className={className}>
-      {children}
-    </Link>
-  ) : (
-    <Link to="/work/initiatives/$initiativeId" params={{ initiativeId: id }} className={className}>
-      {children}
-    </Link>
   );
 }
 

@@ -1,6 +1,6 @@
 # Roadmaps section
 
-Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Archived fold, a Roadmap's page (its head, progress, items in order with their states and waits, Add an item, Take out, Edit, Archive, Restore) and their states.
+Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Archived fold, a Roadmap's page (its head, progress, items in order with their states and waits as a List or a Diagram, Add an item, Take out, Edit, Archive, Restore) and their states.
 
 ## Where it is
 
@@ -39,9 +39,15 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 - Progress: a bar with "<done> of <counted> done", or "All done" once every item is Done or Dropped; "No item yet" with none.
 - At its end: **Edit** (pencil, secondary), **Add an item** (plus, primary) and **More for <name>**, whose menu holds **Copy link** (toast "Link to the Roadmap copied.") and **Archive**; while archived the head shows **Restore** (primary) alone, and More holds only Copy link.
 
+### List and Diagram
+
+- Above a phone, the items section opens with two tabs, **List** and **Diagram**, over the line "Each item stands after every item it waits for.".
+- The page always opens on List; the tab chosen is kept neither in the address nor in the browser.
+- A Roadmap with no item shows its empty state ([States](#states)) under either tab.
+
 ### Items
 
-- A list named "Items in the order they can be done", under the line "Each item stands after every item it waits for.", in the order of [2.1.7 Order](../2.1.7-roadmaps.md#order).
+- The List tab: a list named "Items in the order they can be done", under the line "Each item stands after every item it waits for.", in the order of [2.1.7 Order](../2.1.7-roadmaps.md#order).
 - One row per item, at least 48px high:
   - the lightbulb icon for an Idea, the flag icon for an Initiative;
   - its title or name, a link to the Idea on Work › Ideas or to the Initiative's page;
@@ -53,6 +59,18 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 - A Dropped item stays in its place, its title struck through and its row muted ([2.1.7 Dropped items](../2.1.7-roadmaps.md#dropped-items)).
 - Each row's end has **Take out of the Roadmap** (an icon button, "Take <name> out of the Roadmap"), at once with no confirmation; toast "<name> is no longer in the Roadmap <Roadmap>."
 - The list follows the work events, so a state, a wait or an Idea replaced by its Initiative shows at once.
+
+### Diagram
+
+- The Diagram tab: the items drawn as a wait graph named "Roadmap diagram", laid out, arrowed and highlighted as the [Task graph](initiative-page.md#task-graph) is: an arrow from each item to the items waiting for it, a wait on a Done item green, a wait from outside dashed.
+- The items keep the List's order within a column, Dropped ones in their place.
+- Each record an item waits for from outside this Roadmap is drawn once, as an outside node, before the items.
+- Each node is a link to the Idea on Work › Ideas or to the Initiative's page.
+- An item's node shows its icon, its name, its Project chips or "Office-wide", its state badge as in the List (with "Waiting · Shaping" or "Waiting · Active") and an Active Initiative's "<done> of <counted> Tasks done".
+- A Dropped item's node is muted, its name struck through; a wait on it is an ordinary arrow, as only a Done item's waits are green.
+- An outside node shows its icon, its name and "outside this Roadmap", with **Done** or **Dropped** while it is one; a record still holding has no badge.
+- The legend names the lines drawn: "must be Done or Dropped first", "the item it waits for is Done" and "from outside this Roadmap".
+- Take out is in the List alone.
 
 ### Add an item
 
@@ -74,6 +92,7 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 
 ## Phone
 
+- A Roadmap's page shows the List alone, with no tabs; the Diagram is never drawn.
 - The list rows and the item rows wrap: the chips, the badge and the waits go under the title; nothing scrolls sideways.
 - New Roadmap, Edit and Add an item open full screen or as a Sheet ([4.1 › Windows](../4.1-ui-rules.md#windows)).
 

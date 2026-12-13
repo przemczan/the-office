@@ -5,6 +5,7 @@ import {
   ROADMAP_NAME_MAX_LENGTH,
   type Project,
   type Roadmap,
+  type RoadmapItemKind,
   type RoadmapProgress as Progress,
   type RoadmapSummary,
 } from "@the-office/contracts";
@@ -40,6 +41,7 @@ import {
   takenOutToast,
   type RoadmapDraft,
 } from "./roadmap-words.ts";
+import type { WaitGraphNodeProps } from "./wait-graph.tsx";
 
 /** The Roadmap chip: the route icon and its name, a link to its page. */
 export function RoadmapChip({
@@ -64,6 +66,32 @@ export function RoadmapChip({
 export function RecordRoadmapChip({ recordId }: { readonly recordId: string }): ReactNode {
   const roadmap = useRoadmapHolding(recordId);
   return roadmap ? <RoadmapChip roadmap={roadmap} /> : null;
+}
+
+/**
+ * A link to an Idea on Work › Ideas or to an Initiative's page, carrying the element's own props,
+ * such as a Diagram node's.
+ */
+export function RecordLink({
+  kind,
+  id,
+  children,
+  ...linkProps
+}: {
+  readonly kind: RoadmapItemKind;
+  readonly id: string;
+  readonly className: string;
+  readonly children: ReactNode;
+} & Partial<Omit<WaitGraphNodeProps, "className">>): ReactNode {
+  return kind === "idea" ? (
+    <Link to="/work/ideas" search={{ idea: id }} {...linkProps}>
+      {children}
+    </Link>
+  ) : (
+    <Link to="/work/initiatives/$initiativeId" params={{ initiativeId: id }} {...linkProps}>
+      {children}
+    </Link>
+  );
 }
 
 /** A Roadmap's progress: a bar with its words, or "No item yet" alone. */

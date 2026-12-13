@@ -1,6 +1,6 @@
 import type { Roadmap } from "@the-office/contracts";
 import { act } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageHeadingProvider } from "../../shell/page-heading.tsx";
 import {
   buttonNamed,
@@ -14,6 +14,14 @@ import {
 import { aProject } from "../../shell/work/publish-a-branch.fixtures.ts";
 import { RoadmapPage } from "./roadmap-page.tsx";
 import { anIdea, anInitiative, anItem, aRoadmap, rid, summaryOf } from "./roadmap.fixtures.ts";
+
+// jsdom has no layout and no CSS.escape: the Diagram measures its boxes with both.
+globalThis.CSS ??= { escape: (value: string) => value } as typeof CSS;
+globalThis.ResizeObserver = class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
 
 const PROJECTS = [aProject("billing", "Billing")];
 
@@ -84,7 +92,10 @@ async function press(scope: ParentNode, name: string): Promise<void> {
   });
 }
 
-afterEach(closePage);
+afterEach(() => {
+  closePage();
+  vi.unstubAllGlobals();
+});
 
 describe("a Roadmap's page", () => {
   it("shows its head: name, goal, Projects, who made it and its progress", async () => {
@@ -189,6 +200,18 @@ describe("a Roadmap's page", () => {
     ).toHaveLength(2);
   });
 
+  it("shows its empty state under the Diagram too", async () => {
+    const { page } = await openRoadmap(aRoadmap(2, [], { name: "Empty" }));
+    await until(() => expect(tabNamed(page, "Diagram")).toBeDefined());
+
+    await chooseTab(page, "Diagram");
+
+    expect(page.textContent).toContain(
+      "Nothing in this Roadmap yet. Add an Idea or an Initiative to it.",
+    );
+    expect(page.querySelector('[role="group"][aria-label="Roadmap diagram"]')).toBeNull();
+  });
+
   it("shows Back to Roadmaps when no Roadmap has the id", async () => {
     sent = stubService({
       "GET /api/projects": () => ({ status: 200, body: PROJECTS }),
@@ -279,5 +302,102 @@ describe("Add an item", () => {
 
     await until(() => expect(document.body.textContent).toContain("The item can't be added"));
     expect(document.body.textContent).toContain("take it out there first.");
+  });
+});
+
+function tabNamed(page: HTMLElement, name: string): HTMLElement | undefined {
+  return [...page.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+    ({ textContent }) => textContent === name,
+  );
+}
+
+async function chooseTab(page: HTMLElement, name: string): Promise<void> {
+  await act(async () => {
+    tabNamed(page, name)?.click();
+    await new Promise((resolve) => setTimeout(resolve));
+  });
+}
+
+function diagramOf(page: HTMLElement): HTMLElement | null {
+  return page.querySelector<HTMLElement>('[role="group"][aria-label="Roadmap diagram"]');
+}
+
+describe("a Roadmap's List and Diagram", () => {
+  it("opens on List, with both tabs", async () => {
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(itemNames(page)).toHaveLength(4));
+
+    expect(
+      [...page.querySelectorAll('[role="tab"]')].map(({ textContent }) => textContent),
+    ).toEqual(["List", "Diagram"]);
+    expect(tabNamed(page, "List")?.getAttribute("aria-selected")).toBe("true");
+    expect(diagramOf(page)).toBeNull();
+  });
+
+  it("draws each item and each record from outside as a link on Diagram, under its legend", async () => {
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(tabNamed(page, "Diagram")).toBeDefined());
+
+    await chooseTab(page, "Diagram");
+
+    const diagram = diagramOf(page);
+    expect(diagram).not.toBeNull();
+    expect(page.querySelector('[aria-label="Items in the order they can be done"]')).toBeNull();
+    const links = [...(diagram?.querySelectorAll("a") ?? [])];
+    expect(links.map(({ textContent }) => textContent)).toEqual([
+      "LoginDoneoutside this Roadmap",
+      "LegacyDroppedoutside this Roadmap",
+      "AccountsBIBillingActive2 of 5 Tasks done",
+      "Dark modeOffice-wideReady to shape",
+      "Old ideaBIBillingDropped",
+      "SyncBIBillingWaiting · Shaping",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      `/work/initiatives/${rid(30)}`,
+      `/work/ideas?idea=${rid(31)}`,
+      `/work/initiatives/${rid(11)}`,
+      `/work/ideas?idea=${rid(13)}`,
+      `/work/ideas?idea=${rid(14)}`,
+      `/work/initiatives/${rid(12)}`,
+    ]);
+    expect(links[4]?.className).toContain("dropped");
+    expect(
+      [...page.querySelectorAll('[aria-label="What the arrows mean"] li')].map(
+        ({ textContent }) => textContent,
+      ),
+    ).toEqual([
+      "must be Done or Dropped first",
+      "the item it waits for is Done",
+      "from outside this Roadmap",
+    ]);
+  });
+
+  it("opens on List again when the page is opened again", async () => {
+    const first = await openRoadmap(PLAN);
+    await until(() => expect(tabNamed(first.page, "Diagram")).toBeDefined());
+    await chooseTab(first.page, "Diagram");
+    await until(() => expect(diagramOf(first.page)).not.toBeNull());
+    closePage();
+
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(itemNames(page)).toHaveLength(4));
+
+    expect(tabNamed(page, "List")?.getAttribute("aria-selected")).toBe("true");
+    expect(diagramOf(page)).toBeNull();
+  });
+
+  it("shows only the List on a phone, with no tabs", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(itemNames(page)).toHaveLength(4));
+
+    expect(page.querySelector('[role="tablist"]')).toBeNull();
+    expect(diagramOf(page)).toBeNull();
   });
 });

@@ -4040,6 +4040,33 @@
   color: var(--fg-2);
 }
 
+/* A Roadmap's Diagram (screens/roadmaps.md, "Diagram"): the kind's icon beside a name that wraps,
+   and a Dropped item muted, as its row is in the List. */
+.roadmap-node-title {
+  overflow-wrap: anywhere;
+}
+
+.roadmap-node-title svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--fg-3);
+}
+
+.wait-graph-node.dropped {
+  background: var(--surface-sunken);
+}
+
+.wait-graph-node.dropped .roadmap-node-title,
+.wait-graph-node .roadmap-node-title s {
+  color: var(--fg-3);
+}
+
+/* A long Project name stays within the node. */
+.roadmap-node-chips > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* ---- The Initiative page's Pipelines card (docs/design/initiative-pipelines-block.html): the facts,
    the Initiative's branch first, then a block per Project with a Pipeline and its track; after Edit,
    the editor's three steps. */

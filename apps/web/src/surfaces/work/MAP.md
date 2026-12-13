@@ -9,7 +9,7 @@
 - The Initiative page (`initiative-page.tsx`): Task graph (`task-graph.tsx`, drawn by the wait graph) and, on a phone, the Tasks list (`task-list.tsx`), planning words, Pipelines block and editor, Start Ready Tasks, Pause/Resume, Back to Shaping, membership, test instances, Engine fold, conversation (`initiative-conversation.tsx`).
 - The wait graph (`wait-graph.tsx`, layout `wait-graph-layout.ts`, arrows `wait-graph-routes.ts`, hover `wait-graph-highlight.ts`): any items in columns by wait depth with their waits and legend; the caller draws each node through `renderNode`, spreading its `nodeProps` on the node's root.
 - Waits for between Ideas and Initiatives (`waits-section.tsx`, `waits-words.ts`): the Idea card's lines, the Initiative's fold, Add a wait and the Waiting badge, all filtered from one `GET /waits`.
-- Roadmaps: the list (`roadmaps-page.tsx`, its Archived fold kept per browser in `archived-roadmaps-fold.ts`), a Roadmap's page (`roadmap-page.tsx`), and the Roadmap chip and Add to a Roadmap… / Take out of the Roadmap on the Idea card and Initiative menu (`roadmap-parts.tsx`); words in `roadmap-words.ts`.
+- Roadmaps: the list (`roadmaps-page.tsx`, its Archived fold kept per browser in `archived-roadmaps-fold.ts`), a Roadmap's page (`roadmap-page.tsx`) with List and Diagram tabs (Diagram: `roadmap-diagram.tsx`, on the wait graph), and the Roadmap chip and Add to a Roadmap… / Take out of the Roadmap on the Idea card and Initiative menu (`roadmap-parts.tsx`); words in `roadmap-words.ts`.
 - `RecordAction`s (`record-actions.tsx`): each head action defined once, shown as a button and in the More menu.
 - A running Script Stage's run streams its commands' output in run details (`use-live-command-output.ts`, the shell's `streamed-log-view.tsx`, shared with the test instance and Action run logs), and shows the saved outputs once it ends.
 
@@ -187,9 +187,10 @@
 - `reopen-task-dialog.tsx`: ReopenTaskDialog
 - `restart-task-dialog.tsx`: RestartTaskDialog
 - `resume-words.ts`: ResumeWords, HeldWork, resumeWords, latestRunOf
+- `roadmap-diagram.tsx`: ROADMAP_DIAGRAM_LABEL, RoadmapDiagram
 - `roadmap-page.tsx`: RoadmapPage
-- `roadmap-parts.tsx`: RoadmapChip, RecordRoadmapChip, RoadmapProgressLine, RoadmapWindow, useRoadmapAnswer, RoadmapRecord, useRoadmapMenuItem, AddToARoadmapDialog
-- `roadmap-words.ts`: ROADMAPS_HEAD_LINE, NO_ROADMAPS_YET, NO_ROADMAP_IN_PROJECTS_SHOWN, ITEMS_LIST_NAME, ITEMS_LIST_LINE, NO_ITEM_IN_ROADMAP, roadmapProgressWords, roadmapCountsWords, madeByWords, ItemStateMark, ITEM_STATE_MARKS, itemStateWords, itemTasksWords, waitMarkWords, takeOutLabel, createdToast, savedToast, archivedToast, restoredToast, addedToast, takenOutToast, RoadmapDraft, draftProblem, firstProjectsFor, projectsChosenFirst, roadmapCandidates, roadmapsToAddTo
+- `roadmap-parts.tsx`: RoadmapChip, RecordRoadmapChip, RecordLink, RoadmapProgressLine, RoadmapWindow, useRoadmapAnswer, RoadmapRecord, useRoadmapMenuItem, AddToARoadmapDialog
+- `roadmap-words.ts`: ROADMAPS_HEAD_LINE, NO_ROADMAPS_YET, NO_ROADMAP_IN_PROJECTS_SHOWN, ITEMS_LIST_NAME, ITEMS_LIST_LINE, NO_ITEM_IN_ROADMAP, roadmapProgressWords, roadmapCountsWords, madeByWords, ItemStateMark, ITEM_STATE_MARKS, itemStateWords, itemTasksWords, waitMarkWords, ROADMAP_LINE_WORDS, RoadmapGraphRecord, roadmapWaitGraph, takeOutLabel, createdToast, savedToast, archivedToast, restoredToast, addedToast, takenOutToast, RoadmapDraft, draftProblem, firstProjectsFor, projectsChosenFirst, roadmapCandidates, roadmapsToAddTo
 - `roadmap.fixtures.ts`: rid, aRoadmapSummary, anItem, aRoadmap, summaryOf, anIdea, anInitiative
 - `roadmaps-page.tsx`: RoadmapsPage
 - `run-controls.tsx`: useRunControlActions, offeredOrWhy

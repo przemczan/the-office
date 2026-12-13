@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { anIdea, anInitiative, aRoadmapSummary, rid } from "./roadmap.fixtures.ts";
+import type { RoadmapItemWait } from "@the-office/contracts";
+import { anIdea, anInitiative, anItem, aRoadmapSummary, rid } from "./roadmap.fixtures.ts";
 import {
   draftProblem,
   firstProjectsFor,
@@ -10,6 +11,7 @@ import {
   roadmapCountsWords,
   roadmapProgressWords,
   roadmapsToAddTo,
+  roadmapWaitGraph,
   waitMarkWords,
 } from "./roadmap-words.ts";
 
@@ -112,5 +114,98 @@ describe("what can join a Roadmap", () => {
     expect(
       roadmapsToAddTo([open, aRoadmapSummary(2, { archivedAt: "2026-11-12T09:00:00.000Z" })]),
     ).toEqual([open]);
+  });
+});
+
+const on = (
+  n: number,
+  standing: RoadmapItemWait["standing"] = "holding",
+  inThisRoadmap = true,
+): RoadmapItemWait => ({
+  kind: "initiative",
+  id: rid(n),
+  name: `Item ${n}`,
+  standing,
+  inThisRoadmap,
+});
+const columnsOf = (graph: ReturnType<typeof roadmapWaitGraph>): string[][] =>
+  graph.columns.map((column) => column.map(({ id }) => id));
+
+describe("the Roadmap's Diagram", () => {
+  it("lays a chain out a column per wait depth, an arrow from each item to the one waiting for it", () => {
+    const graph = roadmapWaitGraph({
+      items: [
+        anItem(1, { state: "active" }),
+        anItem(2, { state: "waiting", waitsFor: [on(1)] }),
+        anItem(3, { state: "waiting", waitsFor: [on(2)] }),
+      ],
+    });
+
+    expect(columnsOf(graph)).toEqual([[rid(1)], [rid(2)], [rid(3)]]);
+    expect(graph.waits).toEqual([
+      { from: rid(1), to: rid(2), done: false },
+      { from: rid(2), to: rid(3), done: false },
+    ]);
+  });
+
+  it("puts a diamond's two middle items in one column, in the Roadmap's order", () => {
+    const graph = roadmapWaitGraph({
+      items: [
+        anItem(1, { state: "active" }),
+        anItem(3, { state: "waiting", waitsFor: [on(1)] }),
+        anItem(2, { state: "waiting", waitsFor: [on(1)] }),
+        anItem(4, { state: "waiting", waitsFor: [on(2), on(3)] }),
+      ],
+    });
+
+    expect(columnsOf(graph)).toEqual([[rid(1)], [rid(3), rid(2)], [rid(4)]]);
+  });
+
+  it("draws a record from outside once, before the items, marked outside, and a wait on a Done one done", () => {
+    const outside = on(9, "done", false);
+    const graph = roadmapWaitGraph({
+      items: [
+        anItem(1, { state: "ready-to-shape" }),
+        anItem(2, { state: "waiting", waitsFor: [outside, on(1)] }),
+        anItem(3, { state: "waiting", waitsFor: [outside] }),
+      ],
+    });
+
+    expect(columnsOf(graph)).toEqual([
+      [rid(9), rid(1)],
+      [rid(2), rid(3)],
+    ]);
+    expect(graph.columns[0]?.[0]).toEqual({
+      id: rid(9),
+      item: { outside: true, record: outside },
+      outside: true,
+    });
+    expect(graph.waits.filter(({ from }) => from === rid(9))).toEqual([
+      { from: rid(9), to: rid(2), done: true },
+      { from: rid(9), to: rid(3), done: true },
+    ]);
+  });
+
+  it("keeps a Dropped item in its place, a wait on it an ordinary one", () => {
+    const graph = roadmapWaitGraph({
+      items: [
+        anItem(1, { state: "dropped" }),
+        anItem(2, { state: "ready-to-shape", waitsFor: [on(1, "dropped")] }),
+      ],
+    });
+
+    expect(columnsOf(graph)).toEqual([[rid(1)], [rid(2)]]);
+    expect(graph.waits).toEqual([{ from: rid(1), to: rid(2), done: false }]);
+  });
+
+  it("still ends on a cycle", () => {
+    const graph = roadmapWaitGraph({
+      items: [
+        anItem(1, { state: "waiting", waitsFor: [on(2)] }),
+        anItem(2, { state: "waiting", waitsFor: [on(1)] }),
+      ],
+    });
+
+    expect(graph.columns.flat()).toHaveLength(2);
   });
 });
