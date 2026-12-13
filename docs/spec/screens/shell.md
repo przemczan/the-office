@@ -46,8 +46,8 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 ### A surface's sections
 
-- A surface with sections lists them under its own item; **Work** (seven), **People** (two) and **Stats** (two) have them, in order:
-  - Work: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Pull requests**, **CI runs**, **Days**, **Archived**;
+- A surface with sections lists them under its own item; **Work** (eight), **People** (two) and **Stats** (two) have them, in order:
+  - Work: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Roadmaps** (`/work/roadmaps`), **Pull requests**, **CI runs**, **Days**, **Archived**;
   - People: **People** (`/people`; a person's page and `/hire` belong to it) and **Authority** (`/authority`);
   - Stats: **Tokens and cost** (`/stats`) and **System health** (`/stats/system-health`).
 - Each is a link to its route, in a list named "<Surface>'s sections" ("Work's sections", "Stats' sections") inside the nav "Surfaces".
@@ -56,9 +56,9 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
   - Ideas: the new ones;
   - Initiatives: those Shaping or Active, not archived;
   - Pull requests: the open ones;
-  - CI runs, Days and Archived have none.
+  - Roadmaps, CI runs, Days and Archived have none.
 - A link's accessible name includes its count ("Ideas, 3 new").
-- Exactly one item of the list has `aria-current="page"`: the section shown; Tasks on a Task's page, Initiatives on an Initiative's page, People on a person's page and on `/hire`.
+- Exactly one item of the list has `aria-current="page"`: the section shown; Tasks on a Task's page, Initiatives on an Initiative's page, Roadmaps on a Roadmap's page, People on a person's page and on `/hire`.
 - The surface stays a link to its first section; it is lit (fill and ember bar) only while its sections are folded; on one of its pages the section shown is lit instead.
 - Expanded rail (208px):
   - the sections are listed under the surface on every page, indented on a guide line that starts under its icon;

@@ -1,6 +1,6 @@
 # Ideas section
 
-Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea into a Task or an Initiative, planning it at once, editing, attaching, removing Attachments, dropping and restoring, an Idea's History, Shaped and Dropped Ideas, a linked Idea.
+Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea into a Task or an Initiative, planning it at once, editing, attaching, removing Attachments, dropping and restoring, an Idea's History, an Idea's waits, its Roadmap, Shaped and Dropped Ideas, a linked Idea.
 
 ## Where it is
 
@@ -36,9 +36,22 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 - Under it: the Project chip, then "· <name> captured it · <day and clock>". The name is "You" for the signed-in user ([shell.md](shell.md)).
 - Under that, for an Idea found while working on a Task: "Found while working on <Task>", the Task's title with its icon linking to its page, or "a Task no longer readable" once it can't be read ([2.1.3](../2.1.3-tasks.md#found-while-working-on)).
 - The notes, when there are any.
+- The Idea's waits, when it has any or something waits for it ([Waits](#waits)).
 - The Idea's Attachments as a gallery ([2.1.2](../2.1.2-ideas-and-attachments.md)).
 - A row of actions, as many as fit one line; the More menu lists every one.
 - Last, a fold **History** (history icon), folded; the History is read only once it is unfolded ([History](#history)).
+- While the Idea is in a Roadmap, the line under the head ends with the Roadmap chip: route icon and the Roadmap's name, linking to its page ([2.1.7](../2.1.7-roadmaps.md#items)).
+- While it waits for something not yet Done, the head shows a **Waiting** badge after the title, tooltip "Waits for <name>", the first not Done, with "and N more" after it.
+
+### Waits
+
+- Two lines, each shown while it has an entry ([2.1.4 Waits for](../2.1.4-initiatives.md#waits-for)):
+  - "Waits for" and a chip per Idea or Initiative the Idea waits for: lightbulb or flag icon, its title or name linking to it, its Project chip, and its state, "done" or "dropped" (struck through) when it is;
+  - "Waited for by" and a chip per Idea or Initiative that waits for it, in the same form.
+- Each chip of "Waits for" has a remove button, "Stop waiting for <name>"; toast "<title> no longer waits for <name>."
+- **Add a wait…** (in the More menu) opens the window "What does <title> wait for?": one search field over Ideas and Initiatives in every Project, labelled "Idea or Initiative", which offers new Ideas and Initiatives Shaping, Active or Done, and the button **Add**; toast "<title> now waits for <name>."
+- The alert "The wait can't be added" shows a refusal, such as a cycle, in the service's words ([2.1.4](../2.1.4-initiatives.md#waits-for)).
+- The waits are read with the Ideas, so a change by anyone shows at once through the work events.
 
 ### History
 
@@ -72,6 +85,9 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 - **Attach…**: adds an Attachment ([2.1.2](../2.1.2-ideas-and-attachments.md)).
 - The More menu has **Attach from a Files space…** right after **Attach…**, which opens the [Files space picker](files-space-picker.md#attaching) to attach files and folders as Files space links ([Task page › Files space links](task-page.md#files-space-links)).
 - **Remove Attachments…** (list-checks icon), after Attach…: starts a selection above the card's gallery, which is the Task page's ([Attachments tab](task-page.md#attachments-tab)) with "this Idea" for "this Task"; it is disabled when none of the Idea's Attachments was added by the signed-in user.
+- **Add a wait…** (hourglass icon): the window of [Waits](#waits).
+- **Add to a Roadmap…** (route icon), while the Idea is in none: the window "Add <title> to a Roadmap" with a select of the Roadmaps not archived, labelled "Roadmap", and the button **Add**; toast "<title> is in the Roadmap <name>." The alert "The Idea can't be added" shows a refusal ([2.1.7](../2.1.7-roadmaps.md#items)).
+- **Take out of the Roadmap** (route icon), while the Idea is in one, in place of Add to a Roadmap…: toast "<title> is no longer in the Roadmap <name>."
 - **Copy link**: copies the Idea's link ([shell.md](shell.md)).
 - A divider, then **Drop** (danger): toast "Idea dropped: <title>."; the Idea moves to Dropped.
 
@@ -102,3 +118,4 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 - [Ideas and Attachments](../2.1.2-ideas-and-attachments.md).
 - [Work](../2.1-work.md): [Task states](../2.1.3-tasks.md#task-states), [Defaults](../2.1-work.md#defaults).
 - [Initiatives](../2.1.4-initiatives.md), [Planning and start](../2.1.5-planning-and-start.md).
+- [Waits for](../2.1.4-initiatives.md#waits-for), [Roadmaps](../2.1.7-roadmaps.md).

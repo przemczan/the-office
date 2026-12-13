@@ -6,8 +6,8 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 
 - Route: `/work` (the Tasks section, the board).
 - Open it from the Work item in the rail ([shell.md](shell.md)).
-- The page title is "Work"; its crumb is the open section's: "Tasks by state", "Ideas", "Initiatives", "Pull requests", "CI runs", "Days", "Archived".
-- Its sections are the routes `/work`, `/work/ideas`, `/work/initiatives`, `/work/pull-requests`, `/work/ci`, `/work/days` and `/work/archived`.
+- The page title is "Work"; its crumb is the open section's: "Tasks by state", "Ideas", "Initiatives", "Roadmaps", "Pull requests", "CI runs", "Days", "Archived".
+- Its sections are the routes `/work`, `/work/ideas`, `/work/initiatives`, `/work/roadmaps`, `/work/pull-requests`, `/work/ci`, `/work/days` and `/work/archived`.
 - The Project filter in the top bar narrows every Work section ([shell.md](shell.md)).
 - Work has no "+ Task" button: a Task is made from the top bar's Create ([shell.md](shell.md)), or from GitHub issues with the filter bar's **Import issues…**.
 
@@ -20,8 +20,9 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 
 ## Sections
 
-- Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#a-surfaces-sections)); on a phone they open from the section sheet ([shell.md](shell.md#section-sheet)).
-- A section shows a count while it is above 0; **CI runs**, **Days** and **Archived** have none.
+- Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Roadmaps**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#a-surfaces-sections)); on a phone they open from the section sheet ([shell.md](shell.md#section-sheet)).
+- A section shows a count while it is above 0; **Roadmaps**, **CI runs**, **Days** and **Archived** have none.
+- Roadmaps: the Roadmaps list ([roadmaps.md](roadmaps.md)).
 - Tasks: the Tasks on the board that are neither Done nor Dropped, so never an Off-board Task ([Board columns](#board-columns)).
 - Ideas: the new Ideas ([ideas.md](ideas.md)).
 - Initiatives: the Initiatives in Shaping or Active that aren't archived ([initiatives-tab.md](initiatives-tab.md)).

@@ -62,7 +62,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Each row explains itself:** every area and row of the catalog declares a short description with its name, which the Role card, its form and the Authority tab show beside it; the words stay in code, as the names do.
 - **One setting per tool area:** an area shows one value; a group or a single tool inside it shows only where its value differs from its area's, or where a cap or a domain rule applies to it ([the groups](#tool-areas)).
 - The card's Authority lists one row per area, with its groups and the single tools that differ, then the followed groups ([Hard switches](#hard-switches)) and the row Approve held calls and apply Proposals ([the trust anchor](#the-trust-anchor)); then, in the MCP servers group right after it, each MCP tool's setting ([MCP tools](#mcp-tools)); how the card shows them is in [People › Role card tab](screens/people.md#role-card-tab).
-- **Own work:** for one person, the Tasks, Ideas and Initiatives they created, every Task they worked a Stage of, the Stage running now included, and every Initiative they have a shaping Thread on; a planning Thread doesn't count.
+- **Own work:** for one person, the Tasks, Ideas, Initiatives and Roadmaps they created, every Task they worked a Stage of, the Stage running now included, and every Initiative they have a shaping Thread on; a planning Thread doesn't count.
 - In the Work, Initiatives and Ideas areas a value can differ on own work and on others' work.
 - In Files space › Write files a value can differ in the work's places and elsewhere ([The Files space by Agents](#the-files-space-by-agents)).
 - **One ruling step:** every Office tool call is ruled once by its setting, before its handler runs, as [5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step) says; held calls cover every Office tool, and their cards and Proposals are in [2.4.2](2.4.2-decisions.md#proposals-and-approvals).
@@ -181,7 +181,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Area | Groups and single tools inside it |
   |---|---|
   | Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)); `publish_branch` (a single tool, [Publish a branch by Agents](#publish-a-branch-by-agents)); Branches and worktrees; Discard uncommitted changes ([the destructive cap](#the-destructive-cap)) ([Git state by Agents](#git-state-by-agents)) |
-  | Initiatives | Initiative records; Running an Initiative |
+  | Initiatives | Initiative records; Running an Initiative; Roadmaps ([2.1.7](2.1.7-roadmaps.md#office-actions-on-a-roadmap)) |
   | Ideas | Ideas; `capture_idea` (a single row; the tool loads with Core) |
   | Projects and settings | Change Project settings (a Hard switch); Publishing settings (capped); Project settings; Project upkeep; Secret values (trust anchor) |
   | People and Roles | Change Roles (a Hard switch, trust anchor); Memory and Avatar |
@@ -200,6 +200,11 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - Operations › Workstation commands: `run_workstation_command`;
   - Files space › Read files: `copy_to_worktree`; Files space › Write files: `save_to_files_space`;
   - Run installs: `run_environment_check`; Ideas › `capture_idea`; `post_link_card` and `show_office_status` in their own rows.
+- **Waits and Roadmaps:**
+  - `add_wait` and `remove_wait` are ruled by the group of the record that waits: Ideas for an Idea, Initiatives › Initiative records for an Initiative ([2.1.4](2.1.4-initiatives.md#office-actions-on-a-wait));
+  - `create_roadmap`, `change_roadmap`, `archive_roadmap`, `restore_roadmap`, `add_to_roadmap` and `take_out_of_roadmap` are the group Initiatives › Roadmaps;
+  - `capture_idea` with a Roadmap and waits is ruled by its own row alone, as the Idea it makes is new ([2.1.2](2.1.2-ideas-and-attachments.md#capturing-into-a-roadmap));
+  - `list_roadmaps` and `read_roadmap` are reading tools in Core.
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
   - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_git_state` ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them, and `list_files_spaces`, while reading a Files space's folders and files is its Read files group ([The Files space by Agents](#the-files-space-by-agents));
   - `consult`, `answer_consultation` in a Consultation, and `open_decision` where the Thread opens Decisions;
@@ -556,6 +561,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Work › Discard uncommitted changes (capped) | Never | Never | Never | Never | Never | Never | Never |
 | **Initiatives** › Initiative records | Never | Never | Never | Allowed · Ask me | Never | Allowed · Ask me | Ask me |
 | Initiatives › Running an Initiative | Never | Never | Never | Ask me | Never | Ask me | Ask me |
+| Initiatives › Roadmaps | Never | Never | Never | Allowed · Ask me | Never | Allowed · Ask me | Ask me |
 | **Ideas** | Allowed · Ask me | Allowed · Ask me | Allowed · Never | Allowed · Ask me | Allowed · Ask me | Allowed · Ask me | Ask me |
 | Ideas › `capture_idea` | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed |
 | **Projects and settings** › Change Project settings | Never | Consult Devops | Never | Consult Devops | Allowed | Never | Ask me |
@@ -588,6 +594,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - **`publish_branch`** is Ask me wherever the preset has it, so the user approves each Publish a branch Task on its card; the Reviewer, who never starts work, has it Never.
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
+- **Initiatives › Roadmaps** follows Initiative records: the CTO and the Office Manager, who shape and route plans with the user, change their own Roadmaps and ask before changing others'; the other presets, who don't shape plans, have it Never.
 - **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed, and Moving work, Gates and runs, `publish_branch`, Branches and worktrees, Discard uncommitted changes, Initiative records and Running an Initiative at Ask me.

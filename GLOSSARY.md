@@ -83,7 +83,23 @@ _Avoid_: Draft, note, backlog item
 
 **Initiative**:
 A multi-task effort toward one outcome, whose Tasks are ordered by dependencies. In each Project it spans it may have an Initiative's Pipeline, and then works there on the Initiative's branch.
-_Avoid_: Plan, epic, roadmap, effort
+_Avoid_: Plan, epic, effort
+
+**Waits for**:
+Between Ideas and Initiatives: an Idea or Initiative waits for any number of Ideas and Initiatives, in any Project, until each is Done (an Idea counts through the Initiative it is shaped into) or Dropped; a cycle is refused, an Idea's waits move to its Initiative when it is shaped, and a waiting Initiative's Tasks are queued at Start. Between Tasks the same words name a Task's dependency on its blocker.
+_Avoid_: Depends on, blocked by (for Ideas and Initiatives), prerequisite
+
+**Roadmap**:
+A named plan with a one-line goal and one or several Projects, holding Ideas and Initiatives, each in at most one Roadmap, listed in the order their waits give, each with its state (Waiting, Ready to shape, Shaping, Active, Done or Dropped), and its progress "<done> of <counted> done". It has no branch, Pipeline or Auto mode, is never Done by itself, and is archived by hand.
+_Avoid_: Milestone, release plan, epic
+
+**Ready to shape**:
+A new Idea in a Roadmap that waits for nothing not yet Done; on Now, a new Idea whose last wait has just been Done or Dropped, nudging the user to shape it.
+_Avoid_: Unblocked Idea, ready Idea
+
+**Ready to start**:
+On Now, an active Initiative none of whose Tasks has started, whose last wait has just been Done or Dropped, nudging the user to start it. Not a Task state: a Task is Ready.
+_Avoid_: Unblocked Initiative, startable
 
 **Initiative's Pipeline**:
 The Pipeline an Initiative has in one of the Projects it spans, an office-wide Pipeline or that Project's own Project Pipeline, chosen while shaping, None by default; whether a Project has one is fixed at Confirm. With one, the Initiative works on the Initiative's branch in that Project, and the Pipeline runs only in that Project's Publishing Task.

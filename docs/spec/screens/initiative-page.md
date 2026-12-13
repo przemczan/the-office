@@ -1,6 +1,6 @@
 # Initiative page
 
-Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan the Initiative, Plan with…, Start Ready Tasks, Pause, Resume, Add a Task, Drop, Archive), the Tasks block and its graph, membership (Add an existing Task, Take out), the Pipelines block and its editor, the Auto mode switch, the Engine fold, the Test instances block (Launch, states, Open, Download and the QR code, Stop, Log), the record's folds (Outcome, Attachments, Origin, History), and the shaping and planning Threads.
+Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan the Initiative, Plan with…, Start Ready Tasks, Pause, Resume, Add a Task, Drop, Archive), the Tasks block and its graph, membership (Add an existing Task, Take out), the Pipelines block and its editor, the Auto mode switch, the Engine fold, the Test instances block (Launch, states, Open, Download and the QR code, Stop, Log), the Waiting badge and its Roadmap, Add to a Roadmap and Take out of the Roadmap, the record's folds (Waits for, Outcome, Attachments, Origin, History), and the shaping and planning Threads.
 
 ## Where it is
 
@@ -16,7 +16,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Under the head, once Start Ready Tasks has run: its note.
 - The Tasks block, across the page.
 - Below it two columns: the record on the left, the conversation on the right.
-- The record column holds, top to bottom: the shaping note (while shaping), Pipelines, Test instances (once active), Outcome, Attachments, Origin, History.
+- The record column holds, top to bottom: the shaping note (while shaping), Waits for, Pipelines, Test instances (once active), Outcome, Attachments, Origin, History.
 - At 900px and below the conversation is a drawer, as on the Task page ([task-page.md](task-page.md#conversation-drawer)).
 - Phone (600px and below): one column, the Tasks a list instead of the graph ([Phone](#phone)).
 
@@ -24,7 +24,9 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 
 - The name (`h2`).
 - Badges: the state ("Shaping with <Shaper>" while someone shapes Initiatives, else "Shaping"; "Active"; "Done"; "Dropped"), **Paused** (pause icon) while paused, and **Archived <day>** once archived.
+- **Waiting** (hourglass icon) while it waits for anything not yet Done ([2.1.4](../2.1.4-initiatives.md#what-counts-as-done-for-a-wait)), tooltip "Waits for <name>", the first not Done, with "and N more" after it.
 - The Project chips of its Tasks, or "No Project yet".
+- While it is in a Roadmap, the Roadmap chip (route icon, the Roadmap's name, linking to its page) after the Project chips ([2.1.7](../2.1.7-roadmaps.md#items)).
 - "· <done> of <counted> Tasks done" with "· <n> ready to start" when Ready Tasks wait for no Task; a Dropped Task no longer counts; Publishing Tasks count.
 - Once it has a planning Thread: "· <planned> of <n> Tasks planned" with "· <n> waiting for your answer" (see Task planning steps).
 - Right: the Go to icons (see Head actions) and **More for <name>**.
@@ -35,7 +37,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - Every action has one place ([the design](../../design/head-actions.html), C): **Go to** icons in the head, then in the control bar under it the **hold** action, a divider, and the **next step** last.
 - The head holds only the Go to icons (**Planning Thread**, **Browse files**) and **More**, each a link drawn as a ghost icon button, with its words in its tooltip and no tone.
 - The control bar is a card under the head: an icon and a sentence on where the Initiative is, then its buttons; it wraps the buttons under the sentence, at its end, on a narrow page and shows the sentence alone when the Initiative offers no button, as on a Done one.
-- The sentence, by state: "Shaping with <Shaper>. Confirm it to move its <n> Tasks to Backlog, for <Planner> to plan.", "Active. <n> Tasks are Ready to start, and <n> wait in Backlog for a Plan." (each count only when it has a Task; with neither, "Its Tasks are on their way."), "Paused. None of its Tasks starts until you resume it.", "Done. <done> of <counted> Tasks done.", "Dropped."
+- The sentence, by state: "Shaping with <Shaper>. Confirm it to move its <n> Tasks to Backlog, for <Planner> to plan.", "Active. <n> Tasks are Ready to start, and <n> wait in Backlog for a Plan." (each count only when it has a Task; with neither, "Its Tasks are on their way."), "Paused. None of its Tasks starts until you resume it.", "Waits for <name>. None of its Tasks starts until it is Done." (active and waiting, naming the first record not Done, "and N more" after it; Start Ready Tasks still queues its Ready Tasks), "Done. <done> of <counted> Tasks done.", "Dropped."
 - Hold zone: **Pause the Initiative**. Next step, the one primary last: **Confirm the Initiative**, **Plan the Initiative**, **Start Ready Tasks**, **Resume the Initiative**, **Restore**.
 - The one primary is **Resume the Initiative** while it is paused, else **Start Ready Tasks**, else **Plan the Initiative**; the others are secondary.
 - **Add a Task** and **Add an existing Task** are in the Tasks block's head ([Tasks block](#tasks-block)); **Back to Shaping** is only in **More**.
@@ -64,6 +66,8 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 
 - **More for <name>** (ellipsis): **Back to Shaping** while it is active, then:
 - **Copy link**.
+- **Add to a Roadmap…** (route icon), while it is in none and not Dropped: the window "Add <name> to a Roadmap" with a select of the Roadmaps not archived, labelled "Roadmap", and **Add**; toast "<name> is in the Roadmap <Roadmap>."; the alert "The Initiative can't be added" shows a refusal ([2.1.7](../2.1.7-roadmaps.md#items)).
+- **Take out of the Roadmap** (route icon), while it is in one, in place of Add to a Roadmap…: toast "<name> is no longer in the Roadmap <Roadmap>."
 - **Archive**: once Done or Dropped and not archived.
 - **Drop the Initiative** (danger): while Shaping or active.
 
@@ -218,6 +222,19 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - A Built instance whose files were removed (an older build past the newest 3, or after the Initiative ended) shows no Download or QR code, and says "Its files were removed.", with its **Log**.
 - Rules: [2.12](../2.12-test-instances.md).
 
+## Waits for
+
+- A fold "Waits for" (hourglass icon), shown while the Initiative waits for something, something waits for it, or it is shaping or active; open by default while it waits for anything not yet Done, else folded.
+- Summary: "Nothing", "Waits for <n>, <n> not done", or "Waits for nothing · waited for by <n>".
+- Two lists ([2.1.4 Waits for](../2.1.4-initiatives.md#waits-for)):
+  - **Waits for**: a row per Idea or Initiative it waits for, with its lightbulb or flag icon, its title or name linking to it, its Project chip and its state badge; a Done one marked done, a Dropped one struck through with "dropped";
+  - **Waited for by**: a row per Idea or Initiative that waits for it, in the same form.
+- A record from an Idea shaped into the Initiative reads as the Initiative ([2.1.4 Waits carried over on shaping](../2.1.4-initiatives.md#waits-carried-over-on-shaping)).
+- While it is shaping or active, **Add a wait** sits at the fold's side, and each row of Waits for has a remove button, "Stop waiting for <name>"; toast "<Initiative> no longer waits for <name>."
+- **Add a wait** opens the window "What does <name> wait for?": one search field over Ideas and Initiatives in every Project, labelled "Idea or Initiative", which offers new Ideas and Initiatives Shaping, Active or Done, and the button **Add**; toast "<Initiative> now waits for <name>."
+- The alert "The wait can't be added" shows a refusal, such as a cycle, in the service's words.
+- Done, Dropped or archived: the lists are read-only.
+
 ## Outcome
 
 - A fold "Outcome" (target icon), open by default.
@@ -292,6 +309,7 @@ Phone is 600px and below ([4.1 › Phone](../4.1-ui-rules.md#phone)); from 601px
 - Active: **Back to Shaping** while no Task has started; Pipelines editable as above.
 - Shaping: the shaping note; Outcome and Pipelines editable; its Tasks sit in Shaping.
 - Paused: a **Paused** badge and **Resume the Initiative**; its Tasks show Paused and the queue's reason.
+- Waiting: the **Waiting** badge, the control bar's "Waits for <name>." sentence, and its queued Tasks show the reason "Waits for <name>" ([2.1.5](../2.1.5-planning-and-start.md#a-waiting-initiatives-tasks-are-held)); shaping and planning go on.
 - Done and Dropped: no Pause, Plan or Add, and Auto mode read-only; **Archive** in the menu; Pipelines read-only; Threads read-only.
 - Archived: **Archived <day>** and **Restore**.
 - Narrow window (900px and below): the conversation is a drawer.
@@ -302,6 +320,7 @@ Phone is 600px and below ([4.1 › Phone](../4.1-ui-rules.md#phone)); from 601px
 - [Initiative](../2.1.4-initiatives.md#initiative), [Initiative states](../2.1.4-initiatives.md#initiative-states)
 - [Plan the Initiative](../2.1.4-initiatives.md#plan-the-initiative), [Plan with…](../2.1.4-initiatives.md#plan-with-on-an-initiative), [Auto mode](../2.1.4-initiatives.md#an-initiatives-auto-mode)
 - [Joining and leaving an Initiative](../2.1.3-tasks.md#joining-and-leaving-an-initiative)
+- [Waits for](../2.1.4-initiatives.md#waits-for), [A waiting Initiative's Tasks are held](../2.1.5-planning-and-start.md#a-waiting-initiatives-tasks-are-held), [Roadmaps](../2.1.7-roadmaps.md)
 - [The Initiative's branch](../5.5-git-and-isolation.md#the-initiatives-branch), [Deleting merged branches](../5.5-git-and-isolation.md#deleting-merged-branches), [Publish](../2.3.4-publish.md)
 - [Test instance](../2.12-test-instances.md#test-instance), [its states](../2.12-test-instances.md#test-instance-states), [reaching a Hosted instance](../2.12-test-instances.md#reaching-a-hosted-instance), [Build to install](../2.12-test-instances.md#build-to-install)
 - Related screens: [initiatives-tab.md](initiatives-tab.md), [work-board.md](work-board.md), [task-page.md](task-page.md), [thread.md](thread.md), [decision-card.md](decision-card.md), [archived.md](archived.md)

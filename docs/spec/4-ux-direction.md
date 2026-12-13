@@ -39,7 +39,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ## Shell A3 · Desk
 
 - A 56px icon **rail** with the eight surfaces; a toggle at its foot expands it to show each one's name beside its icon, the choice kept in this browser.
-- The rail lists a surface's sections under it: Work's seven links with the counts the Work boards had, People's and Stats' two each, and a tray of icons on the icon rail while a page of that surface shows ([Shell › A surface's sections](screens/shell.md#a-surfaces-sections)).
+- The rail lists a surface's sections under it: Work's eight links with the counts the Work boards had, People's and Stats' two each, and a tray of icons on the icon rail while a page of that surface shows ([Shell › A surface's sections](screens/shell.md#a-surfaces-sections)).
 - On a phone (600px wide or less) a bottom **Tab bar** replaces the rail, and what it doesn't hold is in the More sheet; a surface's sections are in the section sheet ([Shell › Phone](screens/shell.md#phone)).
 - A top bar: the title, the Project filter, search, **Create**, the fire alarm, the user menu and the Chat button.
 - **Create** is one window, Task or Idea chosen at its top, each starting in the Project of the page or the one the filter shows; it is the one place to create either, as Work has no "+ Task".

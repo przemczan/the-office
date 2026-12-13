@@ -267,6 +267,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 ### R
 
+- **Ready to shape, ready to start (the nudge on Now)**: [2.7 Ready to shape and ready to start on Now](2.7-notifications.md#ready-to-shape-and-ready-to-start-on-now); [2.4.2 Waiting for you](2.4.2-decisions.md#waiting-for-you); [2.1.7 An item's state](2.1.7-roadmaps.md#an-items-state); screen: [Now › Waiting for you](screens/now.md#waiting-for-you)
 - **Re-run command**: [2.1.1 The re-run command](2.1.1-projects.md#the-re-run-command); screen: [Project page › Commands](screens/project-page.md#commands)
 - **Recovery code**: [2.10 Recovery codes](2.10-users-and-signing-in.md#recovery-codes); screen: [Account › Recovery codes](screens/account.md#recovery-codes)
 - **Reopen, reopen a Dropped Task**: [2.1.3 Reopen](2.1.3-tasks.md#reopen); screen: [Task page › Reopen window](screens/task-page.md#reopen-window)
@@ -274,6 +275,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Repository URL**: [5.5 Clones](5.5-git-and-isolation.md#clones); screen: [Projects › A git URL](screens/projects.md#a-git-url)
 - **Request**: [2.2 Calls](2.2-people.md#calls); [2.4.3 Calls from chats](2.4.3-consultations.md#calls-from-chats)
 - **Resolve**: [2.3.4 The Resolve Stage](2.3.4-publish.md#the-resolve-stage); [2.3.4 Resolve conflicts](2.3.4-publish.md#resolve-conflicts); screen: [Pull requests › Resolve conflicts](screens/pull-requests.md#resolve-conflicts)
+- **Roadmap, its items, an item's state, order, progress, archiving a Roadmap, Office actions on a Roadmap**: [2.1.7 Roadmap](2.1.7-roadmaps.md#roadmap); [2.1.7 Items](2.1.7-roadmaps.md#items); [2.1.7 An item's state](2.1.7-roadmaps.md#an-items-state); [2.1.7 Order](2.1.7-roadmaps.md#order); [2.1.7 Progress](2.1.7-roadmaps.md#progress); [2.1.7 Archiving a Roadmap](2.1.7-roadmaps.md#archiving-a-roadmap); [2.1.7 What a Roadmap doesn't do](2.1.7-roadmaps.md#what-a-roadmap-doesnt-do); [2.1.7 Office actions on a Roadmap](2.1.7-roadmaps.md#office-actions-on-a-roadmap); [2.1.2 Capturing into a Roadmap](2.1.2-ideas-and-attachments.md#capturing-into-a-roadmap); [5.3 Roadmaps live in Work](5.3-modules.md#roadmaps-live-in-work); screen: [Roadmaps section](screens/roadmaps.md#roadmaps-section)
 - **Role, Role card**: [2.2 Role](2.2-people.md#role); [2.2 Role card](2.2-people.md#role-card); screen: [People › Role card tab](screens/people.md#role-card-tab)
 - **Route back, Route limit, When a limit runs out**: [2.3.2 A route's limit](2.3.2-flows.md#a-routes-limit); [2.3.2 When a limit runs out](2.3.2-flows.md#when-a-limit-runs-out); screen: [Pipeline flow editor › Routes out](screens/pipeline-flow-editor.md#routes-out)
 - **Route drawing (Right angles, Curves, Straight lines)**: screen: [Pipeline flow editor › Route drawing](screens/pipeline-flow-editor.md#route-drawing)
@@ -343,6 +345,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### W
 
 - **Waiting for you**: [2.4.2 Waiting for you](2.4.2-decisions.md#waiting-for-you); [2.7 The tab counts Needs you and blinks for a new item](2.7-notifications.md#the-tab-counts-needs-you-and-blinks-for-a-new-item)
+- **Waits for (between Ideas and Initiatives), what counts as Done for a wait, waits carried over on shaping, a waiting Initiative's Tasks held at Start, Office actions on a wait**: [2.1.4 Waits for](2.1.4-initiatives.md#waits-for); [2.1.4 What counts as Done for a wait](2.1.4-initiatives.md#what-counts-as-done-for-a-wait); [2.1.4 Waits carried over on shaping](2.1.4-initiatives.md#waits-carried-over-on-shaping); [2.1.2 An Idea's waits](2.1.2-ideas-and-attachments.md#an-ideas-waits); [2.1.5 A waiting Initiative's Tasks are held](2.1.5-planning-and-start.md#a-waiting-initiatives-tasks-are-held); [2.1.4 Office actions on a wait](2.1.4-initiatives.md#office-actions-on-a-wait); screens: [Ideas section › Waits](screens/ideas.md#waits), [Initiative page › Waits for](screens/initiative-page.md#waits-for)
 - **What an Action runs from (a branch, a Task or an Initiative)**: [2.15 What it runs from](2.15-actions.md#what-it-runs-from); screen: [Project page › The Branch picker](screens/project-page.md#the-branch-picker)
 - **Window start, Start at set times, Start again after each reset**: [5.4.6 Starting the 5-hour window](5.4.6-stand-in-engines-and-usage-windows.md#starting-the-5-hour-window); [5.4.6 When it is skipped](5.4.6-stand-in-engines-and-usage-windows.md#when-it-is-skipped); screen: [Settings › Engines](screens/settings.md#engines)
 - **Workstation figure**: [4 Densities](4-ux-direction.md#densities); screen: [Shell › Workstation figure](screens/shell.md#workstation-figure)
@@ -409,9 +412,10 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.1.1 Projects](2.1.1-projects.md): Project, its settings, a Kind's default Pipeline, test targets, Project limit, Icon and Logo, Project commands, the re-run command, feature switches, GitHub issues.
   - [2.1.2 Ideas and Attachments](2.1.2-ideas-and-attachments.md): Idea, Attachment, Files space link, Attach a copy, Save to a Files space, text files and PDFs, pasted images.
   - [2.1.3 Tasks](2.1.3-tasks.md): Task, its Kind and bug details, its states, Ready, Description, Commit message, dependencies, Dropping, Drop reason, Reopen, GitHub issue, priority, History, Office actions on a Task, Off-board Tasks, setting up the run environment, archive, moving, Publish a branch Tasks.
-  - [2.1.4 Initiatives](2.1.4-initiatives.md): Initiative, its states, shaping, Plan the Initiative, its Pipeline, Back to Shaping, Publishing Tasks, Pause, its test instances.
+  - [2.1.4 Initiatives](2.1.4-initiatives.md): Initiative, its states, waits for between Ideas and Initiatives, shaping, Plan the Initiative, its Pipeline, Back to Shaping, Publishing Tasks, Pause, its test instances.
   - [2.1.5 Planning and Start](2.1.5-planning-and-start.md): Plan and Definition of Done, Planning, Auto mode, the queue for Start, overlaps, Usage estimates.
   - [2.1.6 Board and search](2.1.6-board-and-search.md): the board, the Kind filter, search, Saved views, Group by Initiative, the Pull requests and CI runs sections.
+  - [2.1.7 Roadmaps](2.1.7-roadmaps.md): Roadmap, its items and their states, order, progress, archiving, what it doesn't do, Office actions on a Roadmap.
 - [2.2 People](2.2-people.md): Role, Agent, Role card, authority, escalation, setting a Project up, presets, duties, the Office Manager, limits.
 - [2.3 Pipelines](2.3-pipelines.md): index of the pages below.
   - [2.3.1 Stages](2.3.1-stages.md): Stage kinds, what a Stage declares, how it ends, skipping, Review & fix, linked Stages.
@@ -458,7 +462,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Shell](screens/shell.md): rail, top bar, status strip, chat drawer, Needs you panel.
 - [Now](screens/now.md)
 - [Work board](screens/work-board.md): the Work page and its Tasks section.
-- [Ideas](screens/ideas.md), [Initiatives section](screens/initiatives-tab.md), [Pull requests](screens/pull-requests.md), [CI runs](screens/ci-runs.md), [Days](screens/days.md), [Archived](screens/archived.md): Work's other sections.
+- [Ideas](screens/ideas.md), [Initiatives section](screens/initiatives-tab.md), [Roadmaps section](screens/roadmaps.md), [Pull requests](screens/pull-requests.md), [CI runs](screens/ci-runs.md), [Days](screens/days.md), [Archived](screens/archived.md): Work's other sections.
 - [Publish a branch window](screens/publish-a-branch.md): opened from Work › Pull requests and the Project page.
 - [Task page](screens/task-page.md)
 - [Initiative page](screens/initiative-page.md)
@@ -535,12 +539,14 @@ Where each default lives, by page:
   - [Start Ready Tasks](2.1.4-initiatives.md#start-ready-tasks)
   - [Pause the Initiative](2.1.4-initiatives.md#pause-the-initiative)
   - [Office actions on an Initiative](2.1.4-initiatives.md#office-actions-on-an-initiative)
+  - [Office actions on a wait](2.1.4-initiatives.md#office-actions-on-a-wait)
   - [The Initiatives section is a board](2.1.4-initiatives.md#the-initiatives-section-is-a-board)
 - 2.1.5 Planning and Start
   - [Auto mode starts Off](2.1.5-planning-and-start.md#auto-mode-starts-off)
   - [Waiting on you while planning](2.1.5-planning-and-start.md#waiting-on-you-while-planning)
   - [The Planner joins on the first message](2.1.5-planning-and-start.md#the-planner-joins-on-the-first-message)
   - [A queue for Start](2.1.5-planning-and-start.md#a-queue-for-start)
+  - [A waiting Initiative's Tasks are held](2.1.5-planning-and-start.md#a-waiting-initiatives-tasks-are-held)
   - [Start past usage caps](2.1.5-planning-and-start.md#start-past-usage-caps)
   - [Overlaps at Start](2.1.5-planning-and-start.md#overlaps-at-start)
   - [A pause by the usage window](2.1.5-planning-and-start.md#a-pause-by-the-usage-window)
@@ -551,6 +557,11 @@ Where each default lives, by page:
   - [Group by Initiative](2.1.6-board-and-search.md#group-by-initiative)
   - [The Pull requests section](2.1.6-board-and-search.md#the-pull-requests-section)
   - [The CI runs section](2.1.6-board-and-search.md#the-ci-runs-section)
+- 2.1.7 Roadmaps
+  - [A Roadmap's name and goal](2.1.7-roadmaps.md#a-roadmaps-name-and-goal)
+  - [Dropped items are left out of progress](2.1.7-roadmaps.md#dropped-items-are-left-out-of-progress)
+  - [Ties go by when an item was added](2.1.7-roadmaps.md#ties-go-by-when-an-item-was-added)
+  - [A Roadmap is archived by hand](2.1.7-roadmaps.md#a-roadmap-is-archived-by-hand)
 - 2.2 People
   - [A Task waiting on the user or paused still counts](2.2-people.md#a-task-waiting-on-the-user-or-paused-still-counts), a Parked one counts against no limit
   - [The Office-wide limit on running Tasks](2.2-people.md#the-office-wide-limit-on-running-tasks)
@@ -652,6 +663,7 @@ Where each default lives, by page:
   - [Test instance Outcomes](2.7-notifications.md#test-instance-outcomes)
   - [Action run Outcomes](2.7-notifications.md#action-run-outcomes)
   - [Initiatives being shaped on Now](2.7-notifications.md#initiatives-being-shaped-on-now)
+  - [Ready to shape and ready to start on Now](2.7-notifications.md#ready-to-shape-and-ready-to-start-on-now)
   - [Today's figures](2.7-notifications.md#todays-figures)
   - [The tab counts Needs you and blinks for a new item](2.7-notifications.md#the-tab-counts-needs-you-and-blinks-for-a-new-item)
   - [A Decision in a chat isn't in Needs you](2.7-notifications.md#a-decision-in-a-chat-isnt-in-needs-you)
