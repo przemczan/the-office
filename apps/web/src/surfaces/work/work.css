@@ -98,6 +98,9 @@
 
 .board-card.edge-parked {
   --edge: var(--fg-3);
+}
+
+.board-card.edge-dashed {
   border-left-style: dashed;
 }
 

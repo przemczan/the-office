@@ -96,6 +96,15 @@ body,
   display: contents;
 }
 
+/* Create is blue: the Button's accent variant, its accent tokens pointed at the design system's blue,
+   which every palette keeps. */
+.shell-top-create {
+  --accent: var(--info);
+  --accent-hover: var(--blue-600);
+  --accent-press: var(--blue-700);
+  --fg-on-accent: var(--white);
+}
+
 /* ---- rail */
 .shell-rail {
   --rail-width: 56px;

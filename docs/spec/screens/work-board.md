@@ -129,7 +129,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 - A card is one link: its title opens the Task page ([task-page.md](task-page.md)); the whole card is stretched over by that link, and the menu, buttons and links on it sit above it.
 - Head row: the priority glyph before the title for High and Low only (Normal shows none), the title, and the **More** menu.
 - A card shows no Tags.
-- The edge is coloured for a Task waiting on you, a Paused one and a Dropped one only; a Parked card has a dashed, neutral edge.
+- The edge is coloured for a Task waiting on you, a Paused one and a Dropped one only; a Parked card's edge is dashed, neutral, or in the warning colour while it waits on you.
 - Under the title, one row of marks: the Project's mark first, then the others in this order.
 - On a phone no card drags: a tap opens the Task, its More is at least 44px and opens a sheet, and long titles wrap.
 
