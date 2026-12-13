@@ -6098,6 +6098,10 @@ button.initiative-track-body:hover .stage-mark {
   overflow-wrap: anywhere;
 }
 
+.roadmap-item-actions {
+  margin-top: 4px;
+}
+
 .roadmap-item.dropped {
   background: var(--surface-sunken);
 }

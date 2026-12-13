@@ -1115,6 +1115,7 @@ describe("barge-in", () => {
       initiativeName: () => Promise.resolve(undefined),
       projectWork: () => Promise.resolve({ taskIds: [], initiativeIds: [] }),
       ideaRecord: () => Promise.resolve(undefined),
+      roadmapRecord: () => Promise.resolve(undefined),
       isOwnWork: () => Promise.resolve(false),
     });
     const stageThread = await stageThreads.open(aStage({ roleKey: aPerson("Ada") }));
@@ -1425,6 +1426,7 @@ describe("Office tools on a Stage", () => {
       initiativeName: () => Promise.resolve(undefined),
       projectWork: () => Promise.resolve({ taskIds: [], initiativeIds: [] }),
       ideaRecord: () => Promise.resolve(undefined),
+      roadmapRecord: () => Promise.resolve(undefined),
       isOwnWork: () => Promise.resolve(false),
     });
     const { stageThread } = await aStageRun(request);

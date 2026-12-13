@@ -2,8 +2,8 @@ import type { OfficeToolSubject } from "../../engine/index.js";
 import { Injectable } from "@nestjs/common";
 
 /**
- * The records of Tasks, Initiatives and Ideas as an Agent reads them; undefined when there is no
- * such one.
+ * The records of Tasks, Initiatives, Ideas and Roadmaps as an Agent reads them; undefined when
+ * there is no such one.
  */
 export interface WorkRecordSource {
   taskRecord(taskId: string): Promise<string | undefined>;
@@ -46,6 +46,8 @@ export interface WorkRecordSource {
   /** The Tasks in the Project, archived ones too, and the Initiatives spanning it, by their ids. */
   projectWork(projectId: string): Promise<ProjectWork>;
   ideaRecord(ideaId: string): Promise<string | undefined>;
+  /** The Roadmap's record, as `read_roadmap` words it, which its page gives as the Open page. */
+  roadmapRecord(roadmapId: string): Promise<string | undefined>;
   /**
    * Whether the subject is the person's own work (spec 6 › Authority): a Task, Idea or Initiative
    * they created, a Task they worked a Stage of, or an Initiative they have a shaping Thread on.
@@ -138,6 +140,10 @@ export class WorkRecords implements WorkRecordSource {
 
   ideaRecord(ideaId: string): Promise<string | undefined> {
     return this.registered().ideaRecord(ideaId);
+  }
+
+  roadmapRecord(roadmapId: string): Promise<string | undefined> {
+    return this.registered().roadmapRecord(roadmapId);
   }
 
   isOwnWork(roleKey: string, subject: OfficeToolSubject): Promise<boolean> {

@@ -180,6 +180,18 @@ export function addedToast(itemName: string, roadmapName: string): string {
   return `${itemName} is in the Roadmap ${roadmapName}.`;
 }
 
+/** After Add an item added every chosen item: the one item's toast, or how many joined. */
+export function addedAllToast(itemNames: readonly string[], roadmapName: string): string {
+  const [only] = itemNames;
+  if (itemNames.length === 1 && only !== undefined) return addedToast(only, roadmapName);
+  return `${itemNames.length} items are in the Roadmap ${roadmapName}.`;
+}
+
+/** The alert's title when Add an item's service refused some of the chosen items. */
+export function notAddedTitle(refusedCount: number): string {
+  return refusedCount === 1 ? "The item can't be added" : `${refusedCount} items can't be added`;
+}
+
 export function takenOutToast(itemName: string, roadmapName: string): string {
   return `${itemName} is no longer in the Roadmap ${roadmapName}.`;
 }
@@ -237,15 +249,19 @@ function byName(a: WaitCandidate, b: WaitCandidate): number {
 }
 
 /**
- * What Add an item offers: new Ideas and Initiatives not Dropped, in every Project, in no Roadmap
- * (spec screens/roadmaps.md, "Add an item"). Initiatives first, then Ideas, each by name.
+ * What Add an item offers: new Ideas and Initiatives not Dropped, in no Roadmap, Office-wide or in
+ * at least one of the Roadmap's Projects (spec screens/roadmaps.md, "Add an item"). Initiatives
+ * first, then Ideas, each by name.
  */
 export function roadmapCandidates(
   ideas: readonly Idea[],
   initiatives: readonly Initiative[],
   roadmaps: readonly Pick<RoadmapSummary, "items">[],
+  roadmapProjectIds: readonly string[],
 ): WaitCandidate[] {
   const held = new Set(roadmaps.flatMap(({ items }) => items.map(({ id }) => id)));
+  const inRoadmapProjects = ({ projectIds }: WaitCandidate): boolean =>
+    projectIds.length === 0 || projectIds.some((id) => roadmapProjectIds.includes(id));
   return [
     ...initiatives
       .filter(({ id, state }) => state !== "dropped" && !held.has(id))
@@ -255,6 +271,7 @@ export function roadmapCandidates(
         name,
         projectIds,
       }))
+      .filter(inRoadmapProjects)
       .toSorted(byName),
     ...ideas
       .filter(({ id, state }) => state === "new" && !held.has(id))
@@ -264,8 +281,18 @@ export function roadmapCandidates(
         name: title,
         projectIds: projectId === null ? [] : [projectId],
       }))
+      .filter(inRoadmapProjects)
       .toSorted(byName),
   ];
+}
+
+export function nothingToAddWords(roadmapName: string): string {
+  return `Nothing to add: every new Idea and Initiative of ${roadmapName}'s Projects is in a Roadmap. Capture an Idea first.`;
+}
+
+/** Add an item's button: "Add", or "Add <n>" with several chosen. */
+export function addButtonWords(chosenCount: number): string {
+  return chosenCount > 1 ? `Add ${chosenCount}` : "Add";
 }
 
 /** The Roadmaps an Idea or Initiative can be added to from its own page: those not archived. */

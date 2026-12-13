@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { RoadmapItemWait } from "@the-office/contracts";
 import { anIdea, anInitiative, anItem, aRoadmapSummary, rid } from "./roadmap.fixtures.ts";
 import {
+  addButtonWords,
+  addedAllToast,
   draftProblem,
+  notAddedTitle,
+  nothingToAddWords,
   firstProjectsFor,
   itemStateWords,
   itemTasksWords,
@@ -103,12 +107,54 @@ describe("what can join a Roadmap", () => {
         anInitiative(6, { name: "Dropped", state: "dropped" }),
       ],
       [aRoadmapSummary(9, { items: [{ kind: "idea", id: rid(3) }] })],
+      ["billing"],
     );
 
     expect(candidates.map(({ name }) => name)).toEqual(["Done", "Apple", "Zebra"]);
     expect(candidates[1]?.projectIds).toEqual(["billing"]);
   });
 
+  it("offers only Office-wide records and those in at least one of the Roadmap's Projects", () => {
+    const candidates = roadmapCandidates(
+      [
+        anIdea(1, { title: "Office-wide" }),
+        anIdea(2, { title: "Billing idea", projectId: "billing" }),
+        anIdea(3, { title: "Website idea", projectId: "website" }),
+      ],
+      [
+        anInitiative(4, { name: "Spanning", projectIds: ["website", "mobile"] }),
+        anInitiative(5, { name: "Elsewhere", projectIds: ["website"] }),
+      ],
+      [],
+      ["billing", "mobile"],
+    );
+
+    expect(candidates.map(({ name }) => name)).toEqual(["Spanning", "Billing idea", "Office-wide"]);
+  });
+});
+
+describe("Add an item's words", () => {
+  it("toasts one item by name and several by count", () => {
+    expect(addedAllToast(["Offline mode"], "v1")).toBe("Offline mode is in the Roadmap v1.");
+    expect(addedAllToast(["A", "B", "C"], "v1")).toBe("3 items are in the Roadmap v1.");
+  });
+
+  it("names the button and the refusal by how many", () => {
+    expect(addButtonWords(0)).toBe("Add");
+    expect(addButtonWords(1)).toBe("Add");
+    expect(addButtonWords(2)).toBe("Add 2");
+    expect(notAddedTitle(1)).toBe("The item can't be added");
+    expect(notAddedTitle(2)).toBe("2 items can't be added");
+  });
+
+  it("says nothing is left to add from the Roadmap's Projects", () => {
+    expect(nothingToAddWords("v1")).toBe(
+      "Nothing to add: every new Idea and Initiative of v1's Projects is in a Roadmap. Capture an Idea first.",
+    );
+  });
+});
+
+describe("adding from a record's own page", () => {
   it("adds from an Idea or an Initiative only to a Roadmap not archived", () => {
     const open = aRoadmapSummary(1);
     expect(

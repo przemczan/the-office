@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { attachmentSchema, ideaSchema, initiativeSchema, taskSchema } from "@the-office/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { WorkRecords } from "../../../conversations/index.js";
+import { ANN_LEE } from "../../domain/work.fixtures.js";
+import { RoadmapService } from "../../application/roadmap-service.js";
+import { roadmapText } from "../../domain/roadmap-words.js";
 import {
   sendJson,
   startWorkApplication,
@@ -129,6 +132,23 @@ describe("the records of mentioned Tasks, Initiatives and Ideas", () => {
     expect(record).toMatch(/^Offline sync \(Initiative [\w-]+\)\n- shaping; spans no Project yet/);
   });
 
+  it("give a Roadmap's record as read_roadmap words it", async () => {
+    const roadmaps = work.app.get(RoadmapService);
+    const { roadmap } = await roadmaps.create(
+      {
+        name: "Family v1",
+        goal: "A family can use it daily",
+        projectIds: [`project-${randomUUID()}`],
+      },
+      ANN_LEE,
+    );
+
+    const record = await work.app.get(WorkRecords).roadmapRecord(roadmap.id);
+
+    expect(record).toBe(roadmapText(await roadmaps.read(roadmap.id)));
+    expect(record).toContain("Family v1");
+  });
+
   it("give an Initiative's name and a Project's Tasks with the Initiatives spanning it", async () => {
     const projectId = `project-${randomUUID()}`;
     const idea = ideaSchema.parse(
@@ -178,5 +198,6 @@ describe("the records of mentioned Tasks, Initiatives and Ideas", () => {
     await expect(records.initiativeRecord(randomUUID())).resolves.toBeUndefined();
     await expect(records.initiativeName(randomUUID())).resolves.toBeUndefined();
     await expect(records.ideaRecord(randomUUID())).resolves.toBeUndefined();
+    await expect(records.roadmapRecord(randomUUID())).resolves.toBeUndefined();
   });
 });

@@ -5,13 +5,13 @@ import {
   Alert,
   Badge,
   Button,
+  CheckboxList,
   Dialog,
   EmptyState,
   Icon,
   IconButton,
   Input,
   Menu,
-  RadioGroup,
   Tabs,
   usePhone,
   type MenuItem,
@@ -31,9 +31,10 @@ import { ideaQueries, initiativeQueries } from "../../api/work.ts";
 import { useCopyText } from "../../shell/copy-text.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
 import { ProjectChip } from "../../shell/project-chip.tsx";
-import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { refusalReasons } from "../../shell/refusal-alert.tsx";
 import { dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
+import { IdeaShapingActions } from "./idea-actions.tsx";
 import { RoadmapDiagram } from "./roadmap-diagram.tsx";
 import {
   RecordLink,
@@ -42,7 +43,8 @@ import {
   useRoadmapAnswer,
 } from "./roadmap-parts.tsx";
 import {
-  addedToast,
+  addButtonWords,
+  addedAllToast,
   archivedToast,
   ITEM_STATE_MARKS,
   itemStateWords,
@@ -51,6 +53,8 @@ import {
   ITEMS_LIST_NAME,
   madeByWords,
   NO_ITEM_IN_ROADMAP,
+  notAddedTitle,
+  nothingToAddWords,
   restoredToast,
   roadmapCandidates,
   savedToast,
@@ -322,6 +326,9 @@ function ItemRow({
           {tasks && <span className="roadmap-item-tasks">{tasks}</span>}
         </span>
         {item.waitsFor.length > 0 && <WaitsLine waits={item.waitsFor} />}
+        {item.kind === "idea" && roadmap.archivedAt === null && isNewItem(item) && (
+          <NewIdeaActions ideaId={item.id} />
+        )}
       </div>
       {roadmap.archivedAt === null && (
         <IconButton
@@ -334,6 +341,18 @@ function ItemRow({
       )}
     </article>
   );
+}
+
+/** An item not yet shaped: Ready to shape, or Waiting for what it waits for. */
+function isNewItem({ state }: RoadmapItem): boolean {
+  return state === "ready-to-shape" || state === "waiting";
+}
+
+/** A new Idea item's shaping actions, as on its card on Ideas, once the Idea is read. */
+function NewIdeaActions({ ideaId }: { readonly ideaId: string }): ReactNode {
+  const idea = useQuery(ideaQueries.list()).data?.find(({ id }) => id === ideaId);
+  if (idea?.state !== "new") return null;
+  return <IdeaShapingActions idea={idea} size="sm" className="roadmap-item-actions" />;
 }
 
 /** "Waits for “A”, “B”", each a link with its mark: (done), (dropped) struck, (outside this Roadmap). */
@@ -389,9 +408,16 @@ function EditRoadmapWindow({
   );
 }
 
+/** An item Add an item couldn't add, with why. */
+interface RefusedItem {
+  readonly candidate: WaitCandidate;
+  readonly error: Error;
+}
+
 /**
- * Add an item: one search over the new Ideas and the Initiatives not Dropped of every Project that
- * are in no Roadmap, and Add; a refusal shows in the window in the service's words.
+ * Add an item: one search over the new Ideas and the Initiatives not Dropped, in no Roadmap, that
+ * are Office-wide or in the Roadmap's Projects; several can be chosen and are added one after
+ * another, and any refused stay listed in the window with the service's words.
  */
 function AddAnItemDialog({
   roadmap,
@@ -407,41 +433,81 @@ function AddAnItemDialog({
   const showToast = useToast();
   const answered = useRoadmapAnswer();
   const [search, setSearch] = useState("");
-  const [chosen, setChosen] = useState<string>();
+  const [chosenIds, setChosenIds] = useState<readonly string[]>([]);
   const read = ideas !== undefined && initiatives !== undefined && roadmaps !== undefined;
-  const candidates = read ? roadmapCandidates(ideas, initiatives, roadmaps) : [];
+  const candidates = read
+    ? roadmapCandidates(ideas, initiatives, roadmaps, roadmap.projectIds)
+    : [];
   const found = candidatesMatching(candidates, search);
-  // A choice the search hides is no longer what the user sees chosen.
-  const chosenOne = found.find(({ id }) => id === chosen);
+  // The search narrows what is shown, not what is chosen; chosen items are added in the list's order.
+  const chosen = candidates.filter(({ id }) => chosenIds.includes(id));
   const adding = useMutation({
-    mutationFn: (candidate: WaitCandidate) => addToRoadmap(roadmap.id, candidate.id),
-    onSuccess: async (changed, candidate) => {
-      showToast(addedToast(candidate.name, changed.name));
+    mutationFn: async (items: readonly WaitCandidate[]) => {
+      const refused: RefusedItem[] = [];
+      let changed: Roadmap | undefined;
+      for (const candidate of items) {
+        try {
+          changed = await addToRoadmap(roadmap.id, candidate.id);
+        } catch (error) {
+          refused.push({
+            candidate,
+            error: error instanceof Error ? error : new Error(String(error)),
+          });
+          continue;
+        }
+        await answered(changed);
+      }
+      return { refused, changed };
+    },
+    onSuccess: ({ refused, changed }, items) => {
+      const refusedIds = refused.map(({ candidate }) => candidate.id);
+      setChosenIds(refusedIds);
+      if (refused.length > 0) return;
+      showToast(
+        addedAllToast(
+          items.map(({ name }) => name),
+          changed?.name ?? roadmap.name,
+        ),
+      );
       onClose();
-      await answered(changed);
     },
   });
+  const refused = adding.data?.refused ?? [];
+  const chooseShown = (shownIds: readonly string[]): void => {
+    const shown = new Set(found.map(({ id }) => id));
+    setChosenIds([...chosenIds.filter((id) => !shown.has(id)), ...shownIds]);
+  };
   return (
     <Dialog
       size="medium"
       title={`Add to ${roadmap.name}`}
-      unsavedChanges={chosenOne !== undefined}
+      unsavedChanges={chosen.length > 0}
       onClose={onClose}
       actions={
         <Button
           loading={adding.isPending}
-          disabled={chosenOne === undefined}
-          {...(chosenOne === undefined && { title: "Choose an Idea or an Initiative." })}
+          disabled={chosen.length === 0}
+          {...(chosen.length === 0 && { title: "Choose an Idea or an Initiative." })}
           onClick={() => {
-            if (chosenOne !== undefined) adding.mutate(chosenOne);
+            if (chosen.length > 0) adding.mutate(chosen);
           }}
         >
-          Add
+          {addButtonWords(chosen.length)}
         </Button>
       }
     >
       <div className="dialog-stack">
-        {adding.error && <RefusalAlert title="The item can't be added" error={adding.error} />}
+        {refused.length > 0 && (
+          <Alert tone="danger" title={notAddedTitle(refused.length)}>
+            <ul className="refusal-reasons">
+              {refused.map(({ candidate, error }) => (
+                <li key={candidate.id}>
+                  {candidate.name}: {refusalReasons(error).join(" ")}
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        )}
         <Input
           aria-label="Idea or Initiative"
           placeholder="Find an Idea or an Initiative by its name"
@@ -452,13 +518,12 @@ function AddAnItemDialog({
         {!read ? (
           <p className="task-quiet">Reading the Ideas and Initiatives…</p>
         ) : candidates.length === 0 ? (
-          <p className="task-quiet">
-            Nothing to add: every new Idea and Initiative is in a Roadmap. Capture an Idea first.
-          </p>
+          <p className="task-quiet">{nothingToAddWords(roadmap.name)}</p>
         ) : found.length === 0 ? (
           <p className="task-quiet">No Idea or Initiative is named “{search.trim()}”.</p>
         ) : (
-          <RadioGroup
+          <CheckboxList
+            label="Ideas and Initiatives"
             options={found.map((candidate) => ({
               value: candidate.id,
               label: (
@@ -475,8 +540,8 @@ function AddAnItemDialog({
                 </span>
               ),
             }))}
-            value={chosenOne?.id}
-            onChange={setChosen}
+            values={chosenIds}
+            onChange={chooseShown}
           />
         )}
       </div>

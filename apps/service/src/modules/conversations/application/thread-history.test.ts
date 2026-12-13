@@ -90,6 +90,7 @@ beforeAll(async () => {
           : { taskIds: [], initiativeIds: [] },
       ),
     ideaRecord: () => Promise.resolve(undefined),
+    roadmapRecord: () => Promise.resolve(undefined),
     isOwnWork: () => Promise.resolve(false),
   });
   history = app.get(ThreadHistory);

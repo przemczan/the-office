@@ -16,6 +16,7 @@ export const NO_WORK_RECORDS: WorkRecordSource = {
   initiativeName: () => Promise.resolve(undefined),
   projectWork: () => Promise.resolve({ taskIds: [], initiativeIds: [] }),
   ideaRecord: () => Promise.resolve(undefined),
+  roadmapRecord: () => Promise.resolve(undefined),
   isOwnWork: () => Promise.resolve(false),
 };
 

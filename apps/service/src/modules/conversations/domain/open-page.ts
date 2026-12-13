@@ -11,7 +11,8 @@ export type OpenPage =
   | { readonly kind: "initiative"; readonly initiativeId: string }
   | { readonly kind: "idea"; readonly ideaId: string }
   | { readonly kind: "person"; readonly roleKey: string }
-  | { readonly kind: "project"; readonly projectId: string };
+  | { readonly kind: "project"; readonly projectId: string }
+  | { readonly kind: "roadmap"; readonly roadmapId: string };
 
 /** The Open page's record as the session reads it; undefined when The Office has no such record. */
 export interface OpenPageRecord {
@@ -104,6 +105,8 @@ function openPageKey(page: OpenPage): string {
       return `person:${page.roleKey}`;
     case "project":
       return `project:${page.projectId}`;
+    case "roadmap":
+      return `roadmap:${page.roadmapId}`;
   }
 }
 
@@ -119,5 +122,7 @@ function goneWords(page: OpenPage): string {
       return `The Office has no Role ${page.roleKey}.`;
     case "project":
       return `The Office has no Project ${page.projectId}.`;
+    case "roadmap":
+      return `The Office has no Roadmap ${page.roadmapId}.`;
   }
 }

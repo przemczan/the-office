@@ -92,6 +92,8 @@ export class MentionedRecords {
         return this.people.of(page.roleKey);
       case "project":
         return this.projects.of(page.projectId);
+      case "roadmap":
+        return this.work.roadmapRecord(page.roadmapId);
     }
   }
 

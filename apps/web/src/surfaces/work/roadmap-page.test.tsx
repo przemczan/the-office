@@ -264,16 +264,10 @@ describe("Add an item", () => {
     act(() => buttonNamed(page, "Add an item")?.click());
 
     await until(() => expect(document.body.textContent).toContain("Add to NotHomeAlone v1"));
-    await until(() =>
-      expect(
-        [...document.body.querySelectorAll('[role="radio"]')].map((radio) =>
-          radio.closest("label")?.textContent?.trim(),
-        ),
-      ).toEqual([expect.stringContaining("Export")]),
-    );
+    await until(() => expect(candidateNames()).toEqual([expect.stringContaining("Export")]));
     expect(document.body.querySelector('input[aria-label="Idea or Initiative"]')).not.toBeNull();
 
-    act(() => document.body.querySelector<HTMLElement>('[role="radio"]')?.click());
+    tick("Export");
     await press(document.body, "Add");
 
     await until(() =>
@@ -296,12 +290,154 @@ describe("Add an item", () => {
     });
     await until(() => expect(buttonNamed(page, "Add an item")).toBeDefined());
     act(() => buttonNamed(page, "Add an item")?.click());
-    await until(() => expect(document.body.querySelector('[role="radio"]')).not.toBeNull());
-    act(() => document.body.querySelector<HTMLElement>('[role="radio"]')?.click());
+    await until(() => expect(candidateNames()).toHaveLength(1));
+    tick("Export");
     await press(document.body, "Add");
 
     await until(() => expect(document.body.textContent).toContain("The item can't be added"));
-    expect(document.body.textContent).toContain("take it out there first.");
+    expect(document.body.textContent).toContain(
+      "Export: Export is in the Roadmap Other: take it out there first.",
+    );
+  });
+
+  it("offers only Office-wide records and those of the Roadmap's Projects", async () => {
+    const roadmap = aRoadmap(1, [], { name: "NotHomeAlone v1", projectIds: ["billing"] });
+    const { page } = await openRoadmap(roadmap, {
+      "GET /api/ideas": () => ({
+        status: 200,
+        body: [
+          anIdea(21, { title: "Office-wide" }),
+          anIdea(22, { title: "Website idea", projectId: "website" }),
+        ],
+      }),
+      "GET /api/initiatives": () => ({
+        status: 200,
+        body: [anInitiative(23, { name: "Billing work", projectIds: ["billing", "website"] })],
+      }),
+    });
+    await until(() => expect(buttonNamed(page, "Add an item")).toBeDefined());
+    act(() => buttonNamed(page, "Add an item")?.click());
+
+    await until(() =>
+      expect(candidateNames()).toEqual([
+        expect.stringContaining("Billing work"),
+        expect.stringContaining("Office-wide"),
+      ]),
+    );
+  });
+
+  it("adds every item ticked, one after another, with one toast", async () => {
+    const roadmap = aRoadmap(1, [], { name: "NotHomeAlone v1" });
+    const { page } = await openRoadmap(roadmap, {
+      "GET /api/ideas": () => ({
+        status: 200,
+        body: [anIdea(21, { title: "Export" }), anIdea(22, { title: "Import" })],
+      }),
+      "GET /api/initiatives": () => ({ status: 200, body: [] }),
+      [`POST /api/roadmaps/${roadmap.id}/items`]: () => ({ status: 201, body: roadmap }),
+    });
+    await until(() => expect(buttonNamed(page, "Add an item")).toBeDefined());
+    act(() => buttonNamed(page, "Add an item")?.click());
+    await until(() => expect(candidateNames()).toHaveLength(2));
+
+    tick("Export");
+    // The search narrows what is shown, not what is ticked.
+    search("Imp");
+    tick("Import");
+    await press(document.body, "Add 2");
+
+    await until(() =>
+      expect(document.body.textContent).toContain("2 items are in the Roadmap NotHomeAlone v1."),
+    );
+    expect(document.body.textContent).not.toContain("Add to NotHomeAlone v1");
+    expect(
+      sent.filter(({ request }) => request.startsWith("POST")).map(({ body }) => body),
+    ).toEqual([{ itemId: rid(21) }, { itemId: rid(22) }]);
+  });
+
+  it("keeps the window open with each refused item and its reason, the others added", async () => {
+    const roadmap = aRoadmap(1, [], { name: "NotHomeAlone v1" });
+    const { page } = await openRoadmap(roadmap, {
+      "GET /api/ideas": () => ({
+        status: 200,
+        body: [anIdea(21, { title: "Export" }), anIdea(22, { title: "Import" })],
+      }),
+      "GET /api/initiatives": () => ({ status: 200, body: [] }),
+      [`POST /api/roadmaps/${roadmap.id}/items`]: (body) =>
+        (body as { itemId: string }).itemId === rid(21)
+          ? { status: 201, body: roadmap }
+          : { status: 409, body: { message: "Import is in the Roadmap Other." } },
+    });
+    await until(() => expect(buttonNamed(page, "Add an item")).toBeDefined());
+    act(() => buttonNamed(page, "Add an item")?.click());
+    await until(() => expect(candidateNames()).toHaveLength(2));
+
+    tick("Export");
+    tick("Import");
+    await press(document.body, "Add 2");
+
+    await until(() => expect(document.body.textContent).toContain("The item can't be added"));
+    expect(document.body.textContent).toContain("Import: Import is in the Roadmap Other.");
+    expect(document.body.textContent).toContain("Add to NotHomeAlone v1");
+    expect(sent.filter(({ request }) => request.startsWith("POST"))).toHaveLength(2);
+  });
+});
+
+/** The names Add an item offers, as their checkboxes' labels read. */
+function candidateNames(): (string | undefined)[] {
+  return [...document.body.querySelectorAll('input[type="checkbox"]')].map((box) =>
+    box.closest("label")?.textContent?.trim(),
+  );
+}
+
+function tick(name: string): void {
+  const box = [...document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(
+    (each) => each.closest("label")?.textContent?.includes(name),
+  );
+  if (!box) throw new Error(`No item ${name} to tick`);
+  act(() => box.click());
+}
+
+function search(words: string): void {
+  const input = document.body.querySelector<HTMLInputElement>(
+    'input[aria-label="Idea or Initiative"]',
+  );
+  if (!input) throw new Error("No search");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, words);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+describe("a Roadmap's new Idea items", () => {
+  const IDEAS = {
+    "GET /api/ideas": () => ({
+      status: 200,
+      body: [
+        anIdea(13, { title: "Dark mode" }),
+        anIdea(14, { title: "Old idea", state: "dropped" }),
+      ],
+    }),
+  };
+
+  it("carry the Idea's shaping actions; Initiatives and Dropped Ideas don't", async () => {
+    const { page } = await openRoadmap(PLAN, IDEAS);
+
+    await until(() =>
+      expect(buttonNamed(itemRow(page, "Dark mode"), "Shape into a Task")).toBeDefined(),
+    );
+    expect(itemRow(page, "Dark mode").textContent).toContain("Shape into an Initiative");
+    expect(buttonNamed(itemRow(page, "Sync"), "Shape into a Task")).toBeUndefined();
+    expect(buttonNamed(itemRow(page, "Old idea"), "Shape into a Task")).toBeUndefined();
+  });
+
+  it("carry none while the Roadmap is archived", async () => {
+    const archived = { ...PLAN, archivedAt: "2026-11-12T09:00:00.000Z" };
+    const { page } = await openRoadmap(archived, IDEAS);
+
+    await until(() => expect(itemNames(page)).toContain("Dark mode"));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(buttonNamed(itemRow(page, "Dark mode"), "Shape into a Task")).toBeUndefined();
   });
 });
 

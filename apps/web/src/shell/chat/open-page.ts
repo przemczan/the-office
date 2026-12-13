@@ -9,6 +9,7 @@ const INITIATIVE_PAGE = "/work/initiatives/$initiativeId" satisfies RouteId;
 const IDEAS_PAGE = "/work/ideas" satisfies RouteId;
 const PERSON_PAGE = "/people/$roleKey" satisfies RouteId;
 const PROJECT_PAGE = "/projects/$projectId" satisfies RouteId;
+const ROADMAP_PAGE = "/work/roadmaps/$roadmapId" satisfies RouteId;
 
 /** What the Open page is read from: a route the router matched, with its params and search. */
 export interface MatchedRoute {
@@ -19,9 +20,10 @@ export interface MatchedRoute {
 
 /**
  * The Open page (spec §2.4) of the routes matched now: a Task's page (a Decision window on it
- * still the Task), an Initiative's, an Idea open on Work › Ideas, a person's or a Project's page,
- * any of their tabs or sections. Undefined on any other page, and on an address naming no record
- * the service would take, such as a mistyped Task id, so a message can still be sent there.
+ * still the Task), an Initiative's, an Idea open on Work › Ideas, a person's, a Project's or a
+ * Roadmap's page, any of their tabs or sections. Undefined on any other page, and on an address
+ * naming no record the service would take, such as a mistyped Task id, so a message can still be
+ * sent there.
  */
 export function openPageOf(matches: readonly MatchedRoute[]): OpenPage | undefined {
   for (const { routeId, params, search } of matches) {
@@ -57,6 +59,10 @@ function pageOf(routeId: string, params: object, search: object): OpenPage | und
     case PROJECT_PAGE: {
       const projectId = textIn(params, "projectId");
       return projectId === undefined ? undefined : { kind: "project", projectId };
+    }
+    case ROADMAP_PAGE: {
+      const roadmapId = textIn(params, "roadmapId");
+      return roadmapId === undefined ? undefined : { kind: "roadmap", roadmapId };
     }
     default:
       return undefined;

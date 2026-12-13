@@ -20,6 +20,7 @@ import { planningThreadOf, type Initiative } from "../../domain/initiative.js";
 import { InitiativeNotFound } from "../../domain/initiative-not-found.js";
 import { PLANS } from "../../domain/duties.js";
 import { RoadmapNotFound } from "../../domain/roadmap.js";
+import { roadmapText } from "../../domain/roadmap-words.js";
 import { plansTheTask } from "../../domain/planning.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import type { Author } from "../../domain/author.js";
@@ -29,7 +30,8 @@ import { TaskThreads } from "../../ports/task-threads.js";
 
 /**
  * Gives Conversations the records of the Tasks, Initiatives and Ideas the user mentions in a chat,
- * worded as `read_task`, `read_initiative` and `read_idea` word them, with their linked records, the
+ * worded as `read_task`, `read_initiative` and `read_idea` word them, with their linked records, a
+ * Roadmap's as `read_roadmap` words it for its page open beside the chat, the
  * titles of the Tasks a Link card is about, and the Attachments of a Task a Decision may name,
  * which tell too whether a Decision in an Initiative's planning Thread names one of its Tasks, and
  * the names and Projects `read_threads` reads Threads on Tasks and Initiatives by.
@@ -226,6 +228,15 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
       return await this.ideaRecords.recordText(ideaId);
     } catch (error) {
       if (error instanceof IdeaNotFound) return undefined;
+      throw error;
+    }
+  }
+
+  async roadmapRecord(roadmapId: string): Promise<string | undefined> {
+    try {
+      return roadmapText(await this.roadmaps.read(roadmapId));
+    } catch (error) {
+      if (error instanceof RoadmapNotFound) return undefined;
       throw error;
     }
   }

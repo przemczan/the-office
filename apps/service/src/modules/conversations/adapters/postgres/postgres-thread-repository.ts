@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { openPageSchema } from "@the-office/contracts";
 import {
   and,
   asc,
@@ -714,14 +715,30 @@ function toMessage({ body, id, threadId, at }: MessageRow): Message {
   return { ...toMessageDraft(body), id, threadId, at };
 }
 
-/** The message as kept, with a line kept before the form read as the answer to one question. */
+/**
+ * The message as kept, with a line kept before the form read as the answer to one question, and a
+ * user's message without an Open page of a kind this release doesn't know, which a later release
+ * kept: the log still reads after an update is rolled back (spec §5.1).
+ */
 function toMessageDraft(body: SavedMessage): MessageDraft {
+  if (body.kind === "user") return withKnownOpenPage(body);
   if (body.kind !== "decision-answer") return body;
   const { answer, formAnswer, ...line } = body;
   return {
     ...line,
     answer: formAnswer ? fromSavedFormAnswer(formAnswer) : formAnswerFromOne(answer),
   };
+}
+
+/** The user's message, its Open page left out when it isn't one this release reads. */
+function withKnownOpenPage(
+  message: Extract<MessageDraft, { readonly kind: "user" }>,
+): Extract<MessageDraft, { readonly kind: "user" }> {
+  if (message.openPage === undefined || openPageSchema.safeParse(message.openPage).success) {
+    return message;
+  }
+  const { openPage: _unknown, ...rest } = message;
+  return rest;
 }
 
 /** What a Decision is saved as; the approval it gave a held call is spent apart from it. */

@@ -340,6 +340,44 @@ describe("PostgresThreadRepository", () => {
     await expect(repository.messages(thread.id)).resolves.toEqual(messages);
   });
 
+  it("reads a user's message whose Open page a later release kept, of a kind unknown here, without it", async () => {
+    const thread = aThreadOfItsOwn(`role-${randomUUID()}`);
+    await repository.add(thread);
+    const roadmapId = randomUUID();
+    const kept = {
+      kind: "user",
+      text: "What is next?",
+      delivery: "delivered",
+      writtenBy: BEN_ITO,
+    } as const;
+    const [known, later] = [randomUUID(), randomUUID()];
+    await database()
+      .insert(threadMessages)
+      .values([
+        {
+          id: known,
+          threadId: thread.id,
+          at: AT,
+          body: { ...kept, openPage: { kind: "roadmap", roadmapId } },
+        },
+        {
+          id: later,
+          threadId: thread.id,
+          at: AT,
+          body: {
+            ...kept,
+            openPage: { kind: "a-page-to-come", pageId: "p-1" },
+          } as never,
+        },
+      ]);
+
+    const [first, second] = await repository.messages(thread.id);
+
+    expect(first).toMatchObject({ id: known, openPage: { kind: "roadmap", roadmapId } });
+    expect(second).toMatchObject({ id: later, kind: "user", text: "What is next?" });
+    expect(second).not.toHaveProperty("openPage");
+  });
+
   it("reads the messages logged in a range, by the Threads' person and home, the first logged first", async () => {
     const roleKey = `role-${randomUUID()}`;
     const taskId = randomUUID();

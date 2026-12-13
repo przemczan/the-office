@@ -10,6 +10,7 @@ export const openPageSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("idea"), ideaId: z.uuid() }),
   z.object({ kind: z.literal("person"), roleKey: z.string().min(1) }),
   z.object({ kind: z.literal("project"), projectId: z.string().min(1) }),
+  z.object({ kind: z.literal("roadmap"), roadmapId: z.uuid() }),
 ]);
 export type OpenPage = z.infer<typeof openPageSchema>;
 
@@ -30,5 +31,7 @@ function openPageKey(page: OpenPage): string {
       return `person:${page.roleKey}`;
     case "project":
       return `project:${page.projectId}`;
+    case "roadmap":
+      return `roadmap:${page.roadmapId}`;
   }
 }

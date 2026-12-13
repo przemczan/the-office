@@ -1,20 +1,6 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseMutationResult,
-} from "@tanstack/react-query";
-import {
-  TASK_KINDS,
-  type Idea,
-  type Initiative,
-  type Project,
-  type Role,
-  type Task,
-  type TaskKind,
-  type TaskSummary,
-} from "@the-office/contracts";
-import { Alert, Button, Icon, IconButton, Menu, SplitButton } from "@the-office/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Idea, Initiative, Project, Role, TaskSummary } from "@the-office/contracts";
+import { Alert, Button, Icon, IconButton, Menu } from "@the-office/ui";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { roleQueries } from "../../api/people.ts";
@@ -44,22 +30,11 @@ import { dayAndClockOf, dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { useSignedInUserId } from "../../shell/use-user-name.ts";
 import { EditIdeaDialog } from "./edit-idea-dialog.tsx";
-import { ShapeIdeaDialog, type IdeaShapeChoice } from "../../shell/work/shape-idea-dialog.tsx";
-import { KindGlyph } from "../../shell/work/task-state-badge.tsx";
-import { useIdeaPlanning } from "../../shell/work/use-idea-planning.ts";
-import { useShaper } from "./use-shaper.ts";
-import { usePlanner } from "../../shell/work/use-planner.ts";
 import { authorName, projectIdsOfIdea } from "../../shell/work/work-words.ts";
 import { IdeaHistory } from "./history-block.tsx";
-import {
-  actionToneClassName,
-  RecordActions,
-  withActionItems,
-  type ActionTone,
-  type RecordAction,
-} from "./record-actions.tsx";
+import { useIdeaShapingActions } from "./idea-actions.tsx";
+import { RecordActions, withActionItems } from "./record-actions.tsx";
 import { SelectableAttachments } from "./select-attachments.tsx";
-import { useShaping, useShapingIntoInitiative } from "./use-shaping.ts";
 import { RecordRoadmapChip, useRoadmapMenuItem } from "./roadmap-parts.tsx";
 import { AddWaitDialog, IdeaWaits, WaitingBadge } from "./waits-section.tsx";
 import { ideaTakesWaits } from "./waits-words.ts";
@@ -156,24 +131,6 @@ function useScrolledToLinked(
 /** The Idea card's More item that opens the Files space picker (spec screens/ideas.md, "More menu"). */
 const ATTACH_FROM_A_FILES_SPACE = "Attach from a Files space…";
 
-/** What a new Idea can become from its card: a Task in Backlog, or one planned at once. */
-type IdeaAction = "shape" | "plan";
-
-interface IdeaActionWords {
-  readonly label: string;
-  readonly icon: string;
-  readonly tone: ActionTone;
-  /** Takes the Project's id, and for shaping the Kind. */
-  readonly mutation: UseMutationResult<Task, Error, IdeaShapeChoice>;
-}
-
-/** The Kinds the Shape split button's menu offers, each shaping a Task of that Kind. */
-const SHAPE_INTO_WORDS: Readonly<Record<TaskKind, string>> = {
-  feature: "Shape into a Feature Task",
-  bug: "Shape into a Bug Task",
-  chore: "Shape into a Chore Task",
-};
-
 function IdeaCard({
   idea,
   projects,
@@ -198,92 +155,19 @@ function IdeaCard({
   const [selection, setSelection] = useState<AttachmentSelection>();
   const [editing, setEditing] = useState(false);
   const [addingWait, setAddingWait] = useState(false);
-  /** The button whose Project the user is choosing, for an Office-wide Idea. */
-  const [choosingFor, setChoosingFor] = useState<IdeaAction>();
-  /** The Kind the Idea is being shaped as while its Project is chosen. */
-  const [shapingKind, setShapingKind] = useState<TaskKind>("feature");
   const queryClient = useQueryClient();
   const showToast = useToast();
-  const planner = usePlanner();
   const copyLink = useCopyRecordLink();
-  const shaping = useShaping(idea);
-  const planning = useIdeaPlanning(idea);
-  const shaper = useShaper();
   const signedInUserId = useSignedInUserId();
   const authors = useAttachmentAuthors();
-  const shapingIntoInitiative = useShapingIntoInitiative(idea);
   const roadmapItem = useRoadmapMenuItem({ id: idea.id, name: idea.title, kind: "idea" });
-  const actions: Readonly<Record<IdeaAction, IdeaActionWords>> = {
-    shape: { label: "Shape into a Task", icon: "list-checks", tone: "go", mutation: shaping },
-    plan: {
-      label: `Plan as a Task with ${planner?.card.name ?? "whoever holds Plans"}`,
-      icon: "map",
-      tone: "plan",
-      mutation: planning,
-    },
-  };
-  const offered: readonly IdeaAction[] = planner ? ["shape", "plan"] : ["shape"];
+  const { options, dialog: shapingDialog } = useIdeaShapingActions(idea);
   const dropping = useMutation({
     mutationFn: () => dropIdea(idea.id),
     onSuccess: () => showToast(`Idea dropped: ${idea.title}.`),
     onError: (error) => showToast(error.message),
     onSettled: () => queryClient.invalidateQueries(ideaQueries.list()),
   });
-  const choose = (action: IdeaAction, kind?: TaskKind): void => {
-    const { mutation } = actions[action];
-    setShapingKind(kind ?? "feature");
-    if (idea.projectId === null) setChoosingFor(action);
-    else {
-      mutation.mutate(
-        { projectId: idea.projectId, ...(kind && { kind }) },
-        { onError: (error) => showToast(error.message) },
-      );
-    }
-  };
-  const options: RecordAction[] = [
-    ...offered.map((action): RecordAction => {
-      const { label, icon, tone, mutation } = actions[action];
-      return {
-        key: action,
-        label,
-        icon,
-        tone,
-        pending: mutation.isPending,
-        onSelect: () => choose(action, action === "shape" ? "feature" : undefined),
-        // One click still shapes a Feature; the arrow offers every Kind.
-        ...(action === "shape" && {
-          control: (
-            <SplitButton
-              size="sm"
-              className={actionToneClassName(tone, "secondary")}
-              iconLeft={<Icon name={icon} size={14} />}
-              loading={mutation.isPending}
-              onClick={() => choose("shape", "feature")}
-              menuLabel="Shape into a Task of another Kind"
-              menuWidth={220}
-              items={TASK_KINDS.map((kind) => ({
-                label: SHAPE_INTO_WORDS[kind],
-                icon: <KindGlyph kind={kind} size={14} />,
-                onSelect: () => choose("shape", kind),
-              }))}
-            >
-              {label}
-            </SplitButton>
-          ),
-        }),
-      };
-    }),
-    {
-      key: "shape-into-initiative",
-      label: shaper
-        ? `Shape into an Initiative with ${shaper.card.name}`
-        : "Shape into an Initiative",
-      icon: "flag",
-      tone: "plan",
-      pending: shapingIntoInitiative.isPending,
-      onSelect: () => shapingIntoInitiative.mutate(),
-    },
-  ];
   return (
     <article
       className={`idea-card${linkedTo ? " linked-to" : ""}`}
@@ -394,15 +278,7 @@ function IdeaCard({
           onClose={() => setAttaching(undefined)}
         />
       )}
-      {choosingFor && (
-        <ShapeIdeaDialog
-          idea={idea}
-          shaping={actions[choosingFor].mutation}
-          {...(choosingFor === "shape" && { kind: shapingKind })}
-          actionLabel={actions[choosingFor].label}
-          onClose={() => setChoosingFor(undefined)}
-        />
-      )}
+      {shapingDialog}
     </article>
   );
 }

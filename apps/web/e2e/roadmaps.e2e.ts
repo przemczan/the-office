@@ -75,9 +75,13 @@ async function addItem(page: Page, roadmap: string, name: string): Promise<void>
   await page.getByRole("button", { name: "Add an item", exact: true }).first().click();
   const dialog = page.getByRole("dialog", { name: `Add to ${roadmap}` });
   await dialog.getByRole("textbox", { name: "Idea or Initiative" }).fill(name);
-  // Its radio has no name of its own: the label is pressed. The Initiatives come before the Ideas,
-  // and a seeded Initiative's own Idea holds the same name.
-  await dialog.getByRole("radiogroup").getByText(name, { exact: true }).first().click();
+  // Its checkbox is named by the whole row, Project chip included: the name is pressed. The
+  // Initiatives come before the Ideas, and a seeded Initiative's own Idea holds the same name.
+  await dialog
+    .getByRole("group", { name: "Ideas and Initiatives" })
+    .getByText(name, { exact: true })
+    .first()
+    .click();
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText(`${name} is in the Roadmap ${roadmap}.`)).toBeVisible();
   await expect(dialog).toBeHidden();
@@ -150,10 +154,14 @@ test(
       "href",
       /\/work\/ideas\?idea=/,
     );
-    await expect(items(page).getByRole("article", { name: accounts, exact: true })).toContainText(
-      "Active",
-    );
+    const accountsRow = items(page).getByRole("article", { name: accounts, exact: true });
+    await expect(accountsRow).toContainText("Active");
     await expect(page.getByText("0 of 3 done")).toBeVisible();
+    // A new Idea's row carries the Ideas page's actions; an Initiative's doesn't.
+    const shape = { name: "Shape into a Task", exact: true };
+    await expect(exportRow.getByRole("button", shape)).toBeVisible();
+    await expect(syncRow.getByRole("button", shape)).toBeVisible();
+    await expect(accountsRow.getByRole("button", shape)).toHaveCount(0);
 
     // The Diagram draws the same items as links, Sync's wait on Accounts as an arrow.
     await expect(page.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
@@ -183,6 +191,7 @@ test(
     await expect(page.getByRole("button", { name: `Take ${sync} out of the Roadmap` })).toHaveCount(
       0,
     );
+    await expect(items(page).getByRole("button", shape)).toHaveCount(0);
 
     await page.getByRole("button", { name: "Restore", exact: true }).click();
     await expect(page.getByText(`${roadmap} is back among the Roadmaps.`)).toBeVisible();

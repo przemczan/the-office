@@ -17,9 +17,7 @@ export function RefusalAlert({
   /** A button on its right, such as Try again. */
   readonly action?: ReactNode;
 }): ReactNode {
-  const reasons = (error instanceof ApiError ? error.reasons : [error.message]).map((reason) =>
-    timeMarkWords(reason),
-  );
+  const reasons = refusalReasons(error);
   return (
     <Alert tone="danger" title={title} action={action}>
       <ul className="refusal-reasons">
@@ -28,5 +26,12 @@ export function RefusalAlert({
         ))}
       </ul>
     </Alert>
+  );
+}
+
+/** Every reason the service gave for refusing, or what went wrong on the way, in the reader's time. */
+export function refusalReasons(error: Error): string[] {
+  return (error instanceof ApiError ? error.reasons : [error.message]).map((reason) =>
+    timeMarkWords(reason),
   );
 }

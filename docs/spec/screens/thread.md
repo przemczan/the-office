@@ -134,11 +134,12 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 
 ### Open page
 
-- Only in the chat drawer, when the open page is a Task, an Initiative, an Idea open on Work › Ideas, a person's page or a Project's page (any of their tabs or sections); not on any other page or an address naming no record.
+- Only in the chat drawer, when the open page is a Task, an Initiative, an Idea open on Work › Ideas, a person's page, a Project's page (any of their tabs or sections) or a Roadmap's page; not on any other page or an address naming no record.
 - The `@` picker's first row is "open page" with the record's chip where the kind is, offered while the query starts "open page" or "current page" (an empty query included).
 - Picking it writes `@open page`; nothing else on the composer says the page would go.
 - A message whose text holds `@open page` on its own (any case, picked or typed) goes with the page open as it is sent; the text keeps the words as written.
 - The user's message shows "With <chip> open" under its text.
+- A Roadmap's chip shows the Roadmaps icon and its name (its id until read), leading to its page.
 - See [2.4.4](../2.4.4-messages.md#open-page).
 
 ### Handover note prefilled

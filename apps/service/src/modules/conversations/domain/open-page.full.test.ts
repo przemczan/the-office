@@ -111,6 +111,14 @@ describe("the Open page's record in what the session reads", () => {
     ).toBe("Hello.\n\n## The page the user has open\n\nThe Office has no Role gone.");
   });
 
+  it("says when The Office has no such Roadmap", () => {
+    const roadmapId = "3b1f6f0e-0000-4000-8000-000000000002";
+
+    expect(
+      withOpenPageRecord("Hello.", { page: { kind: "roadmap", roadmapId }, text: undefined }),
+    ).toBe(`Hello.\n\n## The page the user has open\n\nThe Office has no Roadmap ${roadmapId}.`);
+  });
+
   it("leaves the text alone without one", () => {
     expect(withOpenPageRecord("Hello.", undefined)).toBe("Hello.");
   });
@@ -134,6 +142,12 @@ describe("the same Open page", () => {
     expect(sameOpenPage(TASK, PROJECT)).toBe(false);
     expect(
       sameOpenPage({ kind: "person", roleKey: "cto" }, { kind: "person", roleKey: "cto" }),
+    ).toBe(true);
+    expect(
+      sameOpenPage(
+        { kind: "roadmap", roadmapId: "3b1f6f0e-0000-4000-8000-000000000002" },
+        { kind: "roadmap", roadmapId: "3b1f6f0e-0000-4000-8000-000000000002" },
+      ),
     ).toBe(true);
   });
 });

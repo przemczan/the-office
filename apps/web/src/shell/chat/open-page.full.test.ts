@@ -56,14 +56,25 @@ describe("the Open page of the routes matched", () => {
     });
   });
 
+  it("is the Roadmap on its page", () => {
+    expect(openPageOf(matched("/work/roadmaps/$roadmapId", { roadmapId: TASK_ID }))).toEqual({
+      kind: "roadmap",
+      roadmapId: TASK_ID,
+    });
+  });
+
   it("is none on an address naming no record the service would take", () => {
     expect(openPageOf(matched("/tasks/$taskId", { taskId: "not-an-id" }))).toBeUndefined();
+    expect(
+      openPageOf(matched("/work/roadmaps/$roadmapId", { roadmapId: "not-an-id" })),
+    ).toBeUndefined();
     expect(openPageOf(matched("/work/ideas", {}, { idea: "not-an-id" }))).toBeUndefined();
   });
 
   it("is none on any other page", () => {
     expect(openPageOf(matched("/now"))).toBeUndefined();
     expect(openPageOf(matched("/work/"))).toBeUndefined();
+    expect(openPageOf(matched("/work/roadmaps"))).toBeUndefined();
     expect(openPageOf(matched("/settings/pipelines/$pipelineId", { pipelineId: "full" }))).toBe(
       undefined,
     );

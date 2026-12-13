@@ -1,6 +1,6 @@
 # Roadmaps section
 
-Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Archived fold, a Roadmap's page (its head, progress, items in order with their states and waits as a List or a Diagram, Add an item, Take out, Edit, Archive, Restore) and their states.
+Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Archived fold, a Roadmap's page (its head, progress, items in order with their states and waits as a List or a Diagram, Add an item, the Idea's actions on an item, Take out, Edit, Archive, Restore) and their states.
 
 ## Where it is
 
@@ -57,6 +57,8 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
   - an Active Initiative's row adds "<done> of <counted> Tasks done", counting its Tasks not Dropped, its Publishing Tasks among them, while it has any;
   - the waits, "Waits for “A”, “B”", each a link, a Done one marked "(done)", a Dropped one struck through with "(dropped)", and one outside this Roadmap marked "(outside this Roadmap)" ([2.1.4 Waits for](../2.1.4-initiatives.md#waits-for)).
 - A Dropped item stays in its place, its title struck through and its row muted ([2.1.7 Dropped items](../2.1.7-roadmaps.md#dropped-items)).
+- A new Idea's row (Ready to shape or Waiting) carries the Idea's actions under its waits, as on its card on Ideas: **Shape into a Task** with its Kind menu, **Plan as a Task with <Planner>** and **Shape into an Initiative with <shaper>**, with the same window for an Office-wide Idea, toasts and pages opened ([ideas.md › Idea actions](ideas.md#idea-actions)).
+- The Idea's actions aren't on an Initiative's row, on an Idea's row once it is Shaping, Active, Done or Dropped, or while the Roadmap is archived.
 - Each row's end has **Take out of the Roadmap** (an icon button, "Take <name> out of the Roadmap"), at once with no confirmation; toast "<name> is no longer in the Roadmap <Roadmap>."
 - The list follows the work events, so a state, a wait or an Idea replaced by its Initiative shows at once.
 
@@ -70,13 +72,19 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 - A Dropped item's node is muted, its name struck through; a wait on it is an ordinary arrow, as only a Done item's waits are green.
 - An outside node shows its icon, its name and "outside this Roadmap", with **Done** or **Dropped** while it is one; a record still holding has no badge.
 - The legend names the lines drawn: "must be Done or Dropped first", "the item it waits for is Done" and "from outside this Roadmap".
-- Take out is in the List alone.
+- Take out and the Idea's actions are in the List alone.
 
 ### Add an item
 
-- The window "Add to <Roadmap>": one search field over Ideas and Initiatives in every Project, labelled "Idea or Initiative", which offers new Ideas and Initiatives not Dropped and in no Roadmap; and the button **Add**.
-- Toast "<name> is in the Roadmap <Roadmap>."
-- The alert "The item can't be added" shows a refusal in the service's words, such as an item in another Roadmap ([2.1.7 Items](../2.1.7-roadmaps.md#items)).
+- The window "Add to <Roadmap>": one search field labelled "Idea or Initiative" over a list of checkboxes, and the button **Add**.
+- The list offers new Ideas and Initiatives not Dropped and in no Roadmap that are Office-wide or in at least one of the Roadmap's Projects; one in another Project is still added from its own card or page.
+- Each row shows the lightbulb or flag icon, the name and its Project chips, or "Office-wide".
+- Several items can be ticked; the search narrows what is shown, and a ticked item it hides stays ticked.
+- The button reads **Add**, or **Add <n>** with several ticked, and is disabled while nothing is ticked.
+- Add adds the ticked items one after another, in the list's order.
+- All added: the window closes with the toast "<name> is in the Roadmap <Roadmap>." for one, or "<n> items are in the Roadmap <Roadmap>." for several.
+- Some refused: those added leave the list and the window stays open with the alert "The item can't be added" (or "<n> items can't be added"), naming each refused item with the service's words, such as an item in another Roadmap ([2.1.7 Items](../2.1.7-roadmaps.md#items)); nothing is tried again by itself.
+- With nothing to offer: "Nothing to add: every new Idea and Initiative of <Roadmap>'s Projects is in a Roadmap. Capture an Idea first."
 - An Idea is also added from its card's More menu ([ideas.md](ideas.md#more-menu)), and a person captures a new one straight into the Roadmap with `capture_idea` ([2.1.2](../2.1.2-ideas-and-attachments.md#capturing-into-a-roadmap)).
 
 ### Edit
@@ -88,12 +96,12 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 
 - **Archive** archives at once with no confirmation; toast "<name> is archived."; the page stays, read-only, with **Restore**.
 - **Restore** brings it back to the list; toast "<name> is back among the Roadmaps."
-- While archived, Edit, Add an item and Take out aren't shown ([2.1.7 Archiving a Roadmap](../2.1.7-roadmaps.md#archiving-a-roadmap)).
+- While archived, Edit, Add an item, Take out and the Idea's actions aren't shown ([2.1.7 Archiving a Roadmap](../2.1.7-roadmaps.md#archiving-a-roadmap)).
 
 ## Phone
 
 - A Roadmap's page shows the List alone, with no tabs; the Diagram is never drawn.
-- The list rows and the item rows wrap: the chips, the badge and the waits go under the title; nothing scrolls sideways.
+- The list rows and the item rows wrap: the chips, the badge, the waits and the Idea's actions go under the title; nothing scrolls sideways.
 - New Roadmap, Edit and Add an item open full screen or as a Sheet ([4.1 › Windows](../4.1-ui-rules.md#windows)).
 
 ## States

@@ -125,6 +125,7 @@
 - `filter-bar.tsx`: GroupsFolding, FilterBar
 - `history-block.tsx`: HistoryList, HistoryBlock, IdeaHistory
 - `history-words.ts`: EDITED_FIELD_NAMES, historyEntryWords, FilesSpaceChangesEntry, FilesSpaceChangeShown, filesSpaceChangeWords, historySummary
+- `idea-actions.tsx`: useIdeaShapingActions, IdeaShapingActions
 - `ideas-page.tsx`: IdeasPage
 - `initiative-actions.tsx`: InitiativeActions, usePlanTheInitiativeAction
 - `initiative-back-to-shaping.tsx`: MovedBack, movedBack, movedBackTasksWords, movedBackBranchesWords, BACK_IN_SHAPING_WORDS, useBackToShapingAction
@@ -190,7 +191,7 @@
 - `roadmap-diagram.tsx`: ROADMAP_DIAGRAM_LABEL, RoadmapDiagram
 - `roadmap-page.tsx`: RoadmapPage
 - `roadmap-parts.tsx`: RoadmapChip, RecordRoadmapChip, RecordLink, RoadmapProgressLine, RoadmapWindow, useRoadmapAnswer, RoadmapRecord, useRoadmapMenuItem, AddToARoadmapDialog
-- `roadmap-words.ts`: ROADMAPS_HEAD_LINE, NO_ROADMAPS_YET, NO_ROADMAP_IN_PROJECTS_SHOWN, ITEMS_LIST_NAME, ITEMS_LIST_LINE, NO_ITEM_IN_ROADMAP, roadmapProgressWords, roadmapCountsWords, madeByWords, ItemStateMark, ITEM_STATE_MARKS, itemStateWords, itemTasksWords, waitMarkWords, ROADMAP_LINE_WORDS, RoadmapGraphRecord, roadmapWaitGraph, takeOutLabel, createdToast, savedToast, archivedToast, restoredToast, addedToast, takenOutToast, RoadmapDraft, draftProblem, firstProjectsFor, projectsChosenFirst, roadmapCandidates, roadmapsToAddTo
+- `roadmap-words.ts`: ROADMAPS_HEAD_LINE, NO_ROADMAPS_YET, NO_ROADMAP_IN_PROJECTS_SHOWN, ITEMS_LIST_NAME, ITEMS_LIST_LINE, NO_ITEM_IN_ROADMAP, roadmapProgressWords, roadmapCountsWords, madeByWords, ItemStateMark, ITEM_STATE_MARKS, itemStateWords, itemTasksWords, waitMarkWords, ROADMAP_LINE_WORDS, RoadmapGraphRecord, roadmapWaitGraph, takeOutLabel, createdToast, savedToast, archivedToast, restoredToast, addedToast, addedAllToast, notAddedTitle, takenOutToast, RoadmapDraft, draftProblem, firstProjectsFor, projectsChosenFirst, roadmapCandidates, nothingToAddWords, addButtonWords, roadmapsToAddTo
 - `roadmap.fixtures.ts`: rid, aRoadmapSummary, anItem, aRoadmap, summaryOf, anIdea, anInitiative
 - `roadmaps-page.tsx`: RoadmapsPage
 - `run-controls.tsx`: useRunControlActions, offeredOrWhy

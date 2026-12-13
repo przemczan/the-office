@@ -70,6 +70,7 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 - **Shape into an Initiative with <name>** (flag icon), "Shape into an Initiative" when nobody holds shaping; makes an Initiative in Shaping and opens its page ([initiative-page.md](initiative-page.md)).
 - A refusal shows as a toast with the service's reason.
 - An action that is pending can't be chosen again.
+- The same actions show on a new Idea's row on its Roadmap's page ([roadmaps.md › Items](roadmaps.md#items)).
 
 ### Which Project is the Task in?
 

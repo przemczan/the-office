@@ -195,7 +195,7 @@
 - `rail-store.ts`: RAIL_EXPANDED_STORAGE_KEY, RAIL_SECTIONS_STORAGE_KEY, railSectionsStorageKey, RailStore, createRailStore, RailSectionsStore, createRailSectionsStore, RailExpansion, useRailExpansion, RailSectionsFold, useRailSectionsFold
 - `rail.tsx`: Rail
 - `record-mention.tsx`: OpenMentionedDecisionContext, RecordMention
-- `refusal-alert.tsx`: RefusalAlert
+- `refusal-alert.tsx`: RefusalAlert, refusalReasons
 - `role-card-words.ts`: CapabilityInfo, CAPABILITIES, missingCapabilitiesWords, SESSION_DEFAULTS, HARD_SWITCH_LABELS, ENFORCEMENT_LABELS, ASKS_YOU_UNTIL_HIRED, RUN_LABELS, AUTHORITY_ROW_LABELS, AUTHORITY_VALUE_LABELS, AUTHORITY_VALUE_WORDS, cappedNote, CAP_REASONS, followedWords, PRESET_DEFAULT, presetDefaultWords, authorityValueLabel, authoritySettingLabel, sameAuthorityValue, ownAndOthersOf, placesSettingOf, sameAuthoritySetting, settingOf, areaSetting, authoritySummaryLines, jobSettingsWords, authorityInEffect, authorityChoiceOf, authorityValueOf, authorityChoices, RoleTitles, roleTitlesOf, FieldValueNames, PLACES_ENGINE, ENGINES_DEFAULT, EACH_ENGINES_DEFAULT, effortText, takesEffort, engineSettingsLines, worksWithLines, ENGINE_CASCADE_LEVEL_WORDS, workCascadeLevelWords, modelAndEffortText, engineInCascadeText, workSourceText, taskLimitLabel, taskLimitShort, hardSwitchValueLabel, hardSwitchChoiceOf, hardSwitchValueOf, hardSwitchChoices, editLabel, webLabel, mcpToolKey, mcpToolSettingLines, permissionProfileLines, RoleCardFieldChange, fieldLabel, changeLine, proposedFieldChanges, roleChangeByLine, skillsChangeLine, fieldValueText
 - `root-layout.tsx`: RootLayout
 - `secret-value-input.tsx`: SecretValueInput

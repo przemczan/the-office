@@ -517,6 +517,7 @@ async function startOn(
     initiativeName: () => Promise.resolve(undefined),
     projectWork: () => Promise.resolve({ taskIds: [], initiativeIds: [] }),
     ideaRecord: (ideaId) => Promise.resolve(workRecords.get(ideaId)),
+    roadmapRecord: (roadmapId) => Promise.resolve(workRecords.get(roadmapId)),
     isOwnWork: () => Promise.resolve(false),
   });
   messageImages = new MessageImagesInMemory();
@@ -4274,6 +4275,23 @@ describe("a message sent with an Open page", () => {
     const brief = engine.sessions[1]?.received[0];
     expect(brief?.step === "start" && brief.brief.text).toContain(
       `${OPEN_PAGE_HEADING}Dark mode (Idea) · Notes: for the night shift.`,
+    );
+  });
+
+  it("briefs a new session with a Roadmap's record as Work words it", async () => {
+    await startWith(started(...aTurn("brief", "I see the Roadmap.")));
+    const roadmapId = randomUUID();
+    workRecords.set(roadmapId, `Family v1 (Roadmap ${roadmapId})`);
+    const chat = await threads.startInChat(roleKey);
+
+    await runner.send(chat.id, "What is next?", ANN_LEE, {
+      openPage: { kind: "roadmap", roadmapId },
+    });
+    await answered(chat.id, 3);
+
+    const brief = engine.sessions[0]?.received[0];
+    expect(brief?.step === "start" && brief.brief.text).toContain(
+      `${OPEN_PAGE_HEADING}Family v1 (Roadmap ${roadmapId})`,
     );
   });
 
