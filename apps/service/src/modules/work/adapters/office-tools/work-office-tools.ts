@@ -38,6 +38,7 @@ import {
 } from "../../domain/attachment.js";
 import type { ListedFilesSpaceLink } from "../../domain/listed-attachments.js";
 import type { Idea } from "../../domain/idea.js";
+import type { PlacedIdea } from "../../domain/idea-placed.js";
 import { whereOf } from "../../domain/linked-records.js";
 import { roadmapListText, roadmapText } from "../../domain/roadmap-words.js";
 import { PRIORITIES, TASK_KINDS, type Task, type TaskSummary } from "../../domain/task.js";
@@ -350,7 +351,7 @@ export class WorkOfficeTools implements OnModuleInit {
       name: CAPTURE_IDEA_TOOL,
       area: CORE_AREA,
       description:
-        "Captures an Idea in your name, in a Project or Office-wide, when the user asks for one or agrees to it. The user shapes it into a Task later.",
+        "Captures an Idea in your name, in a Project or Office-wide, when the user asks for one or agrees to it. The user shapes it into a Task later. Give a Roadmap to put it last in that Roadmap, and the Ideas and Initiatives it waits for: all or nothing, so when the Roadmap or any wait is refused, no Idea is captured and the answer names every reason. When you split a big Idea into several, capture them earliest first, each waiting for the ones before it that must be done first, so the Roadmap lists them in order.",
       input: z.object({
         title: z.string().describe("One line, as the user would say it."),
         notes: z.string().optional().describe("What else the user said about it."),
@@ -359,17 +360,37 @@ export class WorkOfficeTools implements OnModuleInit {
           .optional()
           .describe("The Project's id, as list_projects gives it; leave it out for Office-wide."),
         taskId: FOUND_WHILE_WORKING_ON_INPUT,
+        roadmapId: z
+          .string()
+          .optional()
+          .describe(
+            "The Roadmap the Idea goes into, last, by its id as list_roadmaps gives it; leave it out for none. Refused when it isn't there or is archived.",
+          ),
+        waitsFor: z
+          .array(z.string())
+          .optional()
+          .describe(
+            "The ids of the Ideas and Initiatives the Idea waits for, in any Project, such as the Ideas you captured before it; each refused as add_wait refuses it.",
+          ),
       }),
-      run: ({ title, notes, projectId, taskId }, { sessionId }) =>
+      run: ({ title, notes, projectId, taskId, roadmapId, waitsFor }, { sessionId }) =>
         answered(async () => {
           const foundWhile = await this.foundWhileWorkingOn(taskId, sessionId);
-          const idea = await this.ideas.capture(
-            { title, notes: notes ?? "", projectId },
-            await personInSession(this.sessionPeople, sessionId),
-            foundWhile?.id,
-          );
+          const given = { title, notes: notes ?? "", projectId };
+          const capturedBy = await personInSession(this.sessionPeople, sessionId);
+          const placed =
+            roadmapId === undefined && (waitsFor ?? []).length === 0
+              ? undefined
+              : await this.ideas.capturePlaced(
+                  given,
+                  { roadmapId, waitsFor: waitsFor ?? [] },
+                  capturedBy,
+                  foundWhile?.id,
+                );
+          const idea =
+            placed?.captured.idea ?? (await this.ideas.capture(given, capturedBy, foundWhile?.id));
           await this.ideaCards.postIdeaCard(sessionId, idea.id);
-          return `Captured the Idea "${idea.title}" (Idea ${idea.id}), ${whereOf(idea.projectId)}${foundWhileWords(foundWhile)}. Its card is in this Thread, for the user to plan it from.`;
+          return `Captured the Idea "${idea.title}" (Idea ${idea.id}), ${whereOf(idea.projectId)}${foundWhileWords(foundWhile)}${placed ? placedWords(placed) : ""}. Its card is in this Thread, for the user to plan it from.`;
         }),
     });
   }
@@ -523,6 +544,18 @@ const FOUND_WHILE_WORKING_ON_INPUT = z
 /** ", found while working on <Task> (Task <id>)" when one was set; nothing otherwise. */
 function foundWhileWords(task: Task | undefined): string {
   return task === undefined ? "" : `, found while working on "${task.title}" (Task ${task.id})`;
+}
+
+/** ", last in the Roadmap …, waiting for …": where capture_idea placed the new Idea. */
+function placedWords({ roadmap, waits }: PlacedIdea): string {
+  const inRoadmap = roadmap
+    ? `, last in the Roadmap "${roadmap.name}" (Roadmap ${roadmap.id})`
+    : "";
+  const waitingFor = waits.map(({ wait: { waitsFor }, change: { name } }) => {
+    const kind = waitsFor.kind === "idea" ? "Idea" : "Initiative";
+    return `the ${kind} "${name}" (${kind} ${waitsFor.id})`;
+  });
+  return `${inRoadmap}${waitingFor.length > 0 ? `, waiting for ${waitingFor.join(" and ")}` : ""}`;
 }
 
 function taskLine(task: TaskSummary): string {

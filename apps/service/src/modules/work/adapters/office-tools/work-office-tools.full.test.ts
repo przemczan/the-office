@@ -155,6 +155,119 @@ describe("capture_idea", () => {
   });
 });
 
+async function aRoadmap() {
+  const { roadmap } = await work.app.get(RoadmapService).create(
+    {
+      name: `Family v1 ${randomUUID()}`,
+      goal: "A family can use it daily",
+      projectIds: [projectId],
+    },
+    ANN_LEE,
+  );
+  return roadmap;
+}
+
+async function projectIdeas() {
+  return (await work.app.get(IdeaService).list()).filter((idea) => idea.projectId === projectId);
+}
+
+describe("capture_idea into a Roadmap", () => {
+  it("puts the Idea last in the Roadmap with the Ideas and Initiatives it waits for, and names them", async () => {
+    const roadmap = await aRoadmap();
+    const sync = await work.app
+      .get(IdeaService)
+      .capture({ title: "Sync", notes: "", projectId }, ANN_LEE);
+    await work.app.get(RoadmapService).addItem(roadmap.id, sync.id, ANN_LEE);
+    const { initiative: accounts } = await work.app
+      .get(InitiativeService)
+      .create({ name: `Accounts ${randomUUID()}`, outcome: "Everyone signs in." }, ANN_LEE);
+
+    const result = await call(CAPTURE_IDEA_TOOL, {
+      title: "Sharing",
+      projectId,
+      roadmapId: roadmap.id,
+      waitsFor: [sync.id, accounts.id],
+    });
+
+    const sharing = (await projectIdeas()).find(({ title }) => title === "Sharing");
+    expect(result).toEqual({
+      text: `Captured the Idea "Sharing" (Idea ${sharing?.id}), in the Project ${projectId}, last in the Roadmap "${roadmap.name}" (Roadmap ${roadmap.id}), waiting for the Idea "Sync" (Idea ${sync.id}) and the Initiative "${accounts.name}" (Initiative ${accounts.id}). Its card is in this Thread, for the user to plan it from.`,
+      isError: false,
+    });
+    const read = await work.app.get(RoadmapService).read(roadmap.id);
+    expect(read.view.items.map(({ record }) => record.id)).toEqual([sync.id, sharing?.id]);
+    const { waitsFor } = await work.app.get(WaitService).waitsOf(sharing?.id ?? "");
+    expect(waitsFor.map(({ id }) => id).toSorted()).toEqual([sync.id, accounts.id].toSorted());
+    expect(work.app.get(IdeaCardsForTests).posted).toEqual([
+      { sessionId: "planner-session", ideaId: sharing?.id },
+    ]);
+  });
+
+  it("refuses an unknown Roadmap, an unknown or Dropped wait with every reason, saving nothing", async () => {
+    const ideas = work.app.get(IdeaService);
+    const dropped = await ideas.capture({ title: "Old plan", notes: "", projectId }, ANN_LEE);
+    await ideas.drop(dropped.id);
+    const unknownRoadmap = randomUUID();
+    const unknownRecord = randomUUID();
+    const waitsBefore = (await work.app.get(WaitService).waits()).waits.length;
+
+    const result = await call(CAPTURE_IDEA_TOOL, {
+      title: "Sharing",
+      projectId,
+      roadmapId: unknownRoadmap,
+      waitsFor: [unknownRecord, dropped.id],
+    });
+
+    expect(result).toEqual({
+      text: [
+        `There is no Roadmap "${unknownRoadmap}".`,
+        `There is no Idea or Initiative "${unknownRecord}".`,
+        "Old plan is Dropped, so it holds nothing back.",
+      ].join(" "),
+      isError: true,
+    });
+    expect((await projectIdeas()).map(({ title }) => title)).toEqual(["Old plan"]);
+    expect((await work.app.get(WaitService).waits()).waits).toHaveLength(waitsBefore);
+    expect(work.app.get(IdeaCardsForTests).posted).toEqual([]);
+  });
+
+  it("refuses an archived Roadmap, and a good wait beside it isn't saved either", async () => {
+    const roadmap = await aRoadmap();
+    await work.app.get(RoadmapService).archive(roadmap.id, ANN_LEE);
+    const sync = await work.app
+      .get(IdeaService)
+      .capture({ title: "Sync", notes: "", projectId }, ANN_LEE);
+
+    const result = await call(CAPTURE_IDEA_TOOL, {
+      title: "Sharing",
+      projectId,
+      roadmapId: roadmap.id,
+      waitsFor: [sync.id],
+    });
+
+    expect(result).toEqual({
+      text: `The Roadmap ${roadmap.name} is archived: restore it first.`,
+      isError: true,
+    });
+    expect((await projectIdeas()).map(({ title }) => title)).toEqual(["Sync"]);
+    expect((await work.app.get(WaitService).waitsOf(sync.id)).waitingForIt).toEqual([]);
+    expect((await work.app.get(RoadmapService).read(roadmap.id)).view.items).toEqual([]);
+  });
+
+  it("captures as a plain capture with an empty list of waits and no Roadmap", async () => {
+    const result = await call(CAPTURE_IDEA_TOOL, {
+      title: "Nightly backups",
+      projectId,
+      waitsFor: [],
+    });
+
+    const [idea] = await projectIdeas();
+    expect(result.text).toBe(
+      `Captured the Idea "Nightly backups" (Idea ${idea?.id}), in the Project ${projectId}. Its card is in this Thread, for the user to plan it from.`,
+    );
+  });
+});
+
 describe("create_task", () => {
   it("creates a Task in Backlog in the person's name, with no Pipeline yet", async () => {
     const result = await call(CREATE_TASK, { title: "Fix the login redirect", projectId });

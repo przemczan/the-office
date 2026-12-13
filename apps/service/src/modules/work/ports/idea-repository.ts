@@ -4,6 +4,7 @@ import type { AttachmentChange } from "../domain/attachment-changes.js";
 import type { AttachmentMoved } from "../domain/attachment-events.js";
 import type { Idea } from "../domain/idea.js";
 import type { IdeaChange, Shaping, ShapingIntoInitiative } from "../domain/idea-changes.js";
+import type { PlacedIdea, PlacementHeld } from "../domain/idea-placed.js";
 import type { RoadmapChanged } from "../domain/roadmap-events.js";
 import type { WaitsChangedOnShaping } from "../domain/wait-events.js";
 
@@ -34,6 +35,16 @@ export interface IdeaShapedIntoInitiative extends ShapingIntoInitiative {
 /** Where Ideas are kept. */
 export abstract class IdeaRepository {
   abstract add(idea: Idea): Promise<void>;
+
+  /**
+   * Saves the new Idea, its Roadmap item and its waits `capture` makes, all or none, from the
+   * Roadmap `roadmapId` names (none when left out or unknown) and every wait, holding the
+   * dependencies, then the Roadmap's row, meanwhile (spec 2.1.2, "Capturing into a Roadmap").
+   */
+  abstract capturePlaced(
+    roadmapId: string | undefined,
+    capture: (held: PlacementHeld) => PlacedIdea,
+  ): Promise<PlacedIdea>;
 
   abstract find(id: string): Promise<Idea | undefined>;
 

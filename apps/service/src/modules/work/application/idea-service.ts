@@ -15,6 +15,7 @@ import {
   type IdeaChange,
 } from "../domain/idea-changes.js";
 import { IdeaNotFound } from "../domain/idea-not-found.js";
+import { captureIdeaPlaced, type IdeaPlacement, type PlacedIdea } from "../domain/idea-placed.js";
 import { IdeaRefused } from "../domain/idea-refused.js";
 import { orderAfter } from "../domain/manual-order.js";
 import {
@@ -64,6 +65,40 @@ export class IdeaService {
     await this.repository.add(idea);
     await this.events.publish(event);
     return idea;
+  }
+
+  /**
+   * A new Idea, last in the Roadmap `placement` names and waiting for the Ideas and Initiatives it
+   * names (spec 2.1.2, "Capturing into a Roadmap"): all or nothing, refused with every reason, its
+   * events published once everything is saved.
+   */
+  async capturePlaced(
+    given: NewIdea,
+    placement: IdeaPlacement,
+    capturedBy: Author,
+    foundWhileWorkingOn?: string,
+  ): Promise<PlacedIdea> {
+    const projectProblems =
+      given.projectId !== undefined && !(await this.projects.find(given.projectId))
+        ? [unknownProject(given.projectId)]
+        : [];
+    const capture = {
+      id: randomUUID(),
+      given,
+      capturedBy,
+      capturedAt: new Date(),
+      foundWhileWorkingOn,
+    };
+    const placed = await this.repository.capturePlaced(placement.roadmapId, (held) =>
+      captureIdeaPlaced(capture, placement, held, projectProblems),
+    );
+    const events: DomainEvent[] = [
+      placed.captured.event,
+      ...(placed.roadmapItem ? [placed.roadmapItem.event] : []),
+      ...placed.waits.map(({ event }) => event),
+    ];
+    for (const event of events) await this.events.publish(event);
+    return placed;
   }
 
   /**

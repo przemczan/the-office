@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { asc, desc, eq } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { forgettingReads, readKey, readOnce } from "../../../../platform/database/read-scope.js";
+import { retriedTransaction } from "../../../../platform/database/retried-transaction.js";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
 import type { Attachment } from "../../domain/attachment.js";
 import type { Idea } from "../../domain/idea.js";
@@ -13,12 +14,14 @@ import {
   type IdeaUpdate,
   type ShapedIdea,
 } from "../../ports/idea-repository.js";
+import type { PlacedIdea, PlacementHeld } from "../../domain/idea-placed.js";
+import type { HeldRoadmap } from "../../domain/roadmap.js";
 import type { RoadmapChanged } from "../../domain/roadmap-events.js";
 import type { WaitsChangedOnShaping } from "../../domain/wait-events.js";
 import { waitsOnShapingIntoInitiative, waitsOnShapingIntoTask } from "../../domain/waits-for.js";
 import { moveIdeaLinksIn } from "./postgres-files-space-link-repository.js";
-import { shapeRoadmapItem } from "./roadmap-rows.js";
-import { shapeWaits } from "./wait-rows.js";
+import { heldRoadmapRow, insertItem, itemsOf, shapeRoadmapItem } from "./roadmap-rows.js";
+import { insertWait, shapeWaits, waitsHeld } from "./wait-rows.js";
 import { attachments, ideas, initiatives } from "./work.schema.js";
 import {
   keepIdeaMentions,
@@ -27,6 +30,7 @@ import {
 } from "./work-text-mentions.js";
 import {
   canBeRowId,
+  holdDependencies,
   holdManualOrder,
   insertTask,
   keepEdits,
@@ -50,6 +54,32 @@ export class PostgresIdeaRepository extends IdeaRepository {
       this.database.transaction(async (transaction) => {
         await transaction.insert(ideas).values(toIdeaRow(idea));
         await keepNewIdeaMentions(transaction, idea);
+      }),
+    );
+  }
+
+  /**
+   * The dependencies held first, then the Roadmap's row, as shaping holds them after the Idea's;
+   * every wait and Task read in that hold, so the waits' cycle check and the write are one step.
+   */
+  capturePlaced(
+    roadmapId: string | undefined,
+    capture: (held: PlacementHeld) => PlacedIdea,
+  ): Promise<PlacedIdea> {
+    return forgettingReads(() =>
+      retriedTransaction(this.database, async (transaction) => {
+        await holdDependencies(transaction);
+        const roadmap =
+          roadmapId === undefined ? undefined : await heldRoadmap(transaction, roadmapId);
+        const placed = capture({ roadmap, waits: await waitsHeld(transaction) });
+        const { idea } = placed.captured;
+        await transaction.insert(ideas).values(toIdeaRow(idea));
+        await keepNewIdeaMentions(transaction, idea);
+        if (placed.roadmapItem) {
+          await insertItem(transaction, placed.roadmapItem.item, placed.roadmapItem.change);
+        }
+        for (const { wait, change } of placed.waits) await insertWait(transaction, wait, change);
+        return placed;
       }),
     );
   }
@@ -213,6 +243,15 @@ async function heldIdea(transaction: Transaction, id: string): Promise<Idea> {
   const [row] = await transaction.select().from(ideas).where(eq(ideas.id, id)).for("update");
   if (!row) throw new IdeaNotFound(id);
   return toIdea(row);
+}
+
+/** The Roadmap's row held, with its items; undefined for no such Roadmap. */
+async function heldRoadmap(
+  transaction: Transaction,
+  roadmapId: string,
+): Promise<HeldRoadmap | undefined> {
+  const roadmap = await heldRoadmapRow(transaction, roadmapId);
+  return roadmap && { roadmap, items: await itemsOf(transaction, roadmapId) };
 }
 
 async function attachmentsOf(transaction: Transaction, ideaId: string): Promise<Attachment[]> {
