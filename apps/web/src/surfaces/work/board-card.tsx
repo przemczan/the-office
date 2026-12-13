@@ -117,6 +117,8 @@ export function BoardCard({
   const classes = [
     "board-card",
     waiting ? "edge-decision" : EDGES[task.state],
+    // Dashed whatever the edge's colour: a parked Task waiting on a Decision keeps both.
+    task.state === "parked" && "edge-dashed",
     dragging && "dragging",
     dropBefore && "drop-before",
     dropAfter && "drop-after",

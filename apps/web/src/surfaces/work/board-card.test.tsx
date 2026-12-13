@@ -103,6 +103,30 @@ describe("a board card's Kind mark", () => {
   });
 });
 
+describe("a board card's edge", () => {
+  beforeEach(() => vi.stubGlobal("fetch", () => Promise.resolve(Response.json([]))));
+  afterEach(() => {
+    act(() => root?.unmount());
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  it("is dashed and neutral on a Parked Task", async () => {
+    const page = await card({ ...TASK, state: "parked" });
+
+    expect(page.querySelector(".board-card")?.className).toMatch(/edge-parked edge-dashed/);
+  });
+
+  it("keeps the dash on a Parked Task waiting on you, in the Decision's colour", async () => {
+    const page = await card({ ...TASK, state: "parked" }, { waiting: true });
+    const classes = page.querySelector(".board-card")?.classList;
+
+    expect(classes?.contains("edge-decision")).toBe(true);
+    expect(classes?.contains("edge-dashed")).toBe(true);
+    expect(classes?.contains("edge-parked")).toBe(false);
+  });
+});
+
 function stubPhone(): void {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("max-width"),
