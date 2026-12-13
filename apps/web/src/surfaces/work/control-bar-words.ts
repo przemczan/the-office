@@ -127,7 +127,16 @@ function activeWords(ready: number, backlog: number): string {
 export function initiativeBarWords(
   initiative: Pick<Initiative, "state" | "pausedAt">,
   tasks: readonly Pick<TaskSummary, "state">[],
-  { shaper, planner }: { readonly shaper?: string; readonly planner?: string },
+  {
+    shaper,
+    planner,
+    waiting,
+  }: {
+    readonly shaper?: string;
+    readonly planner?: string;
+    /** "Waits for <name>", with "and N more", while it waits for anything not yet Done. */
+    readonly waiting?: string;
+  },
 ): ControlBarWords {
   const count = (state: TaskSummary["state"]): number =>
     tasks.filter((task) => task.state === state).length;
@@ -147,6 +156,14 @@ export function initiativeBarWords(
           lead: "Paused.",
           words: "None of its Tasks starts until you resume it.",
           icon: "circle-pause",
+          tone: "hold",
+        };
+      }
+      if (waiting !== undefined) {
+        return {
+          lead: `${waiting}.`,
+          words: "None of its Tasks starts until it is Done.",
+          icon: "hourglass",
           tone: "hold",
         };
       }

@@ -1,4 +1,4 @@
-import type { OfficeAction } from "@the-office/contracts";
+import type { OfficeAction, OfficeActionSubject } from "@the-office/contracts";
 import type { z } from "zod";
 import type { Author } from "../../domain/author.js";
 
@@ -31,6 +31,14 @@ export interface WorkActionHandler<Action extends OfficeAction, Result> {
   check?(input: z.output<Action["input"]>): Promise<string | undefined>;
   /** What the call does, one plain line each, as the approval card lists them. */
   approvalLines?(input: z.output<Action["input"]>): Promise<readonly string[]>;
+  /**
+   * For an action ruled by the group of the record it acts on (a wait, by the record that waits):
+   * the group and subject this call is ruled by, one of `alsoRuledBy` or the declaration's own.
+   */
+  ruledAs?(
+    input: z.output<Action["input"]>,
+  ): Promise<{ readonly group: string; readonly subject: OfficeActionSubject } | undefined>;
+  readonly alsoRuledBy?: readonly string[];
 }
 
 /** A handler with its action's types left behind, as the routes and tools look it up by name. */

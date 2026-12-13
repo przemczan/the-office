@@ -41,6 +41,7 @@ import { InitiativeEngineBlock } from "./work-engine-block.tsx";
 import { StartReadyTasksNote } from "./start-ready-tasks.tsx";
 import { TaskGraph } from "./task-graph.tsx";
 import { TaskList } from "./task-list.tsx";
+import { InitiativeWaitsFold, WaitingBadge } from "./waits-section.tsx";
 import "./initiative-page.css";
 
 const NO_DECISIONS: readonly Decision[] = [];
@@ -102,6 +103,7 @@ export function InitiativePage(): ReactNode {
         <div className="task-columns">
           <section className="task-record" aria-label="Record">
             {record.state === "shaping" && <ShapingNote shaper={shaper} />}
+            <InitiativeWaitsFold initiative={record} />
             <InitiativePipelineBlock
               initiative={record}
               tasks={tasks.data}
@@ -159,6 +161,7 @@ function InitiativeHead({
           <span className="task-head-badges">
             <InitiativeStateBadge initiative={initiative} shaper={shaper} />
             <InitiativePausedBadge initiative={initiative} />
+            <WaitingBadge recordId={initiative.id} />
             <ArchivedBadge record={initiative} />
           </span>
           <InitiativeProjects initiative={initiative} projects={projects} />

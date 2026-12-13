@@ -13,7 +13,10 @@ import {
   type IdeaUpdate,
   type ShapedIdea,
 } from "../../ports/idea-repository.js";
+import type { WaitsChangedOnShaping } from "../../domain/wait-events.js";
+import { waitsOnShapingIntoInitiative, waitsOnShapingIntoTask } from "../../domain/waits-for.js";
 import { moveIdeaLinksIn } from "./postgres-files-space-link-repository.js";
+import { shapeWaits } from "./wait-rows.js";
 import { attachments, ideas, initiatives } from "./work.schema.js";
 import {
   keepIdeaMentions,
@@ -100,8 +103,7 @@ export class PostgresIdeaRepository extends IdeaRepository {
           await takenOrders(transaction),
         );
         await insertTask(transaction, shaped.taskCreated);
-        await saveShapedIdea(transaction, shaped);
-        return shaped;
+        return withWaitsChanged(shaped, await saveShapedIdea(transaction, shaped));
       }),
     );
   }
@@ -118,20 +120,22 @@ export class PostgresIdeaRepository extends IdeaRepository {
           .insert(initiatives)
           .values(toInitiativeRow(shaped.initiativeCreated.initiative));
         await keepNewInitiativeMentions(transaction, shaped.initiativeCreated.initiative);
-        await saveShapedIdea(transaction, shaped);
-        return shaped;
+        return withWaitsChanged(shaped, await saveShapedIdea(transaction, shaped));
       }),
     );
   }
 }
 
 /**
- * The shaped Idea, and its Attachments and Files space links with what it became as their owner.
+ * The shaped Idea, its Attachments and Files space links with what it became as their owner, and
+ * its waits and the waits on it moved to the Initiative or removed for a Task (spec 2.1.4, "Waits
+ * carried over on shaping"), written by whoever made the Task or the Initiative. Answers the waits'
+ * event to publish once saved, when any changed.
  */
 async function saveShapedIdea(
   transaction: Transaction,
   shaped: ShapedIdea | IdeaShapedIntoInitiative,
-): Promise<void> {
+): Promise<WaitsChangedOnShaping | undefined> {
   const { idea } = shaped.ideaShaped;
   await transaction.update(ideas).set(toIdeaRow(idea)).where(eq(ideas.id, idea.id));
   for (const { attachment } of shaped.moves) {
@@ -147,6 +151,38 @@ async function saveShapedIdea(
       ? { kind: "task", taskId: shaped.taskCreated.task.id }
       : { kind: "initiative", initiativeId: shaped.initiativeCreated.initiative.id },
   );
+  const at = shaped.ideaShaped.event.occurredAt;
+  const named = { id: idea.id, name: idea.title };
+  if ("taskCreated" in shaped) {
+    const by = shaped.taskCreated.task.createdBy;
+    return shapeWaits(
+      transaction,
+      idea.id,
+      (touching, records) => waitsOnShapingIntoTask(named, touching, records, by, at),
+      at,
+    );
+  }
+  const { initiative } = shaped.initiativeCreated;
+  return shapeWaits(
+    transaction,
+    idea.id,
+    (touching) =>
+      waitsOnShapingIntoInitiative(
+        named,
+        { id: initiative.id, name: initiative.name },
+        touching,
+        initiative.createdBy,
+        at,
+      ),
+    at,
+  );
+}
+
+function withWaitsChanged<Shaped extends ShapedIdea | IdeaShapedIntoInitiative>(
+  shaped: Shaped,
+  waitsChanged: WaitsChangedOnShaping | undefined,
+): Shaped {
+  return waitsChanged ? { ...shaped, waitsChanged } : shaped;
 }
 
 async function heldIdea(transaction: Transaction, id: string): Promise<Idea> {

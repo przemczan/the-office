@@ -70,19 +70,22 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     if (!thread) return hold("The Office doesn't know this session's Thread.");
     const session = await this.roleCards.find(thread.roleKey);
     if (!session) return hold("Nobody fills your Role now.");
-    if (!isAuthorityGroup(authority.group)) {
+    // A tool ruled by the record it acts on names the group and subject of this call itself.
+    const ruledAs = await authority.ruledAs?.(input);
+    const ruledGroup = ruledAs?.group ?? authority.group;
+    if (!isAuthorityGroup(ruledGroup)) {
       throw new Error(
-        `${name} names the Authority group ${authority.group}, which isn't in the catalog.`,
+        `${name} names the Authority group ${ruledGroup}, which isn't in the catalog.`,
       );
     }
-    const subject = authority.subject(input);
+    const subject = ruledAs?.subject ?? authority.subject(input);
     // A Stage works on its own Task only: its Authority over other work is for its other Threads.
     if (thread.stageThread && subject.kind === "task" && subject.id !== taskOf(thread)) {
       return hold(
         `${name} acts on this Stage's own Task only. Ask the user to do it from another Thread.`,
       );
     }
-    const setting = session.authority[authority.group];
+    const setting = session.authority[ruledGroup];
     const ownWorkGroup = authority.onOwnWork;
     if (ownWorkGroup !== undefined && !isAuthorityGroup(ownWorkGroup)) {
       throw new Error(
@@ -98,24 +101,24 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     const value =
       setting.kind === "places-and-elsewhere"
         ? heldToCap(
-            authority.group,
+            ruledGroup,
             valueInPlaces(setting, await writePlaces(thread, authority, input, call)),
           )
         : ownWork && ownWorkGroup !== undefined
           ? ownWorkValue(ownWorkGroup, session.authority[ownWorkGroup])
-          : heldToCap(authority.group, valueOnSubject(setting, ownWork));
-    const touched = await this.touchedGroups(name, authority.group, authority.groupsOf, input);
+          : heldToCap(ruledGroup, valueOnSubject(setting, ownWork));
+    const touched = await this.touchedGroups(name, ruledGroup, authority.groupsOf, input);
     const touchedValues = touched.map(({ group }) => ({
       group,
       value:
-        group === authority.group
+        group === ruledGroup
           ? value
           : heldToCap(group, valueOnSubject(session.authority[group], ownWork)),
     }));
     // A call is ruled by the strictest group of the sections it touches; one at Never is refused up
     // front, naming it, unless it is the tool's own group, which makes the tool unoffered.
     const neverGroup = touchedValues.find(({ value: each }) => each.kind === "never");
-    if (neverGroup && neverGroup.group !== authority.group) {
+    if (neverGroup && neverGroup.group !== ruledGroup) {
       return hold(
         `${authorityRow(neverGroup.group).label} is Never on your Role card, and this call touches it: leave that section out, or ask the user to change it.`,
       );

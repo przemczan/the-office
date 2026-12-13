@@ -58,6 +58,7 @@ export const nothing: StartCheck = {
   refusals: [],
   waits: [],
   blockers: [],
+  initiativeWaits: [],
   overlaps: [],
   usageEstimate: { basis: { source: "none" }, engines: [] },
   pastUsageCaps: null,

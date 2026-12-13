@@ -107,8 +107,8 @@ describe("offeredTools", () => {
       continueAtGateOnOwnWork: { kind: "ask-me" },
     } as unknown as AuthorityInEffect;
     const gateGroup = new Map<string, AuthorityGroup>([["continue_at_gate", "gatesAndRuns"]]);
-    const ownWork = new Map<string, AuthorityGroup>([
-      ["continue_at_gate", "continueAtGateOnOwnWork"],
+    const ownWork = new Map<string, readonly AuthorityGroup[]>([
+      ["continue_at_gate", ["continueAtGateOnOwnWork"]],
     ]);
 
     expect(offeredTools(["continue_at_gate"], gateGroup, gates, ownWork)).toEqual([
@@ -122,6 +122,20 @@ describe("offeredTools", () => {
         { ...gates, continueAtGateOnOwnWork: { kind: "never" } },
         ownWork,
       ),
+    ).toEqual([]);
+  });
+
+  it("keeps a tool ruled by the record a call acts on offered while one of its groups isn't Never", () => {
+    const waits = {
+      initiativeRecords: { kind: "never" },
+      ideas: { kind: "ask-me" },
+    } as unknown as AuthorityInEffect;
+    const waitGroup = new Map<string, AuthorityGroup>([["add_wait", "initiativeRecords"]]);
+    const alsoRuledBy = new Map<string, readonly AuthorityGroup[]>([["add_wait", ["ideas"]]]);
+
+    expect(offeredTools(["add_wait"], waitGroup, waits, alsoRuledBy)).toEqual(["add_wait"]);
+    expect(
+      offeredTools(["add_wait"], waitGroup, { ...waits, ideas: { kind: "never" } }, alsoRuledBy),
     ).toEqual([]);
   });
 });

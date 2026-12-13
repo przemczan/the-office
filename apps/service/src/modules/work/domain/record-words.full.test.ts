@@ -9,6 +9,7 @@ import {
 import { BY_THE_DAILY_RUN } from "./author.js";
 import { ANN_LEE, anIdea, anInitiative, aTask, BEN_ITO } from "./work.fixtures.js";
 import type { Task } from "./task.js";
+import type { WaitChange, WaitRecord } from "./waits-for.js";
 
 const NO_LINKS: TaskLinks = {
   waitsFor: [],
@@ -430,5 +431,93 @@ describe("initiativeRecordText", () => {
     expect(text).toContain(
       "- Archived on 2026-11-29T09:00:00.000Z: off the board, its state as it was",
     );
+  });
+});
+
+function aWaitRecord(given: Partial<WaitRecord> & Pick<WaitRecord, "kind" | "id">): WaitRecord {
+  return { name: given.id, state: "active", archived: false, projectIds: [], ...given };
+}
+
+describe("the waits of an Idea or an Initiative", () => {
+  const AT = new Date("2026-12-01T10:00:00.000Z");
+
+  function aWaitChange(
+    given: Pick<WaitChange, "change" | "name"> & Partial<WaitChange>,
+  ): WaitChange {
+    return {
+      record: { kind: "initiative", id: "initiative-1" },
+      ideaTitle: undefined,
+      at: AT,
+      by: ANN_LEE,
+      ...given,
+    };
+  }
+
+  it("lists what an Initiative waits for and what waits for it, each with its kind and state", () => {
+    const text = initiativeRecordText({
+      initiative: anInitiative(),
+      tasks: [],
+      blockers: new Map(),
+      attachments: [],
+      pipelineNames: new Map(),
+      waits: {
+        waitsFor: [
+          aWaitRecord({ kind: "initiative", id: "initiative-2", name: "Billing API" }),
+          aWaitRecord({ kind: "initiative", id: "initiative-3", name: "Old API", state: "done" }),
+          aWaitRecord({ kind: "initiative", id: "initiative-4", name: "Gone", state: "dropped" }),
+          aWaitRecord({ kind: "idea", id: "idea-2", name: "Dark mode", state: "new" }),
+        ],
+        waitingForIt: [
+          aWaitRecord({ kind: "idea", id: "idea-3", name: "Exports v2", state: "new" }),
+        ],
+      },
+    });
+
+    expect(text).toContain(
+      [
+        "- Waits for: the Initiative Billing API (Initiative initiative-2), active; read_initiative reads it",
+        "- Waits for: the Initiative Old API (Initiative initiative-3), done, so it no longer holds it back; read_initiative reads it",
+        "- Waits for: the Initiative Gone (Initiative initiative-4), dropped, so it no longer holds it back; read_initiative reads it",
+        "- Waits for: the Idea Dark mode (Idea idea-2), new, not yet shaped, so it holds; read_idea reads it",
+        "- Waiting for it: the Idea Exports v2 (Idea idea-3), new; read_idea reads it",
+      ].join("\n"),
+    );
+  });
+
+  it("lists no wait for a record that has none", () => {
+    expect(ideaRecordText(anIdea(), undefined, [])).not.toContain("Waits for:");
+  });
+
+  it("keeps each change of an Idea's waits in its History, in the spec's words", () => {
+    const text = ideaRecordText(
+      anIdea(),
+      undefined,
+      [],
+      [],
+      undefined,
+      {
+        waitsFor: [],
+        waitingForIt: [aWaitRecord({ kind: "initiative", id: "initiative-2", name: "Billing" })],
+      },
+      [
+        aWaitChange({ change: "added", name: "Billing API" }),
+        aWaitChange({ change: "removed", name: "Billing API", by: BEN_ITO }),
+        aWaitChange({ change: "carried-over", name: "Dark mode", ideaTitle: "Dark mode" }),
+        aWaitChange({ change: "replaced", name: "Theming", ideaTitle: "Dark mode" }),
+        aWaitChange({ change: "removed-on-shaping", name: "Dark mode", ideaTitle: "Dark mode" }),
+      ],
+    );
+
+    expect(text).toContain(
+      "- Waiting for it: the Initiative Billing (Initiative initiative-2), active; read_initiative reads it",
+    );
+    expect(part(text, "History:")).toEqual([
+      "History:",
+      "- 2026-12-01T10:00:00.000Z: Now waits for Billing API, by the user Ann Lee",
+      "- 2026-12-01T10:00:00.000Z: No longer waits for Billing API, by the user Ben Ito",
+      "- 2026-12-01T10:00:00.000Z: Waits carried over from the Idea Dark mode, by the user Ann Lee",
+      "- 2026-12-01T10:00:00.000Z: Now waits for Theming, in place of the Idea Dark mode, by the user Ann Lee",
+      "- 2026-12-01T10:00:00.000Z: No longer waits for Dark mode: it was shaped into a Task, by the user Ann Lee",
+    ]);
   });
 });

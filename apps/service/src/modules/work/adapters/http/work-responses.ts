@@ -483,6 +483,15 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
       return { kind: "auto-mode", at, autoMode: entry.autoMode, by };
     case "state-change":
       return { kind: "state-change", at, from: entry.from ?? null, to: entry.to, by };
+    case "wait":
+      return {
+        kind: "wait",
+        at,
+        change: entry.change,
+        name: entry.name,
+        ideaTitle: entry.ideaTitle ?? null,
+        by,
+      };
   }
 }
 

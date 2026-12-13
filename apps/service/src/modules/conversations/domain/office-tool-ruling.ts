@@ -126,18 +126,18 @@ export function strictestValue(values: readonly AuthorityValue[]): AuthorityValu
  * The tools among `names` the person's Authority leaves offered: all but those ruled Never
  * (`groupOf` names the Authority group of each tool that has one: the Office actions' and the
  * hand-written tools'), a tool in no group being Core. A duty never keeps one offered.
+ * `otherGroupsOf` names the other rows that may rule a tool's call: its row on own work, or the
+ * group of the record a call acts on; the tool is offered while any of them isn't Never.
  */
 export function offeredTools(
   names: readonly string[],
   groupOf: ReadonlyMap<string, AuthorityGroup>,
   authority: AuthorityInEffect,
-  ownWorkGroupOf: ReadonlyMap<string, AuthorityGroup> = new Map(),
+  otherGroupsOf: ReadonlyMap<string, readonly AuthorityGroup[]> = new Map(),
 ): string[] {
   return names.filter((name) => {
     const group = groupOf.get(name);
     if (group === undefined || isOffered(authority[group])) return true;
-    // A tool with a row of its own on own work is offered while that row isn't Never.
-    const ownWorkGroup = ownWorkGroupOf.get(name);
-    return ownWorkGroup !== undefined && isOffered(authority[ownWorkGroup]);
+    return (otherGroupsOf.get(name) ?? []).some((other) => isOffered(authority[other]));
   });
 }

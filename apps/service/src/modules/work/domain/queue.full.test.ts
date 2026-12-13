@@ -80,6 +80,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
 
     const starting = startOrQueue(
@@ -104,6 +105,7 @@ describe("startOrQueue with an Overlap", () => {
     blockers: [],
     fireAlarmOn: false,
     initiativePaused: false,
+    initiativeWaits: [],
   };
   const task = ready("a", { filesToChange: ["src/auth/login.ts"] });
   const BEHIND_LOGIN: Wait = {
@@ -236,7 +238,7 @@ describe("startOrQueue with an Overlap", () => {
 
 /** What a release holds while the fire alarm is off. */
 function alarmOff(tasks: readonly Task[]): Parameters<typeof releaseQueue>[1] {
-  return { tasks, fireAlarmOn: false, pausedInitiativeIds: new Set() };
+  return { tasks, fireAlarmOn: false, pausedInitiativeIds: new Set(), initiativeWaits: new Map() };
 }
 
 describe("releaseQueue", () => {

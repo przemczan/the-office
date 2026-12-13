@@ -30,6 +30,8 @@ interface StartStanding {
   readonly queued: QueuedTask | undefined;
   readonly refused: boolean;
   readonly blockers: StartCheck["blockers"];
+  /** The Ideas and Initiatives not yet Done its Initiative waits for, which hold it as blockers do. */
+  readonly initiativeWaits: StartCheck["initiativeWaits"];
   readonly overlaps: readonly Overlap[];
 }
 
@@ -55,6 +57,7 @@ function useStartStanding(task: Task): StartStanding {
     queued,
     refused,
     blockers: refused ? [] : (check?.blockers ?? []),
+    initiativeWaits: refused ? [] : (check?.initiativeWaits ?? []),
     overlaps: refused ? [] : (check?.overlaps ?? []),
   };
 }
@@ -63,9 +66,10 @@ function useStartStanding(task: Task): StartStanding {
  * Start on a Ready Task (prototypes/app/task.js): disabled while a vacant Role refuses it. An
  * Overlap with a Task in progress in the Project makes Start "Start despite overlap" or "Queue
  * behind it" (spec §2.1, "Overlaps at Start"). A blocked Task can't start anyway, so "Queue behind
- * it" is all it offers, behind any Overlap too. A queued Task has the queue's actions instead, after
- * Start past usage caps while only its usage holds it (spec §2.1, "Start past usage caps"). What
- * each of these says is in `StartNotes`. While the Office-wide or the Project limit holds it, Start
+ * it" is all it offers, behind any Overlap too, and so is a Task whose Initiative waits for an Idea
+ * or an Initiative not yet Done (spec 2.1.5, "A waiting Initiative's Tasks are held"). A queued
+ * Task has the queue's actions instead, after Start past usage caps while only its usage holds it
+ * (spec §2.1, "Start past usage caps"). What each of these says is in `StartNotes`. While the Office-wide or the Project limit holds it, Start
  * past the limit follows them, queued or not, starting it anyway past an Overlap not yet answered
  * (spec §2.1, "Start past the limit"). None but on a Ready Task.
  */
@@ -82,7 +86,7 @@ export function useStartActions(task: Task): RecordAction[] {
 
 function useStartingActions(
   task: Task,
-  { ready, check, queued, refused, blockers, overlaps }: StartStanding,
+  { ready, check, queued, refused, blockers, initiativeWaits, overlaps }: StartStanding,
 ): RecordAction[] {
   const starting = useStarting();
   const queueActions = useQueueActions(queued, "md", task.state === "parked" ? "Parked" : "Ready");
@@ -92,9 +96,13 @@ function useStartingActions(
   const startWith = (onOverlap: OverlapChoice | undefined) => starting.mutate({ task, onOverlap });
   const pendingFor = (onOverlap: OverlapChoice | undefined) =>
     starting.isPending && starting.variables.onOverlap === onOverlap;
-  if (blockers.length > 0 || overlaps.length > 0) {
+  const held = blockers.length > 0 || initiativeWaits.length > 0;
+  if (held || overlaps.length > 0) {
     const queueBehind = overlaps.length > 0 ? "queue-behind" : undefined;
-    const behind = new Set([...blockers, ...overlaps].map(({ taskId }) => taskId));
+    const behind = new Set([
+      ...[...blockers, ...overlaps].map(({ taskId }) => taskId),
+      ...initiativeWaits.map(({ id }) => id),
+    ]);
     const queueBehindAction: RecordAction = {
       key: "queue-behind",
       label: behind.size === 1 ? "Queue behind it" : "Queue behind them",
@@ -105,7 +113,7 @@ function useStartingActions(
       pending: pendingFor(queueBehind),
       onSelect: () => startWith(queueBehind),
     };
-    if (blockers.length > 0) return [queueBehindAction];
+    if (held) return [queueBehindAction];
     return [
       {
         key: "start-anyway",

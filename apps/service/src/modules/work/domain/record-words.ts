@@ -33,6 +33,13 @@ import { pullRequestEndWords } from "./task-pull-request.js";
 import { TASK_KIND_NAMES } from "./task-kind-words.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
 import { confirmationWords } from "./written-parts.js";
+import {
+  holds,
+  NO_RECORD_WAITS,
+  type RecordWaits,
+  type WaitChange,
+  type WaitRecord,
+} from "./waits-for.js";
 import { initiativeEngineLines, taskEngineLines, type EngineNames } from "./work-engine.js";
 
 /** A Handover note with the Stage and the Role whose person wrote it. */
@@ -327,13 +334,18 @@ export interface InitiativeRecord {
   readonly autoModeChanges?: readonly AutoModeChange[];
   /** Its Agents' changes in the Files spaces, oldest first; none when left out. */
   readonly filesSpaceChanges?: readonly KeptFilesSpaceChanges[];
+  /** What it waits for and what waits for it; none when left out. */
+  readonly waits?: RecordWaits;
+  /** The changes of its waits, oldest first; none when left out. */
+  readonly waitChanges?: readonly WaitChange[];
 }
 
 /**
  * An Initiative's record as an Agent reads it, in its Thread or mentioned in a chat: its state and
  * outcome, the Idea it was shaped from if any, its Attachments, its Tasks in the order they were
- * added, each with its Project, state and the Tasks it waits for, its Publishing Tasks apart, and
- * its History, the edits of its outcome with who made each.
+ * added, each with its Project, state and the Tasks it waits for, its Publishing Tasks apart, the
+ * Ideas and Initiatives it waits for and that wait for it, and its History, the edits of its
+ * outcome with who made each.
  */
 export function initiativeRecordText({
   initiative,
@@ -346,6 +358,8 @@ export function initiativeRecordText({
   edits = [],
   autoModeChanges = [],
   filesSpaceChanges = [],
+  waits = NO_RECORD_WAITS,
+  waitChanges = [],
 }: InitiativeRecord): string {
   const ordinary = tasks.filter((task) => !isPublishingTask(task));
   const publishing = tasks.filter(isPublishingTask);
@@ -353,6 +367,7 @@ export function initiativeRecordText({
     `${initiative.name} (Initiative ${initiative.id})`,
     `- ${initiative.state}; spans ${projectsWords(initiativeProjectIds(tasks))}`,
     ...(idea ? [`- Shaped from: ${linkedIdeaWords(idea)}`] : []),
+    ...recordWaitLines(waits),
     `- Created by ${authorWords(initiative.createdBy)} on ${initiative.createdAt.toISOString()}`,
     ...(initiative.endedAt
       ? [
@@ -382,7 +397,9 @@ export function initiativeRecordText({
     "Attachments:",
     ...attachmentLines(attachments),
     "",
-    ...historyLines(historyOf([], edits, [], autoModeChanges, [], [], [], filesSpaceChanges)),
+    ...historyLines(
+      historyOf([], edits, [], autoModeChanges, [], [], [], filesSpaceChanges, waitChanges),
+    ),
   ].join("\n");
 }
 
@@ -451,8 +468,9 @@ export type ShapedInto =
 /**
  * An Idea's record as an Agent reads it, through `read_idea` or mentioned in a chat: its notes,
  * who captured it and when, its Attachments, the Task or Initiative it was shaped into, the Task
- * it was found while working on, and its History, the edits of its title, notes and Project with
- * who made each.
+ * it was found while working on, the Ideas and Initiatives it waits for and that wait for it, and
+ * its History, the edits of its title, notes and Project and the changes of its waits, with who
+ * made each.
  */
 export function ideaRecordText(
   idea: Idea,
@@ -460,6 +478,8 @@ export function ideaRecordText(
   attachments: readonly ListedAttachment[],
   edits: readonly RecordEdit[] = [],
   foundWhileWorkingOn: Task | undefined = undefined,
+  waits: RecordWaits = NO_RECORD_WAITS,
+  waitChanges: readonly WaitChange[] = [],
 ): string {
   return [
     `${idea.title} (Idea ${idea.id})`,
@@ -468,6 +488,7 @@ export function ideaRecordText(
     ...(foundWhileWorkingOn
       ? [`- Found while working on: ${linkedTaskWords(foundWhileWorkingOn)}`]
       : []),
+    ...recordWaitLines(waits),
     `- Captured by ${authorWords(idea.capturedBy)} on ${idea.capturedAt.toISOString()}`,
     "",
     "Notes:",
@@ -476,7 +497,7 @@ export function ideaRecordText(
     "Attachments:",
     ...attachmentLines(attachments),
     "",
-    ...historyLines(historyOf([], edits)),
+    ...historyLines(historyOf([], edits, [], [], [], [], [], [], waitChanges)),
   ].join("\n");
 }
 
@@ -484,4 +505,29 @@ function shapedIntoWords(shapedInto: ShapedInto): string {
   return shapedInto.kind === "task"
     ? linkedTaskWords(shapedInto.task)
     : linkedInitiativeWords(shapedInto.initiative);
+}
+
+/**
+ * What an Idea or an Initiative waits for and what waits for it, one line each with its kind, name,
+ * id and state (spec 2.1.4, "Waits for"); a Done or Dropped one waited for is kept and marked.
+ */
+export function recordWaitLines({ waitsFor, waitingForIt }: RecordWaits): string[] {
+  return [
+    ...waitsFor.map((record) => `- Waits for: ${waitRecordWords(record, waitedForNote(record))}`),
+    ...waitingForIt.map((record) => `- Waiting for it: ${waitRecordWords(record)}`),
+  ];
+}
+
+/** A record of a wait in a few words, marked when archived; `note` follows its state. */
+function waitRecordWords(record: WaitRecord, note = ""): string {
+  const archived = record.archived ? ", archived" : "";
+  return record.kind === "idea"
+    ? `the Idea ${record.name} (Idea ${record.id}), ${record.state}${note}${archived}; read_idea reads it`
+    : `the Initiative ${record.name} (Initiative ${record.id}), ${record.state}${note}${archived}; read_initiative reads it`;
+}
+
+/** Whether a record waited for still holds the waiting one back (`holds`). */
+function waitedForNote(record: WaitRecord): string {
+  if (holds(record)) return record.kind === "idea" ? ", not yet shaped, so it holds" : "";
+  return ", so it no longer holds it back";
 }

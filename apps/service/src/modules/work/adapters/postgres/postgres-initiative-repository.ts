@@ -48,7 +48,6 @@ import { matching } from "./search-vector.js";
 import { initiatives, tasks } from "./work.schema.js";
 import {
   changeDependenciesHeld,
-  changeEveryDependencyHeld,
   everyTaskHoldingDependencies,
   canBeRowId,
   heldTask,
@@ -67,6 +66,11 @@ import {
   toTask,
   type Transaction,
 } from "./work-rows.js";
+import {
+  changeEveryDependencyCheckingWaits,
+  refuseCyclesAcrossInitiatives,
+  tasksAsSaved,
+} from "./wait-rows.js";
 import { keepInitiativeMentions, keepNewInitiativeMentions } from "./work-text-mentions.js";
 
 @Injectable()
@@ -259,6 +263,14 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
         const added = create(initiative, await takenOrders(transaction), withHeld(everyTask, held));
         await insertTask(transaction, added.created);
         if (added.blocking) await saveTask(transaction, added.blocking.task, added.blocking);
+        await refuseCyclesAcrossInitiatives(
+          transaction,
+          everyTask,
+          tasksAsSaved(everyTask, [
+            added.created.task,
+            ...(added.blocking ? [added.blocking.task] : []),
+          ]),
+        );
         return added;
       }),
     );
@@ -319,7 +331,7 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
       this.database.transaction(async (transaction) => {
         // The Initiative first and the dependencies after, the one order every hold of both takes.
         const initiative = await heldInitiative(transaction, id);
-        return changeEveryDependencyHeld(transaction, taskId, (task, everyTask) =>
+        return changeEveryDependencyCheckingWaits(transaction, taskId, (task, everyTask) =>
           change(initiative, task, everyTask),
         );
       }),
@@ -349,6 +361,14 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
         if (changed.publishing) {
           await saveTask(transaction, changed.publishing.task, changed.publishing);
         }
+        await refuseCyclesAcrossInitiatives(
+          transaction,
+          everyTask,
+          tasksAsSaved(everyTask, [
+            changed.task.task,
+            ...(changed.publishing ? [changed.publishing.task] : []),
+          ]),
+        );
         return changed;
       }),
     );

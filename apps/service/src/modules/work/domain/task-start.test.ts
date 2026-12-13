@@ -47,7 +47,13 @@ function started(id: string, fields: Partial<Task> = {}): Task {
 }
 
 function held(startedTasks: readonly Task[], blockers: readonly Task[] = []): HeldAtStart {
-  return { startedTasks, blockers, fireAlarmOn: false, initiativePaused: false };
+  return {
+    startedTasks,
+    blockers,
+    fireAlarmOn: false,
+    initiativePaused: false,
+    initiativeWaits: [],
+  };
 }
 
 function refused(...refusals: string[]): StartReasons {
@@ -399,5 +405,34 @@ describe("startReasons", () => {
         { reason: "The Initiative is paused.", short: "Initiative paused" },
       ),
     );
+  });
+
+  it("waits while the Task's Initiative waits for a record not yet Done, after its blockers", () => {
+    const blocker = aTask({ id: "blocker", title: "Queue schema", state: "ready" });
+    const waits: Wait[] = [
+      { reason: "Waits for the Initiative Billing", short: "Waits for Billing" },
+      { reason: "Waits for the Idea Invoices, not yet shaped", short: "Waits for Invoices" },
+    ];
+    const heldByWaits = { ...held([], [blocker]), initiativeWaits: waits };
+
+    expect(startReasons(ready, conditions, heldByWaits)).toEqual(
+      waiting(
+        { reason: 'Blocked by "Queue schema", which must be Done first.', short: "Blocked" },
+        ...waits,
+      ),
+    );
+  });
+
+  it("weighs an Initiative's waits past the usage caps and past the limits too", () => {
+    const wait = { reason: "Waits for the Initiative Billing", short: "Waits for Billing" };
+    const heldByWait = { ...held([]), initiativeWaits: [wait] };
+    const capped = { ...conditions, ...onWorkWithPersonal(60, 70) };
+
+    expect(startReasons(ready, capped, heldByWait, "start-anyway", "start-anyway")).toEqual(
+      waiting(wait),
+    );
+    expect(() =>
+      startTask(ready, capped, heldByWait, ANN_LEE, "start-anyway", "start-anyway"),
+    ).toThrow(new TaskRefused([wait.reason]));
   });
 });

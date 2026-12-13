@@ -24,7 +24,10 @@ const CONSULT_CTO = { kind: "consult", role: "cto" } as const;
 
 const TOOL_NAME = "change_task_title";
 
-type ToolHooks = Pick<OfficeToolAuthority, "check" | "approvalLines" | "groupsOf" | "placesOf">;
+type ToolHooks = Pick<
+  OfficeToolAuthority,
+  "check" | "approvalLines" | "groupsOf" | "placesOf" | "ruledAs"
+>;
 
 /** A stand-in for the tool of an Office action of Task records, whose subject is its Task. */
 function aTaskTool(
@@ -589,6 +592,52 @@ describe("the ruling of an Office tool call", () => {
       await expect(callWith(gateInput)).resolves.toMatchObject({ isError: false });
       expect(ran).toHaveLength(1);
     });
+  });
+});
+
+// add_wait's stand-in: an Idea waits, Ideas rules the call, on the Idea; an Initiative waits, the
+// tool's own group.
+function ruledAs(given: unknown) {
+  return Promise.resolve(
+    (given as { taskId: string }).taskId === "idea-1"
+      ? { group: "ideas", subject: { kind: "idea", id: "idea-1" } as const }
+      : undefined,
+  );
+}
+
+describe("a call ruled by the record it acts on (add_wait, by the record that waits)", () => {
+  const onIdea = { taskId: "idea-1", title: "-" };
+  const onInitiative = { taskId: "initiative-1", title: "-" };
+
+  it("rules a call on an Idea by Ideas, whatever the tool's own group says", async () => {
+    const held = rulingsWith({
+      setting: ALLOWED,
+      hooks: { ruledAs },
+      otherRows: { ideas: ASK_ME },
+    });
+
+    await expect(held.callWith(onIdea)).resolves.toMatchObject({ isError: true });
+    expect(held.ran).toHaveLength(0);
+    expect(held.opened).toHaveLength(1);
+
+    const refused = rulingsWith({
+      setting: ALLOWED,
+      hooks: { ruledAs },
+      otherRows: { ideas: NEVER },
+    });
+    await expect(refused.callWith(onIdea)).resolves.toMatchObject({ isError: true });
+    expect(refused.ran).toHaveLength(0);
+  });
+
+  it("rules a call on an Initiative by the tool's own group", async () => {
+    const { callWith, ran } = rulingsWith({
+      setting: ALLOWED,
+      hooks: { ruledAs },
+      otherRows: { ideas: NEVER },
+    });
+
+    await expect(callWith(onInitiative)).resolves.toMatchObject({ isError: false });
+    expect(ran).toHaveLength(1);
   });
 });
 

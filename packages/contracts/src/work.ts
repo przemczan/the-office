@@ -928,6 +928,78 @@ export const REMOVE_DEPENDENCY_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
+/** The two kinds of record a wait joins (spec 2.1.4, "Waits for"). */
+export const waitRecordKindSchema = z.enum(["idea", "initiative"]);
+export type WaitRecordKind = z.infer<typeof waitRecordKindSchema>;
+
+/**
+ * An Idea or an Initiative a wait names: its name (an Idea's title), its state, its Projects (an
+ * Idea's own, an Initiative's Tasks'; empty for Office-wide) and whether it is archived.
+ */
+export const waitRecordSchema = z.object({
+  kind: waitRecordKindSchema,
+  id: z.uuid(),
+  name: z.string(),
+  state: z.union([ideaStateSchema, initiativeStateSchema]),
+  projectIds: z.array(z.string()),
+  archived: z.boolean(),
+});
+export type WaitRecord = z.infer<typeof waitRecordSchema>;
+
+/**
+ * One record waiting for another, as GET /waits and the wait actions answer it: whether what it
+ * waits for still holds it back (spec 2.1.4, "What counts as Done for a wait"), when it was added
+ * and by whom, worded as a record words it after "by".
+ */
+export const waitSchema = z.object({
+  waiting: waitRecordSchema,
+  waitsFor: waitRecordSchema,
+  holds: z.boolean(),
+  addedAt: z.iso.datetime(),
+  addedBy: z.string(),
+});
+export type Wait = z.infer<typeof waitSchema>;
+
+/** GET /waits: every wait between Ideas and Initiatives, across Projects. */
+export const waitsSchema = z.object({ waits: z.array(waitSchema) });
+export type Waits = z.infer<typeof waitsSchema>;
+
+const waitInput = z.object({
+  waitingId: z.uuid().describe("The id of the Idea or Initiative that waits."),
+  waitsForId: z.uuid().describe("The id of the Idea or Initiative it waits for."),
+});
+
+/**
+ * Office action: an Idea or an Initiative waits for another. Ruled by the group of the record that
+ * waits (spec 6): `group` names the Initiatives' and the tool rules an Idea by the Ideas' instead.
+ */
+export const ADD_WAIT_ACTION = officeAction({
+  name: "add_wait",
+  title: "Make an Idea or an Initiative wait for another",
+  description:
+    "Makes an Idea or an Initiative wait for another Idea or Initiative, in any Project: none of a waiting Initiative's Tasks starts until everything it waits for is Done or Dropped, while shaping and planning go on. Taken by a new Idea and by an Initiative shaping or active. Refused for a Task's id (a Task's dependencies are add_dependency's), for a Dropped or archived record or an Idea shaped into a Task waited for, for the record itself, for a wait already there and for one that would close a cycle, counting Task dependencies across Initiatives. A wait naming an Idea shaped into an Initiative is recorded for that Initiative.",
+  input: waitInput,
+  answer: waitSchema,
+  route: { method: "POST", path: "/waits" },
+  area: "initiatives",
+  group: "initiativeRecords",
+  subject: ({ waitingId }) => ({ kind: "initiative", id: waitingId }),
+});
+
+/** Office action: an Idea or an Initiative no longer waits for another. */
+export const REMOVE_WAIT_ACTION = officeAction({
+  name: "remove_wait",
+  title: "Stop an Idea or an Initiative waiting for another",
+  description:
+    "Lets an Idea or an Initiative stop waiting for one it waits for; its other waits stay. Refused for a wait that isn't there and for a record that is shaped, Done, Dropped or archived.",
+  input: waitInput,
+  answer: waitSchema,
+  route: { method: "DELETE", path: "/waits/:waitingId/:waitsForId" },
+  area: "initiatives",
+  group: "initiativeRecords",
+  subject: ({ waitingId }) => ({ kind: "initiative", id: waitingId }),
+});
+
 /** Office action: an existing Task joins an Initiative. */
 export const ADD_TO_INITIATIVE_ACTION = officeAction({
   name: "add_to_initiative",
@@ -1369,6 +1441,19 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     name: z.string(),
     by: z.string(),
   }),
+  /**
+   * A wait of an Idea or an Initiative added, removed, or changed by shaping an Idea (spec 2.1.4,
+   * "Waits for"): `name` is the record waited for as it was named then (the Initiative now waited
+   * for, for `replaced`), `ideaTitle` the shaped Idea's title for a change shaping made.
+   */
+  z.object({
+    kind: z.literal("wait"),
+    at: z.iso.datetime(),
+    change: z.enum(["added", "removed", "carried-over", "replaced", "removed-on-shaping"]),
+    name: z.string(),
+    ideaTitle: z.string().nullable(),
+    by: z.string(),
+  }),
   z.object({
     kind: z.literal("auto-mode"),
     at: z.iso.datetime(),
@@ -1558,6 +1643,13 @@ export const startCheckSchema = z.object({
   waits: z.array(z.string()),
   /** The Tasks not yet Done or Dropped that it waits for: it can only queue, never start anyway. */
   blockers: z.array(z.object({ taskId: z.uuid(), title: z.string() })),
+  /**
+   * The Ideas and Initiatives not yet Done its Initiative waits for: it can only queue, never start
+   * anyway, as with a blocker (spec 2.1.5, "A waiting Initiative's Tasks are held").
+   */
+  initiativeWaits: z.array(
+    z.object({ kind: waitRecordKindSchema, id: z.uuid(), name: z.string() }),
+  ),
   overlaps: z.array(overlapSchema),
   /** What the Task is expected to use; null with no measure ticked. */
   usageEstimate: usageEstimateSchema.nullable(),
@@ -2261,6 +2353,8 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   }),
   webEventSchema.extend({ type: z.literal("idea.dropped"), ideaId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("idea.restored"), ideaId: z.uuid() }),
+  /** Waits between Ideas and Initiatives changed: each record whose waits did, by id. */
+  webEventSchema.extend({ type: z.literal("wait.changed"), recordIds: z.array(z.uuid()) }),
   webEventSchema.extend({ type: z.literal("initiative.created"), initiativeId: z.uuid() }),
   webEventSchema.extend({
     type: z.literal("initiative.state-changed"),
@@ -3092,6 +3186,8 @@ export const WORK_OFFICE_ACTIONS = [
   ONBOARD_PROJECT_ACTION,
   ADD_DEPENDENCY_ACTION,
   REMOVE_DEPENDENCY_ACTION,
+  ADD_WAIT_ACTION,
+  REMOVE_WAIT_ACTION,
   ADD_TO_INITIATIVE_ACTION,
   TAKE_OUT_OF_INITIATIVE_ACTION,
   ADD_TASK_ACTION,

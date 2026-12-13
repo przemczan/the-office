@@ -52,7 +52,6 @@ import { queue } from "./queue.schema.js";
 import { tasks, taskStateChanges } from "./work.schema.js";
 import {
   changeDependenciesHeld,
-  changeEveryDependencyHeld,
   heldTask,
   canBeRowId,
   holdManualOrder,
@@ -66,6 +65,7 @@ import {
   inTaskStates,
   toTaskSummary,
 } from "./work-rows.js";
+import { changeEveryDependencyCheckingWaits } from "./wait-rows.js";
 
 @Injectable()
 export class PostgresTaskRepository extends TaskRepository {
@@ -421,7 +421,7 @@ export class PostgresTaskRepository extends TaskRepository {
   ): Promise<DependencyChanges> {
     return forgettingReads(() =>
       this.database.transaction((transaction) =>
-        changeEveryDependencyHeld(transaction, id, change),
+        changeEveryDependencyCheckingWaits(transaction, id, change),
       ),
     );
   }

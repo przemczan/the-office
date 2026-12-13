@@ -69,6 +69,7 @@ import {
   type HistoryEntry,
 } from "../domain/record-edits.js";
 import { initiativeRecordText, type InitiativeRecord } from "../domain/record-words.js";
+import { waitsOfRecord } from "../domain/waits-for.js";
 import { searchWords } from "../domain/search.js";
 import { NOBODY_SHAPES_INITIATIVES, SHAPES_INITIATIVES } from "../domain/duties.js";
 import { SHAPING_THREAD_TITLE, shapingOpeningOf } from "../domain/shaping.js";
@@ -102,6 +103,7 @@ import { KnownProjects, type KnownProject } from "../ports/known-projects.js";
 import { ProjectInitiativeBranches } from "../ports/project-initiative-branches.js";
 import { RecordEdits } from "../ports/record-edits.js";
 import { TaskRepository } from "../ports/task-repository.js";
+import { WaitRepository } from "../ports/wait-repository.js";
 import { WorkSearch } from "../ports/work-search.js";
 import { publishDependencyChanges } from "./dependency-events.js";
 import { holdingTheInitiativesTasks } from "./initiative-task-locks.js";
@@ -179,6 +181,7 @@ export class InitiativeService implements OnModuleInit {
     private readonly taskLocks: TaskLocks,
     private readonly decisions: TaskDecisions,
     private readonly filesSpaceChanges: FilesSpaceWorkChangeRepository,
+    private readonly waits: WaitRepository,
   ) {}
 
   onModuleInit(): void {
@@ -279,6 +282,7 @@ export class InitiativeService implements OnModuleInit {
       shaped.initiativeCreated.event,
       shaped.ideaShaped.event,
       ...shaped.moves.map((move) => move.event),
+      ...(shaped.waitsChanged ? [shaped.waitsChanged] : []),
     ];
     for (const event of events) await this.events.publish(event);
     return shaped.initiativeCreated.initiative;
@@ -350,10 +354,12 @@ export class InitiativeService implements OnModuleInit {
           ),
     );
     const record = { kind: "initiative", id } as const;
-    const [edits, autoModeChanges, filesSpaceChanges] = await Promise.all([
+    const [edits, autoModeChanges, filesSpaceChanges, everyWait, waitChanges] = await Promise.all([
       this.edits.of(record),
       this.edits.autoModeChangesOf(record),
       this.filesSpaceChanges.of(record),
+      this.waits.all(),
+      this.waits.changesOf(id),
     ]);
     return {
       initiative,
@@ -366,6 +372,8 @@ export class InitiativeService implements OnModuleInit {
       edits,
       autoModeChanges,
       filesSpaceChanges,
+      waits: waitsOfRecord(id, everyWait.waits, everyWait.records),
+      waitChanges,
     };
   }
 
@@ -699,20 +707,32 @@ export class InitiativeService implements OnModuleInit {
 
   /**
    * The Initiative's History, oldest first: the edits of its outcome, the removals of its
-   * Attachments and the changes of its Auto mode, each with who made it, and the Decisions on it as
-   * a whole its planning Threads routed in Auto mode.
+   * Attachments, the changes of its Auto mode and of its waits, each with who made it, and the
+   * Decisions on it as a whole its planning Threads routed in Auto mode.
    */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "initiative", id } as const;
-    const [edits, removals, autoModeChanges, decisions, filesSpaceChanges] = await Promise.all([
-      this.edits.of(record),
-      this.edits.attachmentRemovalsOf(record),
-      this.edits.autoModeChangesOf(record),
-      this.decisions.autoModeRecordsOnInitiative(id),
-      this.filesSpaceChanges.of(record),
-    ]);
-    return historyOf([], edits, removals, autoModeChanges, decisions, [], [], filesSpaceChanges);
+    const [edits, removals, autoModeChanges, decisions, filesSpaceChanges, waitChanges] =
+      await Promise.all([
+        this.edits.of(record),
+        this.edits.attachmentRemovalsOf(record),
+        this.edits.autoModeChangesOf(record),
+        this.decisions.autoModeRecordsOnInitiative(id),
+        this.filesSpaceChanges.of(record),
+        this.waits.changesOf(id),
+      ]);
+    return historyOf(
+      [],
+      edits,
+      removals,
+      autoModeChanges,
+      decisions,
+      [],
+      [],
+      filesSpaceChanges,
+      waitChanges,
+    );
   }
 
   /**

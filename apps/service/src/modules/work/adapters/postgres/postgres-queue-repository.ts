@@ -10,7 +10,10 @@ import type { TaskResumed, TaskStarted } from "../../domain/task-events.js";
 import type { HeldAtStart } from "../../domain/task-start.js";
 import { STARTED_STATES } from "../../domain/task-states.js";
 import { QueueRepository, type HeldForRelease } from "../../ports/queue-repository.js";
+import { initiativeWaitHolds } from "../../domain/waits-for.js";
+import type { Wait } from "../../domain/wait.js";
 import { heldFireAlarm } from "./postgres-fire-alarm-repository.js";
+import { holdingWaitsOf } from "./wait-rows.js";
 import { queue } from "./queue.schema.js";
 import { initiatives, tasks } from "./work.schema.js";
 import {
@@ -54,6 +57,7 @@ export class PostgresQueueRepository extends QueueRepository {
           blockers: await tasksById(transaction, task.blockedBy),
           fireAlarmOn: await this.fireAlarmOn(transaction),
           initiativePaused: await isInitiativePaused(transaction, task.initiativeId),
+          initiativeWaits: await waitsOfInitiative(transaction, task.initiativeId),
         };
         const starting = decide(task, held, await heldQueue(transaction));
         if (starting.kind === "started") {
@@ -97,6 +101,10 @@ export class PostgresQueueRepository extends QueueRepository {
           tasks: [...queued, ...running, ...(await tasksById(transaction, blockerIds))],
           fireAlarmOn: await this.fireAlarmOn(transaction),
           pausedInitiativeIds: await pausedInitiativeIds(transaction),
+          initiativeWaits: await initiativeWaits(
+            transaction,
+            queued.flatMap(({ initiativeId }) => initiativeId ?? []),
+          ),
         });
         for (const started of release.started) await saveStarted(transaction, started);
         for (const { taskId } of release.refused) await removeQueued(transaction, taskId);
@@ -154,6 +162,27 @@ async function pausedInitiativeIds(transaction: Transaction): Promise<ReadonlySe
     .from(initiatives)
     .where(isNotNull(initiatives.pausedAt));
   return new Set(rows.map(({ id }) => id));
+}
+
+/**
+ * What each of `initiativeIds` still waits for, worded as the waits holding its Tasks' Starts, read
+ * in the hold of Starts on its transaction; an Initiative held by none is left out.
+ */
+async function initiativeWaits(
+  transaction: Transaction,
+  initiativeIds: readonly string[],
+): Promise<Map<string, readonly Wait[]>> {
+  const holding = await holdingWaitsOf(transaction, [...new Set(initiativeIds)]);
+  return new Map([...holding].map(([id, records]) => [id, initiativeWaitHolds(records)]));
+}
+
+/** What the Task's Initiative still waits for; none for a Task in no Initiative. */
+async function waitsOfInitiative(
+  transaction: Transaction,
+  initiativeId: string | undefined,
+): Promise<readonly Wait[]> {
+  if (initiativeId === undefined) return [];
+  return (await initiativeWaits(transaction, [initiativeId])).get(initiativeId) ?? [];
 }
 
 /** Every started Task, read in the hold of Starts, which only a Start or a release changes. */

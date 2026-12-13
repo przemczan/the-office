@@ -12,6 +12,7 @@ import { InitiativeNotFound } from "../../domain/initiative-not-found.js";
 import { InitiativeRefused } from "../../domain/initiative-refused.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import { TaskRefused } from "../../domain/task-refused.js";
+import { WaitRefused } from "../../domain/waits-for.js";
 import type { SessionPeople } from "../../ports/session-people.js";
 
 export type OfficeToolResult = Awaited<
@@ -80,6 +81,7 @@ function isWorkRefusal(error: unknown): error is Error {
     IdeaRefused,
     InitiativeRefused,
     TaskRefused,
+    WaitRefused,
     AttachmentRefused,
     FireAlarmRefused,
     IdeaNotFound,

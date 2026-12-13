@@ -31,6 +31,7 @@ import { ArchivePeriodController } from "./adapters/http/archive-period.controll
 import { AutoModeController } from "./adapters/http/auto-mode.controller.js";
 import { FireAlarmController } from "./adapters/http/fire-alarm.controller.js";
 import { IdeasController } from "./adapters/http/ideas.controller.js";
+import { WaitsController } from "./adapters/http/waits.controller.js";
 import { InitiativesController } from "./adapters/http/initiatives.controller.js";
 import { OfficeLimitsController } from "./adapters/http/office-limits.controller.js";
 import { OffBoardTasksController } from "./adapters/http/off-board-tasks.controller.js";
@@ -84,6 +85,7 @@ import { PostgresDayRecords } from "./adapters/postgres/postgres-day-records.js"
 import { PostgresInitiativeRepository } from "./adapters/postgres/postgres-initiative-repository.js";
 import { PostgresSavedDropReasonRepository } from "./adapters/postgres/postgres-saved-drop-reason-repository.js";
 import { PostgresSavedViewRepository } from "./adapters/postgres/postgres-saved-view-repository.js";
+import { PostgresWaitRepository } from "./adapters/postgres/postgres-wait-repository.js";
 import { PostgresQueueRepository } from "./adapters/postgres/postgres-queue-repository.js";
 import { PostgresTaskRepository } from "./adapters/postgres/postgres-task-repository.js";
 import { PostgresRecordEdits } from "./adapters/postgres/postgres-record-edits.js";
@@ -122,6 +124,7 @@ import { HeldBranches } from "./application/held-branches.js";
 import { PlanningService } from "./application/planning-service.js";
 import { SavedDropReasonService } from "./application/saved-drop-reason-service.js";
 import { SavedViewService } from "./application/saved-view-service.js";
+import { WaitService } from "./application/wait-service.js";
 import { SearchService } from "./application/search-service.js";
 import { StageScreenshots } from "./application/stage-screenshots.js";
 import { ThreadWorkPlaces, ThreadWorktrees } from "./application/thread-work-places.js";
@@ -195,6 +198,7 @@ import { TaskGates } from "./ports/task-gates.js";
 import { ProposalDrafts } from "./ports/proposal-drafts.js";
 import { SavedDropReasonRepository } from "./ports/saved-drop-reason-repository.js";
 import { SavedViewRepository } from "./ports/saved-view-repository.js";
+import { WaitRepository } from "./ports/wait-repository.js";
 import { SessionPeople } from "./ports/session-people.js";
 import { SessionInitiatives } from "./ports/session-initiatives.js";
 import { SessionTasks } from "./ports/session-tasks.js";
@@ -337,6 +341,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         WorkSettingsOfficeActionsController,
         PublishABranchController,
         GitStateController,
+        WaitsController,
       ],
       providers: [
         { provide: IdeaRepository, useClass: PostgresIdeaRepository },
@@ -354,6 +359,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: WorktreeFiles, useClass: FilesystemWorktreeFiles },
         { provide: WorkSearch, useClass: PostgresWorkSearch },
         { provide: SavedViewRepository, useClass: PostgresSavedViewRepository },
+        { provide: WaitRepository, useClass: PostgresWaitRepository },
         { provide: SavedDropReasonRepository, useClass: PostgresSavedDropReasonRepository },
         { provide: WorkSettings, useClass: PostgresWorkSettings },
         { provide: FireAlarmRepository, useClass: PostgresFireAlarmRepository },
@@ -421,6 +427,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         SearchService,
         SavedViewService,
         SavedDropReasonService,
+        WaitService,
         PlanningService,
         InitiativePlanning,
         InitiativeStart,

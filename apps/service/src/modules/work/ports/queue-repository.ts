@@ -1,6 +1,7 @@
 import type { HeldAtStart } from "../domain/task-start.js";
 import type { QueuedTask, Release, Starting } from "../domain/queue.js";
 import type { Task } from "../domain/task.js";
+import type { Wait } from "../domain/wait.js";
 
 /** What a release reads in the hold of Starts. */
 export interface HeldForRelease {
@@ -12,6 +13,11 @@ export interface HeldForRelease {
   readonly fireAlarmOn: boolean;
   /** The Initiatives paused, whose Tasks wait until each is resumed. */
   readonly pausedInitiativeIds: ReadonlySet<string>;
+  /**
+   * By Initiative id, the waits holding each waiting Initiative's Tasks (an Idea or an Initiative
+   * not yet Done); an Initiative held by none is left out.
+   */
+  readonly initiativeWaits: ReadonlyMap<string, readonly Wait[]>;
 }
 
 /**
@@ -24,7 +30,7 @@ export abstract class QueueRepository {
 
   /**
    * Start: `decide` weighs the Task with every started Task, the Tasks it waits for, the fire alarm,
-   * whether its Initiative is paused and the queue read in the hold, then the started Task or its place in the queue is saved. Throws
+   * whether its Initiative is paused, what its Initiative waits for and the queue read in the hold, then the started Task or its place in the queue is saved. Throws
    * TaskNotFound when there is no such Task.
    */
   abstract start(
@@ -34,7 +40,7 @@ export abstract class QueueRepository {
 
   /**
    * A release: `decide` weighs the queue against its Tasks, the started ones and those they wait
-   * for, the fire alarm and the paused Initiatives read in the hold;
+   * for, the fire alarm, the paused Initiatives and the waiting Initiatives' waits read in the hold;
    * the Tasks it starts are saved and leave the queue with those refused, and those still waiting
    * keep their new reasons.
    */

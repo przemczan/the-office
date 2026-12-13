@@ -190,8 +190,8 @@ export interface Release {
  * A Task that meets a refusal leaves the queue; one with no conditions (queued after they were
  * read) waits on.
  * `tasks` holds the queued Tasks, every started Task and the Tasks the queued ones wait for,
- * `fireAlarmOn` the alarm and `pausedInitiativeIds` the Initiatives paused, all read in the hold
- * of Starts.
+ * `fireAlarmOn` the alarm, `pausedInitiativeIds` the Initiatives paused and `initiativeWaits`, by
+ * Initiative id, what each waiting Initiative still waits for, all read in the hold of Starts.
  */
 export function releaseQueue(
   queue: readonly QueuedTask[],
@@ -199,10 +199,12 @@ export function releaseQueue(
     tasks,
     fireAlarmOn,
     pausedInitiativeIds,
+    initiativeWaits,
   }: {
     readonly tasks: readonly Task[];
     readonly fireAlarmOn: boolean;
     readonly pausedInitiativeIds: ReadonlySet<string>;
+    readonly initiativeWaits: ReadonlyMap<string, readonly Wait[]>;
   },
   conditionsOf: (taskId: string) => StartConditions | undefined,
 ): Release {
@@ -233,6 +235,8 @@ export function releaseQueue(
       fireAlarmOn,
       initiativePaused:
         task.initiativeId !== undefined && pausedInitiativeIds.has(task.initiativeId),
+      initiativeWaits:
+        task.initiativeId === undefined ? [] : (initiativeWaits.get(task.initiativeId) ?? []),
     };
     const { refusals, waits } = startReasons(task, conditions, held);
     const allWaits = [...waits, ...behindWaits(queued.behind, tasks)];

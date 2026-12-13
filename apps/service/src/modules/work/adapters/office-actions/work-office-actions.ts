@@ -41,6 +41,7 @@ import {
   STOP_TASK_ACTION,
   TAKE_OUT_OF_QUEUE_ACTION,
   ADD_DEPENDENCY_ACTION,
+  ADD_WAIT_ACTION,
   ADD_TASK_ACTION,
   ADD_TO_INITIATIVE_ACTION,
   CHOOSE_PIPELINE_ACTION,
@@ -64,6 +65,7 @@ import {
   DROP_TASK_ACTION,
   EDIT_IDEA_ACTION,
   REMOVE_DEPENDENCY_ACTION,
+  REMOVE_WAIT_ACTION,
   RESTORE_IDEA_ACTION,
   RESTORE_INITIATIVE_ACTION,
   REOPEN_TASK_ACTION,
@@ -73,6 +75,7 @@ import {
   WORK_OFFICE_ACTIONS,
   WRITE_INITIATIVE_OUTCOME_ACTION,
   type OfficeAction,
+  type OfficeActionSubject,
   type QueuedTask as QueuedTaskResponse,
 } from "@the-office/contracts";
 import {
@@ -108,6 +111,7 @@ import { StartService } from "../../application/start-service.js";
 import { TargetBranches } from "../../application/target-branches.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskWaysBack } from "../../application/task-ways-back.js";
+import { WaitService } from "../../application/wait-service.js";
 import type { Attachment } from "../../domain/attachment.js";
 import type { Author } from "../../domain/author.js";
 import type { FireAlarm, FireAlarmWay } from "../../domain/fire-alarm.js";
@@ -122,6 +126,9 @@ import { confirmationWords } from "../../domain/written-parts.js";
 import type { DependencyChanges } from "../../domain/task-dependencies.js";
 import { TaskDependencyRemoved } from "../../domain/task-events.js";
 import { TASK_STATE_NAMES } from "../../domain/task-states.js";
+import type { WaitAdded, WaitRemoved } from "../../domain/wait-events.js";
+import type { WaitRecord } from "../../domain/waits-for.js";
+import type { WaitSaved } from "../../ports/wait-repository.js";
 import { SessionPeople } from "../../ports/session-people.js";
 import {
   initiativePauseResponse,
@@ -130,6 +137,7 @@ import {
 } from "../http/initiative-response.js";
 import { toOffBoardTaskStartResponse } from "../http/off-board-task-responses.js";
 import { TaskResponses } from "../http/task-responses.js";
+import { toWaitResponse } from "../http/wait-responses.js";
 import {
   toAttachmentResponse,
   toFireAlarmResponse,
@@ -185,12 +193,15 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly sessionTasks: SessionTasks,
     private readonly taskGitState: TaskGitStateOfficeActions,
     private readonly filesSpaceLinks: FilesSpaceLinkService,
+    private readonly waits: WaitService,
   ) {
     this.handlers = new Map(
       [
         this.onboardProject(),
         this.addDependency(),
         this.removeDependency(),
+        this.addWait(),
+        this.removeWait(),
         this.addToInitiative(),
         this.addTask(),
         this.choosePipeline(),
@@ -286,12 +297,16 @@ export class WorkOfficeActions implements OnModuleInit {
                 officeActionDraft(
                   each.action,
                   input,
-                  await this.snapshots.of(each.action.subject(input)),
+                  await this.snapshots.of(
+                    (await each.ruledAs?.(input))?.subject ?? each.action.subject(input),
+                  ),
                 ),
               applyFor: (input, { user, proposedBy }) =>
                 answered(async () =>
                   each.words(await each.handle(input, { kind: "user", user, proposedBy }), input),
                 ),
+              ...(each.ruledAs && { ruledAs: each.ruledAs.bind(each) }),
+              ...(each.alsoRuledBy && { alsoRuledBy: each.alsoRuledBy }),
             },
           ),
         ),
@@ -736,6 +751,45 @@ export class WorkOfficeActions implements OnModuleInit {
         return `"${task.title}" no longer waits for "${blocker.title}".`;
       },
     });
+  }
+
+  /** Ruled by the group of the record that waits (spec 6 › Waits and Roadmaps). */
+  private addWait(): AnyWorkActionHandler {
+    return handler({
+      action: ADD_WAIT_ACTION,
+      handle: ({ waitingId, waitsForId }, by) => this.waits.addWait(waitingId, waitsForId, by),
+      response: async ({ wait, waiting, waitsFor }: WaitSaved<WaitAdded>) =>
+        toWaitResponse(wait, waiting, waitsFor),
+      words: async ({ waiting, waitsFor }) =>
+        `${recordWords(waiting)} now waits for ${recordWords(waitsFor)}${waitsFor.state === "done" ? ", which is Done already, so it holds nothing back" : ""}.`,
+      ruledAs: ({ waitingId }) => this.waitRuledAs(waitingId),
+      alsoRuledBy: [IDEAS_GROUP],
+    });
+  }
+
+  private removeWait(): AnyWorkActionHandler {
+    return handler({
+      action: REMOVE_WAIT_ACTION,
+      handle: ({ waitingId, waitsForId }, by) => this.waits.removeWait(waitingId, waitsForId, by),
+      response: async ({ wait, waiting, waitsFor }: WaitSaved<WaitRemoved>) =>
+        toWaitResponse(wait, waiting, waitsFor),
+      words: async ({ waiting, waitsFor }) =>
+        `${recordWords(waiting)} no longer waits for ${recordWords(waitsFor)}.`,
+      ruledAs: ({ waitingId }) => this.waitRuledAs(waitingId),
+      alsoRuledBy: [IDEAS_GROUP],
+    });
+  }
+
+  /**
+   * A wait of an Idea is ruled by the Ideas group, on the Idea; of anything else by the action's
+   * own declaration (Initiatives › Initiative records, on the Initiative).
+   */
+  private async waitRuledAs(
+    waitingId: string,
+  ): Promise<{ readonly group: string; readonly subject: OfficeActionSubject } | undefined> {
+    const waiting = await this.waits.record(waitingId);
+    if (waiting?.kind !== "idea") return undefined;
+    return { group: IDEAS_GROUP, subject: { kind: "idea", id: waiting.id } };
   }
 
   private addToInitiative(): AnyWorkActionHandler {
@@ -1223,6 +1277,14 @@ function withOwnRefusals(each: AnyWorkActionHandler, tool: OfficeTool): OfficeTo
       }),
     },
   };
+}
+
+/** The Authority group that rules a wait of an Idea, as the Idea actions declare it. */
+const IDEAS_GROUP = "ideas";
+
+/** An Idea or an Initiative named in the Agent's words, with its state. */
+function recordWords({ kind, name, state }: WaitRecord): string {
+  return `The ${kind === "idea" ? "Idea" : "Initiative"} "${name}" (${state})`;
 }
 
 /** A Task Start left started or queued, with its place in the queue when it is. */

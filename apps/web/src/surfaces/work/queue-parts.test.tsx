@@ -54,6 +54,7 @@ function startCheckWith(pastUsageCaps: PastUsageCaps | null): StartCheck {
     refusals: [],
     waits: [],
     blockers: [],
+    initiativeWaits: [],
     overlaps: [],
     usageEstimate: null,
     pastUsageCaps,

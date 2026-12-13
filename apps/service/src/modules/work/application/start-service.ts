@@ -25,6 +25,8 @@ import { FireAlarmRepository } from "../ports/fire-alarm-repository.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
 import { QueueRepository } from "../ports/queue-repository.js";
 import { TaskRepository } from "../ports/task-repository.js";
+import { WaitRepository } from "../ports/wait-repository.js";
+import { initiativeWaitHolds, type WaitRecord } from "../domain/waits-for.js";
 import { StartConditionsReader } from "./start-conditions.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
 import { HeldBranches } from "./held-branches.js";
@@ -37,6 +39,11 @@ import { UsageEstimates } from "./usage-estimates.js";
  */
 export interface StartCheck extends StartReasons {
   readonly blockers: readonly TaskSummary[];
+  /**
+   * The Ideas and Initiatives not yet Done its Initiative waits for: like a blocker, it can only
+   * queue, never start anyway (spec 2.1.5, "A waiting Initiative's Tasks are held").
+   */
+  readonly initiativeWaits: readonly WaitRecord[];
   readonly overlaps: readonly Overlap[];
   /** Undefined with no measure ticked. */
   readonly usageEstimate: UsageEstimate | undefined;
@@ -58,9 +65,9 @@ export interface StartChoices {
 
 /**
  * Start, the user's call on a Ready Task (spec §2.1, §9): refused with the reasons, queued when
- * only a blocker, the fire alarm, a limit or the user's choice to queue behind an Overlap stands in
- * the way, or the Task moves to In progress and TaskStarted tells Pipelines to make its own Stages
- * and run them.
+ * only a blocker, its Initiative's waits, the fire alarm, a limit or the user's choice to queue
+ * behind an Overlap stands in the way, or the Task moves to In progress and TaskStarted tells
+ * Pipelines to make its own Stages and run them.
  */
 @Injectable()
 export class StartService {
@@ -76,6 +83,7 @@ export class StartService {
     private readonly schedule: Schedule,
     private readonly heldBranches: HeldBranches,
     private readonly taskLocks: TaskLocks,
+    private readonly waits: WaitRepository,
   ) {}
 
   async start(
@@ -131,17 +139,20 @@ export class StartService {
     ]);
     const queued = queue.find(({ taskId }) => taskId === task.id);
     const conditions = await this.conditions.of(task);
+    const initiativeWaits = await this.initiativeWaits(task);
     const held = {
       startedTasks: weighed,
       blockers,
       fireAlarmOn: (await this.fireAlarm.read()).on,
       initiativePaused: await this.initiativePaused(task),
+      initiativeWaits: initiativeWaitHolds(initiativeWaits),
     };
     return {
       ...startReasons(task, conditions, held),
       pastUsageCaps: startPastUsageCaps(task, conditions, held),
       pastLimits: startPastLimits(task, conditions, held, queued),
       blockers: blockingTasks(blockers),
+      initiativeWaits,
       overlaps: overlapsOf(task, weighed),
       usageEstimate: await this.usageEstimates.of(task, weighed),
     };
@@ -151,6 +162,13 @@ export class StartService {
     if (initiativeId === undefined) return false;
     const initiative = await this.initiatives.find(initiativeId);
     return initiative !== undefined && isInitiativePaused(initiative);
+  }
+
+  /** The records the Task's Initiative still waits for, which hold its Start. */
+  private async initiativeWaits({ initiativeId }: Task): Promise<readonly WaitRecord[]> {
+    if (initiativeId === undefined) return [];
+    const holding = await this.waits.holdingFor([initiativeId]);
+    return holding.get(initiativeId) ?? [];
   }
 
   private async read(id: string): Promise<Task> {

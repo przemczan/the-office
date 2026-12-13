@@ -34,6 +34,8 @@ import {
 } from "./record-actions.tsx";
 import { initiativeBarWords } from "./control-bar-words.ts";
 import { useStartReadyTasksAction } from "./start-ready-tasks.tsx";
+import { useRecordWaits } from "./waits-section.tsx";
+import { holdingOf, waitingWords } from "./waits-words.ts";
 
 /**
  * The Initiative page's head actions (prototypes/app/work.js `initiativePage`): "Confirm the
@@ -92,6 +94,7 @@ export function InitiativeActions({
     .filter((action) => action !== undefined)
     .map((action) => (primary ? withOnePrimary(action, primary) : action));
   const planner = usePlanner()?.card.name;
+  const waiting = waitingWords(holdingOf(useRecordWaits(initiative.id)));
   return (
     <>
       <RecordActions
@@ -109,6 +112,7 @@ export function InitiativeActions({
         words={initiativeBarWords(initiative, initiativeTasks, {
           ...(shaper && { shaper }),
           ...(planner && { planner }),
+          ...(waiting && { waiting }),
         })}
         actions={actions}
       />

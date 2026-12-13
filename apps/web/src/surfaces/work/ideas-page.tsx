@@ -60,6 +60,8 @@ import {
 } from "./record-actions.tsx";
 import { SelectableAttachments } from "./select-attachments.tsx";
 import { useShaping, useShapingIntoInitiative } from "./use-shaping.ts";
+import { AddWaitDialog, IdeaWaits, WaitingBadge } from "./waits-section.tsx";
+import { ideaTakesWaits } from "./waits-words.ts";
 
 /**
  * Ideas (prototypes/app/work.js): the new ones to shape or drop, and those shaped or dropped. An
@@ -194,6 +196,7 @@ function IdeaCard({
   /** What is picked to remove, once More › Remove Attachments… starts it. */
   const [selection, setSelection] = useState<AttachmentSelection>();
   const [editing, setEditing] = useState(false);
+  const [addingWait, setAddingWait] = useState(false);
   /** The button whose Project the user is choosing, for an Office-wide Idea. */
   const [choosingFor, setChoosingFor] = useState<IdeaAction>();
   /** The Kind the Idea is being shaped as while its Project is chosen. */
@@ -288,6 +291,7 @@ function IdeaCard({
       <div className="idea-card-head">
         <Icon name="lightbulb" size={15} />
         <span className="idea-card-title">{idea.title}</span>
+        <WaitingBadge recordId={idea.id} size="sm" />
         <Menu
           open={menuOpen}
           onOpenChange={setMenuOpen}
@@ -323,6 +327,15 @@ function IdeaCard({
               disabled: !attachments.data?.some(authors.isYours),
               onSelect: () => setSelection(NOTHING_PICKED),
             },
+            ...(ideaTakesWaits(idea)
+              ? [
+                  {
+                    icon: <Icon name="hourglass" size={14} />,
+                    label: "Add a wait…",
+                    onSelect: () => setAddingWait(true),
+                  },
+                ]
+              : []),
             {
               icon: <Icon name="link" size={14} />,
               label: "Copy link",
@@ -346,6 +359,7 @@ function IdeaCard({
       </div>
       <FoundWhileWorkingOn idea={idea} tasks={tasks} />
       {idea.notes !== "" && <p className="idea-card-notes">{idea.notes}</p>}
+      <IdeaWaits idea={idea} />
       <SelectableAttachments
         owner={owner}
         rounds={oneRound(attachments.data ?? [])}
@@ -355,6 +369,12 @@ function IdeaCard({
       <RecordActions actions={options} size="sm" align="start" className="idea-card-options" />
       <IdeaHistory ideaId={idea.id} />
       {editing && <EditIdeaDialog idea={idea} onClose={() => setEditing(false)} />}
+      {addingWait && (
+        <AddWaitDialog
+          waiting={{ id: idea.id, name: idea.title }}
+          onClose={() => setAddingWait(false)}
+        />
+      )}
       {attaching === "upload" && (
         <AddAttachmentDialog
           owner={owner}

@@ -4,6 +4,7 @@ import type { AttachmentChange } from "../domain/attachment-changes.js";
 import type { AttachmentMoved } from "../domain/attachment-events.js";
 import type { Idea } from "../domain/idea.js";
 import type { IdeaChange, Shaping, ShapingIntoInitiative } from "../domain/idea-changes.js";
+import type { WaitsChangedOnShaping } from "../domain/wait-events.js";
 
 /** The Idea after an update, with the change's event, or undefined when nothing changed. */
 export interface IdeaUpdate<Event extends DomainEvent> {
@@ -14,11 +15,15 @@ export interface IdeaUpdate<Event extends DomainEvent> {
 /** An Idea shaped into a Task, with its Attachments moved to the Task. */
 export interface ShapedIdea extends Shaping {
   readonly moves: readonly AttachmentChange<AttachmentMoved>[];
+  /** Set by the repository when the Idea's waits, or the waits on it, were removed. */
+  readonly waitsChanged?: WaitsChangedOnShaping;
 }
 
 /** An Idea shaped into an Initiative, with its Attachments moved to the Initiative. */
 export interface IdeaShapedIntoInitiative extends ShapingIntoInitiative {
   readonly moves: readonly AttachmentChange<AttachmentMoved>[];
+  /** Set by the repository when the Idea's waits, or the waits on it, moved to the Initiative. */
+  readonly waitsChanged?: WaitsChangedOnShaping;
 }
 
 /** Where Ideas are kept. */
@@ -43,7 +48,8 @@ export abstract class IdeaRepository {
   /**
    * Saves the Idea, the Task and the moved Attachments `shape` makes, all or none, from the Idea
    * and its Attachments as stored and every key on the board, holding the Idea and the board's
-   * manual order meanwhile. Throws IdeaNotFound when there is no such Idea.
+   * manual order meanwhile, then the dependencies as it removes the Idea's waits and the waits on
+   * it (`waitsOnShapingIntoTask`). Throws IdeaNotFound when there is no such Idea.
    */
   abstract shape(
     id: string,
@@ -56,8 +62,9 @@ export abstract class IdeaRepository {
 
   /**
    * Saves the Idea, the Initiative and the moved Attachments `shape` makes, all or none, from the
-   * Idea and its Attachments as stored, holding the Idea meanwhile. Throws IdeaNotFound when there
-   * is no such Idea.
+   * Idea and its Attachments as stored, holding the Idea meanwhile, then the dependencies as it moves
+   * the Idea's waits and the waits on it to the Initiative (`waitsOnShapingIntoInitiative`). Throws
+   * IdeaNotFound when there is no such Idea.
    */
   abstract shapeIntoInitiative(
     id: string,

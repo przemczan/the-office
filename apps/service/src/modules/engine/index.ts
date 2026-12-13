@@ -34,6 +34,7 @@ export type {
   OfficeToolPicture,
   OfficeToolResult,
   OfficeToolPlace,
+  OfficeToolRuledAs,
   OfficeToolSubject,
   OfficeToolUser,
   ToolArea,

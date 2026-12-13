@@ -22,6 +22,7 @@ import { TaskLocks } from "../../application/task-locks.js";
 import { PipelineLibrary } from "../../../pipelines/index.js";
 import { projectPipelinesForTests } from "../../../pipelines/index.fixtures.js";
 import { TaskService } from "../../application/task-service.js";
+import { WaitService } from "../../application/wait-service.js";
 import { FIRE_ALARM_ON } from "../../domain/fire-alarm.js";
 import { INITIATIVE_PAUSED } from "../../domain/initiative-pause.js";
 import { TaskPaused, TaskStateChanged } from "../../domain/task-events.js";
@@ -284,6 +285,34 @@ describe("POST /api/initiatives/:id/start", () => {
       refused: [],
     });
     expect((await own.readTask(waiting.id)).state).toBe("in-progress");
+  });
+
+  it("queues the Tasks of an Initiative waiting for one not yet Done, and the queue starts them once it is Dropped", async () => {
+    const { initiative, tasks } = await initiativeWithReadyTasks([{}]);
+    const [held] = tasks as [Task];
+    const waitedFor = await shape(await capture(projectId));
+    await work.app.get(WaitService).addWait(initiative.id, waitedFor.id, ANN_LEE);
+    const waits = [`Waits for the Initiative ${waitedFor.name}`];
+
+    const answer = await startReadyTasks(initiative);
+    const start = await sendJson(work, "POST", `/tasks/${held.id}/start`, {
+      onUsageCaps: "start-anyway",
+    });
+    const check = await own.startCheck(held.id);
+    expect((await own.readTask(held.id)).state).toBe("ready");
+    await post(waitedFor, "drop");
+
+    expect(answer).toEqual({
+      started: [],
+      queued: [{ taskId: held.id, title: held.title, place: 1, reasons: waits }],
+      refused: [],
+    });
+    expect(start.status).toBe(422);
+    expect(check.waits).toEqual(waits);
+    expect(check.initiativeWaits).toEqual([
+      { kind: "initiative", id: waitedFor.id, name: waitedFor.name },
+    ]);
+    expect((await own.readTask(held.id)).state).toBe("in-progress");
   });
 
   it("queues a Task over the Office-wide limit", async () => {

@@ -23,6 +23,7 @@ const nothingHeld: HeldAtStart = {
   blockers: [],
   fireAlarmOn: false,
   initiativePaused: false,
+  initiativeWaits: [],
 };
 
 /** Work over its 80% cap and Personal, its Stand-in Engine, over its own. */

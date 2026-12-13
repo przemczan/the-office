@@ -15,11 +15,13 @@ import { SavedViewNotFound } from "../../domain/saved-view-not-found.js";
 import { SavedViewRefused } from "../../domain/saved-view-refused.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import { TaskRefused } from "../../domain/task-refused.js";
+import { WaitRefused } from "../../domain/waits-for.js";
 
 type WorkRefused =
   | IdeaRefused
   | InitiativeRefused
   | TaskRefused
+  | WaitRefused
   | AttachmentRefused
   | SavedViewRefused
   | SavedDropReasonRefused
@@ -38,6 +40,7 @@ type WorkNotFound =
   IdeaRefused,
   InitiativeRefused,
   TaskRefused,
+  WaitRefused,
   AttachmentRefused,
   SavedViewRefused,
   SavedDropReasonRefused,

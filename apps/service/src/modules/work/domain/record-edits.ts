@@ -11,6 +11,7 @@ import type { Initiative } from "./initiative.js";
 import { stateChangeCauseWords, type StateChange, type StateChangeCause } from "./state-change.js";
 import type { Task } from "./task.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
+import type { WaitChange } from "./waits-for.js";
 
 /** A field of a Task, an Idea or an Initiative whose edits its History keeps. */
 export type EditedField =
@@ -207,7 +208,8 @@ export interface AutoModeActionDetails {
 /**
  * A line of a record's History: a Task's move between states, an edit of one field, the removal
  * of an Attachment, a change of its Auto mode, an action of Auto mode, a Decision routed in Auto
- * mode, or a Task's git-state operation on its worktree.
+ * mode, a Task's git-state operation on its worktree, or a change of an Idea's or an Initiative's
+ * waits.
  */
 export type HistoryEntry =
   | ({ readonly kind: "auto-mode-action" } & AutoModeAction)
@@ -217,7 +219,8 @@ export type HistoryEntry =
   | ({ readonly kind: "auto-mode" } & Omit<AutoModeChange, "record">)
   | ({ readonly kind: "decision" } & AutoModeDecision)
   | ({ readonly kind: "git-state-operation" } & TaskGitStateOperation)
-  | ({ readonly kind: "files-space-changes" } & FilesSpaceChangesEntry);
+  | ({ readonly kind: "files-space-changes" } & FilesSpaceChangesEntry)
+  | ({ readonly kind: "wait" } & Omit<WaitChange, "record">);
 
 /** The changes an Agent made in the Files spaces in one Stage run, or one turn of a Thread. */
 export interface FilesSpaceChangesEntry extends Pick<
@@ -254,7 +257,8 @@ function entryCauseWords(entry: Exclude<HistoryEntry, OwnCauseEntry>): string {
  * Auto mode changes and its Decisions routed in Auto mode, each in the order it was saved, merged
  * by their time, a state change first of any made at once, as the creation comes before anything
  * done to the record, then an edit, then a removal, then an Auto mode change, then a Decision, then
- * an Auto mode action, then a git-state operation (a Task's alone, by when it started).
+ * an Auto mode action, then a git-state operation (a Task's alone, by when it started), then the
+ * Files spaces' changes, then a change of its waits (an Idea's or an Initiative's).
  */
 export function historyOf(
   stateChanges: readonly StateChange[],
@@ -265,6 +269,7 @@ export function historyOf(
   actions: readonly AutoModeAction[] = [],
   gitStateOperations: readonly TaskGitStateOperation[] = [],
   filesSpaceChanges: readonly KeptFilesSpaceChanges[] = [],
+  waitChanges: readonly WaitChange[] = [],
 ): HistoryEntry[] {
   const lists: HistoryEntry[][] = [
     stateChanges.map((change) => ({ kind: "state-change", ...change })),
@@ -281,6 +286,14 @@ export function historyOf(
       changes,
       by: madeBy,
       at,
+    })),
+    waitChanges.map(({ change, name, ideaTitle, at, by }) => ({
+      kind: "wait",
+      change,
+      name,
+      ideaTitle,
+      at,
+      by,
     })),
   ];
   const merged: HistoryEntry[] = [];
@@ -317,6 +330,7 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
   if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
   if (entry.kind === "files-space-changes") return filesSpaceChangesWords(entry.changes);
+  if (entry.kind === "wait") return waitChangeWords(entry);
   if (entry.kind === "auto-mode") {
     if (entry.autoMode === null) return "Auto mode follows the Initiative";
     return `Auto mode turned ${entry.autoMode ? "on" : "off"}`;
@@ -324,6 +338,26 @@ export function historyEntryWords(entry: HistoryEntry): string {
   return entry.from === undefined
     ? `created in ${TASK_STATE_NAMES[entry.to]}`
     : `${TASK_STATE_NAMES[entry.from]} → ${TASK_STATE_NAMES[entry.to]}`;
+}
+
+/** A change of a record's waits in the spec's words (2.1.4, "Waits for", "Waits carried over on shaping"). */
+export function waitChangeWords({
+  change,
+  name,
+  ideaTitle,
+}: Pick<WaitChange, "change" | "name" | "ideaTitle">): string {
+  switch (change) {
+    case "added":
+      return `Now waits for ${name}`;
+    case "removed":
+      return `No longer waits for ${name}`;
+    case "carried-over":
+      return `Waits carried over from the Idea ${ideaTitle ?? name}`;
+    case "replaced":
+      return `Now waits for ${name}, in place of the Idea ${ideaTitle ?? ""}`.trimEnd();
+    case "removed-on-shaping":
+      return `No longer waits for ${name}: it was shaped into a Task`;
+  }
 }
 
 const SHORT_COMMIT_LENGTH = 8;

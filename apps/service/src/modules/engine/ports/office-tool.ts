@@ -70,6 +70,18 @@ export interface OfficeToolAuthority {
   /** The subject a call with this input changes, so own work is told from others'. */
   subject(input: unknown): OfficeToolSubject;
   /**
+   * For a tool ruled by the group of the record it acts on, which only its input tells (a wait, by
+   * the record that waits: spec 6 › Waits and Roadmaps): the group and subject this call is ruled
+   * by in place of `group` and `subject`. Left out, or answering undefined, they rule it. It only
+   * reads.
+   */
+  ruledAs?(input: unknown): Promise<OfficeToolRuledAs | undefined>;
+  /**
+   * The groups besides `group` that `ruledAs` may rule a call by: the tool is offered while any of
+   * them, or `group`, isn't Never.
+   */
+  readonly alsoRuledBy?: readonly string[];
+  /**
    * The tool's own refusal of a call, in the words the Agent reads, or undefined when it may go on.
    * The ruling step asks it before it runs or holds a call, so no approval is spent on a call refused
    * up front, and again on the repeat after Allow once. It only reads what the refusal needs.
@@ -93,6 +105,12 @@ export interface OfficeToolAuthority {
    * shown instead when the tool has none. It only reads, and names Secret variables by name only.
    */
   approvalLines?(input: unknown, call: OfficeToolCall): Promise<readonly string[]>;
+}
+
+/** The group and the subject one call of a tool is ruled by (`OfficeToolAuthority.ruledAs`). */
+export interface OfficeToolRuledAs {
+  readonly group: string;
+  readonly subject: OfficeToolSubject;
 }
 
 /** Where a Files space place a call writes falls: in the Thread's work's places, or elsewhere. */

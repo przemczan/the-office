@@ -110,12 +110,18 @@ export interface HeldAtStart {
   readonly fireAlarmOn: boolean;
   /** Whether the Task's Initiative is paused, which holds its Start until it is resumed. */
   readonly initiativePaused: boolean;
+  /**
+   * What the Task's Initiative waits for that isn't Done yet, which holds its Start, never refuses
+   * it (spec §2.1.5, "A waiting Initiative's Tasks are held"); none for a Task in no Initiative.
+   */
+  readonly initiativeWaits: readonly Wait[];
 }
 
 /**
  * Why the Task can't start now, sorted as Start treats them (spec §2.1, "A queue for Start"): a
  * refusal (not Ready, a Broken Pipeline, a vacant Role, a person who only talks, its Initiative's
- * branch gone) stops Start; a wait (a Task it waits for not yet Done or Dropped, the fire alarm, its
+ * branch gone) stops Start; a wait (a Task it waits for not yet Done or Dropped, an Idea or an
+ * Initiative its Initiative waits for, the fire alarm, its
  * Initiative's Pause, a scheduled Office update, the Office-wide limit, its Project limit, its
  * person's Task limit, a cap it would pass) only holds the Task until its blockers end, the all
  * clear, its Initiative's Resume, a desk, its Project and its person are free, and the cap allows
@@ -156,7 +162,7 @@ export function startReasons(
 export function reasonsBesideUsage(
   task: Task,
   conditions: StartConditions,
-  { startedTasks, blockers, fireAlarmOn, initiativePaused }: HeldAtStart,
+  { startedTasks, blockers, fireAlarmOn, initiativePaused, initiativeWaits }: HeldAtStart,
   limits: LimitsChoice = "wait",
 ): StartReasons {
   if (!isStartable(task)) {
@@ -179,6 +185,7 @@ export function reasonsBesideUsage(
     ],
     waits: [
       ...blockedProblems(blockers).map((reason) => ({ reason, short: "Blocked" })),
+      ...initiativeWaits,
       ...(fireAlarmOn ? [{ reason: FIRE_ALARM_ON, short: "Fire alarm on" }] : []),
       ...(initiativePaused ? [{ reason: INITIATIVE_PAUSED, short: "Initiative paused" }] : []),
       ...(conditions.scheduledExitWait ? [conditions.scheduledExitWait] : []),

@@ -6,7 +6,10 @@ import { UsageWindowReset, UsageWindowsRead, UsageWindowUsedUp } from "../../eng
 import { RoleCardChanged } from "../../people/index.js";
 import { ProjectLimitChanged } from "../../projects/index.js";
 import { AllClearGiven } from "../domain/fire-alarm-events.js";
-import { InitiativeResumed } from "../domain/initiative-events.js";
+import { IdeaDropped, IdeaRestored } from "../domain/idea-events.js";
+import { InitiativeResumed, InitiativeStateChanged } from "../domain/initiative-events.js";
+import type { InitiativeState } from "../domain/initiative.js";
+import { WaitAdded, WaitRemoved, WaitsChangedOnShaping } from "../domain/wait-events.js";
 import { OfficeWideLimitChanged, UsageSettingsChanged } from "../domain/office-limit-events.js";
 import { nextCapRelease } from "../domain/cap-waits.js";
 import {
@@ -38,6 +41,9 @@ import { blockingTasks } from "../domain/task-dependencies.js";
 import { StartService } from "./start-service.js";
 import { StartConditionsReader } from "./start-conditions.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
+
+/** An Initiative in these no longer holds the Initiatives waiting for it. */
+const ENDED_INITIATIVE_STATES: ReadonlySet<InitiativeState> = new Set(["done", "dropped"]);
 
 /**
  * The one Office-wide queue for Start (spec §2.1, "A queue for Start"): its Tasks start by
@@ -90,6 +96,19 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     this.events.subscribe(AllClearGiven, () => this.release());
     // Nor what it queued while the Task's Initiative was paused.
     this.events.subscribe(InitiativeResumed, () => this.release());
+    // A waiting Initiative's queued Tasks wait no longer once the last of its waits is met or
+    // removed; a wait added or holding again (an Idea restored, an Initiative brought back) is named
+    // in their reasons (spec §2.1.5, "A waiting Initiative's Tasks are held").
+    this.events.subscribe(WaitAdded, () => this.release());
+    this.events.subscribe(WaitRemoved, () => this.release());
+    this.events.subscribe(WaitsChangedOnShaping, () => this.release());
+    this.events.subscribe(IdeaDropped, () => this.release());
+    this.events.subscribe(IdeaRestored, () => this.release());
+    this.events.subscribe(InitiativeStateChanged, async ({ from, to }) => {
+      if (ENDED_INITIATIVE_STATES.has(from) || ENDED_INITIATIVE_STATES.has(to)) {
+        await this.release();
+      }
+    });
     // Nor what it queued while an Office update or restart was scheduled.
     this.events.subscribe(ScheduledExitCancelled, () => this.release());
     // The reading shows what the Tasks started before it use of its engine, so their estimates

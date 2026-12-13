@@ -2560,6 +2560,61 @@
   gap: 8px;
 }
 
+/* ---- Waits for: an Idea card's two lines of chips, and the Initiative's fold */
+
+.record-waits {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.record-waits-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.wait-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  color: var(--fg-2);
+}
+
+.wait-chip > svg,
+.task-dependencies-list > li > svg {
+  color: var(--fg-3);
+}
+
+.wait-record-link {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-1);
+}
+
+.task-dependencies-list > li > .wait-record-link {
+  flex: 1;
+  font: 500 13px/1.3 var(--font-sans);
+}
+
+.wait-record-link:hover {
+  text-decoration: underline;
+}
+
+.wait-record-dropped {
+  text-decoration: line-through;
+  color: var(--fg-3);
+}
+
 .task-dod {
   display: flex;
   flex-direction: column;

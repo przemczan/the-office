@@ -30,10 +30,32 @@ export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);
   if (entry.kind === "git-state-operation") return gitStateOperationWords(entry);
   if (entry.kind === "files-space-changes") return filesSpaceChangesWords(entry);
+  if (entry.kind === "wait") return waitWords(entry);
   const to = TASK_STATE_NAMES[entry.to];
   return entry.from === null
     ? `Created in ${to} by ${entry.by}`
     : `Moved from ${TASK_STATE_NAMES[entry.from]} to ${to} by ${entry.by}`;
+}
+
+/** A change of an Idea's or an Initiative's waits, in the spec's words (2.1.4, "Waits for"). */
+function waitWords({
+  change,
+  name,
+  ideaTitle,
+  by,
+}: Extract<HistoryEntry, { kind: "wait" }>): string {
+  switch (change) {
+    case "added":
+      return `Now waits for ${name} by ${by}`;
+    case "removed":
+      return `No longer waits for ${name} by ${by}`;
+    case "carried-over":
+      return `Waits carried over from the Idea ${ideaTitle ?? name} by ${by}`;
+    case "replaced":
+      return `Now waits for ${name}, in place of the Idea ${ideaTitle ?? ""}, by ${by}`;
+    case "removed-on-shaping":
+      return `No longer waits for ${name}: it was shaped into a Task, by ${by}`;
+  }
 }
 
 export type FilesSpaceChangesEntry = Extract<HistoryEntry, { kind: "files-space-changes" }>;

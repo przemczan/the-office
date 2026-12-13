@@ -111,6 +111,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - **Start**: on a Ready Task; disabled until the start check is read or while a refusal (such as a vacant Role) holds it; it starts the Task and toasts "<title> started."
 - With an Overlap with a Task in progress: **Queue behind it** (hold zone) and **Start despite overlap** (primary).
 - With a blocker (a Task it waits for): only **Queue behind it** (**Queue behind them** for several), counting its blockers and Overlaps together.
+- While its Initiative waits for an Idea or an Initiative not yet Done, the same: only **Queue behind it** (**Queue behind them**), counting each record not yet Done with its blockers and Overlaps ([2.1.5](../2.1.5-planning-and-start.md#a-waiting-initiatives-tasks-are-held)).
 - A Start that only joins the queue toasts "<title> is queued, place <n>: <reasons>".
 - A queued Task shows, instead of Start: **Move up** (a split button whose menu holds **Move to top**; none for the first place), and **Take out of the queue**.
 - While only its usage holds it ([2.1](../2.1.5-planning-and-start.md#start-past-usage-caps)), **Start past usage caps** (primary) comes first; disabled, with why on hover, while every engine its Stages could run on has a used-up window.

@@ -7,6 +7,7 @@ import {
 import {
   ADD_DEPENDENCY_ACTION,
   ADD_TO_INITIATIVE_ACTION,
+  ADD_WAIT_ACTION,
   ARCHIVE_INITIATIVE_ACTION,
   ARCHIVE_TASK_ACTION,
   CHANGE_TASK_DEFINITION_OF_DONE_ACTION,
@@ -25,6 +26,7 @@ import {
   EDIT_IDEA_ACTION,
   MOVE_BACK_TO_BACKLOG_ACTION,
   REMOVE_DEPENDENCY_ACTION,
+  REMOVE_WAIT_ACTION,
   RESTORE_IDEA_ACTION,
   RESTORE_INITIATIVE_ACTION,
   RESTORE_TASK_ACTION,
@@ -39,6 +41,7 @@ import {
   attachmentSchema,
   conflictResolutionAnswerSchema,
   ideaListSchema,
+  waitsSchema,
   ideaSchema,
   initiativeListSchema,
   initiativeSchema,
@@ -121,6 +124,8 @@ import {
   type TaskUsageEstimateList,
   type UsageMeasure,
   type UsageSettings,
+  type Wait,
+  type Waits,
   type WebEvent,
   type WorkFilter,
   type WorkWebEvent,
@@ -147,6 +152,8 @@ import { RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS } from "./projects.ts";
 
 const IDEAS = ["ideas"] as const;
 const INITIATIVES = ["initiatives"] as const;
+/** Every wait between Ideas and Initiatives, named and in their states as they are now. */
+const WAITS = ["waits"] as const;
 export const TASKS = ["tasks"] as const;
 /** The Tasks of people's Work tabs: under the Tasks' key, and read again as Threads start or rename. */
 export const PERSON_TASKS = [...TASKS, "person"] as const;
@@ -182,6 +189,15 @@ export const ideaQueries = {
       queryKey: [...IDEAS, id, "history"],
       queryFn: ({ signal }): Promise<History> =>
         getFromApi(`${ideaPath(id)}/history`, historySchema, signal),
+    }),
+};
+
+export const waitQueries = {
+  /** Every wait between Ideas and Initiatives, across Projects (spec 2.1.4, "Waits for"). */
+  all: () =>
+    queryOptions({
+      queryKey: WAITS,
+      queryFn: ({ signal }): Promise<Waits> => getFromApi("/waits", waitsSchema, signal),
     }),
 };
 
@@ -875,6 +891,15 @@ export function removeDependency(id: string, blockerId: string): Promise<Task> {
   return callOfficeAction(REMOVE_DEPENDENCY_ACTION, { taskId: id, blockerId });
 }
 
+/** The Idea or Initiative waits for another; refused with every reason. */
+export function addWait(waitingId: string, waitsForId: string): Promise<Wait> {
+  return callOfficeAction(ADD_WAIT_ACTION, { waitingId, waitsForId });
+}
+
+export function removeWait(waitingId: string, waitsForId: string): Promise<Wait> {
+  return callOfficeAction(REMOVE_WAIT_ACTION, { waitingId, waitsForId });
+}
+
 /** The Task joins the Initiative; refused with every reason. */
 export function addToInitiative(initiativeId: string, taskId: string): Promise<Task> {
   return callOfficeAction(ADD_TO_INITIATIVE_ACTION, { initiativeId, taskId });
@@ -1114,13 +1139,14 @@ export const workEventInvalidations: Readonly<
   Record<Exclude<WorkWebEvent["type"], ReplacingEventType>, EventInvalidations[string]>
 > = {
   "idea.captured": () => [IDEAS],
-  "idea.edited": () => [IDEAS],
-  "idea.shaped": () => [IDEAS, TASKS],
-  "idea.shaped-into-initiative": () => [IDEAS, INITIATIVES],
-  "idea.dropped": () => [IDEAS],
-  "idea.restored": () => [IDEAS],
+  // A wait names its records as they are now: their names, states and Projects.
+  "idea.edited": () => [IDEAS, WAITS],
+  "idea.shaped": () => [IDEAS, TASKS, WAITS],
+  "idea.shaped-into-initiative": () => [IDEAS, INITIATIVES, WAITS],
+  "idea.dropped": () => [IDEAS, WAITS],
+  "idea.restored": () => [IDEAS, WAITS],
   "initiative.created": () => [INITIATIVES],
-  "initiative.state-changed": () => [INITIATIVES],
+  "initiative.state-changed": () => [INITIATIVES, WAITS],
   "initiative.outcome-written": () => [INITIATIVES],
   "initiative.pipeline-chosen": () => [INITIATIVES],
   "initiative.pipelines-set": () => [INITIATIVES],
@@ -1132,8 +1158,8 @@ export const workEventInvalidations: Readonly<
   "initiative.branch-made": () => [INITIATIVES],
   "initiative.branch-deleted": () => [INITIATIVES],
   "task.branch-deleted": () => [TASKS],
-  "initiative.archived": () => [INITIATIVES],
-  "initiative.restored": () => [INITIATIVES],
+  "initiative.archived": () => [INITIATIVES, WAITS],
+  "initiative.restored": () => [INITIATIVES, WAITS],
   // A Task's Start check and its place in the queue wait on the Initiative's Pause.
   "initiative.paused": () => [INITIATIVES, TASKS],
   "initiative.resumed": () => [INITIATIVES, TASKS],
@@ -1174,12 +1200,14 @@ export const workEventInvalidations: Readonly<
   "task.reordered": () => [TASKS],
   "task.dependency-added": () => [TASKS],
   "task.dependency-removed": () => [TASKS],
+  // The records' Histories, and the Start check of a waiting Initiative's Tasks.
+  "wait.changed": () => [WAITS, IDEAS, INITIATIVES, TASKS],
   // An Initiative's Tasks and Projects are its Tasks'.
   // An Initiative's engine override applies to its Tasks, so what their Roles run on changes too.
-  "task.added-to-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE],
-  "task.taken-out-of-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE],
+  "task.added-to-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS],
+  "task.taken-out-of-initiative": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS],
   // An Initiative's Projects are its Tasks', and a Project's levels apply to them.
-  "task.moved-to-project": () => [TASKS, INITIATIVES, ENGINE_CASCADE],
+  "task.moved-to-project": () => [TASKS, INITIATIVES, ENGINE_CASCADE, WAITS],
   "task.plan-proposed": () => [TASKS],
   "task.plan-saved": () => [TASKS],
   "task.engine-override-set": (event) => [

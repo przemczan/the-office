@@ -1140,6 +1140,63 @@ test(
   },
 );
 
+test("an Initiative waits for another, listed in its Waits for and held at Start until that one is Dropped", async ({
+  page,
+}) => {
+  const word = aWordOfItsOwn();
+  const waiting = `Offline sync ${word}`;
+  const auth = `New auth ${word}`;
+  const billing = `Billing ${word}`;
+  const project = await addedProject(page, "Initiative waits", "IW");
+  const waitingId = await seedInitiative(page, waiting, { state: "active", createdAt: daysAgo(2) });
+  const authId = await seedInitiative(page, auth, { state: "active", createdAt: daysAgo(3) });
+  await seedInitiative(page, billing, { state: "shaping", createdAt: daysAgo(1) });
+  const task = await createdTask(page, project, `Sync queue ${word}`);
+  await queryOfficeDatabase(
+    `update tasks set initiative_id = $2, state = 'ready', plan = 'Mine.', plan_confirmed = true,
+       definition_of_done = '{Mine.}', definition_of_done_confirmed = true, pipeline_id = 'full'
+     where id = $1`,
+    [task.id, waitingId],
+  );
+  const added = await page.request.post("/api/waits", {
+    data: { waitingId, waitsForId: authId },
+  });
+  expect(added.status()).toBe(200);
+
+  try {
+    await page.goto(`/work/initiatives/${waitingId}`);
+    const fold = page.getByRole("region", { name: "Waits for", exact: true }).first();
+    await expect(fold.getByRole("link", { name: auth })).toBeVisible();
+
+    // Billing, still being shaped, holds the Initiative too, so its Task never starts here.
+    await fold.getByRole("button", { name: "Add a wait" }).click();
+    const dialog = page.getByRole("dialog", { name: `What does ${waiting} wait for?` });
+    await dialog.getByRole("textbox", { name: "Idea or Initiative" }).fill(billing);
+    // Its radio has no name of its own: the label is pressed. The Initiatives come before the
+    // Ideas, and the seeded Initiative's own Idea holds the same name.
+    await dialog.getByRole("radiogroup").getByText(billing, { exact: true }).first().click();
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText(`${waiting} now waits for ${billing}.`)).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await expect(fold.getByRole("link", { name: billing })).toBeVisible();
+
+    // A held Task can't start anyway, so Start offers only to queue it behind what holds it.
+    await page.goto(`/tasks/${task.id}`);
+    await page.getByRole("button", { name: "Queue behind them", exact: true }).click();
+    const queuedMark = page.getByText(/^Place \d+ · /);
+    await expect(queuedMark).toContainText(`Waits for the Initiative ${auth}`);
+    await expect(queuedMark).toContainText(`Waits for the Initiative ${billing}`);
+
+    expect((await page.request.post(`/api/initiatives/${authId}/drop`)).status()).toBe(200);
+
+    await expect(queuedMark).not.toContainText(`Waits for the Initiative ${auth}`);
+    await expect(queuedMark).toContainText(`Waits for the Initiative ${billing}`);
+  } finally {
+    await queryOfficeDatabase(`delete from queue where task_id = $1`, [task.id]);
+    await queryOfficeDatabase(`update tasks set state = 'dropped' where id = $1`, [task.id]);
+  }
+});
+
 test("an Initiative's Auto mode switch saves at once, and its Tasks with no switch of their own show the Auto mode mark", async ({
   page,
 }) => {

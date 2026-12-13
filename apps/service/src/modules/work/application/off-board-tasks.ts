@@ -171,6 +171,8 @@ export class OffBoardTasks {
       blockers: [],
       fireAlarmOn: alarm.on,
       initiativePaused: false,
+      // A wait only holds, so it is weighed as the Task starts, never here.
+      initiativeWaits: [],
     });
     if (refusals.length > 0) throw new TaskRefused([...refusals]);
   }

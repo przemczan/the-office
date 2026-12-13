@@ -1765,6 +1765,13 @@
       "when": 1797064970904,
       "tag": "0251_queue_usage_short_reasons",
       "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797151101716,
+      "tag": "0252_waits",
+      "breakpoints": true
     }
   ]
 }

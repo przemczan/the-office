@@ -166,7 +166,7 @@ export async function holdStarts(transaction: Transaction): Promise<void> {
 }
 
 /** Holds changes of dependencies until the transaction ends, so two can't close a cycle at once. */
-async function holdDependencies(transaction: Transaction): Promise<void> {
+export async function holdDependencies(transaction: Transaction): Promise<void> {
   await transaction.execute(sql`select pg_advisory_xact_lock(hashtext('work.dependencies'))`);
 }
 

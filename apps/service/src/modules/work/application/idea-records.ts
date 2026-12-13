@@ -5,6 +5,7 @@ import { FilesSpaceLinkService } from "./files-space-link-service.js";
 import { IdeaService } from "./idea-service.js";
 import { InitiativeService } from "./initiative-service.js";
 import { TaskService } from "./task-service.js";
+import { WaitService } from "./wait-service.js";
 
 /** The Ideas' records, as an Agent reads one. */
 @Injectable()
@@ -14,6 +15,7 @@ export class IdeaRecords {
     private readonly tasks: TaskService,
     private readonly initiatives: InitiativeService,
     private readonly attachments: FilesSpaceLinkService,
+    private readonly waits: WaitService,
   ) {}
 
   /**
@@ -22,15 +24,26 @@ export class IdeaRecords {
    */
   async recordText(ideaId: string): Promise<string> {
     const idea = await this.ideas.read(ideaId);
-    const [shapedInto, attachments, edits, foundWhileWorkingOn] = await Promise.all([
-      this.shapedInto(idea),
-      this.attachments.listOf({ kind: "idea", ideaId }),
-      this.ideas.editsOf(ideaId),
-      idea.foundWhileWorkingOn === undefined
-        ? undefined
-        : this.tasks.find(idea.foundWhileWorkingOn),
-    ]);
-    return ideaRecordText(idea, shapedInto, attachments, edits, foundWhileWorkingOn);
+    const [shapedInto, attachments, edits, foundWhileWorkingOn, waits, waitChanges] =
+      await Promise.all([
+        this.shapedInto(idea),
+        this.attachments.listOf({ kind: "idea", ideaId }),
+        this.ideas.editsOf(ideaId),
+        idea.foundWhileWorkingOn === undefined
+          ? undefined
+          : this.tasks.find(idea.foundWhileWorkingOn),
+        this.waits.waitsOf(ideaId),
+        this.waits.changesOf(ideaId),
+      ]);
+    return ideaRecordText(
+      idea,
+      shapedInto,
+      attachments,
+      edits,
+      foundWhileWorkingOn,
+      waits,
+      waitChanges,
+    );
   }
 
   private async shapedInto({ taskId, initiativeId }: Idea): Promise<ShapedInto | undefined> {

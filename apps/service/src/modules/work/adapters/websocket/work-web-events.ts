@@ -16,6 +16,7 @@ import {
   IdeaShaped,
   IdeaShapedIntoInitiative,
 } from "../../domain/idea-events.js";
+import { WaitAdded, WaitRemoved, WaitsChangedOnShaping } from "../../domain/wait-events.js";
 import {
   InitiativeArchived,
   InitiativeBranchDeleted,
@@ -169,6 +170,21 @@ export class WorkWebEvents implements OnModuleInit {
     this.forwarding.forward(IdeaRestored, (event): WebEventOf<"idea.restored"> => ({
       type: "idea.restored",
       ideaId: event.ideaId,
+    }));
+    this.forwardWaitEvents();
+  }
+
+  /** A wait added or removed, or moved or removed by shaping: each record whose waits changed. */
+  private forwardWaitEvents(): void {
+    for (const added of [WaitAdded, WaitRemoved]) {
+      this.forwarding.forward(added, (event): WebEventOf<"wait.changed"> => ({
+        type: "wait.changed",
+        recordIds: [event.waiting.id, event.waitsFor.id],
+      }));
+    }
+    this.forwarding.forward(WaitsChangedOnShaping, (event): WebEventOf<"wait.changed"> => ({
+      type: "wait.changed",
+      recordIds: [...event.recordIds],
     }));
   }
 

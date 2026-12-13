@@ -24,6 +24,14 @@ describe("initiativeBarWords", () => {
     );
   });
 
+  it("says an active Initiative waiting for something not yet Done starts none of its Tasks", () => {
+    const words = initiativeBarWords(ACTIVE, tasksIn("ready"), {
+      waiting: "Waits for Billing and 1 more",
+    });
+    expect(words.lead).toBe("Waits for Billing and 1 more.");
+    expect(words.words).toBe("None of its Tasks starts until it is Done.");
+  });
+
   it("counts a Done Initiative's Tasks, leaving out its Dropped ones", () => {
     const words = initiativeBarWords(
       { state: "done", pausedAt: null },

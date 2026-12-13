@@ -123,6 +123,8 @@ export interface ActionTool {
   readonly name: string;
   readonly group: string;
   readonly onOwnWork?: string;
+  /** The groups that may rule a call in place of `group`, by the record it acts on. */
+  readonly alsoRuledBy?: readonly string[];
 }
 
 /**
@@ -155,14 +157,19 @@ export function offeredToPerson(
   const named = stageThread
     ? [...homeTools]
     : [...new Set([...homeTools, ...actionTools.map(({ name }) => name)])];
-  const ownWorkGroupOf = new Map(
-    actionTools.flatMap(({ name, onOwnWork }) =>
-      onOwnWork !== undefined && isAuthorityGroup(onOwnWork) ? [[name, onOwnWork] as const] : [],
-    ),
+  // A tool with a row of its own on own work, or ruled by the record a call acts on, is offered
+  // while one of those rows isn't Never.
+  const otherGroupsOf = new Map(
+    actionTools.map(({ name, onOwnWork, alsoRuledBy }) => [
+      name,
+      [...(onOwnWork === undefined ? [] : [onOwnWork]), ...(alsoRuledBy ?? [])].filter(
+        isAuthorityGroup,
+      ),
+    ]),
   );
   return withoutCaretakerNever(
     roleKey,
-    offeredTools(named, groupOf, authority, ownWorkGroupOf),
+    offeredTools(named, groupOf, authority, otherGroupsOf),
     groupOf,
   );
 }

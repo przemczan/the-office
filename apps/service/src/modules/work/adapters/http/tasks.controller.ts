@@ -157,12 +157,25 @@ export class TasksController {
    */
   @Get(":id/start")
   async startCheck(@Param("id", ParseUUIDPipe) id: string): Promise<StartCheck> {
-    const { refusals, waits, blockers, overlaps, usageEstimate, pastUsageCaps, pastLimits } =
-      await this.starting.check(id);
+    const {
+      refusals,
+      waits,
+      blockers,
+      initiativeWaits,
+      overlaps,
+      usageEstimate,
+      pastUsageCaps,
+      pastLimits,
+    } = await this.starting.check(id);
     return {
       refusals: [...refusals],
       waits: reasonsOf(waits),
       blockers: blockers.map(({ id: taskId, title }) => ({ taskId, title })),
+      initiativeWaits: initiativeWaits.map(({ kind, id: recordId, name }) => ({
+        kind,
+        id: recordId,
+        name,
+      })),
       overlaps: overlaps.map(({ taskId, title }) => ({ taskId, title })),
       usageEstimate: usageEstimate ? toUsageEstimateResponse(usageEstimate) : null,
       pastUsageCaps: pastUsageCaps

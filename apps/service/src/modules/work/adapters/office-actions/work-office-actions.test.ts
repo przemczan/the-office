@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   ADD_DEPENDENCY_ACTION,
   ADD_TO_INITIATIVE_ACTION,
+  ADD_WAIT_ACTION,
   ARCHIVE_INITIATIVE_ACTION,
   ARCHIVE_TASK_ACTION,
   ATTACH_LINK_ACTION,
@@ -22,6 +23,7 @@ import {
   PAUSE_INITIATIVE_ACTION,
   PLAN_IDEA_AS_TASK_ACTION,
   REMOVE_DEPENDENCY_ACTION,
+  REMOVE_WAIT_ACTION,
   REOPEN_TASK_ACTION,
   RESTORE_IDEA_ACTION,
   RESTORE_INITIATIVE_ACTION,
@@ -42,6 +44,8 @@ import {
   initiativePauseAnswerSchema,
   initiativeSchema,
   taskSchema,
+  waitSchema,
+  waitsSchema,
   workRefusalSchema,
   type Initiative,
   type Task,
@@ -407,6 +411,97 @@ async function editsOf(path: string) {
     entry.kind === "edit" ? [{ field: entry.field, by: entry.by }] : [],
   );
 }
+
+describe("add_wait and remove_wait", () => {
+  it("make an Initiative wait for an Idea through the route and stop through the tool", async () => {
+    const initiative = await aShapingInitiative();
+    const idea = await http.capture();
+
+    const added = await sendJson(work, "POST", "/waits", {
+      waitingId: initiative.id,
+      waitsForId: idea.id,
+    });
+    const wait = waitSchema.parse(await added.json());
+    const listed = waitsSchema.parse(await (await sendJson(work, "GET", "/waits")).json());
+    const removed = await callTool(REMOVE_WAIT_ACTION.name, {
+      waitingId: initiative.id,
+      waitsForId: idea.id,
+    });
+    const after = waitsSchema.parse(await (await sendJson(work, "GET", "/waits")).json());
+
+    expect(added.status).toBe(200);
+    expect(wait).toMatchObject({
+      waiting: { kind: "initiative", id: initiative.id },
+      waitsFor: { kind: "idea", id: idea.id, state: "new" },
+      holds: true,
+    });
+    expect(listed.waits.some(({ waiting }) => waiting.id === initiative.id)).toBe(true);
+    expect(removed).toEqual({
+      text: `The Initiative "Usage exports" (shaping) no longer waits for The Idea "Usage exports" (new).`,
+      isError: false,
+    });
+    expect(after.waits.some(({ waiting }) => waiting.id === initiative.id)).toBe(false);
+  });
+
+  it("make an Idea wait through the tool, answering the wait added", async () => {
+    const idea = await http.capture();
+    const initiative = await aShapingInitiative();
+
+    const added = await callTool(ADD_WAIT_ACTION.name, {
+      waitingId: idea.id,
+      waitsForId: initiative.id,
+    });
+
+    expect(added).toEqual({
+      text: `The Idea "Usage exports" (new) now waits for The Initiative "Usage exports" (shaping).`,
+      isError: false,
+    });
+  });
+
+  it("refuse a record waiting for itself, and a Task's id, in the same words to the user and the Agent", async () => {
+    const initiative = await aShapingInitiative();
+    const task = await aTaskInNoInitiative();
+
+    const itself = await refusalOf(
+      await sendJson(work, "POST", "/waits", {
+        waitingId: initiative.id,
+        waitsForId: initiative.id,
+      }),
+    );
+    const byTool = await callTool(ADD_WAIT_ACTION.name, {
+      waitingId: initiative.id,
+      waitsForId: task.id,
+    });
+
+    expect(itself).toEqual(["Usage exports can't wait for itself."]);
+    expect(byTool).toEqual({
+      text: "A wait is between Ideas and Initiatives; a Task's dependencies are `add_dependency`'s.",
+      isError: true,
+    });
+  });
+
+  it("are ruled by Ideas for an Idea that waits, and by Initiative records for an Initiative", async () => {
+    const idea = await http.capture();
+    const initiative = await aShapingInitiative();
+    const registry = work.app.get(OfficeToolRegistry);
+
+    for (const action of [ADD_WAIT_ACTION, REMOVE_WAIT_ACTION]) {
+      const [tool] = registry.named([action.name], RUN_EVERY_CALL);
+      const authority = tool?.authority;
+
+      expect(authority).toMatchObject({ group: "initiativeRecords", alsoRuledBy: ["ideas"] });
+      await expect(
+        authority?.ruledAs?.({ waitingId: idea.id, waitsForId: initiative.id }),
+      ).resolves.toEqual({
+        group: "ideas",
+        subject: { kind: "idea", id: idea.id },
+      });
+      await expect(
+        authority?.ruledAs?.({ waitingId: initiative.id, waitsForId: idea.id }),
+      ).resolves.toBeUndefined();
+    }
+  });
+});
 
 describe("a Task's title, Description, Kind and priority", () => {
   it("change through the route and the tool alike, each kept in its History with who made it", async () => {

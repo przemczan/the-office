@@ -27,6 +27,7 @@ import type { Task } from "../domain/task.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
 import { KnownProjects } from "../ports/known-projects.js";
 import { RecordEdits } from "../ports/record-edits.js";
+import { WaitRepository } from "../ports/wait-repository.js";
 
 /**
  * The Ideas use cases: captured in seconds, then shaped into a Task or dropped. Each change is
@@ -39,6 +40,7 @@ export class IdeaService {
     private readonly projects: KnownProjects,
     private readonly events: EventBus,
     private readonly edits: RecordEdits,
+    private readonly waits: WaitRepository,
   ) {}
 
   /**
@@ -73,15 +75,19 @@ export class IdeaService {
     return this.update(id, (idea) => withIdeaEdits(editIdea(idea, given, new Date()), idea, by));
   }
 
-  /** The Idea's History, oldest first: the edits of its fields and the removals of its Attachments, each with who made it. */
+  /**
+   * The Idea's History, oldest first: the edits of its fields, the removals of its Attachments and
+   * the changes of its waits, each with who made it.
+   */
   async history(id: string): Promise<readonly HistoryEntry[]> {
     await this.read(id);
     const record = { kind: "idea", id } as const;
-    const [edits, removals] = await Promise.all([
+    const [edits, removals, waitChanges] = await Promise.all([
       this.edits.of(record),
       this.edits.attachmentRemovalsOf(record),
+      this.waits.changesOf(id),
     ]);
-    return historyOf([], edits, removals);
+    return historyOf([], edits, removals, [], [], [], [], [], waitChanges);
   }
 
   /** The Idea's kept edits, oldest first, each with who made it. */
@@ -124,6 +130,7 @@ export class IdeaService {
       shaped.taskCreated.event,
       shaped.ideaShaped.event,
       ...shaped.moves.map((move) => move.event),
+      ...(shaped.waitsChanged ? [shaped.waitsChanged] : []),
     ];
     for (const event of events) await this.events.publish(event);
     return shaped.taskCreated.task;

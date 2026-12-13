@@ -6,7 +6,7 @@ import { TaskQueued } from "./queue-events.js";
 import { releaseQueue, startOrQueue, type QueuedTask } from "./queue.js";
 import { startPastLimits } from "./start-past-limits.js";
 import { TaskRefused } from "./task-refused.js";
-import type { StartConditions } from "./task-start.js";
+import type { HeldAtStart, StartConditions } from "./task-start.js";
 import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
 import { ANN_LEE, aTask, BEN_ITO, NO_USAGE_AT_START } from "./work.fixtures.js";
 import { NO_STAND_INS } from "./stand-ins-at-start.js";
@@ -68,28 +68,30 @@ const AT_TASK_LIMIT: Wait = {
   short: "The developer's Task limit reached (1)",
 };
 
+const NOTHING_HELD: HeldAtStart = {
+  startedTasks: [],
+  blockers: [],
+  fireAlarmOn: false,
+  initiativePaused: false,
+  initiativeWaits: [],
+};
+
 describe("startOrQueue", () => {
   it("starts a Task nothing holds", () => {
-    const starting = startOrQueue(
-      ready("a"),
-      developer,
-      { startedTasks: [], blockers: [], fireAlarmOn: false, initiativePaused: false },
-      [],
-      { ...NO_CHOICE, by: BEN_ITO },
-    );
+    const starting = startOrQueue(ready("a"), developer, NOTHING_HELD, [], {
+      ...NO_CHOICE,
+      by: BEN_ITO,
+    });
 
     expect(starting.kind).toBe("started");
     expect(starting.kind === "started" && starting.change.stateChange?.by).toEqual(BEN_ITO);
   });
 
   it("starts a Task by Auto mode, which History names as the one who started it", () => {
-    const starting = startOrQueue(
-      ready("a"),
-      developer,
-      { startedTasks: [], blockers: [], fireAlarmOn: false, initiativePaused: false },
-      [],
-      { ...NO_CHOICE, by: BY_AUTO_MODE },
-    );
+    const starting = startOrQueue(ready("a"), developer, NOTHING_HELD, [], {
+      ...NO_CHOICE,
+      by: BY_AUTO_MODE,
+    });
 
     expect(starting.kind === "started" && starting.change.stateChange?.by).toEqual({
       kind: "auto-mode",
@@ -103,6 +105,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
 
     const starting = startOrQueue(ready("a"), developer, held, [], {
@@ -113,7 +116,12 @@ describe("startOrQueue", () => {
     expect(starting.kind === "queued" && starting.queued.queuedBy).toEqual(BY_AUTO_MODE);
     const release = releaseQueue(
       [{ ...queued("a", 1), queuedBy: BY_AUTO_MODE }],
-      { tasks: [ready("a")], fireAlarmOn: false, pausedInitiativeIds: new Set() },
+      {
+        tasks: [ready("a")],
+        fireAlarmOn: false,
+        pausedInitiativeIds: new Set(),
+        initiativeWaits: new Map(),
+      },
       () => developer,
     );
     expect(release.started[0]?.stateChange?.by).toEqual({ kind: "queue", queuedBy: BY_AUTO_MODE });
@@ -125,6 +133,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
 
     const starting = startOrQueue(ready("a"), developer, held, [queued("q", 4)], NO_CHOICE);
@@ -142,6 +151,7 @@ describe("startOrQueue", () => {
       blockers: [blocker],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
 
     expect(() =>
@@ -160,6 +170,7 @@ describe("startOrQueue", () => {
       blockers: [blocker],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
 
     const starting = startOrQueue(ready("a"), developer, held, [], NO_CHOICE);
@@ -178,6 +189,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
     const pastCaps = { ...NO_CHOICE, usageCaps: "start-anyway" as const };
 
@@ -193,6 +205,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
     const pastCaps = { ...NO_CHOICE, usageCaps: "start-anyway" as const };
 
@@ -208,6 +221,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
 
     const starting = startOrQueue(ready("a"), capped, held, [], NO_CHOICE);
@@ -225,6 +239,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
     const full = conditionsFor("developer", 5, 1);
     const pastLimits = { ...NO_CHOICE, limits: "start-anyway" as const };
@@ -240,6 +255,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
     const pastLimits = { ...NO_CHOICE, limits: "start-anyway" as const };
 
@@ -255,6 +271,7 @@ describe("startOrQueue", () => {
       blockers: [],
       fireAlarmOn: false,
       initiativePaused: false,
+      initiativeWaits: [],
     };
     const full = conditionsFor("developer", 5, 1);
     const pastLimits = { ...NO_CHOICE, limits: "start-anyway" as const };
@@ -272,6 +289,7 @@ describe("startPastLimits", () => {
     blockers: [],
     fireAlarmOn: false,
     initiativePaused: false,
+    initiativeWaits: [],
   };
   const full = conditionsFor("developer", 5, 1);
 
@@ -294,7 +312,7 @@ describe("startPastLimits", () => {
 
 /** What a release holds while the fire alarm is off. */
 function alarmOff(tasks: readonly Task[]): Parameters<typeof releaseQueue>[1] {
-  return { tasks, fireAlarmOn: false, pausedInitiativeIds: new Set() };
+  return { tasks, fireAlarmOn: false, pausedInitiativeIds: new Set(), initiativeWaits: new Map() };
 }
 
 describe("releaseQueue", () => {
@@ -303,7 +321,12 @@ describe("releaseQueue", () => {
 
     const release = releaseQueue(
       [queued("one", 1), queued("two", 2)],
-      { tasks: [ready("one"), ready("two")], fireAlarmOn: false, pausedInitiativeIds: new Set() },
+      {
+        tasks: [ready("one"), ready("two")],
+        fireAlarmOn: false,
+        pausedInitiativeIds: new Set(),
+        initiativeWaits: new Map(),
+      },
       () => onStandIn,
     );
 
@@ -342,6 +365,7 @@ describe("releaseQueue", () => {
       tasks: [ready("one"), ready("two")],
       fireAlarmOn: false,
       pausedInitiativeIds: new Set<string>(),
+      initiativeWaits: new Map(),
     };
     const [two] = releaseQueue(
       [queued("one", 1), queued("two", 2)],
@@ -442,7 +466,12 @@ describe("releaseQueue", () => {
   it("starts nothing while the fire alarm is on, each Task waiting with it as a reason", () => {
     const release = releaseQueue(
       [queued("a", 1)],
-      { tasks: [ready("a")], fireAlarmOn: true, pausedInitiativeIds: new Set() },
+      {
+        tasks: [ready("a")],
+        fireAlarmOn: true,
+        pausedInitiativeIds: new Set(),
+        initiativeWaits: new Map(),
+      },
       (id) => conditions.get(id),
     );
 
@@ -460,7 +489,12 @@ describe("releaseQueue", () => {
 
     const release = releaseQueue(
       [queued("a", 1), queued("c", 2)],
-      { tasks, fireAlarmOn: false, pausedInitiativeIds: new Set(["paused-initiative"]) },
+      {
+        tasks,
+        fireAlarmOn: false,
+        pausedInitiativeIds: new Set(["paused-initiative"]),
+        initiativeWaits: new Map(),
+      },
       (id) => conditions.get(id),
     );
 
@@ -468,5 +502,60 @@ describe("releaseQueue", () => {
     expect(release.waiting).toEqual([
       queued("a", 1, [{ reason: "The Initiative is paused.", short: "Initiative paused" }]),
     ]);
+  });
+
+  it("holds a waiting Initiative's Task queued with its waits, and starts it once none holds it", () => {
+    const tasks = [ready("a", { initiativeId: "waiting" }), ready("c")];
+    const waitsFor: Wait = {
+      reason: "Waits for the Initiative Billing",
+      short: "Waits for Billing",
+    };
+    const held = (initiativeWaits: ReadonlyMap<string, readonly Wait[]>) => ({
+      ...alarmOff(tasks),
+      initiativeWaits,
+    });
+    const developers = conditionsFor("developer", 5);
+
+    const holding = releaseQueue(
+      [queued("a", 1), queued("c", 2)],
+      held(new Map([["waiting", [waitsFor]]])),
+      () => developers,
+    );
+    const met = releaseQueue([queued("a", 1, [waitsFor])], held(new Map()), () => developers);
+
+    expect(holding.started.map(({ task }) => task.id)).toEqual(["c"]);
+    expect(holding.waiting).toEqual([queued("a", 1, [waitsFor])]);
+    expect(holding.reasonsChanged).toEqual(["a"]);
+    expect(met.started.map(({ task }) => task.id)).toEqual(["a"]);
+  });
+});
+
+describe("a waiting Initiative's Task at Start", () => {
+  const waitsFor: Wait = {
+    reason: "Waits for the Idea Invoices, not yet shaped",
+    short: "Waits for Invoices",
+  };
+  const waiting = { ...NOTHING_HELD, initiativeWaits: [waitsFor] };
+  const task = ready("a", { initiativeId: "waiting" });
+
+  it("queues the Task with the wait as its reason, never refusing it", () => {
+    expect(startOrQueue(task, developer, waiting, [], NO_CHOICE)).toEqual({
+      kind: "queued",
+      queued: queued("a", 1, [waitsFor]),
+      event: expect.any(TaskQueued) as TaskQueued,
+    });
+  });
+
+  it("never starts it past the usage caps or past the limits", () => {
+    const capped = { ...developer, ...onWorkWithPersonal(60, 70) };
+    const pastCaps = { ...NO_CHOICE, usageCaps: "start-anyway" as const };
+    const pastLimits = { ...NO_CHOICE, limits: "start-anyway" as const };
+
+    expect(() => startOrQueue(task, capped, waiting, [], pastCaps)).toThrow(
+      new TaskRefused([waitsFor.reason]),
+    );
+    expect(() => startOrQueue(task, developer, waiting, [], pastLimits)).toThrow(
+      new TaskRefused([waitsFor.reason]),
+    );
   });
 });
