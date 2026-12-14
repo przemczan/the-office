@@ -302,6 +302,19 @@ describe("RepositoryFileWindow", () => {
     expect(image?.getAttribute("src")).toContain("path=assets%2Flogo.png");
   });
 
+  it("opens a Markdown file's link to another file in the Files section, in a new tab", async () => {
+    previews["README.md"] = {
+      status: 200,
+      body: { kind: "text", size: 30, text: "[Logo](assets/logo.png)" },
+    };
+    await open(["md"]);
+    await press(button("README.md"));
+
+    const link = preview().querySelector(".markdown-document a");
+    expect(link?.getAttribute("href")).toBe("/projects/shop/files?path=assets%2Flogo.png");
+    expect(link?.getAttribute("target")).toBe("_blank");
+  });
+
   it("says why the file selected can't be previewed", async () => {
     await open();
     await press(button("assets"));

@@ -173,7 +173,7 @@
 - `markdown-copy-blocks.tsx`: CopyableCodeBlock, CopyableQuote
 - `markdown-copy.ts`: CopiedMarkdown, selectionAsMarkdown, markdownOf
 - `markdown-text.fixtures.tsx`: rendered, documentOf
-- `markdown-text.tsx`: MarkdownText, MarkdownDocument
+- `markdown-text.tsx`: RepositoryFilePlace, MarkdownText, MarkdownDocument
 - `menu-placement.ts`: Box, Size, Placement, menuPlacement
 - `more-sheet.tsx`: MoreSheet
 - `motion-when-seen.ts`: useMotionWhenSeen
@@ -596,6 +596,8 @@
 ### shell/repository-files/
 
 - `repository-files-words.ts`: leftOutWords, emptyFolderWords, fileSizeWords, pathIn, folderOf, nameOf, foldersAbove, isMarkdownPath
+- `repository-link.ts`: repositoryPathOf
+- Tests: repository-link.full.test.ts
 
 ### shell/search/
 

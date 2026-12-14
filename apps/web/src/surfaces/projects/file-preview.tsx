@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { defaultStringifySearch, useNavigate } from "@tanstack/react-router";
 import {
   FILE_PREVIEW_BYTES,
   type Project,
@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import { projectQueries, repositoryFileAddress } from "../../api/projects.ts";
 import { PlainTextFile } from "../../shell/attachments/plain-text-file.tsx";
 import { useCopyText } from "../../shell/copy-text.ts";
-import { MarkdownDocument } from "../../shell/markdown-text.tsx";
+import { MarkdownDocument, type RepositoryFilePlace } from "../../shell/markdown-text.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import {
   fileSizeWords,
@@ -31,12 +31,33 @@ export function FilePreview({
   readonly path: string;
 }): ReactNode {
   const download = repositoryFileAddress(project.id, branch.commit, path, { download: true });
+  const navigate = useNavigate({ from: "/projects/$projectId/files" });
+  const links: RepositoryFileLinks = {
+    addressOf: (linked) => filesAddress(project.id, branch.name, linked),
+    // Following a link keeps the file it was in a step back, unlike selecting in the tree.
+    open: (linked) => void navigate({ search: (search) => ({ ...search, path: linked }) }),
+  };
   return (
     <>
       <FileHead project={project} branch={branch} path={path} download={download} />
-      <FileContents projectId={project.id} commit={branch.commit} path={path} />
+      <FileContents projectId={project.id} commit={branch.commit} path={path} links={links} />
     </>
   );
+}
+
+/** Where a Markdown file's links to other files of its repository lead. */
+export type RepositoryFileLinks = Pick<RepositoryFilePlace, "addressOf" | "open">;
+
+/**
+ * The Files section's address of a path on a branch, written as the app's router writes it;
+ * `branch` undefined is the base branch.
+ */
+export function filesAddress(projectId: string, branch: string | undefined, path: string): string {
+  const search = defaultStringifySearch({
+    ...(branch !== undefined && { branch }),
+    ...(path !== "" && { path }),
+  });
+  return `/projects/${encodeURIComponent(projectId)}/files${search}`;
 }
 
 /**
@@ -47,20 +68,27 @@ export function FileContents({
   projectId,
   commit,
   path,
+  links,
 }: {
   readonly projectId: string;
   readonly commit: string;
   readonly path: string;
+  readonly links: RepositoryFileLinks;
 }): ReactNode {
   const preview = useQuery(projectQueries.filePreview(projectId, commit, path));
   if (preview.error) return <RefusalAlert title="This file can't be read" error={preview.error} />;
   if (!preview.data) return <p className="files-quiet">Reading the file…</p>;
+  const place: RepositoryFilePlace = {
+    ...links,
+    path,
+    imageOf: (linked) => repositoryFileAddress(projectId, commit, linked, { download: false }),
+  };
   return (
     <PreviewBody
       // A Markdown file opens rendered, whichever way the last one was shown.
       key={path}
       preview={preview.data}
-      path={path}
+      place={place}
       inline={repositoryFileAddress(projectId, commit, path, { download: false })}
       download={repositoryFileAddress(projectId, commit, path, { download: true })}
     />
@@ -78,15 +106,9 @@ function FileHead({
   readonly path: string;
   readonly download: string;
 }): ReactNode {
-  const router = useRouter();
   const copyText = useCopyText();
   const copyLink = (): void => {
-    const { href } = router.buildLocation({
-      to: "/projects/$projectId/files",
-      params: { projectId: project.id },
-      search: { branch: branch.name, path },
-    });
-    const url = new URL(href, window.location.origin).href;
+    const url = new URL(filesAddress(project.id, branch.name, path), window.location.origin).href;
     copyText(url, { copied: "Link copied.", notCopied: `The link couldn't be copied: ${url}` });
   };
   return (
@@ -133,15 +155,16 @@ function DownloadLink({ href }: { readonly href: string }): ReactNode {
 
 function PreviewBody({
   preview,
-  path,
+  place,
   inline,
   download,
 }: {
   readonly preview: RepositoryFilePreview;
-  readonly path: string;
+  readonly place: RepositoryFilePlace;
   readonly inline: string;
   readonly download: string;
 }): ReactNode {
+  const { path } = place;
   const [shownAs, setShownAs] = useState<"rendered" | "source">("rendered");
   switch (preview.kind) {
     case "text":
@@ -158,7 +181,7 @@ function PreviewBody({
             ]}
           />
           {shownAs === "rendered" ? (
-            <MarkdownDocument text={preview.text} />
+            <MarkdownDocument text={preview.text} place={place} />
           ) : (
             <PlainTextFile text={preview.text} />
           )}

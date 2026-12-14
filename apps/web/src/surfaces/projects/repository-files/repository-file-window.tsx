@@ -1,7 +1,7 @@
 import { Button, Dialog, EmptyState } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { folderOf, nameOf } from "../../../shell/repository-files/repository-files-words.ts";
-import { FileContents } from "../file-preview.tsx";
+import { FileContents, filesAddress, type RepositoryFileLinks } from "../file-preview.tsx";
 import { lastFolder, rememberFolder } from "./last-folder.ts";
 import { RepositoryFileBrowser, type RepositoryFile } from "./repository-file-browser.tsx";
 
@@ -69,6 +69,10 @@ function SelectedFile({
   readonly projectId: string;
   readonly file: RepositoryFile | null;
 }): ReactNode {
+  // The window picks a file, so a link opens the base branch's Files section in another tab.
+  const links: RepositoryFileLinks = {
+    addressOf: (linked) => filesAddress(projectId, undefined, linked),
+  };
   if (file === null) {
     return (
       <EmptyState
@@ -84,7 +88,7 @@ function SelectedFile({
       <h3 className="files-preview-name" title={file.path}>
         {nameOf(file.path)}
       </h3>
-      <FileContents projectId={projectId} commit={file.commit} path={file.path} />
+      <FileContents projectId={projectId} commit={file.commit} path={file.path} links={links} />
     </>
   );
 }

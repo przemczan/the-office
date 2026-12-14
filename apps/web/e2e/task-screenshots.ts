@@ -19,6 +19,7 @@ export async function screenshotScenario(
     await expect(page.locator("html")).toHaveAttribute("data-palette", colorScheme);
     for (const width of [1600, 900, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      await laidOutForNewWidth(page);
       if (inView) await inView.scrollIntoViewIfNeeded();
       const sideways = await page
         .locator("html")
@@ -32,7 +33,22 @@ export async function screenshotScenario(
   }
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 1600, height: 900 });
+  await laidOutForNewWidth(page);
   // The page follows the system, so it is light again, laid out for 1600, before the test goes on:
   // a click while it is still dark and narrow is lost.
   await expect(page.locator("html")).toHaveAttribute("data-palette", "light");
+}
+
+/**
+ * Waits two frames after a resize: the browser reports media query changes in the next frame's
+ * rendering, and a component that takes another shape on a phone (a Menu that is a Sheet there)
+ * swaps it then. Read before that, `inView` can be the old shape, gone a moment later.
+ */
+async function laidOutForNewWidth(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
 }

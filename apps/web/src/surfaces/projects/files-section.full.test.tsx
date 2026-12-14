@@ -120,6 +120,11 @@ const PREVIEWS: Readonly<Record<string, RepositoryFilePreview>> = {
   "src/app.ts": { kind: "text", size: 30, text: "const a = 1;\nconst b = 2;\n" },
   "README.md": { kind: "text", size: 20, text: "# Shop\n\nSells *things*." },
   "logo.png": { kind: "image", size: 2048 },
+  "docs/guides/start.md": {
+    kind: "text",
+    size: 120,
+    text: "[Readme](../../README.md) [App](/src/app.ts#L2) [Site](https://example.com)\n\n![Shot](shot%201.png)",
+  },
   "app.bin": { kind: "binary", size: 512 },
   "big.log": { kind: "too-large", size: 3 * 1024 * 1024 },
 };
@@ -361,6 +366,40 @@ describe("ProjectFilesSection", () => {
 
     await click(button(preview(), "Source"));
     expect(preview().querySelector(".plain-text-file-lines")?.textContent).toContain("# Shop");
+  });
+
+  it("opens the repository's file a Markdown link names, the file it was in a step back", async () => {
+    await open("/projects/shop/files?path=docs%2Fguides%2Fstart.md");
+
+    const link = (name: string): HTMLAnchorElement => {
+      const found = [...preview().querySelectorAll("a")].find(
+        ({ textContent }) => textContent === name,
+      );
+      if (!found) throw new Error(`No link ${name}`);
+      return found;
+    };
+    expect(link("Readme").getAttribute("href")).toBe(
+      "/projects/shop/files?branch=main&path=README.md",
+    );
+    expect(link("App").getAttribute("href")).toBe(
+      "/projects/shop/files?branch=main&path=src%2Fapp.ts",
+    );
+    expect(link("Site").getAttribute("href")).toBe("https://example.com");
+    expect(link("Site").getAttribute("target")).toBe("_blank");
+    const image = new URL(
+      preview().querySelector("img")?.getAttribute("src") ?? "",
+      "http://office.test",
+    );
+    expect(image.pathname).toBe(`/api/projects/shop/commits/${MAIN}/file`);
+    expect(image.searchParams.get("path")).toBe("docs/guides/shot 1.png");
+
+    await click(link("Readme"));
+    expect(search()).toEqual({ path: "README.md" });
+    expect(preview().querySelector(".markdown-document h1")?.textContent).toBe("Shop");
+
+    act(() => router.history.back());
+    await settled();
+    expect(search()).toEqual({ path: "docs/guides/start.md" });
   });
 
   it("shows an image from the file route", async () => {

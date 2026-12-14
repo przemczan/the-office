@@ -1,6 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { filesSpaceEntryLinkOf, recordLinkOf } from "@the-office/contracts";
-import type { ClipboardEvent, MouseEvent, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  type ClipboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
@@ -9,6 +15,24 @@ import { CopyableCodeBlock, CopyableQuote } from "./markdown-copy-blocks.tsx";
 import { selectionAsMarkdown } from "./markdown-copy.ts";
 import "./markdown-text.css";
 import { RecordMention } from "./record-mention.tsx";
+import { repositoryPathOf } from "./repository-files/repository-link.ts";
+
+/**
+ * Where a Markdown file of a repository is read, so its relative links and images lead to the
+ * repository's own files rather than to addresses of the app.
+ */
+export interface RepositoryFilePlace {
+  /** The file's path in its repository, which its relative links start from. */
+  readonly path: string;
+  /** The app address that shows a file or folder of the repository. */
+  readonly addressOf: (path: string) => string;
+  /** Shows a file or folder of the repository in place; without it a link opens in a new tab. */
+  readonly open?: (path: string) => void;
+  /** The address a file of the repository loads from, as an image does. */
+  readonly imageOf: (path: string) => string;
+}
+
+const RepositoryFilePlaceContext = createContext<RepositoryFilePlace | undefined>(undefined);
 
 /**
  * An Agent's "# Title" stays inside its message, out of the page's heading order; its level stays
@@ -47,8 +71,8 @@ function copiedAsMarkdown(event: ClipboardEvent<HTMLElement>): void {
 
 /**
  * A link to a Task, Initiative, Decision or Idea, or to a file or folder of a Files space, shows as
- * its chip; one to another page of the app
- * opens it here; any other opens in a new tab.
+ * its chip; in a repository's file, one to another of its files opens that file; one to another
+ * page of the app opens it here; any other opens in a new tab.
  */
 function MarkdownLink({
   href,
@@ -57,10 +81,20 @@ function MarkdownLink({
   readonly href?: string;
   readonly children?: ReactNode;
 }): ReactNode {
+  const place = useContext(RepositoryFilePlaceContext);
   const record = href === undefined ? undefined : recordLinkOf(href);
   if (record) return <RecordMention link={record} written={children} />;
   const entry = href === undefined ? undefined : filesSpaceEntryLinkOf(href);
   if (entry) return <FilesSpaceMention link={entry} written={children} />;
+  const repositoryPath =
+    href === undefined || place === undefined ? undefined : repositoryPathOf(href, place.path);
+  if (place !== undefined && repositoryPath !== undefined) {
+    return (
+      <RepositoryFileLink place={place} path={repositoryPath}>
+        {children}
+      </RepositoryFileLink>
+    );
+  }
   if (href !== undefined && isAppPath(href))
     return <AppPageLink href={href}>{children}</AppPageLink>;
   return (
@@ -84,11 +118,45 @@ function AppPageLink({
 }): ReactNode {
   const navigate = useNavigate();
   const opened = (event: MouseEvent<HTMLAnchorElement>): void => {
-    // A modified or middle click keeps the browser's own way, such as a new tab.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-      return;
+    if (isBrowsersOwnClick(event)) return;
     event.preventDefault();
     void navigate({ href });
+  };
+  return (
+    <a href={href} onClick={opened}>
+      {children}
+    </a>
+  );
+}
+
+/** A modified or middle click keeps the browser's own way, such as a new tab. */
+function isBrowsersOwnClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+  return event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+}
+
+/** A link to another file of the repository: shown in place where the place can, else in a tab. */
+function RepositoryFileLink({
+  place,
+  path,
+  children,
+}: {
+  readonly place: RepositoryFilePlace;
+  readonly path: string;
+  readonly children?: ReactNode;
+}): ReactNode {
+  const href = place.addressOf(path);
+  const { open } = place;
+  if (open === undefined) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer noopener">
+        {children}
+      </a>
+    );
+  }
+  const opened = (event: MouseEvent<HTMLAnchorElement>): void => {
+    if (isBrowsersOwnClick(event)) return;
+    event.preventDefault();
+    open(path);
   };
   return (
     <a href={href} onClick={opened}>
@@ -100,10 +168,15 @@ function AppPageLink({
 /**
  * An image from The Office itself, or a `data:` or `blob:` one, which load from nowhere else;
  * any other shows as a link to it, by its alt text, so opening a text never has the browser reach
- * another site.
+ * another site. In a repository's file, a relative one loads from the repository.
  */
 function MarkdownImage({ src, alt }: { readonly src?: string; readonly alt?: string }): ReactNode {
+  const place = useContext(RepositoryFilePlaceContext);
   if (src === undefined || src === "") return alt ?? null;
+  const repositoryPath = place === undefined ? undefined : repositoryPathOf(src, place.path);
+  if (place !== undefined && repositoryPath !== undefined) {
+    return <img src={place.imageOf(repositoryPath)} alt={alt ?? ""} />;
+  }
   if (isShownImage(src, document.baseURI)) return <img src={src} alt={alt ?? ""} />;
   return (
     <a href={src} target="_blank" rel="noreferrer noopener">
@@ -189,14 +262,23 @@ export function MarkdownText({
 /**
  * A whole Markdown file, such as a document Attachment, with the safety rules and links of
  * `MarkdownText`. Its headings stay headings, and line breaks follow Markdown, so a paragraph
- * wrapped in the file reads as one.
+ * wrapped in the file reads as one. A file of a repository, read at its place, has its relative
+ * links and images lead to the repository's files.
  */
-export function MarkdownDocument({ text }: { readonly text: string }): ReactNode {
+export function MarkdownDocument({
+  text,
+  place,
+}: {
+  readonly text: string;
+  readonly place?: RepositoryFilePlace;
+}): ReactNode {
   return (
     <div className="markdown-text markdown-document" onCopy={copiedAsMarkdown}>
-      <Markdown remarkPlugins={DOCUMENT_PLUGINS} components={DOCUMENT_COMPONENTS}>
-        {text}
-      </Markdown>
+      <RepositoryFilePlaceContext value={place}>
+        <Markdown remarkPlugins={DOCUMENT_PLUGINS} components={DOCUMENT_COMPONENTS}>
+          {text}
+        </Markdown>
+      </RepositoryFilePlaceContext>
     </div>
   );
 }

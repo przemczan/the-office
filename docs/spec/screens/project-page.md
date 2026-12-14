@@ -231,6 +231,9 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - The preview by the file's kind:
   - Text: with line numbers.
   - A Markdown file (`.md`, `.markdown`): opens **Rendered**, with a switch to **Source**.
+    - A link to a file or folder of the repository, read as a code host reads it (relative to the file's folder, from the top level when it starts with `/`, its query and fragment left out), opens it on the same branch, the file it was in a step back in the browser's history; a modified or middle click opens it in a new tab.
+    - An image of the repository named the same way shows from the same commit.
+    - A link with a scheme, to another host, to a fragment of the file itself, or reaching above the top level stays as a link anywhere else does.
   - An image: shown.
   - Binary, or over 1 MB (`FILE_PREVIEW_BYTES`): "This file can't be previewed", with why ("It holds binary data (<size>). Download it to open it." or "It is <size>, over the <limit> a preview shows. Download it to read it.") and **Download**.
 
@@ -733,6 +736,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - Once held, **Replace** and **Remove** show in the tile's head.
   - **Choose from repository** opens a repository file window titled "Choose <Palette> <Image>" for PNG, JPEG, WebP or SVG files of the Project.
   - The repository file window: the base branch fetched as it opens, its folders a level at a time under breadcrumbs from **Top level**, and beside them the **Preview** of the file selected, shown as in [Files](#files) under its name ("No file selected", "Select a file in the list to see it here." until one is). On a phone the list is above the preview.
+  - In the window's preview, a Markdown link to another file of the repository opens the base branch's Files in a new tab.
   - **Choose file** is disabled until a file is selected (tooltip "Select a file in the list first."); opening another folder drops the selection.
   - The window opens at the folder of the Project's last chosen file, kept by this browser for each Project; a folder the base branch no longer has opens the top level.
   - A save shows "Saving…" over the tile and disables its buttons ("The <name> is being saved."); toasts "<Palette> <Image> saved for <name>." / "<Palette> <Image> removed for <name>."
