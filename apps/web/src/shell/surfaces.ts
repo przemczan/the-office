@@ -53,7 +53,14 @@ export const WORK_SECTIONS = [
     crumb: "Initiatives",
     countWords: "in Shaping or Active",
   },
-  { key: "roadmaps", to: "/work/roadmaps", label: "Roadmaps", icon: "route", crumb: "Roadmaps" },
+  {
+    key: "roadmaps",
+    to: "/work/roadmaps",
+    label: "Roadmaps",
+    icon: "route",
+    crumb: "Roadmaps",
+    countWords: "active",
+  },
   {
     key: "pull-requests",
     to: "/work/pull-requests",
@@ -62,7 +69,14 @@ export const WORK_SECTIONS = [
     crumb: "Pull requests",
     countWords: "open",
   },
-  { key: "ci-runs", to: "/work/ci", label: "CI runs", icon: "workflow", crumb: "CI runs" },
+  {
+    key: "ci-runs",
+    to: "/work/ci",
+    label: "CI runs",
+    icon: "workflow",
+    crumb: "CI runs",
+    countWords: "running or queued",
+  },
   { key: "days", to: "/work/days", label: "Days", icon: "calendar", crumb: "Days" },
   { key: "archived", to: "/work/archived", label: "Archived", icon: "archive", crumb: "Archived" },
 ] as const satisfies readonly Section[];

@@ -4,7 +4,7 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 
 ## Where it is
 
-- Route `/work/roadmaps`, the Roadmaps section of [Work](work-board.md), after Initiatives in the rail's Work sections ([shell.md](shell.md#a-surfaces-sections)); it has no count.
+- Route `/work/roadmaps`, the Roadmaps section of [Work](work-board.md), after Initiatives in the rail's Work sections ([shell.md](shell.md#a-surfaces-sections)); its count is of the active Roadmaps ([work-board.md](work-board.md#sections)).
 - A Roadmap's page is `/work/roadmaps/<id>`, opened from its row in the list, from the Roadmap chip on an Idea's card ([ideas.md](ideas.md#idea-card)) or an Initiative's page ([initiative-page.md](initiative-page.md#head)), or from a link in a Thread.
 - On a Roadmap's page the page title and crumb are its name, the parent crumb "Roadmaps", and the rail lights Roadmaps.
 - The Project filter in the top bar narrows the list by the Roadmaps' Projects: a Roadmap shows while any of its Projects is shown ([2.1.7](../2.1.7-roadmaps.md#roadmap)).

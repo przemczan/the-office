@@ -1,4 +1,11 @@
-import type { Idea, Initiative, PullRequest, TaskSummary } from "@the-office/contracts";
+import type {
+  CiRun,
+  Idea,
+  Initiative,
+  PullRequest,
+  RoadmapSummary,
+  TaskSummary,
+} from "@the-office/contracts";
 import { isArchived, isOnBoard, projectIdsOfIdea } from "./work-words.ts";
 
 /** The Project filter's rule: whether it shows a record of these Projects. */
@@ -45,4 +52,29 @@ export function openPullRequestsCount(
 /** The Ideas section's count: the new Ideas in the Projects the Project filter shows. */
 export function newIdeasCount(ideas: readonly Idea[], shows: ShownByProjectFilter): number {
   return ideas.filter((idea) => idea.state === "new" && shows(projectIdsOfIdea(idea))).length;
+}
+
+/**
+ * The Roadmaps section's count: the active Roadmaps, those not archived and not yet All done, in the
+ * Projects the Project filter shows. One with no item yet is active.
+ */
+export function activeRoadmapsCount(
+  roadmaps: readonly RoadmapSummary[],
+  shows: ShownByProjectFilter,
+): number {
+  return roadmaps.filter(
+    (roadmap) => roadmap.archivedAt === null && !isAllDone(roadmap) && shows(roadmap.projectIds),
+  ).length;
+}
+
+/** Spec 2.1.7, "Progress": every item Done or Dropped. */
+function isAllDone({ items, progress }: RoadmapSummary): boolean {
+  return items.length > 0 && progress.done === progress.counted;
+}
+
+/** The CI runs section's count: the runs Queued or Running, in the Projects the Project filter shows. */
+export function runningCiRunsCount(runs: readonly CiRun[], shows: ShownByProjectFilter): number {
+  return runs.filter(
+    (run) => (run.status === "queued" || run.status === "running") && shows([run.projectId]),
+  ).length;
 }

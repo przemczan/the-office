@@ -660,7 +660,7 @@
 - `use-planner.ts`: usePlanner
 - `use-work-section-counts.ts`: WorkSectionCounts, useWorkSectionCounts, sectionCountWords
 - `waiting-on-you.ts`: waitsOnYou, waitsOnYouInItsState, useWaitingOnYou, useWaitingOnYouInItsState
-- `work-section-counts.ts`: ShownByProjectFilter, openTasksCount, openInitiativesCount, openPullRequestsCount, newIdeasCount
+- `work-section-counts.ts`: ShownByProjectFilter, openTasksCount, openInitiativesCount, openPullRequestsCount, newIdeasCount, activeRoadmapsCount, runningCiRunsCount
 - `work-words.ts`: TASK_STATE_NAMES, STOPPED, PausedHold, taskStateWords, Archived, isArchived, isOnBoard, canBeArchived, NOT_STARTED, TASK_STATE_TONES, PRIORITY_NAMES, PRIORITY_ICONS, KIND_NAMES, KIND_ICONS, KIND_PLURALS, kindDefaultWords, BUG_DESCRIPTION_OUTLINE, BUG_OUTLINE_CURSOR, descriptionForKind, authorName, creatorName, reportedMetCount, projectIdsOfIdea
 - Tests: create-dialog.test.tsx, drop-task-dialog.test.tsx, gate-card-words.full.test.ts, gate-words.full.test.ts, new-task-dialog.test.tsx, publish-a-branch-dialog.test.tsx, queue-reasons.full.test.ts, record-tab.test.ts, tag-words.full.test.ts, usage-estimate-words.full.test.ts, waiting-on-you.full.test.ts, work-section-counts.full.test.ts, work-words.full.test.ts
 

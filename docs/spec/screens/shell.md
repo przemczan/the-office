@@ -55,8 +55,10 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
   - Tasks: those neither Done nor Dropped;
   - Ideas: the new ones;
   - Initiatives: those Shaping or Active, not archived;
+  - Roadmaps: the active ones, neither archived nor All done;
   - Pull requests: the open ones;
-  - Roadmaps, CI runs, Days and Archived have none.
+  - CI runs: those Queued or Running;
+  - Days and Archived have none.
 - A link's accessible name includes its count ("Ideas, 3 new").
 - Exactly one item of the list has `aria-current="page"`: the section shown; Tasks on a Task's page, Initiatives on an Initiative's page, Roadmaps on a Roadmap's page, People on a person's page and on `/hire`.
 - The surface stays a link to its first section; it is lit (fill and ember bar) only while its sections are folded; on one of its pages the section shown is lit instead.

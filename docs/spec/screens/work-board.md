@@ -21,12 +21,13 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 ## Sections
 
 - Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Roadmaps**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#a-surfaces-sections)); on a phone they open from the section sheet ([shell.md](shell.md#section-sheet)).
-- A section shows a count while it is above 0; **Roadmaps**, **CI runs**, **Days** and **Archived** have none.
-- Roadmaps: the Roadmaps list ([roadmaps.md](roadmaps.md)).
+- A section shows a count while it is above 0; **Days** and **Archived** have none.
 - Tasks: the Tasks on the board that are neither Done nor Dropped, so never an Off-board Task ([Board columns](#board-columns)).
 - Ideas: the new Ideas ([ideas.md](ideas.md)).
 - Initiatives: the Initiatives in Shaping or Active that aren't archived ([initiatives-tab.md](initiatives-tab.md)).
+- Roadmaps: the active Roadmaps, those neither archived nor All done; one with no item yet counts ([roadmaps.md](roadmaps.md), [2.1.7 Progress](../2.1.7-roadmaps.md#progress)).
 - Pull requests: the open pull requests ([pull-requests.md](pull-requests.md)).
+- CI runs: the CI runs Queued or Running; a Waiting one isn't counted ([ci-runs.md](ci-runs.md)).
 - Every count covers only the Projects the Project filter shows, and the board's own filters never narrow it.
 - The counts read the same lists as the boards, so their events keep them current.
 - Pressing a section goes to its route.

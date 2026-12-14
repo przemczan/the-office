@@ -1,6 +1,12 @@
-import type { Idea, Initiative, Task } from "@the-office/contracts";
+import type { CiRun, Idea, Initiative, RoadmapSummary, Task } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { newIdeasCount, openTasksCount, openInitiativesCount } from "./work-section-counts.ts";
+import {
+  activeRoadmapsCount,
+  newIdeasCount,
+  openInitiativesCount,
+  openTasksCount,
+  runningCiRunsCount,
+} from "./work-section-counts.ts";
 
 const ARCHIVED_AT = "2026-11-01T10:00:00.000Z";
 
@@ -102,6 +108,43 @@ function anIdea(id: string, fields: Partial<Idea> = {}): Idea {
   };
 }
 
+function aRoadmap(id: string, fields: Partial<RoadmapSummary> = {}): RoadmapSummary {
+  return {
+    id,
+    name: `Roadmap ${id}`,
+    goal: "",
+    projectIds: ["firmware"],
+    createdAt: "2026-10-28T10:00:00.000Z",
+    createdBy: "Przemek",
+    archivedAt: null,
+    progress: { done: 1, counted: 3 },
+    readyToShape: 0,
+    waiting: 0,
+    items: [{ kind: "idea", id: "00000000-0000-4000-8000-000000000001" }],
+    ...fields,
+  };
+}
+
+function aCiRun(id: number, fields: Partial<CiRun> = {}): CiRun {
+  return {
+    id,
+    projectId: "firmware",
+    number: id,
+    attempt: 1,
+    workflow: "ci.yml",
+    title: `Run ${id}`,
+    trigger: "push",
+    branch: "main",
+    commit: "0123456789abcdef0123456789abcdef01234567",
+    status: "running",
+    startedAt: "2026-10-28T10:00:00.000Z",
+    updatedAt: "2026-10-28T10:00:00.000Z",
+    url: `https://github.com/office/firmware/actions/runs/${id}`,
+    taskId: null,
+    ...fields,
+  };
+}
+
 describe("openTasksCount", () => {
   it("counts the Tasks on the board that are neither Done nor Dropped", () => {
     const tasks = [
@@ -166,5 +209,44 @@ describe("newIdeasCount", () => {
 
   it("is 0 when there is no new Idea", () => {
     expect(newIdeasCount([], showsAll)).toBe(0);
+  });
+});
+
+describe("activeRoadmapsCount", () => {
+  it("counts the Roadmaps neither archived nor All done, one with no item yet too", () => {
+    const roadmaps = [
+      aRoadmap("under way"),
+      aRoadmap("no item yet", { items: [], progress: { done: 0, counted: 0 } }),
+      aRoadmap("all done", { progress: { done: 3, counted: 3 } }),
+      aRoadmap("archived", { archivedAt: ARCHIVED_AT }),
+    ];
+    expect(activeRoadmapsCount(roadmaps, showsAll)).toBe(2);
+  });
+
+  it("counts one spanning a shown Project, and none spanning only others", () => {
+    const roadmaps = [
+      aRoadmap("both", { projectIds: ["website", "firmware"] }),
+      aRoadmap("website", { projectIds: ["website"] }),
+    ];
+    expect(activeRoadmapsCount(roadmaps, showsFirmware)).toBe(1);
+  });
+});
+
+describe("runningCiRunsCount", () => {
+  it("counts the runs Queued or Running", () => {
+    const runs = [
+      aCiRun(1),
+      aCiRun(2, { status: "queued" }),
+      aCiRun(3, { status: "waiting" }),
+      aCiRun(4, { status: "succeeded" }),
+      aCiRun(5, { status: "failed" }),
+      aCiRun(6, { status: "cancelled" }),
+    ];
+    expect(runningCiRunsCount(runs, showsAll)).toBe(2);
+  });
+
+  it("counts only the Projects the Project filter shows", () => {
+    const runs = [aCiRun(1), aCiRun(2, { projectId: "website" })];
+    expect(runningCiRunsCount(runs, showsFirmware)).toBe(1);
   });
 });

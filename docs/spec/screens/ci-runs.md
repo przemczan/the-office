@@ -4,7 +4,7 @@ Covers: the CI runs section of Work, the list of recent CI runs and its pages, R
 
 ## Where it is
 
-- Route: `/work/ci`, a section of Work in the rail ([work-board.md](work-board.md#sections)); its label is **CI runs**, with no count.
+- Route: `/work/ci`, a section of Work in the rail ([work-board.md](work-board.md#sections)); its label is **CI runs**, with the count of the runs Queued or Running ([work-board.md](work-board.md#sections)).
 - It lists each Project's recent CI runs, in the Projects the Project filter shows ([shell.md](shell.md)).
 - The page is in the address as `page` (from 2), left out on the first.
 
