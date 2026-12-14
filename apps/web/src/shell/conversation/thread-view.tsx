@@ -119,7 +119,7 @@ export function ThreadView({
       <ContextBar thread={thread.data} personName={personName} />
       {/* Only the Caretaker's chat has the switch. */}
       {thread.data.changesAllowed !== null && readOnlyReason === undefined && (
-        <AllowChangesBar thread={thread.data} />
+        <AllowChangesBar thread={thread.data} personName={personName} />
       )}
       <ThreadLog thread={thread.data} personName={personName} />
       <ThreadComposer

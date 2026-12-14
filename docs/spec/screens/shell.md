@@ -342,7 +342,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 ## Notification channels
 
-- In-app: a toast (below). Desktop: the browser's own notification, left out for a Notification quiet hours hold (the toast still shows). Phone: the service pushes it; the web ignores it.
+- In-app: a toast (below). Desktop: the browser's own notification, left out for a Notification quiet hours hold (the toast still shows). Phone: the service pushes it; the web ignores it. Notifications open when the page loads, or raised while the page was out of touch and read as it reconnects, aren't toasted or sent to the desktop; only those raised after are.
 - A raised Notification takes the place of those it `replaces` (collapsed Outcomes).
 - The tab's title is "(N) The Office" while Needs you holds N items across every Project, else "The Office"; while the tab is hidden an item new to it blinks the title between "(N) The Office" and "N need(s) you" and the favicon each second, never under reduced motion. Outcomes, Office kinds and Waiting for you aren't counted.
 - The web raises its own "service down" while the service is out of reach: the line "I lost touch with the service and am reconnecting." (the speaker is the holder of Default person to talk to, else the Caretaker) or, with no speaker, "The Office lost its service and is reconnecting.", to the browser's channels the user's routing gives it.

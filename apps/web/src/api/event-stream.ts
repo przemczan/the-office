@@ -70,6 +70,7 @@ export class EventStream {
   /** The web app's build the service named first in this tab, the one the tab runs. */
   private firstWebAppBuild: string | undefined;
   private webAppReplaced = false;
+  private subscriptionCount = 0;
   private readonly listeners = new Set<() => void>();
   private readonly threadSubscriptions = new Set<ThreadSubscription>();
   /**
@@ -105,8 +106,11 @@ export class EventStream {
    */
   readonly webAppUpdated = (): boolean => this.webAppReplaced;
 
+  /** How many connections' subscriptions the service has confirmed so far, the first one included. */
+  readonly subscriptions = (): number => this.subscriptionCount;
+
   /**
-   * Calls `onChange` when the status or `webAppUpdated` changes, until the returned function is
+   * Calls `onChange` when the status, `webAppUpdated` or `subscriptions` changes, until the returned function is
    * called.
    */
   readonly subscribe = (onChange: () => void): (() => void) => {
@@ -237,7 +241,9 @@ export class EventStream {
   private subscribed(socket: WebSocket): void {
     if (socket === this.subscribedSocket) return;
     this.subscribedSocket = socket;
+    this.subscriptionCount += 1;
     this.options.onSubscribed();
+    this.tellListeners();
   }
 
   private closed(socket: WebSocket, code: number): void {

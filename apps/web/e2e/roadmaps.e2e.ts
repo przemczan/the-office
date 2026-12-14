@@ -3,8 +3,8 @@ import { ideaSchema, projectSchema, type NewProject, type Project } from "@the-o
 import { seedInitiative } from "./seeded-initiative.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
-// Work › Roadmaps (docs/spec/screens/roadmaps.md): a Roadmap made in its window, its items in the
-// order they can be done with their marks, and Archive and Restore. Ideas are captured and
+// Work › Roadmaps (docs/spec/screens/roadmaps.md): a Roadmap made in its window, its items drawn
+// in the order they can be done with their marks, an item's menu, and Archive and Restore. Ideas are captured and
 // Initiatives seeded through the API, never shaped, so no test here opens a session.
 
 let repository: TemporaryRepository;
@@ -59,15 +59,15 @@ function aWordOfItsOwn(): string {
   return `w${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
 }
 
-function items(page: Page): Locator {
-  return page.getByRole("list", { name: "Items in the order they can be done" });
+function diagramOf(page: Page): Locator {
+  return page.getByRole("group", { name: "Roadmap diagram" });
 }
 
-/** The item rows' names, in the page's order. */
-async function itemNames(page: Page): Promise<string[]> {
-  return items(page)
-    .getByRole("article")
-    .evaluateAll((rows) => rows.map((row) => row.getAttribute("aria-label") ?? ""));
+/** An item's node in the Diagram, by its link's name. */
+function nodeOf(page: Page, name: string): Locator {
+  return diagramOf(page)
+    .locator(".roadmap-node")
+    .filter({ has: page.getByRole("link", { name }) });
 }
 
 /** Add an item: finds the record by its name in the window and adds it. */
@@ -136,62 +136,44 @@ test(
     await addItem(page, roadmap, accounts);
     await addItem(page, roadmap, exportIdea);
 
-    await expect.poll(() => itemNames(page)).toHaveLength(3);
-    const order = await itemNames(page);
-    expect(order).toEqual(expect.arrayContaining([accounts, sync, exportIdea]));
-    expect(order.indexOf(accounts)).toBeLessThan(order.indexOf(sync));
-
-    const syncRow = items(page).getByRole("article", { name: sync, exact: true });
-    await expect(syncRow).toContainText("Waiting");
-    await expect(syncRow).toContainText(`Waits for “${accounts}”`);
-    await expect(syncRow.getByRole("link", { name: `“${accounts}”` })).toHaveAttribute(
-      "href",
-      `/work/initiatives/${accountsId}`,
-    );
-    const exportRow = items(page).getByRole("article", { name: exportIdea, exact: true });
-    await expect(exportRow).toContainText("Ready to shape");
-    await expect(exportRow.getByRole("link", { name: exportIdea })).toHaveAttribute(
-      "href",
-      /\/work\/ideas\?idea=/,
-    );
-    const accountsRow = items(page).getByRole("article", { name: accounts, exact: true });
-    await expect(accountsRow).toContainText("Active");
-    await expect(page.getByText("0 of 3 done")).toBeVisible();
-    // A new Idea's row carries the Ideas page's actions; an Initiative's doesn't.
-    const shape = { name: "Shape into a Task", exact: true };
-    await expect(exportRow.getByRole("button", shape)).toBeVisible();
-    await expect(syncRow.getByRole("button", shape)).toBeVisible();
-    await expect(accountsRow.getByRole("button", shape)).toHaveCount(0);
-
-    // The Diagram draws the same items as links, Sync's wait on Accounts as an arrow.
-    await expect(page.getByRole("tab", { name: "List" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("tab", { name: "Diagram" }).click();
-    const diagram = page.getByRole("group", { name: "Roadmap diagram" });
+    // The Diagram draws each item as a link, Sync after Accounts, which it waits for.
+    const diagram = diagramOf(page);
     await expect(diagram.getByRole("link")).toHaveCount(3);
-    await expect(diagram.getByRole("link").filter({ hasText: accounts })).toHaveAttribute(
+    await expect(page.getByRole("tab", { name: "Diagram" })).toHaveCount(0);
+    const accountsNode = nodeOf(page, accounts);
+    const syncNode = nodeOf(page, sync);
+    const exportNode = nodeOf(page, exportIdea);
+    await expect(accountsNode.getByRole("link")).toHaveAttribute(
       "href",
       `/work/initiatives/${accountsId}`,
     );
-    await expect(diagram.getByRole("link").filter({ hasText: sync })).toHaveAttribute(
-      "href",
-      `/work/ideas?idea=${syncId}`,
-    );
-    await expect(diagram.getByRole("link").filter({ hasText: exportIdea })).toContainText(
-      "Ready to shape",
-    );
+    await expect(syncNode.getByRole("link")).toHaveAttribute("href", `/work/ideas?idea=${syncId}`);
+    await expect(accountsNode).toContainText("Active");
+    await expect(syncNode).toContainText("Waiting");
+    await expect(exportNode).toContainText("Ready to shape");
+    const accountsBox = await accountsNode.boundingBox();
+    const syncBox = await syncNode.boundingBox();
+    expect(accountsBox?.x ?? 0).toBeLessThan(syncBox?.x ?? 0);
     await expect(page.getByText("must be Done or Dropped first")).toBeVisible();
-    await page.getByRole("tab", { name: "List" }).click();
-    await expect(items(page)).toBeVisible();
+    await expect(page.getByText("0 of 3 done")).toBeVisible();
+
+    // A new Idea's menu carries the Ideas page's actions; an Initiative's doesn't.
+    const shape = { name: "Shape into a Feature Task", exact: true };
+    await exportNode.getByRole("button", { name: `More for ${exportIdea}`, exact: true }).click();
+    await expect(page.getByRole("menuitem", shape)).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Remove from the Roadmap" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await accountsNode.getByRole("button", { name: `More for ${accounts}`, exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Remove from the Roadmap" })).toBeVisible();
+    await expect(page.getByRole("menuitem", shape)).toHaveCount(0);
+    await page.keyboard.press("Escape");
 
     await page.getByRole("button", { name: `More for ${roadmap}` }).click();
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     await expect(page.getByText(`${roadmap} is archived.`)).toBeVisible();
     await expect(page.getByRole("button", { name: "Restore", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: `Take ${sync} out of the Roadmap` })).toHaveCount(
-      0,
-    );
-    await expect(items(page).getByRole("button", shape)).toHaveCount(0);
+    await expect(diagram.getByRole("button")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Restore", exact: true }).click();
     await expect(page.getByText(`${roadmap} is back among the Roadmaps.`)).toBeVisible();
@@ -205,7 +187,7 @@ test(
   },
 );
 
-test("an item is taken out of its Roadmap at once, and an Idea's card adds it to one", async ({
+test("an item is removed from its Roadmap once confirmed, and an Idea's card adds it to one", async ({
   page,
 }) => {
   const word = aWordOfItsOwn();
@@ -229,7 +211,13 @@ test("an item is taken out of its Roadmap at once, and an Idea's card adds it to
   await card.getByRole("link", { name: `Roadmap ${roadmap}` }).click();
 
   await expect(page.getByRole("heading", { name: roadmap, level: 2 })).toBeVisible();
-  await page.getByRole("button", { name: `Take ${idea} out of the Roadmap` }).click();
+  await page.getByRole("button", { name: `More for ${idea}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: "Remove from the Roadmap" }).click();
+  const removal = page.getByRole("dialog", { name: `Remove ${idea} from the Roadmap?` });
+  await expect(removal).toContainText(
+    `${idea} stays as it is; only ${roadmap} no longer lists it.`,
+  );
+  await removal.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByText(`${idea} is no longer in the Roadmap ${roadmap}.`)).toBeVisible();
   await expect(page.getByText("Nothing in this Roadmap yet.")).toBeVisible();
 });

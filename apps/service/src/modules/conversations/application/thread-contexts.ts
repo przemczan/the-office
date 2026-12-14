@@ -6,6 +6,7 @@ import { SkillCommands, type SkillCommand } from "../../skills/index.js";
 import type { Brief } from "../domain/brief.js";
 import { decideContext, type ContextDecision } from "../domain/context-policy.js";
 import { cascadeLocationOf, type SessionCascadeLocation, type Thread } from "../domain/thread.js";
+import type { UserRef } from "../domain/user.js";
 import { AllowChanges } from "./allow-changes.js";
 import { Briefs } from "./briefs.js";
 import { ContextPolicySettingsService } from "./context-policy-settings.js";
@@ -30,6 +31,11 @@ export interface ThreadReading {
   readonly contextReported: boolean;
   /** Undefined for a Thread with no Allow changes switch: any but the Caretaker's chat. */
   readonly changesAllowed: boolean | undefined;
+  /**
+   * Who switched Allow changes on while the Caretaker answered, queued until the answer ends;
+   * undefined when none is queued.
+   */
+  readonly changesAllowedQueuedBy?: UserRef;
   /** The skill commands of the session that takes the next message; none in a Stage Thread. */
   readonly skillCommands: readonly SkillCommand[];
 }
@@ -41,6 +47,7 @@ export interface ThreadReading {
  */
 interface SharedReads {
   readonly changesAllowedIn: (thread: Thread) => Promise<boolean | undefined>;
+  readonly changesAllowedQueuedIn: (thread: Thread) => Promise<UserRef | undefined>;
   readonly settings: () => ReturnType<ContextPolicySettingsService["current"]>;
   readonly roleOf: (roleKey: string) => ReturnType<RoleCards["find"]>;
   readonly dutiesOf: (roleKey: string) => ReturnType<Duties["heldBy"]>;
@@ -96,22 +103,32 @@ export class ThreadContexts {
   }
 
   private async readWith(thread: Thread, shared: SharedReads): Promise<ThreadReading> {
-    const [context, contextReported, changesAllowed] = await Promise.all([
+    const [context, contextReported, changesAllowed, changesAllowedQueuedBy] = await Promise.all([
       this.contextOf(thread, new Date(), shared),
       thread.session ? shared.reportsContext(thread.session.engineId) : true,
       shared.changesAllowedIn(thread),
+      shared.changesAllowedQueuedIn(thread),
     ]);
     const skillCommands = await this.skillCommandsOf(thread, context, shared);
-    return { context, contextReported, changesAllowed, skillCommands };
+    return {
+      context,
+      contextReported,
+      changesAllowed,
+      ...(changesAllowedQueuedBy && { changesAllowedQueuedBy }),
+      skillCommands,
+    };
   }
 
   private sharedReads(threads: readonly Thread[]): SharedReads {
     // Read as the first Thread asks, so a list with none reads nothing.
     let changesAllowed: Promise<ReadonlyMap<string, boolean | undefined>> | undefined;
+    let changesAllowedQueued: Promise<ReadonlyMap<string, UserRef>> | undefined;
     let settings: ReturnType<ContextPolicySettingsService["current"]> | undefined;
     return {
       changesAllowedIn: async (thread) =>
         (await (changesAllowed ??= this.allowChanges.inThreads(threads))).get(thread.id),
+      changesAllowedQueuedIn: async (thread) =>
+        (await (changesAllowedQueued ??= this.allowChanges.queuedIn(threads))).get(thread.id),
       settings: () => (settings ??= this.settings.current()),
       roleOf: onceByKey((roleKey: string) => this.roleCards.find(roleKey), byRoleKey),
       dutiesOf: onceByKey((roleKey: string) => this.duties.heldBy(roleKey), byRoleKey),

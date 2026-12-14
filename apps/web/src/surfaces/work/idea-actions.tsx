@@ -1,6 +1,6 @@
 import type { UseMutationResult } from "@tanstack/react-query";
 import { TASK_KINDS, type Idea, type Task, type TaskKind } from "@the-office/contracts";
-import { Icon, SplitButton, type ButtonProps } from "@the-office/ui";
+import { Icon, SplitButton, type ButtonProps, type MenuItem } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { useToast } from "../../shell/toasts.tsx";
 import { ShapeIdeaDialog, type IdeaShapeChoice } from "../../shell/work/shape-idea-dialog.tsx";
@@ -9,7 +9,7 @@ import { useIdeaPlanning } from "../../shell/work/use-idea-planning.ts";
 import { usePlanner } from "../../shell/work/use-planner.ts";
 import {
   actionToneClassName,
-  RecordActions,
+  itemOfAction,
   type ActionTone,
   type RecordAction,
 } from "./record-actions.tsx";
@@ -38,12 +38,17 @@ const SHAPE_INTO_WORDS: Readonly<Record<TaskKind, string>> = {
  * A new Idea's shaping actions (spec screens/ideas.md, "Idea card"): Shape into a Task with every
  * Kind, Plan as a Task with the Planner, and Shape into an Initiative with the shaper, plus the
  * "Which Project is the Task in?" window an Office-wide Idea opens. The options are the buttons and
- * the More menu's items alike.
+ * the More menu's items alike; `menuItems` are the same actions for a menu of their own, such as a
+ * Roadmap item's, with a Shape item per Kind.
  */
 export function useIdeaShapingActions(
   idea: Idea,
   size: ButtonProps["size"] = "sm",
-): { readonly options: readonly RecordAction[]; readonly dialog: ReactNode } {
+): {
+  readonly options: readonly RecordAction[];
+  readonly menuItems: readonly MenuItem[];
+  readonly dialog: ReactNode;
+} {
   /** The button whose Project the user is choosing, for an Office-wide Idea. */
   const [choosingFor, setChoosingFor] = useState<IdeaAction>();
   /** The Kind the Idea is being shaped as while its Project is chosen. */
@@ -119,6 +124,15 @@ export function useIdeaShapingActions(
       onSelect: () => shapingIntoInitiative.mutate(),
     },
   ];
+  const menuItems: MenuItem[] = [
+    ...TASK_KINDS.map((kind): MenuItem => ({
+      icon: <KindGlyph kind={kind} size={14} />,
+      label: SHAPE_INTO_WORDS[kind],
+      disabled: shaping.isPending,
+      onSelect: () => choose("shape", kind),
+    })),
+    ...options.filter(({ key }) => key !== "shape").map(itemOfAction),
+  ];
   const dialog = choosingFor && (
     <ShapeIdeaDialog
       idea={idea}
@@ -128,29 +142,5 @@ export function useIdeaShapingActions(
       onClose={() => setChoosingFor(undefined)}
     />
   );
-  return { options, dialog };
-}
-
-/** A new Idea's shaping actions as buttons, where the Idea shows without its card. */
-export function IdeaShapingActions({
-  idea,
-  size = "sm",
-  className,
-}: {
-  readonly idea: Idea;
-  readonly size?: ButtonProps["size"];
-  readonly className?: string;
-}): ReactNode {
-  const { options, dialog } = useIdeaShapingActions(idea, size);
-  return (
-    <>
-      <RecordActions
-        actions={options}
-        size={size}
-        align="start"
-        {...(className !== undefined && { className })}
-      />
-      {dialog}
-    </>
-  );
+  return { options, menuItems, dialog };
 }

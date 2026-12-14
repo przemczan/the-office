@@ -6,10 +6,17 @@ import { allowChanges, switchChangesOff, threadQueries } from "../../api/convers
 import { RefusalAlert } from "../refusal-alert.tsx";
 
 /**
- * Allow changes in a Caretaker Thread (spec §2.4): off, the Thread only reads and offers the
+ * Allow changes in a Caretaker Thread (spec §2.4.1): off, the Thread only reads and offers the
  * switch, confirmed first; on, a banner says so, with Switch off. Either way the session restarts.
+ * Switched on while `personName` answers, it waits for the answer's end, with Cancel meanwhile.
  */
-export function AllowChangesBar({ thread }: { readonly thread: Thread }): ReactNode {
+export function AllowChangesBar({
+  thread,
+  personName,
+}: {
+  readonly thread: Thread;
+  readonly personName: string;
+}): ReactNode {
   const [confirming, setConfirming] = useState(false);
   const queryClient = useQueryClient();
   const switching = useMutation({
@@ -23,6 +30,12 @@ export function AllowChangesBar({ thread }: { readonly thread: Thread }): ReactN
     },
   });
   const allowed = thread.changesAllowed === true;
+  const queued = !allowed && thread.changesAllowedQueued != null;
+  const note = allowed
+    ? "Changes allowed in this Thread: the Caretaker can do anything on the workstation except read your secrets"
+    : queued
+      ? `Changes will be allowed once ${personName} finishes this answer.`
+      : "The Caretaker only reads in this Thread.";
   return (
     <>
       {switching.error && !confirming && (
@@ -30,12 +43,17 @@ export function AllowChangesBar({ thread }: { readonly thread: Thread }): ReactN
       )}
       <p className={`thread-changes${allowed ? " allowed" : ""}`} role="note">
         <Icon name={allowed ? "shield-alert" : "eye"} size={14} />
-        <span className="thread-changes-text">
-          {allowed
-            ? "Changes allowed in this Thread: the Caretaker can do anything on the workstation except read your secrets"
-            : "The Caretaker only reads in this Thread."}
-        </span>
-        {allowed ? (
+        <span className="thread-changes-text">{note}</span>
+        {queued ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={switching.isPending}
+            onClick={() => switching.mutate(false)}
+          >
+            Cancel
+          </Button>
+        ) : allowed ? (
           <Button
             size="sm"
             variant="secondary"
@@ -49,12 +67,6 @@ export function AllowChangesBar({ thread }: { readonly thread: Thread }): ReactN
             size="sm"
             variant="secondary"
             iconLeft={<Icon name="shield-alert" size={14} />}
-            disabled={thread.state === "answering"}
-            title={
-              thread.state === "answering"
-                ? "Wait for the answer to finish, then Allow changes"
-                : undefined
-            }
             onClick={() => {
               switching.reset();
               setConfirming(true);
@@ -88,7 +100,11 @@ export function AllowChangesBar({ thread }: { readonly thread: Thread }): ReactN
               this Thread, git push included. Your secrets stay refused: SSH keys, credentials,
               browser profiles, the Office identity and the database credentials.
             </p>
-            <p className="dialog-text">The Caretaker's session restarts under the new rules.</p>
+            <p className="dialog-text">
+              {thread.state === "answering"
+                ? `${personName} finishes this answer under the current rules; the session then restarts under the new ones.`
+                : "The Caretaker's session restarts under the new rules."}
+            </p>
           </div>
         </Dialog>
       )}

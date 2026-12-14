@@ -77,7 +77,13 @@ import { tokensSoFar, type Thread } from "../../domain/thread.js";
 
 export function toThreadResponse(
   thread: Thread,
-  { context, contextReported, changesAllowed, skillCommands }: ThreadReading,
+  {
+    context,
+    contextReported,
+    changesAllowed,
+    changesAllowedQueuedBy,
+    skillCommands,
+  }: ThreadReading,
   activity: ThreadActivity | undefined,
 ): ThreadResponse {
   return {
@@ -106,6 +112,7 @@ export function toThreadResponse(
       ? { ...thread.consultation, askerRoleKey: thread.consultation.askerRoleKey ?? null }
       : null,
     changesAllowed: changesAllowed ?? null,
+    changesAllowedQueued: changesAllowedQueuedBy ? { by: changesAllowedQueuedBy } : null,
     answered: activity?.answered ?? null,
     lastMovedAt: activity?.lastMovedAt.toISOString() ?? null,
     deletionLock: activity?.deletionLock ?? null,

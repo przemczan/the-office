@@ -412,6 +412,27 @@ describe("the event stream", () => {
     }
   });
 
+  describe("the subscriptions counted", () => {
+    it("counts each connection's subscription once, and tells the subscribers", () => {
+      const eventStream = startStream();
+      const onChange = vi.fn<() => void>();
+      eventStream.subscribe(onChange);
+      latestSocket().open();
+
+      latestSocket().receive({ type: "subscriptions", events: [] });
+      latestSocket().receive({ type: "subscriptions", events: [] });
+      expect(eventStream.subscriptions()).toBe(1);
+
+      latestSocket().serviceGone();
+      vi.advanceTimersByTime(RECONNECT_DELAYS_MS[0]);
+      latestSocket().open();
+      latestSocket().receive({ type: "subscriptions", events: [] });
+
+      expect(eventStream.subscriptions()).toBe(2);
+      expect(onChange).toHaveBeenCalled();
+    });
+  });
+
   describe("the web app's build", () => {
     it("is not taken for updated while the service names the build it named first", () => {
       const eventStream = startStream();
@@ -438,7 +459,8 @@ describe("the event stream", () => {
       latestSocket().receive({ type: "subscriptions", events: [], webAppBuild: "second" });
 
       expect(eventStream.webAppUpdated()).toBe(true);
-      expect(onChange).toHaveBeenCalledOnce();
+      // Once for the build, once for the subscription counted.
+      expect(onChange).toHaveBeenCalledTimes(2);
     });
 
     it("is never taken for updated while the service names none, as `npm run dev`'s", () => {

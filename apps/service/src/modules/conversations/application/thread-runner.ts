@@ -116,6 +116,8 @@ import {
 import { ThreadNotFound } from "../domain/thread-not-found.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
+import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js";
+import { hasAllowChanges } from "./allow-changes-switch.js";
 import { FireAlarmLifts } from "./fire-alarm-lifts.js";
 import {
   LiveSessions,
@@ -367,6 +369,7 @@ export class ThreadRunner implements OnModuleDestroy {
     private readonly threadImages: ThreadImages,
     private readonly promptTemplates: PromptTemplates,
     private readonly lives: LiveSessions,
+    private readonly changesAllowed: ChangesAllowedRepository,
   ) {}
 
   /**
@@ -718,7 +721,7 @@ export class ThreadRunner implements OnModuleDestroy {
     const now = new Date();
     const thread = await this.threadOf(threadId);
     const current = await this.personOf(thread);
-    return this.opening(threadId, async (sessionOpening) => {
+    return this.opening(thread, async (sessionOpening) => {
       const place = await this.places.of(thread);
       const { newSession, ...move } = await this.moveFor(thread, current, place, now);
       const { decision } = move;
@@ -749,13 +752,16 @@ export class ThreadRunner implements OnModuleDestroy {
    * Begins opening the Thread's session before anything the answer reads (`LiveSessions`), so
    * stopping the Thread from then on stops the answer, even before its session opens: `begin` hands
    * the opening on to `answerInBackground`, which settles it, and one that throws first settles it
-   * here.
+   * here. A switch-on of Allow changes queued while the last answer ran applies first, so no turn
+   * starts under the rules it replaces.
    */
   private async opening(
-    threadId: string,
+    thread: Thread,
     begin: (opening: SessionOpening) => Promise<Thread>,
   ): Promise<Thread> {
-    const opening = this.lives.beginOpening(threadId, OWNER);
+    // Checked before awaiting: any other Thread's opening begins at once, as it always has.
+    if (hasAllowChanges(thread)) await this.applyQueuedSwitch(thread);
+    const opening = this.lives.beginOpening(thread.id, OWNER);
     try {
       return await begin(opening);
     } catch (error) {
@@ -782,7 +788,7 @@ export class ThreadRunner implements OnModuleDestroy {
     answers: readonly Decision[] = [],
     given: GivenRecords = NO_RECORDS,
   ): Promise<Thread> {
-    return this.opening(thread.id, (opening) =>
+    return this.opening(thread, (opening) =>
       this.takeIn(opening, thread, current, said, begin, answers, given),
     );
   }
@@ -2130,13 +2136,39 @@ export class ThreadRunner implements OnModuleDestroy {
     await this.change(threadId, (thread) => logMessages(thread, messages, at));
   }
 
+  /**
+   * Applies `change` to the Thread as stored. One that ends its answer (done, failed or stopped)
+   * applies a switch-on of Allow changes queued meanwhile (`applyQueuedSwitch`).
+   */
   private async change<Event extends DomainEvent>(
     threadId: string,
     change: (thread: Thread) => ThreadChange<Event> | undefined,
   ): Promise<Thread> {
-    const { thread, event } = await this.repository.update(threadId, change);
+    const before = { answering: false };
+    const { thread, event } = await this.repository.update(threadId, (latest) => {
+      before.answering = latest.state === "answering";
+      return change(latest);
+    });
     if (event) await this.events.publish(event);
+    if (before.answering && thread.state !== "answering" && hasAllowChanges(thread)) {
+      await this.applyQueuedSwitch(thread);
+    }
     return thread;
+  }
+
+  /**
+   * Applies the Caretaker Thread's switch-on of Allow changes queued while it answered (spec
+   * §2.4.1), now that it isn't answering: checked and written holding the Thread's record, as each
+   * change to it is, so it never applies while an answer runs. It runs both as the answer ends and
+   * before the next turn begins (`opening`), whichever comes first, so no turn starts under the old
+   * rules. Its idle session ends and the log says "Changes allowed" by the user who asked. Only
+   * for a Thread with the switch (`hasAllowChanges`), which callers check first.
+   */
+  private async applyQueuedSwitch(thread: Thread): Promise<void> {
+    const by = await this.changesAllowed.applyQueued(thread.id, new Date());
+    if (!by) return;
+    await this.endIdleSession(thread.id);
+    await this.log(thread.id, [{ kind: "changes-allowed", allowed: true, by }]);
   }
 
   private async threadOf(threadId: string): Promise<Thread> {

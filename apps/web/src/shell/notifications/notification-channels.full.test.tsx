@@ -22,7 +22,11 @@ const inApp = vi.hoisted(() => ({
   clear: vi.fn<NotificationChannel["clear"]>(),
 }));
 vi.mock("./in-app-channel.tsx", () => ({ useInAppChannel: () => inApp }));
-vi.mock("../../api/event-stream-provider.tsx", () => ({ useEventStreamStatus: () => "connected" }));
+const stream = vi.hoisted(() => ({ subscriptions: 1 }));
+vi.mock("../../api/event-stream-provider.tsx", () => ({
+  useEventStreamStatus: () => "connected",
+  useEventStreamSubscriptions: () => stream.subscriptions,
+}));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => () => undefined }));
 // jsdom draws no favicon; the badge is not what these tests are about.
 vi.mock("./needs-you-tab.ts", () => ({ useNeedsYouTab: () => undefined }));
@@ -42,7 +46,18 @@ const NOTIFICATION: Notification = {
 let queryClient: QueryClient;
 let root: Root;
 
+function renderChannels(): void {
+  act(() =>
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationChannels />
+      </QueryClientProvider>,
+    ),
+  );
+}
+
 beforeEach(() => {
+  stream.subscriptions = 1;
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
   });
@@ -51,13 +66,7 @@ beforeEach(() => {
   queryClient.setQueryData(roleQueries.list().queryKey, []);
   queryClient.setQueryData(projectQueries.list().queryKey, []);
   root = createRoot(document.createElement("div"));
-  act(() =>
-    root.render(
-      <QueryClientProvider client={queryClient}>
-        <NotificationChannels />
-      </QueryClientProvider>,
-    ),
-  );
+  renderChannels();
 });
 
 afterEach(() => {
@@ -165,4 +174,69 @@ it("names a test instance's Project as what it is about", async () => {
   });
 
   expect(inApp.show.mock.calls[0]?.[0]).toMatchObject({ about: "Billing" });
+});
+
+it("shows nothing of the Notifications read as the event stream subscribes again, but what is raised after", async () => {
+  const OTHER = { ...NOTIFICATION, id: "7c1d6f0a-2f4b-4a35-8d0e-6a0f6f5d1b21" };
+  const LATER = { ...NOTIFICATION, id: "c5e3a9d2-1b6e-4f7a-9c48-3d2b8e0f4a65" };
+
+  // The page was asleep; waking, the stream subscribes and the open Notifications are read again.
+  stream.subscriptions = 2;
+  renderChannels();
+  // Nothing was read yet: the stale data is no baseline.
+  await act(async () => {
+    await new Promise((settled) => setTimeout(settled, 5));
+    queryClient.setQueryData(notificationQueries.open().queryKey, [NOTIFICATION, OTHER]);
+    await new Promise((settled) => setTimeout(settled, 0));
+  });
+  expect(inApp.show).not.toHaveBeenCalled();
+
+  setOpen([NOTIFICATION, OTHER, LATER]);
+  await act(async () => {
+    await new Promise((settled) => setTimeout(settled, 0));
+  });
+  expect(inApp.show).toHaveBeenCalledOnce();
+  expect(inApp.show.mock.calls[0]?.[0]).toMatchObject({ id: LATER.id });
+});
+
+it("shows what is raised after the page loads when the stream subscribed before the first read", async () => {
+  const LATER = { ...NOTIFICATION, id: "c5e3a9d2-1b6e-4f7a-9c48-3d2b8e0f4a65" };
+  act(() => root.unmount());
+  queryClient.removeQueries({ queryKey: notificationQueries.open().queryKey });
+  stream.subscriptions = 0;
+  root = createRoot(document.createElement("div"));
+  renderChannels();
+
+  // The stream subscribes while the open Notifications are still being read.
+  stream.subscriptions = 1;
+  renderChannels();
+  await act(async () => {
+    await new Promise((settled) => setTimeout(settled, 5));
+    queryClient.setQueryData(notificationQueries.open().queryKey, [NOTIFICATION]);
+    await new Promise((settled) => setTimeout(settled, 5));
+  });
+  expect(inApp.show).not.toHaveBeenCalled();
+
+  setOpen([NOTIFICATION, LATER]);
+  await act(async () => {
+    await new Promise((settled) => setTimeout(settled, 0));
+  });
+  expect(inApp.show).toHaveBeenCalledOnce();
+  expect(inApp.show.mock.calls[0]?.[0]).toMatchObject({ id: LATER.id });
+});
+
+it("still takes a Notification cleared meanwhile off its channels as the stream subscribes again", async () => {
+  setOpen([NOTIFICATION]);
+  await act(async () => {
+    await new Promise((settled) => setTimeout(settled, 0));
+  });
+
+  stream.subscriptions = 2;
+  renderChannels();
+  await act(async () => {
+    await new Promise((settled) => setTimeout(settled, 5));
+    queryClient.setQueryData(notificationQueries.open().queryKey, []);
+  });
+
+  expect(inApp.clear).toHaveBeenCalledWith(NOTIFICATION.id);
 });

@@ -6,6 +6,7 @@ import {
   buttonNamed,
   closePage,
   openPage,
+  shownText,
   stubService,
   until,
   type Answers,
@@ -112,77 +113,144 @@ describe("a Roadmap's page", () => {
     expect(buttonNamed(page, "Restore")).toBeUndefined();
   });
 
-  it("lists the items in the order given, each with its link, Project, state and marks", async () => {
+  it("draws its items as the Diagram, under the line, with no tabs", async () => {
     const { page } = await openRoadmap(PLAN);
-    await until(() =>
-      expect(itemNames(page)).toEqual(["Accounts", "Sync", "Dark mode", "Old idea"]),
-    );
+    await until(() => expect(diagramOf(page)).not.toBeNull());
 
-    const accounts = itemRow(page, "Accounts");
-    expect(accounts.querySelector("a")?.getAttribute("href")).toBe(`/work/initiatives/${rid(11)}`);
-    expect(accounts.textContent).toContain("Active");
-    expect(accounts.textContent).toContain("2 of 5 Tasks done");
-
-    const sync = itemRow(page, "Sync");
-    expect(sync.textContent).toContain("Waiting · Shaping");
-    expect(sync.textContent).toContain(
-      "Waits for “Accounts”, “Login” (done) (outside this Roadmap), “Legacy” (dropped) (outside this Roadmap)",
-    );
-    expect(sync.querySelector(".roadmap-item-waits s")?.textContent).toBe("“Legacy”");
-
-    const darkMode = itemRow(page, "Dark mode");
-    expect(darkMode.querySelector("a")?.getAttribute("href")).toBe(`/work/ideas?idea=${rid(13)}`);
-    expect(darkMode.textContent).toContain("Office-wide");
-    expect(darkMode.textContent).toContain("Ready to shape");
+    expect(page.querySelector('[role="tablist"]')).toBeNull();
+    expect(page.querySelector('[role="tab"]')).toBeNull();
+    expect(page.querySelector('[aria-label="Items in the order they can be done"]')).toBeNull();
+    expect(page.textContent).toContain("Each item stands after every item it waits for.");
   });
 
-  it("keeps a Dropped item in its place, struck through and muted", async () => {
+  it("draws each item and each record from outside as a link, under its legend", async () => {
     const { page } = await openRoadmap(PLAN);
-    await until(() => expect(itemNames(page)).toContain("Old idea"));
+    await until(() => expect(diagramOf(page)).not.toBeNull());
 
-    const dropped = itemRow(page, "Old idea");
-    expect(dropped.classList).toContain("dropped");
-    expect(dropped.querySelector(".roadmap-item-title s")?.textContent).toBe("Old idea");
-    expect(dropped.textContent).toContain("Dropped");
+    const links = [...(diagramOf(page)?.querySelectorAll("a") ?? [])];
+    expect(links.map(({ textContent }) => textContent)).toEqual([
+      "LoginDoneoutside this Roadmap",
+      "LegacyDroppedoutside this Roadmap",
+      "AccountsBIBillingActive2 of 5 Tasks done",
+      "Dark modeOffice-wideReady to shape",
+      "Old ideaBIBillingDropped",
+      "SyncBIBillingWaiting · Shaping",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      `/work/initiatives/${rid(30)}`,
+      `/work/ideas?idea=${rid(31)}`,
+      `/work/initiatives/${rid(11)}`,
+      `/work/ideas?idea=${rid(13)}`,
+      `/work/ideas?idea=${rid(14)}`,
+      `/work/initiatives/${rid(12)}`,
+    ]);
+    expect(nodeOf(page, "Old idea").classList).toContain("dropped");
+    expect(
+      [...page.querySelectorAll('[aria-label="What the arrows mean"] li')].map(
+        ({ textContent }) => textContent,
+      ),
+    ).toEqual([
+      "must be Done or Dropped first",
+      "the item it waits for is Done",
+      "from outside this Roadmap",
+    ]);
   });
 
-  it("takes an item out at once, with a toast", async () => {
+  it("gives each item's node a More menu beside its link, and an outside node none", async () => {
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(diagramOf(page)).not.toBeNull());
+
+    for (const name of ["Accounts", "Sync", "Dark mode", "Old idea"]) {
+      const more = buttonNamed(nodeOf(page, name), `More for ${name}`);
+      expect(more).toBeDefined();
+      // Never inside the link, so pressing it doesn't follow the link.
+      expect(more?.closest("a")).toBeNull();
+    }
+    expect(buttonNamed(page, "More for Login")).toBeUndefined();
+    expect(buttonNamed(page, "More for Legacy")).toBeUndefined();
+  });
+
+  it("asks before removing an item, then takes it out with a toast", async () => {
     const { page } = await openRoadmap(PLAN, {
-      [`DELETE /api/roadmap-items/${rid(13)}`]: () => ({
+      [`DELETE /api/roadmap-items/${rid(11)}`]: () => ({
         status: 200,
-        body: { ...PLAN, items: PLAN.items.filter(({ id }) => id !== rid(13)) },
+        body: { ...PLAN, items: PLAN.items.filter(({ id }) => id !== rid(11)) },
       }),
     });
-    await until(() => expect(itemNames(page)).toContain("Dark mode"));
+    await until(() => expect(diagramOf(page)).not.toBeNull());
 
-    await press(page, "Take Dark mode out of the Roadmap");
+    await choose(nodeOf(page, "Accounts"), "Accounts", "Remove from the Roadmap");
+
+    const window = dialogNamed("Remove Accounts from the Roadmap?");
+    expect(window.textContent).toContain(
+      "Accounts stays as it is; only NotHomeAlone v1 no longer lists it.",
+    );
+    expect(sent.some(({ request }) => request.startsWith("DELETE"))).toBe(false);
+
+    await press(window, "Remove");
 
     await until(() =>
-      expect(page.textContent).toContain("Dark mode is no longer in the Roadmap NotHomeAlone v1."),
+      expect(document.body.textContent).toContain(
+        "Accounts is no longer in the Roadmap NotHomeAlone v1.",
+      ),
     );
-    expect(sent.some(({ request }) => request === `DELETE /api/roadmap-items/${rid(13)}`)).toBe(
+    expect(sent.some(({ request }) => request === `DELETE /api/roadmap-items/${rid(11)}`)).toBe(
       true,
     );
-    expect(itemNames(page)).toEqual(["Accounts", "Sync", "Old idea"]);
+    await until(() => expect(page.querySelector('[data-node="' + rid(11) + '"]')).toBeNull());
   });
 
-  it("is read-only while archived: Restore alone, no Take out", async () => {
+  it("changes nothing when the window is closed instead", async () => {
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(diagramOf(page)).not.toBeNull());
+
+    await choose(nodeOf(page, "Accounts"), "Accounts", "Remove from the Roadmap");
+    await press(dialogNamed("Remove Accounts from the Roadmap?"), "Close");
+
+    await until(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
+    expect(sent.some(({ request }) => request.startsWith("DELETE"))).toBe(false);
+    expect(nodeOf(page, "Accounts")).toBeDefined();
+  });
+
+  it("shows a refusal in the window", async () => {
+    const { page } = await openRoadmap(PLAN, {
+      [`DELETE /api/roadmap-items/${rid(11)}`]: () => ({
+        status: 409,
+        body: { message: "The Roadmap is archived." },
+      }),
+    });
+    await until(() => expect(diagramOf(page)).not.toBeNull());
+
+    await choose(nodeOf(page, "Accounts"), "Accounts", "Remove from the Roadmap");
+    await press(dialogNamed("Remove Accounts from the Roadmap?"), "Remove");
+
+    await until(() =>
+      expect(dialogNamed("Remove Accounts from the Roadmap?").textContent).toContain(
+        "The item can't be removed",
+      ),
+    );
+    expect(document.body.textContent).toContain("The Roadmap is archived.");
+  });
+
+  it("is read-only while archived: Restore alone, no item menu", async () => {
     const archived = { ...PLAN, archivedAt: "2026-11-20T09:00:00.000Z" };
     const { page } = await openRoadmap(archived, {
       [`POST /api/roadmaps/${PLAN.id}/restore`]: () => ({ status: 200, body: PLAN }),
     });
     await until(() => expect(buttonNamed(page, "Restore")).toBeDefined());
+    await until(() => expect(diagramOf(page)).not.toBeNull());
 
     expect(page.textContent).toContain("Archived");
     expect(buttonNamed(page, "Edit")).toBeUndefined();
     expect(buttonNamed(page, "Add an item")).toBeUndefined();
-    expect(buttonNamed(page, "Take Dark mode out of the Roadmap")).toBeUndefined();
+    expect(diagramOf(page)?.querySelector("button")).toBeNull();
 
     await press(page, "Restore");
     await until(() =>
       expect(page.textContent).toContain("NotHomeAlone v1 is back among the Roadmaps."),
     );
     await until(() => expect(buttonNamed(page, "Edit")).toBeDefined());
+    await until(() => expect(buttonNamed(page, "More for Accounts")).toBeDefined());
   });
 
   it("says No item yet, and offers Add an item, while it holds none", async () => {
@@ -198,18 +266,6 @@ describe("a Roadmap's page", () => {
         button.textContent.startsWith("Add an item"),
       ),
     ).toHaveLength(2);
-  });
-
-  it("shows its empty state under the Diagram too", async () => {
-    const { page } = await openRoadmap(aRoadmap(2, [], { name: "Empty" }));
-    await until(() => expect(tabNamed(page, "Diagram")).toBeDefined());
-
-    await chooseTab(page, "Diagram");
-
-    expect(page.textContent).toContain(
-      "Nothing in this Roadmap yet. Add an Idea or an Initiative to it.",
-    );
-    expect(page.querySelector('[role="group"][aria-label="Roadmap diagram"]')).toBeNull();
   });
 
   it("shows Back to Roadmaps when no Roadmap has the id", async () => {
@@ -414,126 +470,164 @@ describe("a Roadmap's new Idea items", () => {
     "GET /api/ideas": () => ({
       status: 200,
       body: [
-        anIdea(13, { title: "Dark mode" }),
+        anIdea(13, { title: "Dark mode", projectId: "billing" }),
         anIdea(14, { title: "Old idea", state: "dropped" }),
       ],
     }),
   };
 
-  it("carry the Idea's shaping actions; Initiatives and Dropped Ideas don't", async () => {
+  it("carry the Idea's shaping actions in their menu, before Remove", async () => {
     const { page } = await openRoadmap(PLAN, IDEAS);
+    await until(() => expect(diagramOf(page)).not.toBeNull());
 
+    await openMenu(nodeOf(page, "Dark mode"), "Dark mode");
     await until(() =>
-      expect(buttonNamed(itemRow(page, "Dark mode"), "Shape into a Task")).toBeDefined(),
+      expect(buttonNamed(document.body, "Shape into a Feature Task")).toBeDefined(),
     );
-    expect(itemRow(page, "Dark mode").textContent).toContain("Shape into an Initiative");
-    expect(buttonNamed(itemRow(page, "Sync"), "Shape into a Task")).toBeUndefined();
-    expect(buttonNamed(itemRow(page, "Old idea"), "Shape into a Task")).toBeUndefined();
+    const shown = menuLabels();
+    expect(shown.slice(0, 3)).toEqual([
+      "Shape into a Feature Task",
+      "Shape into a Bug Task",
+      "Shape into a Chore Task",
+    ]);
+    expect(shown).toContain("Shape into an Initiative");
+    expect(shown.at(-1)).toBe("Remove from the Roadmap");
   });
 
-  it("carry none while the Roadmap is archived", async () => {
-    const archived = { ...PLAN, archivedAt: "2026-11-12T09:00:00.000Z" };
-    const { page } = await openRoadmap(archived, IDEAS);
+  it("shape the Idea into a Task of the Kind chosen", async () => {
+    const { page } = await openRoadmap(PLAN, {
+      ...IDEAS,
+      [`POST /api/ideas/${rid(13)}/shape`]: () => ({ status: 400, body: { message: "Not now." } }),
+    });
+    await until(() => expect(diagramOf(page)).not.toBeNull());
+    await openMenu(nodeOf(page, "Dark mode"), "Dark mode");
+    await until(() => expect(buttonNamed(document.body, "Shape into a Bug Task")).toBeDefined());
 
-    await until(() => expect(itemNames(page)).toContain("Dark mode"));
+    await press(document.body, "Shape into a Bug Task");
+
+    await until(() =>
+      expect(sent.find(({ request }) => request.startsWith("POST /api/ideas"))?.body).toEqual(
+        expect.objectContaining({ projectId: "billing", kind: "bug" }),
+      ),
+    );
+  });
+
+  it("are left out of an Initiative's and a Dropped Idea's menu", async () => {
+    const { page } = await openRoadmap(PLAN, IDEAS);
+    await until(() => expect(diagramOf(page)).not.toBeNull());
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    expect(buttonNamed(itemRow(page, "Dark mode"), "Shape into a Task")).toBeUndefined();
+
+    await openMenu(nodeOf(page, "Sync"), "Sync");
+    await until(() => expect(menuLabels()).toEqual(["Remove from the Roadmap"]));
+    await openMenu(nodeOf(page, "Old idea"), "Old idea");
+    expect(buttonNamed(document.body, "Shape into a Feature Task")).toBeUndefined();
   });
 });
 
-function tabNamed(page: HTMLElement, name: string): HTMLElement | undefined {
-  return [...page.querySelectorAll<HTMLElement>('[role="tab"]')].find(
-    ({ textContent }) => textContent === name,
-  );
+function onAPhone(): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-width"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
 }
 
-async function chooseTab(page: HTMLElement, name: string): Promise<void> {
-  await act(async () => {
-    tabNamed(page, name)?.click();
-    await new Promise((resolve) => setTimeout(resolve));
+describe("a Roadmap's page on a phone", () => {
+  it("lists the items in the order given, each with its link, Project, state and marks", async () => {
+    onAPhone();
+    const { page } = await openRoadmap(PLAN);
+    await until(() =>
+      expect(itemNames(page)).toEqual(["Accounts", "Sync", "Dark mode", "Old idea"]),
+    );
+
+    expect(page.querySelector('[role="tablist"]')).toBeNull();
+    expect(diagramOf(page)).toBeNull();
+    const accounts = itemRow(page, "Accounts");
+    expect(accounts.querySelector("a")?.getAttribute("href")).toBe(`/work/initiatives/${rid(11)}`);
+    expect(accounts.textContent).toContain("Active");
+    expect(accounts.textContent).toContain("2 of 5 Tasks done");
+
+    const sync = itemRow(page, "Sync");
+    expect(sync.textContent).toContain("Waiting · Shaping");
+    expect(sync.textContent).toContain(
+      "Waits for “Accounts”, “Login” (done) (outside this Roadmap), “Legacy” (dropped) (outside this Roadmap)",
+    );
+    expect(sync.querySelector(".roadmap-item-waits s")?.textContent).toBe("“Legacy”");
+
+    const darkMode = itemRow(page, "Dark mode");
+    expect(darkMode.querySelector("a")?.getAttribute("href")).toBe(`/work/ideas?idea=${rid(13)}`);
+    expect(darkMode.textContent).toContain("Office-wide");
+    expect(darkMode.textContent).toContain("Ready to shape");
   });
-}
+
+  it("keeps a Dropped item in its place, struck through and muted", async () => {
+    onAPhone();
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(itemNames(page)).toContain("Old idea"));
+
+    const dropped = itemRow(page, "Old idea");
+    expect(dropped.classList).toContain("dropped");
+    expect(dropped.querySelector(".roadmap-item-title s")?.textContent).toBe("Old idea");
+    expect(dropped.textContent).toContain("Dropped");
+  });
+
+  it("gives each row its More menu", async () => {
+    onAPhone();
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(itemNames(page)).toHaveLength(4));
+    for (const name of ["Accounts", "Sync", "Dark mode", "Old idea"]) {
+      expect(buttonNamed(itemRow(page, name), `More for ${name}`)).toBeDefined();
+    }
+  });
+
+  it("gives a row no menu while the Roadmap is archived", async () => {
+    onAPhone();
+    const { page } = await openRoadmap({ ...PLAN, archivedAt: "2026-11-20T09:00:00.000Z" });
+    await until(() => expect(itemNames(page)).toHaveLength(4));
+    expect(buttonNamed(itemRow(page, "Accounts"), "More for Accounts")).toBeUndefined();
+  });
+});
 
 function diagramOf(page: HTMLElement): HTMLElement | null {
   return page.querySelector<HTMLElement>('[role="group"][aria-label="Roadmap diagram"]');
 }
 
-describe("a Roadmap's List and Diagram", () => {
-  it("opens on List, with both tabs", async () => {
-    const { page } = await openRoadmap(PLAN);
-    await until(() => expect(itemNames(page)).toHaveLength(4));
+/** An item's node in the Diagram, found by its link's name. */
+function nodeOf(page: HTMLElement, name: string): HTMLElement {
+  const node = [...page.querySelectorAll<HTMLElement>(".roadmap-node")].find(
+    (each) => each.querySelector(".roadmap-node-title")?.textContent === name,
+  );
+  if (!node) throw new Error(`No node ${name}`);
+  return node;
+}
 
-    expect(
-      [...page.querySelectorAll('[role="tab"]')].map(({ textContent }) => textContent),
-    ).toEqual(["List", "Diagram"]);
-    expect(tabNamed(page, "List")?.getAttribute("aria-selected")).toBe("true");
-    expect(diagramOf(page)).toBeNull();
+async function openMenu(scope: HTMLElement, name: string): Promise<void> {
+  // A menu left open by an earlier step is closed first.
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve));
   });
+  await press(scope, `More for ${name}`);
+}
 
-  it("draws each item and each record from outside as a link on Diagram, under its legend", async () => {
-    const { page } = await openRoadmap(PLAN);
-    await until(() => expect(tabNamed(page, "Diagram")).toBeDefined());
+async function choose(scope: HTMLElement, name: string, item: string): Promise<void> {
+  await openMenu(scope, name);
+  await until(() => expect(buttonNamed(document.body, item)).toBeDefined());
+  await press(document.body, item);
+}
 
-    await chooseTab(page, "Diagram");
+/** The labels of the open menu's items. */
+function menuLabels(): string[] {
+  return [...document.body.querySelectorAll<HTMLElement>('[role="menu"] button')].map((button) =>
+    shownText(button),
+  );
+}
 
-    const diagram = diagramOf(page);
-    expect(diagram).not.toBeNull();
-    expect(page.querySelector('[aria-label="Items in the order they can be done"]')).toBeNull();
-    const links = [...(diagram?.querySelectorAll("a") ?? [])];
-    expect(links.map(({ textContent }) => textContent)).toEqual([
-      "LoginDoneoutside this Roadmap",
-      "LegacyDroppedoutside this Roadmap",
-      "AccountsBIBillingActive2 of 5 Tasks done",
-      "Dark modeOffice-wideReady to shape",
-      "Old ideaBIBillingDropped",
-      "SyncBIBillingWaiting · Shaping",
-    ]);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      `/work/initiatives/${rid(30)}`,
-      `/work/ideas?idea=${rid(31)}`,
-      `/work/initiatives/${rid(11)}`,
-      `/work/ideas?idea=${rid(13)}`,
-      `/work/ideas?idea=${rid(14)}`,
-      `/work/initiatives/${rid(12)}`,
-    ]);
-    expect(links[4]?.className).toContain("dropped");
-    expect(
-      [...page.querySelectorAll('[aria-label="What the arrows mean"] li')].map(
-        ({ textContent }) => textContent,
-      ),
-    ).toEqual([
-      "must be Done or Dropped first",
-      "the item it waits for is Done",
-      "from outside this Roadmap",
-    ]);
-  });
-
-  it("opens on List again when the page is opened again", async () => {
-    const first = await openRoadmap(PLAN);
-    await until(() => expect(tabNamed(first.page, "Diagram")).toBeDefined());
-    await chooseTab(first.page, "Diagram");
-    await until(() => expect(diagramOf(first.page)).not.toBeNull());
-    closePage();
-
-    const { page } = await openRoadmap(PLAN);
-    await until(() => expect(itemNames(page)).toHaveLength(4));
-
-    expect(tabNamed(page, "List")?.getAttribute("aria-selected")).toBe("true");
-    expect(diagramOf(page)).toBeNull();
-  });
-
-  it("shows only the List on a phone, with no tabs", async () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query.includes("max-width"),
-      media: query,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
-
-    const { page } = await openRoadmap(PLAN);
-    await until(() => expect(itemNames(page)).toHaveLength(4));
-
-    expect(page.querySelector('[role="tablist"]')).toBeNull();
-    expect(diagramOf(page)).toBeNull();
-  });
-});
+function dialogNamed(title: string): HTMLElement {
+  const dialog = [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')].find((each) =>
+    each.textContent.includes(title),
+  );
+  if (!dialog) throw new Error(`No window ${title}`);
+  return dialog;
+}

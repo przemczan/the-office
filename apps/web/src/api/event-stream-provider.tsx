@@ -184,6 +184,19 @@ export function useEventStreamStatus(): EventStreamStatus {
 }
 
 /**
+ * How many times the event stream's subscription has been put in place, counted up on each
+ * connection, the first one included; the queries are refetched as it counts up, so what a part
+ * reads from the next fetch on is read after it.
+ */
+export function useEventStreamSubscriptions(): number {
+  const eventStream = useContext(EventStreamContext);
+  if (eventStream === undefined) {
+    throw new Error("useEventStreamSubscriptions needs an EventStreamProvider.");
+  }
+  return useSyncExternalStore(eventStream.subscribe, eventStream.subscriptions);
+}
+
+/**
  * Whether The Office was updated since this page opened: the service serves another build of the
  * web app than the one this tab runs (`EventStream.webAppUpdated`).
  */

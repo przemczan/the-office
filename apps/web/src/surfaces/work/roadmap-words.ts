@@ -154,10 +154,23 @@ export function roadmapWaitGraph({
   return waitGraph(nodes, waits);
 }
 
-/** The Take out button's name on an item's row. */
-export function takeOutLabel(name: string): string {
-  return `Take ${name} out of the Roadmap`;
+/** An item not yet shaped: Ready to shape, or Waiting for what it waits for. */
+export function isNewItem({ state }: Pick<RoadmapItem, "state">): boolean {
+  return state === "ready-to-shape" || state === "waiting";
 }
+
+/** The title of the window Remove from the Roadmap opens. */
+export function removeItemTitle(name: string): string {
+  return `Remove ${name} from the Roadmap?`;
+}
+
+/** What Remove from the Roadmap does, as its window says it. */
+export function removeItemWords(name: string, roadmapName: string): string {
+  return `${name} stays as it is; only ${roadmapName} no longer lists it.`;
+}
+
+/** The alert's title in that window when the service refused. */
+export const ITEM_NOT_REMOVED = "The item can't be removed";
 
 export function createdToast(name: string): string {
   return `Roadmap created: ${name}.`;

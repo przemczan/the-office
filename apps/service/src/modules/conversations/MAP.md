@@ -24,16 +24,16 @@
 - `MessagesLogged.threadChanged`: a change altering the Thread with its log passes the stored Thread as `before` to `logMessages`, or the web only reads the log on.
 - `conversations-prompts.golden.ts` is never edited; parts render first as text (`renderedPart`, `flagField`, `optionLines`). Test apps providing `SessionPlaces`, `Briefs`, `StageThreads` or `ThreadRunner` import `ConversationsPromptTemplatesForTests`.
 - Those test apps also provide `MessageImages`, `ThreadImages`, `MessageImageRules`, `skillCommandsProvider()`, `OfficeInstructions` over `OfficeInstructionsRepositoryForTests`, bind `ConversationsSettingsForTests` (the shared row only ever holds the default), and import `ScheduleModule`.
-- `MessageImages` throws while nothing is registered: tests with images provide `MessageImagesInMemory`. Images are typed by their bytes (`pictureMediaTypeOf`), never the browser's media type.
+- `MessageImages` throws while nothing is registered: tests with images provide `MessageImagesInMemory`. Images are typed by their bytes (`pictureMediaTypeOf`).
 - A session never resumes on another engine (`engine-changed` starts fresh), but a stand-in counts as its own; under `Continuation.forced` no stand-in list applies.
 - Moving a Stage session to a stand-in is only `StageThread.switchTo`/`carrySessionToEngine`, in order: end, copy, persist the move, resume; a failed resume moves it back (`moveSessionBack`).
-- `LiveSessions` owns every session life; `end` waits for `settle`, so never call it from inside an opening's own chain (use `endSession`). An opening checks `SessionOpening.check` after each await.
+- `LiveSessions` owns every session life; `end` waits for `settle`: never call it inside an opening's own chain (use `endSession`). An opening checks `SessionOpening.check` after each await.
 - `StageThreads` reads a session with one reader for life; `endSession` waits for it. Stage sessions run `subAgentsInForeground`.
-- A session on an Initiative works in `ProjectBases.folder` even once it reads the Initiative's branch (a readable folder): Claude Code keys transcripts by folder. Its Brief is read before `ready()`: `listOnInitiative` must not fetch.
+- A session on an Initiative works in `ProjectBases.folder` though it reads the Initiative's branch: Claude Code keys transcripts by folder. Its Brief is read before `ready()`: `listOnInitiative` must not fetch.
 - An Agent Stage's session starts and resumes in `StageThreads`, never through `SessionPlaces`: what a Task's session reads (the bases as a readable folder) is set in both. A Stage session never awaits `ProjectBases.refresh` (an O(Projects) git sweep): it refreshes meanwhile.
 - Never hand a session a missing folder: a Task with no worktree reads checkouts (`checkoutsPlace`).
-- Process output is masked by whole lines (`WholeLines`, `HELD_LINE_MS`); a Task session's text goes through the mask in `sessionLogLines` before it is stored or sent; sessions without a Project use `NO_MASK`.
-- A running session can't change its Office tools: `ThreadRunner.answer` resumes one whose tools changed; changed duties start fresh (`duties-changed`), as does an Allow changes switch (`changes-switched`).
+- Process output is masked by whole lines (`WholeLines`, `HELD_LINE_MS`); a Task session's text is masked in `sessionLogLines` before it is stored or sent; sessions without a Project use `NO_MASK`.
+- A running session can't change its Office tools: `ThreadRunner.answer` resumes one whose tools changed; changed duties start fresh (`duties-changed`), as does an Allow changes switch (`changes-switched`); a queued one applies in `ThreadRunner.change`/`opening` behind a sync `hasAllowChanges`.
 - Tools offered follow the Authority alone (`offeredToPerson`); instructions follow held duties (`HeldDuties`). Caretaker narrowing is `CARETAKER_NEVER_TOOLS`/`CARETAKER_ONLY_TOOLS`, pinned by `offered-office-tools.full.test.ts`.
 - `combinedMask` joins the Project's mask and Files spaces' credential masks; chats get the latter too.
 - Write files ignores own work; Read files Never drops `list_files_spaces`.
@@ -118,7 +118,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 ## Tables
 
-- `adapters/postgres/changes-allowed.schema.ts`: changes_allowed
+- `adapters/postgres/changes-allowed.schema.ts`: changes_allowed, changes_allowed_requests
 - `adapters/postgres/conversations-settings.schema.ts`: conversations_settings
 - `adapters/postgres/files-space-mentions.schema.ts`: thread_files_space_mentions
 - `adapters/postgres/fire-alarm-lifts.schema.ts`: fire_alarm_lifts
@@ -185,7 +185,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 ### adapters/postgres/
 
-- `changes-allowed.schema.ts`: changesAllowed
+- `changes-allowed.schema.ts`: changesAllowed, changesAllowedRequests
 - `conversations-earlier-records.ts`: ConversationsEarlierRecords
 - `conversations-settings.schema.ts`: conversationsSettings
 - `files-space-mention-rows.ts`: mentionRowsOfMessages, mentionRowsOfDecision
@@ -207,7 +207,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `sub-agents-and-processes.schema.ts`: subAgentsAndProcesses, subAgentMessages, processOutput
 - `thread-seen.schema.ts`: threadSeen
 - `threads.schema.ts`: SavedPassedOn, SavedMessage, SavedDecisionAnswerLine, SavedQuestion, SavedQuestionAnswer, SavedFormAnswer, ThreadSessionRow, threads, threadMessages, decisions, proposals
-- Tests: conversations-earlier-records.test.ts, postgres-chat-activity-repository.full.test.ts, postgres-chat-activity-repository.test.ts, postgres-conversations-settings.test.ts, postgres-office-instructions-repository.full.test.ts, postgres-office-instructions-repository.test.ts, postgres-sub-agent-and-process-repository.test.ts, postgres-thread-files-space-mentions.full.test.ts, postgres-thread-repository.full.test.ts, postgres-thread-repository.test.ts, saved-decision-forms.test.ts
+- Tests: conversations-earlier-records.test.ts, postgres-changes-allowed-repository.test.ts, postgres-chat-activity-repository.full.test.ts, postgres-chat-activity-repository.test.ts, postgres-conversations-settings.test.ts, postgres-office-instructions-repository.full.test.ts, postgres-office-instructions-repository.test.ts, postgres-sub-agent-and-process-repository.test.ts, postgres-thread-files-space-mentions.full.test.ts, postgres-thread-repository.full.test.ts, postgres-thread-repository.test.ts, saved-decision-forms.test.ts
 
 ### adapters/projects/
 
@@ -240,6 +240,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 - `action-proposals.ts`: ActionProposals
 - `activity-sessions.ts`: ActivitySessions
+- `allow-changes-switch.ts`: hasAllowChanges
 - `allow-changes.ts`: AllowChanges
 - `approval-holds.fixtures.ts`: RunEveryOfficeToolCall
 - `approval-holds.ts`: HeldMcpToolCall, ApprovalHolds
@@ -384,7 +385,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 ### ports/
 
 - `brief-files-spaces.ts`: BriefWork, BriefFilesSpace, BriefWorkPlace, BriefFilesSpaces, BriefFilesSpaceSource
-- `changes-allowed-repository.ts`: ChangesAllowedRepository
+- `changes-allowed-repository.ts`: ChangesAllowedOutcome, ChangesSwitchedOff, ChangesAllowedRepository
 - `chat-activity-repository.ts`: SeenMark, ChatActivityRepository
 - `conversations-settings.fixtures.ts`: ConversationsSettingsForTests
 - `conversations-settings.ts`: ConversationsSettings

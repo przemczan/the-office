@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { CARETAKER } from "../../people/index.js";
 import type { Thread } from "../domain/thread.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
 import type { UserRef } from "../domain/user.js";
 import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js";
+import { hasAllowChanges as hasTheSwitch } from "./allow-changes-switch.js";
 import { ThreadRunner } from "./thread-runner.js";
 import { ThreadService } from "./thread-service.js";
 
@@ -14,7 +14,8 @@ const STOPPED_BY_SWITCHING_OFF = "Changes were switched off, so the answer stopp
  * Allow changes (spec §2.4): the user's switch, per Caretaker Thread, that lets the Caretaker reach
  * the whole workstation but secrets. Each switch ends the Thread's session, so the next message
  * starts one under the new rules, and is logged as a line naming the user who switched it. A new
- * Thread starts with it off.
+ * Thread starts with it off. Switched on while the Caretaker answers, it is queued, and
+ * `ThreadRunner` applies it as the answer ends, before any next turn starts.
  */
 @Injectable()
 export class AllowChanges {
@@ -41,11 +42,18 @@ export class AllowChanges {
     );
   }
 
+  /** Who asked for each of the Threads' queued switch-on, by its id: those with one alone. */
+  async queuedIn(threads: readonly Thread[]): Promise<ReadonlyMap<string, UserRef>> {
+    const switched = threads.filter(hasTheSwitch);
+    if (switched.length === 0) return new Map();
+    return this.changesAllowed.queuedAmong(switched.map(({ id }) => id));
+  }
+
   /**
-   * Allows changes in the Caretaker's Thread. Refused in any other Thread, and while the Caretaker
-   * is answering, whose session runs under the rules it started with: the check and the switch are
-   * one, so no answer begins between them. It stops no answer: only the session waiting for the
-   * next message ends, and an answer that read the switch off as it began goes on reading only.
+   * Allows changes in the Caretaker's Thread; refused in any other Thread. While the Caretaker is
+   * answering it is queued instead, checked as it is written, and the answer goes on under the
+   * rules it started with: `ThreadRunner` applies it as the answer ends, logged then. Otherwise
+   * only the session waiting for the next message ends.
    */
   async allow(threadId: string, by: UserRef): Promise<Thread> {
     const thread = await this.threads.read(threadId);
@@ -53,9 +61,8 @@ export class AllowChanges {
       throw new ThreadRefused(["Only the Caretaker's chat has Allow changes."]);
     }
     if (await this.changesAllowed.isAllowed(threadId)) return thread;
-    if (!(await this.changesAllowed.allowUnlessAnswering(threadId, new Date()))) {
-      throw new ThreadRefused(["Wait for the answer to finish, then Allow changes."]);
-    }
+    const outcome = await this.changesAllowed.allowOrQueue(threadId, by, new Date());
+    if (outcome === "queued") return this.threads.read(threadId);
     await this.runner.endIdleSession(threadId);
     await this.threads.log(threadId, [{ kind: "changes-allowed", allowed: true, by }]);
     return this.threads.read(threadId);
@@ -63,19 +70,16 @@ export class AllowChanges {
 
   /**
    * Switches changes off in the Thread: its session ends at once, an answer under way too, one
-   * whose session is still opening included, and the Caretaker only reads again. Nothing when they
-   * weren't allowed.
+   * whose session is still opening included, and the Caretaker only reads again. A queued switch-on
+   * is cancelled instead, unlogged, and the answer goes on. Nothing when neither was there.
    */
   async switchOff(threadId: string, by: UserRef): Promise<Thread> {
     const thread = await this.threads.read(threadId);
-    if (!(await this.changesAllowed.switchOff(threadId))) return thread;
+    const outcome = await this.changesAllowed.switchOff(threadId);
+    if (outcome === "none") return thread;
+    if (outcome === "cancelled") return this.threads.read(threadId);
     await this.runner.stopAnswering(threadId, STOPPED_BY_SWITCHING_OFF);
     await this.threads.log(threadId, [{ kind: "changes-allowed", allowed: false, by }]);
     return this.threads.read(threadId);
   }
-}
-
-/** Only the Caretaker's chat has the switch: Threads on Tasks keep the Office rules. */
-function hasTheSwitch({ home, roleKey }: Thread): boolean {
-  return home.kind === "chat" && roleKey === CARETAKER;
 }

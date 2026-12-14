@@ -1,6 +1,6 @@
 # Roadmaps section
 
-Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Archived fold, a Roadmap's page (its head, progress, items in order with their states and waits as a List or a Diagram, Add an item, the Idea's actions on an item, Take out, Edit, Archive, Restore) and their states.
+Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Archived fold, a Roadmap's page (its head, progress, its items drawn in order with their states and waits as a Diagram, a list on a phone, Add an item, an item's menu with the Idea's actions and Remove from the Roadmap, Edit, Archive, Restore) and their states.
 
 ## Where it is
 
@@ -39,40 +39,35 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 - Progress: a bar with "<done> of <counted> done", or "All done" once every item is Done or Dropped; "No item yet" with none.
 - At its end: **Edit** (pencil, secondary), **Add an item** (plus, primary) and **More for <name>**, whose menu holds **Copy link** (toast "Link to the Roadmap copied.") and **Archive**; while archived the head shows **Restore** (primary) alone, and More holds only Copy link.
 
-### List and Diagram
-
-- Above a phone, the items section opens with two tabs, **List** and **Diagram**, over the line "Each item stands after every item it waits for.".
-- The page always opens on List; the tab chosen is kept neither in the address nor in the browser.
-- A Roadmap with no item shows its empty state ([States](#states)) under either tab.
-
 ### Items
 
-- The List tab: a list named "Items in the order they can be done", under the line "Each item stands after every item it waits for.", in the order of [2.1.7 Order](../2.1.7-roadmaps.md#order).
-- One row per item, at least 48px high:
-  - the lightbulb icon for an Idea, the flag icon for an Initiative;
-  - its title or name, a link to the Idea on Work › Ideas or to the Initiative's page;
-  - its Project chip, or "Office-wide";
-  - its state badge ([2.1.7 An item's state](../2.1.7-roadmaps.md#an-items-state)): **Waiting** (hourglass, amber), **Ready to shape** (lightbulb, accent), **Shaping** (neutral), **Active** (info), **Done** (check, green) and **Dropped** (muted);
-  - a Waiting Initiative's row names its own state too, "Waiting · Shaping" or "Waiting · Active";
-  - an Active Initiative's row adds "<done> of <counted> Tasks done", counting its Tasks not Dropped, its Publishing Tasks among them, while it has any;
-  - the waits, "Waits for “A”, “B”", each a link, a Done one marked "(done)", a Dropped one struck through with "(dropped)", and one outside this Roadmap marked "(outside this Roadmap)" ([2.1.4 Waits for](../2.1.4-initiatives.md#waits-for)).
-- A Dropped item stays in its place, its title struck through and its row muted ([2.1.7 Dropped items](../2.1.7-roadmaps.md#dropped-items)).
-- A new Idea's row (Ready to shape or Waiting) carries the Idea's actions under its waits, as on its card on Ideas: **Shape into a Task** with its Kind menu, **Plan as a Task with <Planner>** and **Shape into an Initiative with <shaper>**, with the same window for an Office-wide Idea, toasts and pages opened ([ideas.md › Idea actions](ideas.md#idea-actions)).
-- The Idea's actions aren't on an Initiative's row, on an Idea's row once it is Shaping, Active, Done or Dropped, or while the Roadmap is archived.
-- Each row's end has **Take out of the Roadmap** (an icon button, "Take <name> out of the Roadmap"), at once with no confirmation; toast "<name> is no longer in the Roadmap <Roadmap>."
-- The list follows the work events, so a state, a wait or an Idea replaced by its Initiative shows at once.
+- The items section holds the line "Each item stands after every item it waits for." over the Diagram; it has no tabs.
+- A Roadmap with no item shows its empty state ([States](#states)) instead of the Diagram.
+- The section follows the work events, so a state, a wait or an Idea replaced by its Initiative shows at once.
 
 ### Diagram
 
-- The Diagram tab: the items drawn as a wait graph named "Roadmap diagram", laid out, arrowed and highlighted as the [Task graph](initiative-page.md#task-graph) is: an arrow from each item to the items waiting for it, a wait on a Done item green, a wait from outside dashed.
-- The items keep the List's order within a column, Dropped ones in their place.
+- The items drawn as a wait graph named "Roadmap diagram", laid out, arrowed and highlighted as the [Task graph](initiative-page.md#task-graph) is: an arrow from each item to the items waiting for it, a wait on a Done item green, a wait from outside dashed.
+- The items stand in the order of [2.1.7 Order](../2.1.7-roadmaps.md#order) within a column, Dropped ones in their place ([2.1.7 Dropped items](../2.1.7-roadmaps.md#dropped-items)).
 - Each record an item waits for from outside this Roadmap is drawn once, as an outside node, before the items.
 - Each node is a link to the Idea on Work › Ideas or to the Initiative's page.
-- An item's node shows its icon, its name, its Project chips or "Office-wide", its state badge as in the List (with "Waiting · Shaping" or "Waiting · Active") and an Active Initiative's "<done> of <counted> Tasks done".
+- An item's node shows the lightbulb icon for an Idea or the flag icon for an Initiative, its name, its Project chips or "Office-wide", and its state badge ([2.1.7 An item's state](../2.1.7-roadmaps.md#an-items-state)): **Waiting** (hourglass, amber), **Ready to shape** (lightbulb, accent), **Shaping** (neutral), **Active** (info), **Done** (check, green) and **Dropped** (muted).
+- A Waiting Initiative's badge names its own state too, "Waiting · Shaping" or "Waiting · Active".
+- An Active Initiative's node adds "<done> of <counted> Tasks done", counting its Tasks not Dropped, its Publishing Tasks among them, while it has any.
 - A Dropped item's node is muted, its name struck through; a wait on it is an ordinary arrow, as only a Done item's waits are green.
-- An outside node shows its icon, its name and "outside this Roadmap", with **Done** or **Dropped** while it is one; a record still holding has no badge.
+- An item's node carries **More for <name>** (ellipsis) in its top corner, beside its link rather than inside it, so pressing it never opens the record; it is reached by Tab after the node's link.
+- An outside node shows its icon, its name and "outside this Roadmap", with **Done** or **Dropped** while it is one; a record still holding has no badge; it has no menu.
 - The legend names the lines drawn: "must be Done or Dropped first", "the item it waits for is Done" and "from outside this Roadmap".
-- Take out and the Idea's actions are in the List alone.
+
+### Item menu
+
+- A new Idea's menu (its item Ready to shape or Waiting, the Idea still new) opens with the Idea's actions, as on its card on Ideas: **Shape into a Feature Task**, **Shape into a Bug Task**, **Shape into a Chore Task**, **Plan as a Task with <Planner>** and **Shape into an Initiative with <shaper>**, with the same window for an Office-wide Idea, toasts and pages opened ([ideas.md › Idea actions](ideas.md#idea-actions)).
+- The Idea's actions aren't in an Initiative's menu, nor in an Idea's once it is Shaping, Active, Done or Dropped.
+- Every item's menu then holds **Remove from the Roadmap** (danger).
+- Remove from the Roadmap asks first: the window "Remove <name> from the Roadmap?" with the text "<name> stays as it is; only <Roadmap> no longer lists it.", **Remove** (danger) and Close.
+- Remove takes the item out ([2.1.7 Items](../2.1.7-roadmaps.md#items)); the window closes with the toast "<name> is no longer in the Roadmap <Roadmap>."
+- The alert "The item can't be removed" shows a refusal in the window, in the service's words.
+- Closing the window changes nothing.
 
 ### Add an item
 
@@ -96,12 +91,16 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 
 - **Archive** archives at once with no confirmation; toast "<name> is archived."; the page stays, read-only, with **Restore**.
 - **Restore** brings it back to the list; toast "<name> is back among the Roadmaps."
-- While archived, Edit, Add an item, Take out and the Idea's actions aren't shown ([2.1.7 Archiving a Roadmap](../2.1.7-roadmaps.md#archiving-a-roadmap)).
+- While archived, Edit, Add an item and every item's menu, with the Idea's actions and Remove from the Roadmap, aren't shown ([2.1.7 Archiving a Roadmap](../2.1.7-roadmaps.md#archiving-a-roadmap)).
 
 ## Phone
 
-- A Roadmap's page shows the List alone, with no tabs; the Diagram is never drawn.
-- The list rows and the item rows wrap: the chips, the badge, the waits and the Idea's actions go under the title; nothing scrolls sideways.
+- A Roadmap's page shows its items as a list named "Items in the order they can be done", in the Diagram's order, as the Initiative page's Tasks are on a phone; the Diagram is never drawn.
+- One row per item, at least 48px high: its icon, its name as a link, its Project chip or "Office-wide", its state badge, an Active Initiative's "<done> of <counted> Tasks done", and its waits.
+- The waits read "Waits for “A”, “B”", each a link, a Done one marked "(done)", a Dropped one struck through with "(dropped)", and one outside this Roadmap marked "(outside this Roadmap)" ([2.1.4 Waits for](../2.1.4-initiatives.md#waits-for)).
+- A Dropped item's row stays in its place, its title struck through and its row muted.
+- Each row ends with the item's **More for <name>**, the [Item menu](#item-menu), opening as a Sheet; none while the Roadmap is archived.
+- The list rows and the item rows wrap: the chips, the badge and the waits go under the title; nothing scrolls sideways.
 - New Roadmap, Edit and Add an item open full screen or as a Sheet ([4.1 › Windows](../4.1-ui-rules.md#windows)).
 
 ## States

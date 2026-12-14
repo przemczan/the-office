@@ -12,7 +12,6 @@ import {
   IconButton,
   Input,
   Menu,
-  Tabs,
   usePhone,
   type MenuItem,
 } from "@the-office/ui";
@@ -25,7 +24,6 @@ import {
   changeRoadmap,
   restoreRoadmap,
   roadmapQueries,
-  takeOutOfRoadmap,
 } from "../../api/roadmaps.ts";
 import { ideaQueries, initiativeQueries } from "../../api/work.ts";
 import { useCopyText } from "../../shell/copy-text.ts";
@@ -34,8 +32,8 @@ import { ProjectChip } from "../../shell/project-chip.tsx";
 import { refusalReasons } from "../../shell/refusal-alert.tsx";
 import { dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
-import { IdeaShapingActions } from "./idea-actions.tsx";
 import { RoadmapDiagram } from "./roadmap-diagram.tsx";
+import { RoadmapItemMenu } from "./roadmap-item-menu.tsx";
 import {
   RecordLink,
   RoadmapProgressLine,
@@ -58,8 +56,6 @@ import {
   restoredToast,
   roadmapCandidates,
   savedToast,
-  takenOutToast,
-  takeOutLabel,
   waitMarkWords,
   type RoadmapDraft,
 } from "./roadmap-words.ts";
@@ -84,9 +80,6 @@ export function RoadmapPage(): ReactNode {
   return <RoadmapShown roadmap={roadmap.data} projects={projects} />;
 }
 
-/** The items section's tab, above a phone (spec screens/roadmaps.md, "List and Diagram"). */
-type ItemsView = "list" | "diagram";
-
 function RoadmapShown({
   roadmap,
   projects,
@@ -95,24 +88,12 @@ function RoadmapShown({
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
   const [adding, setAdding] = useState(false);
-  // Neither in the address nor in the browser: the page always opens on List.
-  const [view, setView] = useState<ItemsView>("list");
   const phone = usePhone();
   const archived = roadmap.archivedAt !== null;
   return (
     <div className="roadmap-page">
       <RoadmapHead roadmap={roadmap} projects={projects} onAdd={() => setAdding(true)} />
       <section className="roadmap-items" aria-labelledby="roadmap-items-line">
-        {!phone && (
-          <Tabs
-            tabs={[
-              { value: "list", label: "List" },
-              { value: "diagram", label: "Diagram" },
-            ]}
-            value={view}
-            onChange={(value) => setView(value === "diagram" ? "diagram" : "list")}
-          />
-        )}
         <p className="roadmap-items-line" id="roadmap-items-line">
           {ITEMS_LIST_LINE}
         </p>
@@ -133,9 +114,11 @@ function RoadmapShown({
               ),
             })}
           />
-        ) : !phone && view === "diagram" ? (
+        ) : !phone ? (
           <RoadmapDiagram roadmap={roadmap} projects={projects} />
         ) : (
+          // On a phone the items are a list in the same order, as the Initiative page's Tasks are;
+          // the Diagram is never mounted, as it measures its boxes.
           <ol className="roadmap-item-list" aria-label={ITEMS_LIST_NAME}>
             {roadmap.items.map((item) => (
               <li key={item.id}>
@@ -279,7 +262,10 @@ function RoadmapHead({
   );
 }
 
-/** One item in its place: its kind, its link, its Projects, its state, its Tasks and its waits. */
+/**
+ * One item in its place on a phone: its kind, its link, its Projects, its state, its Tasks and its
+ * waits, and its More menu while the Roadmap isn't archived.
+ */
 function ItemRow({
   item,
   roadmap,
@@ -289,16 +275,6 @@ function ItemRow({
   readonly roadmap: Roadmap;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
-  const showToast = useToast();
-  const answered = useRoadmapAnswer();
-  const takingOut = useMutation({
-    mutationFn: () => takeOutOfRoadmap(item.id),
-    onSuccess: async (changed) => {
-      showToast(takenOutToast(item.name, changed.name));
-      await answered(changed);
-    },
-    onError: (error) => showToast(error.message),
-  });
   const dropped = item.state === "dropped";
   const mark = ITEM_STATE_MARKS[item.state];
   const tasks = itemTasksWords(item);
@@ -326,33 +302,12 @@ function ItemRow({
           {tasks && <span className="roadmap-item-tasks">{tasks}</span>}
         </span>
         {item.waitsFor.length > 0 && <WaitsLine waits={item.waitsFor} />}
-        {item.kind === "idea" && roadmap.archivedAt === null && isNewItem(item) && (
-          <NewIdeaActions ideaId={item.id} />
-        )}
       </div>
       {roadmap.archivedAt === null && (
-        <IconButton
-          size="sm"
-          icon={<Icon name="x" size={14} />}
-          label={takeOutLabel(item.name)}
-          disabled={takingOut.isPending}
-          onClick={() => takingOut.mutate()}
-        />
+        <RoadmapItemMenu item={item} roadmap={roadmap} className="roadmap-item-menu" />
       )}
     </article>
   );
-}
-
-/** An item not yet shaped: Ready to shape, or Waiting for what it waits for. */
-function isNewItem({ state }: RoadmapItem): boolean {
-  return state === "ready-to-shape" || state === "waiting";
-}
-
-/** A new Idea item's shaping actions, as on its card on Ideas, once the Idea is read. */
-function NewIdeaActions({ ideaId }: { readonly ideaId: string }): ReactNode {
-  const idea = useQuery(ideaQueries.list()).data?.find(({ id }) => id === ideaId);
-  if (idea?.state !== "new") return null;
-  return <IdeaShapingActions idea={idea} size="sm" className="roadmap-item-actions" />;
 }
 
 /** "Waits for “A”, “B”", each a link with its mark: (done), (dropped) struck, (outside this Roadmap). */

@@ -4061,6 +4061,46 @@
   color: var(--fg-3);
 }
 
+/* An item's node is a box holding its link and its More menu beside it, never inside the link: the
+   link stretches over the whole node, and the menu stands over it in the top corner. */
+.roadmap-node {
+  position: relative;
+}
+
+.roadmap-node-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.roadmap-node-link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.roadmap-node-link:focus-visible {
+  outline: 0;
+}
+
+.roadmap-node:has(.roadmap-node-link:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.roadmap-node-menu {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+}
+
+.roadmap-node.with-menu .roadmap-node-title {
+  padding-right: 22px;
+}
+
 /* A long Project name stays within the node. */
 .roadmap-node-chips > * {
   min-width: 0;
@@ -5900,7 +5940,11 @@ button.initiative-track-body:hover .stage-mark {
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  /* The same padding as .task-page, so a Roadmap's page starts where a Work section does. */
+}
+
+/* A Roadmap's page is a root route, as a Task's is, so it pads itself as .task-page does; the list
+   is a Work section inside .work-page, which pads it already, so it adds none. */
+.roadmap-page {
   padding: var(--pad-page);
 }
 
@@ -6098,8 +6142,14 @@ button.initiative-track-body:hover .stage-mark {
   overflow-wrap: anywhere;
 }
 
-.roadmap-item-actions {
-  margin-top: 4px;
+/* The list is a phone's alone: the menu stays at the row's end, by its title. */
+.roadmap-item {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.roadmap-item-menu {
+  flex: none;
 }
 
 .roadmap-item.dropped {

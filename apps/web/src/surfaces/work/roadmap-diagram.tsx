@@ -2,6 +2,7 @@ import type { Project, Roadmap, RoadmapItem, RoadmapItemWait } from "@the-office
 import { Badge, Icon } from "@the-office/ui";
 import { useMemo, type ReactNode } from "react";
 import { ProjectChip } from "../../shell/project-chip.tsx";
+import { RoadmapItemMenu } from "./roadmap-item-menu.tsx";
 import { RecordLink } from "./roadmap-parts.tsx";
 import {
   ITEM_STATE_MARKS,
@@ -19,7 +20,8 @@ export const ROADMAP_DIAGRAM_LABEL = "Roadmap diagram";
 
 /**
  * The Roadmap's Ideas and Initiatives as a wait graph (spec screens/roadmaps.md, "Diagram"), with
- * the records from outside it they wait for; each node a link to its Idea or Initiative.
+ * the records from outside it they wait for; each node a link to its Idea or Initiative, and each
+ * item's node its More menu while the Roadmap isn't archived.
  */
 export function RoadmapDiagram({
   roadmap,
@@ -35,7 +37,7 @@ export function RoadmapDiagram({
       label={ROADMAP_DIAGRAM_LABEL}
       lineWords={ROADMAP_LINE_WORDS}
       renderNode={({ item: record }, nodeProps) => (
-        <RecordNode record={record} nodeProps={nodeProps} projects={projects} />
+        <RecordNode record={record} roadmap={roadmap} nodeProps={nodeProps} projects={projects} />
       )}
     />
   );
@@ -43,54 +45,71 @@ export function RoadmapDiagram({
 
 function RecordNode({
   record,
+  roadmap,
   nodeProps,
   projects,
 }: {
   readonly record: RoadmapGraphRecord;
+  readonly roadmap: Roadmap;
   readonly nodeProps: WaitGraphNodeProps;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
   return record.outside ? (
     <OutsideNode record={record.record} nodeProps={nodeProps} />
   ) : (
-    <ItemNode item={record.item} nodeProps={nodeProps} projects={projects} />
+    <ItemNode item={record.item} roadmap={roadmap} nodeProps={nodeProps} projects={projects} />
   );
 }
 
-/** An item: its kind, name, Projects or Office-wide, state badge and an Active Initiative's Tasks. */
+/**
+ * An item: its kind, name, Projects or Office-wide, state badge and an Active Initiative's Tasks,
+ * all one link, with its More menu beside the link rather than inside it, so the menu never follows
+ * the link.
+ */
 function ItemNode({
   item,
+  roadmap,
   nodeProps,
   projects,
 }: {
   readonly item: RoadmapItem;
+  readonly roadmap: Roadmap;
   readonly nodeProps: WaitGraphNodeProps;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
   const dropped = item.state === "dropped";
+  const withMenu = roadmap.archivedAt === null;
   const tasks = itemTasksWords(item);
   return (
-    <RecordLink
-      kind={item.kind}
-      id={item.id}
+    <div
       {...nodeProps}
-      className={dropped ? `${nodeProps.className} dropped` : nodeProps.className}
+      className={[
+        nodeProps.className,
+        "roadmap-node",
+        dropped && "dropped",
+        withMenu && "with-menu",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <NodeTitle kind={item.kind}>{dropped ? <s>{item.name}</s> : item.name}</NodeTitle>
-      <span className="wait-graph-node-sub roadmap-node-chips">
-        {item.projectIds.length === 0 ? (
-          <ProjectChip projectId={null} projects={projects} />
-        ) : (
-          item.projectIds.map((projectId) => (
-            <ProjectChip key={projectId} projectId={projectId} projects={projects} />
-          ))
-        )}
-      </span>
-      <span className="wait-graph-node-sub">
-        <StateBadge mark={ITEM_STATE_MARKS[item.state]} words={itemStateWords(item)} />
-        {tasks && <span>{tasks}</span>}
-      </span>
-    </RecordLink>
+      <RecordLink kind={item.kind} id={item.id} className="roadmap-node-link">
+        <NodeTitle kind={item.kind}>{dropped ? <s>{item.name}</s> : item.name}</NodeTitle>
+        <span className="wait-graph-node-sub roadmap-node-chips">
+          {item.projectIds.length === 0 ? (
+            <ProjectChip projectId={null} projects={projects} />
+          ) : (
+            item.projectIds.map((projectId) => (
+              <ProjectChip key={projectId} projectId={projectId} projects={projects} />
+            ))
+          )}
+        </span>
+        <span className="wait-graph-node-sub">
+          <StateBadge mark={ITEM_STATE_MARKS[item.state]} words={itemStateWords(item)} />
+          {tasks && <span>{tasks}</span>}
+        </span>
+      </RecordLink>
+      {withMenu && <RoadmapItemMenu item={item} roadmap={roadmap} className="roadmap-node-menu" />}
+    </div>
   );
 }
 

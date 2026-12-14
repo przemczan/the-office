@@ -141,6 +141,11 @@ export const threadSchema = z.object({
    */
   changesAllowed: z.boolean().nullable(),
   /**
+   * Set while Allow changes was switched on as the Caretaker answered: queued, it applies once the
+   * answer ends (spec §2.4.1). Names who asked. Null, or left out by an earlier service, otherwise.
+   */
+  changesAllowedQueued: z.object({ by: userRefSchema.nullable() }).nullable().optional(),
+  /**
    * The person has answered and the user hasn't seen it (spec §2.4). Null outside a chat, which
    * takes no part in the record of what the user has seen.
    */

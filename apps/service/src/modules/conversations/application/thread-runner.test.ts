@@ -5707,22 +5707,86 @@ describe("the Caretaker's chat", () => {
     await expect(threads.read(thread.id)).resolves.toMatchObject({ state: "waiting" });
   });
 
-  it("refuses Allow changes while the Caretaker's session opens, and leaves that answer going", async () => {
-    await startWith(started(...aTurn("brief", "The disk is nearly full.")));
+  it("queues Allow changes while the Caretaker answers, and applies it as the answer ends, before the next message's turn", async () => {
+    await startWith(
+      started(...aTurn("brief", "The disk is nearly full."), { step: "end" }),
+      started(...aTurn("brief", "Cleared it.")),
+    );
+    const allowChanges = app.get(AllowChanges);
     const thread = await threads.startInChat(roleKey);
     const held = mcpServers.holdNextPrepare();
     await runner.send(thread.id, "Why is the build slow?", ANN_LEE);
     await held.reached;
 
-    await expect(app.get(AllowChanges).allow(thread.id, ANN_LEE)).rejects.toThrow(
-      "Wait for the answer to finish, then Allow changes.",
-    );
+    const queued = await allowChanges.allow(thread.id, BEN_ITO);
+    await expect(allowChanges.inThread(queued)).resolves.toBe(false);
+    await expect(allowChanges.queuedIn([queued])).resolves.toEqual(new Map([[thread.id, BEN_ITO]]));
+    held.release();
+    const afterAnswer = await answered(thread.id, 4);
+    await expect(allowChanges.inThread(thread)).resolves.toBe(true);
+    await expect(allowChanges.queuedIn([thread])).resolves.toEqual(new Map());
+    await runner.send(thread.id, "Clear the cache.", ANN_LEE);
+    const log = await answered(thread.id, 7);
+
+    const [readOnly, onTheWorkstation] = engine.sessions;
+    // The answer under way kept the rules it began with, and its idle session ended.
+    expect(readOnly?.options).toMatchObject({ workstation: false });
+    expect(readOnly?.received.at(-1)).toEqual({ step: "end" });
+    expect(drafts(afterAnswer).at(-1)).toEqual({
+      kind: "changes-allowed",
+      allowed: true,
+      by: BEN_ITO,
+    });
+    expect(onTheWorkstation?.options).toMatchObject({ workstation: true });
+    expect(switchLines(log)).toEqual([
+      contextLine({ move: "fresh", reason: "new-thread", briefTokens: expect.any(Number) }),
+      { kind: "changes-allowed", allowed: true, by: BEN_ITO },
+      contextLine({
+        move: "fresh",
+        reason: "changes-switched",
+        contextTokens: 32_000,
+        briefTokens: expect.any(Number),
+      }),
+    ]);
+  });
+
+  it("applies a switch-on still queued before the next message's turn starts", async () => {
+    await startWith(started(...aTurn("brief", "Cleared it.")));
+    const allowChanges = app.get(AllowChanges);
+    const thread = await threads.startInChat(roleKey);
+    // Queued as an answer ran, which ended with no change of the runner's, as on a restart.
+    await markedAnswering(thread.id);
+    await allowChanges.allow(thread.id, BEN_ITO);
+    await repository.update(thread.id, (latest) => {
+      const changed: Thread = { ...latest, state: "waiting" };
+      return { thread: changed, logged: [], event: new TurnEnded(changed, new Date()) };
+    });
+
+    await runner.send(thread.id, "Clear the cache.", ANN_LEE);
+    const log = await answered(thread.id, 4);
+
+    expect(engine.sessions[0]?.options).toMatchObject({ workstation: true });
+    expect(drafts(log).at(0)).toEqual({ kind: "changes-allowed", allowed: true, by: BEN_ITO });
+  });
+
+  it("cancels a queued Allow changes on Switch off, unlogged, and leaves the answer going", async () => {
+    await startWith(started(...aTurn("brief", "The disk is nearly full.")));
+    const allowChanges = app.get(AllowChanges);
+    const thread = await threads.startInChat(roleKey);
+    const held = mcpServers.holdNextPrepare();
+    await runner.send(thread.id, "Why is the build slow?", ANN_LEE);
+    await held.reached;
+
+    await allowChanges.allow(thread.id, ANN_LEE);
+    await allowChanges.switchOff(thread.id, ANN_LEE);
     held.release();
     const log = await answered(thread.id, 3);
 
-    await expect(app.get(AllowChanges).inThread(thread)).resolves.toBe(false);
+    await expect(allowChanges.inThread(thread)).resolves.toBe(false);
+    await expect(allowChanges.queuedIn([thread])).resolves.toEqual(new Map());
     expect(engine.sessions[0]?.options).toMatchObject({ workstation: false });
     expect(drafts(log).map(({ kind }) => kind)).not.toContain("changes-allowed");
+    expect(drafts(log).map(({ kind }) => kind)).not.toContain("failure");
   });
 });
 

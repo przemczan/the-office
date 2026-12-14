@@ -40,8 +40,9 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 ## Allow changes bar
 
 - Only in the Caretaker's chat Threads (`changesAllowed` not null), and not read-only.
-- Read-only note: "The Caretaker only reads in this Thread." with **Allow changes** (shield icon), disabled while the person is answering (title "Wait for the answer to finish, then Allow changes").
-- **Allow changes** opens the window "Allow changes in this Thread?": "The Caretaker can read and edit any file and run any command on the workstation in this Thread, git push included. Your secrets stay refused: SSH keys, credentials, browser profiles, the Office identity and the database credentials." and "The Caretaker's session restarts under the new rules."; its button **Allow changes** (danger); a refusal shows "Changes weren't allowed".
+- Read-only note: "The Caretaker only reads in this Thread." with **Allow changes** (shield icon), always enabled.
+- **Allow changes** opens the window "Allow changes in this Thread?": "The Caretaker can read and edit any file and run any command on the workstation in this Thread, git push included. Your secrets stay refused: SSH keys, credentials, browser profiles, the Office identity and the database credentials." and "The Caretaker's session restarts under the new rules." (while the person answers, "<name> finishes this answer under the current rules; the session then restarts under the new ones."); its button **Allow changes** (danger); a refusal shows "Changes weren't allowed".
+- Queued (allowed while the person answered): the note "Changes will be allowed once <name> finishes this answer." with **Cancel**, which switches it off.
 - Allowed: the banner "Changes allowed in this Thread: the Caretaker can do anything on the workstation except read your secrets" with **Switch off**.
 - The log gets the line "Changes allowed" or "Changes switched off", by you or by the user's name.
 - See [2.4.1](../2.4.1-threads.md#allow-changes).

@@ -6,7 +6,10 @@ import { notificationQueries } from "../../api/notifications.ts";
 import { dutyQueries, roleQueries } from "../../api/people.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { taskQueries } from "../../api/work.ts";
-import { useEventStreamStatus } from "../../api/event-stream-provider.tsx";
+import {
+  useEventStreamStatus,
+  useEventStreamSubscriptions,
+} from "../../api/event-stream-provider.tsx";
 import { DesktopChannel } from "./desktop-channel.ts";
 import { useInAppChannel } from "./in-app-channel.tsx";
 import type { NotificationChannel, ShownNotification } from "./notification-channel.ts";
@@ -22,14 +25,17 @@ import {
 /**
  * Brings each Notification to its channels as it is raised, and takes it off them as it clears
  * (spec §2.7): to the desktop while the tab isn't focused and the desktop is routed and allowed,
- * otherwise as an in-app toast. Those open when the page loads are not shown again.
+ * otherwise as an in-app toast. Those open when the page loads, or raised while the page was out of
+ * touch and read as the event stream subscribes again, are not shown: the first read after each
+ * subscription is the new baseline.
  */
 export function useNotificationChannels(): void {
-  const open = useQuery(notificationQueries.open()).data;
+  const { data: open, dataUpdatedAt } = useQuery(notificationQueries.open());
   const roles = useQuery(roleQueries.list()).data;
   // Read while the service answers, so Service down knows who speaks once it doesn't.
   const duties = useQuery(dutyQueries.list()).data;
   const routing = useQuery(notificationQueries.routing()).data;
+  const subscriptions = useEventStreamSubscriptions();
   const reconnecting = useEventStreamStatus() === "reconnecting";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -46,13 +52,33 @@ export function useNotificationChannels(): void {
   );
   // Each open Notification's id, with a token for the time it was raised.
   const raised = useRef<ReadonlyMap<string, symbol> | undefined>(undefined);
+  // The subscription last seen and, from it until the next read, when the open Notifications were
+  // last read before it: the subscription refetches them, and that read is a baseline.
+  const seen = useRef({ subscriptions, staleSince: undefined as number | undefined });
 
   useEffect(() => {
+    if (seen.current.subscriptions !== subscriptions) {
+      // With no baseline yet, the first read is one anyway: nothing read before is stale.
+      const staleSince = raised.current === undefined ? undefined : dataUpdatedAt;
+      seen.current = { subscriptions, staleSince };
+    }
     if (all === undefined) return;
-    const before = raised.current;
-    const now = new Map(all.map(({ id }) => [id, before?.get(id) ?? Symbol(id)]));
+    const { staleSince } = seen.current;
+    const rebaselining = staleSince !== undefined && dataUpdatedAt > staleSince;
+    if (rebaselining) seen.current = { subscriptions, staleSince: undefined };
+    const before = rebaselining ? undefined : raised.current;
+    const kept = raised.current;
+    const now = new Map(all.map(({ id }) => [id, kept?.get(id) ?? Symbol(id)]));
     raised.current = now;
-    if (before === undefined) return;
+    if (before === undefined) {
+      // A baseline shows nothing, but takes off what cleared since the one before.
+      for (const id of kept?.keys() ?? []) {
+        if (now.has(id)) continue;
+        inApp.clear(id);
+        desktop.clear(id);
+      }
+      return;
+    }
     const showWhenReady = async (notification: Notification): Promise<void> => {
       const raising = now.get(notification.id);
       const toShow = await shownNotification(notification, queryClient, (target) => {
@@ -71,7 +97,7 @@ export function useNotificationChannels(): void {
       inApp.clear(id);
       desktop.clear(id);
     }
-  }, [all, queryClient, navigate, inApp, desktop]);
+  }, [all, dataUpdatedAt, subscriptions, queryClient, navigate, inApp, desktop]);
 }
 
 /**
