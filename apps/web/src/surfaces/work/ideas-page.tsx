@@ -23,6 +23,7 @@ import {
 import { useAttachmentAuthors } from "../../shell/attachments/use-attachment-authors.ts";
 import { useCopyRecordLink } from "../../shell/copy-record-link.ts";
 import { EmptyCard } from "../../shell/item-card.tsx";
+import { MarkdownText } from "../../shell/markdown-text.tsx";
 import { InOtherProjectsNote } from "../../shell/project-filter/in-other-projects-note.tsx";
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
 import { ProjectChip } from "../../shell/project-chip.tsx";
@@ -246,7 +247,11 @@ function IdeaCard({
         <RecordRoadmapChip recordId={idea.id} />
       </div>
       <FoundWhileWorkingOn idea={idea} tasks={tasks} />
-      {idea.notes !== "" && <p className="idea-card-notes">{idea.notes}</p>}
+      {idea.notes !== "" && (
+        <div className="idea-card-notes">
+          <MarkdownText text={idea.notes} />
+        </div>
+      )}
       <IdeaWaits idea={idea} />
       <SelectableAttachments
         owner={owner}

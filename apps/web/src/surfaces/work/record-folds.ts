@@ -4,9 +4,9 @@ import { z } from "zod";
 /** Which blocks of a record are folded is this browser's choice, never sent to the service. */
 export const RECORD_FOLDS_STORAGE_KEY = "the-office.record-folds";
 
-/** The record whose page holds the blocks: each Task and Initiative remembers its own. */
+/** The record whose page holds the blocks: each Task, Initiative and Roadmap remembers its own. */
 export interface FoldedRecord {
-  readonly kind: "task" | "initiative";
+  readonly kind: "task" | "initiative" | "roadmap";
   readonly id: string;
 }
 

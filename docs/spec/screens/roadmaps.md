@@ -41,7 +41,9 @@ Covers: the Work page's Roadmaps section: the Roadmaps list, New Roadmap, the Ar
 
 ### Items
 
-- The items section holds the line "Each item stands after every item it waits for." over the Diagram; it has no tabs.
+- A fold "Items" (route icon), as the Initiative page's [Tasks block](initiative-page.md#tasks-block) is: open by default, remembered per Roadmap in this browser.
+- Summary: "None yet", "1 item" or "<n> items".
+- It holds the line "Each item stands after every item it waits for." over the Diagram; it has no tabs.
 - A Roadmap with no item shows its empty state ([States](#states)) instead of the Diagram.
 - The section follows the work events, so a state, a wait or an Idea replaced by its Initiative shows at once.
 

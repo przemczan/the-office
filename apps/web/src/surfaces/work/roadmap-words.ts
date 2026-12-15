@@ -31,6 +31,12 @@ export const ITEMS_LIST_NAME = "Items in the order they can be done";
 
 export const ITEMS_LIST_LINE = "Each item stands after every item it waits for.";
 
+/** The Items fold's summary: how many items the Roadmap holds. */
+export function itemsFoldSummary(count: number): string {
+  if (count === 0) return "None yet";
+  return count === 1 ? "1 item" : `${count} items`;
+}
+
 export const NO_ITEM_IN_ROADMAP =
   "Nothing in this Roadmap yet. Add an Idea or an Initiative to it.";
 

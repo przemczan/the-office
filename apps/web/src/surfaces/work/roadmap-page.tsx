@@ -32,6 +32,8 @@ import { ProjectChip } from "../../shell/project-chip.tsx";
 import { refusalReasons } from "../../shell/refusal-alert.tsx";
 import { dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
+import { RecordFold } from "./record-fold.tsx";
+import { useFold } from "./record-folds.ts";
 import { RoadmapDiagram } from "./roadmap-diagram.tsx";
 import { RoadmapItemMenu } from "./roadmap-item-menu.tsx";
 import {
@@ -49,6 +51,7 @@ import {
   itemTasksWords,
   ITEMS_LIST_LINE,
   ITEMS_LIST_NAME,
+  itemsFoldSummary,
   madeByWords,
   NO_ITEM_IN_ROADMAP,
   notAddedTitle,
@@ -93,10 +96,7 @@ function RoadmapShown({
   return (
     <div className="roadmap-page">
       <RoadmapHead roadmap={roadmap} projects={projects} onAdd={() => setAdding(true)} />
-      <section className="roadmap-items" aria-labelledby="roadmap-items-line">
-        <p className="roadmap-items-line" id="roadmap-items-line">
-          {ITEMS_LIST_LINE}
-        </p>
+      <ItemsBlock roadmap={roadmap}>
         {roadmap.items.length === 0 ? (
           <EmptyState
             compact
@@ -127,11 +127,38 @@ function RoadmapShown({
             ))}
           </ol>
         )}
-      </section>
+      </ItemsBlock>
       {adding && !archived && (
         <AddAnItemDialog roadmap={roadmap} onClose={() => setAdding(false)} />
       )}
     </div>
+  );
+}
+
+/**
+ * The items in a block, as the Initiative page's Tasks are: a fold open by default, remembered per
+ * Roadmap in this browser, its summary how many items it holds.
+ */
+function ItemsBlock({
+  roadmap,
+  children,
+}: {
+  readonly roadmap: Roadmap;
+  readonly children: ReactNode;
+}): ReactNode {
+  const fold = useFold({ kind: "roadmap", id: roadmap.id }, "items", true);
+  return (
+    <RecordFold
+      fold={fold}
+      icon="route"
+      title="Items"
+      summary={itemsFoldSummary(roadmap.items.length)}
+    >
+      <div className="roadmap-items">
+        <p className="roadmap-items-line">{ITEMS_LIST_LINE}</p>
+        {children}
+      </div>
+    </RecordFold>
   );
 }
 

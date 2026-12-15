@@ -887,12 +887,14 @@
   color: var(--fg-3);
 }
 
+/* The notes are Markdown (MarkdownText), as Agents write them. */
 .idea-card-notes {
+  min-width: 0;
   margin: 4px 0 0;
   font: 400 var(--text-body) / 1.45 var(--font-sans);
   line-height: 1.55;
   color: var(--fg-2);
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .idea-card-options {
@@ -2707,6 +2709,7 @@
   width: min(440px, 94vw);
   max-height: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-width: 0 0 0 1px;
   border-radius: 0;
   outline: none;
@@ -2727,7 +2730,7 @@
 
 /* In a low window the panel scrolls instead, so the foot can't push out of it. */
 .conversation-drawer .timeline-view {
-  min-height: 120px;
+  min-height: 240px;
 }
 
 .conversation-scrim {
@@ -2818,17 +2821,17 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  min-height: 56px;
+  min-height: 112px;
   background: var(--surface-sunken);
 }
 
-/* Positioned, so a visually hidden label in a chapter is clipped here and can't stretch the page. */
+/* Positioned, so a visually hidden label in a chapter is clipped here and can't stretch the page.
+   Scrolling past its end goes on to the page, as the drawer stops it from reaching the page under it. */
 .timeline {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  overscroll-behavior: contain;
 }
 
 /* Over the scroller, not in it: inside, it would count towards how far the end is. */

@@ -12,7 +12,9 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 
 - A section named after the Thread's title.
 - Top to bottom: the head (the place's way back, the title, the Details switch), the context bar, for the Caretaker's chat the Allow changes bar, the log (scrolling), the alarm note, the Sub-agents and Processes line with the context reading beside it, the composer (or the read-only note), and the context bar's refusal.
-- The log scrolls on its own; the page around it never does.
+- The log scrolls in its own box, so a long Thread never makes the page around it longer.
+- On a Task's or an Initiative's page, scrolling past the log's top or end goes on to scroll the page; in the page's conversation drawer it stops at the drawer.
+- On a Task's or an Initiative's page the log is at least 112px high, 240px in the conversation drawer, where the drawer scrolls instead in a low window.
 - Long text, paths, commands, code blocks and tables stay inside the width and scroll in their own box; the page never scrolls sideways.
 
 ## Head

@@ -123,6 +123,17 @@ describe("a Roadmap's page", () => {
     expect(page.textContent).toContain("Each item stands after every item it waits for.");
   });
 
+  it("holds the Diagram in the Items block, which folds to its summary", async () => {
+    const { page } = await openRoadmap(PLAN);
+    await until(() => expect(diagramOf(page)).not.toBeNull());
+
+    const block = page.querySelector('section.record-fold[aria-label="Items"]');
+    expect(block?.contains(diagramOf(page))).toBe(true);
+    expect(block?.querySelector(".record-fold-summary")?.textContent).toBe(
+      `${PLAN.items.length} items`,
+    );
+  });
+
   it("draws each item and each record from outside as a link, under its legend", async () => {
     const { page } = await openRoadmap(PLAN);
     await until(() => expect(diagramOf(page)).not.toBeNull());
