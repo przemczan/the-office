@@ -891,6 +891,20 @@ describe("a choice of several", () => {
     });
   });
 
+  it("keeps Open details secondary beside Accept, the one primary action", async () => {
+    await rendered(card(aDecision({ questions: [STORES, FORMAT, COLUMNS, FORMAT] })));
+
+    expect(buttonNamed("Accept").style.background).toBe("var(--primary)");
+    expect(buttonNamed("Open details").style.background).toBe("var(--surface)");
+  });
+
+  it("keeps Open details secondary when Accept isn't shown", async () => {
+    await rendered(card(aDecision({ questions: [FORMAT, FILE_NAME] }), { where: "feed" }));
+
+    expect(buttonsNamed("Accept")).toHaveLength(0);
+    expect(buttonNamed("Open details").style.background).toBe("var(--surface)");
+  });
+
   it("lists the picks once answered, each recommended one marked", async () => {
     const page = await rendered(
       inThread(

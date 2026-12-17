@@ -47,7 +47,7 @@ Covers: the Initiative page's head and actions (Confirm, Back to Shaping, Plan t
 - **Plan the Initiative** (map, a split button): offered while it is active with a Task in Backlog and someone holds Plans.
   - Its menu has an **Auto mode** heading with **On** and **Off**, a check on the Initiative's current switch, then **Plan with <Planner>**; while Auto mode is on the button carries a small "Auto" tag.
   - A choice sets the Initiative's switch, kept in its History, and becomes the remembered default.
-  - One planning Thread with the Planner, who plans its Backlog Tasks in their dependency order.
+  - One planning Thread with the Planner, who plans its Backlog Tasks in their dependency order; the conversation then opens on it ([2.1.4](../2.1.4-initiatives.md#plan-the-initiative)).
   - Toast: "<Planner> is planning the Initiative's Tasks in Backlog, in their dependency order, in Auto mode: each Task in it is marked Ready once planned." or "… . You confirm each one as it is planned."
   - Disabled while the Initiative's latest planning Thread's person is answering there, with the hint "<Planner> is still planning in the planning Thread: write there, or wait until they finish."; **Planning Thread** stays the way in.
   - The service's other refusals show as a toast.

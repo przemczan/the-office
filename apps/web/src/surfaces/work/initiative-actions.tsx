@@ -19,7 +19,12 @@ import { useBrowseInitiativeFilesActions } from "./browse-files.tsx";
 import { useRestoreInitiativeAction } from "./archive-parts.tsx";
 import { useBackToShapingAction } from "./initiative-back-to-shaping.tsx";
 import { useInitiativePauseAction } from "./initiative-pause.tsx";
-import { usePlanWithAction, useStillPlanningReason } from "./initiative-plan-with.tsx";
+import {
+  planningThreadRoute,
+  useOpenPlanningThread,
+  usePlanWithAction,
+  useStillPlanningReason,
+} from "./initiative-plan-with.tsx";
 import { canPlanInitiative } from "./initiative-planning-words.ts";
 import { DropInitiativeDialog } from "./drop-initiative-dialog.tsx";
 import { tasksOfInitiative } from "./initiative-words.ts";
@@ -163,6 +168,7 @@ export function usePlanTheInitiativeAction(
   const planner = usePlanner()?.card.name;
   const showToast = useToast();
   const queryClient = useQueryClient();
+  const openPlanningThread = useOpenPlanningThread();
   const [chosen, setChosen] = useState<boolean>();
   const autoMode = chosen ?? initiative.autoMode;
   const stillPlanning = useStillPlanningReason(initiative, planner);
@@ -176,6 +182,7 @@ export function usePlanTheInitiativeAction(
       void queryClient.invalidateQueries(taskQueries.list());
       void queryClient.invalidateQueries(threadQueries.onInitiative(initiative.id));
       showToast(plannedWords(planner ?? "Whoever holds Plans", planned.autoMode));
+      openPlanningThread(planned);
     },
   );
   if (!planner || !canPlanInitiative(initiative, initiativeTasks)) return undefined;
@@ -219,12 +226,7 @@ function usePlanningThreadAction(initiative: Initiative): RecordAction | undefin
   const navigate = useNavigate();
   const threadId = initiative.planningThreadId;
   if (threadId === null) return undefined;
-  const to = {
-    to: "/work/initiatives/$initiativeId",
-    params: { initiativeId: initiative.id },
-    search: { initiativeThread: threadId },
-    resetScroll: false,
-  } as const;
+  const to = planningThreadRoute(initiative.id, threadId);
   return {
     key: "planning-thread",
     label: "Planning Thread",

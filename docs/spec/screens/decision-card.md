@@ -16,6 +16,7 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 - A card (`section`) named "Decision: <first question>[ (and N more questions)]". Top line: a **Decision** badge (amber while open, gray once settled), who asks (the person's tag, or "The Office"), "to <Consultant>" while it is put to one, "· N questions" past one, where or when it was asked, and a link icon button "Copy link".
 - Below: the card's body, one of the forms below.
 - The card's `where` decides the form: Needs you (Now, the panel, the Task page), a Thread that answers it in place, or inline in a chat.
+- One action, one look, on every form: an action that sends the answer is primary (**Submit**, **Accept**, **Create the Bug Task**, the **Ask me again** and **Dismiss** steps' confirm, the approval card's recommended option); one that only opens something or starts a step is secondary (**Open details**, **Ask me again**, **Dismiss**, **Previous**, **Next**, **Cancel**), so the filled button is always the answer.
 
 ## Which form
 
@@ -81,7 +82,7 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 - Notes: "N more questions, M of them open questions" and "N Attachments to look at in Open details" joined by " · ".
 - Actions: **Accept** (check icon), **Open details**, **Dismiss** (where allowed), the badge "Draft kept · N changes" once the draft differs from the recommendations (a general comment counts as one), and the progress line (several questions).
 - **Accept** shows only while every question is a choice or a choice of several and the draft is untouched; it sends every recommended option with no comments. It waits while the asker answers.
-- **Open details** (primary when Accept isn't shown) opens the window; it is disabled with "Reading the Attachments…" while they load. The progress line's "Question N needs an answer" opens the window at that question.
+- **Open details** (secondary, maximize icon, whether Accept is shown or not) opens the window; it is disabled with "Reading the Attachments…" while they load. The progress line's "Question N needs an answer" opens the window at that question.
 - The hints and the follow-up hint show under the actions.
 
 ## The approval card
@@ -103,7 +104,7 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 - Ask me again is a step asking "What should <asker> explain or change?", as on any form.
 - No Dismiss, as on any Stage Thread's Decision.
 - A Create that is refused keeps the card open with its refusal shown.
-- In the shared feed (Now, the Needs you panel): the context's first line, "Bug Task: <title>" and **Open details**, which opens a Large window "<asker> proposes a Bug Task" with the same form and its actions in the bar.
+- In the shared feed (Now, the Needs you panel): the context's first line, "Bug Task: <title>" and **Open details** (secondary, maximize icon, as on the compact card), which opens a Large window "<asker> proposes a Bug Task" with the same form and its actions in the bar.
 - Answered: "Created the Bug Task <Task>", linked with its state, "Chose to fix it in this Task" for Fix now, or "Didn't create the Bug Task", then the outcome line and "General comment: …".
 
 ## The details window (Open details)

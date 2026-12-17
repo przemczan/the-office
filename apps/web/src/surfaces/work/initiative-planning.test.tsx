@@ -1,4 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import type { Initiative, Role, Task, Thread } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -115,12 +123,16 @@ function aTask(id: string, fields: Partial<Task> = {}): Task {
 
 const PLANNER = { key: "planner", letGoAt: null, card: { name: "Angela" } } as unknown as Role;
 
-function rendered(
+/**
+ * The action on the Initiative's page, and where that page is now: its search names the Thread
+ * the Initiative's conversation shows.
+ */
+async function rendered(
   tasks: readonly Task[],
   initiativeAutoMode: boolean,
   initiative: Initiative = INITIATIVE,
   initiativeThreads: readonly Pick<Thread, "id" | "state">[] = [],
-): HTMLElement {
+): Promise<{ page: HTMLElement; location: () => string }> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -130,21 +142,38 @@ function rendered(
   queryClient.setQueryData(roleQueries.list().queryKey, [PLANNER]);
   queryClient.setQueryData(dutyQueries.list().queryKey, [aDuty("plans", "planner")]);
   queryClient.setQueryData(autoModeQuery().queryKey, { autoMode: !initiativeAutoMode });
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <PlanTheInitiative
+          initiative={{ ...initiative, autoMode: initiativeAutoMode }}
+          initiativeTasks={tasks}
+        />
+        <Outlet />
+      </>
+    ),
+  });
+  const initiativePage = createRoute({
+    getParentRoute: () => root,
+    path: "/work/initiatives/$initiativeId",
+  });
+  const router = createRouter({
+    routeTree: root.addChildren([initiativePage]),
+    history: createMemoryHistory({ initialEntries: [`/work/initiatives/${INITIATIVE.id}`] }),
+  });
   const page = document.createElement("div");
   document.body.append(page);
-  act(() =>
+  await act(async () => {
     createRoot(page).render(
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          <PlanTheInitiative
-            initiative={{ ...initiative, autoMode: initiativeAutoMode }}
-            initiativeTasks={tasks}
-          />
+          <RouterProvider router={router} />
         </ToastProvider>
       </QueryClientProvider>,
-    ),
-  );
-  return page;
+    );
+    await router.load();
+  });
+  return { page, location: () => router.state.location.href };
 }
 
 function autoTag(page: HTMLElement): string | undefined {
@@ -179,7 +208,7 @@ describe("Plan the Initiative", () => {
   });
 
   it("starts its Auto mode at the Initiative's switch, not the remembered default, tagged Auto while on", async () => {
-    const on = rendered([aTask("a")], true);
+    const { page: on } = await rendered([aTask("a")], true);
     expect(autoTag(on)).toBe("Auto");
     await act(async () => {
       on.querySelector<HTMLElement>(
@@ -193,7 +222,7 @@ describe("Plan the Initiative", () => {
     );
     expect(current.map(({ textContent }) => textContent)).toEqual(["On"]);
     document.body.replaceChildren();
-    expect(autoTag(rendered([aTask("a")], false))).toBeUndefined();
+    expect(autoTag((await rendered([aTask("a")], false)).page)).toBeUndefined();
   });
 
   it("sends the Auto mode choice with the planning, which sets the Initiative's switch, and shows the service's refusal", async () => {
@@ -202,7 +231,7 @@ describe("Plan the Initiative", () => {
       Promise.resolve(Response.json({ message: refusal }, { status: 409 })),
     );
     vi.stubGlobal("fetch", fetched);
-    const page = rendered([aTask("a")], false);
+    const { page } = await rendered([aTask("a")], false);
 
     await chooseAutoMode(page, "On");
     await act(async () => {
@@ -217,14 +246,32 @@ describe("Plan the Initiative", () => {
     expect(document.body.textContent).toContain(refusal);
   });
 
-  it("is disabled, saying why, while the latest planning Thread's person is answering there", () => {
+  it("opens the Initiative's conversation on the new planning Thread, saying who plans", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(Response.json({ ...INITIATIVE, planningThreadId: PLANNING_THREAD })),
+    );
+    const { page, location } = await rendered([aTask("a")], false);
+
+    await act(async () => {
+      planButton(page)?.click();
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+
+    expect(location()).toContain(`initiativeThread=${PLANNING_THREAD}`);
+    expect(document.body.textContent).toContain(
+      "Angela is planning the Initiative's Tasks in Backlog, in their dependency order.",
+    );
+  });
+
+  it("is disabled, saying why, while the latest planning Thread's person is answering there", async () => {
     const planned = { ...INITIATIVE, planningThreadId: PLANNING_THREAD };
     const reason =
       "Angela is still planning in the planning Thread: write there, or wait until they finish.";
 
-    const button = planButton(
-      rendered([aTask("a")], false, planned, [{ id: PLANNING_THREAD, state: "answering" }]),
-    );
+    const { page } = await rendered([aTask("a")], false, planned, [
+      { id: PLANNING_THREAD, state: "answering" },
+    ]);
+    const button = planButton(page);
 
     expect(button?.disabled).toBe(true);
     expect(button?.title).toBe(reason);
@@ -237,8 +284,9 @@ describe("Plan the Initiative", () => {
     expect(stillPlanningReason(INITIATIVE, undefined, "Angela")).toBeUndefined();
   });
 
-  it("is offered only on an active Initiative with a Task in Backlog", () => {
-    expect(planButton(rendered([aTask("a", { state: "ready" })], false))).toBeUndefined();
+  it("is offered only on an active Initiative with a Task in Backlog", async () => {
+    const { page } = await rendered([aTask("a", { state: "ready" })], false);
+    expect(planButton(page)).toBeUndefined();
     expect(canPlanInitiative(INITIATIVE, [aTask("a")])).toBe(true);
     expect(canPlanInitiative({ ...INITIATIVE, state: "shaping" }, [aTask("a")])).toBe(false);
     expect(canPlanInitiative(INITIATIVE, [aTask("a", { state: "planning" })])).toBe(false);

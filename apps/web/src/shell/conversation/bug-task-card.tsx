@@ -172,7 +172,13 @@ export function BugTaskCard({
       <p className="decision-compact-question">Bug Task: {form.fields.title}</p>
       {form.sending.error && <AnswerRefused error={form.sending.error} />}
       <div className="decision-actions">
-        <Button onClick={() => setWindowOpen(true)}>Open details</Button>
+        <Button
+          variant="secondary"
+          iconLeft={<Icon name="maximize-2" size={13} />}
+          onClick={() => setWindowOpen(true)}
+        >
+          Open details
+        </Button>
       </div>
       {windowOpen && (
         <BugTaskWindow decision={decision} form={form} onClose={() => setWindowOpen(false)} />

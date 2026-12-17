@@ -143,7 +143,7 @@
 - `initiative-pipeline-track.tsx`: InitiativePipelineTrack
 - `initiative-pipeline-words.ts`: NONE_CONFIRMED, STAGE_ACROSS_PX, TrackLayout, trackLayout, hasGate, pipelineShapeWords, ProjectPublishing, BranchesLeft, pipelinesFoldedLine, hasStarted, pipelinesFootWords, pipelinesStartOpen, PipelineShown, NO_BRANCH_WHILE_SHAPING, shortNameFromTitle, shortNameFormProblem, branchNoteWords, BRANCH_DELETED, publishedWords, trackStageWords
 - `initiative-pipelines-editor.tsx`: EditedProject, FIXED_AT_CONFIRM, NONE_FIXED_AT_CONFIRM, PUBLISHING_STARTED, InitiativePipelinesEditor
-- `initiative-plan-with.tsx`: useStillPlanningReason, planningWithWords, usePlanWithAction, PlanInitiativeWith
+- `initiative-plan-with.tsx`: planningThreadRoute, useOpenPlanningThread, useStillPlanningReason, planningWithWords, usePlanWithAction, PlanInitiativeWith
 - `initiative-planning-words.ts`: PlanningStep, PLANNING_STEP_WORDS, planningStepOf, planningStepNoteOf, planningProgressWords, stillPlanningReason, canPlanInitiative
 - `initiative-tab-foot.tsx`: InitiativeTabFoot
 - `initiative-tasks.fixtures.ts`: INITIATIVE_ID, aTask

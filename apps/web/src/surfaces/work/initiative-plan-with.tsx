@@ -19,7 +19,7 @@ import { useInitiativeChange } from "./use-initiative-change.ts";
 function usePlanningWith(initiative: Initiative): UseMutationResult<Initiative, Error, void> {
   const showToast = useToast();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const openPlanningThread = useOpenPlanningThread();
   const planner = usePlanner()?.card.name ?? "Whoever holds Plans";
   return useInitiativeChange(
     initiative,
@@ -27,15 +27,31 @@ function usePlanningWith(initiative: Initiative): UseMutationResult<Initiative, 
     (planning) => {
       void queryClient.invalidateQueries(threadQueries.onInitiative(initiative.id));
       showToast(planningWithWords(planner));
-      if (planning.planningThreadId === null) return;
-      void navigate({
-        to: "/work/initiatives/$initiativeId",
-        params: { initiativeId: initiative.id },
-        search: { initiativeThread: planning.planningThreadId },
-        resetScroll: false,
-      });
+      openPlanningThread(planning);
     },
   );
+}
+
+/** The Initiative's page with its conversation on one of its planning Threads. */
+export function planningThreadRoute(initiativeId: string, threadId: string) {
+  return {
+    to: "/work/initiatives/$initiativeId",
+    params: { initiativeId },
+    search: { initiativeThread: threadId },
+    resetScroll: false,
+  } as const;
+}
+
+/**
+ * Opens the Initiative's conversation on its latest planning Thread, as Plan the Initiative and
+ * Plan with… do once the service has opened it.
+ */
+export function useOpenPlanningThread(): (planning: Initiative) => void {
+  const navigate = useNavigate();
+  return (planning) => {
+    if (planning.planningThreadId === null) return;
+    void navigate(planningThreadRoute(planning.id, planning.planningThreadId));
+  };
 }
 
 /**

@@ -47,9 +47,15 @@ const BUG_TASK = aDecision({
   ],
 });
 
-function card(decision: Decision): () => ReactNode {
+function card(decision: Decision, where?: "feed"): () => ReactNode {
   return () => (
-    <DecisionCard decision={decision} personName="Kai" answering={false} followUps={false} />
+    <DecisionCard
+      decision={decision}
+      personName="Kai"
+      answering={false}
+      followUps={false}
+      {...(where === undefined ? {} : { where })}
+    />
   );
 }
 
@@ -77,6 +83,13 @@ describe("a bug-task Decision", () => {
     expect(buttonsNamed("Fix now")).toHaveLength(1);
     expect(buttonsNamed("Ask me again")).toHaveLength(1);
     expect(buttonsNamed("Dismiss")).toHaveLength(0);
+  });
+
+  it("is compact in the shared feed, its Open details a secondary button", async () => {
+    await rendered(card(BUG_TASK, "feed"));
+
+    expect(buttonsNamed("Create the Bug Task")).toHaveLength(0);
+    expect(buttonNamed("Open details").style.background).toBe("var(--surface)");
   });
 
   it("offers no Fix now on one opened before it was offered", async () => {

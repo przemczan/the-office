@@ -30,6 +30,8 @@ import { DecisionWindow } from "./decision-window.tsx";
  * first line, question 1 with its recommendation, how many more, the progress line, Accept while
  * every question is a choice or a choice of several and the draft is the recommendations, Open
  * details, the window the form is answered in, and Dismiss where the user can close it unanswered.
+ * Only Accept is primary: Open details and Dismiss send nothing, so they stay secondary whatever
+ * the card shows, keeping the filled button for the answer.
  */
 export function CompactDecision({
   decision,
@@ -111,7 +113,8 @@ export function CompactDecision({
               </Button>
             )}
             <Button
-              variant={canAccept ? "secondary" : "primary"}
+              variant="secondary"
+              iconLeft={<Icon name="maximize-2" size={13} />}
               disabled={attachments === undefined}
               title={attachments === undefined ? "Reading the Attachments…" : undefined}
               onClick={() => setWindowAt(0)}
