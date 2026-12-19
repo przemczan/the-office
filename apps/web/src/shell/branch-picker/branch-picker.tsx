@@ -28,9 +28,9 @@ const EVERY_MATCH = Number.POSITIVE_INFINITY;
 /**
  * The Branch picker (screens/project-page.md "The Branch picker"): what a test instance launches
  * on or an Action runs from, a searchable select of three groups searched together by name, title
- * and branch. Branches: the base branch first, badged, then the repository's and its remote's by
- * name, a Task's branch with its title, found by it. Initiatives: the active ones with a branch
- * in the Project, by name. Tasks: the Project's with a branch, not Done or Dropped, by title. The
+ * and branch. Initiatives: the active ones with a branch in the Project, by name. Tasks: the
+ * Project's with a branch, not Done or Dropped, by title. Branches: the base branch first, badged,
+ * then the repository's and its remote's by name, a Task's branch with its title, found by it. The
  * branches, Initiatives and Tasks are read only once it is opened; until then it offers the base
  * branch, `alsoOffer` and the choice.
  */
@@ -77,28 +77,6 @@ export function BranchPicker({
     value ??
     (placeholder === undefined ? { kind: "branch", branch: choices.baseBranch } : undefined);
   const offered: { readonly choice: BranchChoice; readonly option: SearchableSelectOption }[] = [
-    {
-      choice: { kind: "branch", branch: choices.baseBranch },
-      option: {
-        value: choiceValueOf({ kind: "branch", branch: choices.baseBranch }),
-        label: choices.baseBranch,
-        group: BRANCH_PICKER_GROUPS.branches,
-        aside: <Badge tone="neutral">base branch</Badge>,
-      },
-    },
-    ...choices.others.map((branch) => {
-      const choice: BranchChoice = { kind: "branch", branch };
-      const taskTitle = taskOfBranch(branch, tasks.data, project.id)?.title;
-      return {
-        choice,
-        option: {
-          value: choiceValueOf(choice),
-          label: branch,
-          group: BRANCH_PICKER_GROUPS.branches,
-          ...(taskTitle !== undefined && { alsoMatches: [taskTitle], line: taskTitle }),
-        },
-      };
-    }),
     ...initiativeChoicesOf(withWork ? initiatives.data : undefined, project.id).map(
       ({ initiativeId, name, branch }) => {
         const choice: BranchChoice = { kind: "initiative", initiativeId, branch };
@@ -130,6 +108,28 @@ export function BranchPicker({
         };
       },
     ),
+    {
+      choice: { kind: "branch", branch: choices.baseBranch },
+      option: {
+        value: choiceValueOf({ kind: "branch", branch: choices.baseBranch }),
+        label: choices.baseBranch,
+        group: BRANCH_PICKER_GROUPS.branches,
+        aside: <Badge tone="neutral">base branch</Badge>,
+      },
+    },
+    ...choices.others.map((branch) => {
+      const choice: BranchChoice = { kind: "branch", branch };
+      const taskTitle = taskOfBranch(branch, tasks.data, project.id)?.title;
+      return {
+        choice,
+        option: {
+          value: choiceValueOf(choice),
+          label: branch,
+          group: BRANCH_PICKER_GROUPS.branches,
+          ...(taskTitle !== undefined && { alsoMatches: [taskTitle], line: taskTitle }),
+        },
+      };
+    }),
   ];
   // A Task or Initiative chosen stays shown, by its branch, while the lists aren't read.
   const listed =

@@ -512,10 +512,10 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ## The Branch picker
 
 - What a test instance launches on or an Action runs from: a searchable select, used by the [Test instances](#test-instances) card and [the Run window](#the-run-window).
-- Three groups, searched together by name, title and branch:
-  - **Branches**: the base branch first (badged "base branch"), then the other branches of the repository and its remote, by name;
+- Three groups, in this order, searched together by name, title and branch:
   - **Initiatives**: the active Initiatives with a branch in this Project, by name, meaning their branch;
-  - **Tasks**: the Project's Tasks with a branch, not Done or Dropped, by title, meaning their branch.
+  - **Tasks**: the Project's Tasks with a branch, not Done or Dropped, by title, meaning their branch;
+  - **Branches**: the base branch first (badged "base branch"), then the other branches of the repository and its remote, by name.
 - Each choice shows the branch it means in monospace, under an Initiative's name or a Task's title.
 - An `office/<task id>` branch under **Branches** shows its Task's title too, whatever the Task's state while it is on the board, and is found by that title.
 - The base branch is chosen until the user picks another.

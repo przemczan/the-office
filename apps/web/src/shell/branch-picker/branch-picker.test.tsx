@@ -177,11 +177,13 @@ describe("the Branch picker", () => {
     document.body.replaceChildren();
   });
 
-  it("lists the branches, base branch first, then the active Initiatives and the Tasks with a branch", () => {
+  it("lists the active Initiatives, then the Tasks with a branch, then the branches, base branch first", () => {
     rendered();
     opened();
 
     expect(listed()).toEqual([
+      ["Initiatives", ["Billing", "Checkout"]],
+      ["Tasks", ["Add search", "Fix the login form"]],
       [
         "Branches",
         [
@@ -194,8 +196,6 @@ describe("the Branch picker", () => {
           `office/${FIX_TASK}`,
         ],
       ],
-      ["Initiatives", ["Billing", "Checkout"]],
-      ["Tasks", ["Add search", "Fix the login form"]],
     ]);
     expect(optionNamed("main").textContent).toContain("base branch");
     expect(optionNamed("Checkout").querySelector("code")?.textContent).toBe("initiative/checkout");
@@ -206,20 +206,20 @@ describe("the Branch picker", () => {
     rendered();
     type("checkout");
     expect(listed()).toEqual([
-      ["Branches", ["initiative/checkout"]],
       ["Initiatives", ["Checkout"]],
+      ["Branches", ["initiative/checkout"]],
     ]);
 
     type("login");
     expect(listed()).toEqual([
-      ["Branches", [`office/${FIX_TASK}`, "fix-login"]],
       ["Tasks", ["Fix the login form"]],
+      ["Branches", [`office/${FIX_TASK}`, "fix-login"]],
     ]);
 
     type(`office/${ADD_TASK.slice(0, 8)}`);
     expect(listed()).toEqual([
-      ["Branches", [`office/${ADD_TASK}`]],
       ["Tasks", ["Add search"]],
+      ["Branches", [`office/${ADD_TASK}`]],
     ]);
   });
 

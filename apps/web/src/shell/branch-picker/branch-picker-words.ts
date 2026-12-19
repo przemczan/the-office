@@ -122,9 +122,9 @@ export function choiceValueOf(choice: BranchChoice): string {
 
 /** The groups' names, in their order. */
 export const BRANCH_PICKER_GROUPS = {
-  branches: "Branches",
   initiatives: "Initiatives",
   tasks: "Tasks",
+  branches: "Branches",
 } as const;
 
 /** While the branches are read. */
