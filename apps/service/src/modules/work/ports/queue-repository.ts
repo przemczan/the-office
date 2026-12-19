@@ -1,6 +1,7 @@
 import type { HeldAtStart } from "../domain/task-start.js";
 import type { QueuedTask, Release, Starting } from "../domain/queue.js";
 import type { Task } from "../domain/task.js";
+import type { UsageEstimate } from "../domain/usage-estimate.js";
 import type { Wait } from "../domain/wait.js";
 
 /** What a release reads in the hold of Starts. */
@@ -21,6 +22,13 @@ export interface HeldForRelease {
 }
 
 /**
+ * The Usage estimate each Task would start with, by Task id, read before the hold: a Task that
+ * starts (TaskStarted, not a Parked Task's resume) keeps its estimate with the time it started, in
+ * the Start's transaction, over the one its last Start kept.
+ */
+export type EstimatesAtStart = ReadonlyMap<string, UsageEstimate>;
+
+/**
  * Where Start and the queue are kept. Start, every release and every change of the queue hold
  * Starts until saved, so two never count the same free desk or take the same place.
  */
@@ -36,6 +44,7 @@ export abstract class QueueRepository {
   abstract start(
     id: string,
     decide: (task: Task, held: HeldAtStart, queue: readonly QueuedTask[]) => Starting,
+    estimatesAtStart: EstimatesAtStart,
   ): Promise<Starting>;
 
   /**
@@ -46,6 +55,7 @@ export abstract class QueueRepository {
    */
   abstract release(
     decide: (queue: readonly QueuedTask[], held: HeldForRelease) => Release,
+    estimatesAtStart: EstimatesAtStart,
   ): Promise<Release>;
 
   /** Takes the Task out of the queue; whether it was in it. */

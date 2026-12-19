@@ -94,15 +94,25 @@ export class StartService {
     // Judged and queued holding the Task's lock, so a git-state operation on its worktree
     // (TaskGitState) has ended first and the Start is judged on the Task's state after it.
     const starting = await this.taskLocks.run(id, async () => {
-      const conditions = await this.conditions.of(await this.read(id));
-      const started = await this.queue.start(id, (task, held, queue) =>
-        startOrQueue(task, conditions, held, queue, {
-          now: this.schedule.now(),
-          onOverlap,
-          usageCaps,
-          limits,
-          by,
-        }),
+      const task = await this.read(id);
+      const [conditions, estimatesAtStart] = await Promise.all([
+        this.conditions.of(task),
+        // A Parked Task's resume keeps the estimate its Start saved.
+        task.state === "parked"
+          ? new Map<string, UsageEstimate>()
+          : this.usageEstimates.estimatesAtStart([task]),
+      ]);
+      const started = await this.queue.start(
+        id,
+        (taskInHold, held, queue) =>
+          startOrQueue(taskInHold, conditions, held, queue, {
+            now: this.schedule.now(),
+            onOverlap,
+            usageCaps,
+            limits,
+            by,
+          }),
+        estimatesAtStart,
       );
       if (started.kind === "started") {
         this.startsSinceReading.record(

@@ -6,10 +6,14 @@ import { retriedTransaction } from "../../../../platform/database/retried-transa
 import type { QueuedTask, Release, Starting } from "../../domain/queue.js";
 import type { Task } from "../../domain/task.js";
 import type { TaskChange } from "../../domain/task-changes.js";
-import type { TaskResumed, TaskStarted } from "../../domain/task-events.js";
+import { TaskStarted, type TaskResumed } from "../../domain/task-events.js";
 import type { HeldAtStart } from "../../domain/task-start.js";
 import { STARTED_STATES } from "../../domain/task-states.js";
-import { QueueRepository, type HeldForRelease } from "../../ports/queue-repository.js";
+import {
+  QueueRepository,
+  type EstimatesAtStart,
+  type HeldForRelease,
+} from "../../ports/queue-repository.js";
 import { initiativeWaitHolds } from "../../domain/waits-for.js";
 import type { Wait } from "../../domain/wait.js";
 import { heldFireAlarm } from "./postgres-fire-alarm-repository.js";
@@ -47,6 +51,7 @@ export class PostgresQueueRepository extends QueueRepository {
   async start(
     id: string,
     decide: (task: Task, held: HeldAtStart, queue: readonly QueuedTask[]) => Starting,
+    estimatesAtStart: EstimatesAtStart,
   ): Promise<Starting> {
     return forgettingReads(() =>
       retriedTransaction(this.database, async (transaction) => {
@@ -61,7 +66,7 @@ export class PostgresQueueRepository extends QueueRepository {
         };
         const starting = decide(task, held, await heldQueue(transaction));
         if (starting.kind === "started") {
-          await saveStarted(transaction, starting.change);
+          await saveStarted(transaction, starting.change, estimatesAtStart);
         } else {
           await saveQueued(transaction, starting.queued);
         }
@@ -72,6 +77,7 @@ export class PostgresQueueRepository extends QueueRepository {
 
   async release(
     decide: (queue: readonly QueuedTask[], held: HeldForRelease) => Release,
+    estimatesAtStart: EstimatesAtStart,
   ): Promise<Release> {
     return forgettingReads(() =>
       retriedTransaction(this.database, async (transaction) => {
@@ -106,7 +112,9 @@ export class PostgresQueueRepository extends QueueRepository {
             queued.flatMap(({ initiativeId }) => initiativeId ?? []),
           ),
         });
-        for (const started of release.started) await saveStarted(transaction, started);
+        for (const started of release.started) {
+          await saveStarted(transaction, started, estimatesAtStart);
+        }
         for (const { taskId } of release.refused) await removeQueued(transaction, taskId);
         for (const waiting of release.waiting) await saveQueued(transaction, waiting);
         return release;
@@ -216,13 +224,27 @@ async function heldQueue(transaction: Transaction): Promise<QueuedTask[]> {
   return (await transaction.select().from(queue)).map(toQueuedTask);
 }
 
-/** Saves the started Task, which leaves the queue if it was in it. */
+/**
+ * Saves the started Task, which leaves the queue if it was in it; a Task that starts (not a Parked
+ * Task's resume) keeps its Usage estimate at start, over its last Start's.
+ */
 async function saveStarted(
   transaction: Transaction,
   started: TaskChange<TaskStarted | TaskResumed>,
+  estimatesAtStart: EstimatesAtStart,
 ): Promise<void> {
-  const { task } = started;
-  await transaction.update(tasks).set(taskRowUpdate(task)).where(eq(tasks.id, task.id));
+  const { task, event, stateChange } = started;
+  const estimate = event instanceof TaskStarted ? estimatesAtStart.get(task.id) : undefined;
+  await transaction
+    .update(tasks)
+    .set({
+      ...taskRowUpdate(task),
+      ...(estimate &&
+        stateChange && {
+          usageEstimateAtStart: { startedAt: stateChange.at.toISOString(), ...estimate },
+        }),
+    })
+    .where(eq(tasks.id, task.id));
   await keepStateChange(transaction, started);
   await removeQueued(transaction, task.id);
 }

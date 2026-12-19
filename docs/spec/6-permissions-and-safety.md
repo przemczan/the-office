@@ -211,6 +211,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - `answer_decision`, offered to everyone on a Decision waiting on the user in a Thread the user talks in, never on an approval or a Proposal ([A person's Office tools](#a-persons-office-tools));
   - `remember`, offered while the card's Shared memory is on, which is its setting ([2.2](2.2-people.md#shared-memory));
   - `capture_idea`, whose setting is its single row in Ideas;
+  - the Caretaker's `query_database`, which changes nothing, so no setting rules it ([Reading the database](#reading-the-database));
   - the Thread's or the Stage's own job tools: for an Agent Stage `run_project_command`, `update_branch`, `choose_route`, `propose_bug_task` and the Stage's tools ([2.3.1](2.3.1-stages.md#an-agent-stages-office-tools)); for a planning Thread its planning tools.
 - Reading and `consult` are always on; the rest of Core follows the settings above, or comes with its Thread or Stage.
 - **Loading:** a session loads Core and its home's areas from the start, and each other area its Authority allows when the Agent loads it, on each engine as [5.4.1 Loading by area](5.4.1-engine-kinds.md#loading-by-area) says; a tool at Never is never offered.
@@ -408,6 +409,23 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - A chat still changes the workstation through `run_workstation_command`, which The Office runs and records ([Workstation commands](#workstation-commands)).
 - Reading only covers the workstation's files and commands: a chat writes the Files spaces through Office tools, as its person's Write files allows, every write there ruled as elsewhere ([2.17 Threads that write](2.17-files-space.md#threads-that-write)).
 - The Caretaker's chat drafts Proposals of the Office settings, Role cards, Prompt templates, Pipelines and Stage templates with Allow changes on or off, since a Proposal changes nothing until the user applies it ([2.2](2.2-people.md#caretaker)).
+- The Caretaker's chat reads The Office's database with Allow changes on or off, through `query_database` alone ([Reading the database](#reading-the-database)).
+
+## Reading the database
+
+- `query_database` is the Caretaker's alone, in every Thread, Allow changes on or off: diagnosing The Office and questions about its records need no change switched on.
+- With no argument it lists the tables it may read; with `table`, that table's columns and types; with `sql`, it runs that one query.
+- Only a query runs: it is sent as a subquery over Postgres's extended protocol, so a second statement, and anything but a SELECT, WITH, VALUES or TABLE, is refused by Postgres itself.
+- Each query runs on a connection of its own, opened for it and closed after, never one of the pool's: what outlives a transaction, such as a session's advisory lock, ends with it instead of holding The Office's own locks.
+- It runs in a read-only transaction, always rolled back, with a statement timeout ([Defaults](#reading-the-database-1)).
+- Before Postgres plans it, its text is checked for a call of a refused function (below), past comments and inside string constants too, and for a name written with Unicode escapes (`U&"…"`): planning already runs the functions it folds, and the plan doesn't show a LIMIT's or an OFFSET's expression.
+- Before it runs, its plan (`EXPLAIN (VERBOSE)`) is checked, and the query is refused, with every reason, when the plan:
+  - writes or locks rows (a data-modifying CTE, `FOR UPDATE`);
+  - reads a table outside the `public` schema, or one of the excluded tables;
+  - calls a function outside `pg_catalog`, one the database grants no one but its superusers (a Compose install's database user is one), or one whose effect outlives the read or reaches past it: advisory locks, settings, signals to other sessions, notifications, sleeping, files and large objects, and the functions that run SQL of their own (the `*_to_xml` family, `dblink`).
+- **The excluded tables are excluded whole:** those holding a secret or a credential (users and their sign-ins, authenticators, passkeys and recovery codes, the sign-in providers' and GitHub's secrets, the Files spaces' credentials and uploads, adb keys, engines, MCP servers and Server values), and Projects, their environment checks and test targets, whose settings keep Secret variables' values.
+- A test fails on a new column that looks like a secret's (`secret`, `client_secret`, or holding `token`, `private_key`, `api_key`, `credential`, `recovery` or `password`) in a readable table, but for a short list of token counts.
+- The answer gives the rows under their columns, each long value cut, and says when the query had more rows than it gives.
 
 ## The Caretaker with Allow changes on
 
@@ -602,6 +620,11 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The Office Manager's Change Roles is Proposal, equal in reach to Ask me ([Authority](#authority)), and it keeps "never alone" on starting, stopping and moving work as Ask me.
 - Devops keeps CI re-runs and Workflow starts (Project upkeep, Allowed) and its Pipeline Proposals; its commands, test targets and Actions are sections of `change_project_settings`, which its card has Allowed.
 - A Role hired from scratch starts every group at Ask me, except Library › Skills at Proposal and `capture_idea` at Allowed, and every capped row and every single tool that has no Ask me (`post_link_card`, `show_office_status`) at Never, and the Page bridge groups at Never as on every preset, and Branches and worktrees at Never, as git state changes only once a card grants it; "From scratch" is The Office's default, which a set value overrides.
+
+### Reading the database
+
+- A query answers at most 200 rows, each value cut at 300 characters, and the rows at 40,000 characters.
+- Its statement timeout is 10 seconds.
 
 ### A missing authority value
 

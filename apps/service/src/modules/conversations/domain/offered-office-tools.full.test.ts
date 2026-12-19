@@ -283,6 +283,8 @@ describe("the Caretaker's tools", () => {
       // The Caretaker's one exception: it repairs and re-checks a Project's environment.
       "run_environment_check",
       "run_workstation_command",
+      // Its own read-only query of The Office's database, changes allowed or not.
+      "query_database",
     ]);
 
     expect(new Set(handWritten)).toEqual(expected);

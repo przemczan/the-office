@@ -88,6 +88,26 @@ export class UsageEstimates {
     return measures.length === 0 ? async () => undefined : this.estimating(weighed, measures);
   }
 
+  /**
+   * The Usage estimate each of `starting` has as it starts, by Task id, read before Start's hold:
+   * made even with no measure ticked, its `measures` empty then, as Start saves it to measure the
+   * estimates' precision.
+   */
+  async estimatesAtStart(
+    starting: readonly TaskSummary[],
+  ): Promise<ReadonlyMap<string, UsageEstimate>> {
+    if (starting.length === 0) return new Map();
+    // The done Tasks are the history the estimates read.
+    const [done, measures] = await Promise.all([
+      this.tasks.summariesIn(["done"]),
+      this.tickedMeasures(),
+    ]);
+    const estimate = this.estimating(done, measures);
+    return new Map(
+      await readEach(starting, async (task) => [task.id, await estimate(task)] as const),
+    );
+  }
+
   /** Every Ready Task's, queued ones too; none with no measure ticked. */
   async ofReadyTasks(): Promise<readonly TaskUsageEstimate[]> {
     const measures = await this.tickedMeasures();

@@ -38,6 +38,7 @@ import type {
   TaskState,
 } from "../../domain/task.js";
 import type { PullRequestEnd, PullRequestMergeMethod } from "../../domain/task-pull-request.js";
+import type { UsageEstimate } from "../../domain/usage-estimate.js";
 import { boardOrderOf } from "./board-order.js";
 import { searchVectorOf, taskSearchVector } from "./search-vector.js";
 
@@ -86,6 +87,14 @@ export interface PullRequestEndRow {
   readonly at: string;
   readonly method: PullRequestMergeMethod | null;
   readonly by: AuthorRow | { readonly kind: "code-host"; readonly name: string };
+}
+
+/**
+ * The Usage estimate a Task had as it last started, in every measure whether ticked or not, as
+ * jsonb keeps it: when it started as an ISO string. Kept to measure the estimates' precision.
+ */
+export interface UsageEstimateAtStartRow extends UsageEstimate {
+  readonly startedAt: string;
 }
 
 /** A branch's deletion as jsonb keeps it: its time as an ISO string. */
@@ -285,6 +294,8 @@ export const tasks = pgTable(
       .$type<EngineStandIn[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    /** The Usage estimate as its last Start saved it; null until it first starts. */
+    usageEstimateAtStart: jsonb("usage_estimate_at_start").$type<UsageEstimateAtStartRow>(),
     /** The Task's setting for each person, per engine type (spec 5.4.5); an Initiative has none. */
     peopleEngineSettings: jsonb("people_engine_settings")
       .$type<TaskPersonEngine[]>()

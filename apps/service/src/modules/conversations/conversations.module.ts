@@ -34,6 +34,7 @@ import { LinkCardOfficeTools } from "./adapters/office-tools/link-card-office-to
 import { ProjectSettingOfficeTools } from "./adapters/office-tools/project-setting-office-tools.js";
 import { EnvironmentCheckOfficeTools } from "./adapters/office-tools/environment-check-office-tools.js";
 import { WorkstationCommandOfficeTools } from "./adapters/office-tools/workstation-command-office-tools.js";
+import { DatabaseQueryOfficeTools } from "./adapters/office-tools/database-query-office-tools.js";
 import { ProjectsTestTargetsChatRegistration } from "./adapters/projects/projects-test-targets-chat-registration.js";
 import { PromptTemplateOfficeTools } from "./adapters/office-tools/prompt-template-office-tools.js";
 import { ConversationsSettingsOfficeActions } from "./adapters/office-actions/conversations-settings-office-actions.js";
@@ -70,11 +71,13 @@ import { PostgresFireAlarmLiftRepository } from "./adapters/postgres/postgres-fi
 import { FireAlarmLiftRepository } from "./ports/fire-alarm-lift-repository.js";
 import { AllowChanges } from "./application/allow-changes.js";
 import { PostgresChangesAllowedRepository } from "./adapters/postgres/postgres-changes-allowed-repository.js";
+import { PostgresDatabaseReading } from "./adapters/postgres/postgres-database-reading.js";
 import { PostgresChatActivityRepository } from "./adapters/postgres/postgres-chat-activity-repository.js";
 import { ChatActivity } from "./application/chat-activity.js";
 import { ChatThreadDeletions } from "./application/chat-thread-deletions.js";
 import { ChatActivityRepository } from "./ports/chat-activity-repository.js";
 import { ChangesAllowedRepository } from "./ports/changes-allowed-repository.js";
+import { DatabaseReading } from "./ports/database-reading.js";
 import { InterruptedAnswers } from "./application/interrupted-answers.js";
 import { SubAgentsAndProcesses } from "./application/sub-agents-and-processes.js";
 import { PostgresSubAgentAndProcessRepository } from "./adapters/postgres/postgres-sub-agent-and-process-repository.js";
@@ -193,6 +196,7 @@ export class ConversationsModule implements NestModule {
         { provide: OfficeInstructionsRepository, useClass: PostgresOfficeInstructionsRepository },
         { provide: FireAlarmLiftRepository, useClass: PostgresFireAlarmLiftRepository },
         { provide: ChangesAllowedRepository, useClass: PostgresChangesAllowedRepository },
+        { provide: DatabaseReading, useClass: PostgresDatabaseReading },
         { provide: ChatActivityRepository, useClass: PostgresChatActivityRepository },
         {
           provide: SubAgentAndProcessRepository,
@@ -263,6 +267,7 @@ export class ConversationsModule implements NestModule {
         ProjectSettingOfficeTools,
         EnvironmentCheckOfficeTools,
         WorkstationCommandOfficeTools,
+        DatabaseQueryOfficeTools,
         ProposalOfficeTools,
         ConversationsSettingsOfficeActions,
         PromptTemplateOfficeTools,

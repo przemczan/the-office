@@ -2,7 +2,7 @@
 
 ## Owns
 
-- The shared plumbing below every module: config (`GitHubSite`, `addressToOpen`), database (pool with a query observer, `drizzle-calls.ts`, the read scope, fan-out, page SQL), domain events (`EventBus`), earlier-records claims.
+- The shared plumbing below every module: config (`GitHubSite`, `addressToOpen`), database (pool with a query observer, `DedicatedConnections` outside the pool for SQL The Office didn't write, `drizzle-calls.ts`, the read scope, fan-out, page SQL), domain events (`EventBus`), earlier-records claims.
 - HTTP (`configureHttp`, `OfficeAddresses`, `securityHeaders`, `refuseAmbiguousPaths`, `SignInGuard`, `officeActionRoutes`, `ContractPipe`, `uploadBody`), the event stream and `WebSocketRoutes`.
 - The Office data directory, `OfficeTestInstance` (`test-instance/`), `KeyedLocks`, the `Schedule` (`TimerSchedule`, tests' `ManualSchedule`).
 - Images rules (`images/`, `imageContent`), files (`resolvedInside`), reading a file for an Office tool (`file-reading/`: lines, slices and searches, a PDF's text, a zip's files, the answers' words and budget, shared by `read_attachment` and `read_files_space_file`), the office day (`office-day.ts`), the MCP client (`mcp/`, `McpClient`, `startProgram`, `ProgramStdioTransport`).
@@ -79,6 +79,7 @@
 - `database-pool.ts`: DATABASE_POOL, DATABASE_QUERY_OBSERVER, DatabaseQueryObserver, createDatabasePool
 - `database.module.ts`: DatabaseOptions, DatabaseModule
 - `database.ts`: Database, DATABASE
+- `dedicated-connections.ts`: DedicatedConnections
 - `drizzle-calls.ts`: drizzleCall, captureCall, captureDrizzleCalls, missingDrizzleMethods
 - `fan-out.ts`: READS_AT_ONCE, readEach, onceByKey
 - `migrations.ts`: runPendingMigrations

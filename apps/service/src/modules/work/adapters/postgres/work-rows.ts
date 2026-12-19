@@ -623,8 +623,11 @@ export function toTaskRow(task: Task): WrittenTaskRow {
   };
 }
 
-/** A Task's row as it is written: every column but `model`, which no release reads any more. */
-export type WrittenTaskRow = Omit<TaskRow, "model">;
+/**
+ * A Task's row as it is written: every column but `model`, which no release reads any more, and
+ * `usage_estimate_at_start`, which only a Start writes (`saveStarted`), so no other save clears it.
+ */
+export type WrittenTaskRow = Omit<TaskRow, "model" | "usageEstimateAtStart">;
 /** An Initiative's row as it is written: every column but `model`, which no release reads any more. */
 export type WrittenInitiativeRow = Omit<InitiativeRow, "model">;
 

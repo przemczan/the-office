@@ -263,6 +263,12 @@ export const READ_REPOSITORY_RULE = `A repository that is not a Project yet lies
 export const CREATE_INITIATIVE_TOOL = "create_initiative";
 
 /**
+ * The Caretaker's tool that reads The Office's database with one read-only query (spec §6 ›
+ * Reading the database), in every Thread whether changes are allowed or not.
+ */
+export const QUERY_DATABASE_TOOL = "query_database";
+
+/**
  * The reading tools beside `READING_OFFICE_TOOLS` that every person has too (spec 6 › Tool areas,
  * Core): the Office instructions, the prompt templates, a repository before it is a Project, and
  * the skills a Source holds and an installed skill's update. They draft nothing, so no setting
@@ -325,7 +331,7 @@ export const STAGE_AUTHORITY_OFFICE_TOOLS = [
   RUN_ENVIRONMENT_CHECK_TOOL,
 ] as const;
 
-/** Who a person is as far as it decides their Office tools: only the Caretaker's set-up tool. */
+/** Who a person is as far as it decides their Office tools: only the Caretaker's own tools. */
 export interface ToolHolder {
   /** They are the Caretaker, who drafts the set-up of The Office. */
   readonly caretaker: boolean;
@@ -337,16 +343,16 @@ export interface ToolHolder {
  * alone, never from the duties they hold (`HAND_WRITTEN_TOOL_GROUPS`, the Office actions' groups):
  * the Default person to talk to has no `create_task` because their Task records are Never, and
  * whoever onboards Projects has the setup tools because their Project rows say so. Only the
- * Caretaker has one tool of its own, the set-up of The Office, its hires and duties as one Proposal,
- * which it drafts changes allowed or not, since a Proposal changes nothing until the user applies
- * it (spec §6). Each Thread kind adds only its own tools to these, such as a chat's Decision form or
- * the Planner's writing of a Plan.
+ * Caretaker has tools of its own, used changes allowed or not since neither changes anything: the
+ * set-up of The Office, its hires and duties as one Proposal the user applies, and the read-only
+ * query of The Office's database (spec §6). Each Thread kind adds only its own tools to these,
+ * such as a chat's Decision form or the Planner's writing of a Plan.
  */
 export function personOfficeTools({ caretaker }: ToolHolder): readonly string[] {
   return [
     ...new Set([
       ...PERSON_OFFICE_TOOLS,
-      ...(caretaker ? [PROPOSE_OFFICE_SETUP_TOOL] : []),
+      ...(caretaker ? [PROPOSE_OFFICE_SETUP_TOOL, QUERY_DATABASE_TOOL] : []),
       CONSULT_TOOL,
     ]),
   ];

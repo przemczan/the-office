@@ -166,6 +166,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `action-office-tools.ts`: actionInputWith
 - `bug-task-office-tools.ts`: BUG_TASK_DECISION_OPENED, BugTaskOfficeTools
 - `command-output-words.ts`: refusal, tailOf, fenced
+- `database-query-office-tools.ts`: DatabaseQueryOfficeTools
 - `decision-office-tools.ts`: DecisionOfficeTools
 - `environment-check-office-tools.ts`: ENVIRONMENT_CHECK_TOOL_TIMEOUT_MS, EnvironmentCheckOfficeTools
 - `link-card-office-tools.ts`: LinkCardOfficeTools
@@ -181,7 +182,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `test-target-office-tools.ts`: targetInput, TargetInput, proposedTargets
 - `thread-history-office-tool.ts`: ThreadHistoryOfficeTool
 - `workstation-command-office-tools.ts`: WorkstationCommandOfficeTools
-- Tests: environment-check-office-tools.test.ts, memory-office-tools.full.test.ts, memory-office-tools.test.ts, project-setting-office-tools.full.test.ts, project-setting-office-tools.test.ts, project-setting-records.full.test.ts, prompt-template-office-tools.full.test.ts, prompt-template-office-tools.test.ts, proposal-office-tools.full.test.ts, workstation-command-office-tools.test.ts
+- Tests: database-query-office-tools.test.ts, environment-check-office-tools.test.ts, memory-office-tools.full.test.ts, memory-office-tools.test.ts, project-setting-office-tools.full.test.ts, project-setting-office-tools.test.ts, project-setting-records.full.test.ts, prompt-template-office-tools.full.test.ts, prompt-template-office-tools.test.ts, proposal-office-tools.full.test.ts, workstation-command-office-tools.test.ts
 
 ### adapters/postgres/
 
@@ -196,6 +197,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `postgres-chat-activity-repository.fixtures.ts`: app, database, repository, threads, AT, aThreadWithAnswer, setUpEachTest
 - `postgres-chat-activity-repository.ts`: PostgresChatActivityRepository
 - `postgres-conversations-settings.ts`: PostgresConversationsSettings
+- `postgres-database-reading.ts`: PostgresDatabaseReading
 - `postgres-fire-alarm-lift-repository.ts`: PostgresFireAlarmLiftRepository
 - `postgres-office-instructions-repository.fixtures.ts`: ROLLED_BACK, app, database, rolledBack, save, setUpEachTest
 - `postgres-office-instructions-repository.ts`: PostgresOfficeInstructionsRepository
@@ -207,7 +209,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `sub-agents-and-processes.schema.ts`: subAgentsAndProcesses, subAgentMessages, processOutput
 - `thread-seen.schema.ts`: threadSeen
 - `threads.schema.ts`: SavedPassedOn, SavedMessage, SavedDecisionAnswerLine, SavedQuestion, SavedQuestionAnswer, SavedFormAnswer, ThreadSessionRow, threads, threadMessages, decisions, proposals
-- Tests: conversations-earlier-records.test.ts, postgres-changes-allowed-repository.test.ts, postgres-chat-activity-repository.full.test.ts, postgres-chat-activity-repository.test.ts, postgres-conversations-settings.test.ts, postgres-office-instructions-repository.full.test.ts, postgres-office-instructions-repository.test.ts, postgres-sub-agent-and-process-repository.test.ts, postgres-thread-files-space-mentions.full.test.ts, postgres-thread-repository.full.test.ts, postgres-thread-repository.test.ts, saved-decision-forms.test.ts
+- Tests: conversations-earlier-records.test.ts, postgres-changes-allowed-repository.test.ts, postgres-chat-activity-repository.full.test.ts, postgres-chat-activity-repository.test.ts, postgres-conversations-settings.test.ts, postgres-database-reading.test.ts, postgres-office-instructions-repository.full.test.ts, postgres-office-instructions-repository.test.ts, postgres-sub-agent-and-process-repository.test.ts, postgres-thread-files-space-mentions.full.test.ts, postgres-thread-repository.full.test.ts, postgres-thread-repository.test.ts, saved-decision-forms.test.ts
 
 ### adapters/projects/
 
@@ -335,6 +337,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `conversations-prompt-templates.ts`: CONVERSATIONS_PROMPT_TEMPLATES
 - `conversations-prompts.golden-cases.fixtures.ts`: goldenCaseOutputs
 - `conversations-prompts.golden.ts`: GOLDEN_OUTPUTS
+- `database-reading-rules.ts`: EXCLUDED_TABLES, READABLE_SCHEMA, CALLABLE_FUNCTIONS_SCHEMA, refusedByName, queryTextProblems, planProblems
 - `decision-not-found.ts`: DecisionNotFound
 - `decision.fixtures.ts`: aDecision, AT, TASK_HOME, SESSION, DRAFT, THREE_QUESTIONS, WARM, refusalOf
 - `decision.ts`: isApproval, Recommendation, isBugTask, DecisionKind, ProposedBugTask, BugTaskFields, BUG_TASK_OPTIONS, CREATE_THE_BUG_TASK, FIX_THE_BUG_NOW, HeldCallCard, heldCallQuestion, ChoiceQuestion, ChoiceOfSeveralQuestion, RecommendationOfSeveral, OpenQuestion, DecisionQuestion, hasOptions, recommendedOptions, DecisionDraft, bugTaskDraft, proposedBugTaskProblems, bugTaskToCreate, QuestionAnswer, DecisionAnswer, isDismissal, oneOptionAnswer, oneWordsAnswer, AtUsersRequest, AnswerGivenBy, GivenAnswer, Answerer, answerGivenBy, PassedOn, AutoModeRouting, firstPutToInAutoMode, Decision, closedDecisionRefusal, isOpen, isTheOfficesOwn, DecisionOnTask, isOnTask, onlyChoice, decisionSummary, decisionProblems, attachmentProblems, answerProblems, createsTheBugTask, fixesTheBugNow, bugTaskAnswerProblems, dismissProblems, answerForUserProblems, questionAnswerWords, formAnswerWords, OneQuestionView, oneQuestionView, OneQuestionKind, formFromOne, oneQuestionKind, OneQuestionAnswer, oneAnswerView, formAnswerFromOne
@@ -363,7 +366,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `proposal.ts`: ProposedChanges, ProposedChangeKind, ProposedChange, RoleCardFields, IncomingCardFields, fieldsWithAuthority, ProposedHire, ProposedPresetHire, ProposedRoleChange, ProposedOfficeSetup, OfficeSettingValues, DutyHolders, OfficeSetting, ProposedSettingChange, ProposedPromptTemplateChange, ProposedInitiativeChange, InitiativeEdit, ProposedProjectCommands, ProposedTestTargetsChange, ProposedActionsChange, ProposedPipelineChange, PipelineEndPosition, ProposedStageTemplateChange, ProposedProjectPipelineChange, ProjectPipelineFields, ProposedFeatureSwitch, ProposedFeatureSwitches, ProposedProject, ProposedSkillInstall, ProposedSkillUpdate, AppliedSkillDiff, ProposedSkill, ProposedOfficeAction, PipelineStage, PipelineRoutes, ProposalDeclinedBecause, ProposalStatus, Proposal, EditedHire, proposedRoleChange, proposedChangeProblems, changeToApply, isEditableInLibraryEditor, proposalTargets, refuseUnlessOpen
 - `read-the-page-tool-names.ts`: READ_THE_PAGE_TOOL_NAMES, OPERATE_THE_PAGE_TOOL_NAMES
 - `session-instruction-templates.ts`: PERSON_INSTRUCTIONS, CHAT_INSTRUCTIONS, CARETAKER_INSTRUCTIONS, WORK_THREAD_INSTRUCTIONS, CONSULTATION_INSTRUCTIONS, HANDOVER_REQUEST, STAGE_SOFT_LIMIT, STAGE_HARD_LIMIT, SESSION_INSTRUCTION_TEMPLATES, chatInstructions, caretakerChatInstructions, workThreadInstructions, ConsultantSetup, consultationInstructions, handoverRequest, stageLimitMessage
-- `session-instructions.ts`: SessionPerson, HeldDuties, SESSION_SHAPING_DUTIES, CONSULT_TOOL, CALLING_RULE, OPEN_DECISION_TOOL, CHAT_DECISION_RULE, DEFAULT_PERSON_CALLING_RULE, ALLOW_CHANGES_ADVICE, PROPOSE_OFFICE_SETUP_TOOL, OFFICE_SETUP_RULE, OFFICE_PROPOSALS_RULE, ENGINE_TRANSCRIPTS_RULE, OFFICE_INSTRUCTIONS_LEAD_IN, WRITING_FOR_THE_USER_RULE, READ_ROLE_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, READ_GIT_STATE_TOOL, READING_OFFICE_TOOLS, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, PERSON_READING_OFFICE_TOOLS, ANSWER_DECISION_TOOL, READ_OFFICE_INSTRUCTIONS_TOOL, LIST_PROMPT_TEMPLATES_TOOL, READ_PROMPT_TEMPLATE_TOOL, POST_LINK_CARD_TOOL, SHOW_OFFICE_STATUS_TOOL, PROPOSE_PROJECT_TOOL, LIST_SOURCE_SKILLS_TOOL, READ_SKILL_UPDATE_TOOL, RUN_ENVIRONMENT_CHECK_TOOL, RUN_WORKSTATION_COMMAND_TOOL, READ_REPOSITORY_TOOL, READ_REPOSITORY_RULE, CREATE_INITIATIVE_TOOL, PERSON_OFFICE_TOOLS, CHAT_OFFICE_TOOLS, STAGE_AUTHORITY_OFFICE_TOOLS, ToolHolder, personOfficeTools, threadOfficeTools, chatOfficeTools, caretakerChatOfficeTools, ThreadRecordKind, PersonTools, personToolsRule, stageCapabilityOfficeTools, ANSWER_CONSULTATION_TOOL, ConsultationPlace, consultationOfficeTools, REMEMBER_TOOL, CHANGE_PROJECT_SETTINGS_TOOL, sessionOfficeTools, briefedMessage, briefBeforeSkillCommand, messageFromUser, LeftOutServer, withLeftOutServers, openingMessage, decisionAnswerMessage, dismissalNote, AnsweredOnTask, decisionAnswersOnTasksMessage
+- `session-instructions.ts`: SessionPerson, HeldDuties, SESSION_SHAPING_DUTIES, CONSULT_TOOL, CALLING_RULE, OPEN_DECISION_TOOL, CHAT_DECISION_RULE, DEFAULT_PERSON_CALLING_RULE, ALLOW_CHANGES_ADVICE, PROPOSE_OFFICE_SETUP_TOOL, OFFICE_SETUP_RULE, OFFICE_PROPOSALS_RULE, ENGINE_TRANSCRIPTS_RULE, OFFICE_INSTRUCTIONS_LEAD_IN, WRITING_FOR_THE_USER_RULE, READ_ROLE_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, READ_GIT_STATE_TOOL, READING_OFFICE_TOOLS, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, PERSON_READING_OFFICE_TOOLS, ANSWER_DECISION_TOOL, READ_OFFICE_INSTRUCTIONS_TOOL, LIST_PROMPT_TEMPLATES_TOOL, READ_PROMPT_TEMPLATE_TOOL, POST_LINK_CARD_TOOL, SHOW_OFFICE_STATUS_TOOL, PROPOSE_PROJECT_TOOL, LIST_SOURCE_SKILLS_TOOL, READ_SKILL_UPDATE_TOOL, RUN_ENVIRONMENT_CHECK_TOOL, RUN_WORKSTATION_COMMAND_TOOL, READ_REPOSITORY_TOOL, READ_REPOSITORY_RULE, CREATE_INITIATIVE_TOOL, QUERY_DATABASE_TOOL, PERSON_OFFICE_TOOLS, CHAT_OFFICE_TOOLS, STAGE_AUTHORITY_OFFICE_TOOLS, ToolHolder, personOfficeTools, threadOfficeTools, chatOfficeTools, caretakerChatOfficeTools, ThreadRecordKind, PersonTools, personToolsRule, stageCapabilityOfficeTools, ANSWER_CONSULTATION_TOOL, ConsultationPlace, consultationOfficeTools, REMEMBER_TOOL, CHANGE_PROJECT_SETTINGS_TOOL, sessionOfficeTools, briefedMessage, briefBeforeSkillCommand, messageFromUser, LeftOutServer, withLeftOutServers, openingMessage, decisionAnswerMessage, dismissalNote, AnsweredOnTask, decisionAnswersOnTasksMessage
 - `stage-answer.ts`: StageAnswer, stageAnswerOf
 - `stage-context-limits.ts`: StageContextLimits, StageContextLimit, DEFAULT_STAGE_CONTEXT_LIMITS, stageLimitsWithin, limitReached
 - `sub-agent-or-process-not-found.ts`: SubAgentOrProcessNotFound
@@ -380,7 +383,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `undelivered-messages.ts`: undeliveredSince, waitingMessageIds, workWithUndelivered
 - `user.fixtures.ts`: ANN_LEE, BEN_ITO, ANSWERED_BY_ANN_LEE
 - `user.ts`: UserRef, userWords, userWordsOpening, sameUser
-- Tests: activity-sessions.test.ts, auto-mode-switch.test.ts, brief.full.test.ts, brief.test.ts, canonical-call.full.test.ts, chat-activity.full.test.ts, consult-auto-mode-gates.test.ts, consult.full.test.ts, context-policy.full.test.ts, context-policy.test.ts, conversation-tabs.full.test.ts, conversations-prompts.golden.test.ts, decision.full.test.ts, decision.test.ts, files-space-mention.test.ts, files-space-tools.test.ts, held-call.test.ts, live-view.full.test.ts, mention.full.test.ts, offered-office-tools.full.test.ts, office-tool-ruling.full.test.ts, open-page.full.test.ts, people-working.full.test.ts, proposal.full.test.ts, proposal.test.ts, session-instructions.full.test.ts, session-instructions.test.ts, stage-answer.test.ts, sub-agents-and-processes.test.ts, thread-changes.full.test.ts, thread-changes.test.ts, thread-history-words.test.ts, tool-activity.full.test.ts
+- Tests: activity-sessions.test.ts, auto-mode-switch.test.ts, brief.full.test.ts, brief.test.ts, canonical-call.full.test.ts, chat-activity.full.test.ts, consult-auto-mode-gates.test.ts, consult.full.test.ts, context-policy.full.test.ts, context-policy.test.ts, conversation-tabs.full.test.ts, conversations-prompts.golden.test.ts, database-reading-rules.test.ts, decision.full.test.ts, decision.test.ts, files-space-mention.test.ts, files-space-tools.test.ts, held-call.test.ts, live-view.full.test.ts, mention.full.test.ts, offered-office-tools.full.test.ts, office-tool-ruling.full.test.ts, open-page.full.test.ts, people-working.full.test.ts, proposal.full.test.ts, proposal.test.ts, session-instructions.full.test.ts, session-instructions.test.ts, stage-answer.test.ts, sub-agents-and-processes.test.ts, thread-changes.full.test.ts, thread-changes.test.ts, thread-history-words.test.ts, tool-activity.full.test.ts
 
 ### ports/
 
@@ -389,6 +392,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `chat-activity-repository.ts`: SeenMark, ChatActivityRepository
 - `conversations-settings.fixtures.ts`: ConversationsSettingsForTests
 - `conversations-settings.ts`: ConversationsSettings
+- `database-reading.ts`: ReadableColumn, ReadableTable, DatabaseRows, DatabaseQueryRefused, DatabaseQueryFailed, DatabaseQueryOutcome, ROWS_READ, DatabaseReading
 - `files-space-mentions.ts`: MentionReader, FilesSpaceMentionSource, ThreadFilesSpaceMentions
 - `files-space-output-masks.ts`: FilesSpaceOutputMasks
 - `fire-alarm-lift-repository.ts`: FireAlarmLiftRepository

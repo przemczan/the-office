@@ -406,6 +406,7 @@ describe("the whole app, signed out", () => {
         "open_decision",
         "propose_bug_task",
         "propose_pipeline",
+        "query_database",
         "read_attachment",
         "read_git_state",
         "read_idea",

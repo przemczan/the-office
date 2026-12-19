@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { DATABASE } from "./database.js";
 import { DatabaseHealth } from "./database-health.js";
 import { DatabaseLifecycle } from "./database-lifecycle.js";
+import { DedicatedConnections } from "./dedicated-connections.js";
 import {
   createDatabasePool,
   DATABASE_POOL,
@@ -34,10 +35,11 @@ export class DatabaseModule {
           inject: [DATABASE_POOL],
           useFactory: (pool: Pool) => drizzle({ client: pool }),
         },
+        { provide: DedicatedConnections, useValue: new DedicatedConnections(url) },
         DatabaseLifecycle,
         DatabaseHealth,
       ],
-      exports: [DATABASE, DatabaseHealth],
+      exports: [DATABASE, DatabaseHealth, DedicatedConnections],
     };
   }
 }

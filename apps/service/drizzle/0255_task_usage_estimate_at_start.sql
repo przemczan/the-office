@@ -1,0 +1,1 @@
+ALTER TABLE "tasks" ADD COLUMN "usage_estimate_at_start" jsonb;

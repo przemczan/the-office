@@ -268,6 +268,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### R
 
 - **Ready to shape, ready to start (the nudge on Now)**: [2.7 Ready to shape and ready to start on Now](2.7-notifications.md#ready-to-shape-and-ready-to-start-on-now); [2.4.2 Waiting for you](2.4.2-decisions.md#waiting-for-you); [2.1.7 An item's state](2.1.7-roadmaps.md#an-items-state); screen: [Now › Waiting for you](screens/now.md#waiting-for-you)
+- **Reading the database, `query_database`**: [6 Reading the database](6-permissions-and-safety.md#reading-the-database); [2.2 Caretaker](2.2-people.md#caretaker)
 - **Re-run command**: [2.1.1 The re-run command](2.1.1-projects.md#the-re-run-command); screen: [Project page › Commands](screens/project-page.md#commands)
 - **Recovery code**: [2.10 Recovery codes](2.10-users-and-signing-in.md#recovery-codes); screen: [Account › Recovery codes](screens/account.md#recovery-codes)
 - **Reopen, reopen a Dropped Task**: [2.1.3 Reopen](2.1.3-tasks.md#reopen); screen: [Task page › Reopen window](screens/task-page.md#reopen-window)
@@ -339,7 +340,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 ### U
 
-- **Usage estimate**: [2.1.5 Usage estimates](2.1.5-planning-and-start.md#usage-estimates)
+- **Usage estimate**, and the one each Start keeps: [2.1.5 Usage estimates](2.1.5-planning-and-start.md#usage-estimates)
 - **The user's alone (the list of actions no Agent takes, each with its reason)**: [6 The user's alone](6-permissions-and-safety.md#the-users-alone); [6 The trust anchor](6-permissions-and-safety.md#the-trust-anchor)
 
 ### W
@@ -905,6 +906,7 @@ Where each default lives, by page:
   - [The workstation command tool](5.5-git-and-isolation.md#the-workstation-command-tool)
 - 6 Permissions and safety
   - [Authority by role](6-permissions-and-safety.md#authority-by-role)
+  - [Reading the database](6-permissions-and-safety.md#reading-the-database-1)
   - [A missing authority value](6-permissions-and-safety.md#a-missing-authority-value)
   - Tool loading: [5.4.1](5.4.1-engine-kinds.md#loading-by-area)
   - [Project setting changes listed](6-permissions-and-safety.md#project-setting-changes-listed)

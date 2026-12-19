@@ -5,7 +5,11 @@ import type { QueuedTask, Release, Starting } from "../../domain/queue.js";
 import type { Task } from "../../domain/task.js";
 import type { HeldAtStart } from "../../domain/task-start.js";
 import { FireAlarmRepository } from "../../ports/fire-alarm-repository.js";
-import { QueueRepository, type HeldForRelease } from "../../ports/queue-repository.js";
+import {
+  QueueRepository,
+  type EstimatesAtStart,
+  type HeldForRelease,
+} from "../../ports/queue-repository.js";
 import { PostgresQueueRepository } from "./postgres-queue-repository.js";
 import { tasks } from "./work.schema.js";
 import type { Transaction } from "./work-rows.js";
@@ -38,22 +42,27 @@ export class OwnProjectsQueueRepository extends PostgresQueueRepository {
   override async start(
     id: string,
     decide: (task: Task, held: HeldAtStart, queue: readonly QueuedTask[]) => Starting,
+    estimatesAtStart: EstimatesAtStart,
   ): Promise<Starting> {
     const own = await this.ownTaskIds();
-    return super.start(id, (task, held, queue) =>
-      decide(
-        task,
-        {
-          ...held,
-          startedTasks: held.startedTasks.filter(({ projectId }) => this.isOwn(projectId)),
-        },
-        queue.filter(({ taskId }) => own.has(taskId)),
-      ),
+    return super.start(
+      id,
+      (task, held, queue) =>
+        decide(
+          task,
+          {
+            ...held,
+            startedTasks: held.startedTasks.filter(({ projectId }) => this.isOwn(projectId)),
+          },
+          queue.filter(({ taskId }) => own.has(taskId)),
+        ),
+      estimatesAtStart,
     );
   }
 
   override release(
     decide: (queue: readonly QueuedTask[], held: HeldForRelease) => Release,
+    estimatesAtStart: EstimatesAtStart,
   ): Promise<Release> {
     return super.release((queue, held) => {
       // A queued Task's blockers are its own Project's in the tests that queue.
@@ -63,7 +72,7 @@ export class OwnProjectsQueueRepository extends PostgresQueueRepository {
         queue.filter(({ taskId }) => own.has(taskId)),
         { ...held, tasks: ownTasks },
       );
-    });
+    }, estimatesAtStart);
   }
 
   override async reorder(

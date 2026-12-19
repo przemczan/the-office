@@ -26,6 +26,7 @@ import {
   OFFICE_PROPOSALS_RULE,
   PERSON_READING_OFFICE_TOOLS,
   PROPOSE_OFFICE_SETUP_TOOL,
+  QUERY_DATABASE_TOOL,
   READ_OFFICE_INSTRUCTIONS_TOOL,
   READ_PROMPT_TEMPLATE_TOOL,
   READ_REPOSITORY_TOOL,
@@ -204,7 +205,7 @@ describe("chatOfficeTools", () => {
     expect(tools).not.toContain(PROPOSE_OFFICE_SETUP_TOOL);
   });
 
-  it("gives the Caretaker the set-up of The Office beside them, and no one else", () => {
+  it("gives the Caretaker the set-up of The Office and the database's reading beside them, and no one else", () => {
     const tools = caretakerChatOfficeTools();
 
     expect(tools).toEqual(
@@ -216,10 +217,12 @@ describe("chatOfficeTools", () => {
         LIST_PIPELINES_TOOL,
         LIST_STAGE_TEMPLATES_TOOL,
         PROPOSE_OFFICE_SETUP_TOOL,
+        QUERY_DATABASE_TOOL,
         CONSULT_TOOL,
       ]),
     );
     expect(chatOfficeTools()).not.toContain(PROPOSE_OFFICE_SETUP_TOOL);
+    expect(chatOfficeTools()).not.toContain(QUERY_DATABASE_TOOL);
     expect(new Set(tools).size).toBe(tools.length);
   });
 

@@ -35,12 +35,13 @@ import {
   TaskTakenOutOfInitiative,
 } from "../domain/task-events.js";
 import { TaskRefused } from "../domain/task-refused.js";
-import { QueueRepository } from "../ports/queue-repository.js";
+import { QueueRepository, type EstimatesAtStart } from "../ports/queue-repository.js";
 import { TaskRepository } from "../ports/task-repository.js";
 import { blockingTasks } from "../domain/task-dependencies.js";
 import { StartService } from "./start-service.js";
 import { StartConditionsReader } from "./start-conditions.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
+import { UsageEstimates } from "./usage-estimates.js";
 
 /** An Initiative in these no longer holds the Initiatives waiting for it. */
 const ENDED_INITIATIVE_STATES: ReadonlySet<InitiativeState> = new Set(["done", "dropped"]);
@@ -65,6 +66,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     private readonly events: EventBus,
     private readonly schedule: Schedule,
     private readonly starts: StartService,
+    private readonly usageEstimates: UsageEstimates,
   ) {}
 
   onModuleInit(): void {
@@ -139,10 +141,11 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
    * those whose turn met a reason that refuses Start. While the fire alarm is on, each waits.
    */
   async release(): Promise<void> {
-    const conditions = await this.conditionsOfQueued();
+    const { conditions, estimatesAtStart } = await this.readQueued();
     const { started, startedEstimates, refused, reasonsChanged, capResets } =
-      await this.queue.release((queue, held) =>
-        releaseQueue(queue, held, (taskId) => conditions.get(taskId)),
+      await this.queue.release(
+        (queue, held) => releaseQueue(queue, held, (taskId) => conditions.get(taskId)),
+        estimatesAtStart,
       );
     const startedAt = this.schedule.now();
     for (const { task } of started) {
@@ -220,11 +223,23 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     return moments.length === 0 ? this.schedule.now() : new Date(Math.min(...moments));
   }
 
-  /** Read before the hold, as Start reads them: they live in other modules. */
-  private async conditionsOfQueued(): Promise<Map<string, StartConditions>> {
+  /**
+   * What each queued Task's Start weighs, and the Usage estimate each would start with; read before
+   * the hold, as Start reads them: they live in other modules.
+   */
+  private async readQueued(): Promise<{
+    readonly conditions: Map<string, StartConditions>;
+    readonly estimatesAtStart: EstimatesAtStart;
+  }> {
     const taskIds = (await this.queue.list()).map(({ taskId }) => taskId);
-    if (taskIds.length === 0) return new Map();
+    if (taskIds.length === 0) return { conditions: new Map(), estimatesAtStart: new Map() };
     const byId = new Map((await this.tasks.findAll(taskIds)).map((task) => [task.id, task]));
-    return this.conditions.ofEach(taskIds.flatMap((taskId) => byId.get(taskId) ?? []));
+    const queued = taskIds.flatMap((taskId) => byId.get(taskId) ?? []);
+    const [conditions, estimatesAtStart] = await Promise.all([
+      this.conditions.ofEach(queued),
+      // A Parked Task's resume keeps the estimate its Start saved.
+      this.usageEstimates.estimatesAtStart(queued.filter(({ state }) => state !== "parked")),
+    ]);
+    return { conditions, estimatesAtStart };
   }
 }
