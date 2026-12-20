@@ -62,7 +62,7 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 
 ### Dismiss
 
-- Closes the Decision unanswered; shown beside Ask me again on the form in place, the compact card and the details window, only where the service allows it ([2.4.2](../2.4.2-decisions.md#sending-a-decision)): never on an approval, The Office's own Decisions, a Stage Thread's, one put to a Consultant, or one settled.
+- Closes the Decision unanswered; shown beside Ask me again on the form in place, the compact card and the details window, and beside an approval's options ([The approval card](#the-approval-card)), only where the service allows it ([2.4.2](../2.4.2-decisions.md#sending-a-decision)): never on The Office's own Decisions, a Stage Thread's, one put to a Consultant, or one settled.
 - Pressing it replaces the actions with a step (section "Dismiss"): a box "Why dismiss it?" ("Optional.", placeholder "Your general comment, sent with your next message"), the text "Closes the Decision unanswered. <asker> learns of it with your next message in the Thread.", then **Dismiss** and **Cancel**.
 - Disabled while an answer is sending.
 
@@ -93,7 +93,8 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 - Under it, a held call shows the action's title, its description (Markdown) when known, "On <subject link>" when it acts on a record, and its input as a labelled list: each key in words ("taskId" as **Task**, an id that is the subject's as its link), long texts as Markdown blocks, lists and objects as nested lists, empty values left out, Secret values by name only; a list over 20 items shows the first 20 and a fold "and <n> more" that opens the rest.
 - A collapsed disclosure, "Show the call as sent", holds the exact call as formatted JSON. An approval with no held call (the consult tool's own, or one asked before the card had words) shows its question as written.
 - One click sends the answer; there is no comment, no Ask me again, no words.
-- Disabled while the asker answers (title says why) or an answer is sending; a refusal shows "The answer wasn't sent".
+- **Dismiss** (secondary, circle-x icon, where [allowed](#dismiss)) follows the options: one click closes it unanswered with no comment and no step, its title "Closes it unanswered. <asker> learns of it with your next message in the Thread."
+- The options are disabled while the asker answers (title says why) or an answer is sending; Dismiss only while sending or until taken over. A refusal shows "The answer wasn't sent".
 
 ## The Bug Task card
 

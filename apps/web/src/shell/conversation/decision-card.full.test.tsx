@@ -299,6 +299,16 @@ describe("an approval", () => {
     });
   });
 
+  it("is dismissed in one click, with no comment, while the person still answers", async () => {
+    await rendered(card(approval, { answering: true }));
+
+    expect(buttonNamed("Deny").disabled).toBe(true);
+    await click(buttonNamed("Dismiss"));
+    await settle();
+
+    expect(answerDecision).toHaveBeenCalledWith(DECISION_ID, { kind: "dismissed" });
+  });
+
   it("shows no held call's words when it has none", async () => {
     const root = await rendered(card(approval));
 
@@ -794,9 +804,10 @@ describe("Dismiss", () => {
     ["in a Stage Thread", aDecision({ inStageThread: true })],
     ["on The Office's own", aDecision({ roleKey: null })],
     [
-      "on an approval",
+      "on an approval in a Stage Thread",
       aDecision({
         kind: "approval",
+        inStageThread: true,
         questions: [
           {
             kind: "choice",

@@ -154,18 +154,14 @@ export function isCompact(
 }
 
 /**
- * Whether the user can dismiss the Decision, closing it unanswered: an open form or request a
- * person asked the user in their own Thread. Never an approval, The Office's own, one in a Stage
+ * Whether the user can dismiss the Decision, closing it unanswered: an open form, request or
+ * approval a person asked the user in their own Thread. Never The Office's own, one in a Stage
  * Thread, one put to a Consultant, or one already answered or closed.
  */
 export function canBeDismissed(
-  decision: Pick<
-    Decision,
-    "kind" | "roleKey" | "inStageThread" | "putTo" | "formAnswer" | "closedAt"
-  >,
+  decision: Pick<Decision, "roleKey" | "inStageThread" | "putTo" | "formAnswer" | "closedAt">,
 ): boolean {
   return (
-    decision.kind !== "approval" &&
     decision.roleKey !== null &&
     !decision.inStageThread &&
     decision.putTo === null &&

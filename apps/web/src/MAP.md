@@ -298,7 +298,7 @@
 
 ### shell/branch-picker/
 
-- `branch-picker-words.ts`: BranchChoice, BranchChoices, taskBranchOf, taskOfBranch, branchChoicesOf, InitiativeChoice, initiativeChoicesOf, TaskChoice, taskChoicesOf, choiceValueOf, BRANCH_PICKER_GROUPS, FETCHING_BRANCHES, NO_BRANCH_MATCHES, TASK_BRANCH_NOTE, fetchProblemWords
+- `branch-picker-words.ts`: BranchChoice, BranchChoices, taskBranchOf, taskOfBranch, branchChoicesOf, InitiativeChoice, initiativeChoicesOf, TaskChoice, taskChoicesOf, taskChoicesOn, choiceValueOf, BRANCH_PICKER_GROUPS, FETCHING_BRANCHES, NO_BRANCH_MATCHES, TASK_BRANCH_NOTE, fetchProblemWords
 - `branch-picker.tsx`: BranchPicker, BranchChoice
 - Tests: branch-picker.test.tsx
 

@@ -784,9 +784,7 @@ describe("dismissing a Decision", () => {
 
   it("is refused where something waits on the answer, and once it is answered or closed", () => {
     expect(dismissProblems(open)).toEqual([]);
-    expect(dismissProblems(APPROVAL)).toEqual([
-      "An approval can't be dismissed: answer Allow once or Deny.",
-    ]);
+    expect(dismissProblems(APPROVAL)).toEqual([]);
     expect(dismissProblems(aDecision({ roleKey: undefined }))).toEqual([
       "The Office's own Decisions can't be dismissed: its Task waits on the answer.",
     ]);
@@ -806,9 +804,10 @@ describe("dismissing a Decision", () => {
 
   it("is refused through answerProblems alike, The Office too", () => {
     expect(answerProblems(open, dismissal)).toEqual([]);
-    expect(answerProblems(APPROVAL, dismissal, { byTheOffice: true })).toEqual([
-      "An approval can't be dismissed: answer Allow once or Deny.",
-    ]);
+    expect(answerProblems(APPROVAL, dismissal)).toEqual([]);
+    expect(
+      answerProblems(aDecision({ roleKey: undefined }), dismissal, { byTheOffice: true }),
+    ).toEqual(["The Office's own Decisions can't be dismissed: its Task waits on the answer."]);
     const inStage = aThread({
       home: TASK_HOME,
       openDecisions: [aDecision({ id: "decision-1", inStageThread: true })],

@@ -632,16 +632,13 @@ function askAgainProblems(decision: Decision): string[] {
 }
 
 /**
- * What keeps the user from dismissing the Decision (spec §2.4): an approval is answered Allow once
- * or Deny; nobody is there to tell of The Office's own; a Pipeline waits on one in a Stage Thread;
- * one put to a Consultant waits on them; and one answered or closed is no longer open.
+ * What keeps the user from dismissing the Decision (spec §2.4): nobody is there to tell of The
+ * Office's own; a Pipeline waits on one in a Stage Thread; one put to a Consultant waits on them;
+ * and one answered or closed is no longer open. An approval held no call open, so it can be.
  */
 export function dismissProblems(decision: Decision): string[] {
   if (decision.answer) return ["This Decision is answered already."];
   if (decision.closedAt) return [closedDecisionRefusal(decision)];
-  if (isApproval(decision)) {
-    return ["An approval can't be dismissed: answer Allow once or Deny."];
-  }
   if (isTheOfficesOwn(decision)) {
     return ["The Office's own Decisions can't be dismissed: its Task waits on the answer."];
   }

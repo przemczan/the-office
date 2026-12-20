@@ -95,7 +95,15 @@ export function taskChoicesOf(
   known: ProjectBranches | undefined,
   projectId: string,
 ): TaskChoice[] {
-  const branches = new Set((known?.branches ?? []).map(ownNameOf));
+  return taskChoicesOn(tasks, new Set((known?.branches ?? []).map(ownNameOf)), projectId);
+}
+
+/** As `taskChoicesOf`, among the branches named, such as those on the code host. */
+export function taskChoicesOn(
+  tasks: readonly TaskSummary[] | undefined,
+  branches: ReadonlySet<string>,
+  projectId: string,
+): TaskChoice[] {
   return (tasks ?? [])
     .filter(
       ({ id, projectId: itsProject, state }) =>

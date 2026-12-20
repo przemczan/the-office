@@ -1,8 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ManualWorkflow, Project, RefList } from "@the-office/contracts";
-import { Alert, Button, Dialog, SearchableSelect, Select } from "@the-office/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  SearchableSelect,
+  Select,
+  type SearchableSelectOption,
+} from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { ciRunQueries, startWorkflow } from "../../api/ci-runs.ts";
+import { initiativeQueries, taskQueries } from "../../api/work.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { useToast } from "../../shell/toasts.tsx";
 import { WorkflowInputControl, workflowInputValuesOf } from "../../shell/workflow-inputs.tsx";
@@ -23,10 +32,13 @@ import {
   START_A_WORKFLOW_HINT,
   START_REFUSED,
   startedToast,
-  tagLabel,
   WORKFLOW_LABEL,
   whyStartDisabled,
 } from "./ci-run-words.ts";
+import { branchChoice, refOptionsOf, type RefChoice, type RefOption } from "./ref-choices.ts";
+
+/** As many as the code host has: the select lists every match, in its groups. */
+const EVERY_MATCH = Number.POSITIVE_INFINITY;
 
 /**
  * Work › CI runs' Start a workflow: a workflow whose file declares a start by hand starts on a branch
@@ -47,9 +59,13 @@ export function StartWorkflowDialog({
   const onlyProject = projects.length === 1 ? projects[0]?.id : undefined;
   const projectId = presetProjectId ?? chosenProjectId ?? onlyProject ?? "";
   const refs = useQuery({ ...ciRunQueries.refs(projectId), enabled: projectId !== "" });
-  // The base branch until the user picks another; "" once they clear it.
-  const [chosenRef, setChosenRef] = useState<string | undefined>();
-  const ref = chosenRef ?? refs.data?.baseBranch ?? "";
+  // The base branch until the user picks another; null once they clear it.
+  const [chosenRef, setChosenRef] = useState<RefChoice | null | undefined>();
+  const refChoice =
+    chosenRef === undefined && refs.data !== undefined
+      ? branchChoice(refs.data.baseBranch)
+      : (chosenRef ?? undefined);
+  const ref = refChoice?.ref ?? "";
   const workflows = useQuery({
     ...ciRunQueries.workflows(projectId, ref),
     enabled: projectId !== "" && ref !== "",
@@ -78,7 +94,7 @@ export function StartWorkflowDialog({
     setWorkflowId(id);
     setEntered({});
   };
-  const chooseRef = (next: string): void => {
+  const chooseRef = (next: RefChoice | null): void => {
     setChosenRef(next);
     chooseWorkflow("");
   };
@@ -122,14 +138,10 @@ export function StartWorkflowDialog({
         {refs.error && <Alert tone="danger" title={refs.error.message} />}
         {refs.data?.problem != null && <Alert tone="warning" title={refs.data.problem} />}
         {projectId !== "" && (
-          <SearchableSelect
-            label={REF_LABEL}
-            hint={REF_HINT}
-            placeholder={REF_PLACEHOLDER}
-            value={ref}
-            options={refOptions(refs.data, ref)}
-            clearLabel={CLEAR_REF}
-            noMatches={NO_REF_MATCHES}
+          <RefSelect
+            projectId={projectId}
+            refs={refs.data}
+            chosen={refChoice}
             onChange={chooseRef}
           />
         )}
@@ -192,15 +204,62 @@ function WorkflowChoice({
   );
 }
 
-/** The branches, then the tags as "v1.2.0 (tag)", with the chosen ref while the list lacks it. */
-function refOptions(refs: RefList | undefined, ref: string): { value: string; label: string }[] {
-  const branches = refs?.branches ?? [];
-  const tags = (refs?.tags ?? []).filter((tag) => !branches.includes(tag));
-  const options = [
-    ...branches.map((branch) => ({ value: branch, label: branch })),
-    ...tags.map((tag) => ({ value: tag, label: tagLabel(tag) })),
-  ];
-  return ref === "" || options.some(({ value }) => value === ref)
-    ? options
-    : [{ value: ref, label: ref }, ...options];
+/**
+ * Branch or tag: the code host's refs, grouped as the Branch picker groups a Project's branches, an
+ * Initiative or a Task by its name with its branch, then the tags.
+ */
+function RefSelect({
+  projectId,
+  refs,
+  chosen,
+  onChange,
+}: {
+  readonly projectId: string;
+  readonly refs: RefList | undefined;
+  readonly chosen: RefChoice | undefined;
+  readonly onChange: (choice: RefChoice | null) => void;
+}): ReactNode {
+  const initiatives = useQuery(initiativeQueries.list());
+  const tasks = useQuery(taskQueries.list());
+  const options = refOptionsOf({
+    refs,
+    initiatives: initiatives.data,
+    tasks: tasks.data,
+    projectId,
+    chosen,
+  });
+  return (
+    <SearchableSelect
+      label={REF_LABEL}
+      hint={REF_HINT}
+      placeholder={REF_PLACEHOLDER}
+      value={chosen?.value ?? ""}
+      options={options.map(selectOptionOf)}
+      clearLabel={CLEAR_REF}
+      noMatches={NO_REF_MATCHES}
+      limit={EVERY_MATCH}
+      onChange={(value) => onChange(options.find((option) => option.value === value) ?? null)}
+    />
+  );
+}
+
+function selectOptionOf({
+  value,
+  label,
+  group,
+  branch,
+  taskTitle,
+  isBaseBranch,
+}: RefOption): SearchableSelectOption {
+  return {
+    value,
+    label,
+    group,
+    ...(branch !== undefined && {
+      alsoMatches: [branch],
+      line: <code className="start-workflow-ref-branch">{branch}</code>,
+    }),
+    ...(taskTitle !== undefined && { alsoMatches: [taskTitle], line: taskTitle }),
+    ...(isBaseBranch === true && { aside: <Badge tone="neutral">base branch</Badge> }),
+  };
 }

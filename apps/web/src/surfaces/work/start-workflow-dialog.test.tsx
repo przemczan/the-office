@@ -177,6 +177,7 @@ async function openStartWorkflow(
   sent = stubService({
     "GET /api/ci-runs": () => ({ status: 200, body: CI_RUNS }),
     "GET /api/tasks": () => ({ status: 200, body: [] }),
+    "GET /api/initiatives": () => ({ status: 200, body: [] }),
     "GET /api/projects": () => ({ status: 200, body: PROJECTS }),
     "GET /api/github": () => ({ status: 200, body: SIGNED_IN }),
     "GET /api/projects/admin-panel/refs": () => ({ status: 200, body: REFS }),

@@ -1,8 +1,9 @@
-import { Button } from "@the-office/ui";
+import { Button, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { MarkdownText } from "../markdown-text.tsx";
 import { ChangedFields } from "./changed-fields.tsx";
 import { useTakeOver } from "./decision-drafts.tsx";
+import { canBeDismissed, dismissedAnswer } from "./decision-form-words.ts";
 import { HeldCallCard } from "./held-call-card.tsx";
 import {
   AnswerRefused,
@@ -19,7 +20,8 @@ import {
 
 /**
  * The approval of a call past a Hard switch (spec §2.4): a card of its own, never a question of a
- * form. Each option, Allow once or Deny, is sent in one click, with no comment and no Ask me again.
+ * form. Each option, Allow once or Deny, is sent in one click, with no comment and no Ask me again;
+ * so is Dismiss, where the user can close it unanswered, which starts no turn.
  */
 export function ApprovalCard({
   decision,
@@ -63,6 +65,22 @@ export function ApprovalCard({
             {option}
           </Button>
         ))}
+        {canBeDismissed(decision) && (
+          // Starts no turn, so it doesn't wait for the asker to finish.
+          <Button
+            variant="secondary"
+            iconLeft={<Icon name="circle-x" size={13} />}
+            disabled={locked || sending.isPending}
+            title={
+              locked
+                ? TAKE_IT_OVER_FIRST
+                : `Closes it unanswered. ${asker} learns of it with your next message in the Thread.`
+            }
+            onClick={() => sending.mutate(dismissedAnswer(""))}
+          >
+            Dismiss
+          </Button>
+        )}
       </div>
       {sending.error && <AnswerRefused error={sending.error} />}
       <AnsweringHints

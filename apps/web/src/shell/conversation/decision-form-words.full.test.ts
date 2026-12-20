@@ -192,8 +192,6 @@ describe("the Decision in short", () => {
       closedAt: null,
     } as const;
     expect(canBeDismissed(open)).toBe(true);
-    expect(canBeDismissed({ ...open, kind: "request" })).toBe(true);
-    expect(canBeDismissed({ ...open, kind: "approval" })).toBe(false);
     expect(canBeDismissed({ ...open, roleKey: null })).toBe(false);
     expect(canBeDismissed({ ...open, inStageThread: true })).toBe(false);
     expect(canBeDismissed({ ...open, putTo: "reviewer" })).toBe(false);
