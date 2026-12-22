@@ -78,6 +78,11 @@ export const COLUMNS: readonly Column[] = [
   },
 ];
 
+/** Whether the column is Queued, which shows the queue for Start in its own order. */
+export function isQueued({ key }: Column): boolean {
+  return key === "queued";
+}
+
 /** The column's cards among `tasks`, in the order they show. */
 export function cardsIn(
   column: Column,

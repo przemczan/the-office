@@ -375,10 +375,15 @@ describe("startReasons", () => {
 
     expect(startReasons(ready, lowered, held([started("a")], blockers))).toEqual(
       waiting(
-        { reason: 'Blocked by "Queue schema", which must be Done first.', short: "Blocked" },
+        {
+          reason: 'Blocked by "Queue schema", which must be Done first.',
+          short: "Blocked",
+          otherWork: true as const,
+        },
         {
           reason: 'Blocked by "Sync protocol messages", which must be Done first.',
           short: "Blocked",
+          otherWork: true as const,
         },
         {
           reason: "The Office-wide limit is reached: the only desk is in use.",
@@ -402,7 +407,11 @@ describe("startReasons", () => {
     expect(startReasons(ready, conditions, paused)).toEqual(
       waiting(
         { reason: "The fire alarm is on.", short: "Fire alarm on" },
-        { reason: "The Initiative is paused.", short: "Initiative paused" },
+        {
+          reason: "The Initiative is paused.",
+          short: "Initiative paused",
+          otherWork: true as const,
+        },
       ),
     );
   });
@@ -410,21 +419,37 @@ describe("startReasons", () => {
   it("waits while the Task's Initiative waits for a record not yet Done, after its blockers", () => {
     const blocker = aTask({ id: "blocker", title: "Queue schema", state: "ready" });
     const waits: Wait[] = [
-      { reason: "Waits for the Initiative Billing", short: "Waits for Billing" },
-      { reason: "Waits for the Idea Invoices, not yet shaped", short: "Waits for Invoices" },
+      {
+        reason: "Waits for the Initiative Billing",
+        short: "Waits for Billing",
+        otherWork: true as const,
+      },
+      {
+        reason: "Waits for the Idea Invoices, not yet shaped",
+        short: "Waits for Invoices",
+        otherWork: true as const,
+      },
     ];
     const heldByWaits = { ...held([], [blocker]), initiativeWaits: waits };
 
     expect(startReasons(ready, conditions, heldByWaits)).toEqual(
       waiting(
-        { reason: 'Blocked by "Queue schema", which must be Done first.', short: "Blocked" },
+        {
+          reason: 'Blocked by "Queue schema", which must be Done first.',
+          short: "Blocked",
+          otherWork: true as const,
+        },
         ...waits,
       ),
     );
   });
 
   it("weighs an Initiative's waits past the usage caps and past the limits too", () => {
-    const wait = { reason: "Waits for the Initiative Billing", short: "Waits for Billing" };
+    const wait = {
+      reason: "Waits for the Initiative Billing",
+      short: "Waits for Billing",
+      otherWork: true as const,
+    };
     const heldByWait = { ...held([]), initiativeWaits: [wait] };
     const capped = { ...conditions, ...onWorkWithPersonal(60, 70) };
 

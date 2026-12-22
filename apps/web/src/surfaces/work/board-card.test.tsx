@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { Task } from "@the-office/contracts";
+import type { QueuedTask, Task } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,6 +51,7 @@ async function card(task: Task, extra: Partial<BoardCardProps> = {}): Promise<HT
           blockers={[]}
           peopleWorking={[]}
           stageName={undefined}
+          draggable={false}
           dragging={false}
           dropBefore={false}
           dropAfter={false}
@@ -189,5 +190,48 @@ describe("a board card on a phone", () => {
 
     expect(link?.getAttribute("aria-disabled")).toBe("true");
     expect(click.defaultPrevented).toBe(true);
+  });
+});
+
+describe("a queued card in the Queued column", () => {
+  beforeEach(() => vi.stubGlobal("fetch", () => Promise.resolve(Response.json([]))));
+  afterEach(() => {
+    act(() => root?.unmount());
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
+  const READY: Task = { ...TASK, state: "ready" };
+  const queued = (heldByOtherWork: boolean): QueuedTask => ({
+    taskId: TASK.id,
+    place: 3,
+    queuedAt: "2026-11-14T09:00:00.000Z",
+    reasons: [],
+    shortReasons: [],
+    usageShortReasons: [],
+    heldByOtherWork,
+    behind: [],
+  });
+
+  it("shows its place in the queue, with a readable name", async () => {
+    const page = await card(READY, { queued: queued(false), inQueuedColumn: true });
+
+    expect(page.querySelector('[role="img"][aria-label="Place 3"]')?.textContent).toBe("3");
+  });
+
+  it("looks quieter only while other work holds it", async () => {
+    const held = await card(READY, { queued: queued(true), inQueuedColumn: true });
+    expect(held.querySelector(".board-card.held-by-other-work")).not.toBeNull();
+    act(() => root?.unmount());
+
+    const next = await card(READY, { queued: queued(false), inQueuedColumn: true });
+    expect(next.querySelector(".board-card.held-by-other-work")).toBeNull();
+  });
+
+  it("leaves a Parked card's queued resume in In progress as it is", async () => {
+    const page = await card({ ...TASK, state: "parked" }, { queued: queued(true) });
+
+    expect(page.querySelector('[aria-label="Place 3"]')).toBeNull();
+    expect(page.querySelector(".held-by-other-work")).toBeNull();
   });
 });

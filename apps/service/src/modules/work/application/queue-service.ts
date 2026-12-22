@@ -13,15 +13,19 @@ import { WaitAdded, WaitRemoved, WaitsChangedOnShaping } from "../domain/wait-ev
 import { OfficeWideLimitChanged, UsageSettingsChanged } from "../domain/office-limit-events.js";
 import { nextCapRelease } from "../domain/cap-waits.js";
 import {
+  moveInQueue,
   moveToTopOfQueue,
   moveUpInQueue,
+  putBlockersFirst,
   queueOrder,
   releaseQueue,
   type QueuedTask,
+  type QueueReordering,
 } from "../domain/queue.js";
+import type { QueueTarget, QueueTie, TiedInQueue } from "../domain/queue-order.js";
 import {
+  QueueOrderChanged,
   TaskLeftQueue,
-  TaskMovedUpInQueue,
   TaskQueued,
   TaskQueueReasonsChanged,
 } from "../domain/queue-events.js";
@@ -46,11 +50,28 @@ import { UsageEstimates } from "./usage-estimates.js";
 /** An Initiative in these no longer holds the Initiatives waiting for it. */
 const ENDED_INITIATIVE_STATES: ReadonlySet<InitiativeState> = new Set(["done", "dropped"]);
 
+/** A Task tied to the ones moved in the queue, as a blocker or as a waiting Task. */
+export interface TaskTiedInQueue {
+  readonly id: string;
+  readonly title: string;
+  readonly as: QueueTie;
+}
+
+/** What moving Tasks in the queue did. */
+export interface MovedInQueue {
+  readonly changed: boolean;
+  /** The Tasks not asked for that moved with them, in the queue's order. */
+  readonly movedAlong: readonly TaskTiedInQueue[];
+  /** Those that kept their place and stopped the move short, in the queue's order. */
+  readonly stayedWith: readonly TaskTiedInQueue[];
+}
+
 /**
  * The one Office-wide queue for Start (spec §2.1, "A queue for Start"): its Tasks start by
  * themselves, first place first among those that can, whenever a blocker may have ended, a desk, a
- * Project or a person may have freed up or a cap may allow it; the user takes one out or moves it
- * up. The queue is kept, so it releases on after a restart.
+ * Project or a person may have freed up or a cap may allow it; the user takes one out or moves
+ * them. A queued blocker always stays above the Tasks waiting for it (`queue-order.ts`). The queue is
+ * kept, so it releases on after a restart.
  */
 @Injectable()
 export class QueueService implements OnModuleInit, OnModuleDestroy {
@@ -82,6 +103,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     // Or held by one more, which its reasons name.
     this.events.subscribe(TaskDependencyAdded, async ({ taskId }) => {
       await this.queueResumeOfParked(taskId);
+      await this.putBlockersFirst();
       await this.release();
     });
     // A queued Task may leave a paused Initiative, or join one, which its reasons name.
@@ -173,16 +195,58 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     await this.events.publish(new TaskLeftQueue(taskId, "taken-out"));
   }
 
-  /** Move up: one place, past the Task ahead of it. */
-  async moveUp(taskId: string): Promise<void> {
-    await this.queue.reorder((queue) => moveUpInQueue(queue, taskId));
-    await this.events.publish(new TaskMovedUpInQueue(taskId));
+  /** Move up: past the nearest Task ahead that isn't one of its own blockers, which come along. */
+  async moveUp(taskId: string): Promise<MovedInQueue> {
+    return this.moved(
+      await this.reorder((queue, blockers) => moveUpInQueue(queue, blockers, taskId)),
+    );
   }
 
-  /** Move to top: to the first place, ahead of every other queued Task. */
-  async moveToTop(taskId: string): Promise<void> {
-    await this.queue.reorder((queue) => moveToTopOfQueue(queue, taskId));
-    await this.events.publish(new TaskMovedUpInQueue(taskId));
+  /** Move to top: ahead of every other queued Task but its own blockers, which come along. */
+  async moveToTop(taskId: string): Promise<MovedInQueue> {
+    return this.moved(
+      await this.reorder((queue, blockers) => moveToTopOfQueue(queue, blockers, taskId)),
+    );
+  }
+
+  /** Moves the Tasks together, just before or just after another queued one, in their order. */
+  async move(taskIds: readonly string[], target: QueueTarget): Promise<MovedInQueue> {
+    return this.moved(
+      await this.reorder((queue, blockers) => moveInQueue(queue, blockers, taskIds, target)),
+    );
+  }
+
+  /**
+   * Puts each queued blocker above the Tasks waiting for it: after a dependency is added, and once
+   * as the service starts, for a queue saved before the rule.
+   */
+  async putBlockersFirst(): Promise<void> {
+    await this.reorder(putBlockersFirst);
+  }
+
+  private async reorder(
+    change: Parameters<QueueRepository["reorder"]>[0],
+  ): Promise<QueueReordering> {
+    const reordering = await this.queue.reorder(change);
+    if (reordering.replaced.length > 0) await this.events.publish(new QueueOrderChanged());
+    return reordering;
+  }
+
+  private async moved({
+    replaced,
+    movedAlong,
+    stayedWith,
+  }: QueueReordering): Promise<MovedInQueue> {
+    const tied = [...movedAlong, ...stayedWith].map(({ taskId }) => taskId);
+    const tasks = tied.length === 0 ? [] : await this.tasks.findAll(tied);
+    const titles = new Map(tasks.map(({ id, title }) => [id, title]));
+    const named = (ties: readonly TiedInQueue[]): TaskTiedInQueue[] =>
+      ties.map(({ taskId, as }) => ({ id: taskId, title: titles.get(taskId) ?? taskId, as }));
+    return {
+      changed: replaced.length > 0,
+      movedAlong: named(movedAlong),
+      stayedWith: named(stayedWith),
+    };
   }
 
   /**

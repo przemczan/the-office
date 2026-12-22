@@ -4,6 +4,7 @@ import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { isInitiativePaused } from "../domain/initiative-pause.js";
+import { QueueOrderChanged } from "../domain/queue-events.js";
 import { startOrQueue, type OverlapChoice, type Starting } from "../domain/queue.js";
 import type { Task, TaskSummary } from "../domain/task.js";
 import { blockingTasks } from "../domain/task-dependencies.js";
@@ -104,12 +105,13 @@ export class StartService {
       ]);
       const started = await this.queue.start(
         id,
-        (taskInHold, held, queue) =>
+        (taskInHold, held, queue, blockers) =>
           startOrQueue(taskInHold, conditions, held, queue, {
             now: this.schedule.now(),
             onOverlap,
             usageCaps,
             limits,
+            blockers,
             by,
           }),
         estimatesAtStart,
@@ -124,6 +126,9 @@ export class StartService {
     });
     const event = starting.kind === "started" ? starting.change.event : starting.event;
     if (event) await this.events.publish(event);
+    if (starting.kind === "queued" && starting.replaced.length > 0) {
+      await this.events.publish(new QueueOrderChanged());
+    }
     return starting;
   }
 

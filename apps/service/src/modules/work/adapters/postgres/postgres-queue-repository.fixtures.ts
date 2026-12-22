@@ -1,7 +1,8 @@
 import { inArray } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import type { ProviderOverride } from "../../../../../test/test-application.js";
-import type { QueuedTask, Release, Starting } from "../../domain/queue.js";
+import type { QueuedTask, QueueReordering, Release, Starting } from "../../domain/queue.js";
+import type { QueuedBlockers } from "../../domain/queue-order.js";
 import type { Task } from "../../domain/task.js";
 import type { HeldAtStart } from "../../domain/task-start.js";
 import { FireAlarmRepository } from "../../ports/fire-alarm-repository.js";
@@ -41,13 +42,18 @@ export class OwnProjectsQueueRepository extends PostgresQueueRepository {
 
   override async start(
     id: string,
-    decide: (task: Task, held: HeldAtStart, queue: readonly QueuedTask[]) => Starting,
+    decide: (
+      task: Task,
+      held: HeldAtStart,
+      queue: readonly QueuedTask[],
+      blockers: QueuedBlockers,
+    ) => Starting,
     estimatesAtStart: EstimatesAtStart,
   ): Promise<Starting> {
     const own = await this.ownTaskIds();
     return super.start(
       id,
-      (task, held, queue) =>
+      (task, held, queue, blockers) =>
         decide(
           task,
           {
@@ -55,6 +61,7 @@ export class OwnProjectsQueueRepository extends PostgresQueueRepository {
             startedTasks: held.startedTasks.filter(({ projectId }) => this.isOwn(projectId)),
           },
           queue.filter(({ taskId }) => own.has(taskId)),
+          blockers,
         ),
       estimatesAtStart,
     );
@@ -76,10 +83,15 @@ export class OwnProjectsQueueRepository extends PostgresQueueRepository {
   }
 
   override async reorder(
-    change: (queue: readonly QueuedTask[]) => readonly QueuedTask[],
-  ): Promise<void> {
+    change: (queue: readonly QueuedTask[], blockers: QueuedBlockers) => QueueReordering,
+  ): Promise<QueueReordering> {
     const own = await this.ownTaskIds();
-    await super.reorder((queue) => change(queue.filter(({ taskId }) => own.has(taskId))));
+    return super.reorder((queue, blockers) =>
+      change(
+        queue.filter(({ taskId }) => own.has(taskId)),
+        blockers,
+      ),
+    );
   }
 
   private isOwn(projectId: string): boolean {

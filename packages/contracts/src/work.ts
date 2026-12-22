@@ -1720,6 +1720,12 @@ export const queuedTaskSchema = z.object({
    * empty for a Task queued before they were kept, until the queue's next release.
    */
   usageShortReasons: z.array(z.string()),
+  /**
+   * Whether other work holds it, whatever else does: a blocker, what its Initiative waits for, its
+   * Initiative's Pause or an Overlap; false for a Task queued before this was kept, until the
+   * queue's next release.
+   */
+  heldByOtherWork: z.boolean(),
   /** The Tasks it was queued behind for an Overlap, each until it is Done, Dropped or Parked. */
   behind: z.array(z.uuid()),
 });
@@ -1727,10 +1733,53 @@ export type QueuedTask = z.infer<typeof queuedTaskSchema>;
 
 /**
  * GET /queue: every queued Task, first place first. DELETE /queue/:taskId takes one out;
- * POST /queue/:taskId/move-up moves it one place up; POST /queue/:taskId/move-to-top moves it to
- * the first place.
+ * POST /queue/:taskId/move-up moves it past the Task ahead of it; POST /queue/:taskId/move-to-top
+ * moves it to the top; POST /queue/move moves Tasks next to another queued one.
  */
 export const queueSchema = z.array(queuedTaskSchema);
+
+/** A Task tied to the ones moved: they wait for it ("blocker"), or it waits for one ("waiting"). */
+export const taskTiedInQueueSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  as: z.enum(["blocker", "waiting"]),
+});
+export type TaskTiedInQueue = z.infer<typeof taskTiedInQueueSchema>;
+
+/**
+ * What a move in the queue did. A Task never sits above a blocker that is queued too, so they move
+ * together, or the blocker or waiting Task that kept its place stops the move short.
+ */
+export const movedInQueueSchema = z.object({
+  /** Whether the queue's order changed at all. */
+  changed: z.boolean(),
+  /** The Tasks not asked for that moved along, in the queue's order. */
+  movedAlong: z.array(taskTiedInQueueSchema),
+  /** The Tasks that kept their place and stopped the move short, in the queue's order. */
+  stayedWith: z.array(taskTiedInQueueSchema),
+});
+export type MovedInQueue = z.infer<typeof movedInQueueSchema>;
+
+/** POST /queue/move: the Tasks to move, together, and the queued Task they land next to. */
+export const moveInQueueInputSchema = z
+  .object({
+    taskIds: z
+      .array(z.uuid())
+      .min(1)
+      .describe("The ids of the queued Tasks to move; they land together, in the queue's order."),
+    before: z
+      .uuid()
+      .optional()
+      .describe("The id of the queued Task they land just before. Give this or after."),
+    after: z
+      .uuid()
+      .optional()
+      .describe("The id of the queued Task they land just after. Give this or before."),
+  })
+  .refine(({ before, after }) => (before === undefined) !== (after === undefined), {
+    message: "Give either before or after, not both.",
+  });
+export type MoveInQueueInput = z.infer<typeof moveInQueueInputSchema>;
 
 /**
  * POST /tasks/:id/start: the Task, In progress, or still Ready with its place in the queue when
@@ -2442,7 +2491,8 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
     refusals: z.array(z.string()),
   }),
   webEventSchema.extend({ type: z.literal("task.queue-reasons-changed"), taskId: z.uuid() }),
-  webEventSchema.extend({ type: z.literal("task.moved-up-in-queue"), taskId: z.uuid() }),
+  /** Tasks were moved in the queue, or a blocker was put above the Tasks waiting for it. */
+  webEventSchema.extend({ type: z.literal("queue.order-changed") }),
   webEventSchema.extend({ type: z.literal("task.archived"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.restored"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.priority-changed"), taskId: z.uuid() }),
@@ -2957,13 +3007,14 @@ export const TAKE_OUT_OF_QUEUE_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
-/** Office action: Move the Task up one place in the queue. */
+/** Office action: Move the Task up in the queue. */
 export const MOVE_UP_IN_QUEUE_ACTION = officeAction({
   name: "move_up_in_queue",
   title: "Move a Task up in the queue",
-  description: "Moves a queued Task up one place, past the Task ahead of it.",
+  description:
+    "Moves a queued Task up, past the nearest Task ahead of it that isn't one of its own blockers; those come along.",
   input: z.object({ taskId: taskIdInput }),
-  answer: z.object({}),
+  answer: movedInQueueSchema,
   route: { method: "POST", path: "/queue/:taskId/move-up" },
   area: "work",
   group: "movingWork",
@@ -2974,13 +3025,30 @@ export const MOVE_UP_IN_QUEUE_ACTION = officeAction({
 export const MOVE_TO_TOP_OF_QUEUE_ACTION = officeAction({
   name: "move_to_top_of_queue",
   title: "Move a Task to the top of the queue",
-  description: "Moves a queued Task to the first place, ahead of every other queued Task.",
+  description:
+    "Moves a queued Task to the top, ahead of every other queued Task but its own blockers, which come along.",
   input: z.object({ taskId: taskIdInput }),
-  answer: z.object({}),
+  answer: movedInQueueSchema,
   route: { method: "POST", path: "/queue/:taskId/move-to-top" },
   area: "work",
   group: "movingWork",
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Office action: Move Tasks anywhere in the queue. */
+export const MOVE_IN_QUEUE_ACTION = officeAction({
+  name: "move_in_queue",
+  title: "Move Tasks in the queue",
+  description:
+    "Moves one or more queued Tasks together, just before or just after another queued Task, whatever Initiative each is in. A Task never sits above a blocker that is queued too: a blocker, or a Task waiting for one moved, comes along, and the answer names it.",
+  input: moveInQueueInputSchema,
+  answer: movedInQueueSchema,
+  route: { method: "POST", path: "/queue/move" },
+  area: "work",
+  group: "movingWork",
+  // The Tasks move as one: the first stands for them in the record of the call.
+  subject: ({ taskIds }) => ({ kind: "task", id: taskIds[0]! }),
+  otherSubjects: ({ taskIds }) => taskIds.slice(1).map((id) => ({ kind: "task", id })),
 });
 
 /** Office action: Resolve conflicts on the pull request the Task opened. */
@@ -3268,6 +3336,7 @@ export const WORK_OFFICE_ACTIONS = [
   TAKE_OUT_OF_QUEUE_ACTION,
   MOVE_UP_IN_QUEUE_ACTION,
   MOVE_TO_TOP_OF_QUEUE_ACTION,
+  MOVE_IN_QUEUE_ACTION,
   RESOLVE_CONFLICTS_ACTION,
   SAVE_VIEW_ACTION,
   DELETE_VIEW_ACTION,

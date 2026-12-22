@@ -33,7 +33,7 @@ import { ActionRunStarted, ActionRunStateChanged } from "../../actions/index.js"
 import { TestInstanceLaunched, TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   TaskLeftQueue,
-  TaskMovedUpInQueue,
+  QueueOrderChanged,
   TaskQueued,
   TaskQueueReasonsChanged,
   TaskResumed,
@@ -71,7 +71,7 @@ const SOURCE_CHANGES: readonly DomainEventClass[] = [
   TaskQueued,
   TaskLeftQueue,
   TaskQueueReasonsChanged,
-  TaskMovedUpInQueue,
+  QueueOrderChanged,
   StageRunStarted,
   StageRunEnded,
   GateReached,

@@ -14,10 +14,16 @@ import { usePlanner } from "../../shell/work/use-planner.ts";
 import { useWaitingOnYouInItsState } from "../../shell/work/waiting-on-you.ts";
 import { NOT_STARTED, PRIORITY_NAMES } from "../../shell/work/work-words.ts";
 import { InitiativeBlock } from "./board-block.tsx";
-import { blockDropRefusal, cardsOfBlock, columnBlocks, type ColumnItem } from "./board-blocks.ts";
+import {
+  blockDropRefusal,
+  cardsOfBlock,
+  columnBlocks,
+  queuedBlocks,
+  type ColumnItem,
+} from "./board-blocks.ts";
 import { BoardCard } from "./board-card.tsx";
 import { ColumnChips, useChosenColumn } from "./board-column-chips.tsx";
-import { cardsIn, COLUMNS, queuedResumeOf, type Column } from "./board-columns.ts";
+import { cardsIn, COLUMNS, isQueued, queuedResumeOf, type Column } from "./board-columns.ts";
 import { isOnBoard } from "../../shell/work/work-words.ts";
 import { GroupedBoard, type PhoneColumns } from "./board-group.tsx";
 import { useBoardGroupFolds } from "./board-group-folds.ts";
@@ -28,10 +34,17 @@ import {
   placementAmong,
   placementByStep,
 } from "./board-placement.ts";
+import {
+  queueTargetAt,
+  queueTargetByStep,
+  type QueuePointer,
+  type QueueTarget,
+} from "./board-queue.ts";
 import { blockingTasksOf } from "../../shell/work/initiative-progress.ts";
 import { FilterBar } from "./filter-bar.tsx";
 import { ReorderBar } from "./board-reorder.tsx";
 import { useDragEdgeScroll } from "./use-drag-edge-scroll.ts";
+import { useMovingInQueue } from "./use-moving-in-queue.ts";
 import { useBoardFilters, useBoardGrouping } from "./use-board-filters.ts";
 import { useCurrentStage, usePeopleWorking } from "./working-mark.tsx";
 
@@ -43,8 +56,6 @@ type DropTarget =
   { readonly before: string } | { readonly after: string } | { readonly endOf: string };
 
 const STATE_REFUSAL = "A Task changes state through its actions: Plan, Mark Ready, Start.";
-const PHONE_NOTE =
-  "A Task changes state through the actions in its card's More, never by moving columns. Reorder, in the same More, moves a card up or down within its column.";
 const GROUP_REFUSAL =
   "A card moves only within its own group: the board doesn't change a Task's Initiative.";
 
@@ -53,7 +64,8 @@ const GROUP_REFUSAL =
  * Initiative while the switch says so (`board-groups.ts`); otherwise each column gathers an
  * Initiative's cards into a block (`board-blocks.ts`), unless the Initiative filter is set. A card
  * that hasn't started drags within its column, inside its own group or block; dropped among another
- * priority, it takes it. A queued card doesn't drag: its order is the queue's.
+ * priority, it takes it. Queued shows the queue for Start as it is: ungrouped, its blocks hold
+ * neighbouring cards only, and a card or a whole block drags anywhere in it (`board-queue.ts`).
  */
 export function Board(): ReactNode {
   const tasks = useQuery(taskQueries.list());
@@ -71,13 +83,17 @@ export function Board(): ReactNode {
   const onBoard = tasks.data?.filter(isOnBoard) ?? [];
   const matching = onBoard.filter(shows);
   const [dragged, setDragged] = useState<TaskSummary>();
+  // The queued cards dragged together in Queued: one card, or a block's by its head.
+  const [draggedInQueue, setDraggedInQueue] = useState<readonly TaskSummary[]>();
+  const dragging = dragged !== undefined || draggedInQueue !== undefined;
   const [target, setTarget] = useState<DropTarget>();
   const [outlined, setOutlined] = useState<string>();
   const [importingIssues, setImportingIssues] = useState(false);
   const issueImport =
     projects.data && issueImportOf(projects.data, (id) => projectFilter.shows([id]));
   const placing = usePlacing();
-  useDragEdgeScroll(dragged !== undefined);
+  const movingInQueue = useMovingInQueue();
+  useDragEdgeScroll(dragging);
   const phone = usePhone();
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const { chosen, choose } = useChosenColumn(phone ? scroller : null, COLUMNS.length);
@@ -111,8 +127,10 @@ export function Board(): ReactNode {
   const blockOf = (task: TaskSummary): string =>
     blockInitiatives?.some(({ id }) => id === task.initiativeId) ? groupKeyOf(task) : NO_INITIATIVE;
 
+  /** Also as a drag starts: one whose card left its column meanwhile never told of its end. */
   const endDrag = (): void => {
     setDragged(undefined);
+    setDraggedInQueue(undefined);
     setTarget(undefined);
   };
 
@@ -163,6 +181,7 @@ export function Board(): ReactNode {
     event.preventDefault();
     const task = dragged;
     endDrag();
+    if (draggedInQueue) showToast(STATE_REFUSAL);
     if (!task) return;
     if (!column.holds(task, queue)) {
       showToast(STATE_REFUSAL);
@@ -177,6 +196,23 @@ export function Board(): ReactNode {
     const cards = cardsOfBlock(items, over);
     const placement = placementAmong(cards, task, landingBefore(cards, task, event, over));
     if (placement) placing.mutate({ task, placement });
+  };
+
+  const moveInQueue = (moving: readonly TaskSummary[], to: QueueTarget): void =>
+    movingInQueue.mutate({ taskIds: moving.map(({ id }) => id), ...to });
+
+  /** Drops the dragged queued cards among `cards`, Queued's, whatever Initiative each is in. */
+  const dropInQueue = (column: Column, cards: readonly TaskSummary[], event: DragEvent): void => {
+    event.preventDefault();
+    // One that started or left the queue since the drag began stays out of the move.
+    const moving = draggedInQueue?.filter((task) => column.holds(task, queue)) ?? [];
+    endDrag();
+    if (moving.length === 0) {
+      if (dragging) showToast(STATE_REFUSAL);
+      return;
+    }
+    const to = queueTargetAt(cards, moving, queuePointerAt(event));
+    if (to) moveInQueue(moving, to);
   };
 
   /** The cards a Reorder step moves `task` among: its block, its group's cell, or its column. */
@@ -195,6 +231,11 @@ export function Board(): ReactNode {
     column: Column,
   ): { readonly onUp?: () => void; readonly onDown?: () => void } => {
     const stepper = (direction: "up" | "down"): (() => void) | undefined => {
+      if (isQueued(column)) {
+        const cards = cardsIn(column, matching.filter(inProjectFilter), queue);
+        const to = queueTargetByStep(cards, task, direction, { tasks: tasks.data ?? [], queue });
+        return to && (() => moveInQueue([task], to));
+      }
       const placement = placementByStep(stepScope(task, column), task, direction);
       return placement ? () => placing.mutate({ task, placement }) : undefined;
     };
@@ -212,8 +253,11 @@ export function Board(): ReactNode {
     const peopleWorking = peopleWorkingOn(task.id);
     const queued = queuedResumeOf(task, queue);
     const column = COLUMNS.find((each) => each.holds(task, queue));
-    // Only a card that hasn't started moves, as by a drag; a phone moves it with buttons.
-    const movable = column && NOT_STARTED.includes(task.state) && !queued;
+    const inQueuedColumn = column !== undefined && isQueued(column);
+    // A card that hasn't started moves within its column, as by a drag; a phone moves it with
+    // buttons. Grouped, Queued shows only part of the queue in each cell, so its cards don't move.
+    const placeable = column && NOT_STARTED.includes(task.state) && !queued;
+    const movable = placeable || (inQueuedColumn && !grouping.grouped);
     const reorderable = phone && movable;
     return (
       <BoardCard
@@ -227,12 +271,18 @@ export function Board(): ReactNode {
         blockers={blockingTasksOf(task, tasks.data ?? [])}
         peopleWorking={peopleWorking}
         stageName={currentStageOf(task.id)?.name}
-        dragging={dragged?.id === task.id}
+        inQueuedColumn={inQueuedColumn}
+        draggable={movable === true}
+        dragging={(draggedInQueue ?? [dragged]).some((moving) => moving?.id === task.id)}
         dropBefore={target !== undefined && "before" in target && target.before === task.id}
         dropAfter={target !== undefined && "after" in target && target.after === task.id}
-        onDragStart={() => setDragged(task)}
+        onDragStart={() => {
+          endDrag();
+          if (inQueuedColumn) setDraggedInQueue([task]);
+          else setDragged(task);
+        }}
         onDragEnd={endDrag}
-        moveToTop={movable ? () => moveToTopOf(task, column) : undefined}
+        moveToTop={placeable ? () => moveToTopOf(task, column) : undefined}
         reorderItem={
           reorderable
             ? {
@@ -266,7 +316,7 @@ export function Board(): ReactNode {
     <div
       className="board-cards"
       onDragOver={(event) => {
-        if (!dragged) return;
+        if (!dragging) return;
         event.preventDefault();
         setTarget(targetOf(event));
       }}
@@ -285,10 +335,11 @@ export function Board(): ReactNode {
       if (!initiative) return item.cards.map(cardOf);
       return (
         <InitiativeBlock
-          key={item.initiativeId}
+          key={item.key}
           initiative={initiative}
           column={column}
           cards={item.cards}
+          continued={item.continued}
           outlined={outlined === item.initiativeId}
           landing={
             dragged !== undefined &&
@@ -296,10 +347,23 @@ export function Board(): ReactNode {
             column.holds(dragged, queue)
           }
           onOutline={(initiativeId) => {
-            if (!dragged) setOutlined(initiativeId);
+            if (!dragging) setOutlined(initiativeId);
           }}
           renderCard={cardOf}
-          showAll={reordering === column.key}
+          showAll={isQueued(column) || reordering === column.key}
+          drag={
+            isQueued(column) && !phone
+              ? {
+                  onStart: () => {
+                    // The head leaves the pointer as its block moves, so nothing would clear it.
+                    setOutlined(undefined);
+                    endDrag();
+                    setDraggedInQueue(item.cards);
+                  },
+                  onEnd: endDrag,
+                }
+              : undefined
+          }
         />
       );
     });
@@ -318,7 +382,9 @@ export function Board(): ReactNode {
         chosen,
         onChoose: choose,
         scrollerRef: setScroller,
-        bar: reordering !== undefined && <ReorderBar onDone={endReorder} />,
+        bar: reordering !== undefined && (
+          <ReorderBar inQueue={reordering === "queued"} onDone={endReorder} />
+        ),
       }
     : undefined;
 
@@ -368,6 +434,16 @@ export function Board(): ReactNode {
           cardsOf={(column) => cardsIn(column, matching.filter(inProjectFilter), queue)}
           draggingIn={draggingIn}
           cardsArea={(column, cards) => {
+            if (isQueued(column)) {
+              return cardsArea({
+                children: itemsOf(column, queuedBlocks(cards, blockOf)),
+                isEmpty: cards.length === 0,
+                targetOf: (event) =>
+                  draggedInQueue && queueTargetAt(cards, draggedInQueue, queuePointerAt(event)),
+                onDrop: (event) => dropInQueue(column, cards, event),
+                emptyNote: true,
+              });
+            }
             const items = columnBlocks(cards, blockOf);
             return cardsArea({
               children: itemsOf(column, items),
@@ -413,7 +489,9 @@ export function Board(): ReactNode {
       )}
       <p className="board-note">
         <Icon name={phone ? "arrow-up-down" : "grip-vertical"} size={13} />
-        {phone ? PHONE_NOTE : boardNote(grouping.grouped, blockInitiatives !== undefined)}
+        {phone
+          ? phoneNote(grouping.grouped)
+          : boardNote(grouping.grouped, blockInitiatives !== undefined)}
       </p>
     </>
   );
@@ -549,6 +627,19 @@ function dropTargetAmong(
   return before === undefined ? { endOf: listKey } : { before };
 }
 
+/** The card the pointer is over in the column, else the first one below it. */
+function queuePointerAt(event: DragEvent): QueuePointer {
+  const cards = event.currentTarget.querySelectorAll<HTMLElement>("[data-task-id]");
+  return { over: cardUnder(event), below: firstBelow(cards, event) };
+}
+
+/** The first of the shown cards, in their order, whose top is under the pointer. */
+function firstBelow(cards: Iterable<HTMLElement>, event: DragEvent): string | undefined {
+  return [...cards].find((card) => card.getBoundingClientRect().top > event.clientY)?.dataset[
+    "taskId"
+  ];
+}
+
 /** The Initiative whose block the pointer is over, or `NO_INITIATIVE` among the loose cards. */
 function blockUnder(event: DragEvent): string {
   const block = (event.target as Element).closest<HTMLElement>("[data-initiative-block]");
@@ -573,17 +664,23 @@ function landingBefore(
       ? ":scope > [data-task-id]"
       : `[data-initiative-block="${CSS.escape(over)}"] [data-task-id]`,
   );
-  return [...shown].find((card) => card.getBoundingClientRect().top > event.clientY)?.dataset[
-    "taskId"
-  ];
+  return firstBelow(shown, event);
 }
 
 function boardNote(grouped: boolean, withBlocks: boolean): string {
   if (grouped) {
-    return "Drag a card that has not started to reorder it within its column, inside its own group; dropping it among another priority takes that priority. Queued cards keep their place in the queue.";
+    return "Drag a card that has not started to reorder it within its column, inside its own group; dropping it among another priority takes that priority. Queued cards keep their place in the queue: turn Group by Initiative off to move them.";
   }
   if (withBlocks) {
-    return "Drag a card that has not started to reorder it within its column, inside its Initiative's block; dropping it among another priority takes that priority. Queued cards keep their place in the queue.";
+    return "Drag a card that has not started to reorder it within its column, inside its Initiative's block; dropping it among another priority takes that priority. A queued card, or a whole block by its head, drags anywhere in the queue.";
   }
-  return "Drag a card that has not started to reorder it within its column; dropping it among another priority takes that priority. Queued cards keep their place in the queue.";
+  return "Drag a card that has not started to reorder it within its column; dropping it among another priority takes that priority. A queued card drags anywhere in the queue.";
+}
+
+function phoneNote(grouped: boolean): string {
+  const note =
+    "A Task changes state through the actions in its card's More, never by moving columns. Reorder, in the same More, moves a card up or down within its column.";
+  return grouped
+    ? `${note} Queued cards keep their place in the queue: turn Group by Initiative off to move them.`
+    : note;
 }

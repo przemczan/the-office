@@ -7,13 +7,19 @@ import { releaseQueue, startOrQueue, type QueuedTask } from "./queue.js";
 import { startPastLimits } from "./start-past-limits.js";
 import { TaskRefused } from "./task-refused.js";
 import type { HeldAtStart, StartConditions } from "./task-start.js";
-import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
+import {
+  heldByOtherWork,
+  reasonsOf,
+  shortReasonsOf,
+  usageShortReasonsOf,
+  type Wait,
+} from "./wait.js";
 import { ANN_LEE, aTask, BEN_ITO, NO_USAGE_AT_START } from "./work.fixtures.js";
 import { NO_STAND_INS } from "./stand-ins-at-start.js";
 import { onWorkWithPersonal } from "./stand-ins-at-start.fixtures.js";
 
 const NOW = new Date("2026-10-29T09:00:00.000Z");
-const NO_CHOICE = { now: NOW, onOverlap: undefined, by: ANN_LEE };
+const NO_CHOICE = { now: NOW, onOverlap: undefined, blockers: new Map(), by: ANN_LEE };
 
 /** A Project limit high enough that only the tests about it reach it. */
 const ROOMY_PROJECT = { name: "Admin panel", projectLimit: 12 };
@@ -54,6 +60,7 @@ function queued(
     reasons: reasonsOf(waits),
     shortReasons: shortReasonsOf(waits),
     usageShortReasons: usageShortReasonsOf(waits),
+    heldByOtherWork: heldByOtherWork(waits),
     behind,
   };
 }
@@ -62,6 +69,7 @@ const blocker = aTask({ id: "b", title: "Queue schema", state: "ready" });
 const BLOCKED: Wait = {
   reason: 'Blocked by "Queue schema", which must be Done first.',
   short: "Blocked",
+  otherWork: true,
 };
 const AT_TASK_LIMIT: Wait = {
   reason: "The developer is at the Task limit (1).",
@@ -140,6 +148,7 @@ describe("startOrQueue", () => {
 
     expect(starting).toEqual({
       kind: "queued",
+      replaced: [],
       queued: queued("a", 5, [AT_TASK_LIMIT]),
       event: expect.any(TaskQueued) as TaskQueued,
     });
@@ -177,6 +186,7 @@ describe("startOrQueue", () => {
 
     expect(starting).toEqual({
       kind: "queued",
+      replaced: [],
       queued: queued("a", 1, [BLOCKED]),
       event: expect.any(TaskQueued) as TaskQueued,
     });
@@ -500,7 +510,13 @@ describe("releaseQueue", () => {
 
     expect(release.started.map(({ task }) => task.id)).toEqual(["c"]);
     expect(release.waiting).toEqual([
-      queued("a", 1, [{ reason: "The Initiative is paused.", short: "Initiative paused" }]),
+      queued("a", 1, [
+        {
+          reason: "The Initiative is paused.",
+          short: "Initiative paused",
+          otherWork: true as const,
+        },
+      ]),
     ]);
   });
 
@@ -509,6 +525,7 @@ describe("releaseQueue", () => {
     const waitsFor: Wait = {
       reason: "Waits for the Initiative Billing",
       short: "Waits for Billing",
+      otherWork: true as const,
     };
     const held = (initiativeWaits: ReadonlyMap<string, readonly Wait[]>) => ({
       ...alarmOff(tasks),
@@ -534,6 +551,7 @@ describe("a waiting Initiative's Task at Start", () => {
   const waitsFor: Wait = {
     reason: "Waits for the Idea Invoices, not yet shaped",
     short: "Waits for Invoices",
+    otherWork: true as const,
   };
   const waiting = { ...NOTHING_HELD, initiativeWaits: [waitsFor] };
   const task = ready("a", { initiativeId: "waiting" });
@@ -541,6 +559,7 @@ describe("a waiting Initiative's Task at Start", () => {
   it("queues the Task with the wait as its reason, never refusing it", () => {
     expect(startOrQueue(task, developer, waiting, [], NO_CHOICE)).toEqual({
       kind: "queued",
+      replaced: [],
       queued: queued("a", 1, [waitsFor]),
       event: expect.any(TaskQueued) as TaskQueued,
     });

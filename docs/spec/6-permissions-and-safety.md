@@ -64,6 +64,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The card's Authority lists one row per area, with its groups and the single tools that differ, then the followed groups ([Hard switches](#hard-switches)) and the row Approve held calls and apply Proposals ([the trust anchor](#the-trust-anchor)); then, in the MCP servers group right after it, each MCP tool's setting ([MCP tools](#mcp-tools)); how the card shows them is in [People › Role card tab](screens/people.md#role-card-tab).
 - **Own work:** for one person, the Tasks, Ideas, Initiatives and Roadmaps they created, every Task they worked a Stage of, the Stage running now included, and every Initiative they have a shaping Thread on; a planning Thread doesn't count.
 - In the Work, Initiatives and Ideas areas a value can differ on own work and on others' work.
+  - A move of several Tasks in the queue in one call is on own work only when each of them is.
 - In Files space › Write files a value can differ in the work's places and elsewhere ([The Files space by Agents](#the-files-space-by-agents)).
 - **One ruling step:** every Office tool call is ruled once by its setting, before its handler runs, as [5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step) says; held calls cover every Office tool, and their cards and Proposals are in [2.4.2](2.4.2-decisions.md#proposals-and-approvals).
 - Approvals by colleagues show on the Task, in the Stage log and as one line in Since you left; never a Notification.

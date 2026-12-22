@@ -12,6 +12,7 @@ import {
   MARK_TASK_READY_ACTION,
   MOVE_BACK_TO_BACKLOG_ACTION,
   MOVE_TASK_ACTION,
+  MOVE_IN_QUEUE_ACTION,
   MOVE_TO_TOP_OF_QUEUE_ACTION,
   MOVE_UP_IN_QUEUE_ACTION,
   PAUSE_TASK_ACTION,
@@ -317,7 +318,7 @@ describe("the Task's holds and moves", () => {
 });
 
 describe("the queue's actions", () => {
-  it("answer 200 with an empty object to the web, and words to the Agent", async () => {
+  it("answer the web with what moved, and words to the Agent", async () => {
     const task = await readyTask();
     const queued = await readyTask();
     // Both wait on a blocker, so they queue.
@@ -329,14 +330,23 @@ describe("the queue's actions", () => {
 
     const up = await sendJson(work, "POST", `/queue/${queued.id}/move-up`);
     const top = await callTool(MOVE_TO_TOP_OF_QUEUE_ACTION.name, { taskId: queued.id });
+    const down = await callTool(MOVE_IN_QUEUE_ACTION.name, {
+      taskIds: [queued.id],
+      after: task.id,
+    });
     const out = await sendJson(work, "DELETE", `/queue/${task.id}`);
     const outByTool = await callTool(TAKE_OUT_OF_QUEUE_ACTION.name, { taskId: queued.id });
     const upByTool = await callTool(MOVE_UP_IN_QUEUE_ACTION.name, { taskId: queued.id });
 
     expect([up.status, out.status]).toEqual([200, 200]);
-    expect(await up.json()).toEqual({});
+    expect(await up.json()).toEqual({ changed: true, movedAlong: [], stayedWith: [] });
     // The route moved it up to the first place, so the tool is refused as the route would be.
     expect(top).toEqual({ text: "The Task is already first in the queue.", isError: true });
+    expect(down).toEqual({ text: "The Task moved in the queue.", isError: false });
+    // Every Task a call names is ruled, not only the first.
+    expect(
+      MOVE_IN_QUEUE_ACTION.otherSubjects?.({ taskIds: [queued.id, task.id], after: blocker.id }),
+    ).toEqual([{ kind: "task", id: task.id }]);
     expect(outByTool.isError).toBe(false);
     expect(upByTool.isError).toBe(true);
   });

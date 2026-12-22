@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
-import { integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { tasks, type StarterRow } from "./work.schema.js";
 
 /**
  * The one Office-wide queue for Start: a row per queued Task. Every write holds Starts, so places
- * stay distinct without an index that Move up's swap would trip over.
+ * stay distinct without an index that a renumbering would trip over.
  */
 export const queue = pgTable("queue", {
   taskId: uuid("task_id")
@@ -28,6 +28,8 @@ export const queue = pgTable("queue", {
     .array()
     .notNull()
     .default(sql`'{}'`),
+  /** Whether other work holds it (`Wait.otherWork`); false until a release on a row queued before it. */
+  heldByOtherWork: boolean("held_by_other_work").notNull().default(false),
   /** The Tasks it was queued behind for an Overlap; a Task is dropped, never deleted, so ids hold. */
   behind: uuid("behind")
     .array()

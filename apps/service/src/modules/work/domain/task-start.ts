@@ -184,10 +184,16 @@ export function reasonsBesideUsage(
       ...initiativeBranchRefusals(task, conditions),
     ],
     waits: [
-      ...blockedProblems(blockers).map((reason) => ({ reason, short: "Blocked" })),
+      ...blockedProblems(blockers).map((reason) => ({
+        reason,
+        short: "Blocked",
+        otherWork: true as const,
+      })),
       ...initiativeWaits,
       ...(fireAlarmOn ? [{ reason: FIRE_ALARM_ON, short: "Fire alarm on" }] : []),
-      ...(initiativePaused ? [{ reason: INITIATIVE_PAUSED, short: "Initiative paused" }] : []),
+      ...(initiativePaused
+        ? [{ reason: INITIATIVE_PAUSED, short: "Initiative paused", otherWork: true as const }]
+        : []),
       ...(conditions.scheduledExitWait ? [conditions.scheduledExitWait] : []),
       ...(limits === "wait" ? officeWideLimitWaits(conditions.officeWideLimit, others) : []),
       ...(limits === "wait" ? projectLimitWaits(task, conditions.project, others) : []),

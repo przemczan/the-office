@@ -1,5 +1,6 @@
 import type { HeldAtStart } from "../domain/task-start.js";
-import type { QueuedTask, Release, Starting } from "../domain/queue.js";
+import type { QueuedTask, QueueReordering, Release, Starting } from "../domain/queue.js";
+import type { QueuedBlockers } from "../domain/queue-order.js";
 import type { Task } from "../domain/task.js";
 import type { UsageEstimate } from "../domain/usage-estimate.js";
 import type { Wait } from "../domain/wait.js";
@@ -38,12 +39,18 @@ export abstract class QueueRepository {
 
   /**
    * Start: `decide` weighs the Task with every started Task, the Tasks it waits for, the fire alarm,
-   * whether its Initiative is paused, what its Initiative waits for and the queue read in the hold, then the started Task or its place in the queue is saved. Throws
-   * TaskNotFound when there is no such Task.
+   * whether its Initiative is paused, what its Initiative waits for, the queue and what each queued
+   * Task waits for, read in the hold; then the started Task is saved, or its place in the queue with
+   * the places its joining changed. Throws TaskNotFound when there is no such Task.
    */
   abstract start(
     id: string,
-    decide: (task: Task, held: HeldAtStart, queue: readonly QueuedTask[]) => Starting,
+    decide: (
+      task: Task,
+      held: HeldAtStart,
+      queue: readonly QueuedTask[],
+      blockers: QueuedBlockers,
+    ) => Starting,
     estimatesAtStart: EstimatesAtStart,
   ): Promise<Starting>;
 
@@ -61,6 +68,11 @@ export abstract class QueueRepository {
   /** Takes the Task out of the queue; whether it was in it. */
   abstract takeOut(taskId: string): Promise<boolean>;
 
-  /** Saves the places `change` gives the queued Tasks it returns, from the queue as held. */
-  abstract reorder(change: (queue: readonly QueuedTask[]) => readonly QueuedTask[]): Promise<void>;
+  /**
+   * Saves the places `change` gives the queued Tasks, from the queue and what each queued Task waits
+   * for as held, and answers what the change did.
+   */
+  abstract reorder(
+    change: (queue: readonly QueuedTask[], blockers: QueuedBlockers) => QueueReordering,
+  ): Promise<QueueReordering>;
 }

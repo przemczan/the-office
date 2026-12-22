@@ -64,6 +64,7 @@ function inQueue(taskId: string, place: number): QueuedTask {
     reasons: ["The Office-wide limit is reached."],
     shortReasons: ["Office-wide limit reached (3)"],
     usageShortReasons: [],
+    heldByOtherWork: false,
     behind: [],
   };
 }

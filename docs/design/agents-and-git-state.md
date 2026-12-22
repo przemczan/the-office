@@ -47,7 +47,7 @@ Every lifecycle move on the Task page and the Initiative page is already an Offi
 | Area › group | Office actions |
 |---|---|
 | Work › Task records | `change_task_title`, `change_task_description`, `change_task_kind`, `change_task_priority`, `choose_target_branch`, `change_task_plan`, `change_task_definition_of_done`, `drop_task`, `archive_task`, `restore_task`, `write_commit_message`, `attach_link` |
-| Work › Moving work | `set_task_auto_mode`, `mark_task_ready`, `confirm_task_plan`, `confirm_task_definition_of_done`, `choose_task_pipeline`, `choose_task_engine`, `place_task`, `make_a_plan`, `plan_with`, `move_back_to_backlog`, `start_task`, `pause_task`, `stop_task`, `resume_task`, `park_task`, `unpark_task`, `move_task`, `take_out_of_queue`, `move_up_in_queue`, `move_to_top_of_queue`, `resolve_conflicts`, `edit_task_stages`, `switch_to_stand_in`, saved views |
+| Work › Moving work | `set_task_auto_mode`, `mark_task_ready`, `confirm_task_plan`, `confirm_task_definition_of_done`, `choose_task_pipeline`, `choose_task_engine`, `place_task`, `make_a_plan`, `plan_with`, `move_back_to_backlog`, `start_task`, `pause_task`, `stop_task`, `resume_task`, `park_task`, `unpark_task`, `move_task`, `take_out_of_queue`, `move_up_in_queue`, `move_to_top_of_queue`, `move_in_queue`, `resolve_conflicts`, `edit_task_stages`, `switch_to_stand_in`, saved views |
 | Work › Gates and runs | `start_task_over`, `reopen_task`, `restart_task_from` (Skip a Stage is a Restart from a later Stage, [2.4.5](../spec/2.4.5-stopping-and-restarts.md#restart-from)), `send_back_at_gate`, `drop_at_gate`, `continue_at_gate` on others' work |
 | Work › Continue at a Gate on own work (capped) | `continue_at_gate` on own work |
 | Work › `publish_branch` | `publish_branch` |

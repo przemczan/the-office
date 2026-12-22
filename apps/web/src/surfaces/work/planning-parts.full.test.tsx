@@ -228,6 +228,7 @@ describe("the Plan's block", () => {
       reasons: [],
       shortReasons: [],
       usageShortReasons: [],
+      heldByOtherWork: false,
       behind: [],
     };
 

@@ -1347,6 +1347,7 @@ describe("The queue", () => {
       reasons: [ONLY_DESK],
       shortReasons: ["Office-wide limit reached (1)"],
       usageShortReasons: [],
+      heldByOtherWork: false,
     };
     expect(answer.queued).toMatchObject({ taskId: second.id, ...shortly });
     expect(webEventsOf(work)).toEqual([{ type: "task.queued", taskId: second.id }]);

@@ -118,11 +118,11 @@ describe("InitiativeBlock", () => {
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("2 of its Tasks in Ready");
   });
 
-  it("counts its cards in Queued too, not their places", async () => {
+  it("counts its own cards in Queued, where its Initiative can have more blocks", async () => {
     const page = await rendered({ column: column("queued") });
 
     expect(count(page)?.textContent).toBe("2");
-    expect(count(page)?.getAttribute("aria-label")).toBe("2 of its Tasks in Queued");
+    expect(count(page)?.getAttribute("aria-label")).toBe("2 of its Tasks in this block");
   });
 
   it("asks to outline its Initiative while its head is hovered or focused", async () => {
@@ -186,6 +186,30 @@ describe("InitiativeBlock", () => {
     const ready = await rendered({ cards: [card("a"), card("b"), card("c")] });
     expect(cardsShown(ready)).toEqual(["a", "b", "c"]);
     expect(foldButton(ready)).toBeNull();
+  });
+
+  it("says it goes on from an earlier block, in its head and its name", async () => {
+    const page = await rendered({ column: column("queued"), continued: true });
+
+    expect(block(page)?.getAttribute("aria-label")).toBe(`${INITIATIVE.name}, continued`);
+    expect(page.querySelector(".initiative-block-head")?.textContent).toContain("continued");
+  });
+
+  it("drags by its head only where the board gives it a drag", async () => {
+    const still = await rendered();
+    expect(still.querySelector(".initiative-block-head")?.getAttribute("draggable")).toBe("false");
+
+    const onStart = vi.fn<() => void>();
+    const page = await rendered({ drag: { onStart, onEnd: () => {} } });
+    const head = page.querySelector(".initiative-block-head");
+    const dragStart = new Event("dragstart", { bubbles: true });
+    Object.assign(dragStart, { dataTransfer: { setData: () => {} } });
+    act(() => {
+      head?.dispatchEvent(dragStart);
+    });
+
+    expect(head?.getAttribute("draggable")).toBe("true");
+    expect(onStart).toHaveBeenCalledOnce();
   });
 
   it("shows itself outlined, and where a dragged card lands", async () => {

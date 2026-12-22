@@ -70,6 +70,11 @@ export interface OfficeToolAuthority {
   /** The subject a call with this input changes, so own work is told from others'. */
   subject(input: unknown): OfficeToolSubject;
   /**
+   * The other subjects a call that names several changes too (`OfficeAction.otherSubjects`): the
+   * call is on own work only when every one of them is. Left out, it changes `subject` alone.
+   */
+  otherSubjects?(input: unknown): readonly OfficeToolSubject[];
+  /**
    * For a tool ruled by the group of the record it acts on, which only its input tells (a wait, by
    * the record that waits: spec 6 › Waits and Roadmaps): the group and subject this call is ruled
    * by in place of `group` and `subject`. Left out, or answering undefined, they rule it. It only

@@ -48,7 +48,7 @@ function contrast(first: string, second: string): number {
 
 const HEX = /^#[0-9a-f]{6}$/;
 const TEXT_ALIASES = ["--fg-1", "--fg-2"] as const;
-const BACKGROUND_ALIASES = ["--bg", "--surface", "--surface-raised"] as const;
+const BACKGROUND_ALIASES = ["--bg", "--surface", "--surface-raised", "--surface-sunken"] as const;
 const PRIMARY_BACKGROUND_ALIASES = ["--primary", "--primary-hover"] as const;
 
 /** Light and Dark are the design system's own aliases; every other palette has its values in the spec. */

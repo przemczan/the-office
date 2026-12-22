@@ -10,6 +10,12 @@ export interface Wait {
    * room, or an engine an override forces waiting for its reset.
    */
   readonly usage?: true;
+  /**
+   * Set on the waits that other work must end: a blocker, what the Initiative waits for, the
+   * Initiative's Pause and an Overlap; a free desk or person, usage, the fire alarm and a scheduled
+   * update or restart aren't.
+   */
+  readonly otherWork?: true;
 }
 
 /** The full reasons of the waits, in their order. */
@@ -20,6 +26,11 @@ export function reasonsOf(waits: readonly Wait[]): string[] {
 /** The short reasons of the waits, in their order. */
 export function shortReasonsOf(waits: readonly Wait[]): string[] {
   return waits.map(({ short }) => short);
+}
+
+/** Whether other work holds the Task (`Wait.otherWork`), whatever else does. */
+export function heldByOtherWork(waits: readonly Wait[]): boolean {
+  return waits.some(({ otherWork }) => otherWork === true);
 }
 
 /** The short reasons of usage's waits alone, in their order. */

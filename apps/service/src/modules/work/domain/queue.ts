@@ -17,7 +17,24 @@ import {
 } from "./task-start.js";
 import { overlapsOf, overlapWords } from "./task-overlap.js";
 import { DESK_STATES, STARTED_STATES } from "./task-states.js";
-import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
+import {
+  heldByOtherWork,
+  reasonsOf,
+  shortReasonsOf,
+  usageShortReasonsOf,
+  type Wait,
+} from "./wait.js";
+import {
+  blockersFirst,
+  moveInOrder,
+  moveToTopOfOrder,
+  moveUpInOrder,
+  sameOrder,
+  type QueuedBlockers,
+  type QueueMove,
+  type QueueOrder,
+  type QueueTarget,
+} from "./queue-order.js";
 
 /**
  * A Ready Task in the one Office-wide queue (spec §2.1, "A queue for Start"): only waits kept Start
@@ -26,7 +43,7 @@ import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wai
  */
 export interface QueuedTask {
   readonly taskId: string;
-  /** Orders the queue, lowest first; Move up swaps it with the one ahead. */
+  /** Orders the queue, lowest first; the numbers may leave gaps. */
   readonly place: number;
   readonly queuedAt: Date;
   /** Who asked for the Start that queued it, whom the start its turn makes names. */
@@ -40,6 +57,11 @@ export interface QueuedTask {
    * on a Task queued before they were kept, until the queue's next release.
    */
   readonly usageShortReasons: readonly string[];
+  /**
+   * Whether other work held it at its last turn (`Wait.otherWork`); false on a Task queued before
+   * this was kept, until the queue's next release.
+   */
+  readonly heldByOtherWork: boolean;
   /** The Tasks it was queued behind for an Overlap: it waits until each is Done, Dropped or Parked. */
   readonly behind: readonly string[];
 }
@@ -53,14 +75,21 @@ export type OverlapChoice = "start-anyway" | "queue-behind" | undefined;
 /** What Start did: started the Task, or queued it behind the others. */
 export type Starting =
   | { readonly kind: "started"; readonly change: TaskChange<TaskStarted | TaskResumed> }
-  | { readonly kind: "queued"; readonly queued: QueuedTask; readonly event?: TaskQueued };
+  | {
+      readonly kind: "queued";
+      readonly queued: QueuedTask;
+      /** The other queued Tasks whose place its joining changed. */
+      readonly replaced: readonly QueuedTask[];
+      readonly event?: TaskQueued;
+    };
 
 /**
  * Start (spec §2.1): starts the Task, queues it when only waits stand in its way, or refuses with
  * every reason when any refuses. An Overlap with a Task at a desk refuses until the user chooses to
  * start anyway or to queue behind it (spec §2.1, "Overlaps at Start"); a Task already queued had
  * its Overlaps answered as it joined. It keeps its place, and the Tasks it is behind unless queued
- * behind others now. `by` asked for the Start.
+ * behind others now. One that joins goes last, or just above the first Task waiting for it, by the
+ * queued Tasks' `blockers`. `by` asked for the Start.
  * Started anyway past the usage caps or the limits, it never queues: whatever still holds it
  * refuses Start.
  */
@@ -74,12 +103,15 @@ export function startOrQueue(
     onOverlap,
     usageCaps = "wait",
     limits = "wait",
+    blockers,
     by,
   }: {
     readonly now: Date;
     readonly onOverlap: OverlapChoice;
     readonly usageCaps?: UsageCapsChoice;
     readonly limits?: LimitsChoice;
+    /** What each Task already queued waits for. */
+    readonly blockers: QueuedBlockers;
     readonly by: Starter;
   },
 ): Starting {
@@ -103,8 +135,10 @@ export function startOrQueue(
     };
   if (usageCaps === "start-anyway" || limits === "start-anyway")
     throw new TaskRefused(reasonsOf(allWaits));
-  if (queued) return { kind: "queued", queued: { ...queued, ...heldBy(allWaits), behind } };
-  const joined = {
+  if (queued) {
+    return { kind: "queued", queued: { ...queued, ...heldBy(allWaits), behind }, replaced: [] };
+  }
+  const last = {
     taskId: task.id,
     place: lastPlace(queue) + 1,
     queuedAt: now,
@@ -112,7 +146,16 @@ export function startOrQueue(
     ...heldBy(allWaits),
     behind,
   };
-  return { kind: "queued", queued: joined, event: new TaskQueued(task.id, reasonsOf(allWaits)) };
+  const { replaced } = putBlockersFirst(
+    [...queue, last],
+    new Map([...blockers, [task.id, task.blockedBy]]),
+  );
+  return {
+    kind: "queued",
+    queued: replaced.find(({ taskId }) => taskId === task.id) ?? last,
+    replaced: replaced.filter(({ taskId }) => taskId !== task.id),
+    event: new TaskQueued(task.id, reasonsOf(allWaits)),
+  };
 }
 
 /** Who a Start by hand names: the user as is, and for a Parked Task's resume, as Unparking it. */
@@ -139,14 +182,15 @@ function startedByQueue(
   return { kind: "queue", queuedBy, ...(rejoinedAfter !== undefined && { rejoinedAfter }) };
 }
 
-/** A queued Task's reasons, short reasons and usage's short reasons, from the waits that hold it. */
+/** What a queued Task keeps of the waits that hold it. */
 function heldBy(
   waits: readonly Wait[],
-): Pick<QueuedTask, "reasons" | "shortReasons" | "usageShortReasons"> {
+): Pick<QueuedTask, "reasons" | "shortReasons" | "usageShortReasons" | "heldByOtherWork"> {
   return {
     reasons: reasonsOf(waits),
     shortReasons: shortReasonsOf(waits),
     usageShortReasons: usageShortReasonsOf(waits),
+    heldByOtherWork: heldByOtherWork(waits),
   };
 }
 
@@ -160,6 +204,7 @@ export function behindWaits(behind: readonly string[], tasks: readonly TaskSumma
     .map(({ title }) => ({
       reason: `Queued behind "${title}" until it is Done, Dropped or Parked.`,
       short: `Behind "${title}"`,
+      otherWork: true,
     }));
 }
 
@@ -177,7 +222,7 @@ export interface Release {
   readonly refused: readonly { readonly taskId: string; readonly refusals: readonly string[] }[];
   /** Tasks still waiting, with the waits that hold them now. */
   readonly waiting: readonly QueuedTask[];
-  /** The ids of those held by other reasons (or short reasons, or usage's) than at their last turn. */
+  /** The ids of those held by other reasons, of any kind, than at their last turn. */
   readonly reasonsChanged: readonly string[];
   /** When each cap holding a waiting Task resets, or a Stand-in Engine that could take it frees. */
   readonly capResets: readonly Date[];
@@ -257,14 +302,15 @@ export function releaseQueue(
 }
 
 /**
- * Whether both hold the same reasons, short reasons and usage's short reasons; a Task queued before
- * short reasons, or before usage's were kept, has none.
+ * Whether both hold the same reasons, short reasons and usage's short reasons, and are held by other
+ * work alike; a Task queued before any of these were kept has none.
  */
 function sameReasons(one: QueuedTask, other: QueuedTask): boolean {
   return (
     sameWords(one.reasons, other.reasons) &&
     sameWords(one.shortReasons, other.shortReasons) &&
-    sameWords(one.usageShortReasons, other.usageShortReasons)
+    sameWords(one.usageShortReasons, other.usageShortReasons) &&
+    one.heldByOtherWork === other.heldByOtherWork
   );
 }
 
@@ -272,34 +318,72 @@ function sameWords(one: readonly string[], other: readonly string[]): boolean {
   return one.length === other.length && one.every((words, at) => words === other[at]);
 }
 
-/**
- * Move up: the Task swaps places with the one ahead of it. Refuses when it isn't queued or is
- * already first.
- */
-export function moveUpInQueue(queue: readonly QueuedTask[], taskId: string): QueuedTask[] {
-  const ordered = queueOrder(queue);
-  const at = ordered.findIndex((queued) => queued.taskId === taskId);
-  const moved = ordered[at];
-  if (!moved) throw new TaskRefused(["The Task isn't in the queue."]);
-  const ahead = ordered[at - 1];
-  if (!ahead) throw new TaskRefused(["The Task is already first in the queue."]);
-  return [
-    { ...moved, place: ahead.place },
-    { ...ahead, place: moved.place },
-  ];
+/** What a change of the queue's order did: what is saved, and what to say of it. */
+export interface QueueReordering extends Omit<QueueMove, "order"> {
+  /** The Tasks given another place, none when the order didn't change. */
+  readonly replaced: readonly QueuedTask[];
 }
 
-/**
- * Move to top: the Task takes a place ahead of the first one, so no other Task's place changes.
- * Places are only ever sorted, so one below 1 is fine. Refuses as Move up does.
- */
-export function moveToTopOfQueue(queue: readonly QueuedTask[], taskId: string): QueuedTask[] {
-  const ordered = queueOrder(queue);
-  const moved = ordered.find((queued) => queued.taskId === taskId);
-  if (!moved) throw new TaskRefused(["The Task isn't in the queue."]);
-  const first = ordered[0]!;
-  if (first.taskId === taskId) throw new TaskRefused(["The Task is already first in the queue."]);
-  return [{ ...moved, place: first.place - 1 }];
+/** Moves Tasks next to another queued one, their blockers and waiting Tasks with them. */
+export function moveInQueue(
+  queue: readonly QueuedTask[],
+  blockers: QueuedBlockers,
+  taskIds: readonly string[],
+  target: QueueTarget,
+): QueueReordering {
+  return reordered(queue, moveInOrder(idsInOrder(queue), blockers, taskIds, target));
+}
+
+/** Move up: past the nearest Task ahead that isn't its own blocker (`moveUpInOrder`). */
+export function moveUpInQueue(
+  queue: readonly QueuedTask[],
+  blockers: QueuedBlockers,
+  taskId: string,
+): QueueReordering {
+  return reordered(queue, moveUpInOrder(idsInOrder(queue), blockers, taskId));
+}
+
+/** Move to top: first in the queue but for its own blockers (`moveToTopOfOrder`). */
+export function moveToTopOfQueue(
+  queue: readonly QueuedTask[],
+  blockers: QueuedBlockers,
+  taskId: string,
+): QueueReordering {
+  return reordered(queue, moveToTopOfOrder(idsInOrder(queue), blockers, taskId));
+}
+
+/** Puts every queued blocker above the Tasks waiting for it, where it isn't yet. */
+export function putBlockersFirst(
+  queue: readonly QueuedTask[],
+  blockers: QueuedBlockers,
+): QueueReordering {
+  return reordered(queue, {
+    order: blockersFirst(idsInOrder(queue), blockers),
+    movedAlong: [],
+    stayedWith: [],
+  });
+}
+
+function idsInOrder(queue: readonly QueuedTask[]): QueueOrder {
+  return queueOrder(queue).map(({ taskId }) => taskId);
+}
+
+/** The move with the places it changes, counted from 1; none when the order stays as it was. */
+function reordered(
+  queue: readonly QueuedTask[],
+  { order, movedAlong, stayedWith }: QueueMove,
+): QueueReordering {
+  const replaced = sameOrder(idsInOrder(queue), order) ? [] : placed(queue, order);
+  return { replaced, movedAlong, stayedWith };
+}
+
+/** The Tasks of the queue whose place `order` changes, each with its new one. */
+function placed(queue: readonly QueuedTask[], order: QueueOrder): QueuedTask[] {
+  const places = new Map(order.map((taskId, index) => [taskId, index + 1]));
+  return queue.flatMap((queued) => {
+    const place = places.get(queued.taskId);
+    return place === undefined || place === queued.place ? [] : [{ ...queued, place }];
+  });
 }
 
 function lastPlace(queue: readonly QueuedTask[]): number {

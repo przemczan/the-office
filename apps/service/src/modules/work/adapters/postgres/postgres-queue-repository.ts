@@ -3,7 +3,8 @@ import { asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { forgettingReads } from "../../../../platform/database/read-scope.js";
 import { retriedTransaction } from "../../../../platform/database/retried-transaction.js";
-import type { QueuedTask, Release, Starting } from "../../domain/queue.js";
+import type { QueuedTask, QueueReordering, Release, Starting } from "../../domain/queue.js";
+import type { QueuedBlockers } from "../../domain/queue-order.js";
 import type { Task } from "../../domain/task.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import { TaskStarted, type TaskResumed } from "../../domain/task-events.js";
@@ -50,7 +51,12 @@ export class PostgresQueueRepository extends QueueRepository {
 
   async start(
     id: string,
-    decide: (task: Task, held: HeldAtStart, queue: readonly QueuedTask[]) => Starting,
+    decide: (
+      task: Task,
+      held: HeldAtStart,
+      queue: readonly QueuedTask[],
+      blockers: QueuedBlockers,
+    ) => Starting,
     estimatesAtStart: EstimatesAtStart,
   ): Promise<Starting> {
     return forgettingReads(() =>
@@ -64,11 +70,17 @@ export class PostgresQueueRepository extends QueueRepository {
           initiativePaused: await isInitiativePaused(transaction, task.initiativeId),
           initiativeWaits: await waitsOfInitiative(transaction, task.initiativeId),
         };
-        const starting = decide(task, held, await heldQueue(transaction));
+        const starting = decide(
+          task,
+          held,
+          await heldQueue(transaction),
+          await queuedBlockers(transaction),
+        );
         if (starting.kind === "started") {
           await saveStarted(transaction, starting.change, estimatesAtStart);
         } else {
           await saveQueued(transaction, starting.queued);
+          await savePlaces(transaction, starting.replaced);
         }
         return starting;
       }),
@@ -136,13 +148,15 @@ export class PostgresQueueRepository extends QueueRepository {
     );
   }
 
-  async reorder(change: (queue: readonly QueuedTask[]) => readonly QueuedTask[]): Promise<void> {
-    await forgettingReads(() =>
+  async reorder(
+    change: (queue: readonly QueuedTask[], blockers: QueuedBlockers) => QueueReordering,
+  ): Promise<QueueReordering> {
+    return forgettingReads(() =>
       retriedTransaction(this.database, async (transaction) => {
         await holdStarts(transaction);
-        for (const { taskId, place } of change(await heldQueue(transaction))) {
-          await transaction.update(queue).set({ place }).where(eq(queue.taskId, taskId));
-        }
+        const reordering = change(await heldQueue(transaction), await queuedBlockers(transaction));
+        await savePlaces(transaction, reordering.replaced);
+        return reordering;
       }),
     );
   }
@@ -224,6 +238,24 @@ async function heldQueue(transaction: Transaction): Promise<QueuedTask[]> {
   return (await transaction.select().from(queue)).map(toQueuedTask);
 }
 
+/** What each queued Task waits for, read in the hold of Starts, which holds the queue as it is. */
+async function queuedBlockers(transaction: Transaction): Promise<QueuedBlockers> {
+  const rows = await transaction
+    .select({ taskId: tasks.id, blockedBy: tasks.blockedBy })
+    .from(queue)
+    .innerJoin(tasks, eq(tasks.id, queue.taskId));
+  return new Map(rows.map(({ taskId, blockedBy }) => [taskId, blockedBy]));
+}
+
+async function savePlaces(
+  transaction: Transaction,
+  replaced: readonly QueuedTask[],
+): Promise<void> {
+  for (const { taskId, place } of replaced) {
+    await transaction.update(queue).set({ place }).where(eq(queue.taskId, taskId));
+  }
+}
+
 /**
  * Saves the started Task, which leaves the queue if it was in it; a Task that starts (not a Parked
  * Task's resume) keeps its Usage estimate at start, over its last Start's.
@@ -266,6 +298,7 @@ async function saveQueued(transaction: Transaction, queued: QueuedTask): Promise
         reasons: row.reasons,
         shortReasons: row.shortReasons,
         usageShortReasons: row.usageShortReasons,
+        heldByOtherWork: row.heldByOtherWork,
         behind: row.behind,
       },
     });
@@ -287,6 +320,7 @@ function toQueuedTask({
   reasons,
   shortReasons,
   usageShortReasons,
+  heldByOtherWork,
   behind,
 }: QueueRow): QueuedTask {
   return {
@@ -297,6 +331,7 @@ function toQueuedTask({
     reasons,
     shortReasons,
     usageShortReasons,
+    heldByOtherWork,
     behind,
   };
 }

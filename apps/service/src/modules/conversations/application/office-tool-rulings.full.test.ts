@@ -26,7 +26,7 @@ const TOOL_NAME = "change_task_title";
 
 type ToolHooks = Pick<
   OfficeToolAuthority,
-  "check" | "approvalLines" | "groupsOf" | "placesOf" | "ruledAs"
+  "check" | "approvalLines" | "groupsOf" | "otherSubjects" | "placesOf" | "ruledAs"
 >;
 
 /** A stand-in for the tool of an Office action of Task records, whose subject is its Task. */
@@ -522,6 +522,18 @@ describe("the ruling of an Office tool call", () => {
       await expect(callWith(input)).resolves.toMatchObject({ isError: true });
       expect(ran).toHaveLength(0);
     });
+
+    it("rules a call that names several Tasks by the own value only when each is own work", async () => {
+      const hooks: ToolHooks = { otherSubjects: () => [{ kind: "task", id: "task-2" }] };
+      const mixed = rulingsWith({ setting: split, ownTasks: ["task-1"], hooks });
+      const own = rulingsWith({ setting: split, ownTasks: ["task-1", "task-2"], hooks });
+
+      await mixed.callWith(input);
+      await own.callWith(input);
+
+      expect(mixed.ran).toHaveLength(0);
+      expect(own.ran).toHaveLength(1);
+    });
   });
 
   describe("a tool with a row of its own on the person's own work (Continue at a Gate)", () => {
@@ -858,6 +870,19 @@ describe("the tools a session is offered", () => {
     expect(refused.text).toContain("this Stage's own Task only");
     expect(other.ran).toEqual([]);
     expect(own.ran).toEqual([input]);
+  });
+
+  it("refuses a Stage's call that names another Task beside its own", async () => {
+    const { callWith, ran } = rulingsWith({
+      setting: ALLOWED,
+      thread: { stageThread: true },
+      hooks: { otherSubjects: () => [{ kind: "task", id: "task-2" }] },
+    });
+
+    const refused = await callWith(input);
+
+    expect(refused.text).toContain("this Stage's own Task only");
+    expect(ran).toEqual([]);
   });
 
   it("rules a call from a chat, with no Task, by the Change Project settings Authority", async () => {

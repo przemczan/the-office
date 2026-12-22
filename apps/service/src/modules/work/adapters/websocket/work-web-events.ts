@@ -43,7 +43,7 @@ import {
 } from "../../domain/office-limit-events.js";
 import {
   TaskLeftQueue,
-  TaskMovedUpInQueue,
+  QueueOrderChanged,
   TaskQueued,
   TaskQueueReasonsChanged,
 } from "../../domain/queue-events.js";
@@ -494,9 +494,8 @@ export class WorkWebEvents implements OnModuleInit {
         taskId: event.taskId,
       }),
     );
-    this.forwarding.forward(TaskMovedUpInQueue, (event): WebEventOf<"task.moved-up-in-queue"> => ({
-      type: "task.moved-up-in-queue",
-      taskId: event.taskId,
+    this.forwarding.forward(QueueOrderChanged, (): WebEventOf<"queue.order-changed"> => ({
+      type: "queue.order-changed",
     }));
   }
 

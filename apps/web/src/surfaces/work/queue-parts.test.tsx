@@ -42,6 +42,7 @@ function queuedTask(reasons: readonly [string, string][]): QueuedTask {
     reasons: reasons.map(([reason]) => reason),
     shortReasons: reasons.map(([, short]) => short),
     usageShortReasons: [],
+    heldByOtherWork: false,
     behind: [],
   };
 }

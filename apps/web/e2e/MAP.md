@@ -82,6 +82,7 @@
 - `days.e2e.ts`
 - `desktop-notifications.ts`: DesktopRecord, recordDesktopNotifications, desktopShown, focusTab
 - `domains.ts`: E2E_DOMAINS, E2eDomain, E2E_DOMAIN_NAMES, E2eLevel, QUEUE_FILE, UPDATES_FILE, HIRING_FILE, DOMAINS_WITHOUT_HIRES, isDomain, domainFiles, filesWithoutDomain
+- `drag-by-mouse.ts`: dragByMouse
 - `e2e-user.ts`: E2E_USER, E2E_STORAGE_STATE, NOT_SIGNED_IN, signInWithPassword
 - `fake-github.ts`: FAKE_GITHUB_URL, FAKE_GITHUB_API_URL, fakeGitHubVariables, InstalledRepository, startFakeGitHub, installApp, PullRequestControl, controlPullRequest, FakeWorkflowRun, addRun, setRun, FakeWorkflow, FakeDispatch, addWorkflow, addRef, dispatches, grantPermissions, issueUserToken, FakeIssue, addIssue
 - `fake-mcp-server.ts`: FAKE_MCP_SERVER, FAKE_MCP_TOOLS, CONNECTING, addFakeMcpServer, addFakeMcpServerTurnedOn

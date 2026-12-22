@@ -46,9 +46,8 @@ export class TaskQueueReasonsChanged extends DomainEvent {
   }
 }
 
-/** The user moved the Task up in the queue: one place, or to the top. */
-export class TaskMovedUpInQueue extends DomainEvent {
-  constructor(readonly taskId: string) {
-    super();
-  }
-}
+/**
+ * The queue's order changed other than by a Task leaving it or joining last: Tasks were moved, or
+ * a blocker was put above the Tasks waiting for it.
+ */
+export class QueueOrderChanged extends DomainEvent {}

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   fireAlarmSchema,
+  movedInQueueSchema,
   queueSchema,
   startAnswerSchema,
   taskListSchema,
@@ -1172,13 +1173,81 @@ describe("The queue", () => {
 
     expect(movedToTop.status).toBe(200);
     expect(await ownQueue()).toEqual([c.id, a.id, b.id]);
-    expect(webEventsOf(work)).toEqual([{ type: "task.moved-up-in-queue", taskId: c.id }]);
+    expect(webEventsOf(work)).toEqual([{ type: "queue.order-changed" }]);
     expect(workRefusalSchema.parse(await firstMovedToTop.json()).reasons).toEqual([
       "The Task is already first in the queue.",
     ]);
     expect(workRefusalSchema.parse(await notQueuedMovedToTop.json()).reasons).toEqual([
       "The Task isn't in the queue.",
     ]);
+  });
+
+  it("moves queued Tasks next to another, its blocker along, and refuses one not queued", async () => {
+    await deskTaken();
+    const [a, b, c, d] = [
+      await ownReadyTask(),
+      await ownReadyTask(),
+      await ownReadyTask(),
+      await ownReadyTask(),
+    ];
+    await addDependency(d.id, c.id);
+    for (const task of [a, b, c, d]) await requestStart(task.id);
+    const notQueued = await ownReadyTask();
+    work.published.length = 0;
+
+    const moved = await sendJson(work, "POST", "/queue/move", { taskIds: [d.id], before: a.id });
+    const pointless = await sendJson(work, "POST", "/queue/move", {
+      taskIds: [d.id],
+      before: c.id,
+    });
+    const refused = await sendJson(work, "POST", "/queue/move", {
+      taskIds: [notQueued.id],
+      after: a.id,
+    });
+    const both = await sendJson(work, "POST", "/queue/move", {
+      taskIds: [a.id],
+      before: b.id,
+      after: c.id,
+    });
+
+    const blocker = { id: c.id, title: c.title, as: "blocker" };
+    expect(movedInQueueSchema.parse(await moved.json())).toEqual({
+      changed: true,
+      movedAlong: [blocker],
+      stayedWith: [],
+    });
+    expect(movedInQueueSchema.parse(await pointless.json())).toEqual({
+      changed: false,
+      movedAlong: [],
+      stayedWith: [blocker],
+    });
+    expect(workRefusalSchema.parse(await refused.json()).reasons).toEqual([
+      "The Task isn't in the queue.",
+    ]);
+    expect(both.status).toBe(400);
+    expect(await ownQueue()).toEqual([c.id, d.id, a.id, b.id]);
+    expect(webEventsOf(work)).toEqual([{ type: "queue.order-changed" }]);
+  });
+
+  it("puts a blocker above the Task waiting for it as it joins, or as the dependency is added", async () => {
+    await deskTaken();
+    const [a, waiting, b, joining] = [
+      await ownReadyTask(),
+      await ownReadyTask(),
+      await ownReadyTask(),
+      await ownReadyTask(),
+    ];
+    await addDependency(waiting.id, joining.id);
+    for (const task of [a, waiting, b]) await requestStart(task.id);
+
+    await requestStart(joining.id);
+    expect(await ownQueue()).toEqual([a.id, joining.id, waiting.id, b.id]);
+    const queue = queueSchema.parse(await (await sendJson(work, "GET", "/queue")).json());
+    const held = new Map(queue.map((queued) => [queued.taskId, queued.heldByOtherWork]));
+    expect([held.get(waiting.id), held.get(joining.id)]).toEqual([true, false]);
+
+    await addDependency(a.id, b.id);
+    expect(await ownQueue()).toEqual([b.id, a.id, joining.id, waiting.id]);
   });
 
   it("starts a queued Task when Settings raises the limit", async () => {

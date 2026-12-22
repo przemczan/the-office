@@ -101,7 +101,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 - **Backlog**: Tasks in Backlog. Hint "Not planned yet".
 - **Planning**: Tasks in Planning. Hint "Plan and Definition of Done with <the holder of Plans>", or "whoever holds Plans" when nobody holds it.
 - **Ready**: Ready Tasks that aren't in the queue for Start. Hint "Starting is your call".
-- **Queued**: Ready Tasks in the queue, in queue place order. Hint "They start by themselves when their turn comes".
+- **Queued**: Ready Tasks in the queue, top to bottom in the queue's order, whatever Initiative each is in; the filters can leave gaps in the places. Hint "They start by themselves when their turn comes".
 - **In progress**: In progress, Waiting on you, Paused and Parked Tasks. Hint "Agents work its Pipeline".
 - **Done**: Done and Dropped Tasks, the one that ended last on top (Tasks with no end after them). Hint "Done and dropped".
 - Every other column keeps the service's order: priority, then manual order.
@@ -116,12 +116,13 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 
 ## Initiative blocks
 
-- With Group by Initiative off, each column gathers an Initiative's cards into one block, placed where its first card falls; the cards of no Initiative stay loose in their place.
+- With Group by Initiative off, each column but Queued gathers an Initiative's cards into one block, placed where its first card falls; the cards of no Initiative stay loose in their place.
+- In Queued the blocks never change the queue's order: only neighbouring cards of one Initiative share a block. When another card sits between them, the Initiative shows again as a later block, marked "continued" in its head and its name ("<Initiative>, continued").
 - A block is a group named by the Initiative; it is never a region or a heading, so the column stays the board's region.
-- Its head: a flag icon and the Initiative's name linking to its page, the Paused badge (small) while it is paused, and a count. The count is the number of its cards in the column, in Queued too, where each card's own Queued mark gives its place. Hover: "<n> of its Tasks in <column>".
+- Its head: a flag icon and the Initiative's name linking to its page, the Paused badge (small) while it is paused, and a count. The count is the number of its cards in the column, hover "<n> of its Tasks in <column>"; in Queued, of the block's own cards, hover "<n> of its Tasks in this block".
 - The name never gives up its width to the count: a count that can't sit beside it moves to a line below, at its right end.
 - Hovering or focusing a block head outlines that Initiative's blocks in every column.
-- In Done, a block with more than one card, and in every other column a block with more than three, shows only the first, with a **Show <n> more** button that becomes **Show fewer**.
+- A block in Queued never folds. In Done, a block with more than one card, and in every other column a block with more than three, shows only the first, with a **Show <n> more** button that becomes **Show fewer**.
 - No blocks show while the Initiative filter is set, or until the Initiatives are read: every card shows loose.
 - The block's fill is one rule for every palette.
 - While a column is being reordered, every card of a block shows, folded or not.
@@ -129,9 +130,10 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 ## Board cards
 
 - A card is one link: its title opens the Task page ([task-page.md](task-page.md)); the whole card is stretched over by that link, and the menu, buttons and links on it sit above it.
-- Head row: the priority glyph before the title for High and Low only (Normal shows none), the title, and the **More** menu.
+- Head row: in the Queued column the Task's place in the queue, grouped or not (a small muted figure, read and shown on hover as "Place <n>", the same as on Now), the priority glyph before the title for High and Low only (Normal shows none), the title, and the **More** menu.
 - A card shows no Tags.
 - The edge is coloured for a Task waiting on you, a Paused one and a Dropped one only; a Parked card's edge is dashed, neutral, or in the warning colour while it waits on you.
+- A card in the Queued column held by other work (a blocker, what its Initiative waits for, its Initiative's Pause or an Overlap) looks quieter: the column's fill, a fainter border and a softer title, in colours that stay readable in every palette. One waiting only for a limit, usage, the fire alarm or a planned update or restart keeps the normal look.
 - Under the title, one row of marks: the Project's mark first, then the others in this order.
 - On a phone no card drags: a tap opens the Task, its More is at least 44px and opens a sheet, and long titles wrap.
 
@@ -153,7 +155,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 - **Plan** (right end, instead of Working): on a Backlog card while someone holds Plans and nobody works on it; an icon button "Plan", whose tooltip says "Plan: <name> makes a plan for you to confirm. Auto mode is off." or "Plan: <name> makes a plan in Auto mode: the Task is marked Ready without your Confirm." (the Task's effective Auto mode). The board stays open.
 - A mark that only stands for words shows them on hover (on a press where there is no hover), and a press on it opens the Task.
 - The lock and the clock are popovers with links; the card doesn't drag while a button in the row is pressed.
-- The queue's place shows only in the clock's popover, never on the card.
+- A Parked card shows its queued resume's place only in its marks, as it isn't in the Queued column.
 - There is no Failed mark.
 - The working mark never gets narrower than its live dot, avatars and "+N", and keeps the right end of the row, also when a full row wraps.
 - A Done card shows no marks beyond its Project's and its Kind's.
@@ -168,31 +170,35 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 - Until the Task has ended: a "Kind" heading with **Feature**, **Bug**, **Chore** (the current one ticked); a change toasts "<title> is now a <Kind>."
 - **Archive** on a Done or Dropped Task.
 - Until the Task has ended: **Edit Stages for this Task** (not in Shaping), **Move to another Project…** and, after a divider, **Drop…**.
-- On a phone it is a sheet titled with the Task, with no `menu` role; a card that hasn't started and isn't queued also offers **Reorder <Column>**, after the planning actions ([Reorder](#reorder)).
+- On a phone it is a sheet titled with the Task, with no `menu` role; a card that hasn't started also offers **Reorder <Column>** (a queued one only with Group by Initiative off), after the planning actions ([Reorder](#reorder)).
 
 ## Dragging
 
 - A card that hasn't started can be dragged to reorder it within its column. Dropped among another priority, it takes that priority and toasts "<title> is now <priority> priority."
 - A card dragged up lands before the card it is dropped on, and one dragged down lands after it; the drop marker is a line above or below that card.
 - While a card is dragged, holding the pointer within 48px of the top or bottom of the scrolling view scrolls it, faster the nearer the edge, so a card can reach the top or bottom of a long column. It stops as the drag ends or the pointer leaves that zone.
-- A queued card doesn't drag: its order is the queue's. A started card doesn't drag.
+- A started card doesn't drag.
+- With Group by Initiative off, a queued card drops anywhere in Queued, inside or between blocks, and dragging a block's head moves that block's cards together, in their order. Only the queue changes, never a Task's Initiative or priority; a block dropped on itself does nothing.
+- A Task never sits above a blocker that is queued too ([2.1.5](../2.1.5-planning-and-start.md#blockers-first-in-the-queue)), so a toast names what the move brought along, "Moved with its blocker, <title>." or "Moved with <title>, which waits for it.", or gives their count when there are several. When that stops the move, it says "It stays below its blocker, <title>." or "It stays above <title>, which waits for it."
+- With Group by Initiative on, queued cards show their place and don't drag.
 - The board changes nothing else: a drop into the wrong column toasts "A Task changes state through its actions: Plan, Mark Ready, Start."
-- With blocks, a card drops only inside its own block, and a loose card among the loose cards. The refusals are "A card moves only within its own block: the board doesn't change a Task's Initiative." and "A card with no Initiative moves only among the cards outside the blocks: the board doesn't change a Task's Initiative."
+- With blocks, in every column but Queued, a card drops only inside its own block, and a loose card among the loose cards. The refusals are "A card moves only within its own block: the board doesn't change a Task's Initiative." and "A card with no Initiative moves only among the cards outside the blocks: the board doesn't change a Task's Initiative."
 - Grouped, a card drops only within its column inside its own group, and the one column it can land in is outlined; a refusal toasts "A card moves only within its own group: the board doesn't change a Task's Initiative."
 - A drop moves the card at once, and the service settles its priority; a refusal puts the card back and toasts the reason.
-- The note under the board says it: "Drag a card that has not started to reorder it within its column, inside its own group | its Initiative's block; dropping it among another priority takes that priority. Queued cards keep their place in the queue." (the middle part follows the layout).
+- The note under the board says it: "Drag a card that has not started to reorder it within its column, inside its own group | its Initiative's block; dropping it among another priority takes that priority. " and then, ungrouped, "A queued card, or a whole block by its head, drags anywhere in the queue." or, grouped, "Queued cards keep their place in the queue: turn Group by Initiative off to move them." (the middle parts follow the layout).
 - Dragging is for the mouse; on a phone a card moves with [Reorder](#reorder).
 
 ## Reorder
 
-- On a phone, **Reorder <Column>** in a movable card's More starts reordering that column; a card that hasn't started and isn't queued is movable, so Backlog, Planning and Ready.
-- A bar at the top of the column says "Move a card up or down. Among another priority, it takes that priority." with a primary **Done**.
+- On a phone, **Reorder <Column>** in a movable card's More starts reordering that column; a card that hasn't started is movable, so Backlog, Planning, Ready and, with Group by Initiative off, Queued.
+- A bar at the top of the column says "Move a card up or down. Among another priority, it takes that priority." with a primary **Done**; in Queued, "Move a card up or down in the queue. It moves together with its blockers."
 - Each movable card in that column then shows **Move up** and **Move down** buttons, 44px each, disabled at the ends, in place of its More; its title doesn't open the Task.
 - A step moves the card one place within its block, the loose cards or its group's column, and saves it as a drag does; a step that changes its priority toasts "<title> is now <priority> priority."
+- In Queued a step passes the nearest shown card that isn't the Task's own blocker (up) or waiting for it (down), whatever its block, and is disabled when there is none; what moved along is named as after a drag.
 - A refused step puts the card back and toasts the reason, as a refused drop does.
 - A folded block shows every card while its column is reordered ([Initiative blocks](#initiative-blocks)).
 - Done, Back, or choosing another column ends it; coming back to the column doesn't start it again.
-- The note under the board says: "A Task changes state through the actions in its card's More, never by moving columns. Reorder, in the same More, moves a card up or down within its column."
+- The note under the board says: "A Task changes state through the actions in its card's More, never by moving columns. Reorder, in the same More, moves a card up or down within its column." Grouped, it adds "Queued cards keep their place in the queue: turn Group by Initiative off to move them."
 
 ## Waiting on you and Needs you
 
@@ -215,7 +221,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 - A Ready Task's Start joins the queue when it can't start yet: it keeps its Ready state and shows as Queued, in the Queued column, with its place.
 - On the Task page the head shows "Queued" with "Place <n> · <reasons>".
 - On a queued Task, **Move up** (split button; its menu "More ways to move up" holds **Move to top**) and **Take out of the queue** stand in for Start; at place 1, only **Take out of the queue**.
-- Toasts: "Moved up in the queue.", "Moved to the top of the queue.", "Taken out of the queue; it stays Ready."
+- Toasts: "Moved up in the queue.", "Moved to the top of the queue.", "Taken out of the queue; it stays Ready." When a blocker or a waiting Task moved along, or stopped the move, Move up and Move to top say so as a drag does ([Dragging](#dragging)).
 - Start says when it would only join the queue ([task-page.md](task-page.md)).
 - A Task starts by itself once nothing holds it ([2.1](../2.1.5-planning-and-start.md#a-queue-for-start)).
 

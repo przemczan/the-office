@@ -24,6 +24,7 @@ import {
   MARK_TASK_READY_ACTION,
   MOVE_BACK_TO_BACKLOG_ACTION,
   MOVE_TASK_ACTION,
+  MOVE_IN_QUEUE_ACTION,
   MOVE_TO_TOP_OF_QUEUE_ACTION,
   MOVE_UP_IN_QUEUE_ACTION,
   PARK_TASK_ACTION,
@@ -109,7 +110,7 @@ import { ConflictResolutions } from "../../application/conflict-resolutions.js";
 import { BranchPublications } from "../../application/branch-publications.js";
 import { OnboardingService } from "../../application/onboarding-service.js";
 import { PlanningService } from "../../application/planning-service.js";
-import { QueueService } from "../../application/queue-service.js";
+import { QueueService, type MovedInQueue } from "../../application/queue-service.js";
 import { SavedDropReasonService } from "../../application/saved-drop-reason-service.js";
 import { SavedViewService } from "../../application/saved-view-service.js";
 import { ParkService } from "../../application/park-service.js";
@@ -152,6 +153,7 @@ import {
   toAttachmentResponse,
   toFireAlarmResponse,
   toIdeaResponse,
+  toMovedInQueueResponse,
   toQueueResponse,
   toSavedDropReasonResponse,
   toSavedViewResponse,
@@ -253,6 +255,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.takeOutOfQueue(),
         this.moveUpInQueue(),
         this.moveToTopOfQueue(),
+        this.moveInQueue(),
         this.resolveConflicts(),
         this.publishBranch(),
         this.saveView(),
@@ -581,8 +584,9 @@ export class WorkOfficeActions implements OnModuleInit {
     return handler({
       action: MOVE_UP_IN_QUEUE_ACTION,
       handle: ({ taskId }) => this.queue.moveUp(taskId),
-      response: async () => ({}),
-      words: async () => "The Task is one place up in the queue.",
+      response: async (moved: MovedInQueue) => toMovedInQueueResponse(moved),
+      words: async (moved: MovedInQueue) =>
+        movedInQueueWords(moved, "The Task moved up in the queue."),
     });
   }
 
@@ -590,8 +594,23 @@ export class WorkOfficeActions implements OnModuleInit {
     return handler({
       action: MOVE_TO_TOP_OF_QUEUE_ACTION,
       handle: ({ taskId }) => this.queue.moveToTop(taskId),
-      response: async () => ({}),
-      words: async () => "The Task is first in the queue.",
+      response: async (moved: MovedInQueue) => toMovedInQueueResponse(moved),
+      words: async (moved: MovedInQueue) =>
+        movedInQueueWords(moved, "The Task is at the top of the queue."),
+    });
+  }
+
+  private moveInQueue(): AnyWorkActionHandler {
+    return handler({
+      action: MOVE_IN_QUEUE_ACTION,
+      handle: ({ taskIds, before, after }) =>
+        this.queue.move(taskIds, before === undefined ? { after: after! } : { before }),
+      response: async (moved: MovedInQueue) => toMovedInQueueResponse(moved),
+      words: async (moved: MovedInQueue, { taskIds }) =>
+        movedInQueueWords(
+          moved,
+          taskIds.length === 1 ? "The Task moved in the queue." : "The Tasks moved in the queue.",
+        ),
     });
   }
 
@@ -1368,6 +1387,26 @@ interface PublishedBranch extends StartedOrQueued {
 interface TaskBeforeAndAfter {
   readonly before: Task;
   readonly task: Task;
+}
+
+/** A move in the queue in the Agent's words, naming every Task tied to those moved. */
+function movedInQueueWords(
+  { changed, movedAlong, stayedWith }: MovedInQueue,
+  done: string,
+): string {
+  return [
+    changed ? done : "The queue's order didn't change.",
+    ...movedAlong.map(({ title, as }) =>
+      as === "blocker"
+        ? `Its blocker "${title}" moved along.`
+        : `"${title}", which waits for it, moved along.`,
+    ),
+    ...stayedWith.map(({ title, as }) =>
+      as === "blocker"
+        ? `It stays below its blocker "${title}".`
+        : `It stays above "${title}", which waits for it.`,
+    ),
+  ].join(" ");
 }
 
 function titled(tasks: readonly Task[]): string {

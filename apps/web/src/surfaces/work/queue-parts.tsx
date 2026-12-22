@@ -9,6 +9,7 @@ import { timeMarkWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { distinctShortReasons, reasonsBesideBlockers } from "../../shell/work/queue-reasons.ts";
 import { RecordActionButton, type RecordAction } from "./record-actions.tsx";
+import { queueMoveWords } from "./queue-move-words.ts";
 import { StartPastUsageCapsDialog } from "./start-past-usage-caps.tsx";
 
 /** The Task's place in the queue for Start; undefined while it isn't queued. */
@@ -177,9 +178,18 @@ export function useQueueActions(
   size: "sm" | "md" = "md",
   stays: "Ready" | "Parked" = "Ready",
 ): RecordAction[] {
-  const movingUp = useQueueChange(moveUpInQueue, "Moved up in the queue.");
-  const movingToTop = useQueueChange(moveToTopOfQueue, "Moved to the top of the queue.");
-  const takingOut = useQueueChange(takeOutOfQueue, `Taken out of the queue; it stays ${stays}.`);
+  const movingUp = useQueueChange(
+    moveUpInQueue,
+    (moved) => queueMoveWords(moved) ?? "Moved up in the queue.",
+  );
+  const movingToTop = useQueueChange(
+    moveToTopOfQueue,
+    (moved) => queueMoveWords(moved) ?? "Moved to the top of the queue.",
+  );
+  const takingOut = useQueueChange(
+    takeOutOfQueue,
+    () => `Taken out of the queue; it stays ${stays}.`,
+  );
   if (!queued) return [];
   const moving = movingUp.isPending || movingToTop.isPending;
   const moveUp = (): void => movingUp.mutate(queued.taskId);
@@ -238,12 +248,15 @@ export function useQueueActions(
 }
 
 /** Sends a change of the queue; the queue's own event refreshes every view of it. */
-function useQueueChange(change: (taskId: string) => Promise<void>, done: string) {
+function useQueueChange<Answer>(
+  change: (taskId: string) => Promise<Answer>,
+  doneWords: (answer: Answer) => string,
+) {
   const queryClient = useQueryClient();
   const showToast = useToast();
   return useMutation({
     mutationFn: change,
-    onSuccess: () => showToast(done),
+    onSuccess: (answer) => showToast(doneWords(answer)),
     onError: (error) => showToast(error.message),
     onSettled: () => queryClient.invalidateQueries(taskQueries.queue()),
   });

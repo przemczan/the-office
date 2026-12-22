@@ -5,6 +5,7 @@ import {
   type OfficeToolCall,
   type OfficeToolRuled,
   type OfficeToolRuling,
+  type OfficeToolSubject,
 } from "../../engine/index.js";
 import {
   ASK_ME,
@@ -78,9 +79,15 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
         `${name} names the Authority group ${ruledGroup}, which isn't in the catalog.`,
       );
     }
-    const subject = ruledAs?.subject ?? authority.subject(input);
+    const subjects = [
+      ruledAs?.subject ?? authority.subject(input),
+      ...(authority.otherSubjects?.(input) ?? []),
+    ];
     // A Stage works on its own Task only: its Authority over other work is for its other Threads.
-    if (thread.stageThread && subject.kind === "task" && subject.id !== taskOf(thread)) {
+    if (
+      thread.stageThread &&
+      subjects.some(({ kind, id }) => kind === "task" && id !== taskOf(thread))
+    ) {
       return hold(
         `${name} acts on this Stage's own Task only. Ask the user to do it from another Thread.`,
       );
@@ -95,7 +102,7 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     // A tool with a row of its own on own work reads that row there, held to its cap.
     const ownWork =
       (ownWorkGroup !== undefined || setting.kind === "own-and-others") &&
-      (await this.work.isOwnWork(thread.roleKey, subject));
+      (await this.isAllOwnWork(thread.roleKey, subjects));
     // Write files is ruled by the places the call writes, never by own work (spec 6 › The Files
     // space by Agents).
     const value =
@@ -136,6 +143,15 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
       return proposed ?? this.holdForApproval(call, tool, authority, input, ASK_ME);
     }
     return this.holdForApproval(call, tool, authority, input, ruling.setting);
+  }
+
+  /** Whether every subject the call changes is the person's own work. */
+  private async isAllOwnWork(
+    roleKey: string,
+    subjects: readonly OfficeToolSubject[],
+  ): Promise<boolean> {
+    const own = await Promise.all(subjects.map((subject) => this.work.isOwnWork(roleKey, subject)));
+    return own.every(Boolean);
   }
 
   /** The groups a call touches: its tool's own, and those its tool says its input touches too. */

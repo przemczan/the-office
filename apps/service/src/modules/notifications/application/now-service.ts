@@ -67,7 +67,7 @@ import {
   TaskCreated,
   TaskDiscarded,
   TaskLeftQueue,
-  TaskMovedUpInQueue,
+  QueueOrderChanged,
   TaskPaused,
   TaskQueued,
   TaskQueueReasonsChanged,
@@ -141,7 +141,7 @@ const NOW_CHANGES: readonly DomainEventClass[] = [
   TaskQueued,
   TaskQueueReasonsChanged,
   TaskLeftQueue,
-  TaskMovedUpInQueue,
+  QueueOrderChanged,
   AlarmSounded,
   AllClearGiven,
   // Shaping: an Initiative made (shaped from an Idea or created), confirmed or dropped, its Tasks

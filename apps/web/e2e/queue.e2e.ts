@@ -15,6 +15,7 @@ import {
   type TaskUsageEstimateList,
   type UsageEstimate,
 } from "@the-office/contracts";
+import { dragByMouse } from "./drag-by-mouse.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
 import { seedInitiative } from "./seeded-initiative.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
@@ -186,10 +187,9 @@ test("queued Tasks show their place and reason on the board, the Task page and N
 
   await page.goto("/work");
   const card = page.getByRole("article", { name: "Queued sync of the inbox" });
-  // The card's clock says why it waits, in short on hover, and in full with its place on a press;
-  // the card itself shows no place, which is the Queued column's order.
+  // The card shows its place; its clock says why it waits, in short on hover, and in full on a press.
   const clock = card.getByRole("button", { name: "Queued", exact: true });
-  await expect(card).not.toContainText("Place");
+  await expect(card.getByRole("img", { name: /^Place \d+$/ })).toBeVisible();
   await clock.hover();
   await expect(page.getByRole("tooltip")).toHaveText(`Queued: ${ONLY_DESK_SHORT}`);
   await clock.click();
@@ -268,7 +268,7 @@ test("queued Tasks show their place and reason on the board, the Task page and N
   ]);
 });
 
-test("the Queued column holds queued Tasks by place, narrows with the filters, and its cards stay put; Ready keeps the rest", async ({
+test("the Queued column holds queued Tasks by place, narrows with the filters, and takes no card from Ready; Ready keeps the rest", async ({
   page,
 }) => {
   const project = await addedProject(page, "Queue column", "QC");
@@ -303,9 +303,9 @@ test("the Queued column holds queued Tasks by place, narrows with the filters, a
   expect(left.state).toBe("ready");
   await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-board-queued.png") });
 
-  // A queued card's order is the queue's, and Start is what queues a Task.
+  // A queued card drags in its own column, and Start is what queues a Task.
   const firstCard = queuedColumn.getByRole("article", { name: first.title });
-  await expect(firstCard).toHaveAttribute("draggable", "false");
+  await expect(firstCard).toHaveAttribute("draggable", "true");
   await ready.getByRole("article", { name: notQueued.title }).dragTo(firstCard);
   await expect(
     page.getByText("A Task changes state through its actions: Plan, Mark Ready, Start."),
@@ -332,9 +332,143 @@ test("the Queued column holds queued Tasks by place, narrows with the filters, a
   await page.goto("/work?query=inbox");
   await expect(queuedColumn.getByRole("heading")).toHaveText("Queued 1");
   await expect(queuedColumn.getByRole("article")).toHaveText([new RegExp(second.title)]);
+  // Its place is the queue's, also with the Task ahead of it hidden.
+  await expect(queuedColumn.getByRole("img", { name: "Place 2" })).toBeVisible();
   await page.goto("/work?priority=high");
   await expect(queuedColumn.getByRole("article")).toHaveText([new RegExp(second.title)]);
 });
+
+/** Joins the Tasks to a new active Initiative. */
+async function inInitiative(page: Page, name: string, tasks: readonly Task[]): Promise<void> {
+  const initiativeId = await seedInitiative(page, name, {
+    state: "active",
+    createdAt: new Date().toISOString(),
+  });
+  await queryOfficeDatabase(`update tasks set initiative_id = $1 where id = any($2)`, [
+    initiativeId,
+    tasks.map(({ id }) => id),
+  ]);
+}
+
+test(
+  "queued cards and whole blocks drag anywhere in the queue, blockers coming along, on a phone with buttons; grouped, they stay put",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const project = await addedProject(page, "Queue drag", "QG");
+    const titles = [
+      "Drag alpha one",
+      "Drag alpha two",
+      "Drag beta one",
+      "Drag beta two",
+      "Drag loose",
+    ];
+    const tasks: Task[] = [];
+    for (const title of titles) tasks.push(await readyTask(page, project, title));
+    const [alphaOne, alphaTwo, betaOne, betaTwo, loose] = tasks as [Task, Task, Task, Task, Task];
+    await inInitiative(page, "Alpha imports", [alphaOne, alphaTwo]);
+    await inInitiative(page, "Beta exports", [betaOne, betaTwo]);
+    // Before any is queued: a dependency added later releases the queue, which would start them.
+    await page.request.post(`/api/tasks/${loose.id}/dependencies`, {
+      data: { blockerId: betaOne.id },
+    });
+    for (const task of tasks) await queued(task);
+
+    await page.goto("/work");
+    await showOnly(page, project);
+    const queuedColumn = column(page, "Queued");
+    const card = (task: Task): Locator => queuedColumn.getByRole("article", { name: task.title });
+    const showsOrder = async (...order: readonly Task[]): Promise<void> => {
+      await expect(queuedColumn.getByRole("article")).toHaveText(
+        order.map(({ title }) => new RegExp(title)),
+      );
+      await expect(queuedColumn.getByRole("img", { name: /^Place / })).toHaveText(
+        order.map((_, at) => String(at + 1)),
+      );
+    };
+    const saved = (): Promise<unknown> =>
+      page.waitForResponse(
+        (response) => response.url().endsWith("/api/queue/move") && response.ok(),
+      );
+    await showsOrder(alphaOne, alphaTwo, betaOne, betaTwo, loose);
+
+    // Dropped on the first of two neighbours, dragged down, it lands between them and splits them.
+    let answered = saved();
+    await dragByMouse(page, card(alphaOne), card(betaOne));
+    await answered;
+    await showsOrder(alphaTwo, betaOne, alphaOne, betaTwo, loose);
+    await expect(
+      queuedColumn.getByRole("group", { name: "Alpha imports, continued" }),
+    ).toBeVisible();
+    await expect(
+      queuedColumn.getByRole("group", { name: "Beta exports, continued" }),
+    ).toBeVisible();
+    await page.reload();
+    await showsOrder(alphaTwo, betaOne, alphaOne, betaTwo, loose);
+    await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-board-queued-mixed.png") });
+
+    answered = saved();
+    await dragByMouse(page, card(betaTwo), card(betaOne));
+    await answered;
+    await showsOrder(alphaTwo, betaTwo, betaOne, alphaOne, loose);
+    const beta = queuedColumn.getByRole("group", { name: "Beta exports", exact: true });
+    await expect(beta.getByRole("article")).toHaveCount(2);
+
+    // By its head, the block moves whole.
+    answered = saved();
+    await dragByMouse(page, beta.locator(".initiative-block-head"), card(alphaOne));
+    await answered;
+    await showsOrder(alphaTwo, alphaOne, betaTwo, betaOne, loose);
+    await expect(
+      queuedColumn.getByRole("group", { name: "Alpha imports", exact: true }),
+    ).toBeVisible();
+
+    // A Task never sits above its queued blocker: past it, the drop does nothing and says why.
+    await expect(card(loose).getByRole("button", { name: /^Blocked by/ })).toBeVisible();
+    await dragByMouse(page, card(loose), card(betaOne));
+    await expect(page.getByText(`It stays below its blocker, ${betaOne.title}.`)).toBeVisible();
+    await showsOrder(alphaTwo, alphaOne, betaTwo, betaOne, loose);
+    await dragByMouse(page, card(loose), card(alphaOne));
+    await expect(page.getByText(`Moved with its blocker, ${betaOne.title}.`)).toBeVisible();
+    await showsOrder(alphaTwo, betaOne, loose, alphaOne, betaTwo);
+    // What a release of the queue keeps for a Task its blocker holds.
+    await queryOfficeDatabase(`update queue set held_by_other_work = true where task_id = $1`, [
+      loose.id,
+    ]);
+    await page.reload();
+    await showsOrder(alphaTwo, betaOne, loose, alphaOne, betaTwo);
+    await expect(card(loose)).toHaveClass(/held-by-other-work/);
+    await queuedColumn.screenshot({ path: path.join(SCREENSHOTS, "light-1600-queued-held.png") });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await queuedColumn.screenshot({ path: path.join(SCREENSHOTS, "dark-1600-queued-held.png") });
+    await page.emulateMedia({ colorScheme: "light" });
+
+    const moved = taskSchema.parse(await (await page.request.get(`/api/tasks/${loose.id}`)).json());
+    expect(moved.initiativeId).toBeNull();
+    expect(moved.priority).toBe("normal");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("tab", { name: /^Queued\b/ }).click();
+    await card(alphaTwo)
+      .getByRole("button", { name: /^More for/ })
+      .click();
+    await page.getByRole("button", { name: "Reorder Queued" }).click();
+    await expect(card(alphaTwo).getByRole("button", { name: /^Move up/ })).toBeDisabled();
+    await page.screenshot({ path: path.join(SCREENSHOTS, "light-390-board-queued-reorder.png") });
+    answered = saved();
+    await card(alphaTwo)
+      .getByRole("button", { name: /^Move down/ })
+      .click();
+    await answered;
+    await showsOrder(betaOne, alphaTwo, loose, alphaOne, betaTwo);
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await page.setViewportSize({ width: 1600, height: 900 });
+
+    await page.getByText("Group by Initiative", { exact: true }).click();
+    const grouped = page.getByRole("article", { name: loose.title });
+    await expect(grouped.getByRole("img", { name: "Place 3" })).toBeVisible();
+    await expect(grouped).toHaveAttribute("draggable", "false");
+  },
+);
 
 test("a Task moves from Ready to Queued as it is queued and to In progress as the queue starts it, with no reload", async ({
   page,
@@ -589,6 +723,7 @@ test("Start says when it only queues the Task, and what holds it", async ({ page
         reasons: [ONLY_DESK],
         shortReasons: [ONLY_DESK_SHORT],
         usageShortReasons: [],
+        heldByOtherWork: false,
         behind: [],
       },
     };

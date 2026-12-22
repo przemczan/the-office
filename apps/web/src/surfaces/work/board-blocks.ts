@@ -1,13 +1,17 @@
 import type { TaskSummary } from "@the-office/contracts";
-import type { Column } from "./board-columns.ts";
+import { isQueued, type Column } from "./board-columns.ts";
 import { groupKeyOf, NO_INITIATIVE } from "./board-groups.ts";
 
 /** A column's item: an Initiative's block with its cards, or a card with no Initiative. */
 export type ColumnItem =
   | {
       readonly kind: "block";
+      /** Unique in its column, and kept while the block's cards come and go. */
+      readonly key: string;
       readonly initiativeId: string;
       readonly cards: readonly TaskSummary[];
+      /** In Queued: an earlier block holds cards of the same Initiative. */
+      readonly continued: boolean;
     }
   | { readonly kind: "loose"; readonly card: TaskSummary };
 
@@ -41,7 +45,49 @@ export function columnBlocks(
     }
     const blockCards = [card];
     blocks.set(initiativeId, blockCards);
-    items.push({ kind: "block", initiativeId, cards: blockCards });
+    items.push({
+      kind: "block",
+      key: initiativeId,
+      initiativeId,
+      cards: blockCards,
+      continued: false,
+    });
+  }
+  return items;
+}
+
+/**
+ * Queued's cards, in the queue's order, which the blocks never change: only neighbouring cards of
+ * one Initiative share a block, and each of its later blocks is `continued`.
+ */
+export function queuedBlocks(
+  cards: readonly TaskSummary[],
+  blockOf: (card: TaskSummary) => string = groupKeyOf,
+): ColumnItem[] {
+  const items: ColumnItem[] = [];
+  const blocksMade = new Map<string, number>();
+  let open: { readonly initiativeId: string; readonly cards: TaskSummary[] } | undefined;
+  for (const card of cards) {
+    const initiativeId = blockOf(card);
+    if (initiativeId === NO_INITIATIVE) {
+      open = undefined;
+      items.push({ kind: "loose", card });
+      continue;
+    }
+    if (open?.initiativeId === initiativeId) {
+      open.cards.push(card);
+      continue;
+    }
+    const nth = (blocksMade.get(initiativeId) ?? 0) + 1;
+    blocksMade.set(initiativeId, nth);
+    open = { initiativeId, cards: [card] };
+    items.push({
+      kind: "block",
+      key: `${initiativeId}:${nth}`,
+      initiativeId,
+      cards: open.cards,
+      continued: nth > 1,
+    });
   }
   return items;
 }
@@ -61,12 +107,13 @@ export function blockDropRefusal(from: string, over: string): string | undefined
 }
 
 /**
- * A block head's count: how many cards the column shows, with its words. In Queued too, where each
- * card's own Queued mark gives its place.
+ * A block head's count: how many cards it holds, with its words. In Queued an Initiative can have
+ * several blocks, so the words speak of the block, not of the column.
  */
 export function blockCount(
   cards: readonly TaskSummary[],
   column: Column,
 ): { readonly shown: string; readonly words: string } {
-  return { shown: String(cards.length), words: `${cards.length} of its Tasks in ${column.label}` };
+  const where = isQueued(column) ? "this block" : column.label;
+  return { shown: String(cards.length), words: `${cards.length} of its Tasks in ${where}` };
 }

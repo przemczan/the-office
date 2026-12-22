@@ -112,6 +112,16 @@
   cursor: grab;
 }
 
+/* Held by other work: quieter, on the column's fill in a block too, where --fg-2 stays readable. */
+.board-card.held-by-other-work {
+  border-color: var(--border-subtle);
+  background: var(--surface-sunken);
+}
+
+.board-card.held-by-other-work .board-card-title {
+  color: var(--fg-2);
+}
+
 .board-card.dragging {
   opacity: 0.4;
 }
@@ -168,6 +178,21 @@
   color: var(--fg-2);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.initiative-block-head[draggable="true"] {
+  cursor: grab;
+}
+
+/* A narrower basis leaves "continued" and the count room on the name's line. */
+.initiative-block-name:has(+ .initiative-block-continued) {
+  flex-basis: 4rem;
+}
+
+.initiative-block-continued {
+  padding-top: 1px;
+  font: var(--type-caption);
+  color: var(--fg-2);
 }
 
 .initiative-block-name svg {
@@ -239,6 +264,15 @@
 
 .board-card-head .priority-icon {
   margin-top: 2px;
+}
+
+/* Its place in the queue, as wide for one figure as for two, so the titles line up. */
+.board-card-place {
+  min-width: 2ch;
+  font: 600 13px/1.35 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+  cursor: pointer;
 }
 
 .board-card-title {

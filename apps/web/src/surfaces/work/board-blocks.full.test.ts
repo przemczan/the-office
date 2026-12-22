@@ -7,6 +7,7 @@ import {
   cardsOfBlock,
   columnBlocks,
   LOOSE_REFUSAL,
+  queuedBlocks,
   type ColumnItem,
 } from "./board-blocks.ts";
 import { cardsIn, COLUMNS, type Column } from "./board-columns.ts";
@@ -74,6 +75,7 @@ function queued(taskId: string, place: number): QueuedTask {
     reasons: [],
     shortReasons: [],
     usageShortReasons: [],
+    heldByOtherWork: false,
     behind: [],
   };
 }
@@ -132,27 +134,6 @@ describe("columnBlocks", () => {
     ]);
   });
 
-  it("keeps Queued's order by place inside and between the blocks", () => {
-    const tasks = [
-      aTask("sync-1", { initiativeId: "sync", state: "ready" }),
-      aTask("pair-1", { initiativeId: "pairing", state: "ready" }),
-      aTask("sync-2", { initiativeId: "sync", state: "ready" }),
-      aTask("loose-1", { state: "ready" }),
-    ];
-    const queue = [
-      queued("pair-1", 1),
-      queued("sync-2", 2),
-      queued("loose-1", 3),
-      queued("sync-1", 4),
-    ];
-
-    expect(shape(columnBlocks(cardsIn(column("queued"), tasks, queue)))).toEqual([
-      ["pairing", ["pair-1"]],
-      ["sync", ["sync-2", "sync-1"]],
-      "loose-1",
-    ]);
-  });
-
   it("keeps Done's order, the one that ended last first, inside and between the blocks", () => {
     const tasks = [
       aTask("sync-1", { initiativeId: "sync", state: "done", endedAt: "2026-11-01T10:00:00.000Z" }),
@@ -195,6 +176,44 @@ describe("columnBlocks", () => {
       aTask("gone-1", { initiativeId: "gone" }),
     ];
     expect(shape(columnBlocks(cards, onlySync))).toEqual([["sync", ["sync-1"]], "gone-1"]);
+  });
+});
+
+describe("queuedBlocks", () => {
+  it("keeps the queue's order, an Initiative's cards apart making blocks of their own", () => {
+    const tasks = [
+      aTask("sync-1", { initiativeId: "sync", state: "ready" }),
+      aTask("pair-1", { initiativeId: "pairing", state: "ready" }),
+      aTask("sync-2", { initiativeId: "sync", state: "ready" }),
+      aTask("sync-3", { initiativeId: "sync", state: "ready" }),
+      aTask("loose-1", { state: "ready" }),
+      aTask("sync-4", { initiativeId: "sync", state: "ready" }),
+    ];
+    const queue = ["sync-2", "sync-1", "pair-1", "sync-3", "loose-1", "sync-4"].map((id, at) =>
+      queued(id, at + 1),
+    );
+
+    const items = queuedBlocks(cardsIn(column("queued"), tasks, queue));
+
+    expect(shape(items)).toEqual([
+      ["sync", ["sync-2", "sync-1"]],
+      ["pairing", ["pair-1"]],
+      ["sync", ["sync-3"]],
+      "loose-1",
+      ["sync", ["sync-4"]],
+    ]);
+    const blocks = items.filter((item) => item.kind === "block");
+    expect(blocks.map(({ continued }) => continued)).toEqual([false, false, true, true]);
+    expect(new Set(blocks.map(({ key }) => key)).size).toBe(4);
+  });
+
+  it("leaves loose a card its `blockOf` puts in no block", () => {
+    const cards = [
+      aTask("sync-1", { initiativeId: "sync" }),
+      aTask("gone-1", { initiativeId: "gone" }),
+    ];
+
+    expect(shape(queuedBlocks(cards, onlySync))).toEqual([["sync", ["sync-1"]], "gone-1"]);
   });
 });
 
@@ -241,12 +260,12 @@ describe("blockCount", () => {
     });
   });
 
-  it("counts the cards in Queued too, not their places", () => {
+  it("speaks of the block alone in Queued", () => {
     const cards = [aTask("sync-1", { state: "ready" }), aTask("sync-2", { state: "ready" })];
 
     expect(blockCount(cards, column("queued"))).toEqual({
       shown: "2",
-      words: "2 of its Tasks in Queued",
+      words: "2 of its Tasks in this block",
     });
   });
 });

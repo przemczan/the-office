@@ -11,6 +11,8 @@ export interface InitiativeBlockProps {
   readonly column: Column;
   /** The block's cards the column shows, in its order. */
   readonly cards: readonly TaskSummary[];
+  /** An earlier block of the column holds cards of the same Initiative. */
+  readonly continued?: boolean;
   /** Its Initiative's head is hovered or focused, in this column or another. */
   readonly outlined: boolean;
   /** A card of this block is dragged: where it can land. */
@@ -19,8 +21,10 @@ export interface InitiativeBlockProps {
   readonly onOutline: (initiativeId: string | undefined) => void;
   /** Draws one of the cards, as the board does. */
   readonly renderCard: (card: TaskSummary) => ReactNode;
-  /** Every card shows, folded or not: the column is being reordered. */
+  /** Every card shows, folded or not: the column is Queued, or being reordered. */
   readonly showAll?: boolean;
+  /** What dragging the block by its head does; left out, the head doesn't drag. */
+  readonly drag?: { readonly onStart: () => void; readonly onEnd: () => void };
 }
 
 /** Done folds a block of more than one card; every other column, a block of more than three. */
@@ -37,11 +41,13 @@ export function InitiativeBlock({
   initiative,
   column,
   cards,
+  continued = false,
   outlined,
   landing,
   onOutline,
   renderCard,
   showAll = false,
+  drag,
 }: InitiativeBlockProps): ReactNode {
   const [unfolded, setUnfolded] = useState(false);
   const count = blockCount(cards, column);
@@ -54,11 +60,19 @@ export function InitiativeBlock({
     <div
       className={classes}
       role="group"
-      aria-label={initiative.name}
+      aria-label={continued ? `${initiative.name}, continued` : initiative.name}
       data-initiative-block={initiative.id}
     >
       <div
         className="initiative-block-head"
+        draggable={drag !== undefined}
+        onDragStart={(event) => {
+          if (!drag) return;
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", initiative.name);
+          drag.onStart();
+        }}
+        onDragEnd={drag?.onEnd}
         onMouseEnter={() => onOutline(initiative.id)}
         onMouseLeave={() => onOutline(undefined)}
         onFocus={() => onOutline(initiative.id)}
@@ -73,6 +87,7 @@ export function InitiativeBlock({
           <Icon name="flag" size={12} />
           <span>{initiative.name}</span>
         </Link>
+        {continued && <span className="initiative-block-continued">continued</span>}
         <InitiativePausedBadge initiative={initiative} size="sm" />
         <PlainMark words={count.words} className="initiative-block-count">
           {count.shown}

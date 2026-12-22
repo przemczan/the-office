@@ -262,6 +262,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 ### Q
 
+- **Blockers first in the queue**: [2.1.5 Blockers first in the queue](2.1.5-planning-and-start.md#blockers-first-in-the-queue); screen: [Work board › Dragging](screens/work-board.md#dragging)
 - **Queue, Short reason**: [2.1.5 A queue for Start](2.1.5-planning-and-start.md#a-queue-for-start); screen: [Work board › Queue for Start](screens/work-board.md#queue-for-start)
 - **Quiet hours**: [2.7 Quiet hours hold the desktop](2.7-notifications.md#quiet-hours-hold-the-desktop); screen: [Account › Notifications](screens/account.md#notifications)
 
@@ -547,6 +548,7 @@ Where each default lives, by page:
   - [Waiting on you while planning](2.1.5-planning-and-start.md#waiting-on-you-while-planning)
   - [The Planner joins on the first message](2.1.5-planning-and-start.md#the-planner-joins-on-the-first-message)
   - [A queue for Start](2.1.5-planning-and-start.md#a-queue-for-start)
+  - [Blockers first in the queue](2.1.5-planning-and-start.md#blockers-first-in-the-queue)
   - [A waiting Initiative's Tasks are held](2.1.5-planning-and-start.md#a-waiting-initiatives-tasks-are-held)
   - [Start past usage caps](2.1.5-planning-and-start.md#start-past-usage-caps)
   - [Overlaps at Start](2.1.5-planning-and-start.md#overlaps-at-start)

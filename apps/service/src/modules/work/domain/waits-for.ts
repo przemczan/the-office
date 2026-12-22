@@ -249,6 +249,7 @@ export function initiativeWaitHolds(holding: readonly WaitRecord[]): StartWait[]
         ? `Waits for the Initiative ${name}`
         : `Waits for the Idea ${name}, not yet shaped`,
     short: `Waits for ${name}`,
+    otherWork: true,
   }));
 }
 

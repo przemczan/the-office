@@ -11,6 +11,7 @@ import type {
   Initiative as InitiativeResponse,
   PullRequestEnd as PullRequestEndResponse,
   PullRequestEndedBy as PullRequestEndedByResponse,
+  MovedInQueue as MovedInQueueResponse,
   QueuedTask as QueuedTaskResponse,
   SavedDropReason as SavedDropReasonResponse,
   SavedView as SavedViewResponse,
@@ -41,6 +42,7 @@ import {
   type ArchivePage,
   type ArchiveSearch,
 } from "../../domain/initiative-archive.js";
+import type { MovedInQueue } from "../../application/queue-service.js";
 import type { QueuedTask } from "../../domain/queue.js";
 import type { HistoryEntry } from "../../domain/record-edits.js";
 import { stateChangeCauseWords } from "../../domain/state-change.js";
@@ -343,16 +345,33 @@ export function toSavedViewResponse(savedView: SavedView): SavedViewResponse {
   };
 }
 
+/** What a move in the queue did, with each Task tied to those moved. */
+export function toMovedInQueueResponse({
+  changed,
+  movedAlong,
+  stayedWith,
+}: MovedInQueue): MovedInQueueResponse {
+  return {
+    changed,
+    movedAlong: movedAlong.map((task) => ({ ...task })),
+    stayedWith: stayedWith.map((task) => ({ ...task })),
+  };
+}
+
 /** The queue, given first place first, each Task with its place counted from 1. */
 export function toQueueResponse(queue: readonly QueuedTask[]): QueuedTaskResponse[] {
   return queue.map(
-    ({ taskId, queuedAt, reasons, shortReasons, usageShortReasons, behind }, index) => ({
+    (
+      { taskId, queuedAt, reasons, shortReasons, usageShortReasons, heldByOtherWork, behind },
+      index,
+    ) => ({
       taskId,
       place: index + 1,
       queuedAt: queuedAt.toISOString(),
       reasons: [...reasons],
       shortReasons: [...shortReasons],
       usageShortReasons: [...usageShortReasons],
+      heldByOtherWork,
       behind: [...behind],
     }),
   );

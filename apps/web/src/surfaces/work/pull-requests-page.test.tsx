@@ -535,6 +535,7 @@ describe("Work › Pull requests", () => {
                 reasons: ["Admin panel's limit of 1 is reached."],
                 shortReasons: ["Project limit"],
                 usageShortReasons: [],
+                heldByOtherWork: false,
                 behind: [],
               },
               startRefusal: null,

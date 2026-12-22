@@ -104,6 +104,9 @@ import {
   type SavedDropReason,
   type SavedView,
   type QueuedTask,
+  movedInQueueSchema,
+  type MovedInQueue,
+  type MoveInQueueInput,
   type StartAnswer,
   type ConflictResolutionAnswer,
   type StartCheck,
@@ -948,14 +951,24 @@ export function takeOutOfQueue(taskId: string): Promise<void> {
   return deleteFromApi(`/queue/${encodeURIComponent(taskId)}`);
 }
 
-/** Move up: one place in the queue, past the Task ahead of it. */
-export function moveUpInQueue(taskId: string): Promise<void> {
-  return sendToApiWithNoAnswer("POST", `/queue/${encodeURIComponent(taskId)}/move-up`, {});
+/** Move up: past the nearest Task ahead that isn't one of its own blockers, which come along. */
+export function moveUpInQueue(taskId: string): Promise<MovedInQueue> {
+  return sendToApi("POST", `/queue/${encodeURIComponent(taskId)}/move-up`, {}, movedInQueueSchema);
 }
 
-/** Move to top: the first place in the queue, ahead of every other queued Task. */
-export function moveToTopOfQueue(taskId: string): Promise<void> {
-  return sendToApiWithNoAnswer("POST", `/queue/${encodeURIComponent(taskId)}/move-to-top`, {});
+/** Move to top: ahead of every other queued Task but its own blockers, which come along. */
+export function moveToTopOfQueue(taskId: string): Promise<MovedInQueue> {
+  return sendToApi(
+    "POST",
+    `/queue/${encodeURIComponent(taskId)}/move-to-top`,
+    {},
+    movedInQueueSchema,
+  );
+}
+
+/** Moves the queued Tasks together, just before or just after another queued one. */
+export function moveInQueue(move: MoveInQueueInput): Promise<MovedInQueue> {
+  return sendToApi("POST", "/queue/move", move, movedInQueueSchema);
 }
 
 /** Pause: held once the Agent's current turn ends, its edits kept (spec §2.4). */
@@ -1204,7 +1217,7 @@ export const workEventInvalidations: Readonly<
   "task.queued": () => [TASKS],
   "task.left-queue": () => [TASKS],
   "task.queue-reasons-changed": () => [TASKS],
-  "task.moved-up-in-queue": () => [TASKS],
+  "queue.order-changed": () => [TASKS],
   "task.archived": () => [TASKS],
   "task.restored": () => [TASKS],
   "task.priority-changed": () => [TASKS],

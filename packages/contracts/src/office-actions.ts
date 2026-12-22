@@ -87,6 +87,11 @@ export interface OfficeAction<
   readonly defaultAuthority?: AuthorityValue;
   /** The subject a call with this input changes, so the ruling tells own work from others'. */
   subject(input: z.output<Input>): OfficeActionSubject;
+  /**
+   * The other subjects a call that names several changes too: it is on own work only when every one
+   * of them is, and a Stage's call may name none but its own Task.
+   */
+  otherSubjects?(input: z.output<Input>): readonly OfficeActionSubject[];
 }
 
 /** Declares an Office action, refusing one whose path names a parameter its input doesn't have. */

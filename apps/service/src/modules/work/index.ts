@@ -114,7 +114,7 @@ export { initiativeBranchOf } from "./domain/short-name.js";
 export { OfficeWideLimitChanged, UsageSettingsChanged } from "./domain/office-limit-events.js";
 export {
   TaskLeftQueue,
-  TaskMovedUpInQueue,
+  QueueOrderChanged,
   TaskNotStartedInAutoMode,
   TaskQueued,
   TaskQueueReasonsChanged,

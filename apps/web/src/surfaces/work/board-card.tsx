@@ -20,7 +20,7 @@ import { ProjectMark } from "../../shell/project-mark.tsx";
 import { KindMark, PriorityIcon } from "../../shell/work/task-state-badge.tsx";
 import { useUsageEstimate } from "../../shell/work/usage-estimate-line.tsx";
 import { usageEstimateWords } from "../../shell/work/usage-estimate-words.ts";
-import { NOT_STARTED, TASK_STATE_TONES, taskStateWords } from "../../shell/work/work-words.ts";
+import { TASK_STATE_TONES, taskStateWords } from "../../shell/work/work-words.ts";
 import { useEngineName } from "../../shell/use-engine-name.ts";
 import { autoModeWords } from "./auto-mode-words.ts";
 import { cardMarks, type CardMark } from "./card-marks.ts";
@@ -44,8 +44,10 @@ export interface BoardCardProps {
   readonly planner: string | undefined;
   /** In Planning or Paused with a Decision open. */
   readonly waiting: boolean;
-  /** Its place in the queue for Start; undefined while it isn't queued. */
+  /** Its entry in the queue for Start; undefined while it isn't queued. */
   readonly queued: QueuedTask | undefined;
+  /** In the Queued column, whose cards show their place. */
+  readonly inQueuedColumn?: boolean;
   /** The Tasks it is queued behind for an Overlap. */
   readonly queuedBehind: readonly TaskSummary[];
   /** The Tasks still holding it back. */
@@ -54,6 +56,7 @@ export interface BoardCardProps {
   readonly peopleWorking: readonly PersonWorking[];
   /** The current Stage's name on a started Task; undefined before its first Stage run. */
   readonly stageName: string | undefined;
+  readonly draggable: boolean;
   readonly dragging: boolean;
   readonly dropBefore: boolean;
   /** A card dragged down onto it lands after it. */
@@ -87,6 +90,8 @@ export function BoardCard({
   blockers,
   peopleWorking,
   stageName,
+  inQueuedColumn = false,
+  draggable,
   dragging,
   dropBefore,
   dropAfter,
@@ -98,7 +103,7 @@ export function BoardCard({
 }: BoardCardProps): ReactNode {
   const phone = usePhone();
   const project = projects?.find(({ id }) => id === task.projectId);
-  const movable = NOT_STARTED.includes(task.state) && !queued;
+  const queuedHere = inQueuedColumn ? queued : undefined;
   // Only Ready Tasks, queued ones too, have one.
   const usageEstimate = useUsageEstimate(task.id);
   const titleLink = useRef<HTMLAnchorElement>(null);
@@ -119,6 +124,7 @@ export function BoardCard({
     waiting ? "edge-decision" : EDGES[task.state],
     // Dashed whatever the edge's colour: a parked Task waiting on a Decision keeps both.
     task.state === "parked" && "edge-dashed",
+    queuedHere?.heldByOtherWork && "held-by-other-work",
     dragging && "dragging",
     dropBefore && "drop-before",
     dropAfter && "drop-after",
@@ -189,7 +195,7 @@ export function BoardCard({
       className={classes.join(" ")}
       aria-label={task.title}
       data-task-id={task.id}
-      draggable={movable && !phone && !markPressed.now}
+      draggable={draggable && !phone && !markPressed.now}
       onDragStart={(event) => {
         // A drag inside a popover reaches here through React's tree, though it lies outside the card.
         if (!event.currentTarget.contains(event.target as Node)) return;
@@ -199,7 +205,12 @@ export function BoardCard({
       }}
       onDragEnd={onDragEnd}
     >
-      <div className="board-card-head">
+      <div className="board-card-head" onClick={openFromPlainMark}>
+        {queuedHere && (
+          <PlainMark words={`Place ${queuedHere.place}`} className="board-card-place">
+            {queuedHere.place}
+          </PlainMark>
+        )}
         {/* Most Tasks are Normal, so a card marks only High and Low. */}
         {task.priority !== "normal" && <PriorityIcon priority={task.priority} />}
         <Link

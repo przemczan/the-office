@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Task } from "./task.js";
 import { TaskQueued } from "./queue-events.js";
 import {
-  moveToTopOfQueue,
+  moveInQueue,
   moveUpInQueue,
+  putBlockersFirst,
   queueOrder,
   releaseQueue,
   startOrQueue,
@@ -12,12 +13,18 @@ import {
 import { TaskRefused } from "./task-refused.js";
 import type { StartConditions } from "./task-start.js";
 import { nextMidnight } from "./cap-waits.js";
-import { reasonsOf, shortReasonsOf, usageShortReasonsOf, type Wait } from "./wait.js";
+import {
+  heldByOtherWork,
+  reasonsOf,
+  shortReasonsOf,
+  usageShortReasonsOf,
+  type Wait,
+} from "./wait.js";
 import { ANN_LEE, aTask, NO_USAGE_AT_START } from "./work.fixtures.js";
 import { NO_STAND_INS } from "./stand-ins-at-start.js";
 
 const NOW = new Date("2026-10-29T09:00:00.000Z");
-const NO_CHOICE = { now: NOW, onOverlap: undefined, by: ANN_LEE };
+const NO_CHOICE = { now: NOW, onOverlap: undefined, blockers: new Map(), by: ANN_LEE };
 
 /** A Project limit high enough that only the tests about it reach it. */
 const ROOMY_PROJECT = { name: "Admin panel", projectLimit: 12 };
@@ -59,6 +66,7 @@ function queued(
     reasons: reasonsOf(waits),
     shortReasons: shortReasonsOf(waits),
     usageShortReasons: usageShortReasonsOf(waits),
+    heldByOtherWork: heldByOtherWork(waits),
     behind,
   };
 }
@@ -67,6 +75,7 @@ const blocker = aTask({ id: "b", title: "Queue schema", state: "ready" });
 const BLOCKED: Wait = {
   reason: 'Blocked by "Queue schema", which must be Done first.',
   short: "Blocked",
+  otherWork: true,
 };
 const AT_TASK_LIMIT: Wait = {
   reason: "The developer is at the Task limit (1).",
@@ -94,6 +103,7 @@ describe("startOrQueue", () => {
     expect(starting).toEqual({
       kind: "queued",
       queued: queued("a", 2, [AT_TASK_LIMIT]),
+      replaced: [],
     });
   });
 });
@@ -111,6 +121,7 @@ describe("startOrQueue with an Overlap", () => {
   const BEHIND_LOGIN: Wait = {
     reason: 'Queued behind "Login" until it is Done, Dropped or Parked.',
     short: 'Behind "Login"',
+    otherWork: true as const,
   };
 
   it("refuses until the user chooses, naming the Task", () => {
@@ -125,6 +136,7 @@ describe("startOrQueue with an Overlap", () => {
     const starting = startOrQueue(task, developer, held, [], {
       now: NOW,
       onOverlap: "start-anyway",
+      blockers: new Map(),
       by: ANN_LEE,
     });
 
@@ -135,11 +147,13 @@ describe("startOrQueue with an Overlap", () => {
     const starting = startOrQueue(task, developer, held, [queued("q", 1)], {
       now: NOW,
       onOverlap: "queue-behind",
+      blockers: new Map(),
       by: ANN_LEE,
     });
 
     expect(starting).toEqual({
       kind: "queued",
+      replaced: [],
       queued: queued("a", 2, [BEHIND_LOGIN], ["x"]),
       event: expect.any(TaskQueued) as TaskQueued,
     });
@@ -151,6 +165,7 @@ describe("startOrQueue with an Overlap", () => {
     const starting = startOrQueue(task, developer, blocked, [], {
       now: NOW,
       onOverlap: "queue-behind",
+      blockers: new Map(),
       by: ANN_LEE,
     });
 
@@ -170,6 +185,7 @@ describe("startOrQueue with an Overlap", () => {
     const starting = startOrQueue(task, developer, blocked, [], {
       now: NOW,
       onOverlap: "start-anyway",
+      blockers: new Map(),
       by: ANN_LEE,
     });
 
@@ -430,45 +446,63 @@ describe("releaseQueue", () => {
   });
 });
 
-describe("moveUpInQueue", () => {
+function placesOf(replaced: readonly QueuedTask[]): Record<string, number> {
+  return Object.fromEntries(replaced.map(({ taskId, place }) => [taskId, place]));
+}
+
+describe("moving in the queue", () => {
   const queue = [queued("c", 7), queued("a", 2), queued("b", 5)];
-
-  it("swaps the Task's place with the one ahead of it", () => {
-    expect(moveUpInQueue(queue, "c")).toEqual([queued("c", 5), queued("b", 7)]);
-  });
-
-  it("refuses the Task first in the queue, or one not in it", () => {
-    expect(() => moveUpInQueue(queue, "a")).toThrow(
-      new TaskRefused(["The Task is already first in the queue."]),
-    );
-    expect(() => moveUpInQueue(queue, "z")).toThrow(
-      new TaskRefused(["The Task isn't in the queue."]),
-    );
-  });
 
   it("orders the queue by place", () => {
     expect(queueOrder(queue).map(({ taskId }) => taskId)).toEqual(["a", "b", "c"]);
   });
-});
 
-describe("moveToTopOfQueue", () => {
-  const queue = [queued("c", 7), queued("a", 2), queued("b", 5)];
+  it("numbers the places from 1 as the order changes", () => {
+    const { replaced } = moveUpInQueue(queue, new Map(), "c");
 
-  it("puts the Task ahead of the first one, leaving the others' places", () => {
-    const moved = moveToTopOfQueue(queue, "c");
-    expect(moved).toEqual([queued("c", 1)]);
-    const reordered = queue.map(
-      (task) => moved.find(({ taskId }) => taskId === task.taskId) ?? task,
-    );
-    expect(queueOrder(reordered).map(({ taskId }) => taskId)).toEqual(["c", "a", "b"]);
+    expect(placesOf(replaced)).toEqual({ a: 1, c: 2, b: 3 });
   });
 
-  it("refuses the Task first in the queue, or one not in it", () => {
-    expect(() => moveToTopOfQueue(queue, "a")).toThrow(
-      new TaskRefused(["The Task is already first in the queue."]),
+  it("gives no Task another place when the order stays", () => {
+    const { replaced, stayedWith } = moveInQueue(queue, new Map([["b", ["a"]]]), ["b"], {
+      before: "a",
+    });
+
+    expect(replaced).toEqual([]);
+    expect(stayedWith).toEqual([{ taskId: "a", as: "blocker" }]);
+  });
+
+  it("puts a blocker saved below its waiting Task above it", () => {
+    const { replaced } = putBlockersFirst(queue, new Map([["a", ["c"]]]));
+
+    expect(placesOf(replaced)).toEqual({ c: 1, b: 3 });
+  });
+});
+
+describe("startOrQueue in a queue with a Task waiting for it", () => {
+  it("joins just above the first Task waiting for it, giving the others their new places", () => {
+    const held = {
+      startedTasks: [started("x", "developer")],
+      blockers: [],
+      fireAlarmOn: false,
+      initiativePaused: false,
+      initiativeWaits: [],
+    };
+
+    const starting = startOrQueue(
+      ready("new"),
+      developer,
+      held,
+      [queued("a", 1), queued("b", 2), queued("c", 3)],
+      { ...NO_CHOICE, blockers: new Map([["b", ["new"]]]) },
     );
-    expect(() => moveToTopOfQueue(queue, "z")).toThrow(
-      new TaskRefused(["The Task isn't in the queue."]),
-    );
+
+    expect(starting.kind === "queued" && starting.queued.place).toBe(2);
+    expect(
+      starting.kind === "queued" && starting.replaced.map(({ taskId, place }) => [taskId, place]),
+    ).toEqual([
+      ["b", 3],
+      ["c", 4],
+    ]);
   });
 });

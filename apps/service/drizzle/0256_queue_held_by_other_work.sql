@@ -1,0 +1,1 @@
+ALTER TABLE "queue" ADD COLUMN "held_by_other_work" boolean DEFAULT false NOT NULL;

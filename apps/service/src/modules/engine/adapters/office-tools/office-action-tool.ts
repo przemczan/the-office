@@ -41,6 +41,9 @@ export function officeActionTool<Input extends z.ZodObject>(
       ...(action.onOwnWork && { onOwnWork: action.onOwnWork }),
       title: action.title,
       subject: (input) => action.subject(action.input.parse(input)),
+      ...(action.otherSubjects && {
+        otherSubjects: (input: unknown) => action.otherSubjects!(action.input.parse(input)),
+      }),
       ...(groupsOf && { groupsOf: (input: unknown) => groupsOf(action.input.parse(input)) }),
       ...(placesOf && {
         placesOf: (input: unknown, call: OfficeToolCall) =>
