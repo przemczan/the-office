@@ -198,6 +198,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT)("Task 36's check on the Test Pro
 async function theOffice(): Promise<ReturnType<typeof checkApi>> {
   let url: string;
   ({ app, url } = await startTestApplication({
+    engineAdapters: "real",
     imports: [
       AppModule.register(
         {

@@ -121,7 +121,8 @@ export {
   WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL,
 } from "./domain/office-rules.js";
 export { RUN_PROJECT_COMMAND_TOOL } from "./domain/container-runtime-commands.js";
-export { EngineModule } from "./engine.module.js";
+// ENGINE_ADAPTERS: so the test application puts a stand-in in place of each adapter it binds.
+export { EngineModule, ENGINE_ADAPTERS } from "./engine.module.js";
 export { EngineAccountsModule } from "./engine-accounts.module.js";
 // For other modules' tests: sessions replay scripts, with no model calls.
 export {

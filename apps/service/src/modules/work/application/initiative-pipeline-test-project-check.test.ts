@@ -215,6 +215,7 @@ describe.runIf(MODE === "live" && PUBLISH_CHECK === "merge" && TEST_PROJECT !== 
 
           let url: string;
           ({ app, url } = await startTestApplication({
+            engineAdapters: "real",
             imports: [
               AppModule.register(
                 {

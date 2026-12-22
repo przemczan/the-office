@@ -37,7 +37,12 @@ import {
 import { FAKE_STDIO_MCP_SERVER } from "../../../../platform/mcp/fake-mcp-servers.fixtures.js";
 import { RoleSkills, SkillLibrary } from "../../../skills/index.js";
 import { MemoryService } from "../../application/memory-service.js";
-import { EngineModule, ScriptedEngine, ScriptedEngineModule } from "../../../engine/index.js";
+import {
+  EngineModelLists,
+  EngineModule,
+  ScriptedEngine,
+  ScriptedEngineModule,
+} from "../../../engine/index.js";
 import { McpServerOfficeActionsModule } from "../../../mcp-servers/index.js";
 import { MemoryTaskTitles } from "../../application/memory-task-titles.js";
 import { RoleService } from "../../application/role-service.js";
@@ -55,9 +60,11 @@ let officeData: string;
 let app: INestApplication;
 let url: string;
 let published: DomainEvent[];
+let engine: ScriptedEngine;
 
 beforeEach(async () => {
   officeData = await mkdtemp(join(tmpdir(), "office-roles-"));
+  engine = new ScriptedEngine([]);
   ({ app, url } = await startTestApplication({
     database: true,
     imports: [
@@ -68,9 +75,7 @@ beforeEach(async () => {
       PeopleModule,
       McpServerOfficeActionsModule,
     ],
-    moduleOverrides: [
-      { module: EngineModule, useModule: ScriptedEngineModule.register(new ScriptedEngine([])) },
-    ],
+    moduleOverrides: [{ module: EngineModule, useModule: ScriptedEngineModule.register(engine) }],
   }));
   await app.get<Database>(DATABASE).delete(roles).where(inArray(roles.key, PRESET_KEYS));
   for (const roleKey of PRESET_KEYS) await app.get(RoleSkills).assignToRole(roleKey, [], null);
@@ -207,9 +212,15 @@ describe("GET /api/presets", () => {
 describe("GET /api/role-card-options", () => {
   it("offers each engine type's models and efforts, what each engine can't do, the known Roles, how each switch is seen to and where an MCP tool starts", async () => {
     await hire("devops", "Nina");
+    // The engine `claude-code`'s kept list is shared with every test file, which may keep another,
+    // so its account lists these here, after the start's own ask.
+    const models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
+    const modelLists = app.get(EngineModelLists);
+    await modelLists.settled();
+    engine.setListedModels("claude-code", models);
+    expect(await modelLists.refresh("claude-code")).toEqual({ outcome: "listed", models });
     const options = roleCardOptionsSchema.parse(await get("/role-card-options"));
 
-    const models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
     // The engines are Office-wide settings, which other test files add engines to, Claude Code
     // ones with their own models too, so whether a model is on every account isn't fixed here.
     expect(options.engines).toContainEqual({

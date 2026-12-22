@@ -7,14 +7,13 @@ import { OFFICE_TOOL_SERVER } from "../office-rules/office-tool-names.js";
 
 /**
  * The engine's built-in tools besides Bash, named explicitly (spec §5.4): the default of Claude Code
- * 2.1.310 with Grep and Glob, which it drops for shell search, and LSP, which it drops from a
+ * 2.1.354 with Grep and Glob, which it drops for shell search, and LSP, which it drops from a
  * session with no language server, and without Workflow, which `enableWorkflows` turns off.
  */
 const BUILT_IN_TOOLS = [
   "CronCreate",
   "CronDelete",
   "CronList",
-  "DesignSync",
   "Edit",
   "EnterWorktree",
   "ExitWorktree",
@@ -46,6 +45,10 @@ const BUILT_IN_PLUGINS = [
   "cc-plugin-agents-md",
   "cc-plugin-telemetry",
   "cc-plugin-plugin-authoring",
+  "cc-plugin-flag",
+  "cc-plugin-flag-gate",
+  "cc-plugin-privacy",
+  "cc-plugin-verbs",
 ];
 
 /**

@@ -92,6 +92,7 @@ async function note(...lines: string[]): Promise<void> {
 async function officeOnTheEndpoint(): Promise<Api> {
   let url: string;
   ({ app, url } = await startTestApplication({
+    engineAdapters: "real",
     imports: [
       AppModule.register(
         {

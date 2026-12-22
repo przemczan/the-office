@@ -6,6 +6,7 @@ import type {
   Type,
 } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { ENGINE_ADAPTERS, ScriptedEngine } from "../src/modules/engine/index.js";
 import { DatabaseModule } from "../src/platform/database/database.module.js";
 import { EarlierRecordsModule } from "../src/platform/earlier-records/earlier-records.module.js";
 import { KnowledgeBaseModule } from "../src/platform/knowledge-base/knowledge-base.module.js";
@@ -33,6 +34,13 @@ export interface TestApplicationOptions extends ModuleMetadata {
   readonly overrides?: readonly ProviderOverride[];
   /** Replaces these modules wherever they are imported, such as the engine by a scripted one. */
   readonly moduleOverrides?: readonly ModuleOverride[];
+  /**
+   * What EngineModule's engine adapters are, where an import brings it in. `"stand-in"`, the
+   * default: one scripted engine with no scripts, so no test starts an engine's binary or reaches
+   * its server, not even as the app starts and asks each listed engine for its models
+   * (apps/service/docs/testing.md). `"real"`: the adapters themselves, for a live check.
+   */
+  readonly engineAdapters?: "stand-in" | "real";
   /**
    * Who may reach the app. By default every request is signed in, at no public address, also in
    * an app with the composition root's own guard. `"guarded"` keeps the `RequestAccessModule` the
@@ -74,6 +82,7 @@ export async function startTestApplication({
   imports = [],
   overrides = [],
   moduleOverrides = [],
+  engineAdapters = "stand-in",
   requestAccess = "everyone-signed-in",
   ...metadata
 }: TestApplicationOptions): Promise<TestApplication> {
@@ -91,6 +100,12 @@ export async function startTestApplication({
     ],
   });
   builder.overrideProvider(Schedule).useValue(new ManualSchedule());
+  if (engineAdapters === "stand-in") {
+    const standIn = new ScriptedEngine([]);
+    for (const adapter of Object.values(ENGINE_ADAPTERS)) {
+      builder.overrideProvider(adapter).useValue(standIn);
+    }
+  }
   if (unguarded) {
     builder.overrideProvider(SignedInRequests).useValue(new EveryoneSignedIn());
     builder.overrideProvider(OfficeAddresses).useValue(new OfficeAddresses(undefined));

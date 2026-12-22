@@ -105,6 +105,7 @@ interface OfficeOnCopilot {
 async function startOffice(): Promise<Api> {
   let url: string;
   ({ app, url } = await startTestApplication({
+    engineAdapters: "real",
     imports: [
       AppModule.register(
         {

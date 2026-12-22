@@ -75,6 +75,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== "")(
         try {
           let url: string;
           ({ app, url } = await startTestApplication({
+            engineAdapters: "real",
             imports: [
               AppModule.register(
                 {

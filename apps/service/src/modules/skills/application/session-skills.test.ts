@@ -455,6 +455,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
         `---\nname: ${PROJECT_SKILL}\ndescription: Notes on the admin panel's layout.\n---\nRead the README first.\n`,
       );
       const { app: checkApp } = await startTestApplication({
+        engineAdapters: "real",
         database: true,
         imports: [
           EventsModule,

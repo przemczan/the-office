@@ -306,13 +306,12 @@
   "engine.lean-options": {
     "linux": {
       "officeOptions": {
-        "firstCallContext": "about 20k",
+        "firstCallContext": "about 10k",
         "builtInTools": [
           "Bash",
           "CronCreate",
           "CronDelete",
           "CronList",
-          "DesignSync",
           "Edit",
           "EnterWorktree",
           "ExitWorktree",
@@ -332,7 +331,6 @@
           "TaskStop",
           "ToolSearch",
           "WebSearch",
-          "Workflow",
           "Write"
         ],
         "claudeAiConnectorsLoaded": false
@@ -428,7 +426,6 @@
     "linux": {
       "eventArrived": true,
       "topLevel": {
-        "utilization": false,
         "resetsAt": true
       },
       "eventWindows": ["five_hour", "seven_day"],
@@ -552,7 +549,7 @@
   },
   "fallback.start": {
     "linux": {
-      "claudeCodeVersion": "2.1.310",
+      "claudeCodeVersion": "2.1.354",
       "sessionIdKept": true,
       "startCheck": {
         "held": false,
@@ -1121,7 +1118,7 @@
       "listedSkills": ["office:alpha", "office:beta"],
       "listingEqualsSessionSkills": true,
       "otherPlugins": [],
-      "initSkillsOutsideSession": ["design", "doctor"]
+      "initSkillsOutsideSession": ["doctor"]
     }
   },
   "skills.user-scope": {

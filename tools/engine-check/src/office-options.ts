@@ -14,10 +14,14 @@ const BUILT_IN_PLUGINS = [
   "cc-plugin-agents-md",
   "cc-plugin-telemetry",
   "cc-plugin-plugin-authoring",
+  "cc-plugin-flag",
+  "cc-plugin-flag-gate",
+  "cc-plugin-privacy",
+  "cc-plugin-verbs",
 ];
 
 /**
- * The built-in tools, named explicitly (spec §5.4): the default of 2.1.310 with Grep and Glob, which
+ * The built-in tools, named explicitly (spec §5.4): the default of 2.1.354 with Grep and Glob, which
  * it drops for shell search, and LSP, which it drops from a session with no language server
  * (`engine.lsp-tool`), and without Workflow, which `enableWorkflows` turns off
  * (`engine.lean-options`).
@@ -27,7 +31,6 @@ export const OFFICE_TOOLS = [
   "CronCreate",
   "CronDelete",
   "CronList",
-  "DesignSync",
   "Edit",
   "EnterWorktree",
   "ExitWorktree",

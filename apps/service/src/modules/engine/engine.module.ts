@@ -1,6 +1,6 @@
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { BusyWorkModule } from "../busy-work/index.js";
-import { Module } from "@nestjs/common";
+import { Module, type Type } from "@nestjs/common";
 import { PromptTemplatesModule } from "../prompt-templates/index.js";
 import { EnginePromptTemplates } from "./adapters/prompt-templates/engine-prompt-templates.js";
 import { McpClientModule } from "../../platform/mcp/mcp-client.module.js";
@@ -15,7 +15,7 @@ import { WorkstationLanguageServers } from "./adapters/language-servers/workstat
 import { OpenAiCompatibleApiEngine } from "./adapters/openai-compatible-api/openai-compatible-api-engine.js";
 import { PostgresDayUsage } from "./adapters/postgres/postgres-day-usage.js";
 import { PostgresUsageWindowSamples } from "./adapters/postgres/postgres-usage-window-samples.js";
-import { AgentEngines } from "./application/agent-engines.js";
+import { AgentEngines, type EngineAdapter } from "./application/agent-engines.js";
 import { DayUsage } from "./application/day-usage.js";
 import { EngineModelLists } from "./application/engine-model-lists.js";
 import { EngineOfficeActionsController } from "./adapters/http/engine-office-actions.controller.js";
@@ -38,6 +38,21 @@ import { EngineSettingsModule } from "./engine-settings.module.js";
 import { DayUsageRepository } from "./ports/day-usage-repository.js";
 import { SessionLanguageServers } from "./ports/session-language-servers.js";
 import { UsageWindowSampleRepository } from "./ports/usage-window-sample-repository.js";
+import type { AgentEngine } from "./ports/agent-engine.js";
+
+/**
+ * Each engine type's adapter EngineModule binds, by the key AgentEngines picks it by: what reaches
+ * an engine's binary or server, so what a test application puts a stand-in in place of
+ * (`startTestApplication`'s `engineAdapters`).
+ */
+export const ENGINE_ADAPTERS = {
+  "agent-sdk": AgentSdkEngine,
+  "claude-code-p": ClaudeCodePEngine,
+  "openai-compatible-api": OpenAiCompatibleApiEngine,
+  codex: CodexAppServerEngine,
+  "copilot-cli": CopilotSdkEngine,
+  "gemini-cli": GeminiCliHeadlessEngine,
+} as const satisfies Readonly<Record<EngineAdapter, Type<AgentEngine>>>;
 
 @Module({
   imports: [
@@ -49,13 +64,8 @@ import { UsageWindowSampleRepository } from "./ports/usage-window-sample-reposit
   ],
   controllers: [SessionEndpointsController, EngineOfficeActionsController],
   providers: [
-    AgentSdkEngine,
+    ...Object.values(ENGINE_ADAPTERS),
     SessionEndpoints,
-    ClaudeCodePEngine,
-    OpenAiCompatibleApiEngine,
-    CodexAppServerEngine,
-    CopilotSdkEngine,
-    GeminiCliHeadlessEngine,
     {
       provide: AgentEngines,
       useFactory: (

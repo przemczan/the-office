@@ -114,6 +114,7 @@ describe.runIf(
 
         let url: string;
         ({ app, url } = await startTestApplication({
+          engineAdapters: "real",
           imports: [
             AppModule.register(
               {
