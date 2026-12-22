@@ -182,6 +182,7 @@ function columnsFor(
         );
       },
     },
+    { key: "workflow", header: "Workflow", wrap: true, render: (run) => run.workflow },
     {
       key: "run",
       header: "Run",
@@ -189,7 +190,7 @@ function columnsFor(
       render: (run) => (
         <span className="ci-run-name">
           <a className="ci-run-link" href={run.url} target="_blank" rel="noopener noreferrer">
-            {ciRunName(run)}
+            #{run.number} · {run.title}
             <Icon name="external-link" size={12} />
           </a>
           {run.attempt > 1 && <span className="ci-run-attempt">attempt {run.attempt}</span>}

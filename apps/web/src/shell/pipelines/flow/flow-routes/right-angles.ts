@@ -79,11 +79,11 @@ const drawsRoughly = (scene: RouteScene): boolean =>
 
 function inFull(scene: RouteScene): DrawnRoutes {
   const frame = routeFrame(scene);
-  let ends = routeEnds(frame, "from-rows");
+  let ends = routeEnds(frame);
   let paths = laidPaths(frame, ends);
   // Once the ways are known, each side's ends are put in the order their lines come to it, and
   // the lines are routed again; that drawing is kept when fewer lines cross in it.
-  const reordered = routeEnds(frame, "from-rows", orderOfArrival(ends, paths));
+  const reordered = routeEnds(frame, orderOfArrival(ends, paths));
   if (!sameEnds(ends, reordered)) {
     const again = laidPaths(frame, reordered);
     if (crossingsIn(again) < crossingsIn(paths)) [ends, paths] = [reordered, again];

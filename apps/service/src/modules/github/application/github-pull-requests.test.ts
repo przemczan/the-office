@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { GitHubRestApi } from "../adapters/github/github-rest-api.js";
 import { GitHubAccessFailed, NotSignedInWithGitHub } from "../domain/github-repository.js";
 import { PullRequestChangedOnGitHub, PullRequestNotChanged } from "../domain/merge-refusal.js";
 import { FakeGitHub } from "../index.fixtures.js";
+import { GitHubApiFailure } from "../ports/github-api.js";
 import { GitHubAppForTests } from "../ports/github-app-repository.fixtures.js";
 import { GitHubSignInForTests } from "../ports/github-sign-in-repository.fixtures.js";
 import { GitHubAccess } from "./github-access.js";
@@ -11,13 +12,14 @@ import { GitHubPullRequests, type PullRequestOnRemote } from "./github-pull-requ
 import { SignInChanges } from "./sign-in-changes.js";
 
 let github: FakeGitHub;
+let api: GitHubRestApi;
 let signIns: GitHubSignInForTests;
 let pullRequests: GitHubPullRequests;
 
 beforeEach(async () => {
   github = await FakeGitHub.start();
   github.installations.install("office", [{ fullName: "office/tools" }]);
-  const api = new GitHubRestApi(github.urls);
+  api = new GitHubRestApi(github.urls);
   signIns = new GitHubSignInForTests();
   const access = new GitHubAccess(
     api,
@@ -213,6 +215,17 @@ describe("reading the pull requests on GitHub", () => {
   });
 });
 
+const RELEASE = [
+  "on:",
+  "  workflow_dispatch:",
+  "    inputs:",
+  "      version:",
+  "        required: true",
+  "      dry-run:",
+  "        type: boolean",
+  "        default: false",
+].join("\n");
+
 describe("GitHub Actions runs", () => {
   const RUNS = "/api/v3/repos/office/tools/actions/runs";
 
@@ -260,6 +273,58 @@ describe("GitHub Actions runs", () => {
 
     await expect(pullRequests.recentRuns(remoteUrl(), 30)).resolves.toEqual(first);
     expect(github.notModified.map((request) => request.path)).toEqual([RUNS]);
+  });
+
+  it("names a run's workflow even when it sets a run-name, listing the workflows only for one not known", async () => {
+    signIn();
+    const WORKFLOWS = "/api/v3/repos/office/tools/actions/workflows";
+    const releasing = { name: "Release 1.2", displayTitle: "Release 1.2" };
+    github.workflows.addWorkflow("office/tools", {
+      file: "release.yml",
+      name: "Release",
+      yaml: RELEASE,
+    });
+    github.runs.addRun("office/tools", {
+      id: 11,
+      ...releasing,
+      path: ".github/workflows/release.yml",
+    });
+
+    await expect(pullRequests.recentRuns(remoteUrl(), 30)).resolves.toMatchObject([
+      { workflow: "Release", title: "Release 1.2" },
+    ]);
+    await pullRequests.recentRuns(remoteUrl(), 30);
+    await expect(pullRequests.run(remoteUrl(), 11)).resolves.toMatchObject({ workflow: "Release" });
+    expect(github.requestsTo(WORKFLOWS)).toHaveLength(1);
+
+    // A workflow GitHub's list leaves out keeps the run's own name, and is asked for once.
+    github.runs.addRun("office/tools", { id: 12, name: "Gone", path: "dynamic/gone" });
+    await expect(pullRequests.recentRuns(remoteUrl(), 30)).resolves.toMatchObject([
+      { workflow: "Gone" },
+      { workflow: "Release" },
+    ]);
+    await pullRequests.recentRuns(remoteUrl(), 30);
+    expect(github.requestsTo(WORKFLOWS)).toHaveLength(2);
+
+    // Asking for another one left out doesn't forget the first.
+    github.runs.addRun("office/tools", { id: 13, name: "Gone too", path: "dynamic/gone-too" });
+    await expect(pullRequests.run(remoteUrl(), 13)).resolves.toMatchObject({
+      workflow: "Gone too",
+    });
+    await pullRequests.run(remoteUrl(), 12);
+    expect(github.requestsTo(WORKFLOWS)).toHaveLength(3);
+  });
+
+  it("keeps the runs' own names while the workflows can't be listed", async () => {
+    signIn();
+    github.runs.addRun("office/tools", { id: 11, name: "Release 1.2" });
+    vi.spyOn(api, "workflowNamesOf").mockRejectedValue(
+      new GitHubApiFailure("GitHub didn't list the workflows of office/tools (HTTP 502)."),
+    );
+
+    await expect(pullRequests.recentRuns(remoteUrl(), 30)).resolves.toMatchObject([
+      { workflow: "Release 1.2" },
+    ]);
   });
 
   it("runs one again, and asks GitHub fresh for the runs after", async () => {
@@ -318,17 +383,6 @@ describe("GitHub Actions runs", () => {
 });
 
 describe("starting GitHub Actions workflows by hand", () => {
-  const RELEASE = [
-    "on:",
-    "  workflow_dispatch:",
-    "    inputs:",
-    "      version:",
-    "        required: true",
-    "      dry-run:",
-    "        type: boolean",
-    "        default: false",
-  ].join("\n");
-
   it("lists the active workflows under .github/workflows whose file declares the trigger", async () => {
     signIn();
     github.workflows.addWorkflow("office/tools", {

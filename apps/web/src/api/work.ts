@@ -826,8 +826,8 @@ export function planTask(id: string): Promise<Task> {
 }
 
 /**
- * Back to Backlog: a Task in Planning goes back to Backlog, its Plan, Definition of Done, Pipeline
- * proposal and planning Thread kept, both parts not confirmed.
+ * Back to Backlog: a Task in Planning, or a Ready one that hasn't started, goes back to Backlog, its
+ * Plan, Definition of Done, Pipeline proposal and planning Thread kept, both parts not confirmed.
  */
 export function moveBackToBacklog(id: string): Promise<Task> {
   return callOfficeAction(MOVE_BACK_TO_BACKLOG_ACTION, { taskId: id });

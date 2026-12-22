@@ -16,7 +16,6 @@ export const ROUTE_DRAWING_STORAGE_KEY = "the-office.flow-route-drawing";
 export const ROUTE_DRAWING_WORDS: Readonly<Record<RouteDrawing, string>> = {
   "right-angles": "Right angles",
   curves: "Curves",
-  "straight-lines": "Straight lines",
 };
 
 interface RouteDrawingStore {
@@ -62,7 +61,7 @@ function createRouteDrawingStore(): RouteDrawingStore {
   };
 }
 
-/** A stored value that isn't one of the three counts as the default. */
+/** A stored value that isn't one of these counts as the default. */
 function storedDrawing(): RouteDrawing {
   try {
     const stored = localStorage.getItem(ROUTE_DRAWING_STORAGE_KEY);

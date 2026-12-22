@@ -51,6 +51,7 @@ import {
   type Stage,
   type TaskLimit,
 } from "@the-office/contracts";
+import { z } from "zod";
 import { addAnswering } from "./add-a-project.ts";
 import { desktopShown, focusTab, recordDesktopNotifications } from "./desktop-notifications.ts";
 import { E2E_STORAGE_STATE, E2E_USER } from "./e2e-user.ts";
@@ -587,6 +588,60 @@ test(
     await expect(page).toHaveURL(/\/people\/developer\/role$/);
     await expect(work.getByRole("listitem").first()).toHaveText("WorkPreset default (Never)");
     await expect(work.getByRole("listitem").filter({ hasText: "Moving work" })).toHaveCount(0);
+  },
+);
+
+test(
+  "Authority keeps the people's names in view while scrolling down, and the row names sideways",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    // More people than the window is wide enough for, all read from the Caretaker's card.
+    await page.route("**/api/roles", async (route) => {
+      const response = await route.fetch();
+      const caretaker = z
+        .array(roleSchema)
+        .parse(await response.json())
+        .find(({ builtIn }) => builtIn);
+      if (!caretaker) throw new Error("No Caretaker among the Roles.");
+      const others = Array.from({ length: 14 }, (_, index) => ({
+        ...caretaker,
+        key: `person-${index}`,
+        builtIn: false,
+        card: { ...caretaker.card, name: `Person ${index}` },
+      }));
+      await route.fulfill({ response, json: [caretaker, ...others] });
+    });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/authority");
+    const table = page.locator(".authority-table-scroll");
+    const corner = page.getByRole("columnheader", { name: "Authority", exact: true });
+    const lastName = page.getByRole("columnheader", { name: "Person 13" });
+    const lastRowName = page.getByRole("rowheader").last();
+
+    const namesStayInView = async (): Promise<void> => {
+      await table.evaluate((box) => box.scrollTo(box.scrollWidth, box.scrollHeight));
+      await expect(lastName).toBeInViewport({ ratio: 1 });
+      await expect(lastRowName).toBeInViewport({ ratio: 0.99 });
+      await expect(corner).toBeInViewport({ ratio: 1 });
+      // The corner lies over the names passing under it, and only the table's box scrolls.
+      const onTop = await corner.evaluate((cell) => {
+        const { left, top, width, height } = cell.getBoundingClientRect();
+        return cell.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      });
+      expect(onTop).toBe(true);
+      const pageScrolls = await page
+        .locator(".shell-main")
+        .evaluate((main) => main.scrollHeight - main.clientHeight);
+      expect(pageScrolls).toBe(0);
+    };
+    await expect(lastName).toBeAttached();
+    await namesStayInView();
+    await table.evaluate((box) => box.scrollTo(box.scrollWidth, 0));
+    await expect(page.locator(".authority-area-label").first()).toBeInViewport({ ratio: 0.99 });
+
+    await page.getByRole("button", { name: "Edit Authority" }).click();
+    await expect(page.getByText("Change a cell to save it.")).toBeInViewport({ ratio: 1 });
+    await namesStayInView();
   },
 );
 
@@ -6999,6 +7054,8 @@ test.describe("the chat drawer", () => {
   });
 
   test("pushes the page aside and resizes, remembering its width", async ({ page }) => {
+    // Wide enough for the chat at its widest beside the page's least room.
+    await page.setViewportSize({ width: 1700, height: 900 });
     await page.goto("/now");
     const pageWidth = (): Promise<number> =>
       page.locator(".shell-main").evaluate((main) => main.clientWidth);
@@ -7022,7 +7079,7 @@ test.describe("the chat drawer", () => {
     await page.keyboard.press("ArrowRight");
     await expect(edge).toHaveAttribute("aria-valuenow", "504");
     await page.keyboard.press("End");
-    await expect(edge).toHaveAttribute("aria-valuenow", "720");
+    await expect(edge).toHaveAttribute("aria-valuenow", "1080");
     await page.keyboard.press("Home");
     await expect(edge).toHaveAttribute("aria-valuenow", "360");
     await edge.dblclick();

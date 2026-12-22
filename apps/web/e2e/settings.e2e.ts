@@ -1078,7 +1078,7 @@ test("on a wide canvas the user drags a Stage anywhere, Auto-aligns with Undo, a
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 });
 
-test("the user switches the flow's Route drawing through its three ways, kept on reload, and presses a route's ≤N× mark to pick it", async ({
+test("the user switches the flow's Route drawing between its two ways, kept on reload, and presses a route's ≤N× mark to pick it", async ({
   page,
 }) => {
   const pipeline = await addedPipeline(page, `Drawn ${Date.now()}`, [
@@ -1128,12 +1128,11 @@ test("the user switches the flow's Route drawing through its three ways, kept on
   try {
     for (const [words, drawn] of [
       ["Curves", "curves"],
-      ["Straight lines", "straight-lines"],
       ["Right angles", "right-angles"],
     ] as const) {
       await drawing.getByRole("tab", { name: words }).click();
       await expect(flow).toHaveAttribute("data-route-drawing", drawn);
-      // In every way, the route back keeps room for its mark.
+      // In both ways, the route back keeps room for its mark.
       await expect(mark).toHaveText("≤3×");
     }
 

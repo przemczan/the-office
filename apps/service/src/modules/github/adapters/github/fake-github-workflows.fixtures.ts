@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { dispatchInputsOf } from "../../domain/workflow-dispatch.js";
 import type { ApiAnswer, FakeInstallations } from "./fake-github-installations.fixtures.js";
-import type { FakeWorkflowRuns } from "./fake-github-runs.fixtures.js";
+import { workflowIdOf, type FakeWorkflowRuns } from "./fake-github-runs.fixtures.js";
 
 /** A GitHub Actions workflow on the fake GitHub, as a test names it. */
 export interface FakeWorkflow {
@@ -90,8 +90,7 @@ export class FakeWorkflows {
 
   /** Adds a workflow to the repository, as a push of its file would. */
   addWorkflow(repository: string, workflow: FakeWorkflow): void {
-    const stored = this.workflowsOf(repository);
-    stored.push({ ...workflow, id: 500 + stored.length });
+    this.workflowsOf(repository).push({ ...workflow, id: workflowIdOf(pathOf(workflow)) });
   }
 
   /** Adds a branch or tag to the repository. */

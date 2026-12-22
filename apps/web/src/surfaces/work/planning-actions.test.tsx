@@ -476,7 +476,13 @@ describe("Back to Backlog", () => {
 
   const planning: Task = { ...TASK, state: "planning", plan: "Keep the sort" };
 
-  it("is offered on a Task in Planning, in the hold zone, and not in Backlog", () => {
+  it.each<[string, Partial<Task>, boolean]>([
+    ["a Task in Planning", { state: "planning" }, true],
+    ["a Ready Task", { state: "ready" }, true],
+    ["a Ready Task The Office made", { state: "ready", madeFor: "publishing" }, false],
+    ["a Task in Backlog", { state: "backlog" }, false],
+    ["a started Task", { state: "in-progress" }, false],
+  ])("in the hold zone on %s with %o: offered is %s", (_, changes, offered) => {
     const actions: string[] = [];
     function Keys({ task }: { readonly task: Task }): ReactNode {
       actions.push(
@@ -486,11 +492,10 @@ describe("Back to Backlog", () => {
       );
       return null;
     }
-    rendered(<Keys task={planning} />, false, readinessWith());
-    expect(actions).toContain("back-to-backlog");
-    actions.length = 0;
-    rendered(<Keys task={TASK} />, false, readinessWith());
-    expect(actions).not.toContain("back-to-backlog");
+
+    rendered(<Keys task={{ ...TASK, ...changes }} />, false, readinessWith());
+
+    expect(actions.includes("back-to-backlog")).toBe(offered);
   });
 
   it("moves the Task back to Backlog and says its Plan and Definition of Done are kept, not confirmed", async () => {

@@ -284,11 +284,11 @@ export function undoPlanningMove(
 }
 
 /**
- * Back to Backlog: Planning → Backlog `by` the user or a person, the Planner's draft kept to plan
+ * Back to Backlog: Planning or Ready → Backlog `by` the user or a person, its planning kept to plan
  * another way. The Plan, the Definition of Done, the Pipeline proposal, the Pipeline and the Tags
  * stay, both parts Not confirmed and no longer marked planned. Its own planning Thread stays too, so
  * it keeps `hasPlanningThread`; one planned in its Initiative's planning Thread loses that Thread, as
- * Take out does. Refused outside Planning (`backToBacklogProblems`).
+ * Take out does. Refused as `backToBacklogProblems` says, such as once the Task has started.
  */
 export function moveBackToBacklog(task: Task, by: Author): TaskChange<TaskStateChanged> {
   const problems = backToBacklogProblems(task);
@@ -307,7 +307,7 @@ export function moveBackToBacklog(task: Task, by: Author): TaskChange<TaskStateC
           hasPlanningThread: false,
         }),
       },
-      event: new TaskStateChanged(task.id, "planning", "backlog"),
+      event: new TaskStateChanged(task.id, task.state, "backlog"),
     },
     task,
     by,

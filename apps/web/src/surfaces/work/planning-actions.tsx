@@ -51,12 +51,14 @@ function usePlanWithAction(task: TaskSummary): RecordAction | undefined {
 }
 
 /**
- * Back to Backlog on a Task in Planning, in the hold zone: it goes back to Backlog with its Plan,
- * Definition of Done, Pipeline proposal and planning Thread kept, not confirmed.
+ * Back to Backlog on a Task in Planning, or in Ready before it starts, in the hold zone: it goes
+ * back to Backlog with its Plan, Definition of Done, Pipeline proposal and planning Thread kept, not
+ * confirmed. Not on a Ready Task The Office made for its own work, which nobody plans.
  */
 function useBackToBacklogAction(task: TaskSummary): RecordAction | undefined {
   const moving = useMovingBackToBacklog();
-  if (task.state !== "planning") return undefined;
+  const offered = task.state === "planning" || (task.state === "ready" && task.madeFor === null);
+  if (!offered) return undefined;
   return {
     key: "back-to-backlog",
     label: "Back to Backlog",

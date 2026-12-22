@@ -6,8 +6,12 @@ describe("chatDrawerLayout", () => {
     expect(chatDrawerLayout("beside", 1600, 500)).toEqual({
       place: "beside",
       width: 500,
-      most: 720,
+      most: 1080,
     });
+  });
+
+  it("goes no wider than its most, however much room there is", () => {
+    expect(chatDrawerLayout("beside", 2400, 2000)).toMatchObject({ width: 1080, most: 1080 });
   });
 
   it("leaves the page room to lay itself out beside it", () => {

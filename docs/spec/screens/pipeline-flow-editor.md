@@ -28,7 +28,7 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 - Summary: "N Stages · N routes · N routes back" (singular forms at 1: "1 Stage", "1 route", "1 route back").
   - A route back is one to its own Stage or one before it in the Pipeline's order.
 - The **Route drawing** switch, a small segmented control named "Route drawing" after the title and before Auto-align ([Route drawing](#route-drawing)).
-  - Its choices: **Right angles** (tooltip "Around Stages, lines side by side kept apart"), **Curves** ("One smooth curve per route") and **Straight lines** ("The direct line from Stage to Stage").
+  - Its choices: **Right angles** (tooltip "Around Stages, lines side by side kept apart") and **Curves** ("One smooth curve per route").
   - Shown in every host, read-only flows and a Proposal on the flow included.
   - Under 560px it wraps under the title.
 - **Auto-align**, a secondary button before the host's menu ([Auto-align](#auto-align)).
@@ -92,15 +92,15 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 
 ## Route drawing
 
-- How the routes are drawn is this browser's choice, from the [Route drawing](#head) switch: **Right angles** (the default), **Curves** or **Straight lines**.
+- How the routes are drawn is this browser's choice, from the [Route drawing](#head) switch: **Right angles** (the default) or **Curves**.
 - Kept in this browser's local storage (`the-office.flow-route-drawing`), never sent to the service; every flow on the page and in the browser's other tabs follows a change at once.
-- A stored value that isn't one of the three counts as Right angles.
+- A stored value that isn't one of the two, such as the removed Straight lines, counts as Right angles.
 - Right angles is the default: it alone keeps lines apart in a shared corridor, it draws the test Pipelines with no crossing, each line leaves from its own row, on the right or left edge, so a row and its line read as one, its marks sit on level stretches, and it is closest to what Auto-align lays out.
 - Switching redraws the lines only: no Stage moves, nothing is saved, and what is picked stays.
 - The Proposal card's small drawing of route changes follows the choice and has no switch of its own.
 - The Task page's Pipeline diagram draws with the same choice ([task-page.md](task-page.md#pipeline-diagram)).
 
-### In every mode
+### In both modes
 
 - Routes on and routes back are drawn together in one pass by the same rules; a limit only adds its ≤N× mark.
 - No line runs through a Stage card or End.
@@ -135,21 +135,12 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 - Curves may run close to each other but never share an end point.
 - The mark sits at the middle of the curve, slid along it to the nearest free spot.
 
-### Straight lines
-
-- The direct line from card centre to card centre, cut at their edges: the plainest picture of what leads where, and the one that crosses most.
-- No line leaves from a row, so no row shows a port dot.
-- A pair of lines between two Stages each move 8 to their own right (12 when one carries its mark on a steep stretch).
-- A line that would pass within 8 of a card bends sharply round the corners of the cards grown by 16; a clear line never bends to dodge a crossing.
-- A route to its own Stage is the same loop with sharp corners.
-- The mark sits at the middle of the longest stretch, slid to the nearest free spot.
-
 ### Marks and ports
 
 - A ≤N× mark, 40 × 18, sits on its own line with 4 clear of every card, every other line and every other mark; a line with no room draws none, and its row still shows ≤N×.
 - A press on a mark picks its route; the mark is no Tab stop and is hidden from screen readers, as its row or line names the limit.
-- Each line keeps its 12-wide hit line along its path in every mode.
-- A row shows its port dot only when its line leaves from it, and only on the side it leaves: on the right edge of the card or the left, never both; none in Straight lines or the narrow view.
+- Each line keeps its 12-wide hit line along its path in both modes.
+- A row shows its port dot only when its line leaves from it, and only on the side it leaves: on the right edge of the card or the left, never both; none in the narrow view.
 - A press on a line, its row or its mark picks the route and draws no box around the line: the picked route's colour and its bolder stroke are the whole highlight.
 - The picked route is highlighted on its line, its mark and its row together.
 
@@ -165,13 +156,13 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 
 ### Proposals
 
-- A Proposal's proposed and taken-away lines are drawn by the same rules as any line, in every mode: proposed dashed in the accent colour, taken away dotted.
-- The line drawn while dragging from a Stage's + is a straight dashed line in every mode; dropped, it takes its mode's shape.
+- A Proposal's proposed and taken-away lines are drawn by the same rules as any line, in both modes: proposed dashed in the accent colour, taken away dotted.
+- The line drawn while dragging from a Stage's + is a straight dashed line in both modes; dropped, it takes its mode's shape.
 
 ### Performance
 
 - The lines are drawn on the main thread, at once with the cards; panning, zooming and picking redraw nothing.
-- Curves and Straight lines always draw in full.
+- Curves always draws in full.
 - Right angles draws in full on every frame up to 8 Stages and 16 lines; over that, while a Stage is dragged, only the lines of the moved Stage and those its card now blocks are routed again, and the drop draws in full.
 - The budget: at most 4 ms of a frame for the lines while a Stage is dragged.
 
@@ -218,9 +209,7 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 - Going through the Stages from left to right, a Stage joins the band before when its card overlaps it by at least half a card, and starts a new band otherwise.
 - Within a band Stages sit side by side, the highest first, at most 2 to a line.
 - End stands last, in a band of its own; the start marker comes down into the first Stage.
-- Every way of [Route drawing](#route-drawing) draws there, by its own rules with left-to-right and top-to-bottom swapped.
-  - Right angles and Curves: a line to a Stage below leaves the bottom edge and enters the top edge; to a Stage in another column, beside it or higher up, the facing edges; a route back up the same column leaves and enters the left edges and runs beside the Stages.
-  - Straight lines: centre to centre, as wide.
+- Both ways of [Route drawing](#route-drawing) draw there, by their own rules with left-to-right and top-to-bottom swapped: a line to a Stage below leaves the bottom edge and enters the top edge; to a Stage in another column, beside it or higher up, the facing edges; a route back up the same column leaves and enters the left edges and runs beside the Stages.
 - Two Stages in a band stand 24 apart, so a line and its arrow fit between them; a mark doesn't fit there, so such a line leaves its ≤N× to its row.
 - Cards show no port dots.
 - Dragging a Stage, Shift + arrows and Auto-align are off; Move earlier, Move later, Routes out and drawing from the + work.

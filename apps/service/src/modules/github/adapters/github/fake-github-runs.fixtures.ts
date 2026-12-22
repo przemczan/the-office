@@ -5,7 +5,10 @@ import type { ApiAnswer, FakeInstallations } from "./fake-github-installations.f
 /** A GitHub Actions run on the fake GitHub, as a test names it; what it leaves out is defaulted. */
 export interface FakeWorkflowRun {
   readonly id: number;
-  /** The workflow's name; `CI` unless named. */
+  /**
+   * GitHub's `name`: the workflow's name, or the run's own title for a workflow that sets `run-name`;
+   * `CI` unless named.
+   */
   readonly name?: string;
   /** GitHub's `display_title`: the commit message or pull request title; the name unless named. */
   readonly displayTitle?: string;
@@ -272,6 +275,7 @@ export class FakeWorkflowRuns {
   private toJson(repository: string, run: StoredRun): unknown {
     return {
       id: run.id,
+      workflow_id: workflowIdOf(run.path),
       name: run.name,
       display_title: run.displayTitle,
       run_number: run.runNumber,
@@ -289,6 +293,11 @@ export class FakeWorkflowRuns {
       actor: { login: run.actor },
     };
   }
+}
+
+/** A workflow's id on the fake GitHub, by its file's path, so its runs and the list agree. */
+export function workflowIdOf(path: string): number {
+  return Number.parseInt(shaOf(path).slice(0, 8), 16);
 }
 
 function shaOf(seed: string): string {

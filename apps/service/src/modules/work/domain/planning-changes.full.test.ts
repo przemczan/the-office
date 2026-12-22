@@ -321,7 +321,7 @@ describe("savePlan", () => {
     expect(change?.stateChange).toMatchObject({ to: "backlog", by: { kind: "user" } });
   });
 
-  it("is the only way back from Ready: nobody can ask for that move", () => {
+  it("isn't a move anyone can ask for: a change to the planning or Back to Backlog makes it", () => {
     expect(() => changeTaskState(aPlannedTask({ state: "ready" }), "backlog", ANN_LEE)).toThrow(
       new TaskRefused(["A Task in Ready can't move to Backlog."]),
     );

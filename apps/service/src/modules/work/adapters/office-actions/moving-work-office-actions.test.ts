@@ -33,6 +33,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { OfficeToolRegistry } from "../../../engine/index.js";
 import { TaskService } from "../../application/task-service.js";
+import { QueueRepository } from "../../ports/queue-repository.js";
 import { SessionPeopleForTests, UNKNOWN_PROJECT } from "../../ports/work-ports.fixtures.js";
 import { WorkSettings } from "../../ports/work-settings.js";
 import { WorkSettingsForTests } from "../../ports/work-ports.fixtures.js";
@@ -424,14 +425,42 @@ describe("move_back_to_backlog", () => {
     });
   });
 
-  it("is refused outside Planning, naming why", async () => {
+  it("takes a queued Ready Task out of the queue, and is refused once a Task has started", async () => {
+    const queued = await readyTask();
+    const started = await readyTask();
+    await sendJson(work, "POST", `/tasks/${started.id}/start`, {});
+    const blocker = await create({ title: "Blocker" });
+    await sendJson(work, "POST", `/tasks/${queued.id}/dependencies`, { blockerId: blocker.id });
+    await sendJson(work, "POST", `/tasks/${queued.id}/start`, {});
+    const queuedIds = async (): Promise<readonly string[]> =>
+      (await work.app.get(QueueRepository).list()).map(({ taskId }) => taskId);
+    expect(await queuedIds()).toContain(queued.id);
+
+    const moved = await callTool(MOVE_BACK_TO_BACKLOG_ACTION.name, { taskId: queued.id });
+    const refused = await callTool(MOVE_BACK_TO_BACKLOG_ACTION.name, { taskId: started.id });
+
+    expect(moved.isError).toBe(false);
+    expect((await work.app.get(TaskService).stateChangesOf(queued.id)).at(-1)).toMatchObject({
+      from: "ready",
+      to: "backlog",
+    });
+    expect(await queuedIds()).not.toContain(queued.id);
+    expect(refused).toEqual({
+      text: "A Task in In progress can't go back to Backlog: only one in Planning or Ready does.",
+      isError: true,
+    });
+  });
+
+  it("is refused in Backlog, naming why", async () => {
     const task = await create();
 
     const refused = await sendJson(work, "POST", `/tasks/${task.id}/back-to-backlog`);
     const byTool = await callTool(MOVE_BACK_TO_BACKLOG_ACTION.name, { taskId: task.id });
 
     expect(refused.status).toBe(422);
-    const reasons = ["A Task in Backlog can't go back to Backlog: only one in Planning does."];
+    const reasons = [
+      "A Task in Backlog can't go back to Backlog: only one in Planning or Ready does.",
+    ];
     expect(workRefusalSchema.parse(await refused.json()).reasons).toEqual(reasons);
     expect(byTool.isError).toBe(true);
   });

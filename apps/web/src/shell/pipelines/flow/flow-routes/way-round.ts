@@ -4,7 +4,6 @@ import {
   endKey,
   OUTWARD,
   type RouteEnds,
-  type RowLines,
   routeEnds,
   type Side,
 } from "./route-ends.ts";
@@ -22,15 +21,14 @@ import {
 } from "./route-geometry.ts";
 
 /**
- * The way round the cards in a line's way that Curves and Straight lines share
- * (docs/design/pipeline-route-drawing.html, "Curves" and "Straight lines"): the shortest way
- * through the corners of the cards grown by 16, each further line round the same corner 16
- * further out, with a price on every crossing of a line already drawn.
+ * The way Curves takes round the cards in a line's way (docs/design/pipeline-route-drawing.html,
+ * "Curves"): the shortest way through the corners of the cards grown by 16, each further line round
+ * the same corner 16 further out, with a price on every crossing of a line already drawn.
  */
 
 /** A line passing nearer than this to a card other than its own two counts as in its way. */
 export const CARD_CLEAR = 8;
-/** How far off its card a corner of a way round stands. */
+/** How far off its card a corner of a way round stands, before any further line round it. */
 export const CORNER_OUT = 16;
 /** What a way round pays for crossing a line already drawn, against its length, as Right angles. */
 export const CROSSING = 192;
@@ -48,8 +46,6 @@ export interface WayAsked {
   readonly to: WayEnd;
   /** The line's own two cards, which it may touch but never run through. */
   readonly own: readonly FlowBox[];
-  /** How far off the cards the corners stand, before any further line round them. */
-  readonly out: number;
   readonly drawn: readonly (readonly Pt[])[];
 }
 
@@ -82,11 +78,11 @@ interface Corner {
   readonly point: Pt;
 }
 
-function cornersOf(obstacles: readonly FlowBox[], out: number, uses: CornerUses): Corner[] {
+function cornersOf(obstacles: readonly FlowBox[], uses: CornerUses): Corner[] {
   return obstacles.flatMap((box, index) =>
     CORNERS.flatMap(([x, y], corner): Corner[] => {
       const key = `${index}:${corner}`;
-      const reach = out + LINES_APART * (uses.get(key) ?? 0);
+      const reach = CORNER_OUT + LINES_APART * (uses.get(key) ?? 0);
       const point: Pt = [
         x < 0 ? box.x - reach : right(box) + reach,
         y < 0 ? box.y - reach : bottom(box) + reach,
@@ -98,7 +94,7 @@ function cornersOf(obstacles: readonly FlowBox[], out: number, uses: CornerUses)
 }
 
 /** Whether the way from the end to the point runs out of its card's side, not along or into it. */
-export function runsOutOf({ point, side }: WayEnd, to: Pt): boolean {
+function runsOutOf({ point, side }: WayEnd, to: Pt): boolean {
   const [x, y] = sub(to, point);
   const [outX, outY] = OUTWARD[side];
   return x * outX + y * outY > 0;
@@ -114,7 +110,7 @@ export function wayRound(
   uses: CornerUses,
   asked: WayAsked,
 ): readonly Pt[] | undefined {
-  const corners = cornersOf(frame.obstacles, asked.out, uses);
+  const corners = cornersOf(frame.obstacles, uses);
   const nodes: readonly Pt[] = [
     asked.from.point,
     asked.to.point,
@@ -171,14 +167,13 @@ export interface LaidLine {
  */
 export function laidInArrivalOrder<Laid extends LaidLine>(
   frame: RouteFrame,
-  rowLines: RowLines,
   lay: (ends: readonly RouteEnds[]) => readonly Laid[],
 ): { readonly ends: readonly RouteEnds[]; readonly laid: readonly Laid[] } {
-  const ends = routeEnds(frame, rowLines);
+  const ends = routeEnds(frame);
   const laid = lay(ends);
   const order = arrivalOrder(ends, laid);
   if (order.size === 0) return { ends, laid };
-  const reordered = routeEnds(frame, rowLines, order);
+  const reordered = routeEnds(frame, order);
   const again = lay(reordered);
   return crossingsIn(again) < crossingsIn(laid) ? { ends: reordered, laid: again } : { ends, laid };
 }

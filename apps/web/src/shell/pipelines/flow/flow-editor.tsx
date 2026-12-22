@@ -324,7 +324,6 @@ function isTyping(target: Element): boolean {
 const ROUTE_DRAWING_TIPS: Readonly<Record<RouteDrawing, string>> = {
   "right-angles": "Around Stages, lines side by side kept apart",
   curves: "One smooth curve per route",
-  "straight-lines": "The direct line from Stage to Stage",
 };
 
 /**

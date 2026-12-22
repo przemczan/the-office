@@ -300,8 +300,8 @@ _Avoid_: Rewind, Retry, Send back (a Gate's)
 The user's action on a paused or stopped Task that takes it back to Ready, or to Backlog to be planned again, optionally resetting its branch to the base; earlier Stage runs stay as history only. See [2.4.5](docs/spec/2.4.5-stopping-and-restarts.md#start-over).
 _Avoid_: Reset the Task, Restart (that is Restart from)
 
-**Back to Backlog** (a Planning Task):
-The action that returns a Task in Planning to Backlog, keeping its Plan, Definition of Done, Pipeline, Tags, worktree and planning Thread, with both parts Not confirmed. See [2.1.5](docs/spec/2.1.5-planning-and-start.md#back-to-backlog).
+**Back to Backlog** (a Planning or Ready Task):
+The action that returns a Task in Planning, or a Ready one that hasn't started, to Backlog, keeping its Plan, Definition of Done, Pipeline, Tags, worktree and planning Thread, with both parts Not confirmed. See [2.1.5](docs/spec/2.1.5-planning-and-start.md#back-to-backlog).
 _Avoid_: Start over (that is for a started Task), Unplan
 
 **Reopen** (a Dropped Task):
@@ -645,7 +645,7 @@ A route to its own Stage or one before it in the Pipeline's order, how the work 
 _Avoid_: Loop, On failure, retry, loop-back
 
 **Route drawing**:
-How the flow editor draws its routes, this browser's choice from the head's switch: **Right angles** (the default; level and upright stretches around Stages, lines side by side kept apart), **Curves** (one smooth curve per route) or **Straight lines** (the direct line from Stage to Stage). It changes only the picture, never the Pipeline.
+How the flow editor draws its routes, this browser's choice from the head's switch: **Right angles** (the default; level and upright stretches around Stages, lines side by side kept apart) or **Curves** (one smooth curve per route). It changes only the picture, never the Pipeline.
 _Avoid_: Edge style, line style, routing mode, connector
 
 **Round** (of a Stage):

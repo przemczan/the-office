@@ -19,10 +19,9 @@ import {
 
 /**
  * Where a mode wants a mark: on a level stretch, the longest first, then an upright one (Right
- * angles); at the middle of the line by length (Curves); or at the middle of its longest stretch
- * (Straight lines). The last two slide along the whole line.
+ * angles); or at the middle of the line by length, sliding along the whole line (Curves).
  */
-export type MarkRule = "level-stretch" | "middle" | "longest-stretch";
+export type MarkRule = "level-stretch" | "middle";
 
 export interface MarkedLine {
   readonly points: readonly Pt[];
@@ -72,8 +71,7 @@ export function markSpots(
 function candidates(points: readonly Pt[], room: MarkRoom, rule: MarkRule): readonly Pt[] {
   if (rule === "level-stretch") return stretchSpots(points, room);
   const length = lengthOf(points);
-  const anchor = rule === "middle" ? length / 2 : longestStretchMiddle(points);
-  return outward(anchor, END_ROOM, length - END_ROOM).map((at) => pointAlong(points, at));
+  return outward(length / 2, END_ROOM, length - END_ROOM).map((at) => pointAlong(points, at));
 }
 
 /** The spots from `anchor` outward, nearest first, within the range. */
@@ -86,17 +84,6 @@ function outward(anchor: number, low: number, high: number): readonly number[] {
     if (from + step <= high) spots.push(from + step);
   }
   return spots;
-}
-
-/** How far along the line the middle of its longest stretch is. */
-function longestStretchMiddle(points: readonly Pt[]): number {
-  let [best, longest, walked] = [0, -1, 0];
-  for (let i = 1; i < points.length; i += 1) {
-    const reach = distance(points[i - 1]!, points[i]!);
-    if (reach > longest) [best, longest] = [walked + reach / 2, reach];
-    walked += reach;
-  }
-  return best;
 }
 
 /** The spots on the line's level stretches, the longest stretch first, then on its upright ones. */

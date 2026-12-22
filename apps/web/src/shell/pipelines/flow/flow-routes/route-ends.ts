@@ -69,24 +69,11 @@ export type EndOrder = ReadonlyMap<string, readonly [number, number]>;
 
 export const endKey = (line: number, role: "from" | "to"): string => `${line}:${role}`;
 
-/** How the lines leave a card that lists its routes. */
-export type RowLines =
-  /** From the row's port on the right or left edge, whichever faces the target: Right angles, Curves. */
-  | "from-rows"
-  /** By the sides' rules alone, keeping the row's place only on the right edge: Straight lines. */
-  | "by-sides";
-
 /** Each line's two ends, in the frame's lines' order. */
-export function routeEnds(
-  frame: RouteFrame,
-  rowLines: RowLines,
-  order?: EndOrder,
-): readonly RouteEnds[] {
-  const leavesRow = (line: FrameLine): boolean =>
-    rowLines === "from-rows" && rowOf(line) !== undefined;
+export function routeEnds(frame: RouteFrame, order?: EndOrder): readonly RouteEnds[] {
   const sides = withFullSidesEased(
     frame,
-    frame.lines.map((line) => sidesOf(line, frame, leavesRow(line))),
+    frame.lines.map((line) => sidesOf(line, frame)),
   );
   const groups = new Map<string, { card: FrameCard; side: Side; ends: SideEnd[] }>();
   const put = (card: FrameCard, side: Side, end: SideEnd): void => {
@@ -111,12 +98,11 @@ export function routeEnds(
     }
     const back = from === to;
     const marked = isMarked(line.line);
-    const row = leavesRow(line) || from === "right" ? rowOf(line) : undefined;
     put(line.from, from, {
       line: index,
       role: "from",
       width: 0,
-      fixed: row,
+      fixed: rowOf(line),
       rank: order?.get(endKey(index, "from")) ?? rankOf(line.from.box, line.to.box, from, back),
       marked,
     });
@@ -172,6 +158,9 @@ function rowOf({ line, from }: FrameLine): number | undefined {
   return line.port === undefined ? undefined : from.rows[line.port];
 }
 
+/** Whether the line leaves its row's port, on the right or left edge, whichever faces the target. */
+const leavesRow = (line: FrameLine): boolean => rowOf(line) !== undefined;
+
 const portSideOf = (side: Side): PortSide | undefined =>
   side === "left" || side === "right" ? side : undefined;
 
@@ -179,10 +168,10 @@ const portSideOf = (side: Side): PortSide | undefined =>
  * The sides by where the target stands, the first rule that fits. A line with a row leaves it, by
  * the right edge for a target ahead of or level with the Stage, by the left for one behind.
  */
-function sidesOf(line: FrameLine, frame: RouteFrame, leavesRow: boolean): { from: Side; to: Side } {
+function sidesOf(line: FrameLine, frame: RouteFrame): { from: Side; to: Side } {
   const { from, to } = line;
   const rowY = rowOf(line);
-  if (leavesRow && rowY !== undefined) return sidesFromRow(from, to, rowY, frame);
+  if (rowY !== undefined) return sidesFromRow(from, to, rowY, frame);
   if (from === to) {
     const side = ownLoopSide(from.box, frame.cards);
     return { from: side, to: side };

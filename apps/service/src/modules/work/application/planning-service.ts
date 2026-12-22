@@ -68,7 +68,7 @@ import { TaskLocks } from "./task-locks.js";
  * (start_planning) when the user asks; Make a plan moves it at once and has the Planner start from
  * the record. The Planner proposes the Plan, the Definition of Done and a Pipeline; the user
  * confirms them and marks the Task Ready. Planning is optional: the user may save and confirm both
- * parts in Backlog and mark the Task Ready from there, and Back to Backlog leaves Planning.
+ * parts in Backlog and mark the Task Ready from there, and Back to Backlog leaves Planning or Ready.
  */
 
 /**
@@ -184,9 +184,9 @@ export class PlanningService {
   }
 
   /**
-   * Back to Backlog: Planning → Backlog `by` the user or a person, keeping the Plan, the Definition
-   * of Done, the Pipeline proposal and the Thread, both parts Not confirmed (`moveBackToBacklog`).
-   * The worktree stays.
+   * Back to Backlog: Planning or Ready → Backlog `by` the user or a person, keeping the Plan, the
+   * Definition of Done, the Pipeline proposal and the Thread, both parts Not confirmed
+   * (`moveBackToBacklog`). The worktree stays, and a queued Task leaves the queue (`QueueService`).
    */
   async backToBacklog(taskId: string, by: Author): Promise<Task> {
     return this.update(taskId, (task) => moveBackToBacklog(task, by));

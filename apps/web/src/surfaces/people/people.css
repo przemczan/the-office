@@ -894,7 +894,9 @@
 }
 
 .authority-table-scroll {
-  overflow-x: auto;
+  /* Holds what a cell places absolutely, such as a select's hidden label, so it scrolls with it. */
+  position: relative;
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -958,6 +960,41 @@
   color: var(--fg-2);
 }
 
+/* Wider than a phone, the page is as high as the window leaves it and the table scrolls both ways
+   in its own box, so the people's names stay in view as the row names do. */
+@media (width > 600px) {
+  .people-page--authority {
+    box-sizing: border-box;
+    height: 100%;
+  }
+
+  /* As high as its rows up to the room left; in a low window the page scrolls too. */
+  .authority-table-scroll {
+    flex: 0 1 auto;
+    min-height: 240px;
+    /* A cell reached by the keyboard stops clear of the sticky names. */
+    scroll-padding: 60px 0 0 264px;
+  }
+
+  .authority-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+  }
+
+  .authority-table thead .authority-row-head {
+    z-index: 3;
+  }
+
+  /* An area's heading spans every column, so its words stay in view rather than its cell. */
+  .authority-area-label {
+    position: sticky;
+    left: 12px;
+    display: inline-block;
+  }
+}
+
 @media (max-width: 600px) {
   .hire-tile-actions {
     flex-wrap: wrap;
@@ -1007,7 +1044,7 @@
   }
 
   .authority-table-scroll {
-    overflow-x: visible;
+    overflow: visible;
   }
 
   .authority-table,

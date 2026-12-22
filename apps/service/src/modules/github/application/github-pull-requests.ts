@@ -26,6 +26,7 @@ import {
 } from "../domain/merge-refusal.js";
 import {
   GitHubApi,
+  GitHubApiFailure,
   GitHubUnreachable,
   type DispatchableWorkflowOnGitHub,
   type PullRequestOnGitHub,
@@ -131,6 +132,12 @@ export interface MergedOnGitHub {
  */
 @Injectable()
 export class GitHubPullRequests {
+  /**
+   * Each repository's workflow names by id, as last listed; undefined for an id GitHub's lists left
+   * out, so it isn't asked for again.
+   */
+  private readonly workflowNames = new Map<string, ReadonlyMap<number, string | undefined>>();
+
   constructor(
     private readonly api: GitHubApi,
     private readonly access: GitHubAccess,
@@ -242,7 +249,7 @@ export class GitHubPullRequests {
   async recentRuns(remoteUrl: string, count: number): Promise<readonly CiRunOnGitHub[]> {
     const { repository, token } = await this.reading(remoteUrl);
     const runs = await this.api.workflowRunsOf(token, repository, count).catch(failedAccess);
-    return runs.map(toCiRun);
+    return this.ciRunsOf(token, repository, runs);
   }
 
   /**
@@ -263,7 +270,7 @@ export class GitHubPullRequests {
       .catch(failedAccess);
     // GitHub's own filters, checked again: its created time has whole seconds only.
     const since = Math.floor(createdSince.getTime() / 1000) * 1000;
-    return runs
+    const startedByHand = runs
       .filter(
         (run) =>
           run.event === event &&
@@ -274,15 +281,15 @@ export class GitHubPullRequests {
       .toSorted(
         (one, other) =>
           Date.parse(one.createdAt) - Date.parse(other.createdAt) || one.id - other.id,
-      )
-      .map(toCiRun);
+      );
+    return this.ciRunsOf(token, repository, startedByHand);
   }
 
   /** Run `runId` of the remote's repository as it stands now; undefined when GitHub has none. */
   async run(remoteUrl: string, runId: number): Promise<CiRunOnGitHub | undefined> {
     const { repository, token } = await this.reading(remoteUrl);
     const run = await this.api.workflowRunOf(token, repository, runId).catch(failedAccess);
-    return run && toCiRun(run);
+    return run && (await this.ciRunsOf(token, repository, [run]))[0];
   }
 
   /** The page of workflow `file`'s runs on GitHub; undefined for a remote that isn't GitHub's. */
@@ -391,6 +398,48 @@ export class GitHubPullRequests {
     if (refusal !== undefined) throw closeRefusal(refusal, repository, number);
   }
 
+  /**
+   * The runs with their workflows' own names, which a run of a workflow that sets `run-name` doesn't
+   * carry. The repository's workflows are listed only for a run of one not known yet; where they
+   * can't be, or leave it out, the run's `name` stands.
+   */
+  private async ciRunsOf(
+    token: string,
+    repository: RepositoryOnGitHub,
+    runs: readonly WorkflowRunOnGitHub[],
+  ): Promise<readonly CiRunOnGitHub[]> {
+    const key = `${repository.owner}/${repository.name}`.toLowerCase();
+    if (!runs.every((run) => this.workflowNames.get(key)?.has(run.workflowId))) {
+      const listed = await this.listedWorkflowNames(token, repository);
+      if (listed) {
+        // The ids known before stay, so one GitHub no longer lists isn't asked for again.
+        this.workflowNames.set(
+          key,
+          new Map<number, string | undefined>([
+            ...runs.map(({ workflowId }) => [workflowId, undefined] as const),
+            ...(this.workflowNames.get(key) ?? []),
+            ...listed,
+          ]),
+        );
+      }
+    }
+    const names = this.workflowNames.get(key);
+    return runs.map((run) => toCiRun(run, names?.get(run.workflowId) ?? run.name));
+  }
+
+  /** The workflows' names GitHub lists now, by id; undefined when they can't be read. */
+  private async listedWorkflowNames(
+    token: string,
+    repository: RepositoryOnGitHub,
+  ): Promise<ReadonlyMap<number, string> | undefined> {
+    try {
+      return await this.api.workflowNamesOf(token, repository);
+    } catch (error) {
+      if (error instanceof GitHubApiFailure) return undefined;
+      throw error;
+    }
+  }
+
   /** The remote's repository on GitHub and the token to read it with. */
   private async reading(
     remoteUrl: string,
@@ -422,12 +471,12 @@ function unreachable(error: unknown): never {
   return failedAccess(error);
 }
 
-function toCiRun(run: WorkflowRunOnGitHub): CiRunOnGitHub {
+function toCiRun(run: WorkflowRunOnGitHub, workflow: string): CiRunOnGitHub {
   return {
     id: run.id,
     number: run.runNumber,
     attempt: run.runAttempt,
-    workflow: run.name,
+    workflow,
     title: run.displayTitle,
     trigger: run.event,
     branch: run.headBranch,

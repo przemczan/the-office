@@ -361,7 +361,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 - An `aside` named "Chat with <name>" (or "Chat" at the picker), focus moved into it on opening; Esc or the close button "Close (Esc)" closes it; it is a side panel, not a window, so the page stays usable and it stays open as the user moves about.
 - Where it stands lives in this tab's session storage (Links, Back and Forward leave it; a reload keeps it); `?chat=…&thread=…` is a way in and is taken out of the address as it opens.
-- Width: 360px at least, 420px standard, 720px at most, and as far as the room leaves the page 480px beside it or 240px under it; the choice is kept in this browser's local storage (`the-office.chat-drawer-width`). Its left edge resizes it ("Resize the chat"). Beside the page (over 900px) it pushes it; at 601-900px it lies over the page with no backdrop, right under the strip; at 600px and under it fills the window and has no resize edge.
+- Width: 360px at least, 420px standard, 1080px at most, and as far as the room leaves the page 480px beside it or 240px under it; the choice is kept in this browser's local storage (`the-office.chat-drawer-width`). Its left edge resizes it ("Resize the chat"). Beside the page (over 900px) it pushes it; at 601-900px it lies over the page with no backdrop, right under the strip; at 600px and under it fills the window and has no resize edge.
 - It lists direct chats only; people with chat off aren't listed.
 - On a phone it runs from the top of the window down to the Tab bar, and down to the keyboard while the keyboard is open.
 - On a phone opening it adds one history entry and Back closes it; ×, Esc and the Chat tab leave no entry behind.

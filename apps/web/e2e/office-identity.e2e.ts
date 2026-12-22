@@ -627,7 +627,7 @@ test.describe.serial("Sign in with GitHub", () => {
           await page.getByRole("button", { name: "Refresh" }).click();
           await expect(row).toContainText("Failed", { timeout: 3_000 });
         }).toPass({ timeout: 90_000 });
-        await expect(row).toContainText(`CI #7 · ${title}`);
+        await expect(row).toContainText(`#7 · ${title}`);
 
         await row.getByRole("button", { name: `More for CI #7 · ${title}` }).click();
         await page.getByRole("menu").getByRole("menuitem", { name: "Re-run failed jobs" }).click();
@@ -697,7 +697,7 @@ test.describe.serial("Sign in with GitHub", () => {
           .filter({ hasText: project.name })
           .filter({ hasText: "v1.2.0" });
         await expect(row).toContainText("Queued", { timeout: 30_000 });
-        await expect(row).toContainText("Release #");
+        await expect(row).toContainText(/#\d+ · Release/);
         expect((await dispatches()).filter((each) => each.repository === fullName)).toEqual([
           {
             repository: fullName,

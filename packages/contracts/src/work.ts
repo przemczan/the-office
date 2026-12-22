@@ -2822,12 +2822,12 @@ export const PLAN_WITH_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
-/** Office action: Back to Backlog, a Task in Planning back to Backlog with its draft kept. */
+/** Office action: Back to Backlog, a Task in Planning or Ready back to Backlog with its planning kept. */
 export const MOVE_BACK_TO_BACKLOG_ACTION = officeAction({
   name: "move_back_to_backlog",
   title: "Move a Task back to Backlog",
   description:
-    "Back to Backlog: a Task in Planning goes back to Backlog, keeping its Plan, Definition of Done, Pipeline proposal and planning Thread, both parts Not confirmed and no longer marked planned, so it can be planned another way. A Task planned in its Initiative's planning Thread leaves that Thread. Refused outside Planning.",
+    "Back to Backlog: a Task in Planning, or a Ready one that hasn't started, goes back to Backlog, keeping its Plan, Definition of Done, Pipeline proposal and planning Thread, both parts Not confirmed and no longer marked planned, so it can be planned another way. A Task planned in its Initiative's planning Thread leaves that Thread, and a queued Task leaves the queue. Refused in any other state, and for a Ready Task The Office made for its own work, such as a Publishing Task.",
   input: z.object({ taskId: taskIdInput }),
   answer: taskSchema,
   route: { method: "POST", path: "/tasks/:taskId/back-to-backlog" },

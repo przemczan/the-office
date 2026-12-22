@@ -14,7 +14,6 @@ import {
   towards,
 } from "./route-geometry.ts";
 import {
-  CORNER_OUT,
   type CornerUses,
   type LaidLine,
   laidInArrivalOrder,
@@ -30,9 +29,7 @@ import {
  */
 export const curves: RouteDrawer = (scene) => {
   const frame = routeFrame(scene);
-  const { ends, laid } = laidInArrivalOrder(frame, "from-rows", (tried) =>
-    laidCurves(frame, tried),
-  );
+  const { ends, laid } = laidInArrivalOrder(frame, (tried) => laidCurves(frame, tried));
   return drawnRoutes(
     frame,
     frame.lines.map((line, index) => ({
@@ -67,7 +64,6 @@ function laidCurves(frame: RouteFrame, ends: readonly RouteEnds[]): readonly Lai
       from: own.from,
       to: { point: into, side: own.to.side },
       own: ownBoxes(line),
-      out: CORNER_OUT,
       drawn,
     });
     if (!corners) continue;

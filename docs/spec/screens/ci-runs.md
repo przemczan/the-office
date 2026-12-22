@@ -30,7 +30,7 @@ Covers: the CI runs section of Work, the list of recent CI runs and its pages, R
 
 ## Table
 
-- Columns, in order: **Status**, **Run**, **Project**, **Branch**, **Commit**, **Trigger**, **Started**, and an unlabelled actions column.
+- Columns, in order: **Status**, **Workflow**, **Run**, **Project**, **Branch**, **Commit**, **Trigger**, **Started**, and an unlabelled actions column.
 - On a phone the table scrolls sideways in its own box, with the **Status** column kept in sight.
 - **Status**, a badge with its meaning on hover:
   - **Queued** (neutral): "It is waiting for a runner to pick it up."
@@ -42,7 +42,8 @@ Covers: the CI runs section of Work, the list of recent CI runs and its pages, R
   - **Skipped** (neutral): "It was skipped and didn't run."
   - **Unknown** (neutral): "The code host's status isn't one The Office knows."
 - The warning badge **Out of date** sits beside the status of every run of a Project whose last refresh failed; hover "The last refresh couldn't read this Project's CI runs, so what it shows may be out of date."
-- **Run**: "<workflow> #<number> · <title>" as a link to the code host, opening in a new tab; "attempt <n>" beside it from the second attempt.
+- **Workflow**: the workflow's own name, also for one that titles its runs itself (`run-name`); a run whose workflow the code host doesn't list shows the run's own name.
+- **Run**: "#<number> · <title>" as a link to the code host, opening in a new tab; "attempt <n>" beside it from the second attempt.
 - **Project**: the Project chip.
 - **Branch**: the branch in a monospace font ("—" when none), and a **Task** link to the Task page when The Office's Task made the run ([task-page.md](task-page.md)).
 - **Commit**: the first 7 characters of the commit, monospace.
@@ -76,7 +77,7 @@ Covers: the CI runs section of Work, the list of recent CI runs and its pages, R
 - Loading: a row loader, "Loading CI runs…".
 - Error: a danger alert with the list's error message.
 - Empty: "No CI runs yet. A Project whose code host runs a workflow on a push or a pull request shows its runs here."
-- Narrow window: the table wraps its wrapping columns (Run, Branch).
+- Narrow window: the table wraps its wrapping columns (Workflow, Run, Branch).
 
 ## Domain facts
 

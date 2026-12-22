@@ -14,6 +14,7 @@ import {
 } from "./task-changes.js";
 import { TaskHeldAtAllClear, TaskPriorityChanged, TaskReordered } from "./task-events.js";
 import { TaskRefused } from "./task-refused.js";
+import { MADE_BY_THE_OFFICE_NOT_BACK_TO_BACKLOG } from "./task-states.js";
 import type { Neighbours } from "./manual-order.js";
 import type { Task } from "./task.js";
 import { ANN_LEE, aTask } from "./work.fixtures.js";
@@ -369,10 +370,39 @@ describe("moveBackToBacklog", () => {
     expect(task.initiativePlanningThreadId).toBeUndefined();
   });
 
-  it("is refused outside Planning, naming why", () => {
-    expect(() => moveBackToBacklog(aTask({ state: "ready" }), ANN_LEE)).toThrow(
-      new TaskRefused(["A Task in Ready can't go back to Backlog: only one in Planning does."]),
+  it("takes a Ready Task back the same way, naming the state it left", () => {
+    const { task, event, stateChange } = moveBackToBacklog(
+      { ...planned, state: "ready", proposedPipeline: undefined },
+      ANN_LEE,
     );
+
+    expect(task).toMatchObject({
+      state: "backlog",
+      plan: "Keep the requested path.",
+      planConfirmed: false,
+      definitionOfDone: ["Signing in returns to the page asked for."],
+      definitionOfDoneConfirmed: false,
+      pipelineId: "quick-fix",
+      tags: ["login"],
+      markedPlanned: false,
+      hasPlanningThread: true,
+    });
+    expect(event).toMatchObject({ taskId: "task-1", from: "ready", to: "backlog" });
+    expect(stateChange).toMatchObject({ from: "ready", to: "backlog", by: ANN_LEE });
+  });
+
+  it("is refused once the Task has started, naming why", () => {
+    expect(() => moveBackToBacklog(aTask({ state: "in-progress" }), ANN_LEE)).toThrow(
+      new TaskRefused([
+        "A Task in In progress can't go back to Backlog: only one in Planning or Ready does.",
+      ]),
+    );
+  });
+
+  it("is refused for a Ready Task The Office made for its own work", () => {
+    expect(() =>
+      moveBackToBacklog(aTask({ state: "ready", madeFor: "publishing" }), ANN_LEE),
+    ).toThrow(new TaskRefused([MADE_BY_THE_OFFICE_NOT_BACK_TO_BACKLOG]));
   });
 });
 

@@ -1422,20 +1422,19 @@ describe("the flow editor's Route drawing switch", () => {
     document.body.replaceChildren();
   });
 
-  it("offers Right angles, Curves and Straight lines in the head, Right angles chosen", async () => {
+  it("offers Right angles and Curves in the head, Right angles chosen", async () => {
     await rendered();
     const choices = [...routeDrawing().querySelectorAll("button")];
-    expect(choices.map(wordsOf)).toEqual(["Right angles", "Curves", "Straight lines"]);
+    expect(choices.map(wordsOf)).toEqual(["Right angles", "Curves"]);
     expect(choices.map((choice) => choice.getAttribute("aria-selected"))).toEqual([
       "true",
-      "false",
       "false",
     ]);
     expect(drawnAs()).toBe("right-angles");
     // Before Auto-align.
     const head = document.querySelector(".flow-editor-head");
     const order = [...(head?.querySelectorAll("button") ?? [])].map(wordsOf);
-    expect(order.indexOf("Straight lines")).toBeLessThan(order.indexOf("Auto-align"));
+    expect(order.indexOf("Curves")).toBeLessThan(order.indexOf("Auto-align"));
   });
 
   it("redraws the canvas by the choice, keeps it in this browser and reads it back", async () => {
@@ -1443,25 +1442,22 @@ describe("the flow editor's Route drawing switch", () => {
     const before = seen.stages;
     await press("Curves", routeDrawing());
     expect(drawnAs()).toBe("curves");
-    await press("Straight lines", routeDrawing());
-    expect(drawnAs()).toBe("straight-lines");
-    expect(localStorage.getItem(KEY)).toBe("straight-lines");
+    expect(localStorage.getItem(KEY)).toBe("curves");
     // Nothing about the Pipeline changes: it isn't edited.
     expect(seen.stages).toBe(before);
 
     document.body.replaceChildren();
     await rendered();
-    expect(drawnAs()).toBe("straight-lines");
-    expect(buttonNamed("Straight lines", routeDrawing()).getAttribute("aria-selected")).toBe(
-      "true",
-    );
+    expect(drawnAs()).toBe("curves");
+    expect(buttonNamed("Curves", routeDrawing()).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("draws Right angles for a stored value that isn't one of the three", async () => {
+  // Straight lines was a third way until it was removed: a browser may still have it stored.
+  it.each(["straight-lines", "zigzag"])("draws Right angles for a stored %s", async (stored) => {
     await rendered();
     await press("Curves", routeDrawing());
     act(() => {
-      localStorage.setItem(KEY, "zigzag");
+      localStorage.setItem(KEY, stored);
       window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
     });
     expect(drawnAs()).toBe("right-angles");
@@ -1469,6 +1465,6 @@ describe("the flow editor's Route drawing switch", () => {
 
   it("is shown on a read-only flow too", async () => {
     await mounted(<ReadOnlyHost />);
-    expect(routeDrawing().querySelectorAll("button")).toHaveLength(3);
+    expect(routeDrawing().querySelectorAll("button")).toHaveLength(2);
   });
 });

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 /** The drawer's width is this browser's choice, never sent to the service. */
 export const CHAT_DRAWER_WIDTH_STORAGE_KEY = "the-office.chat-drawer-width";
 
-export const CHAT_DRAWER_WIDTHS: SidePanelWidths = { least: 360, standard: 420, most: 720 };
+export const CHAT_DRAWER_WIDTHS: SidePanelWidths = { least: 360, standard: 420, most: 1080 };
 
 /** Pushing, the page keeps room to lay itself out. */
 const PAGE_LEAST_BESIDE = 480;

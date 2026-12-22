@@ -47,25 +47,18 @@ const MOST_CROSSINGS: Readonly<
     loops: { across: 2, down: 0 },
     branching: { across: 1, down: 0 },
   },
-  "straight-lines": {
-    straight: { across: 0, down: 0 },
-    loops: { across: 0, down: 0 },
-    branching: { across: 4, down: 0 },
-  },
 };
 
 /**
  * The routes with a limit that find no room for their mark and leave it to their rows ("Marks and
- * pressing"), all in the narrow view, across a band's 24 gap: Implement to Design in every mode,
- * and Loops' Tests back to Implement for Curves and Straight lines. No other may; wide, every one
- * has its mark.
+ * pressing"), all in the narrow view, across a band's 24 gap: Implement to Design in both modes,
+ * and Loops' Tests back to Implement for Curves. No other may; wide, every one has its mark.
  */
 const MARKLESS_NARROW: Readonly<
   Record<RouteDrawing, Readonly<Record<FixtureName, readonly string[]>>>
 > = {
   "right-angles": { straight: [], loops: [], branching: ["c6"] },
   curves: { straight: [], loops: ["b3"], branching: ["c6"] },
-  "straight-lines": { straight: [], loops: ["b3"], branching: ["c6"] },
 };
 
 const pointsOf = (route: DrawnRoute): readonly Pt[] => route.points.map(({ x, y }): Pt => [x, y]);
@@ -170,8 +163,7 @@ describe.each(CASES)(
         const stage = scene.stages.get(route.line.fromKey)!;
         const target = cardOf(scene, route.line.to);
         const [x, y] = pointsOf(route)[0]!;
-        if (drawing === "straight-lines" || orientation === "down")
-          return route.fromPort !== undefined;
+        if (orientation === "down") return route.fromPort !== undefined;
         const side = centre(target)[0] >= centre(stage.box)[0] ? "right" : "left";
         const edge = side === "right" ? right(stage.box) : stage.box.x;
         return !(

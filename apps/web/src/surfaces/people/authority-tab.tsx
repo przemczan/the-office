@@ -50,7 +50,7 @@ export function AuthorityTab(): ReactNode {
   usePageHeading({ title: "People", crumb: "Authority" });
   const error = roles.error ?? options.error;
   return (
-    <div className="people-page">
+    <div className="people-page people-page--authority">
       {error && <Alert tone="danger" title={error.message} />}
       {roles.data && options.data && (
         <AuthorityTable
@@ -309,8 +309,10 @@ function AreaRows({
       {label && (
         <tr className="authority-area">
           <th colSpan={columns} scope="colgroup">
-            {label}
-            <AuthorityTip words={description} />
+            <span className="authority-area-label">
+              {label}
+              <AuthorityTip words={description} />
+            </span>
           </th>
         </tr>
       )}

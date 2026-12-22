@@ -16,9 +16,9 @@ export type PortSide = "left" | "right";
  */
 
 /** How the routes between Stages are drawn, as the Route drawing switch names it. */
-export type RouteDrawing = "right-angles" | "curves" | "straight-lines";
+export type RouteDrawing = "right-angles" | "curves";
 
-export const ROUTE_DRAWINGS: readonly RouteDrawing[] = ["right-angles", "curves", "straight-lines"];
+export const ROUTE_DRAWINGS: readonly RouteDrawing[] = ["right-angles", "curves"];
 
 export const DEFAULT_ROUTE_DRAWING: RouteDrawing = "right-angles";
 

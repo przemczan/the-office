@@ -574,14 +574,13 @@
 - `right-angles.ts`: rightAngles
 - `route-drawer.ts`: PortSide, RouteDrawing, ROUTE_DRAWINGS, DEFAULT_ROUTE_DRAWING, LIMIT_MARK, RouteScene, DrawnRoute, DrawnRoutes, RoughDrawing, RouteDrawer
 - `route-drawers.ts`: ROUTE_DRAWERS
-- `route-ends.ts`: Side, OUTWARD, RouteEnd, RouteEnds, OWN_LOOP, EndOrder, endKey, RowLines, routeEnds
+- `route-ends.ts`: Side, OUTWARD, RouteEnd, RouteEnds, OWN_LOOP, EndOrder, endKey, routeEnds
 - `route-fixtures.ts`: FixtureName, FIXTURE_NAMES, fixtureScene, gridScene
 - `route-frame.ts`: FrameCard, FrameLine, RouteFrame, FramedRoute, routeFrame, drawnRoutes, unionOf, routesById
 - `route-geometry.ts`: Pt, add, sub, times, distance, towards, right, bottom, centre, grown, boxAround, boxesOverlap, boxHolds, stretchInBox, stretchHitsBox, lineHitsBox, stretchesCross, crossingsOf, lengthOf, pointAlong, ShapePiece, RouteShape, straightShape, shapePoints, shapeHeading, shapePath, arrowAt
-- `straight-lines.ts`: straightLines
 - `track-grid.ts`: Track, TrackAxis, PortTrack, LINES_APART, trackAxis, useTrack, isCrowded, portTrack, settleTracks
 - `track-router.ts`: Heading, RIGHT, DOWN, LEFT, UP, isLevel, reversed, TrackGrid, trackGrid, nodeAt, columnOf, rowOf, WayEnd, Way, keepNode, keepCorner, takeWay, trackAlong, cornersOf, cheapestWay
-- `way-round.ts`: CARD_CLEAR, CORNER_OUT, CROSSING, LINES_APART, WayEnd, WayAsked, CornerUses, ownBoxes, passesClear, runsOutOf, wayRound, LaidLine, laidInArrivalOrder
+- `way-round.ts`: CARD_CLEAR, CORNER_OUT, CROSSING, LINES_APART, WayEnd, WayAsked, CornerUses, ownBoxes, passesClear, wayRound, LaidLine, laidInArrivalOrder
 - Tests: right-angles.test.ts, route-drawers.test.ts
 
 ### shell/project-filter/

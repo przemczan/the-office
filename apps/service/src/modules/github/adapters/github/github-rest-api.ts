@@ -137,6 +137,7 @@ const combinedStatusSchema = z.object({ statuses: z.array(z.object({ state: z.st
 
 const workflowRunSchema = z.object({
   id: z.number().int(),
+  workflow_id: z.number().int(),
   name: z.string().nullish(),
   display_title: z.string().nullish(),
   run_number: z.number().int(),
@@ -158,6 +159,7 @@ const workflowRunsPageSchema = z.object({ workflow_runs: z.array(workflowRunSche
 const workflowsPageSchema = z.object({
   workflows: z.array(
     z.object({
+      id: z.number().int(),
       name: z.string(),
       path: z.string(),
       state: z.string(),
@@ -640,18 +642,20 @@ export class GitHubRestApi extends GitHubApi {
     );
   }
 
+  async workflowNamesOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+  ): Promise<ReadonlyMap<number, string>> {
+    const listed = await this.listedWorkflowsOf(accessToken, repository);
+    return new Map(listed.map(({ id, name }) => [id, name]));
+  }
+
   async workflowsOf(
     accessToken: string,
     repository: RepositoryOnGitHub,
     ref: string,
   ): Promise<readonly DispatchableWorkflowOnGitHub[]> {
-    // docs.github.com/rest/actions/workflows#list-repository-workflows
-    const listed = await this.everyPage(
-      gitHubUrl(this.urls.api, `${repositoryPathOf(repository)}/actions/workflows`),
-      accessToken,
-      (body) => workflowsPageSchema.safeParse(body).data?.workflows,
-      `GitHub didn't list the workflows of ${fullNameOf(repository)}`,
-    );
+    const listed = await this.listedWorkflowsOf(accessToken, repository);
     // A workflow GitHub lists elsewhere, such as Dependabot's or Pages', has no file to read.
     const withFiles = listed.filter(
       (each) => each.state === "active" && each.path.startsWith(".github/workflows/"),
@@ -948,6 +952,20 @@ export class GitHubRestApi extends GitHubApi {
     throw new GitHubApiFailure(`GitHub didn't ${what} (HTTP ${response.status}).`);
   }
 
+  /** Every workflow GitHub lists for the repository, whatever its state. */
+  private listedWorkflowsOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+  ): Promise<readonly z.infer<typeof workflowsPageSchema>["workflows"][number][]> {
+    // docs.github.com/rest/actions/workflows#list-repository-workflows
+    return this.everyPage(
+      gitHubUrl(this.urls.api, `${repositoryPathOf(repository)}/actions/workflows`),
+      accessToken,
+      (body) => workflowsPageSchema.safeParse(body).data?.workflows,
+      `GitHub didn't list the workflows of ${fullNameOf(repository)}`,
+    );
+  }
+
   /** Drops the repository's runs listed before, so the next list asks GitHub afresh. */
   private forgetRuns(repository: RepositoryOnGitHub): void {
     const listed = gitHubUrl(this.urls.api, runsPathOf(repository)).href;
@@ -1104,6 +1122,7 @@ function refusalMessageOf(answer: unknown): string | undefined {
 function toWorkflowRun(run: z.infer<typeof workflowRunSchema>): WorkflowRunOnGitHub {
   return {
     id: run.id,
+    workflowId: run.workflow_id,
     name: run.name ?? "",
     displayTitle: run.display_title ?? run.name ?? "",
     runNumber: run.run_number,

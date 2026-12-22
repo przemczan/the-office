@@ -186,6 +186,15 @@ export abstract class GitHubApi {
   ): Promise<void>;
 
   /**
+   * The name of every workflow of the repository by its id, whatever its state. Throws
+   * `GitHubApiFailure` when GitHub refuses (403, 404) or fails.
+   */
+  abstract workflowNamesOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+  ): Promise<ReadonlyMap<number, string>>;
+
+  /**
    * The repository's active workflows under `.github/workflows/` whose file at `ref` declares
    * `workflow_dispatch`, with its inputs; a workflow whose file isn't there is left out. Every GET
    * is conditional. Throws `GitHubApiFailure` when GitHub refuses (403, 404) or fails.
@@ -317,6 +326,8 @@ export interface WorkflowDispatch {
 /** A GitHub Actions run as GitHub lists it (docs.github.com/rest/actions/workflow-runs). */
 export interface WorkflowRunOnGitHub {
   readonly id: number;
+  readonly workflowId: number;
+  /** The workflow's name, but the run's own title for a workflow that sets `run-name`. */
   readonly name: string;
   readonly displayTitle: string;
   readonly runNumber: number;

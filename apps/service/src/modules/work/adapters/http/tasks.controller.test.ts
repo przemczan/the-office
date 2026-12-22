@@ -458,14 +458,14 @@ describe("POST /api/tasks/:id/back-to-backlog", () => {
     );
   });
 
-  it("is refused outside Planning, naming why", async () => {
+  it("is refused in Backlog, naming why", async () => {
     const task = await create();
 
     const refused = await sendJson(work, "POST", `/tasks/${task.id}/back-to-backlog`);
 
     expect(refused.status).toBe(422);
     expect(workRefusalSchema.parse(await refused.json()).reasons).toEqual([
-      "A Task in Backlog can't go back to Backlog: only one in Planning does.",
+      "A Task in Backlog can't go back to Backlog: only one in Planning or Ready does.",
     ]);
   });
 });

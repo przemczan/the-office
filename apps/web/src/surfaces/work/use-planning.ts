@@ -70,8 +70,9 @@ export function usePlanning(): UseMutationResult<Task, Error, TaskSummary> {
 }
 
 /**
- * Back to Backlog: a Task in Planning goes back to Backlog, its Plan, Definition of Done, Pipeline
- * proposal and planning Thread kept, not confirmed. A refusal shows with its reason.
+ * Back to Backlog: a Task in Planning, or a Ready one that hasn't started, goes back to Backlog, its
+ * Plan, Definition of Done, Pipeline proposal and planning Thread kept, not confirmed. A refusal shows
+ * with its reason.
  */
 export function useMovingBackToBacklog(): UseMutationResult<Task, Error, TaskSummary> {
   const queryClient = useQueryClient();

@@ -20,11 +20,11 @@ export const TASK_STATE_NAMES: Readonly<Record<TaskState, string>> = {
  * Where a Task may be moved from each state. Work only moves forward; Planning is optional, so a
  * Task whose Plan and Definition of Done the user wrote goes from Backlog to Ready (spec §2.1);
  * Waiting on you and Paused are side states of In progress and move among themselves; Dropped is
- * open until the Task ends. Nobody moves a Task back from Ready, so that isn't here: only saving a
- * change to its Plan or Definition of Done moves it to Backlog (`planning-changes.ts`). Nobody asks
- * for Shaping → Backlog either: only confirming the Initiative makes it (`initiative-changes.ts`).
- * The ways back aren't here either, each with rules of its own (below, "The ways back"): Back to
- * Backlog (Planning → Backlog), Start over (Paused → Ready) and Reopen… (Dropped → Backlog or Ready).
+ * open until the Task ends. Ready → Backlog isn't here: saving a change to the Task's Plan or
+ * Definition of Done makes it (`planning-changes.ts`), and so does Back to Backlog. Nobody asks for
+ * Shaping → Backlog: only confirming the Initiative makes it (`initiative-changes.ts`). The ways
+ * back aren't here either, each with rules of its own (below, "The ways back"): Back to Backlog
+ * (Planning or Ready → Backlog), Start over (Paused → Ready) and Reopen… (Dropped → Backlog or Ready).
  */
 const NEXT_STATES: Readonly<Record<TaskState, readonly TaskState[]>> = {
   shaping: ["dropped"],
@@ -167,19 +167,29 @@ export function openDecisionProblems(openDecisions: number): string[] {
 
 /*
  * The ways back (spec 2.1.3, "Work moves forward"; spec 2.4.5): Back to Backlog, for a Task in
- * Planning; Restart from… and Start over, for a Task Paused by the user's own Pause or Stop; and
- * Reopen…, for a Dropped Task. Back to Backlog keeps the Plan, the Definition of Done and the
- * Pipeline proposal, Not confirmed; Restart from… goes on In progress as Resume does; Start over takes
- * the Task to Ready, its Plan, Definition of Done and Pipeline kept as confirmed; Reopen… takes it to
- * Backlog or Ready. The changes themselves are `moveBackToBacklog`, `restartTask`, `startTaskOver`
+ * Planning or a Ready one that hasn't started; Restart from… and Start over, for a Task Paused by
+ * the user's own Pause or Stop; and Reopen…, for a Dropped Task. Back to Backlog keeps the Plan, the
+ * Definition of Done and the Pipeline proposal, Not confirmed; Restart from… goes on In progress as
+ * Resume does; Start over takes the Task to Ready, its Plan, Definition of Done and Pipeline kept as
+ * confirmed; Reopen… takes it to Backlog or Ready. The changes themselves are `moveBackToBacklog`, `restartTask`, `startTaskOver`
  * and `reopenTask`.
  */
 
-/** Why Back to Backlog is refused: only a Task in Planning goes back to Backlog. */
+/** Why a Ready Task The Office made for its own work isn't moved Back to Backlog: nobody plans it. */
+export const MADE_BY_THE_OFFICE_NOT_BACK_TO_BACKLOG =
+  "The Office made this Task for its own work, so it has nothing to plan again and can't go back to Backlog.";
+
+/**
+ * Why Back to Backlog is refused: only a Task in Planning, or a Ready one that hasn't started, goes
+ * back to Backlog, and not a Ready one The Office made for its own work.
+ */
 export function backToBacklogProblems(task: Task): string[] {
   if (task.state === "planning") return [];
+  if (task.state === "ready") {
+    return task.madeFor === undefined ? [] : [MADE_BY_THE_OFFICE_NOT_BACK_TO_BACKLOG];
+  }
   return [
-    `A Task in ${TASK_STATE_NAMES[task.state]} can't go back to Backlog: only one in Planning does.`,
+    `A Task in ${TASK_STATE_NAMES[task.state]} can't go back to Backlog: only one in Planning or Ready does.`,
   ];
 }
 

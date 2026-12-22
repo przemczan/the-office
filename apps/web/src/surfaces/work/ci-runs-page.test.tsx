@@ -213,7 +213,8 @@ describe("Work › CI runs", () => {
 
     await until(() => expect(page.textContent).toContain("Remember the sort"));
     const failed = rowOf(page, "#18");
-    const link = linkNamed(failed, "CI #18 · Remember the sort");
+    expect([...failed.querySelectorAll("td")][1]?.textContent).toBe("CI");
+    const link = linkNamed(failed, "#18 · Remember the sort");
     expect(link?.getAttribute("href")).toBe(FAILED.url);
     expect(link?.getAttribute("target")).toBe("_blank");
     expect(link?.getAttribute("rel")).toContain("noopener");
