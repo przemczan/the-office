@@ -41,6 +41,19 @@ export function useFlowMeasure(
   return view;
 }
 
+/**
+ * The grid the browser lays boxes out on: Chromium's layout unit, 1/64 px. A box read through a
+ * fractional zoom lands a hair off it, by a different hair wherever the box stands on the screen.
+ */
+const LAYOUT_UNIT = 1 / 64;
+
+/**
+ * A read put back on the layout grid. Without it the same layout measures differently once the room
+ * for the lines moves the cards, and a route drawer that weighs two equal ways round a card takes
+ * one, then the other: the room changes with the lines, and the canvas renders without end.
+ */
+const onLayoutGrid = (length: number): number => Math.round(length / LAYOUT_UNIT) * LAYOUT_UNIT;
+
 /** The boxes, the routes' rows along the edge their ports are on for the canvas's orientation. */
 function measured(canvas: HTMLElement, orientation: FlowOrientation): FlowView {
   const origin = canvas.getBoundingClientRect();
@@ -49,11 +62,14 @@ function measured(canvas: HTMLElement, orientation: FlowOrientation): FlowView {
   const oy = origin.top + canvas.clientTop * scale;
   const boxOf = (element: Element): FlowBox => {
     const rect = element.getBoundingClientRect();
+    // Each edge goes on the grid, so a box's far edge is where a box beside it starts.
+    const x = onLayoutGrid((rect.left - ox) / scale);
+    const y = onLayoutGrid((rect.top - oy) / scale);
     return {
-      x: (rect.left - ox) / scale,
-      y: (rect.top - oy) / scale,
-      width: rect.width / scale,
-      height: rect.height / scale,
+      x,
+      y,
+      width: onLayoutGrid((rect.right - ox) / scale) - x,
+      height: onLayoutGrid((rect.bottom - oy) / scale) - y,
     };
   };
   const stages = new Map<string, MeasuredStage>();
@@ -91,8 +107,8 @@ const SAME_WITHIN = 0.5;
 /**
  * Boxes are read through the viewport's zoom, so at a fractional zoom the same layout measures a
  * hair differently on every read. Counting that as a change would render, measure and render again
- * without end, so lengths are compared within SAME_WITHIN of each other. Rounding both reads instead
- * doesn't hold: a length on a rounding boundary rounds one way, then the other, on every read.
+ * without end, so lengths are compared within SAME_WITHIN of each other. Putting reads on the layout
+ * grid alone doesn't hold: a length on a rounding boundary rounds one way, then the other.
  */
 export function sameView(a: FlowView, b: FlowView): boolean {
   return (

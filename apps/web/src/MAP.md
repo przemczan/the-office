@@ -565,7 +565,7 @@
 - `use-flow-measure.ts`: FlowView, useFlowMeasure, scaleOf, sameView
 - `use-overview-choice.ts`: OVERVIEW_STORAGE_KEY, useOverviewChoice
 - `use-route-drawing.ts`: ROUTE_DRAWING_STORAGE_KEY, ROUTE_DRAWING_WORDS, useRouteDrawing
-- Tests: condition-edits.test.ts, condition-words.test.ts, flow-auto-align.test.ts, flow-checks.test.ts, flow-editor.full.test.tsx, flow-layout.test.ts, flow-line-highlight.test.ts, flow-model.test.ts, flow-snap.test.ts, flow-zoom.test.ts, proposal-flow.test.ts, use-flow-measure.test.ts
+- Tests: condition-edits.test.ts, condition-words.test.ts, flow-auto-align.test.ts, flow-canvas.full.test.tsx, flow-checks.test.ts, flow-editor.full.test.tsx, flow-layout.test.ts, flow-line-highlight.test.ts, flow-model.test.ts, flow-snap.test.ts, flow-zoom.test.ts, proposal-flow.test.ts, use-flow-measure.test.ts
 
 ### shell/pipelines/flow/flow-routes/
 
