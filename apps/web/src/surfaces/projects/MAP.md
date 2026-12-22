@@ -2,7 +2,7 @@
 
 ## Owns
 
-- The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
+- The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, a select in the Project's head at 1224px and under, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
 - A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment (with the Environment check, the Workstation commands block, `workstation-commands-block.tsx`, and the Git operations block, `git-operations-block.tsx`), Run environment.
 - More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Project space (`project-space-block.tsx`), Recent activity.
 - Run environment words (`run-environment-words.ts`).

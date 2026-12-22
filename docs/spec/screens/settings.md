@@ -11,7 +11,8 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 ## Layout
 
-- A left-hand menu named "Settings" beside the open section.
+- A left-hand menu named "Settings", a [side column](../4.1-ui-rules.md#list-and-details) with items 200px wide, beside the open section, 1100px at most wide.
+- At a page width of 924px and under, the menu is a row above the open section, scrolling sideways.
 - On a phone the menu is a list of rows 48px high, each with a chevron at its end, shown alone while no section is open; a section opens alone, with **Back to Settings** in the top bar and the section's name as its title.
 - Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Files spaces**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
 - Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/files-spaces`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
@@ -277,7 +278,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 - Loading: a card draws nothing, or "Reading the engines…", until read; a failed read shows its problem alert.
 - Phone (600px and under): the menu and the open section take the window one at a time, as [Layout](#layout) says; its tables stack into labelled rows; its inputs are 16px and its form buttons full width, 44px high at least.
-- Narrow window: the menu stays beside the section; Pipelines and Prompt templates show the list or the open item (under 1224px).
+- Narrow window: the menu is a row above the section (924px and under, [Layout](#layout)); Pipelines and Prompt templates show the list or the open item (under 1224px).
 
 ## Domain facts
 

@@ -3,140 +3,25 @@
    only. The page lays out by the shell's `page` container. */
 
 .files-spaces-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100%;
+  --section-page-padding: 20px 24px 32px;
 }
 
-.files-spaces-page.with-places {
-  grid-template-columns: 240px minmax(0, 1fr);
+.files-spaces-page > .section-layout.side-column {
+  --section-side-width: 240px;
 }
 
-.files-spaces-open {
-  display: flex;
-  flex-direction: column;
+.files-spaces-page .section-body {
   gap: 14px;
-  min-width: 0;
-  padding: 20px 24px 32px;
+  max-width: none;
 }
 
-/* ---- the Places column */
-.files-places {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  align-self: start;
-  max-height: calc(100dvh - var(--test-instance-banner-height, 0px));
-  min-height: 100%;
-  overflow: auto;
-  padding: 14px 10px 10px;
-  border-right: 1px solid var(--border);
-  background: var(--surface);
-  box-sizing: border-box;
-}
-
-.files-places-heading {
-  padding: 12px 10px 6px;
-  font: var(--type-overline);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--fg-3);
-}
-
-.files-places-heading:first-child {
-  padding-top: 4px;
-}
-
-.files-places-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  color: var(--fg-2);
-  text-decoration: none;
-}
-
-.files-places-row:hover {
-  background: var(--control-hover);
-  color: var(--fg-1);
-}
-
-.files-places-row.on {
-  background: var(--surface-selected);
-  color: var(--fg-1);
-}
-
-.files-places-row.on::before {
-  content: "";
-  position: absolute;
-  left: -10px;
-  top: 50%;
-  width: 3px;
-  height: 18px;
-  margin-top: -9px;
-  border-radius: 0 2px 2px 0;
-  background: var(--accent);
-}
-
-.files-places-row.two {
-  align-items: flex-start;
-}
-
-.files-places-words {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.files-places-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 500 13px/1.4 var(--font-sans);
-}
-
-.files-places-row.on .files-places-name {
-  font-weight: 600;
-}
-
-.files-places-line {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: var(--type-caption);
-  color: var(--fg-3);
-}
-
-.files-places-line.phone-only,
-.files-places-chevron {
-  display: none;
-}
-
-.files-places-mark.danger {
+/* Whether a Files space is Unreachable or being copied, at its row's end. */
+.files-place-mark.danger {
   color: var(--danger-fg);
 }
 
-.files-places-mark.info {
+.files-place-mark.info {
   color: var(--info-fg);
-}
-
-.files-places-none {
-  margin: 0;
-  padding: 4px 10px;
-  font: var(--type-caption);
-  color: var(--fg-3);
-}
-
-.files-places-foot {
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
 }
 
 /* ---- the head and its tabs */
@@ -682,14 +567,6 @@ button.files-crumb:hover {
 
 /* ---- 1224px and under: the Places column is gone, the head's name a select of the places */
 @container page (max-width: 1224px) {
-  .files-spaces-page.with-places {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .files-spaces-page.with-places > .files-places {
-    display: none;
-  }
-
   .files-space-name {
     display: none;
   }
@@ -701,8 +578,8 @@ button.files-crumb:hover {
 
 /* ---- 664px and under: 14px padding, Size and Modified under the name */
 @container page (max-width: 664px) {
-  .files-spaces-open {
-    padding: 14px;
+  .files-spaces-page {
+    --section-page-padding: 14px;
   }
 
   .files-listing {
@@ -746,51 +623,25 @@ button.files-crumb:hover {
 
 /* ---- a phone: the Places alone at /files-spaces, a Files space alone once opened */
 @media (max-width: 600px) {
-  .files-spaces-page.with-places {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .files-spaces-page.with-places:not(.showing-open) > .files-places {
-    display: flex;
-    position: static;
-    max-height: none;
+  /* The Places run from edge to edge of the page. */
+  .files-spaces-page
+    > .section-layout.side-column.narrow-list-or-open:not(.showing-open, .without-menu) {
+    gap: 0;
     padding: 8px 0;
-    border-right: 0;
-    background: none;
   }
 
-  .files-spaces-page.with-places:not(.showing-open) > .files-spaces-open,
-  .files-spaces-page.showing-open > .files-places {
-    display: none;
-  }
-
-  .files-places-row,
-  .files-places-row.two {
-    align-items: center;
-    min-height: 48px;
+  .files-spaces-page > .section-layout.side-column:not(.size-large) .section-item {
     padding: 8px 14px;
     border-radius: 0;
   }
 
-  .files-places-row.on::before {
-    display: none;
+  .files-spaces-page > .section-layout .section-foot {
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
   }
 
-  .files-places-name,
-  .files-places-line {
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .files-places-line.phone-only,
-  .files-places-chevron {
-    display: inline-flex;
-    color: var(--fg-3);
-  }
-
-  .files-places-chevron {
-    margin-left: auto;
+  .files-spaces-page > .section-layout:not(.showing-open, .without-menu) .section-notice {
+    margin: 0 14px 8px;
   }
 
   .files-space-head-actions {

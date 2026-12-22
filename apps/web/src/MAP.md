@@ -37,30 +37,30 @@
 - Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test checks): `useMotionWhenSeen` pauses them while the tab is hidden or unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
 - The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`.
 - The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
-- Pages lay out by the `page` container (`@container page`); only what is on the body uses `@media`.
+- Pages lay out by the `page` container, or `whole-page` where a pane is its own `page`; only what is on the body uses `@media`.
 - Images pasted in a message box go to the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
-- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card): other windows need no ToastProvider.
+- Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card).
 - `SeenWatcher` uses the global `setTimeout` (tests' fake timers reach it); the Activity feed keeps the items it showed for the visit (`useItemsThisVisit`).
 - On a phone `useOnScreenKeyboard` (`shell/on-screen-keyboard.ts`) sets `data-keyboard="open"` on `<html>` while focus is in a text field, and `--keyboard-inset` (what the keyboard covers, 0 when closed); drawers end at the inset, and the Tab bar and the Conversation button hide under `html[data-keyboard]`.
 - The chat composer isn't autofocused on a phone; a press on the message box raises the keyboard, on `.message-list` hides it.
-- `useChat().close` goes back through `useBackCloses`; `closeToShowPage` (links that leave the drawer) doesn't. The conversation drawer's `closeByUser` goes back; `close` is direct.
+- `useChat().close` goes back through `useBackCloses`; `closeToShowPage` (links that leave the drawer) doesn't. The conversation drawer's `closeByUser` goes back, `close` doesn't.
 - The device relay's `writable()` backpressure must be awaited before reading the device again; serial stamped changes re-anchor each time (`MonotonicClock`); register test transports on top (`registerDeviceTransport` stacks).
 - `api/appearance-ids.test.ts` holds contracts' appearance ids equal to `packages/ui`'s.
 - Anything new sized to the window takes `--test-instance-banner-height` off `100dvh`.
-- Phone means `@media (max-width: 600px)` on the body: rail and tab bar are both rendered, CSS shows one, so a jsdom shell test sees both.
+- Phone means `@media (max-width: 600px)` on the body: CSS shows the rail or the tab bar; a jsdom shell test sees both.
 - A Sheet never holds a `role="menu"` or `menuitem`: `menuIsOpen()` treats any `[role="menu"]` as an open menu, and Escape stops working.
 - The Chat tab and the Chat button both carry `data-chat-opener`; `focusChatOpener()` returns focus to the one on screen.
 - jsdom runs `*.test.tsx` and a `.test.ts` opening `// @vitest-environment jsdom`; it has `matchMedia`, not tabs' inline styles (read words without `shownText`).
 - History, one entry per layer (window, step, Sheet, panel, Search): copy `history.state` and add the layer id, never overwrite it (the chat drawers use the same).
 - Only a user close (×, Close, Esc, press outside) goes back, and only when the layer's entry is on top; a parent's close (Submit, a link) only clears its marker with a replace; a `replace` never closes a layer.
 - `useBackCloses` and `BackClosesProvider` are in `@the-office/ui`; the shell provides `browserHistoryLayers(() => router.history.flush())`: the router queues its push to a microtask, and a layer's `replaceState` landing first leaves the router on the old page. Layers use raw `pushState`.
-- The phone strip is chosen by `usePhone()` (a hook, not CSS): both rows would duplicate button names, and jsdom applies no CSS.
-- `--shell-tab-bar-height` is the offset for anything fixed above the tab bar.
+- The phone strip is chosen by `usePhone()` (a hook, not CSS): both rows would duplicate button names.
+- Anything fixed above the tab bar is offset by `--shell-tab-bar-height`.
 - Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is current, else replaces (`useShellPanel`).
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
-- A `SectionLayout` folds on a phone: give it `showingOpen` and `back`; its Back reaches the top bar through `SectionBackContext` (a page's own `parent` wins).
+- A `SectionLayout` folds on a phone: give it `showingOpen` and `back`, the top bar's Back (a page's own `parent` wins). As a `side-column` it pads the page (`--section-page-padding`); `.shell-main` must be a size container.
 - `DataTable`'s `narrow`: `stacked-rows` in Settings and Account, `own-box` elsewhere.
-- Ask for a Project with `ProjectPicker`.
+- Pick a Project with `ProjectPicker`.
 
 ## Spec
 
@@ -200,7 +200,7 @@
 - `root-layout.tsx`: RootLayout
 - `secret-value-input.tsx`: SecretValueInput
 - `secret-value.ts`: SecretOnSave, secretOnSave, SECRET_ON_SAVE_WORDS
-- `section-layout.tsx`: MenuSection, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection
+- `section-layout.tsx`: MenuSection, MenuGroup, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection, SectionMenuItem
 - `section-sheet.tsx`: SectionSheetControls, useSectionSheet, SectionPage, useSectionPage, SectionSheet
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore

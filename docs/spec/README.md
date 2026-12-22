@@ -65,6 +65,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **CI run, Workflow**: [2.1.6 The CI runs section](2.1.6-board-and-search.md#the-ci-runs-section); screen: [CI runs section › Start a workflow window](screens/ci-runs.md#start-a-workflow-window)
 - **Phone, Tab bar, More sheet**: [4 Phone](4-ux-direction.md#phone); screen: [Shell › Phone](screens/shell.md#phone)
 - **Home Screen, Add to Home Screen, web app manifest**: [4 Home Screen](4-ux-direction.md#home-screen); screen: [Shell › Home Screen](screens/shell.md#home-screen)
+- **Side column**: [4.1 List and details](4.1-ui-rules.md#list-and-details)
 - **Sheet**: [4.1 Sheets](4.1-ui-rules.md#sheets); screen: [Shell › More sheet](screens/shell.md#more-sheet)
 - **Figures sheet**, the phone's status strip: [Shell › Figures sheet](screens/shell.md#figures-sheet)
 - **A surface's sections, section sheet**: [Shell › Rail](screens/shell.md#rail); [Shell › A surface's sections](screens/shell.md#a-surfaces-sections); [Shell › Section sheet](screens/shell.md#section-sheet)

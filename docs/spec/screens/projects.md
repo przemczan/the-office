@@ -13,11 +13,11 @@ Covers: the Projects page (the Projects list beside the open Project, a list ite
 
 ## Layout
 
-- Two panes, as Settings has: the Projects list on the left (about 260px wide), the open Project or the empty pane on the right.
+- Two panes: the Projects list, a [side column](../4.1-ui-rules.md#list-and-details) 260px wide, and on its right the open Project or the empty pane.
 - The list is a navigation landmark labelled "Projects".
 - The items of every Project, in the service's order ([shell.md](shell.md)); the Project filter doesn't narrow them.
-- The list's foot, under the items: **Add a Project** and Ask Devops ([Add a Project](#add-a-project)).
-- A read error of the Projects shows above both panes as a danger alert with the service's words.
+- The list's foot, always visible: **Add a Project** and Ask Devops ([Add a Project](#add-a-project)).
+- A read error of the Projects shows at the top of the right-hand pane, as a danger alert with the service's words; above the list where the list shows alone.
 
 ## Project item
 
@@ -28,7 +28,7 @@ Covers: the Projects page (the Projects list beside the open Project, a list ite
   - where it lives: its repository as owner/repository from its Repository URL, else its folder's name, then "·" and its base branch.
 - While the Project's latest Onboard Task is in flight, the second line starts with **Onboarding** (info, with a dot) ([2.1.1](../2.1.1-projects.md#onboarding-a-project)). An onboarded Project shows nothing more; its page says it.
 - Nothing sits at the item's end.
-- The open Project's item is marked active on every section and sub-address of its page.
+- The open Project's item is marked, tinted with the accent bar, on every section and sub-address of its page.
 
 ## Add a Project
 
@@ -119,7 +119,8 @@ Covers: the Projects page (the Projects list beside the open Project, a list ite
 - Narrow page, at a page width of 1224px and under:
   - `/projects` shows the list alone.
   - A Project's page shows alone, with a **‹ All Projects** link above it back to the list.
-- On a phone the link is hidden: the top bar's **Back to Projects** replaces it.
+  - The name in the open Project's head is a select of the Projects, in the list's order; choosing one opens its Overview. Until the list is read it is the name.
+- On a phone there is no select, and the link is hidden: the top bar's **Back to Projects** replaces it.
 - At 664px and under the page padding shrinks to 14px.
 - The Add a Project button shows loading while the add runs.
 - From GitHub:

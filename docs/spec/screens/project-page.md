@@ -37,7 +37,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - On a narrow pane the tabs scroll sideways.
 - Below the tabs the open section: its blocks are cards stacked in one column, 1100px at most wide; the Overview's tiles stand in lanes, 1440px at most wide ([Overview](#overview)).
 - The section breakpoints below are measured on the pane's width, not the page's.
-- At a page width of 1224px and under the page shows alone, with **‹ All Projects** above it back to the list ([projects.md](projects.md#states)).
+- At a page width of 1224px and under the page shows alone, with **‹ All Projects** above it back to the list and a select of the Projects as its head's name ([projects.md](projects.md#states)).
 - On a phone the top bar's **Back to Projects** replaces that link, and the head's path wraps.
 - On a phone the Engine table of people with their own engine sits in a box of its own that scrolls sideways, its first column held in place.
 - At a page width of 664px and under, the page padding shrinks to 14px.

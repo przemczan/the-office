@@ -26,15 +26,17 @@ export function ProjectsPage(): ReactNode {
   const openAdding = (): void => setAdding(true);
   return (
     <div className="projects-page">
-      {projects.error && <Alert tone="danger" title={projects.error.message} />}
       <SectionLayout
         label="Projects"
         sections={(projects.data ?? []).map(projectItem)}
         size="large"
+        look="side-column"
+        openMark="accent-bar"
         narrow="list-or-open"
         showingOpen={projectId !== undefined}
         back={{ label: "All Projects", to: "/projects" }}
         foot={<AddProjectActions addLabel="Add a Project" onAdd={openAdding} />}
+        notice={projects.error && <Alert tone="danger" title={projects.error.message} />}
       >
         <AddProjectContext value={openAdding}>
           <Outlet />

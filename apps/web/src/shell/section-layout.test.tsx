@@ -6,7 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, useContext, type ReactNode } from "react";
+import { act, useContext, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -61,6 +61,23 @@ function BackShown(): ReactNode {
   return <span className="back-shown">{useContext(SectionBackContext)?.label ?? "none"}</span>;
 }
 
+/** Lists nothing, so without its menu, until its button is pressed. */
+function Listing(): ReactNode {
+  const [listed, setListed] = useState(false);
+  return (
+    <SectionLayout
+      label="Things"
+      sections={listed ? [thing("a")] : []}
+      withoutMenu={!listed}
+      foot="foot"
+    >
+      <button type="button" onClick={() => setListed(true)}>
+        The list arrives
+      </button>
+    </SectionLayout>
+  );
+}
+
 describe("SectionLayout", () => {
   afterEach(() => {
     document.body.replaceChildren();
@@ -102,7 +119,7 @@ describe("SectionLayout", () => {
     expect([...(link?.children ?? [])].map((child) => child.className)).toEqual([
       "thing-logo",
       "section-menu-words",
-      "thing-badge",
+      "section-menu-trailing",
       "section-menu-chevron",
     ]);
     expect(link?.querySelector(".section-menu-description")).toBeNull();
@@ -130,7 +147,7 @@ describe("SectionLayout", () => {
     const link = page.querySelector(".section-menu a");
     expect(label?.id).toMatch(/-label$/);
     expect(link?.getAttribute("aria-labelledby")).toBe(label?.id);
-    expect(link?.getAttribute("aria-describedby")).toBe(
+    expect(link?.getAttribute("aria-describedby")?.split(" ")[0]).toBe(
       words?.querySelector(".section-menu-description")?.id,
     );
   });
@@ -186,6 +203,106 @@ describe("SectionLayout", () => {
     ));
     expect(layoutOf(menuAlone).classList.contains("showing-open")).toBe(false);
     expect(menuAlone.querySelector(".back-shown")?.textContent).toBe("none");
+  });
+
+  it("draws groups under their headings, with words for an empty one", async () => {
+    const page = await rendered("/projects", () => (
+      <SectionLayout
+        label="Things"
+        groups={[
+          { heading: "Big things", sections: [thing("a"), thing("b")] },
+          { heading: "Small things", sections: [], emptyWords: "No small thing yet." },
+        ]}
+      >
+        open
+      </SectionLayout>
+    ));
+    const groups = [...page.querySelectorAll('nav[aria-label="Things"] > [role="group"]')];
+    expect(
+      groups.map(
+        (group) =>
+          document.getElementById(group.getAttribute("aria-labelledby") ?? "")?.textContent,
+      ),
+    ).toEqual(["Big things", "Small things"]);
+    expect(groups.map((group) => group.querySelectorAll("a").length)).toEqual([2, 0]);
+    expect(groups[0]?.querySelector("p")).toBeNull();
+    expect(groups[1]?.querySelector("p")?.textContent).toBe("No small thing yet.");
+  });
+
+  it("marks the item the page says is open, whatever the address says", async () => {
+    const page = await rendered("/projects/a", () => (
+      <SectionLayout
+        label="Things"
+        sections={[
+          { ...thing("a"), open: false },
+          { ...thing("b"), open: true },
+        ]}
+      >
+        open
+      </SectionLayout>
+    ));
+    const links = [...page.querySelectorAll<HTMLAnchorElement>(".section-menu a")];
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/projects/a", "/projects/b"]);
+    expect(links.map((link) => link.classList.contains("active"))).toEqual([false, true]);
+    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page"]);
+  });
+
+  it("describes an item by its second line and by what stands at its end", async () => {
+    const page = await rendered("/projects", () => (
+      <SectionLayout label="Things" sections={[{ ...thing("a"), description: "acme/thing" }]}>
+        open
+      </SectionLayout>
+    ));
+    const link = page.querySelector(".section-menu a");
+    const describedBy = link?.getAttribute("aria-describedby")?.split(" ") ?? [];
+    expect(describedBy.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      "acme/thing",
+      "new",
+    ]);
+  });
+
+  it("as a side column marks the layout, and draws no link when the page has its own way", async () => {
+    const page = await rendered("/projects/a", () => (
+      <SectionLayout
+        label="Things"
+        sections={[thing("a")]}
+        look="side-column"
+        openMark="accent-bar"
+        narrow="list-or-open"
+        showingOpen
+        back={{ label: "Things", to: "/projects" }}
+        backLink={false}
+      >
+        <BackShown />
+      </SectionLayout>
+    ));
+    expect(layoutOf(page).classList.value).toBe(
+      "section-layout side-column accent-bar narrow-list-or-open showing-open",
+    );
+    expect(page.querySelector(".section-back")).toBeNull();
+    // The phone's top bar still has its Back.
+    expect(page.querySelector(".back-shown")?.textContent).toBe("Things");
+  });
+
+  it("leaves the menu and its foot out with nothing to list, keeping the open side as the list arrives", async () => {
+    const page = await rendered("/projects", Listing);
+    expect(page.querySelector(".section-side")).toBeNull();
+    expect(layoutOf(page).classList.contains("without-menu")).toBe(true);
+    const openSide = page.querySelector("button");
+    act(() => openSide?.click());
+    expect(page.querySelectorAll(".section-side a")).toHaveLength(1);
+    expect(page.querySelector("button")).toBe(openSide);
+  });
+
+  it("draws a notice at the top of the open side", async () => {
+    const page = await rendered("/projects", () => (
+      <SectionLayout label="Things" sections={[]} notice="The Things can't be read">
+        open
+      </SectionLayout>
+    ));
+    const body = page.querySelector(".section-body");
+    expect(body?.firstElementChild?.className).toBe("section-notice");
+    expect(body?.firstElementChild?.textContent).toBe("The Things can't be read");
   });
 
   it("draws a chevron at the end of each item", async () => {

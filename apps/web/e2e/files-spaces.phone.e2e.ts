@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import type { FilesSpace } from "@the-office/contracts";
 import { addLocalDiskFilesSpace, makeFolderIn, writeFileIn } from "./files-space.ts";
 
 // The Files spaces page at 390x844 (the `phone` project, docs/spec/screens/files-spaces.md
@@ -65,6 +66,29 @@ test("/files-spaces shows the Places alone, a Files space opens alone with Back,
   await back(page).click();
   await expect(page).toHaveURL(/\/files-spaces$/);
   await expect(places(page)).toBeVisible();
+});
+
+test("a Files space's long name without a space wraps in the Places", async ({ page }) => {
+  const { filesSpace } = await addLocalDiskFilesSpace(
+    page.request,
+    `Phone long name ${crypto.randomUUID().slice(0, 8)}`,
+  );
+  // Only this page reads the long name, so no other test's page has to fit it.
+  const longName = "LongName".repeat(10);
+  await page.route("**/api/files-spaces", async (route) => {
+    const response = await route.fetch();
+    const filesSpaces = (await response.json()) as FilesSpace[];
+    await route.fulfill({
+      response,
+      json: filesSpaces.map((each) =>
+        each.id === filesSpace.id ? { ...each, name: longName } : each,
+      ),
+    });
+  });
+
+  await page.goto("/files-spaces");
+  await expect(places(page).getByRole("link", { name: longName })).toBeVisible();
+  await expectNoSidewaysScroll(page);
 });
 
 test("a folder's and a file's page name them in the top bar, with Back to their parent folder", async ({

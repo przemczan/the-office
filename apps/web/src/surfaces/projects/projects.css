@@ -1,13 +1,6 @@
 /* Projects (prototypes/app/projects.js): the Projects list beside the open Project, whose head
    sits above the tabs of its sections. Colours are aliases only; a Project's mark is the shell's. */
 
-.projects-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-panel);
-  padding: var(--pad-page);
-}
-
 /* The pane beside the list is its sections' page: their breakpoints measure it, not the page. */
 .project-page {
   container: page / inline-size;
@@ -522,6 +515,31 @@ button.github-repository.selected:hover:not(:disabled) {
   margin: 0;
   font: 600 20px/1.3 var(--font-sans);
   letter-spacing: var(--tracking-tight);
+}
+
+.project-head-select {
+  display: none;
+  width: 260px;
+  max-width: 100%;
+}
+
+/* 1224px and under, the Projects list isn't beside the open Project: its name is a select of them.
+   A phone keeps the name, with Back to the list. The name stays a heading for screen readers. */
+@media (min-width: 601px) {
+  @container whole-page (max-width: 1224px) {
+    .project-head-select {
+      display: block;
+    }
+
+    .project-head-name.with-select h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
 }
 
 .project-remote-needs {
@@ -1274,7 +1292,7 @@ button.github-repository.selected:hover:not(:disabled) {
 
 @container page (max-width: 664px) {
   .projects-page {
-    padding: 14px;
+    --section-page-padding: 14px;
   }
 
   .server-values-list li,
@@ -1556,6 +1574,7 @@ button.github-repository.selected:hover:not(:disabled) {
 
 /* As the Projects list draws its open item (shell/section-layout.css, size large). */
 .appearance-sample-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1566,6 +1585,28 @@ button.github-repository.selected:hover:not(:disabled) {
   background: var(--surface-selected);
   font: 500 var(--text-item) / 1.3 var(--font-sans);
   color: var(--fg-1);
+}
+
+.appearance-sample-item::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -10px;
+  width: 3px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+
+/* On the side column's background, with its padding, so the accent bar stands at its edge. */
+.appearance-sample-stage:has(> .appearance-sample-item) {
+  padding: 14px 10px;
+  background: var(--surface);
+}
+
+.appearance-sample-item-name {
+  font-weight: 600;
 }
 
 .appearance-sample-item-words {

@@ -141,6 +141,38 @@ test("Settings saves the Office instructions through their Office action's route
   expect(refused.status()).toBeLessThan(500);
 });
 
+test("the Settings menu stays in view beside a long section, and is a row above it on a narrow page", async ({
+  page,
+}) => {
+  await page.goto("/settings/prompt-templates");
+  const menu = page.getByRole("navigation", { name: "Settings", exact: true });
+  const main = page.locator(".shell-main");
+  await expect(menu.getByRole("link", { name: "Prompt templates" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.setViewportSize({ width: 1600, height: 600 });
+  await expect
+    .poll(() =>
+      main.evaluate((element) => {
+        element.scrollTo(0, element.scrollHeight);
+        return element.scrollTop;
+      }),
+    )
+    .toBeGreaterThan(0);
+  const column = await page.locator(".section-side").boundingBox();
+  const visible = await main.boundingBox();
+  expect(column).toMatchObject({ x: visible?.x, y: visible?.y, height: visible?.height });
+
+  await page.setViewportSize({ width: 900, height: 900 });
+  await main.evaluate((element) => element.scrollTo(0, 0));
+  const row = await menu.boundingBox();
+  const section = await page.locator(".section-body").boundingBox();
+  expect(row && section).toBeTruthy();
+  if (row && section) expect(section.y).toBeGreaterThanOrEqual(row.y + row.height);
+  await screenshotScenario(page, "settings-side-column");
+});
+
 // The e2e files share one database: each limit is raised and put back, never lowered below its
 // default, so no other file's checks wait for a run environment meanwhile.
 test("Office limits keeps the run environments' limits across reloads", async ({ page }) => {

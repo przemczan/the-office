@@ -2,7 +2,7 @@
 
 ## Owns
 
-- The Files spaces page (`files-spaces-page.tsx`): the Places column (`places.tsx`, 240px, a select at 1224px and under) beside the open Files space, `/files-spaces` opening the one last opened in this browser, and the phone's Places alone.
+- The Files spaces page (`files-spaces-page.tsx`): the Places column (the shell's `SectionLayout`, its groups from `usePlaceGroups` in `places.tsx`; `PlaceSelect` at 1224px and under) beside the open Files space, `/files-spaces` opening the one last opened in this browser, and the phone's Places alone.
 - A Files space's layout (`files-space-layout.tsx`): its head (badges, Upload, New folder, More), tabs, Unreachable or Being copied band, and the top bar's heading (on a phone a folder's or file's name, with Back to its parent folder).
 - The Files tab (`folder-view.tsx`): the folder bar with Find by name (`find-by-name.tsx`, `q` and `all=1` in the address, `files-spaces-search.ts`), the windowed listing (`windowed-rows.ts`), sort (`sort.ts`, kept in this browser), selection (`selection.ts`, `select-mode.ts`), drag and drop (`dropped-files.ts`), and the actions and their windows (`entry-actions.tsx`).
 - A file's page (`file-page/`) and its document window with Edit (`file-document-window.tsx`, `file-editing-words.ts`).
@@ -48,7 +48,7 @@
 - `folder-view.tsx`: FolderView, FolderContents
 - `linked-mark.tsx`: LinkedMark
 - `open-files-space.tsx`: OpenFilesSpaceContext, useOpenFilesSpace, useFilesSpaceSettings
-- `places.tsx`: byName, useShownPlace, projectSpaceIn, PlacesColumn, PlaceSelect
+- `places.tsx`: byName, useShownPlace, projectSpaceIn, usePlaceGroups, PlaceSelect
 - `record-link.tsx`: RecordLink
 - `select-mode.ts`: SelectMode, SelectModeContext, useSelectMode
 - `selection.ts`: Selection, NO_SELECTION, SelectionState, toggled, rangeToggled, allToggled, selectionState, keptListed, pickedInOrder

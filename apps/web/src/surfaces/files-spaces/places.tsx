@@ -1,18 +1,17 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import type { FilesSpace, FilesSpaceProjectSpace, Project } from "@the-office/contracts";
-import { GroupedSelect, Icon, PlainMark } from "@the-office/ui";
+import { GroupedSelect, Icon, PlainMark, usePhone } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { filesSpaceQueries, ROOT_FOLDER } from "../../api/files.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { ProjectMark } from "../../shell/project-mark.tsx";
+import type { MenuGroup } from "../../shell/section-layout.tsx";
 import {
   BEING_COPIED_BADGE,
   FILES_SPACE_SELECT,
   FILES_SPACES_GROUP,
   NO_PROJECT_SPACE,
-  OPEN_IN_SETTINGS,
-  PLACES_NAV,
   PROJECT_SPACES_GROUP,
   projectSpaceWhere,
   readOnlyWords,
@@ -98,7 +97,7 @@ function stateMark(filesSpace: FilesSpace): ReactNode {
   if (filesSpace.unreachable !== null) {
     return (
       <PlainMark
-        className="files-places-mark danger"
+        className="files-place-mark danger"
         words={unreachableActionWords(filesSpace.name)}
       >
         <Icon name="circle-alert" size={14} />
@@ -107,7 +106,7 @@ function stateMark(filesSpace: FilesSpace): ReactNode {
   }
   if (filesSpace.copy !== null) {
     return (
-      <PlainMark className="files-places-mark info" words={readOnlyWords(filesSpace.name)}>
+      <PlainMark className="files-place-mark info" words={readOnlyWords(filesSpace.name)}>
         <Icon name="info" size={14} />
       </PlainMark>
     );
@@ -115,106 +114,58 @@ function stateMark(filesSpace: FilesSpace): ReactNode {
   return null;
 }
 
-export function PlacesColumn({
-  filesSpaces,
-}: {
-  readonly filesSpaces: readonly FilesSpace[];
-}): ReactNode {
+/** The Places column's two groups for the section layout: the Files spaces, then the Project spaces. */
+export function usePlaceGroups(filesSpaces: readonly FilesSpace[]): MenuGroup[] {
   const projects = useQuery(projectQueries.list());
+  const phone = usePhone();
   const shown = useShownPlace(filesSpaces);
   const projectPlaces = projectPlacesOf(filesSpaces);
-  return (
-    <nav className="files-places" aria-label={PLACES_NAV}>
-      <div className="files-places-heading">{FILES_SPACES_GROUP}</div>
-      {byName(filesSpaces).map((filesSpace) => {
-        const on = shown.filesSpaceId === filesSpace.id && shown.projectSpace === undefined;
-        return (
-          <Link
-            key={filesSpace.id}
-            className={on ? "files-places-row on" : "files-places-row"}
-            to="/files-spaces/$filesSpaceId"
-            params={{ filesSpaceId: filesSpace.id }}
-            aria-current={on ? "page" : undefined}
-            activeOptions={{ exact: true }}
-            activeProps={{}}
-          >
-            <Icon name={STORAGE_KIND_ICONS[filesSpace.storage.kind]} size={16} />
-            <span className="files-places-words">
-              <span className="files-places-name">{filesSpace.name}</span>
-              <span className="files-places-line phone-only">
-                {STORAGE_KIND_WORDS[filesSpace.storage.kind]}
-              </span>
-            </span>
-            {stateMark(filesSpace)}
-            <span className="files-places-chevron" aria-hidden>
-              <Icon name="chevron-right" size={18} />
-            </span>
-          </Link>
-        );
-      })}
-      <div className="files-places-heading">{PROJECT_SPACES_GROUP}</div>
-      {projectPlaces.length === 0 ? (
-        <p className="files-places-none">{NO_PROJECT_SPACE}</p>
-      ) : (
-        projectPlaces.map((place) => (
-          <ProjectPlaceRow
-            key={`${place.filesSpace.id}:${place.projectSpace.projectId}`}
-            place={place}
-            project={projects.data?.find(({ id }) => id === place.projectSpace.projectId)}
-            on={shown.projectSpace?.folderId === place.projectSpace.folderId}
+  // Each Project space's folder path, for the line under its Project.
+  const folders = useQueries({
+    queries: projectPlaces.map(({ filesSpace, projectSpace }) =>
+      filesSpaceQueries.entry(filesSpace.id, projectSpace.folderId),
+    ),
+  });
+  return [
+    {
+      heading: FILES_SPACES_GROUP,
+      sections: byName(filesSpaces).map((filesSpace) => ({
+        key: filesSpace.id,
+        to: "/files-spaces/$filesSpaceId",
+        params: { filesSpaceId: filesSpace.id },
+        icon: STORAGE_KIND_ICONS[filesSpace.storage.kind],
+        label: filesSpace.name,
+        description: phone ? STORAGE_KIND_WORDS[filesSpace.storage.kind] : undefined,
+        trailing: stateMark(filesSpace),
+        open: shown.filesSpaceId === filesSpace.id && shown.projectSpace === undefined,
+      })),
+    },
+    {
+      heading: PROJECT_SPACES_GROUP,
+      emptyWords: NO_PROJECT_SPACE,
+      sections: projectPlaces.map(({ filesSpace, projectSpace }, index) => ({
+        key: `${filesSpace.id}:${projectSpace.projectId}`,
+        to: "/files-spaces/$filesSpaceId/folders/$folderId",
+        params: { filesSpaceId: filesSpace.id, folderId: projectSpace.folderId },
+        leading: (
+          <ProjectPlaceMark
+            project={projects.data?.find(({ id }) => id === projectSpace.projectId)}
           />
-        ))
-      )}
-      <div className="files-places-foot">
-        <Link className="files-places-row" to="/settings/files-spaces">
-          <Icon name="settings" size={16} />
-          <span className="files-places-words">
-            <span className="files-places-name">{OPEN_IN_SETTINGS}</span>
-          </span>
-          <span className="files-places-chevron" aria-hidden>
-            <Icon name="chevron-right" size={18} />
-          </span>
-        </Link>
-      </div>
-    </nav>
-  );
+        ),
+        label: projectSpace.projectName,
+        // Its Files space's name alone until the folder is read.
+        description: projectSpaceWhere(filesSpace.name, folders[index]?.data?.entry.path ?? ""),
+        open: shown.projectSpace?.folderId === projectSpace.folderId,
+      })),
+    },
+  ];
 }
 
-function ProjectPlaceRow({
-  place,
-  project,
-  on,
-}: {
-  readonly place: ProjectPlace;
-  readonly project: Project | undefined;
-  readonly on: boolean;
-}): ReactNode {
-  const { filesSpace, projectSpace } = place;
-  // The folder's path, for the line under the Project; its Files space's name until read.
-  const folder = useQuery(filesSpaceQueries.entry(filesSpace.id, projectSpace.folderId));
-  return (
-    <Link
-      className={on ? "files-places-row two on" : "files-places-row two"}
-      to="/files-spaces/$filesSpaceId/folders/$folderId"
-      params={{ filesSpaceId: filesSpace.id, folderId: projectSpace.folderId }}
-      aria-current={on ? "page" : undefined}
-      activeProps={{}}
-    >
-      {project === undefined ? (
-        <Icon name="folder-git-2" size={16} />
-      ) : (
-        <ProjectMark project={project} namedOnHover={false} />
-      )}
-      <span className="files-places-words">
-        <span className="files-places-name">{projectSpace.projectName}</span>
-        <span className="files-places-line">
-          {projectSpaceWhere(filesSpace.name, folder.data?.entry.path ?? "")}
-        </span>
-      </span>
-      <span className="files-places-chevron" aria-hidden>
-        <Icon name="chevron-right" size={18} />
-      </span>
-    </Link>
+function ProjectPlaceMark({ project }: { readonly project: Project | undefined }): ReactNode {
+  return project === undefined ? (
+    <Icon name="folder-git-2" size={16} />
+  ) : (
+    <ProjectMark project={project} namedOnHover={false} />
   );
 }
 

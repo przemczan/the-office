@@ -1117,6 +1117,9 @@ button.shell-strip-alarm:hover {
    with each width the window's less the icon-only rail's 56px. */
 /* Opaque, so the browser scrolls the page on the compositor. Transparent, it repaints the page on
    every scroll step while the live dots' layers move apart from it, and they lag behind.
+   A size container, so a side column can be as tall as the part of the page in view (`100cqb`): its
+   height is the shell's row, never its content's. `whole-page` is the same box under a name no page
+   gives a pane of its own, as a Project's page does with `page`.
    Positioned, so what a page positions absolutely, such as `.visually-hidden`, scrolls and clips
    with it rather than stretching the document past the shell. */
 .shell-main {
@@ -1125,7 +1128,7 @@ button.shell-strip-alarm:hover {
   min-width: 0;
   overflow: auto;
   background: var(--bg);
-  container: page / inline-size;
+  container: page whole-page / size;
 }
 
 /* ---- panels: three filling the width, folding to two, then one */

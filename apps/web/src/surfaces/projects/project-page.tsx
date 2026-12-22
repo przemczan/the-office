@@ -12,7 +12,7 @@ import {
   type Project,
   type ProjectFeature,
 } from "@the-office/contracts";
-import { EmptyState, Tabs } from "@the-office/ui";
+import { EmptyState, Select, Tabs } from "@the-office/ui";
 import { createContext, useContext, type ReactNode } from "react";
 import { ApiError } from "../../api/api-client.ts";
 import { projectQueries } from "../../api/projects.ts";
@@ -165,7 +165,7 @@ function ProjectHead({ project }: { readonly project: Project }): ReactNode {
     <header className="project-head">
       <ProjectLogo project={project} />
       <div className="project-head-words">
-        <h2>{project.name}</h2>
+        <ProjectName project={project} />
         <div className="project-head-meta">
           <OnboardingBadge projectId={project.id} />
           <span className="project-path">{project.path}</span>
@@ -180,6 +180,33 @@ function ProjectHead({ project }: { readonly project: Project }): ReactNode {
         <RemoteNeedsNote projectId={project.id} />
       </div>
     </header>
+  );
+}
+
+/**
+ * The Project's name; on a page too narrow for the Projects list beside it, a select of the
+ * Projects in its place, in the list's order, once they are read (projects.css shows one of the two).
+ */
+function ProjectName({ project }: { readonly project: Project }): ReactNode {
+  const navigate = useNavigate();
+  const projects = useQuery(projectQueries.list()).data ?? [];
+  const listed = projects.some(({ id }) => id === project.id);
+  return (
+    <div className={listed ? "project-head-name with-select" : "project-head-name"}>
+      <h2>{project.name}</h2>
+      {listed && (
+        <div className="project-head-select">
+          <Select
+            aria-label="Project"
+            options={projects.map(({ id, name }) => ({ value: id, label: name }))}
+            value={project.id}
+            onChange={(projectId) =>
+              void navigate({ to: "/projects/$projectId", params: { projectId } })
+            }
+          />
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -5,14 +5,21 @@ import { Alert, usePhone } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { filesSpaceQueries } from "../../api/files.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
-import { SectionBackContext } from "../../shell/section-layout.tsx";
+import { SectionLayout, SectionMenuItem, type MenuSection } from "../../shell/section-layout.tsx";
 import { FilesSpaceLoading, NoFilesSpaceYet } from "./files-space-states.tsx";
-import { PAGE_TITLE } from "./files-spaces-words.ts";
-import { byName, PlacesColumn } from "./places.tsx";
+import { OPEN_IN_SETTINGS, PAGE_TITLE, PLACES_NAV } from "./files-spaces-words.ts";
+import { byName, usePlaceGroups } from "./places.tsx";
 import "./files-spaces.css";
 
 // The Files spaces page (spec screens/files-spaces.md, "Layout"): the Places column beside the open
 // Files space, which is its child route.
+
+/** The Places column's foot. */
+const IN_SETTINGS: MenuSection = {
+  to: "/settings/files-spaces",
+  icon: "settings",
+  label: OPEN_IN_SETTINGS,
+};
 
 /** Where this browser keeps the Files space opened last, which `/files-spaces` opens. */
 export const LAST_OPENED_STORAGE_KEY = "the-office.files-space-last-opened";
@@ -45,27 +52,26 @@ export function FilesSpacesPage(): ReactNode {
   const list = useQuery(filesSpaceQueries.list());
   const { filesSpaceId } = useParams({ strict: false });
   const filesSpaces = list.data ?? [];
-  // With none, the page holds only the empty page's words (States).
-  const withPlaces = filesSpaces.length > 0;
-  const classes = [
-    "files-spaces-page",
-    withPlaces && "with-places",
-    filesSpaceId !== undefined && "showing-open",
-  ].filter(Boolean);
+  const groups = usePlaceGroups(filesSpaces);
   return (
-    <div className={classes.join(" ")}>
-      {withPlaces && <PlacesColumn filesSpaces={filesSpaces} />}
-      <div className="files-spaces-open">
-        {list.error && <Alert tone="danger" title={list.error.message} />}
-        {/* A phone's Back, from an open Files space to the Places alone. */}
-        <SectionBackContext
-          value={
-            filesSpaceId === undefined ? undefined : { label: PAGE_TITLE, to: "/files-spaces" }
-          }
-        >
-          <Outlet />
-        </SectionBackContext>
-      </div>
+    <div className="files-spaces-page">
+      <SectionLayout
+        label={PLACES_NAV}
+        groups={groups}
+        look="side-column"
+        openMark="accent-bar"
+        narrow="list-or-open"
+        showingOpen={filesSpaceId !== undefined}
+        back={{ label: PAGE_TITLE, to: "/files-spaces" }}
+        // The head's select of the places does its job on a narrow page.
+        backLink={false}
+        // With none, the page holds only the empty page's words (States).
+        withoutMenu={filesSpaces.length === 0}
+        foot={<SectionMenuItem section={IN_SETTINGS} />}
+        notice={list.error && <Alert tone="danger" title={list.error.message} />}
+      >
+        <Outlet />
+      </SectionLayout>
     </div>
   );
 }

@@ -29,15 +29,14 @@ export function SettingsPage(): ReactNode {
     select: ({ pathname }) => pathname.replace(/\/$/, "") !== "/settings",
   });
   return (
-    <div className="settings-page">
-      <SectionLayout
-        label="Settings"
-        sections={SECTIONS}
-        showingOpen={showingSection}
-        back={{ label: "Settings", to: "/settings" }}
-      >
-        <Outlet />
-      </SectionLayout>
-    </div>
+    <SectionLayout
+      label="Settings"
+      sections={SECTIONS}
+      look="side-column"
+      showingOpen={showingSection}
+      back={{ label: "Settings", to: "/settings" }}
+    >
+      <Outlet />
+    </SectionLayout>
   );
 }

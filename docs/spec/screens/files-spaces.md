@@ -21,7 +21,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 ## Layout
 
-- Two columns: the [Places column](#places-column), 240px, beside the open Files space.
+- Two columns: the [Places column](#places-column), a [side column](../4.1-ui-rules.md#list-and-details) 240px wide, beside the open Files space.
 - The open Files space: its [head](#head), the tabs **Files**, **Bin** (with its count while above 0) and **History**, then the open tab.
 - At a page width of 1224px and under, the Places column is gone and the head's Files space name becomes a select of the Files spaces and Project spaces, grouped as in the column.
 - At a page width of 664px and under, the page padding shrinks to 14px and the listing drops its Size and Modified columns; each row's second line shows the size and modified time.
@@ -32,7 +32,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 - **Files spaces**: a row per Files space, by name, with its kind's icon (the `hard-drive` icon for Local disk, `cloud` for S3-compatible, `server` for SMB) and its name; an Unreachable one adds a danger mark, one being copied an info mark, each with its words in the tooltip.
 - **Project spaces**: a row per Project with a Project space set, by name, with the Project's mark, its name and "<Files space> › <folder path>" under it; a press opens that folder.
 - The row of the Files space shown is tinted with the accent bar; while the folder shown is a Project space or inside one, its Project's row is tinted instead.
-- At its foot, **Open in Settings** (gear icon) opens [Settings › Files spaces](settings.md#files-spaces).
+- At its foot, visible however long the listing, **Open in Settings** (gear icon) opens [Settings › Files spaces](settings.md#files-spaces).
 - With no Project space set, the second group reads "No Project space yet. Set one on a Project's page." with no link.
 
 ## Head

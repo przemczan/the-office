@@ -2307,10 +2307,70 @@ test(
 );
 
 test(
-  "on a narrow page the Projects list shows alone, then the Project with the way back",
+  "the Projects list stays in view while a long Project page scrolls, its foot always visible",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const project = await addedProject(page, "Listed in view");
+    // A list longer than the page, whatever the other tests added.
+    await page.route("**/api/projects", async (route) => {
+      const response = await route.fetch();
+      const projects = (await response.json()) as Project[];
+      const more = Array.from({ length: 30 }, (_, index) => ({
+        ...project,
+        id: crypto.randomUUID(),
+        name: `Listed too ${index + 1}`,
+      }));
+      await route.fulfill({ response, json: [...projects, ...more] });
+    });
+    // A test instance's banner takes its height from the page.
+    await page.route("**/api/health", (route) =>
+      route.fulfill({ json: { database: "up", testInstance: true } }),
+    );
+    await page.setViewportSize({ width: 1600, height: 700 });
+    await page.goto(`/projects/${project.id}`);
+    await expect(page.getByRole("note", { name: "Test instance" })).toBeVisible();
+
+    const list = projectsList(page);
+    const main = page.locator(".shell-main");
+    const last = list.getByRole("link", { name: "Listed too 30", exact: true });
+    const add = page.getByRole("button", { name: "Add a Project", exact: true });
+    const expectColumnFillsPage = async (): Promise<void> => {
+      const column = await page.locator(".section-side").boundingBox();
+      const visible = await main.boundingBox();
+      expect(column).toMatchObject({ x: visible?.x, y: visible?.y, height: visible?.height });
+      await expect(add).toBeInViewport({ ratio: 1 });
+    };
+    await expect(last).toBeAttached();
+    // The list scrolls rather than squeezing its items.
+    await expect.poll(async () => (await last.boundingBox())?.height).toBe(52);
+    await expect(projectTabs(page)).toBeVisible();
+    await expectColumnFillsPage();
+
+    await expect
+      .poll(() =>
+        main.evaluate((element) => {
+          element.scrollTo(0, element.scrollHeight);
+          return element.scrollTop;
+        }),
+      )
+      .toBeGreaterThan(100);
+    await expectColumnFillsPage();
+    await expect(last).not.toBeInViewport();
+    await page.screenshot({
+      path: path.join(TASK_SCREENSHOTS, "light-1600-projects-scrolled-under-banner.png"),
+    });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expectColumnFillsPage();
+  },
+);
+
+test(
+  "on a narrow page the Projects list shows alone, then the Project with the way back and a select of the Projects",
   { tag: "@smoke" },
   async ({ page }) => {
     const project = await addedProject(page, "Narrow listed");
+    const other = await addedProject(page, "Narrow switched to");
     await page.setViewportSize({ width: 1000, height: 900 });
     await page.goto("/projects");
 
@@ -2328,6 +2388,20 @@ test(
     const back = page.getByRole("link", { name: "‹ All Projects" });
     await expect(back).toBeVisible();
     await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "light-1000-project.png") });
+
+    // The name is a select of the Projects, which a page wide enough for the list leaves out.
+    const select = page.getByRole("combobox", { name: "Project", exact: true });
+    await expect(select).toHaveValue(project.id);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(select).toBeHidden();
+    await expect(list).toBeVisible();
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await select.selectOption({ label: other.name });
+    await expect(page).toHaveURL(`/projects/${other.id}`);
+    await expect(
+      page.locator(".project-head").getByRole("heading", { name: other.name }),
+    ).toBeVisible();
+    await expect(select).toHaveValue(other.id);
 
     await back.click();
     await expect(page).toHaveURL(/\/projects$/);

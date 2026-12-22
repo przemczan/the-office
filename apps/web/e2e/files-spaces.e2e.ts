@@ -1,6 +1,11 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { FilesSpace } from "@the-office/contracts";
+import {
+  projectSchema,
+  type FilesSpace,
+  type NewProject,
+  type Project,
+} from "@the-office/contracts";
 import { E2E_USER } from "./e2e-user.ts";
 import { screenshotScenario } from "./task-screenshots.ts";
 import {
@@ -10,6 +15,7 @@ import {
   writeFileIn,
   type SeededFilesSpace,
 } from "./files-space.ts";
+import { createTemporaryRepository } from "./temporary-repository.ts";
 
 // The Files spaces page (docs/spec/screens/files-spaces.md) on local-disk Files spaces each test
 // adds through the API under a name of its own, as every file runs on one Office: uploading by the
@@ -22,6 +28,32 @@ test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 /** A Files space of the test's own, on a new empty folder. */
 async function newFilesSpace(page: Page, label: string): Promise<SeededFilesSpace> {
   return addLocalDiskFilesSpace(page.request, `${label} ${crypto.randomUUID().slice(0, 8)}`);
+}
+
+async function addedProject(page: Page, name: string, repositoryPath: string): Promise<Project> {
+  const newProject: NewProject = {
+    name,
+    path: repositoryPath,
+    baseBranch: "main",
+    mark: { label: "SH", colour: "teal" },
+    installCommand: "npm ci",
+    commands: [
+      {
+        key: "build",
+        name: "Build",
+        kind: "build",
+        commandLine: "npm run build",
+        rerunCommandLine: "",
+      },
+      { key: "test", name: "Test", kind: "test", commandLine: "npm test", rerunCommandLine: "" },
+    ],
+    installInputs: [],
+    publishingMode: "merge",
+    defaultPipeline: "full",
+  };
+  const added = await page.request.post("/api/projects", { data: newProject });
+  expect(added.status(), await added.text()).toBe(201);
+  return projectSchema.parse(await added.json());
 }
 
 const listing = (page: Page): Locator => page.getByRole("table", { name: "Files and folders" });
@@ -307,8 +339,7 @@ test.describe("deleting and the bin", () => {
     await expect(bin).not.toContainText("kept.md");
 
     await bin.getByRole("button", { name: "More for gone.md", exact: true }).click();
-    // The bin's More is the design system's Menu, whose items are buttons.
-    await page.getByRole("menu").getByRole("button", { name: "Delete for good" }).click();
+    await menuItem(page, "Delete for good").click();
     const forGood = dialogNamed(page, "Delete 1 item for good?");
     await forGood.getByRole("button", { name: "Delete for good", exact: true }).click();
     await expect(forGood).toBeHidden();
@@ -466,6 +497,53 @@ test("a file's page shows its Preview, Details, Linked from, Versions and Histor
   await page.goBack();
   await actions.getByRole("button", { name: "Open", exact: true }).click();
   await expect(dialogNamed(page, "readme.md")).toContainText("The second line");
+});
+
+test("the Places mark the open one, a folder inside a Project space as that Project's, with Open in Settings in view", async ({
+  page,
+}) => {
+  const repository = await createTemporaryRepository();
+  try {
+    const { filesSpace } = await newFilesSpace(page, "Places");
+    const projectFolder = await makeFolderIn(page.request, filesSpace.id, "Shelf");
+    const inside = await makeFolderIn(page.request, filesSpace.id, "Drafts", projectFolder.id);
+    for (let index = 1; index <= 30; index += 1) {
+      await makeFolderIn(page.request, filesSpace.id, `Folder ${index}`);
+    }
+    const project = await addedProject(
+      page,
+      `Shelved ${crypto.randomUUID().slice(0, 8)}`,
+      repository.path,
+    );
+    const set = await page.request.put(`/api/projects/${project.id}/project-space`, {
+      data: { projectSpace: { filesSpaceId: filesSpace.id, folderId: projectFolder.id } },
+    });
+    expect(set.ok(), await set.text()).toBe(true);
+
+    await openFilesSpace(page, filesSpace);
+    const places = page.getByRole("navigation", { name: "Places" });
+    const filesSpaceRow = places.getByRole("link", { name: filesSpace.name, exact: true });
+    const projectRow = places.getByRole("link", { name: project.name, exact: true });
+    await expect(filesSpaceRow).toHaveAttribute("aria-current", "page");
+    await expect(projectRow).not.toHaveAttribute("aria-current");
+
+    const inSettings = page
+      .locator(".section-foot")
+      .getByRole("link", { name: "Open in Settings" });
+    await page
+      .locator(".shell-main")
+      .evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(page.locator(".files-space-head")).not.toBeInViewport();
+    await expect(inSettings).toBeInViewport({ ratio: 1 });
+    await expect(filesSpaceRow).toBeInViewport();
+
+    await page.goto(`/files-spaces/${filesSpace.id}/folders/${inside.id}`);
+    await expect(projectRow).toHaveAttribute("aria-current", "page");
+    await expect(filesSpaceRow).not.toHaveAttribute("aria-current");
+    await screenshotScenario(page, "files-spaces-places");
+  } finally {
+    await repository.remove();
+  }
 });
 
 test("a Files space whose folder has gone is Unreachable until it is back and Try again", async ({
