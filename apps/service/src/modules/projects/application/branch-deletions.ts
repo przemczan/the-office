@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import {
   BRANCH_WORK_SUBJECTS,
   DELETABLE_BRANCH_PREFIXES,
@@ -11,14 +11,20 @@ import {
   type BranchWork,
 } from "../domain/branch-deletion.js";
 import type { Project } from "../domain/project.js";
+import type { PullRequest } from "../domain/pull-request.js";
 import { ExistingBranchUnusable, type ExistingBranchKind } from "../domain/task-base.js";
+import { CodeHostRefused } from "../ports/code-host.js";
 import { Git, type GitVariables, type Upstream } from "../ports/git.js";
+import { CodeHosts } from "./code-hosts.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { ProjectRemotes } from "./project-remotes.js";
 import { ProjectService } from "./project-service.js";
 import { PullRequestRecords } from "./pull-request-records.js";
 import { TaskBases } from "./task-bases.js";
 import { Worktrees } from "./worktrees.js";
+
+type TaskOwner = Extract<BranchOwner, { kind: "task" }>;
+type InitiativeOwner = Extract<BranchOwner, { kind: "initiative" }>;
 
 /** A branch judged under the repository's lock: the preview, and what deleting it needs. */
 interface Judgement {
@@ -51,6 +57,8 @@ const CHANGED_SINCE_CHECKED = "The branch changed since it was checked; check ag
  */
 @Injectable()
 export class BranchDeletions {
+  private readonly logger = new Logger(BranchDeletions.name);
+
   constructor(
     private readonly projects: ProjectService,
     private readonly git: Git,
@@ -59,6 +67,7 @@ export class BranchDeletions {
     private readonly remotes: ProjectRemotes,
     private readonly taskBases: TaskBases,
     private readonly pullRequests: PullRequestRecords,
+    private readonly codeHosts: CodeHosts,
   ) {}
 
   /** Whether the Project's setting Delete branches once merged is On. */
@@ -250,7 +259,7 @@ export class BranchDeletions {
     const tips = copies.map(({ commit }) => commit);
     const holdsWork =
       owner.kind === "task"
-        ? await this.taskWork(project, owner.taskId, tips, against, base.commit)
+        ? await this.taskWork(project, owner, tips, against, base.commit)
         : await this.initiativeWork(project, owner, tips, base.commit);
     return {
       preview: {
@@ -356,40 +365,89 @@ export class BranchDeletions {
 
   /**
    * What a Task's branch holds beyond what it was merged into: nothing when every copy is held
-   * there, or the Task was recorded merged and every copy adds nothing to it (a squash keeps its
-   * commits out of the base's history).
+   * there, or the Task was recorded merged and every copy adds nothing to it, or to the commit the
+   * merge made (a squash keeps its commits out of the base's history, and later Tasks may since
+   * have changed the same lines).
    */
   private async taskWork(
     project: Project,
-    taskId: string,
+    owner: TaskOwner,
     tips: readonly string[],
     against: Against,
     baseCommit: string,
   ): Promise<BranchWork | null> {
     if (await this.allHeldBy(project, tips, against.commit)) return null;
-    const landed = await this.worktrees.landedOf(project, taskId);
-    const merged = landed !== undefined || (await this.pullRequests.isMerged(taskId));
-    if (merged && (await this.allAddNothing(project, tips, against.commit))) return null;
-    const mergedUpTo = merged ? await this.mergedUpTo(project, tips, against.commit) : [];
-    const bases = [against.commit, baseCommit, ...mergedUpTo];
+    const landed = await this.worktrees.landedOf(project, owner.taskId);
+    const pullRequest = await this.pullRequests.mergedOf(owner.taskId);
+    const bases = [against.commit, baseCommit];
+    if (landed !== undefined || pullRequest !== undefined) {
+      if (await this.allAddNothing(project, tips, [against.commit])) return null;
+      const mergedAs = await this.mergeCommitsHeld(project, owner, landed, pullRequest, bases);
+      if (await this.allAddNothing(project, tips, mergedAs)) return null;
+      bases.push(...(await this.mergedUpTo(project, tips, [against.commit, ...mergedAs])));
+    }
     return { ...(await this.commitsLost(project, tips, bases)), unpublishedTaskTitles: [] };
   }
 
   /**
+   * The commits the Task's merges made, by Publish and by its pull request, that are still held by
+   * one of `mergedInto`, or by what its Initiative's Publishing Task published once that merged: a
+   * squash of the Initiative's branch leaves the Tasks' commits out of the base's history too.
+   */
+  private async mergeCommitsHeld(
+    project: Project,
+    owner: TaskOwner,
+    landed: string | undefined,
+    pullRequest: PullRequest | undefined,
+    mergedInto: readonly string[],
+  ): Promise<readonly string[]> {
+    const merged = pullRequest && (await this.mergeCommitOf(project, pullRequest));
+    const published = await this.mergedPublishOf(project, owner.publishingTaskId);
+    const holders = published === undefined ? mergedInto : [...mergedInto, published];
+    const held: string[] = [];
+    for (const commit of [landed, merged]) {
+      if (commit !== undefined && (await this.heldByAny(project, commit, holders))) {
+        held.push(commit);
+      }
+    }
+    return held;
+  }
+
+  /**
+   * The commit the pull request's merge made, as its code host gives it; undefined when the host
+   * can't be read now, so the branch is judged without it, or the repository hasn't the commit.
+   */
+  private async mergeCommitOf(
+    project: Project,
+    { remoteUrl, number, branch }: PullRequest,
+  ): Promise<string | undefined> {
+    try {
+      const commit = await this.codeHosts.of(remoteUrl)?.mergeCommitOf(remoteUrl, number);
+      return commit && (await this.git.findCommit(project.path, commit));
+    } catch (error) {
+      if (!(error instanceof CodeHostRefused)) throw error;
+      this.logger.warn(
+        `The branch ${branch} in ${project.name} is judged without its pull request's merge commit: ${error.message}`,
+      );
+      return undefined;
+    }
+  }
+
+  /**
    * For each copy of a merged Task's branch, the newest commit along its own line that adds nothing
-   * to what it was merged into: what its merge took, which a squash keeps out of the base's history.
+   * to one of `mergedInto`: what its merge took, which a squash keeps out of the base's history.
    */
   private async mergedUpTo(
     project: Project,
     tips: readonly string[],
-    mergedInto: string,
+    mergedInto: readonly string[],
   ): Promise<readonly string[]> {
     const found: string[] = [];
     for (const tip of tips) {
       for (let back = 1; back <= MERGED_POINT_SEARCH_DEPTH; back += 1) {
         const commit = await this.git.findCommit(project.path, `${tip}~${back}`);
         if (commit === undefined) break;
-        if (await this.git.addsNothing(project.path, mergedInto, commit)) {
+        if (await this.addsNothingToAny(project, commit, mergedInto)) {
           found.push(commit);
           break;
         }
@@ -404,7 +462,7 @@ export class BranchDeletions {
    */
   private async initiativeWork(
     project: Project,
-    owner: Extract<BranchOwner, { kind: "initiative" }>,
+    owner: InitiativeOwner,
     tips: readonly string[],
     baseCommit: string,
   ): Promise<BranchWork | null> {
@@ -460,15 +518,27 @@ export class BranchDeletions {
     return true;
   }
 
+  /** Whether every copy adds nothing to at least one of `bases`. */
   private async allAddNothing(
     project: Project,
     tips: readonly string[],
-    base: string,
+    bases: readonly string[],
   ): Promise<boolean> {
     for (const tip of tips) {
-      if (!(await this.git.addsNothing(project.path, base, tip))) return false;
+      if (!(await this.addsNothingToAny(project, tip, bases))) return false;
     }
     return true;
+  }
+
+  private async addsNothingToAny(
+    project: Project,
+    commit: string,
+    bases: readonly string[],
+  ): Promise<boolean> {
+    for (const base of bases) {
+      if (await this.git.addsNothing(project.path, base, commit)) return true;
+    }
+    return false;
   }
 
   private async heldByAny(

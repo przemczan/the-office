@@ -63,6 +63,9 @@ class MergingCodeHost extends CodeHost {
   pullRequestStatus(): Promise<PullRequestStatus> {
     return Promise.reject(new Error("Not read here."));
   }
+  mergeCommitOf(): Promise<string | undefined> {
+    return Promise.reject(new Error("Not read here."));
+  }
   mergeMethods(): Promise<MergeMethodsOnHost> {
     return Promise.resolve({ allowed: this.allowed, deletesBranchOnMerge: false });
   }

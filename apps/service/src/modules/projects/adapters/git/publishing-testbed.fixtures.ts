@@ -75,6 +75,8 @@ export class CodeHostForTests extends CodeHost {
    * again, as GitHub's does while it is open; one with another base opens a new one.
    */
   reusesOpen = false;
+  /** The commit each merged pull request's merge made, by its number; any other can't be read. */
+  readonly mergeCommits = new Map<number, string>();
 
   async whyCannotOpen(remoteUrl: string): Promise<string | undefined> {
     this.askedWhy.push(remoteUrl);
@@ -111,6 +113,13 @@ export class CodeHostForTests extends CodeHost {
 
   pullRequestStatus(): Promise<PullRequestStatus> {
     return Promise.reject(new CodeHostRefused("Publishing reads no pull request."));
+  }
+
+  mergeCommitOf(_: string, number: number): Promise<string | undefined> {
+    const commit = this.mergeCommits.get(number);
+    return commit === undefined
+      ? Promise.reject(new CodeHostRefused(`Pull request #${number} can't be read.`))
+      : Promise.resolve(commit);
   }
 
   recentRuns(): Promise<readonly CiRunOnHost[]> {
@@ -185,6 +194,7 @@ export class CodeHostForTests extends CodeHost {
     this.blocker = undefined;
     this.held = undefined;
     this.reusesOpen = false;
+    this.mergeCommits.clear();
   }
 }
 

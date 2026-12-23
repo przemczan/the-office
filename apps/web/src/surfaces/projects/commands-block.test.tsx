@@ -178,6 +178,17 @@ function lineRow(page: HTMLElement, label: string): HTMLElement {
   return row;
 }
 
+/** The Delete branches once merged switch in the block's Publish group. */
+function deleteMergedBranchesSwitch(page: HTMLElement): HTMLElement {
+  const publish = page.querySelector<HTMLElement>('[role="group"][aria-label="Publish"]');
+  const found = [...(publish?.querySelectorAll<HTMLElement>('[role="switch"]') ?? [])].find(
+    (control) =>
+      control.closest("label, div")?.textContent?.includes("Delete branches once merged"),
+  );
+  if (!found) throw new Error("There is no Delete branches once merged switch.");
+  return found;
+}
+
 describe("the Project page's Commands block", () => {
   it("shows install, the install inputs, then each command with its key and kind", () => {
     const { page } = blockOf(PROJECT);
@@ -335,25 +346,68 @@ describe("the Project page's Commands block", () => {
     );
   });
 
-  it("holds Delete branches once merged in its Publish group, off, and saves it on at once", async () => {
+  it("turns Delete branches once merged on only once confirmed, saying what is deleted", async () => {
     const fetched = answering(() => Response.json({ ...PROJECT, deleteMergedBranches: true }));
     const { page, queryClient } = blockOf(PROJECT);
-    const publish = page.querySelector<HTMLElement>('[role="group"][aria-label="Publish"]');
-    if (!publish) throw new Error("There is no Publish group.");
-
-    const deleting = [...publish.querySelectorAll<HTMLElement>('[role="switch"]')].find((control) =>
-      control.closest("label, div")?.textContent?.includes("Delete branches once merged"),
-    );
-    if (!deleting) throw new Error("There is no Delete branches once merged switch.");
+    const deleting = deleteMergedBranchesSwitch(page);
     expect(deleting.getAttribute("aria-checked")).toBe("false");
-    expect(publish.textContent).toContain("A branch holding work the base lacks is never deleted.");
+    expect(page.textContent).toContain("A branch holding work the base lacks is never deleted.");
+
     await settled(queryClient, () => deleting.click());
+
+    const confirmation = document.querySelector<HTMLElement>('[role="dialog"]');
+    if (!confirmation) throw new Error("Nothing asked for confirmation.");
+    expect(confirmation.textContent).toContain(
+      "the branches of its merged Tasks and Initiatives, both the local ones and their copies on the remote",
+    );
+    expect(fetched).not.toHaveBeenCalled();
+    await settled(queryClient, () => button(confirmation, "Turn on and delete").click());
 
     const [url, request] = fetched.mock.calls[0] ?? [];
     expect(url).toBe("/api/projects/admin-panel/delete-merged-branches");
     expect(request?.method).toBe("PUT");
     expect(request?.body).toBe(JSON.stringify({ on: true }));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(document.body.textContent).toContain("Branches of Admin panel are deleted once merged.");
+  });
+
+  it("leaves Delete branches once merged off when the confirmation is closed", async () => {
+    const fetched = answering(() => Response.json(PROJECT));
+    const { page, queryClient } = blockOf(PROJECT);
+    await settled(queryClient, () => deleteMergedBranchesSwitch(page).click());
+
+    await settled(queryClient, () => button(document.body, "Close").click());
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(fetched).not.toHaveBeenCalled();
+    expect(deleteMergedBranchesSwitch(page).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("keeps the confirmation open with the reason when turning it on is refused", async () => {
+    const refusal = "The Project was removed.";
+    answering(() =>
+      Response.json({ statusCode: 422, message: refusal, reasons: [refusal] }, { status: 422 }),
+    );
+    const { page, queryClient } = blockOf(PROJECT);
+    await settled(queryClient, () => deleteMergedBranchesSwitch(page).click());
+
+    await settled(queryClient, () => button(document.body, "Turn on and delete").click());
+
+    const confirmation = document.querySelector<HTMLElement>('[role="dialog"]');
+    expect(confirmation?.textContent).toContain("It wasn't turned on");
+    expect(confirmation?.textContent).toContain(refusal);
+    expect(deleteMergedBranchesSwitch(page).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("turns Delete branches once merged off without asking", async () => {
+    const fetched = answering(() => Response.json(PROJECT));
+    const { page, queryClient } = blockOf({ ...PROJECT, deleteMergedBranches: true });
+
+    await settled(queryClient, () => deleteMergedBranchesSwitch(page).click());
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(fetched.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ on: false }));
+    expect(document.body.textContent).toContain("Branches of Admin panel are kept after merge.");
   });
 
   it("shows None for a publishing line not set, with what each line is for", () => {

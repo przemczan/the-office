@@ -243,6 +243,18 @@ export class GitHubPullRequests {
   }
 
   /**
+   * The commit merging pull request `number` made on its base; undefined while it isn't merged.
+   * Throws as `openPullRequests` does.
+   */
+  async mergeCommitOf(remoteUrl: string, number: number): Promise<string | undefined> {
+    const { repository, token } = await this.reading(remoteUrl);
+    const pullRequest = await this.api.pullRequestOf(token, repository, number).catch(failedAccess);
+    // Before the merge GitHub gives a test merge's commit, which no branch holds.
+    if (pullRequest.mergedAt === null) return undefined;
+    return pullRequest.mergeCommitSha ?? undefined;
+  }
+
+  /**
    * The newest `count` GitHub Actions runs of the remote's repository, newest first. Throws as
    * `openPullRequests` does.
    */

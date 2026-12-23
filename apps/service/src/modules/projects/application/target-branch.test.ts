@@ -13,6 +13,7 @@ import { ProjectNotFound } from "../domain/project-not-found.js";
 import type { Project } from "../domain/project.js";
 import { BranchDeletions } from "./branch-deletions.js";
 import { BranchUpdates, UncommittedChangesInWorktree } from "./branch-updates.js";
+import { CodeHosts } from "./code-hosts.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { ProjectRemotes } from "./project-remotes.js";
 import type { ProjectService } from "./project-service.js";
@@ -47,6 +48,7 @@ beforeAll(async () => {
     new ProjectRemotes(testbed.git, officeIdentityForTests()),
     testbed.taskBases,
     new PullRequestRecords(testbed.records),
+    new CodeHosts([testbed.pullRequests]),
   );
 });
 

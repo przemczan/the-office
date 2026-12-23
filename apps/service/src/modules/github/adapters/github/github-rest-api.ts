@@ -124,6 +124,7 @@ const pullRequestDetailSchema = z.object({
   body: z.string().nullish(),
   state: z.enum(["open", "closed"]),
   merged_at: z.string().nullish(),
+  merge_commit_sha: z.string().nullish(),
   mergeable: z.boolean().nullish(),
   head: commitOfSchema,
   base: commitOfSchema,
@@ -479,12 +480,22 @@ export class GitHubRestApi extends GitHubApi {
         `GitHub didn't give pull request #${number} of ${fullNameOf(repository)} (HTTP ${answer.status}).`,
       );
     }
-    const { title, body, state, merged_at: mergedAt, mergeable, head, base } = answer.parsed;
+    const {
+      title,
+      body,
+      state,
+      merged_at: mergedAt,
+      merge_commit_sha: mergeCommitSha,
+      mergeable,
+      head,
+      base,
+    } = answer.parsed;
     return {
       title,
       body: body ?? "",
       state,
       mergedAt: mergedAt ?? null,
+      mergeCommitSha: mergeCommitSha ?? null,
       mergeable: mergeable ?? null,
       headSha: head.sha,
       baseSha: base.sha,

@@ -4774,6 +4774,17 @@ test("the user deletes a Done Task's branch, here and on origin, from the Task m
       path: path.join(OFFICE_SCREENSHOTS, "project-delete-merged-branches.png"),
     });
     await setting.click();
+    // Turning it on deletes at once, so it asks first; Close leaves it off.
+    const confirmation = page.getByRole("dialog", { name: "Delete branches once merged?" });
+    await expect(confirmation).toContainText("their copies on the remote");
+    await confirmation.screenshot({
+      path: path.join(OFFICE_SCREENSHOTS, "project-delete-merged-branches-confirmation.png"),
+    });
+    await confirmation.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(confirmation).toBeHidden();
+    await expect(setting).not.toBeChecked();
+    await setting.click();
+    await confirmation.getByRole("button", { name: "Turn on and delete" }).click();
     await expect(
       page.getByText(`Branches of ${project.name} are deleted once merged.`),
     ).toBeVisible();

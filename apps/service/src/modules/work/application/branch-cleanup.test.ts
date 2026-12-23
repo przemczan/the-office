@@ -224,6 +224,30 @@ describe("BranchCleanup, automatically", () => {
     });
   });
 
+  it("judges an Initiative's Task's branch with the Publishing Task that published it", async () => {
+    deletions().on.add(projectId);
+    const initiative = await anInitiativeIn("done");
+    const task = await aTaskIn("done", { initiativeId: initiative.id });
+    const publishing = await aTaskIn("done", {
+      initiativeId: initiative.id,
+      madeFor: "publishing",
+      endedAt: new Date("2026-11-20T11:00:00.000Z"),
+    });
+    const branch = knownBranchOf(task);
+
+    await cleanup().sweep(projectId);
+
+    expect(deletions().judged).toContainEqual({
+      key: `${projectId}/${branch}`,
+      owner: {
+        kind: "task",
+        taskId: task.id,
+        initiativeBranch: `initiative/${initiative.shortName}`,
+        publishingTaskId: publishing.id,
+      },
+    });
+  });
+
   it("never deletes a Dropped Initiative's branch", async () => {
     deletions().on.add(projectId);
     const initiative = await anInitiativeIn("dropped");

@@ -95,6 +95,7 @@ function gitHubAnswering(failure?: Error): {
       return answer({ number: 1, url: "https://github.com/office/tools/pull/1" });
     },
     status: () => answer(STATUS),
+    mergeCommitOf: () => answer("d".repeat(40)),
     openPullRequests: () => answer([]),
     recentRuns: () => answer([RUN]),
     rerun: (remoteUrl: string, runId: number, onlyFailed: boolean) => {
@@ -216,6 +217,9 @@ describe("GitHub as a code host", () => {
     await expect(
       new GitHubCodeHost(gitHub, issuesAnswering().issues).pullRequestStatus(REQUEST.remoteUrl, 1),
     ).resolves.toEqual(STATUS);
+    await expect(
+      new GitHubCodeHost(gitHub, issuesAnswering().issues).mergeCommitOf(REQUEST.remoteUrl, 1),
+    ).resolves.toBe("d".repeat(40));
   });
 
   it("lists the recent CI runs and re-runs one with all its jobs or only the failed ones", async () => {
@@ -275,6 +279,9 @@ describe("GitHub as a code host", () => {
       new CodeHostRefused(failure.message),
     );
     await expect(host.pullRequestStatus(REQUEST.remoteUrl, 1)).rejects.toThrow(
+      new CodeHostRefused(failure.message),
+    );
+    await expect(host.mergeCommitOf(REQUEST.remoteUrl, 1)).rejects.toThrow(
       new CodeHostRefused(failure.message),
     );
     await expect(host.recentRuns(REQUEST.remoteUrl, 30)).rejects.toThrow(

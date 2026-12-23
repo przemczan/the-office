@@ -278,14 +278,19 @@ function PublishingModeRow({ project }: { readonly project: Project }): ReactNod
   );
 }
 
-/** Delete branches once merged (spec §5.5, "Deleting merged branches"), saved at once. */
+/**
+ * Delete branches once merged (spec §5.5, "Deleting merged branches"): turned off at once, and on
+ * only once confirmed, as that deletes the branches already merged.
+ */
 function DeleteMergedBranchesRow({ project }: { readonly project: Project }): ReactNode {
   const keep = useSavedProject();
   const showToast = useToast();
+  const [confirming, setConfirming] = useState(false);
   const switching = useMutation({
     mutationFn: (on: boolean) => changeDeleteMergedBranches(project.id, on),
     onSuccess: (saved) => {
       keep(saved);
+      setConfirming(false);
       showToast(
         saved.deleteMergedBranches
           ? `Branches of ${saved.name} are deleted once merged.`
@@ -298,14 +303,46 @@ function DeleteMergedBranchesRow({ project }: { readonly project: Project }): Re
       <Switch
         checked={project.deleteMergedBranches}
         disabled={switching.isPending}
-        onChange={(on) => switching.mutate(on)}
+        onChange={(on) => {
+          switching.reset();
+          if (on) setConfirming(true);
+          else switching.mutate(false);
+        }}
         label="Delete branches once merged"
         description="Deletes a Task's branch here and on the remote once it is merged, and an Initiative's once it is Done and published. A branch holding work the base lacks is never deleted."
       />
-      {switching.error && (
+      {switching.error && !confirming && (
         <p className="command-error" role="alert">
           {switching.error.message}
         </p>
+      )}
+      {confirming && (
+        <Dialog
+          size="small"
+          title="Delete branches once merged?"
+          onClose={() => setConfirming(false)}
+          actions={
+            <Button
+              variant="danger"
+              loading={switching.isPending}
+              onClick={() => switching.mutate(true)}
+            >
+              Turn on and delete
+            </Button>
+          }
+        >
+          <div className="dialog-stack">
+            {switching.error && (
+              <RefusalAlert title="It wasn't turned on" error={switching.error} />
+            )}
+            <p className="dialog-text">
+              Obsolete branches of {project.name} are deleted right away: the branches of its merged
+              Tasks and Initiatives, both the local ones and their copies on the remote. From then
+              on, each branch goes once it is merged.
+            </p>
+            <p className="dialog-text">A branch holding work the base lacks is kept.</p>
+          </div>
+        </Dialog>
       )}
     </div>
   );

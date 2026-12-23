@@ -36,7 +36,13 @@ export class PullRequestRecords {
 
   /** Whether the newest pull request the Task opened is recorded merged. */
   async isMerged(taskId: string): Promise<boolean> {
-    return (await this.pullRequests.ofTask(taskId))?.state === "merged";
+    return (await this.mergedOf(taskId)) !== undefined;
+  }
+
+  /** The newest pull request the Task opened, when it is recorded merged; undefined otherwise. */
+  async mergedOf(taskId: string): Promise<PullRequest | undefined> {
+    const newest = await this.pullRequests.ofTask(taskId);
+    return newest?.state === "merged" ? newest : undefined;
   }
 
   /** The open pull requests whose checks fail or which have conflicts, as last read, oldest first. */

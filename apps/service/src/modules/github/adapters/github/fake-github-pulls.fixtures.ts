@@ -13,6 +13,8 @@ export interface FakePullRequest {
   state: "open" | "closed";
   /** When it was merged, an ISO timestamp; null when it wasn't. */
   mergedAt: string | null;
+  /** The commit its merge made on the base; before that a test merge's, as GitHub gives it. */
+  mergeCommitSha: string;
   /** GitHub's `mergeable`: null while GitHub is working it out; true unless a test says otherwise. */
   mergeable: boolean | null;
   /** The commit its branch is at; `pushHead` moves it. */
@@ -179,6 +181,7 @@ export class FakePullRequests {
       body: asked.body,
       state: "open",
       mergedAt: null,
+      mergeCommitSha: this.nextSha(`${repository}:test-merge`),
       mergeable: true,
       headSha: this.nextSha(`${repository}:${head}`),
       baseSha: shaOf(`${repository}:${base}`),
@@ -323,7 +326,7 @@ export class FakePullRequests {
       commitMessage: asked.commit_message,
       commit,
     });
-    this.merge(repository, number);
+    this.merge(repository, number, commit);
     return {
       status: 200,
       body: { sha: commit, merged: true, message: "Pull Request successfully merged" },
@@ -371,8 +374,13 @@ export class FakePullRequests {
   }
 
   /** Merged on GitHub: closed, with `merged_at`. */
-  merge(repository: string, number: number): void {
+  merge(
+    repository: string,
+    number: number,
+    commit = this.nextSha(`${repository}:merge-${number}`),
+  ): void {
     const pullRequest = this.existing(repository, number);
+    pullRequest.mergeCommitSha = commit;
     pullRequest.state = "closed";
     pullRequest.mergedAt = new Date().toISOString();
   }
@@ -491,6 +499,7 @@ export class FakePullRequests {
       title: pullRequest.title,
       body: pullRequest.body ?? null,
       merged_at: pullRequest.mergedAt,
+      merge_commit_sha: pullRequest.mergeCommitSha,
       mergeable: pullRequest.mergeable,
       head: { ref: pullRequest.head, sha: pullRequest.headSha },
       base: { ref: pullRequest.base, sha: pullRequest.baseSha },

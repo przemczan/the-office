@@ -86,6 +86,10 @@ export class GitHubCodeHost extends CodeHost {
     return refusing(this.gitHub.status(remoteUrl, number));
   }
 
+  mergeCommitOf(remoteUrl: string, number: number): Promise<string | undefined> {
+    return refusing(this.gitHub.mergeCommitOf(remoteUrl, number));
+  }
+
   recentRuns(remoteUrl: string, count: number): Promise<readonly CiRunOnHost[]> {
     return refusing(this.gitHub.recentRuns(remoteUrl, count));
   }

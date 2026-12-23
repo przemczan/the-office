@@ -124,6 +124,12 @@ export abstract class CodeHost {
   /** Where pull request `number` of the repository stands now. */
   abstract pullRequestStatus(remoteUrl: string, number: number): Promise<PullRequestStatus>;
 
+  /**
+   * The commit merging pull request `number` made on its base (a squash's, a merge's, or a rebase's
+   * last); undefined while it isn't merged or when the host doesn't say.
+   */
+  abstract mergeCommitOf(remoteUrl: string, number: number): Promise<string | undefined>;
+
   /** The merge methods the repository allows for pull request `number`. */
   abstract mergeMethods(remoteUrl: string, number: number): Promise<MergeMethodsOnHost>;
 

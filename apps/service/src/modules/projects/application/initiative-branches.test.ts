@@ -17,6 +17,7 @@ import { ProjectNotFound } from "../domain/project-not-found.js";
 import type { Project } from "../domain/project.js";
 import { PullRequestRepositoryForTests } from "../ports/pull-request-repository.fixtures.js";
 import { BranchDeletions } from "./branch-deletions.js";
+import { CodeHosts } from "./code-hosts.js";
 import { InitiativeBranches } from "./initiative-branches.js";
 import { PullRequestRecords } from "./pull-request-records.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
@@ -78,6 +79,7 @@ async function branchesOnARepository(tracking: boolean): Promise<{
       remotes,
       taskBases,
       new PullRequestRecords(new PullRequestRepositoryForTests()),
+      new CodeHosts([]),
     ),
   );
   return { repository, branches, project };

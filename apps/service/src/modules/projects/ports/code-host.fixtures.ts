@@ -131,6 +131,10 @@ export class IssueHostForTests extends CodeHost {
     return Promise.reject(new CodeHostRefused("No pull requests here."));
   }
 
+  mergeCommitOf(): Promise<string | undefined> {
+    return Promise.reject(new CodeHostRefused("No pull requests here."));
+  }
+
   mergeMethods(): Promise<MergeMethodsOnHost> {
     return Promise.reject(new CodeHostRefused("No pull requests here."));
   }

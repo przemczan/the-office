@@ -302,6 +302,10 @@ export class BranchCleanup implements OnModuleInit, OnModuleDestroy {
     const initiative =
       task.initiativeId === undefined ? undefined : await this.initiatives.find(task.initiativeId);
     const initiativeBranch = initiativeBranchOfTask(task, initiative);
+    const publishingTask =
+      initiative === undefined || initiativeBranch === undefined || task.targetBranch !== undefined
+        ? undefined
+        : lastPublishedBy(await this.tasks.inInitiatives([initiative.id]), task.projectId);
     return {
       projectId: task.projectId,
       branch,
@@ -310,6 +314,7 @@ export class BranchCleanup implements OnModuleInit, OnModuleDestroy {
         taskId: task.id,
         ...(initiativeBranch === undefined ? {} : { initiativeBranch }),
         ...(task.targetBranch === undefined ? {} : { targetBranch: task.targetBranch }),
+        ...(publishingTask === undefined ? {} : { publishingTaskId: publishingTask.id }),
       },
       refusal: taskBranchDeletionRefusal(task),
       done: task.state === "done",

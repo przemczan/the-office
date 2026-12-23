@@ -148,6 +148,18 @@ describe("reading the pull requests on GitHub", () => {
     });
   });
 
+  it("gives the commit a merge made, and none before it is merged", async () => {
+    signIn();
+    await pullRequests.open(aPullRequest());
+    await expect(pullRequests.mergeCommitOf(remoteUrl(), 1)).resolves.toBeUndefined();
+
+    github.pullRequests.merge("office/tools", 1);
+
+    const commit = github.pullRequests.opened[0]?.mergeCommitSha;
+    expect(commit).toBeDefined();
+    await expect(pullRequests.mergeCommitOf(remoteUrl(), 1)).resolves.toBe(commit);
+  });
+
   it("gives the checks as unknown when GitHub refuses to show them", async () => {
     signIn();
     await pullRequests.open(aPullRequest());

@@ -18,6 +18,7 @@ import { ProjectNotFound } from "../domain/project-not-found.js";
 import type { Project } from "../domain/project.js";
 import { BranchDeletions } from "./branch-deletions.js";
 import { BranchUpdates } from "./branch-updates.js";
+import { CodeHosts } from "./code-hosts.js";
 import { InitiativeBranches } from "./initiative-branches.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { ProjectRemotes } from "./project-remotes.js";
@@ -62,6 +63,7 @@ beforeAll(async () => {
       remotes,
       testbed.taskBases,
       new PullRequestRecords(testbed.records),
+      new CodeHosts([testbed.pullRequests]),
     ),
   );
 });

@@ -396,6 +396,11 @@ export interface PullRequestDetail {
   readonly state: "open" | "closed";
   /** When it was merged; null when it wasn't. */
   readonly mergedAt: string | null;
+  /**
+   * GitHub's `merge_commit_sha`: once merged, the commit the merge made on the base; before that, a
+   * test merge's.
+   */
+  readonly mergeCommitSha: string | null;
   /** Null while GitHub is still working it out. */
   readonly mergeable: boolean | null;
   readonly headSha: string;
