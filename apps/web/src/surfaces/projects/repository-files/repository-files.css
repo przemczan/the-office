@@ -1,4 +1,4 @@
-/* One height whatever the folder holds, so the window doesn't jump from one folder to the next. */
+/* One height whatever is unfolded, so the window doesn't jump as folders fold and unfold. */
 .repository-file-browser {
   display: flex;
   flex-direction: column;
@@ -6,7 +6,7 @@
   height: 60vh;
 }
 
-/* The window: the folder's list beside the file selected, as the Files section shows a file. */
+/* The window: the tree beside the file selected, as the Files section shows a file. */
 .repository-file-window {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -34,7 +34,7 @@
   object-fit: contain;
 }
 
-/* A phone: the list above the file, each in a short box of its own. */
+/* A phone: the tree above the file, each in a short box of its own. */
 @media (max-width: 600px) {
   .repository-file-window {
     grid-template-columns: minmax(0, 1fr);
@@ -46,48 +46,15 @@
   }
 }
 
-.repository-file-list {
+/* As the Files section's tree, scrolling in its own box under a warning. */
+.repository-file-tree {
   flex: 1;
   min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-}
-
-.repository-file-entry {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
   padding: var(--space-2);
-  border: none;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--fg-1);
-  font: var(--type-body-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.repository-file-entry:hover {
-  background: var(--surface-hover);
-}
-
-.repository-file-entry:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: -2px;
-}
-
-/* The ring as on a picked radio-list item: in dark, the fill alone barely shows on a Dialog. */
-.repository-file-entry[aria-pressed="true"] {
-  background: var(--surface-selected);
-  box-shadow: inset 0 0 0 1px var(--border-focus);
-}
-
-.repository-file-entry span {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 
 /* The tree: each level indented by one step, the row itself showing focus and selection. */
@@ -153,4 +120,11 @@
   padding-left: calc(
     var(--space-2) + (var(--tree-level, 1) - 1) * var(--space-4) + var(--space-4) + var(--space-1)
   );
+}
+
+/* A phone: rows to tap. */
+@media (max-width: 600px) {
+  .repository-tree-row {
+    min-height: 44px;
+  }
 }

@@ -3,6 +3,7 @@ import type { BaseBranchFetch, RepositoryFolder } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LAST_FOLDER_STORAGE_KEY } from "./last-folder.ts";
 import type { RepositoryFile } from "./repository-file-browser.tsx";
 import { RepositoryFileWindow } from "./repository-file-window.tsx";
 
@@ -85,6 +86,7 @@ afterEach(() => {
   act(() => root.unmount());
   page.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -143,10 +145,22 @@ async function press(element: HTMLElement): Promise<void> {
   await settled();
 }
 
-function breadcrumb(name: string): HTMLElement {
-  const found = [...document.querySelectorAll("a")].find(({ textContent }) => textContent === name);
-  if (!found) throw new Error(`No breadcrumb ${name}: ${document.body.textContent}`);
+function item(path: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(`[role="treeitem"][data-path="${path}"]`);
+  if (!found) throw new Error(`No item ${path}: ${document.body.textContent}`);
   return found;
+}
+
+async function pressItem(path: string): Promise<void> {
+  const row = item(path).querySelector<HTMLElement>(".repository-tree-row");
+  if (!row) throw new Error(`No row for ${path}`);
+  await press(row);
+}
+
+function shownPaths(): (string | undefined)[] {
+  return [...document.querySelectorAll<HTMLElement>('[role="treeitem"]')].map(
+    ({ dataset }) => dataset["path"],
+  );
 }
 
 function folderRequests(): URL[] {
@@ -158,8 +172,8 @@ function folderRequests(): URL[] {
 describe("RepositoryFileWindow", () => {
   it("fetches the base branch once and reads only the folder opened, all from that commit", async () => {
     await open();
-    await press(button("assets"));
-    await press(button("icons"));
+    await pressItem("assets");
+    await pressItem("assets/icons");
 
     expect(requests.filter((request) => request.endsWith("/base-branch/fetch"))).toHaveLength(1);
     expect(folderRequests().map(({ searchParams }) => searchParams.get("path"))).toEqual([
@@ -171,29 +185,16 @@ describe("RepositoryFileWindow", () => {
       expect(pathname).toContain(`/commits/${COMMIT}/folder`);
   });
 
-  it("asks for the caller's extensions", async () => {
+  it("asks for the caller's extensions at every level", async () => {
     await open(["png", "svg"]);
+    await pressItem("assets");
+    await pressItem("assets/icons");
 
-    expect(folderRequests()[0]?.searchParams.get("extensions")).toBe("png,svg");
-  });
-
-  it("goes back up through the breadcrumbs, without asking for a folder again", async () => {
-    await open();
-    await press(button("assets"));
-    await press(button("icons"));
-    await press(breadcrumb("Top level"));
-
-    expect(button("README.md")).toBeDefined();
-    expect(folderRequests()).toHaveLength(3);
-  });
-
-  it("opens a folder already read at its top, not where the last one was scrolled", async () => {
-    await open();
-    await press(button("assets"));
-    const assets = document.querySelector(".repository-file-list");
-    await press(breadcrumb("Top level"));
-
-    expect(document.querySelector(".repository-file-list")).not.toBe(assets);
+    expect(folderRequests().map(({ searchParams }) => searchParams.get("extensions"))).toEqual([
+      "png,svg",
+      "png,svg",
+      "png,svg",
+    ]);
   });
 
   it("fetches the base branch anew at the next sitting", async () => {
@@ -217,24 +218,37 @@ describe("RepositoryFileWindow", () => {
 
   it("gives a picked file's path and commit, once one is selected", async () => {
     await open();
-    await press(button("assets"));
+    await pressItem("assets");
     const choose = button("Choose file");
 
     expect(choose.disabled).toBe(true);
-    expect(choose.title).toBe("Select a file in the list first.");
+    expect(choose.title).toBe("Select a file in the tree first.");
 
-    await press(button("logo.png"));
-    expect(button("logo.png").getAttribute("aria-pressed")).toBe("true");
+    await pressItem("assets/logo.png");
+    expect(item("assets/logo.png").getAttribute("aria-selected")).toBe("true");
     await press(button("Choose file"));
 
     expect(picked).toEqual([{ path: "assets/logo.png", commit: COMMIT }]);
   });
 
-  it("drops what was selected on opening another folder", async () => {
+  it("keeps the file selected, and its preview, as folders fold and unfold", async () => {
     await open();
-    await press(button("README.md"));
-    await press(button("assets"));
+    await pressItem("assets");
+    await pressItem("assets/logo.png");
+    await pressItem("assets/icons");
+    await pressItem("assets");
 
+    expect(shownPaths()).toEqual(["assets", "README.md"]);
+    expect(preview().querySelector("h3")?.textContent).toBe("logo.png");
+    await press(button("Choose file"));
+    expect(picked).toEqual([{ path: "assets/logo.png", commit: COMMIT }]);
+  });
+
+  it("never selects a folder", async () => {
+    await open();
+    await pressItem("assets");
+
+    expect(item("assets").getAttribute("aria-selected")).toBe("false");
     expect(button("Choose file").disabled).toBe(true);
   });
 
@@ -246,7 +260,7 @@ describe("RepositoryFileWindow", () => {
       "Showing the last commit known on this workstation",
     );
     expect(document.body.textContent).toContain("Could not read remote.");
-    expect(button("README.md")).toBeDefined();
+    expect(item("README.md")).toBeDefined();
   });
 
   it("says how many entries a crowded folder left out", async () => {
@@ -268,16 +282,14 @@ describe("RepositoryFileWindow", () => {
     );
   });
 
-  it("shows a refused folder, and the way back out of it", async () => {
+  it("shows why a folder can't be read, the rest of the tree staying", async () => {
     folders["assets"] = refusal("The repository holds no commit.");
     await open();
-    await press(button("assets"));
+    await pressItem("assets");
 
-    expect(document.body.textContent).toContain("This folder can't be read");
-    expect(document.body.textContent).toContain("The repository holds no commit.");
-
-    await press(breadcrumb("Top level"));
-    expect(button("README.md")).toBeDefined();
+    expect(item("assets").textContent).toContain("This folder can't be read");
+    expect(item("assets").textContent).toContain("The repository holds no commit.");
+    expect(item("README.md")).toBeDefined();
   });
 
   it("shows why the base branch can't be read", async () => {
@@ -289,12 +301,12 @@ describe("RepositoryFileWindow", () => {
     expect(folderRequests()).toEqual([]);
   });
 
-  it("previews the file selected beside the list, at the commit it was listed from", async () => {
+  it("previews the file selected beside the tree, at the commit it was listed from", async () => {
     await open();
     expect(preview().textContent).toContain("No file selected");
 
-    await press(button("assets"));
-    await press(button("logo.png"));
+    await pressItem("assets");
+    await pressItem("assets/logo.png");
 
     const image = preview().querySelector("img");
     expect(preview().querySelector("h3")?.textContent).toBe("logo.png");
@@ -308,7 +320,7 @@ describe("RepositoryFileWindow", () => {
       body: { kind: "text", size: 30, text: "[Logo](assets/logo.png)" },
     };
     await open(["md"]);
-    await press(button("README.md"));
+    await pressItem("README.md");
 
     const link = preview().querySelector(".markdown-document a");
     expect(link?.getAttribute("href")).toBe("/projects/shop/files?path=assets%2Flogo.png");
@@ -317,57 +329,78 @@ describe("RepositoryFileWindow", () => {
 
   it("says why the file selected can't be previewed", async () => {
     await open();
-    await press(button("assets"));
+    await pressItem("assets");
     previews["assets/logo.png"] = refusal("The file is gone.");
-    await press(button("logo.png"));
+    await pressItem("assets/logo.png");
 
     expect(preview().textContent).toContain("This file can't be read");
     expect(preview().textContent).toContain("The file is gone.");
   });
 
-  it("opens at the folder of the Project's last chosen file", async () => {
+  it("opens with the folder of the Project's last chosen file unfolded", async () => {
     await open();
-    await press(button("assets"));
-    await press(button("icons"));
-    await press(button("a.png"));
+    await pressItem("assets");
+    await pressItem("assets/icons");
+    await pressItem("assets/icons/a.png");
     await press(button("Choose file"));
     await reopen();
 
-    expect(button("a.png")).toBeDefined();
+    expect(shownPaths()).toEqual([
+      "assets",
+      "assets/icons",
+      "assets/icons/a.png",
+      "assets/logo.png",
+      "README.md",
+    ]);
     expect(button("Choose file").disabled).toBe(true);
-    await press(breadcrumb("assets"));
-    expect(button("logo.png")).toBeDefined();
+  });
+
+  it("scrolls the tree's own box to the last chosen file's folder", async () => {
+    localStorage.setItem(LAST_FOLDER_STORAGE_KEY, JSON.stringify({ shop: "assets/icons" }));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      if (this.dataset["path"] === "assets/icons") return new DOMRect(0, 340);
+      return new DOMRect(0, this.className === "repository-file-tree" ? 100 : 0);
+    });
+    await open();
+
+    expect(document.querySelector(".repository-file-tree")?.scrollTop).toBe(240);
   });
 
   it("keeps each Project's folder apart, and none on closing without a choice", async () => {
     await open();
-    await press(button("assets"));
-    await press(button("logo.png"));
+    await pressItem("assets");
+    await pressItem("assets/logo.png");
     await press(button("Choose file"));
     await reopen("mobile");
-    expect(button("README.md")).toBeDefined();
+    expect(shownPaths()).toEqual(["assets", "README.md"]);
 
-    await press(button("assets"));
+    await pressItem("assets");
     await press(button("Close"));
     await reopen("mobile");
-    expect(button("README.md")).toBeDefined();
+    expect(shownPaths()).toEqual(["assets", "README.md"]);
 
     await reopen("shop");
-    expect(button("logo.png")).toBeDefined();
+    expect(item("assets/logo.png")).toBeDefined();
   });
 
-  it("opens at the top level when the last folder can't be read any more", async () => {
+  it("opens as far down as the last folder's path still exists, with no error", async () => {
     await open();
-    await press(button("assets"));
-    await press(button("icons"));
-    await press(button("a.png"));
+    await pressItem("assets");
+    await pressItem("assets/icons");
+    await pressItem("assets/icons/a.png");
     await press(button("Choose file"));
     // A newer commit on the base branch, which no longer has the folder.
     fetchAnswer = { status: 200, body: { commit: "b".repeat(40), fetchProblem: null } };
+    folders["assets"] = {
+      status: 200,
+      body: folder("assets", { entries: [{ name: "logo.png", kind: "file" }] }),
+    };
     folders["assets/icons"] = refusal("The repository has no folder assets/icons at this commit.");
     await reopen();
 
-    expect(button("README.md")).toBeDefined();
+    expect(shownPaths()).toEqual(["assets", "assets/logo.png", "README.md"]);
     expect(document.body.textContent).not.toContain("This folder can't be read");
   });
 });

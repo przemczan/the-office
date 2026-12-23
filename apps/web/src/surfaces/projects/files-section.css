@@ -52,7 +52,7 @@
   }
 }
 
-/* A phone: the tree above the file, a short box of its own with rows to tap; a long line scrolls
+/* A phone: the tree above the file, a short box of its own; a long line scrolls
    inside the file's box, never the page. */
 @media (max-width: 600px) {
   .files-browser {
@@ -62,10 +62,6 @@
   .files-tree {
     position: static;
     max-height: 40vh;
-  }
-
-  .files-tree .repository-tree-row {
-    min-height: 44px;
   }
 
   .files-preview {

@@ -7,8 +7,8 @@ import { RepositoryFileBrowser, type RepositoryFile } from "./repository-file-br
 
 /**
  * The window to pick one file committed on a Project's base branch, the file selected previewed
- * beside the list; the caller closes it after a pick. It opens at the folder of the Project's last
- * chosen file.
+ * beside the tree; the caller closes it after a pick. It opens with the folder of the Project's
+ * last chosen file unfolded.
  */
 export function RepositoryFileWindow({
   projectId,
@@ -35,7 +35,7 @@ export function RepositoryFileWindow({
       actions={
         <Button
           disabled={selected === null}
-          title={selected === null ? "Select a file in the list first." : undefined}
+          title={selected === null ? "Select a file in the tree first." : undefined}
           onClick={() => {
             if (selected === null) return;
             rememberFolder(projectId, folderOf(selected.path));
@@ -79,7 +79,7 @@ function SelectedFile({
         compact
         icon="file-search"
         title="No file selected"
-        description="Select a file in the list to see it here."
+        description="Select a file in the tree to see it here."
       />
     );
   }

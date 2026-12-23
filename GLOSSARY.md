@@ -54,7 +54,7 @@ The https or ssh git URL a Project was added from; The Office clones it into its
 _Avoid_: Remote, clone URL, Git URL (in the UI)
 
 **Repository file browser**:
-The window for picking one file committed on a Project's base branch, read a folder at a time from one commit; the caller says which extensions show.
+The window for picking one file committed on a Project's base branch, shown as a tree of one commit, each folder read as it unfolds; the caller says which extensions show.
 _Avoid_: File picker, repo browser
 
 **Office identity**:

@@ -213,8 +213,8 @@ function versionFile(page: Page, image: ImageName, version: VersionName = "Light
 }
 
 /**
- * Opens the tile's window at `assets`, where the images are: at the top level the first time, and
- * there already once a file of it was chosen.
+ * Opens the tile's window with `assets` unfolded, where the images are: folded the first time, and
+ * unfolded already once a file of it was chosen.
  */
 async function openAssets(
   page: Page,
@@ -222,13 +222,25 @@ async function openAssets(
   version: VersionName = "Light",
 ): Promise<Locator> {
   const window = await openFileWindow(page, image, version);
-  const assets = window.getByRole("button", { name: "assets", exact: true });
-  if (await assets.isVisible()) await assets.click();
-  await expect(window.getByRole("button", { name: "icon.png" })).toBeVisible();
+  const assets = repositoryItem(window, "assets");
+  if ((await assets.getAttribute("aria-expanded")) === "false") await pressItem(assets);
+  await expect(repositoryItem(window, "assets/icon.png")).toBeVisible();
   return window;
 }
 
-/** Opens the tile's window, once the folder it opens at is listed. */
+/** A file or folder of the repository's tree, by its path. */
+function repositoryItem(window: Locator, filePath: string): Locator {
+  return window
+    .getByRole("tree", { name: "Files on the base branch" })
+    .locator(`[role="treeitem"][data-path="${filePath}"]`);
+}
+
+/** Presses the item's own row: an unfolded folder's item holds its files' rows too. */
+async function pressItem(item: Locator): Promise<void> {
+  await item.locator(".repository-tree-row").first().click();
+}
+
+/** Opens the tile's window, once its tree shows. */
 async function openFileWindow(
   page: Page,
   image: ImageName,
@@ -238,7 +250,7 @@ async function openFileWindow(
     .getByRole("button", { name: "Choose from repository" })
     .click();
   const window = page.getByRole("dialog", { name: `Choose ${version} ${image}` });
-  await expect(window.locator(".repository-file-entry").first()).toBeVisible();
+  await expect(window.getByRole("treeitem").first()).toBeVisible();
   return window;
 }
 
@@ -249,7 +261,7 @@ async function chooseFromRepository(
   version: VersionName = "Light",
 ): Promise<void> {
   const window = await openAssets(page, image, version);
-  await window.getByRole("button", { name: fileName }).click();
+  await pressItem(repositoryItem(window, `assets/${fileName}`));
   await window.getByRole("button", { name: "Choose file" }).click();
   await expect(window).toBeHidden();
 }
@@ -1279,7 +1291,8 @@ test("the window to choose an image shows only images and folders, in any case",
 
     const window = await openAssets(page, "Icon");
 
-    await expect(window.locator(".repository-file-entry")).toHaveText([
+    await expect(window.locator(".repository-tree-name")).toHaveText([
+      "assets",
       "old",
       "circle.svg",
       "fake.png",
@@ -1308,18 +1321,22 @@ test("the window previews the image selected, and opens next at the folder of th
     const window = await openFileWindow(page, "Icon");
     const preview = window.getByRole("region", { name: "Preview" });
     await expect(preview).toContainText("No file selected");
-    await window.getByRole("button", { name: "assets" }).click();
-    await window.getByRole("button", { name: "old", exact: true }).click();
-    await window.getByRole("button", { name: "older.webp" }).click();
+    await pressItem(repositoryItem(window, "assets"));
+    await pressItem(repositoryItem(window, "assets/old"));
+    await pressItem(repositoryItem(window, "assets/old/older.webp"));
     await expect(preview.getByRole("heading", { name: "older.webp" })).toBeVisible();
     await expectLoadedImage(preview.getByRole("img", { name: "older.webp" }));
     await screenshotScenario(page, "repository-file-window-preview");
+    await pressItem(repositoryItem(window, "assets/old"));
+    await expect(repositoryItem(window, "assets/old/older.webp")).toBeHidden();
+    await expect(preview.getByRole("heading", { name: "older.webp" })).toBeVisible();
     await window.getByRole("button", { name: "Choose file" }).click();
     await expect(page.getByText("Light Icon saved for Previewed images.")).toBeVisible();
 
     // Another image's window too: the folder is the Project's.
     const next = await openFileWindow(page, "Logo", "Dark");
-    await expect(next.locator(".repository-file-entry")).toHaveText(["older.webp"]);
+    await expect(repositoryItem(next, "assets/old")).toHaveAttribute("aria-expanded", "true");
+    await expect(repositoryItem(next, "assets/old/older.webp")).toBeInViewport();
     await expect(next.getByRole("button", { name: "Choose file" })).toBeDisabled();
     await expect(next.getByRole("region", { name: "Preview" })).toContainText("No file selected");
   } finally {
@@ -1644,11 +1661,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         });
 
         const fileWindow = await openAssets(page, "Icon");
-        await fileWindow.getByRole("button", { name: "icon.png" }).click();
-        await expect(fileWindow.getByRole("button", { name: "icon.png" })).toHaveAttribute(
-          "aria-pressed",
-          "true",
-        );
+        const icon = repositoryItem(fileWindow, "assets/icon.png");
+        await pressItem(icon);
+        await expect(icon).toHaveAttribute("aria-selected", "true");
         await page.screenshot({
           path: path.join(SCREENSHOTS, `${colorScheme}-${width}-project-image-window.png`),
         });

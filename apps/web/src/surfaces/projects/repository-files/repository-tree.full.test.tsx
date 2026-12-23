@@ -39,7 +39,7 @@ interface Answer {
 let page: HTMLDivElement;
 let root: Root;
 let queryClient: QueryClient;
-let folders: Record<string, Answer>;
+let folders: Record<string, Answer | Promise<Answer>>;
 let requests: URL[];
 let picked: [string, RepositoryEntryKind][];
 
@@ -55,15 +55,15 @@ beforeEach(() => {
     src: { status: 200, body: SRC },
     "src/lib": { status: 200, body: LIB },
   };
-  vi.stubGlobal("fetch", (input: string) => {
+  vi.stubGlobal("fetch", async (input: string) => {
     const url = new URL(input, "http://office.test");
     requests.push(url);
     const reason = "No such folder.";
-    const answer = folders[url.searchParams.get("path") ?? ""] ?? {
+    const answer = (await folders[url.searchParams.get("path") ?? ""]) ?? {
       status: 422,
       body: { statusCode: 422, message: reason, reasons: [reason] },
     };
-    return Promise.resolve(Response.json(answer.body, { status: answer.status }));
+    return Response.json(answer.body, { status: answer.status });
   });
 });
 
@@ -73,7 +73,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function Tree({ reveal }: { readonly reveal: string }): ReactNode {
+interface TreeProps {
+  readonly reveal: string;
+  readonly extensions?: readonly string[];
+}
+
+function Tree({ reveal, extensions }: TreeProps): ReactNode {
   const [selected, setSelected] = useState(reveal);
   return (
     <RepositoryTree
@@ -82,6 +87,7 @@ function Tree({ reveal }: { readonly reveal: string }): ReactNode {
       label="Files on main"
       selected={selected}
       reveal={selected}
+      {...(extensions && { extensions })}
       onSelect={(path, kind) => {
         picked.push([path, kind]);
         setSelected(path);
@@ -90,21 +96,23 @@ function Tree({ reveal }: { readonly reveal: string }): ReactNode {
   );
 }
 
-async function settled(): Promise<void> {
+/** Until every folder is read but those whose answer the test holds back, which are asked for. */
+async function settled(held: readonly string[] = []): Promise<void> {
   await act(async () => {
-    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await vi.waitFor(() => {
+      expect(readPaths()).toEqual(expect.arrayContaining([...held]));
+      expect(queryClient.isFetching()).toBe(held.length);
+    });
   });
 }
 
-async function open(reveal = ""): Promise<void> {
-  act(() =>
-    root.render(
-      <QueryClientProvider client={queryClient}>
-        <Tree reveal={reveal} />
-      </QueryClientProvider>,
-    ),
-  );
-  await settled();
+async function open(reveal = "", extensions?: readonly string[]): Promise<void> {
+  await render(<Tree reveal={reveal} {...(extensions && { extensions })} />);
+}
+
+async function render(tree: ReactNode, held: readonly string[] = []): Promise<void> {
+  act(() => root.render(<QueryClientProvider client={queryClient}>{tree}</QueryClientProvider>));
+  await settled(held);
 }
 
 function item(path: string): HTMLElement {
@@ -119,10 +127,10 @@ function shownPaths(): string[] {
   );
 }
 
-async function press(path: string): Promise<void> {
+async function press(path: string, held: readonly string[] = []): Promise<void> {
   const row = item(path).querySelector<HTMLElement>(".repository-tree-row");
   act(() => row?.click());
-  await settled();
+  await settled(held);
 }
 
 async function key(name: string): Promise<void> {
@@ -243,5 +251,97 @@ describe("RepositoryTree", () => {
 
     expect(item("src").textContent).toContain("This folder can't be read");
     expect(item("src").textContent).toContain("Gone.");
+  });
+
+  it("shows every file unless given extensions, which every folder is read with", async () => {
+    await open("src/lib");
+    expect(requests.map(({ searchParams }) => searchParams.get("extensions") ?? "")).toEqual([
+      "",
+      "",
+      "",
+    ]);
+
+    act(() => root.unmount());
+    root = createRoot(page);
+    requests = [];
+    await open("src/lib", ["ts"]);
+    expect(requests.map(({ searchParams }) => searchParams.get("extensions"))).toEqual([
+      "ts",
+      "ts",
+      "ts",
+    ]);
+
+    act(() => item("src").focus());
+    await key("End");
+    await key("ArrowUp");
+    expect(document.activeElement).toBe(item("src/app.ts"));
+  });
+
+  it("says a folder is empty, or which files it has none of", async () => {
+    folders["src/lib"] = { status: 200, body: folder("src/lib") };
+    await open("src/lib");
+    expect(item("src/lib").textContent).toContain("Empty folder");
+
+    act(() => root.unmount());
+    root = createRoot(page);
+    await open("src/lib", ["png", "svg"]);
+    expect(item("src/lib").textContent).toContain("No .png or .svg files in this folder");
+
+    folders[""] = { status: 200, body: folder("") };
+    queryClient.clear();
+    act(() => root.unmount());
+    root = createRoot(page);
+    await open("", ["png", "svg"]);
+    expect(page.textContent).toContain("No .png or .svg files in this folder");
+  });
+
+  it("tells once of the folder it reveals, as its entries show", async () => {
+    const revealed: [string | undefined, number][] = [];
+    await render(
+      <RepositoryTree
+        projectId="shop"
+        commit={COMMIT}
+        label="Files on main"
+        selected=""
+        reveal="src/lib"
+        onRevealed={(element) =>
+          revealed.push([
+            element.dataset["path"],
+            element.querySelectorAll('[role="treeitem"]').length,
+          ])
+        }
+        onSelect={() => undefined}
+      />,
+    );
+    await press("src/lib");
+    await press("src/lib");
+
+    expect(revealed).toEqual([["src/lib", 1]]);
+  });
+
+  it("doesn't tell of the folder it reveals once the user has pressed a file", async () => {
+    const lib: { answer?: (answer: Answer) => void } = {};
+    folders["src/lib"] = new Promise((resolve) => {
+      lib.answer = resolve;
+    });
+    const onRevealed = vi.fn<(element: HTMLElement) => void>();
+    await render(
+      <RepositoryTree
+        projectId="shop"
+        commit={COMMIT}
+        label="Files on main"
+        selected=""
+        reveal="src/lib"
+        onRevealed={onRevealed}
+        onSelect={() => undefined}
+      />,
+      ["src/lib"],
+    );
+    await press("README.md", ["src/lib"]);
+    lib.answer?.({ status: 200, body: LIB });
+    await settled();
+
+    expect(item("src/lib/util.ts")).toBeDefined();
+    expect(onRevealed).not.toHaveBeenCalled();
   });
 });

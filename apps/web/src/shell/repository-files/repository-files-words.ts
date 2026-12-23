@@ -9,7 +9,7 @@ export function leftOutWords(folder: {
 }
 
 export function emptyFolderWords(extensions: readonly string[]): string {
-  if (extensions.length === 0) return "No files in this folder";
+  if (extensions.length === 0) return "Empty folder";
   const named = extensions.map((extension) => `.${extension.replace(/^\./, "")}`);
   const words = new Intl.ListFormat("en", { type: "disjunction" }).format(named);
   return `No ${words} files in this folder`;

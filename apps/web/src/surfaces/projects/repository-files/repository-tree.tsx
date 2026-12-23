@@ -4,6 +4,7 @@ import { EmptyState, Icon } from "@the-office/ui";
 import {
   createContext,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import {
 import { projectQueries } from "../../../api/projects.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import {
+  emptyFolderWords,
   foldersAbove,
   leftOutWords,
   pathIn,
@@ -35,11 +37,21 @@ interface RepositoryTreeProps {
   readonly onSelect: (path: string, kind: RepositoryEntryKind) => void;
   /** A path whose folders start unfolded, down to it and, when it is a folder, it too. */
   readonly reveal: string;
+  /** Only files with these extensions show; none shows every file. Folders always show. */
+  readonly extensions?: readonly string[];
+  /**
+   * Told once, with the item of the folder to reveal as its entries first show, to scroll to it;
+   * never once the user has used the tree.
+   */
+  readonly onRevealed?: (item: HTMLElement) => void;
+  /** What an empty top level says would fill it. */
+  readonly emptyDescription?: string;
 }
 
 interface TreeState {
   readonly projectId: string;
   readonly commit: string;
+  readonly extensions: readonly string[];
   readonly selected: string;
   readonly tabbable: string | null;
   readonly isUnfolded: (path: string) => boolean;
@@ -66,13 +78,18 @@ export function RepositoryTree({
   selected,
   onSelect,
   reveal,
+  extensions = EVERY_FILE,
+  onRevealed,
+  emptyDescription = "A file shows here once it is committed.",
 }: RepositoryTreeProps): ReactNode {
-  const top = useQuery(projectQueries.repositoryFolder(projectId, commit, "", EVERY_FILE));
+  const top = useQuery(projectQueries.repositoryFolder(projectId, commit, "", extensions));
   // What the user folded or unfolded; every other folder is unfolded only on the way to `reveal`.
   const [folding, setFolding] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [focused, setFocused] = useState<string | null>(reveal === "" ? null : reveal);
   const tree = useRef<HTMLUListElement>(null);
   const moveFocus = useRef(false);
+  // Told of, or passed over as the user already moves in the tree, which must not scroll under them.
+  const revealSettled = useRef(false);
 
   const revealed = new Set([...foldersAbove(reveal), reveal]);
   const isUnfolded = (path: string): boolean => folding.get(path) ?? revealed.has(path);
@@ -87,7 +104,7 @@ export function RepositoryTree({
   // the tree count an item as soon as its folder is read.
   const client = useQueryClient();
   const folderOptions = (path: string) =>
-    projectQueries.repositoryFolder(projectId, commit, path, EVERY_FILE);
+    projectQueries.repositoryFolder(projectId, commit, path, extensions);
   const shown: string[] = [];
   const unfoldedShown: string[] = [];
   const walk = (folder: string): void => {
@@ -116,6 +133,17 @@ export function RepositoryTree({
       .find((item) => item.dataset["path"] === focused)
       ?.focus();
   });
+  // Once the folder's entries are read, so what holds the tree is long enough to scroll to it. Not a
+  // layout effect: a ref to what holds the tree is set only after those have run.
+  useEffect(() => {
+    if (onRevealed === undefined || reveal === "" || revealSettled.current) return;
+    const read = client.getQueryState(folderOptions(reveal).queryKey);
+    if (read === undefined || read.status === "pending") return;
+    const revealedItem = items().find((item) => item.dataset["path"] === reveal);
+    if (revealedItem === undefined) return;
+    revealSettled.current = true;
+    onRevealed(revealedItem);
+  });
   const focusOn = (target: HTMLElement | null | undefined): void => {
     const targetPath = target?.dataset["path"];
     if (targetPath !== undefined) focus(targetPath);
@@ -134,6 +162,7 @@ export function RepositoryTree({
     const item = row?.parentElement;
     const path = item?.dataset["path"];
     if (path === undefined) return;
+    revealSettled.current = true;
     onPress(path, item?.dataset["kind"] === "folder" ? "folder" : "file");
   };
 
@@ -165,6 +194,7 @@ export function RepositoryTree({
     const act = keys[event.key];
     if (act === undefined) return;
     event.preventDefault();
+    revealSettled.current = true;
     act();
   };
 
@@ -175,13 +205,13 @@ export function RepositoryTree({
       <EmptyState
         compact
         icon="folder"
-        title="No files on this branch"
-        description="A file shows here once it is committed."
+        title={extensions.length === 0 ? "No files on this branch" : emptyFolderWords(extensions)}
+        description={emptyDescription}
       />
     );
   }
   return (
-    <TreeContext value={{ projectId, commit, selected, tabbable, isUnfolded, onPress }}>
+    <TreeContext value={{ projectId, commit, extensions, selected, tabbable, isUnfolded, onPress }}>
       <ul
         ref={tree}
         role="tree"
@@ -280,7 +310,7 @@ function FolderGroup({
 }): ReactNode {
   const tree = useTree();
   const folder = useQuery(
-    projectQueries.repositoryFolder(tree.projectId, tree.commit, path, EVERY_FILE),
+    projectQueries.repositoryFolder(tree.projectId, tree.commit, path, tree.extensions),
   );
   return (
     <ul role="group" className="repository-tree-group">
@@ -296,7 +326,7 @@ function FolderGroup({
       )}
       {folder.data && folder.data.total === 0 && (
         <li role="none" className="repository-tree-note" style={levelStyle(level)}>
-          Empty folder
+          {emptyFolderWords(tree.extensions)}
         </li>
       )}
       {folder.data && (
