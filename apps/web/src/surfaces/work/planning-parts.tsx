@@ -24,9 +24,11 @@ import { DefinitionOfDoneStatements, ReportedMetBadge } from "./definition-of-do
 import { PartEditor } from "./part-editor.tsx";
 import {
   definitionOfDoneSummary,
+  noDefinitionOfDoneWords,
   planSummary,
   leavesReadyWords,
   statementsOf,
+  WRITTEN_ONCE_CONFIRMED,
 } from "./planning-words.ts";
 import { useQueued } from "./queue-parts.tsx";
 import { recordBlockElementId, type PartBlock } from "./record-blocks.ts";
@@ -106,11 +108,7 @@ export function DefinitionOfDoneBlock({ task, planner }: PartProps): ReactNode {
           met={started ? reportedMet : undefined}
         />
       ) : (
-        <p className="task-quiet">
-          {task.state === "shaping"
-            ? `Not written yet. ${WRITTEN_ONCE_CONFIRMED}`
-            : `Not written yet. ${planner} proposes it while planning, or write it yourself; a Task can't be Ready without one.`}
-        </p>
+        <p className="task-quiet">{noDefinitionOfDoneWords(task, planner)}</p>
       )}
     </RecordFold>
   );
@@ -177,8 +175,6 @@ function noPlanWords(state: Task["state"], planner: string): string {
     ? `Make a plan with ${planner} from the conversation, or write it yourself.`
     : `${planner} proposes it while planning, or write it yourself.`;
 }
-
-const WRITTEN_ONCE_CONFIRMED = "It is written once the Initiative is confirmed.";
 
 /** Where a part is confirmed: Ready waits for it. */
 const BEFORE_READY: readonly Task["state"][] = ["backlog", "planning"];

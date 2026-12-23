@@ -106,29 +106,21 @@ describe("the Publishing Task's words", () => {
     const inAutoMode = { ...grounds, initiative: { ...ACTIVE_ON_FULL, autoMode: true } };
 
     const plan = publishingTaskPlan(project, inAutoMode);
-    const definitionOfDone = publishingTaskDefinitionOfDone(
-      [],
-      project,
-      "initiative/usage-exports",
-      true,
-    );
 
     expect(plan).toContain("Auto mode: a merge, whatever the Project's publishing mode");
     expect(plan).not.toContain("a pull request from");
-    expect(definitionOfDone.at(-1)).toContain("Auto mode: a merge");
   });
 
-  it("keeps every statement of the Done Tasks once, in order, and then the whole change", () => {
+  it("keeps every statement of the Done Tasks once, in order, and adds none", () => {
     const tasks = [
       aTask({ definitionOfDone: ["The button shows.", "The file downloads."] }),
       aTask({ definitionOfDone: ["The file downloads.", "The admin sees it."] }),
     ];
 
-    expect(publishingTaskDefinitionOfDone(tasks, ADMIN_PANEL, "initiative/usage-exports")).toEqual([
+    expect(publishingTaskDefinitionOfDone(tasks)).toEqual([
       "The button shows.",
       "The file downloads.",
       "The admin sees it.",
-      "The whole change is in main by the base merged in with one merge commit, then main fast-forwarded.",
     ]);
   });
 
@@ -172,7 +164,7 @@ describe("the Publishing Task's words", () => {
       order: "a5",
       createdBy: ACTIVE_ON_FULL.createdBy,
     });
-    expect(task.definitionOfDone[0]).toBe("The button shows.");
+    expect(task.definitionOfDone).toEqual(["The button shows."]);
     expect(stateChange).toEqual({
       from: undefined,
       to: "ready",
@@ -182,6 +174,24 @@ describe("the Publishing Task's words", () => {
         reason:
           "added it as the Initiative's Publishing Task, its Plan, Definition of Done and Pipeline confirmed.",
       },
+    });
+  });
+
+  it("is made Ready with an empty Definition of Done when no Done Task has a statement", () => {
+    const doneTasks = [doneIn("admin-panel", "t-1", { definitionOfDone: [] })];
+
+    const { task } = createPublishingTask(
+      "publishing-1",
+      ADMIN_PANEL,
+      { ...grounds, doneTasks },
+      "a5",
+      at,
+    );
+
+    expect(task).toMatchObject({
+      state: "ready",
+      definitionOfDone: [],
+      definitionOfDoneConfirmed: true,
     });
   });
 });

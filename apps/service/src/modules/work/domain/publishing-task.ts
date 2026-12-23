@@ -71,7 +71,7 @@ export function publishingTaskTitle(
 export function publishingModeWords(
   project: PublishingProject,
   branch: string,
-  inAutoMode = false,
+  inAutoMode: boolean,
 ): string {
   return project.publishingMode === "push-and-pull-request" && !inAutoMode
     ? `a pull request from ${branch} into ${project.baseBranch}`
@@ -96,20 +96,14 @@ export function publishingTaskPlan(
 }
 
 /**
- * Every statement of the Done Tasks' Definitions of Done, each kept once in the order first met,
- * then that the whole change is in the base branch.
+ * Every statement of the Done Tasks' Definitions of Done, each kept once in the order first met.
+ * Empty when they have none. That the change is in the base branch is no statement of it: the
+ * Definition of Done is checked before Publish, which alone can make that true.
  */
 export function publishingTaskDefinitionOfDone(
   doneTasks: readonly Pick<Task, "definitionOfDone">[],
-  project: PublishingProject,
-  branch: string,
-  inAutoMode = false,
 ): string[] {
-  const statements = [...new Set(doneTasks.flatMap(({ definitionOfDone }) => definitionOfDone))];
-  return [
-    ...statements,
-    `The whole change is in ${project.baseBranch} by ${publishingModeWords(project, branch, inAutoMode)}.`,
-  ];
+  return [...new Set(doneTasks.flatMap(({ definitionOfDone }) => definitionOfDone))];
 }
 
 /** The union of the Done Tasks' Files to change. */
@@ -146,12 +140,7 @@ export function createPublishingTask(
       pipelineId,
       plan: publishingTaskPlan(project, grounds),
       filesToChange: publishingTaskFiles(doneTasks),
-      definitionOfDone: publishingTaskDefinitionOfDone(
-        doneTasks,
-        project,
-        branchOf(initiative),
-        initiative.autoMode,
-      ),
+      definitionOfDone: publishingTaskDefinitionOfDone(doneTasks),
       stateChangeCause: ADDED_BY_THE_OFFICE,
     },
     { order, createdBy: initiative.createdBy, initiativeId: initiative.id },

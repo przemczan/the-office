@@ -441,6 +441,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Before Start: **Confirmed** / **Not confirmed** with **Confirm**, and **Edit**; summary "<n> statements · not confirmed yet".
 - From Start on: the badge and summary "<n> of <m> Reported met", read from the Task's Stages, never worked out here.
 - Empty: "Not written yet." with "<Planner> proposes it while planning, or write it yourself; a Task can't be Ready without one."
+  - On a [Publishing Task](../2.1.4-initiatives.md#publishing-tasks): "None: the Initiative's Done Tasks in this Project have none.", summary "None".
 - Refusals: "The Definition of Done wasn't saved", "The Definition of Done wasn't confirmed".
 
 ### Devices

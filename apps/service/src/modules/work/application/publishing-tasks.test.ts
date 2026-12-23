@@ -166,6 +166,36 @@ describe("Publishing Tasks", () => {
     });
   });
 
+  it("is Ready with an empty Definition of Done when its Done Tasks have none, and the user starts it", async () => {
+    const { initiative, tasks } = await activeOnQuickFix([projectId]);
+    await end(tasks[0]!, "done");
+    const [publishing] = await publishingTasksOf(initiative);
+    expect(publishing).toMatchObject({ state: "ready", definitionOfDone: [] });
+
+    const started = await sendJson(work, "POST", `/tasks/${publishing!.id}/start`);
+
+    expect(started.status).toBe(200);
+    expect((await taskOf(publishing!)).state).toBe("in-progress");
+  });
+
+  it("goes back to Ready with its empty Definition of Done confirmed as it stands, once its Plan was edited", async () => {
+    const { initiative, tasks } = await activeOnQuickFix([projectId]);
+    await end(tasks[0]!, "done");
+    const [publishing] = await publishingTasksOf(initiative);
+    const path = `/tasks/${publishing!.id}`;
+
+    await sendJson(work, "PUT", `${path}/plan`, { plan: "Publish it after the release." });
+    expect((await taskOf(publishing!)).state).toBe("backlog");
+    const ready = await sendJson(work, "POST", `${path}/ready`, {
+      confirmPlanAndDefinitionOfDone: true,
+    });
+    expect(ready.status).toBe(200);
+    const started = await sendJson(work, "POST", `${path}/start`);
+
+    expect(started.status).toBe(200);
+    expect(await taskOf(publishing!)).toMatchObject({ state: "in-progress", definitionOfDone: [] });
+  });
+
   it("adds none for a Project whose branch holds nothing unpublished, nor after a Publishing Task's Drop", async () => {
     const { initiative, tasks } = await activeOnQuickFix([projectId, otherProjectId]);
     branches().published.add(otherProjectId);

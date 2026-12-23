@@ -517,8 +517,6 @@ describe.runIf(MODE === "live" && PUBLISH_CHECK === "merge" && TEST_PROJECT !== 
             await live("GET", `/tasks/${publishingTask.id}/stages`),
           ).stages;
           const started = (publishingStages ?? []).some(({ runs }) => runs.length > 0);
-          // Spec 2.1: "The whole change is in <base branch> by <publishing mode>", the mode in words.
-          const wholeChange = publishingTask.definitionOfDone.at(-1) ?? "";
           await note(
             `  "${publishingTask.title}" in ${publishingTask.projectId}, ${publishingTask.state}, started: ${started}; Pipeline ${publishingTask.pipelineId}`,
             `  added by ${JSON.stringify(added?.by)} into ${added?.to}`,
@@ -531,11 +529,9 @@ describe.runIf(MODE === "live" && PUBLISH_CHECK === "merge" && TEST_PROJECT !== 
           expect(started).toBe(false);
           expect(added).toMatchObject({ from: undefined, to: "ready", by: { kind: "office" } });
           expect(publishingTask.pipelineId).toBe(pipeline.id);
-          expect(publishingTask.definitionOfDone.slice(0, -1).toSorted()).toEqual(
+          expect(publishingTask.definitionOfDone.toSorted()).toEqual(
             [...a.definitionOfDone, ...b.definitionOfDone].toSorted(),
           );
-          expect(wholeChange.startsWith(`The whole change is in ${throwaway} by `)).toBe(true);
-          expect(wholeChange).toContain("merge");
           expect(publishingTask.filesToChange.toSorted()).toEqual([README, run.fileA].toSorted());
           expect(initiative.state).toBe("active");
 

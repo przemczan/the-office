@@ -1,5 +1,6 @@
 import type { Task } from "@the-office/contracts";
 import { NOT_STARTED, reportedMetCount } from "../../shell/work/work-words.ts";
+import { isPublishingTask } from "./initiative-words.ts";
 import { firstLine, withoutMarkdownMarks } from "./stage-words.ts";
 
 /** The Definition of Done as the user writes it, one statement per line; blank lines say nothing. */
@@ -25,17 +26,31 @@ export function leavesReadyWords(
 
 /** The Definition of Done's folded line: where it stands before Start, Reported met from then on. */
 export function definitionOfDoneSummary(
-  task: Pick<Task, "state" | "definitionOfDone" | "definitionOfDoneConfirmed">,
+  task: Pick<Task, "state" | "madeFor" | "definitionOfDone" | "definitionOfDoneConfirmed">,
   met: readonly number[],
 ): string {
   const statements = task.definitionOfDone;
-  if (statements.length === 0) return "Not written yet";
+  if (statements.length === 0) return isPublishingTask(task) ? "None" : "Not written yet";
   if (!NOT_STARTED.includes(task.state)) {
     return `${reportedMetCount(statements, met)} of ${statements.length} Reported met`;
   }
   const count = `${statements.length} ${statements.length === 1 ? "statement" : "statements"}`;
   return task.definitionOfDoneConfirmed ? count : `${count} · not confirmed yet`;
 }
+
+/** What a Task's empty Definition of Done reads; a Publishing Task's is The Office's, not planned. */
+export function noDefinitionOfDoneWords(
+  task: Pick<Task, "state" | "madeFor">,
+  planner: string,
+): string {
+  if (isPublishingTask(task)) return "None: the Initiative's Done Tasks in this Project have none.";
+  return task.state === "shaping"
+    ? `Not written yet. ${WRITTEN_ONCE_CONFIRMED}`
+    : `Not written yet. ${planner} proposes it while planning, or write it yourself; a Task can't be Ready without one.`;
+}
+
+/** What a part not written yet waits for in Shaping. */
+export const WRITTEN_ONCE_CONFIRMED = "It is written once the Initiative is confirmed.";
 
 /** What an empty Description reads, as the service words it in the Agents' Briefs. */
 export const NO_DESCRIPTION = "None: the title is all there is.";

@@ -171,6 +171,20 @@ describe("A Publishing Task's Stages", () => {
     ]);
   });
 
+  it("reach Publish with no Decision when its Definition of Done is empty", async () => {
+    pipelines = await startPipelinesApplication([
+      anAgentSession(aDoneResult("Checked.", "Nothing left.", [])),
+    ]);
+    const taskId = randomUUID();
+    putPublishingTask(taskId, { ...aPublishingRecord(), definitionOfDone: [] });
+
+    await walkStages(pipelines, [implement, publish], taskId);
+
+    expect(pipelines.decisions.on(taskId)).toEqual([]);
+    expect(pipelines.publishing.published.map(({ taskId: id }) => id)).toEqual([taskId]);
+    expect((await pipelines.tasks.read(taskId)).state).toBe("done");
+  });
+
   it("have their worktree removed once dropped, holding the branch", async () => {
     pipelines = await startPipelinesApplication();
     const taskId = randomUUID();
