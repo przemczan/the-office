@@ -47,15 +47,20 @@ export class SecretPaths {
 
   /**
    * The secret a candidate names by its names from the home folder, wherever they appear in it.
-   * What follows them is read inside the secret, `..` and all, to tell an open folder in it.
+   * What follows them is read inside the secret, `..` and all, to tell an open folder in it, or one
+   * the session is given readable.
    */
   private byHomeTail(candidate: string): string | undefined {
-    const { paths } = this.rules;
+    const { paths, readableFolders } = this.rules;
     const names = paths.names(candidate);
     return this.homeTails.find((tail) =>
       startsOf(names, tail.names).some((start) => {
         const rest = names.slice(start + tail.names.length);
-        return !this.isOpenInSecret(paths.resolve(tail.secret, rest.join("/")), tail.secret);
+        const path = paths.resolve(tail.secret, rest.join("/"));
+        return (
+          !this.isOpenInSecret(path, tail.secret) &&
+          !readableFolders.some((folder) => paths.isWithin(path, folder))
+        );
       }),
     )?.secret;
   }

@@ -39,7 +39,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Layer one, the permission profile:** what the session's shell and file tools may touch (read, edit, run, web), data on the Role card and edited there.
 - **Layer two, Authority:** what a person may do with Office tools, and when, one authority setting per tool area, group or tool on the Role card ([Authority](#authority)).
 - A Stage may narrow either layer, and which of the Project's commands it runs ([2.3.1](2.3.1-stages.md)), never widen it.
-- **Office rules in code** sit beneath both layers, and neither loosens them: Agents never change git (read-only `status`, `diff`, `log`, `show` only, every Stage; the one exception is the Caretaker with Allow changes on); the HEAD and branch check; worktree restore after tests; the secrets refusal; the [no-bypass](#no-bypass) refusal; one `PreToolUse` hook that sees every call the engine's own input validation lets through, before any rule decides.
+- **Office rules in code** sit beneath both layers, and neither loosens them: Agents never change git (read-only `status`, `diff`, `log`, `show`, `ls-files`, `check-ignore`, `grep` only, without the options that write a file or start a program, such as `git grep -O`, every Stage; the one exception is the Caretaker with Allow changes on); the HEAD and branch check; worktree restore after tests; the secrets refusal; the [no-bypass](#no-bypass) refusal; one `PreToolUse` hook that sees every call the engine's own input validation lets through, before any rule decides.
 - The Office sets no path-scoped deny rule, which would refuse before the hook; validation refusals show only in `result.permission_denials` and are logged from there.
 
 ## Language servers run Project code
@@ -350,7 +350,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## Reading records
 
-- Everyone also reads their session's skills folder, the [knowledge base](#the-knowledge-base) and the engine's output of their own background commands, and uses the Office tools.
+- Everyone also reads their session's skills folder, the [knowledge base](#the-knowledge-base), the engine's output of their own background commands and their session's saved tool results ([Secrets](#secrets)), and uses the Office tools.
 - Every session, Agent Stages included, can read every record with the Office tools: Projects, people, Tasks, Ideas, Initiatives, the links between them and all their Attachments, each by what it holds (`read_attachment`).
 - Every session also reads the Pipelines, office-wide and Project Pipelines, all or one by its id (`list_pipelines`), and the Stage templates (`list_stage_templates`), each Stage whole: its brief, duty, session, budget and routes.
 - `read_attachment` reads a text file, a document among them, and a PDF's text by numbered lines, in slices, a search for a phrase, and a line too long for one answer read on from a character.
@@ -444,6 +444,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - A token pasted for an engine is written there as the folder's credentials file, sits in no environment, and is refused to Agents as the folder is.
 - The engines' folder stays secret but for each engine's session transcripts, `<office-data>/engines/<id>/projects/`, which the Caretaker's Threads read, raw and nothing hidden, with Allow changes on or off.
 - That is an allow-list: the account files (`.credentials.json`, `.claude.json`, `settings.json`) and whatever else Claude Code keeps there stay refused, as do the engines' folder and an engine's folder named whole and a `..` path out of `projects/`.
+- A Claude Code session, its Sub-agents included, also reads its own saved tool results, the outputs too large for its context, in `<office-data>/engines/<id>/projects/<working folder's name>/<session id>/tool-results/`, with the file tools and in commands; Edit, Write and a command's redirected output stay refused there, as does another session's folder.
 - The API engine's conversation files, `<office-data>/sessions/<id>/conversation.json`, stay refused.
 - The list is kept apart from The Office's own files: every session but the Caretaker's with Allow changes on is refused The Office's own data as well; that one is refused the secrets only, and the Caretaker's read-only Thread reads the engines' transcripts besides.
 - A `.env` inside the worktree stays readable.
@@ -547,7 +548,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Command decisions on what a command reaches are made in the hook too: the container runtime rule refuses a command driving a container runtime ([container-runtime.md](../container-runtime.md)), and beside it the `office-reach-commands` rule refuses one naming The Office's own address or database ([No bypass](#no-bypass)).
 - Refusals are logged from the hook's own decisions, `permission_denied` messages and `result.permission_denials`; the `PermissionDenied` hook is not relied on, since it fires for none of them.
 - The Bash rules apply alone.
-- The hook alone fences Read, Grep, Glob and LSP to the session's folders (the worktree on a Task, the base branches in chat, and, read-only on a Task, every other Project's base branch) and its skills folder, and lets a session read the engine's output files of its own background commands (the engine's temporary folder, then the working folder's name, the session id and `tasks`).
+- The hook alone fences Read, Grep, Glob and LSP to the session's folders (the worktree on a Task, the base branches in chat, and, read-only on a Task, every other Project's base branch) and its skills folder, and lets a session read the engine's output files of its own background commands (the engine's temporary folder, then the working folder's name, the session id and `tasks`) and its own saved tool results ([Secrets](#secrets)).
 - `permissions.blockReadsOutsideWorkingDirectories` is off: under it the engine also judges every shell command and refuses, past the hook's allow, any it can't show reads only inside (a variable in braces, another folder named), with no approval surface to ask (the engine check's `permissions.read-fence-off`).
 - Shell reads outside run wherever the profile allows the command, and are accepted under the threat model.
 - Without the fence the engine loads the instruction files (`CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `.claude/rules/`) of every folder above the session's as the Project's own, the user's `~/.claude/CLAUDE.md` among them when the Office data directory is under their home folder, so `claudeMdExcludes` names each of them; a Project's own instructions, inside the worktree, still load.

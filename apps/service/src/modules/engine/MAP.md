@@ -26,7 +26,7 @@
 - `apiKeyHelper` goes in session settings only, naming the key file; `auth status` can't see a key-signed folder, so `account` reads the key file. A pasted token is told by `refreshToken: null` in `.credentials.json`.
 - Claude Code logins are exclusive under `loginChanges`. `EngineAccountsModule` is held by `AppModule` only; tests override `ClaudeCodeAccounts`, `CodexAccounts`, `CopilotCliAccounts`; the end-to-end service binds the `StandIn…Accounts`.
 - Strict MCP config is always on (a Project's `.mcp.json` would otherwise start). The API loop judges an MCP call once, before it runs; Office tools are judged again as they run.
-- The Office rules hook is the only fence of Read/Grep/Glob (the engine's read fence is off). `readableInSecrets` is an allow-list (`engines/<id>/projects/` only). Workstation sessions judge secrets before their own folders (`SecretPaths.byPath`).
+- The Office rules hook is the only fence of Read/Grep/Glob (the engine's read fence is off). `readableInSecrets` is an allow-list (`engines/<id>/projects/` only); a session's own `tool-results/` there is one of its `readableFolders`. Workstation sessions judge secrets before their own folders (`SecretPaths.byPath`).
 - `SessionRules.filesSpaceRoots` is a function read at each check, never a list kept at session start: a newly saved Files space folder is refused at once. Every engine but the scripted one passes `FilesSpaceRoots` to `sessionOfficeRules`.
 - The container runtime deny's accepted limit: an indirect call (an npm script running `docker compose`) passes ([docs/container-runtime.md](../../../../../docs/container-runtime.md)). A new writing program goes in `WRITING_PROGRAMS`, a path-valued option in `PATH_VALUED`.
 - `.devcontainer/` writes are refused naming `WRITE_RUN_ENVIRONMENT_DEFINITION_TOOL` (declared in `office-rules.ts`).
@@ -107,7 +107,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `claude-code-cli-accounts.fixtures.ts`: FAKE_CLAUDE, TOKEN, API_KEY, folder, officeData, accounts, setUpEachTest
 - `claude-code-cli-accounts.ts`: ClaudeCodeCli, ClaudeCodeCliAccounts
 - `engine-credentials.ts`: writePastedToken, writeApiKey, removeEngineCredentials, removeApiKey, apiKeyFileOf, apiKeyHelperOf, holdsLogin, holdsPastedToken
-- `engine-task-folder.ts`: engineTaskFolder
+- `engine-output-folders.ts`: engineTaskFolder, toolResultsFolder
 - `language-server-plugin.ts`: languageServerManifest, writeLanguageServerPlugin
 - `listed-models.ts`: listedClaudeModels
 - `mcp-config-file.ts`: McpConfig, McpConfigFile
@@ -126,7 +126,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `stream-events.ts`: StreamEvents, userMessage, isInit, engineStopped
 - `tool-refusals.ts`: ToolRefusals
 - `usage-window-start.ts`: WINDOW_START_MODEL, resultTokens, windowStartOf
-- Tests: background-tasks.full.test.ts, background-tasks.test.ts, claude-code-cli-accounts.full.test.ts, claude-code-cli-accounts.test.ts, engine-task-folder.full.test.ts, language-server-plugin.full.test.ts, listed-models.test.ts, mcp-config-file.test.ts, office-rules-hook.test.ts, refused-turns.test.ts, sdk-events.full.test.ts, sdk-events.test.ts, session-carry-over.test.ts, session-forget.test.ts, start-check.full.test.ts, start-check.test.ts, stream-events.full.test.ts, tool-refusals.full.test.ts
+- Tests: background-tasks.full.test.ts, background-tasks.test.ts, claude-code-cli-accounts.full.test.ts, claude-code-cli-accounts.test.ts, engine-output-folders.full.test.ts, language-server-plugin.full.test.ts, listed-models.test.ts, mcp-config-file.test.ts, office-rules-hook.test.ts, refused-turns.test.ts, sdk-events.full.test.ts, sdk-events.test.ts, session-carry-over.test.ts, session-forget.test.ts, session-office-rules.test.ts, start-check.full.test.ts, start-check.test.ts, stream-events.full.test.ts, tool-refusals.full.test.ts
 
 ### adapters/claude-code-p/
 

@@ -187,7 +187,7 @@ describe("AgentStageRunner", () => {
     });
     const briefed = "- test (Test): `npm test`";
     expect(request?.record).toContain(
-      `read-only git (git status, git diff, git log, git show):\n\n${briefed}`,
+      `read-only git (git status, git diff, git log, git show, git ls-files, git check-ignore, git grep):\n\n${briefed}`,
     );
     expect(request?.record).not.toContain("npm run build");
     const [ahead] = pipelines.stageThreads.askedAhead;

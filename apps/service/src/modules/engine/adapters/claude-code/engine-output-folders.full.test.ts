@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linux } from "../../../../platform/os/linux.js";
-import { engineTaskFolder } from "./engine-task-folder.js";
+import { engineTaskFolder } from "./engine-output-folders.js";
 
 // The folders are the ones the engine wrote a background command's output to in task 06's probes.
 describe("engineTaskFolder", () => {

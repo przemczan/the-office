@@ -26,7 +26,10 @@ export interface ReadableInSecret {
 export interface SessionRules {
   /** The folder the session works in, a Task's worktree: the only one it edits. */
   readonly workingFolder: string;
-  /** The folders it reads besides, such as its skills folder. */
+  /**
+   * The folders it reads besides, such as its skills folder; one inside a secret, such as the
+   * session's saved tool results in its engine's folder, is open to it.
+   */
   readonly readableFolders: readonly string[];
   readonly profile: PermissionProfile;
   /**

@@ -112,6 +112,13 @@ describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
       "git -C sub checkout main",
       "git -c core.pager=less log",
       "git log --output=log.txt",
+      "git grep -O TODO",
+      "git grep -Oless TODO",
+      "git grep -nO TODO",
+      "git grep --open-files-in-pager=less TODO",
+      "git grep --open-files TODO",
+      "git grep -e -- -Oless",
+      "git ls-files | xargs git rm",
       "npm test && git add .",
       `bash -c "git reset --hard"`,
       "echo $(git stash)",
@@ -128,6 +135,10 @@ describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
       "git log --oneline -5",
       "git -C sub show HEAD:README.md",
       "git --version",
+      "git ls-files -- 'src/*.ts'",
+      "git check-ignore -v dist",
+      "git grep -n TODO -- src",
+      "git grep --only-matching -eOffice",
       `grep -rn "git commit" .`,
       `echo "git push"`,
       "npm run git-hooks",
@@ -483,7 +494,7 @@ describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
         expect(planner.decide(command("git show HEAD:README.md | head -20"))).toEqual({
           allowed: false,
           reason:
-            "Not allowed in this session: commands other than read-only git (status, diff, log, show), alone or in a pipe; read files with Read and search them with Grep instead.",
+            "Not allowed in this session: commands other than read-only git (status, diff, log, show, ls-files, check-ignore, grep), alone or in a pipe; read files with Read and search them with Grep instead.",
         });
       });
 
