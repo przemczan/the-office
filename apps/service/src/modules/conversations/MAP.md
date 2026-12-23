@@ -302,7 +302,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `sub-agents-and-processes.ts`: FollowedSession, SubAgentMessagesRead, ProcessOutputRead, SubAgentsAndProcesses, SessionFollowing
 - `task-conversations.ts`: TaskConversations
 - `task-thread-setups.ts`: TaskThreadRequest, taskThreadRequest, TaskThreadSetup, TaskThreadSource, TaskThreadSetups
-- `task-tokens.ts`: EngineIdTokens, TaskTokens
+- `task-tokens.ts`: EngineIdTokens, ConsultationTokens, TaskTokens
 - `test-target-proposals.ts`: TestTargetProposals
 - `thread-cards.ts`: ThreadCards
 - `thread-contexts.ts`: ThreadReading, ThreadContexts

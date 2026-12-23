@@ -55,6 +55,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Bin (of a Files space), bin period**: [2.17 The bin](2.17-files-space.md#the-bin); [2.17 Bin period](2.17-files-space.md#bin-period)
 - **Branch picker**: screen: [Project page › The Branch picker](screens/project-page.md#the-branch-picker); [2.15 What it runs from](2.15-actions.md#what-it-runs-from)
 - **Brief**: [2.5 The Brief](2.5-context-policy.md#the-brief)
+- **Budget (a Stage's)**: [2.3.1 A Stage's Budget](2.3.1-stages.md#a-stages-budget); screen: [Pipeline flow editor](screens/pipeline-flow-editor.md)
 - **Bug Task Decision**: [2.4.2 The Bug Task Decision](2.4.2-decisions.md#the-bug-task-decision); screen: [Decision card › The Bug Task card](screens/decision-card.md#the-bug-task-card)
 
 ### C
@@ -577,6 +578,7 @@ Where each default lives, by page:
   - [A person's headline state on the Live view](2.2-people.md#a-persons-headline-state-on-the-live-view)
 - 2.3.1 Stages
   - [A Stage names a Role or a duty](2.3.1-stages.md#a-stage-names-a-role-or-a-duty)
+  - [A Stage's Budget](2.3.1-stages.md#a-stages-budget)
   - [An Agent Stage's Project commands](2.3.1-stages.md#an-agent-stages-project-commands)
   - [An Agent Stage's Office tools](2.3.1-stages.md#an-agent-stages-office-tools)
   - [An Agent Stage's message names the Stages after it](2.3.1-stages.md#an-agent-stages-message-names-the-stages-after-it)

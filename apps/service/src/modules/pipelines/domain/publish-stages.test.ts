@@ -73,7 +73,7 @@ describe("withPublishStages, read through asFlow", () => {
       role: "developer",
       brief: RESOLVE_TEMPLATE_BRIEF,
       session: "fresh",
-      budget: 620_000,
+      budget: 250_000,
       mergeBaseFirst: true,
       templateId: RESOLVE_TEMPLATE_ID,
       routes: [{ ...plainRoute(RESOLVE_TEST_KEY), toName: "Test after Resolve" }],
@@ -159,12 +159,6 @@ describe("withPublishStages, read through asFlow", () => {
 
     expect(stageOf(flow, "ship").routes[0]).toMatchObject({ to: `${RESOLVE_KEY}-2` });
     expect(stageOf(flow, `${RESOLVE_TEST_KEY}-2`).routes[1]).toMatchObject({ to: "ship" });
-  });
-
-  it("gives a second Publish's Resolve the budget of the Pipeline's own Agent Stages, not the first Resolve's", () => {
-    const flow = asFlow([implement, keptPublishStage(), keptPublishStage({ key: "ship" })]);
-
-    expect(stageOf(flow, `${RESOLVE_KEY}-2`)).toMatchObject({ budget: 450_000 });
   });
 
   it("never draws a chain for a Stage already of the Publish kind, so reading twice changes nothing", () => {

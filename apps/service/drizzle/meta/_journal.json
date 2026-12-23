@@ -1800,6 +1800,13 @@
       "when": 1797939496730,
       "tag": "0256_queue_held_by_other_work",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1798011804862,
+      "tag": "0257_stage_budgets_of_their_own",
+      "breakpoints": true
     }
   ]
 }

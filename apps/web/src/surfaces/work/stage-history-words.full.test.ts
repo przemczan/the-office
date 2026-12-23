@@ -302,7 +302,7 @@ describe("runResultText", () => {
     expect(runResultText(stage, aRun({ outcome: failed({ error: "One\nTwo" }) }))).toBe("One\nTwo");
     const budgetReached = { used: 120_000, budget: 100_000 };
     expect(runResultText(stage, aRun({ outcome: failed({ budgetReached }) }))).toBe(
-      "The Task reached its budget: 120k of 100k tokens.",
+      "The Stage reached its budget: 120k of 100k tokens.",
     );
   });
 

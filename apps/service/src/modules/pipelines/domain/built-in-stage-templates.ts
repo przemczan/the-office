@@ -16,7 +16,7 @@ const REVIEW_THE_DIFF_KEY = "review-the-diff";
 
 /**
  * The built-in Resolve template (spec §2.3.4, "The Resolve Stage"), which the built-ins' Resolve
- * Stages are linked to; migration 0207 writes it.
+ * Stages are linked to; migration 0207 writes it, and 0257 its budget.
  */
 export const resolveStageTemplate: StageTemplate = {
   id: RESOLVE_TEMPLATE_ID,

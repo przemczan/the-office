@@ -387,7 +387,7 @@ function failedWhy(outcome: Extract<StageOutcome, { status: "failed" }>): string
     outcome.cutShort && "its Agent's turn cut short",
     outcome.refused && refusedWords(outcome.refused),
     outcome.budgetReached &&
-      `the Task's ${outcome.budgetReached.used} tokens reached the Stage's budget of ${outcome.budgetReached.budget}`,
+      `the Stage's own ${outcome.budgetReached.used} tokens reached its budget of ${outcome.budgetReached.budget}`,
     outcome.baseMoved && baseMovedWords(outcome.baseMoved.conflictedFiles),
     outcome.branchMoved && "the branch had moved outside The Office",
     outcome.afterPublishingFailed && publishedWords(outcome.afterPublishingFailed),
@@ -490,7 +490,7 @@ function gateActorWords({ byUser, person }: GateAction): string {
 const WALK_DECISION_WORDS: Readonly<Record<WalkDecisionKind, string>> = {
   "no-retries-left": "The Stage failed with no failure route left",
   "route-limit": "The route the walk would follow was at its limit",
-  budget: "The Task's tokens reached the Stage's budget",
+  budget: "The Stage's own tokens reached its budget",
   // Asked before Publish, or as a Pipeline without one ended.
   "definition-of-done": "The Definition of Done wasn't reported met",
   restart: "The Office restarted during the Stage",

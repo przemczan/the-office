@@ -74,6 +74,7 @@ import type {
   StageCommandPurpose,
   StageCommandRun,
 } from "../domain/stage-command-run.js";
+import type { ConsultationTokens } from "../domain/stage-budget.js";
 import type { StagePermissions } from "../domain/stage-permissions.js";
 import type { Landing, PublishTarget } from "../domain/stage.js";
 import type { AgentCommand, AgentCommandEnd } from "../domain/agent-command.js";
@@ -1009,16 +1010,13 @@ export class StageDecisionsForTests extends StageDecisions {
   }
 }
 
-/** Conversations' count of each Task's tokens: none unless a test puts them. */
+/** The Consultations on each Task, as Conversations counts them: none unless a test puts them. */
 @Injectable()
 export class TaskUsageForTests extends TaskUsage {
-  readonly tokens = new Map<string, number>();
-  /** Tells of each read, as the runner checks a budget before an engine call. */
-  observe: ((taskId: string) => void) | undefined = undefined;
+  readonly consultations = new Map<string, readonly ConsultationTokens[]>();
 
-  budgetTokensSoFar(taskId: string): Promise<number> {
-    this.observe?.(taskId);
-    return Promise.resolve(this.tokens.get(taskId) ?? 0);
+  consultationsOn(taskId: string): Promise<readonly ConsultationTokens[]> {
+    return Promise.resolve(this.consultations.get(taskId) ?? []);
   }
 }
 

@@ -61,7 +61,7 @@ describe("GET /api/pipelines/:id", () => {
         duty: "implements",
         brief: RESOLVE_TEMPLATE_BRIEF,
         session: "fresh",
-        budget: 450_000,
+        budget: 250_000,
         mergeBaseFirst: true,
         templateId: "resolve",
         routes: [

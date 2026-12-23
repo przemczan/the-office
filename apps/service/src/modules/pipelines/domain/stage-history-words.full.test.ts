@@ -210,7 +210,7 @@ describe("stageHistoryWords", () => {
     );
 
     expect(words).toContain(
-      "Outcome: failed (paused by the user; the Task's 120000 tokens reached the Stage's budget of 100000).",
+      "Outcome: failed (paused by the user; the Stage's own 120000 tokens reached its budget of 100000).",
     );
     expect(words).toContain("still running.");
     expect(words).toContain("Outcome: none yet, as the run is still going on.");

@@ -2757,7 +2757,7 @@ describe("a person's Thread on a Task", () => {
     expect(text).not.toContain("The record of the Task");
   });
 
-  it("answers beside the person's running Stage, and its tokens stay out of the budget", async () => {
+  it("answers beside the person's running Stage, and its tokens are no Consultation's, so they stay out of every budget", async () => {
     await startWith(started(...aTurn("brief", "It reads the session cookie.")));
     const thread = await aPersonsThread();
     const home = thread.home;
@@ -2770,7 +2770,7 @@ describe("a person's Thread on a Task", () => {
 
     expect((await threads.read(thread.id)).tokens).not.toEqual(NO_TOKENS);
     const taskId = home.kind === "task" ? home.taskId : "";
-    await expect(new TaskTokens(repository).budgetTokensSoFar(taskId)).resolves.toBe(0);
+    await expect(new TaskTokens(repository).consultationsOn(taskId)).resolves.toEqual([]);
   });
 
   it("swaps the Planner's running session's tools once the Task is Ready", async () => {

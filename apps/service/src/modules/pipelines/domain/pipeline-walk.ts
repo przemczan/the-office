@@ -80,7 +80,7 @@ export type WalkQuestion =
       readonly others: readonly Route[];
       readonly note: string | undefined;
     }
-  /** The Task's tokens reached the Stage's budget before an engine call. */
+  /** The Stage's own tokens reached its budget before an engine call. */
   | { readonly kind: "budget"; readonly stage: Stage; readonly reached: BudgetReached }
   /**
    * The Office restarted during the Stage `RESTARTS_ASKED_AT` times in a row: it runs again only
@@ -684,7 +684,7 @@ function afterNoRetriesLeft(
 }
 
 /**
- * The Task's tokens reached the Stage's budget, which always asks the user (spec §2.3), never a
+ * The Stage's own tokens reached its budget, which always asks the user (spec §2.3), never a
  * loop: a raise runs the Stage again as it was briefed; the raise itself is replayed by
  * `stageBudget`.
  */

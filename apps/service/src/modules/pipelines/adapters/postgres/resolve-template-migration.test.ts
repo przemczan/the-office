@@ -34,6 +34,12 @@ async function applyMigration(transaction: Transaction): Promise<void> {
   }
 }
 
+/** The template as 0207 wrote it, before 0257 gave it its own budget. */
+const templateBefore0257 = {
+  ...resolveStageTemplate,
+  stage: { ...resolveStageTemplate.stage, budget: 620_000 },
+};
+
 async function templatesNamedResolve(
   transaction: Transaction,
 ): Promise<{ id: string; stage: Stage }[]> {
@@ -51,7 +57,7 @@ describe("migration 0207", () => {
       return templatesNamedResolve(transaction);
     });
 
-    expect(after).toEqual([resolveStageTemplate]);
+    expect(after).toEqual([templateBefore0257]);
   });
 
   it("adds nothing when it ran already, or the user has a template named Resolve", async () => {

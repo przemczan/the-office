@@ -1,20 +1,14 @@
 /**
  * The built-in Resolve Stage template (spec §2.3.4, "The Resolve Stage"): an Agent Stage with Merge
  * the base first on, which the conflict chain's Resolve Stages are linked to. Migration 0207 writes
- * the same into `stage_templates`.
+ * it into `stage_templates`, and 0257 its budget.
  */
 export const RESOLVE_TEMPLATE_ID = "resolve";
 
 export const RESOLVE_TEMPLATE_NAME = "Resolve";
 
-/** The template's budget: the largest built-in Agent Stage's, Implement's 370k, plus 250k. */
-export const RESOLVE_TEMPLATE_BUDGET = 620_000;
-
-/**
- * The tokens Resolve may use beyond the Pipeline's other Agent Stages, whose budgets count the whole
- * Task's tokens (spec §2.3.5, "The move to routes back and Publish Stages").
- */
-export const RESOLVE_BUDGET_ABOVE = 250_000;
+/** The budget of the template and of every Resolve Stage drawn after a Publish conflict. */
+export const RESOLVE_TEMPLATE_BUDGET = 250_000;
 
 /** What Resolve's Agent is told beside the merge's own section (`pipelines.resolve-brief`). */
 export const RESOLVE_TEMPLATE_BRIEF =

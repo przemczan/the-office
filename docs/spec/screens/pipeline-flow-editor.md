@@ -252,7 +252,7 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
     - **Who works it**: grouped choices, **Duties** ("<duty> · <holder name · title>" or "… · nobody holds it"; hint "A duty's holder when the Stage starts, as Settings › Duties sets, or a person with a Task limit") and **People** ("<name> · <title>", only those hired with a Task limit; one the Stage names that no longer qualifies stays listed with "(nobody fills it)", "(let go)" or "(talks only)").
     - **Session**: "Fresh, with a brief" or "Continue the previous Stage's session" (only with the same Role or duty in the Stage before; hint "Continuing needs the same Role or the same duty in the Stage before").
     - **Merge the base first**: a checkbox, off for a new Stage; hint "As it starts, The Office merges the base into the Task's branch and leaves any conflicts for the Agent to resolve."
-    - **Budget**: a number, suffix "k tokens", hint "Reaching it asks you"; kept as typed until it is a number above 0.
+    - **Budget**: a number, suffix "k tokens", hint "Counts this Stage's own tokens over all its runs. Reaching it asks you."; kept as typed until it is a number above 0.
     - **Effort**: "Person's effort" or one of the efforts; hint "Wins over the person's and the Project's; one the engine type doesn't take gives way to the person's".
     - **Context limits**: "Office default (100k / 180k)", "Set for this Stage" (a **Soft limit** and a **Hard limit**, in k tokens) or "No limit" (never restarts on context size).
     - **Brief**: hint "Filled with the Task's Plan, Definition of Done and earlier results".

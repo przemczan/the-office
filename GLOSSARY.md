@@ -356,6 +356,10 @@ _Avoid_: Freeze, suspend, hold the Initiative
 The action on a paused Initiative's page that resumes exactly the Tasks its Pause paused, leaving a Task the user paused themselves Paused, and lets its queued Tasks start as the queue allows; while the fire alarm is on, those Tasks resume at the all clear.
 _Avoid_: Unpause, unfreeze, restart the Initiative
 
+**Budget** (a Stage's):
+An Agent Stage's limit on its own tokens (input, output and cache writes) over all its runs since the Task's latest Start over, with the Consultations it asked for; reaching it asks the user to raise it. See [2.3.1](docs/spec/2.3.1-stages.md#a-stages-budget).
+_Avoid_: Token limit, cap, quota
+
 **Usage estimate**:
 What a Ready Task's whole Pipeline is expected to use on each engine it uses, in the measures ticked in Settings › Office limits (tokens, the 5-hour window, the 7-day window, cost); from done Tasks of the same Project and Pipeline, else the Planner's estimate in the Plan.
 _Avoid_: Budget (a Stage's token limit), forecast, quota estimate

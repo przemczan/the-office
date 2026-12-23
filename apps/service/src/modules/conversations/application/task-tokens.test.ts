@@ -15,15 +15,33 @@ function tokensOf(threads: readonly Thread[]): TaskTokens {
   return new TaskTokens(repository as unknown as ThreadRepository);
 }
 
-describe("a Task's tokens against a Stage's budget", () => {
-  it("counts its Stage Threads and Consultations, never a person's Thread", async () => {
-    const consultation = { decisionId: "d", askerThreadId: "t", askerRoleKey: undefined };
+const asked = (decisionId: string, askerThreadId: string) => ({
+  consultation: { decisionId, askerThreadId, askerRoleKey: undefined },
+});
+
+describe("a Task's Consultations, for its Stages' budgets", () => {
+  it("lists them with who asked, a chained one as the outermost, and no other Thread", async () => {
+    const startedAt = new Date("2026-12-01T10:00:00Z");
     const tokens = tokensOf([
       used(100, { stageThread: true }),
-      used(20, { consultation }),
       used(3, {}),
+      used(20, { id: "outer", startedAt, ...asked("first", "stage-thread") }),
+      used(7, { id: "inner", ...asked("second", "outer") }),
+      used(5, { ...asked("third", "inner") }),
     ]);
 
-    await expect(tokens.budgetTokensSoFar(home.taskId)).resolves.toBe(120);
+    const outermost = { decisionId: "first", startedAt, askingThreadId: "stage-thread" };
+    await expect(tokens.consultationsOn(home.taskId)).resolves.toEqual([
+      { tokens: 20, ...outermost },
+      { tokens: 7, ...outermost },
+      { tokens: 5, ...outermost },
+    ]);
+  });
+
+  it("leaves cache reads out", async () => {
+    const counts = { input: 1, output: 2, cacheCreation: 4, cacheRead: 1_000 };
+    const tokens = tokensOf([used(0, { tokens: counts, ...asked("first", "stage-thread") })]);
+
+    await expect(tokens.consultationsOn(home.taskId)).resolves.toMatchObject([{ tokens: 7 }]);
   });
 });

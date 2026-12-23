@@ -1032,7 +1032,7 @@ describe("StageThreads", () => {
     ]);
   });
 
-  it("tells each turn's tokens, which count toward the Task's budgets", async () => {
+  it("tells each turn's tokens, which count toward its Stage's budget", async () => {
     await startWith(started(...aTurn({ status: "done" })));
     const request = aStage({ roleKey: aPerson("Ada") });
     await anAnsweredDecision(request.taskId, aPerson("Jan"));
@@ -1040,9 +1040,7 @@ describe("StageThreads", () => {
     const { turn } = await aStageRun(request);
 
     expect(turn.tokens).toEqual(USAGE);
-    // Counted without cache reads.
-    expect(await app.get(TaskTokens).budgetTokensSoFar(request.taskId)).toBe(3 + 120 + 26_000);
-    // The Stage Threads alone, by the engine id their sessions spend on.
+    // Without cache reads, the Stage Threads alone, by the engine id their sessions spend on.
     expect(await app.get(TaskTokens).stageTokensSoFar(request.taskId)).toEqual([
       { engineId: "claude-code", tokens: 3 + 120 + 26_000 },
     ]);

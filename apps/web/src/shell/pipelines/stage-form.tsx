@@ -282,7 +282,7 @@ function BudgetInput({
   return (
     <Input
       label="Budget"
-      hint="Reaching it asks you"
+      hint="Counts this Stage's own tokens over all its runs. Reaching it asks you."
       type="number"
       min={1}
       suffix="k tokens"

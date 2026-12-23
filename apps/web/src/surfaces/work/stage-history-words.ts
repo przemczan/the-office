@@ -172,7 +172,7 @@ export function runResultText({ stage, state }: TaskStage, run: StageRun): strin
     case "needs-decision":
       return outcome.question;
     case "failed":
-      if (outcome.budgetReached) return `The Task ${budgetWords(outcome.budgetReached)}.`;
+      if (outcome.budgetReached) return `The Stage ${budgetWords(outcome.budgetReached)}.`;
       if (outcome.interrupted === "usage-window" && outcome.refusedTurn) {
         return usageWindowHeldWords(outcome.refusedTurn);
       }

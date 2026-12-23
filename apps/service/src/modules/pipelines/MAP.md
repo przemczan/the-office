@@ -184,7 +184,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-runs.schema.ts`: stageRuns
 - `stage-templates.schema.ts`: stageTemplates
 - `task-stages.schema.ts`: taskStages
-- Tests: built-in-setup-briefs-migration.test.ts, onboard-actions-brief-migration.test.ts, pipeline-flows-migration.test.ts, postgres-project-pipeline-repository.test.ts, postgres-stage-run-repository.test.ts, postgres-stages-as-flows.test.ts, project-pipelines-legacy-migration.test.ts, project-setting-briefs-migration.test.ts, project-setting-proposal-tools-retired-migration.test.ts, publish-a-branch-migration.test.ts, resolve-template-migration.test.ts, set-up-brief-migration.test.ts, stage-duties-migration.test.ts, stage-positions-migration.test.ts
+- Tests: built-in-setup-briefs-migration.test.ts, onboard-actions-brief-migration.test.ts, pipeline-flows-migration.test.ts, postgres-project-pipeline-repository.test.ts, postgres-stage-run-repository.test.ts, postgres-stages-as-flows.test.ts, project-pipelines-legacy-migration.test.ts, project-setting-briefs-migration.test.ts, project-setting-proposal-tools-retired-migration.test.ts, publish-a-branch-migration.test.ts, resolve-template-migration.test.ts, set-up-brief-migration.test.ts, stage-budgets-migration.test.ts, stage-duties-migration.test.ts, stage-positions-migration.test.ts
 
 ### adapters/prompt-templates/
 
@@ -286,7 +286,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `publish-result.ts`: PublishResult, PUBLISH_RESULTS, DONE_PUBLISH_RESULTS, publishResultOf, PUBLISH_RESULT_NAMES, isPublishResultTest
 - `publish-stages.ts`: KeptPublishStage, RESOLVE_KEY, RESOLVE_TEST_KEY, RESOLVE_GATE_KEY, CONFLICT_ROUTE_LIMIT, RESOLVE_TEST_COMMAND, ENDED_CONFLICT, withPublishStages
 - `publish.ts`: CommitMessage, RemoteBranch, ResolveStart, ResolveEnd, BaseTakenIn, Publication, publishedMessage, publishOutcome, shippedWork, publishedVariables, UnfinishedPublication, unfinishedPublication, publishedSummary, afterPublishingFailedOutcome, shippedOutcome, continuedOutcome
-- `resolve-template.ts`: RESOLVE_TEMPLATE_ID, RESOLVE_TEMPLATE_NAME, RESOLVE_TEMPLATE_BUDGET, RESOLVE_BUDGET_ABOVE, RESOLVE_TEMPLATE_BRIEF
+- `resolve-template.ts`: RESOLVE_TEMPLATE_ID, RESOLVE_TEMPLATE_NAME, RESOLVE_TEMPLATE_BUDGET, RESOLVE_TEMPLATE_BRIEF
 - `restart-refused.ts`: RestartRefused
 - `route-choices.ts`: END_ROUTE_KEY, ChoiceRow, choiceRowsOf, hasChoiceRows, routeTargetName, NamedChoice, namedChoice, atItsLimit, choiceCountWords
 - `route.ts`: Route, RouteLimit, ROUTE_LIMIT_MAX, ROUTE_BACK_LIMIT, GivenRoute, defaultRouteLimit, ENDED_FAILED, ConditionGroup, ConditionTest, StageTestOutcome, StageTest, DefinitionOfDoneTest, CommandTest, ChoiceTest, choiceCondition, agentChoiceOf, choiceRoutesOf, hasChoiceTest, StagePlace, StagePosition, plainRoute, isFailureRoute, isConditionGroup, testsOf, namedRoutes, unnamedRoutes, commandKeysOfRoutes
@@ -294,7 +294,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `script-stage-outcome.ts`: scriptStageOutcome, installFailure
 - `staffing-decision.ts`: STAFFING_OPTIONS, staffingHoldReason, staffingDecision
 - `stage-boundary.ts`: startsAtStageBoundary
-- `stage-budget.ts`: stageBudget, budgetReached, budgetOutcome, tokensWords
+- `stage-budget.ts`: ConsultationTokens, stageBudget, stageTokensUsed, budgetReached, budgetOutcome, tokensWords
 - `stage-command-run.ts`: CommandOutcome, CommandRun, MovedFiles, ScriptCommandRun, StageCommandPurpose, ConditionCommandTest, StageCommandRun, StageCommandRunWithOutput, Installation, installRuns, failedInstall, commandRunsOf, conditionRunsOf, howItEnded
 - `stage-commands.ts`: missingCommandsOnStages, commandsWords
 - `stage-commit.ts`: UPDATE_BRANCH_TOOL, ConflictHandling, BranchUpdate, ExpectedHead, stageCommitMessage, headProblem, branchKept, BRANCH_NEWS, branchUpdateWords, PublishingBranchPush, withPushWords, pushFailedWords, branchMovedWords

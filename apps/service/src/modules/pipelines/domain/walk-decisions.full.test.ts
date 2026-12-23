@@ -290,10 +290,9 @@ describe("the budget Decision", () => {
     expect(decision).toMatchObject({
       kind: "budget",
       draft: {
-        question:
-          '"Implement" reached its budget: the Task has used 300k tokens of 250k. Raise it?',
+        question: '"Implement" reached its budget: it has used 300k tokens of 250k. Raise it?',
         context: expect.stringContaining(
-          "The budget counts the input, output and cache-write tokens of the Task's Threads so far, leaving out cache reads.",
+          "The budget counts this Stage's own input, output and cache-write tokens over all its runs, with the Consultations it asked for, leaving out cache reads.",
         ),
         options: ["Raise it to 400k", "Drop the Task"],
       },

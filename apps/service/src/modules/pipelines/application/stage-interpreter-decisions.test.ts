@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   A_WAITING_RESULT,
   aDoneResult,
+  aTurn,
   anAgentSession,
   anAskedDecision,
   answerAsked,
@@ -331,25 +331,31 @@ describe("StageInterpreter's Decisions", () => {
   });
 
   describe("a budget", () => {
-    it("asks to raise it when the Task's tokens reached it before the Stage's first engine call", async () => {
-      await startWith(agentDone);
-      const taskId = randomUUID();
-      pipelines.usage.tokens.set(taskId, 150_000);
+    /** A turn with no valid result, which The Office asks to correct unless the budget is reached. */
+    const uncorrected = [
+      { step: "start", brief: { id: "brief", text: "" } },
+      aTurn({ status: "done", summary: "No note." }),
+      { step: "end" },
+    ] as const;
 
-      await walkStages(pipelines, [draft], taskId);
+    it("asks to raise it when the Stage's own tokens reached it, and a raise runs the Stage again", async () => {
+      await startWith(uncorrected, agentDone);
+
+      const taskId = await walkStages(pipelines, [anAgentStage("draft", { budget: 10 })]);
 
       const [run] = await runsOf(pipelines, taskId);
       expect(run?.outcome).toMatchObject({
         status: "failed",
-        budgetReached: { used: 150_000, budget: 100_000 },
+        budgetReached: { used: 20, budget: 10 },
       });
-      expect(pipelines.stageThreads.requests).toEqual([]);
+      expect(pipelines.stageThreads.requests).toHaveLength(1);
+      expect(pipelines.stageThreads.sent).toEqual([]);
       expect(pipelines.decisions.on(taskId)[0]?.draft.options).toEqual([
-        "Raise it to 250k",
+        "Raise it to 30",
         "Drop the Task",
       ]);
       expect(pipelines.published).toContainEqual(
-        expect.objectContaining({ stageKey: "draft", used: 150_000, budget: 100_000 }),
+        expect.objectContaining({ stageKey: "draft", used: 20, budget: 10 }),
       );
 
       await answerLastDecision(pipelines, taskId, { kind: "option", option: 0 });
@@ -359,6 +365,17 @@ describe("StageInterpreter's Decisions", () => {
         ["draft", "done"],
       ]);
       expect(statesOf(taskId)).toEqual(["waiting-on-you", "in-progress", "done"]);
+    });
+
+    it("starts a later Stage whose budget is smaller than what the Stages before it used", async () => {
+      await startWith(agentDone, agentDone);
+
+      const taskId = await walkStages(pipelines, [draft, anAgentStage("review", { budget: 5 })]);
+
+      expect(await statusesOf(taskId)).toEqual([
+        ["draft", "done"],
+        ["review", "done"],
+      ]);
     });
   });
 });

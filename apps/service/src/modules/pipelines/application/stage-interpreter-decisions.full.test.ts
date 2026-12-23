@@ -328,24 +328,23 @@ describe("StageInterpreter's Decisions", () => {
   });
 
   describe("a budget", () => {
-    it("checks it again before the correction, which then isn't sent", async () => {
+    it("counts a Consultation the Stage asked for, checked again before the correction, which then isn't sent", async () => {
       await startWith([
         { step: "start", brief: { id: "brief", text: "" } },
         aTurn({ status: "done", summary: "No note." }),
         { step: "end" },
       ]);
       const taskId = randomUUID();
-      let reads = 0;
-      pipelines.usage.observe = () => {
-        reads += 1;
-        if (reads === 2) pipelines.usage.tokens.set(taskId, 120_000);
+      pipelines.stageThreads.whileTurnRuns = (askingThreadId) => {
+        pipelines.usage.consultations.set(taskId, [
+          { tokens: 120_000, decisionId: randomUUID(), startedAt: new Date(), askingThreadId },
+        ]);
       };
 
       await walkStages(pipelines, [draft], taskId);
 
       const [run] = await runsOf(pipelines, taskId);
-      expect(reads).toBe(2);
-      expect(run?.outcome).toMatchObject({ status: "failed", budgetReached: { used: 120_000 } });
+      expect(run?.outcome).toMatchObject({ status: "failed", budgetReached: { used: 120_020 } });
       expect(pipelines.stageThreads.sent).toEqual([]);
       expect(pipelines.git.commits.at(-1)?.message).toContain("budget");
     });

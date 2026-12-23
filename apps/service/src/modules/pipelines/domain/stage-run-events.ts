@@ -112,7 +112,7 @@ export class StopHeldAsPause extends DomainEvent {
 }
 
 /**
- * The Task's tokens reached a Stage's budget before an engine call: the Task waits on the user's
+ * A Stage's own tokens reached its budget before an engine call: the Task waits on the user's
  * answer to The Office's Decision to raise it.
  */
 export class BudgetReached extends DomainEvent {

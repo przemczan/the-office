@@ -133,7 +133,7 @@ export const stageRunOutcomeSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("failed"),
     error: z.string(),
-    /** Set when the Task's tokens reached the Stage's budget. */
+    /** Set when the Stage's own tokens reached its budget. */
     budgetReached: z
       .object({ used: z.int().nonnegative(), budget: z.int().nonnegative() })
       .nullable(),

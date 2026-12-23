@@ -20,7 +20,7 @@ import { UPDATE_BRANCH_TOOL } from "./stage-commit.js";
 /**
  * The built-ins as the releases before routes had limits seeded them: plain lists of Stages, each
  * failure going back by its on-failure setting, publishing by a Script Stage running `publish`.
- * Stored Pipelines seeded then still read so.
+ * Stored Pipelines seeded then still read so, with the budgets migration 0257 gave them.
  */
 interface SeededPipeline {
   readonly id: string;
@@ -59,7 +59,7 @@ const full: SeededPipeline = {
       brief:
         "Review the diff against the Plan and the Definition of Done as if someone else wrote it, then fix what you find.",
       session: "fresh",
-      budget: 250_000 + 120_000,
+      budget: 120_000,
       optional: false,
       onFailure: { goBackTo: "implement", rounds: 1 },
     },
@@ -119,7 +119,7 @@ const document: SeededPipeline = {
       duty: IMPLEMENTS,
       brief: "Read the Attachment as its reader would and fix it.",
       session: "fresh",
-      budget: 80_000 + 40_000,
+      budget: 40_000,
       optional: false,
     },
   ],

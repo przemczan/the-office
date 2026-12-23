@@ -114,19 +114,19 @@ describe("the built-in Pipelines", () => {
     );
   });
 
-  it("give each Agent Stage the budgets before it plus its own, as budgets count the whole Task, and Resolve 250k more than the largest", () => {
+  it("give each Agent Stage its own amount, and every Resolve Stage 250k", () => {
     const budgets = builtInPipelines.map((pipeline) => [
       pipeline.name,
       pipeline.stages.flatMap((stage) => (stage.kind === "agent" ? [stage.budget] : [])),
     ]);
 
     expect(budgets).toEqual([
-      ["Full", [250_000, 620_000, 370_000]],
-      ["Quick fix", [200_000, 450_000]],
-      ["Document", [80_000, 120_000]],
-      ["Onboard", [150_000, 400_000]],
+      ["Full", [250_000, 250_000, 120_000]],
+      ["Quick fix", [200_000, 250_000]],
+      ["Document", [80_000, 40_000]],
+      ["Onboard", [150_000, 250_000]],
       ["Proof of concept", [200_000]],
-      ["Set up run environment", [150_000, 400_000]],
+      ["Set up run environment", [150_000, 250_000]],
       ["Resolve conflicts", [150_000]],
       ["Set up test targets", [100_000]],
       ["Publish a branch", []],
@@ -225,7 +225,7 @@ describe("the built-in Pipelines", () => {
       duty: "implements",
       brief: RESOLVE_TEMPLATE_BRIEF,
       session: "fresh",
-      budget: 620_000,
+      budget: 250_000,
       optional: false,
       mergeBaseFirst: true,
       templateId: "resolve",

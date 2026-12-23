@@ -65,7 +65,7 @@ export type StageOutcome = (
   | {
       readonly status: "failed";
       readonly error: string;
-      /** Set when the run stopped because the Task's tokens reached the Stage's budget. */
+      /** Set when the run stopped because the Stage's own tokens reached its budget. */
       readonly budgetReached?: BudgetReached;
       /** Set when The Office interrupted the run: its Stage runs again, never counted as a failure. */
       readonly interrupted?: StageInterruption;
@@ -221,7 +221,7 @@ export interface BaseMoved {
   readonly baseBranch?: string;
 }
 
-/** The Task's tokens so far against the Stage's budget, when they reached it. */
+/** The Stage's own tokens so far against its budget, when they reached it. */
 export interface BudgetReached {
   readonly used: number;
   readonly budget: number;
@@ -371,7 +371,7 @@ export interface StartedOver {
 
 /**
  * Why the walk asks the user (spec §2.3): an Agent's own question, a Stage that failed with no
- * retries left, the Task's tokens reaching a Stage's budget, a Pipeline that ended with the
+ * retries left, a Stage's own tokens reaching its budget, a Pipeline that ended with the
  * Definition of Done not reported met, a Stage The Office restarted during (spec §2.4), a Publish
  * that found the Task's branch no longer applies cleanly on the base branch, a branch moved
  * outside The Office, a Publish that shipped but whose after publishing line failed, no route

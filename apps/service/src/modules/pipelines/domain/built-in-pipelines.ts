@@ -16,8 +16,8 @@ import {
   RESOLVE_TEST_KEY,
 } from "./publish-stages.js";
 import {
-  RESOLVE_BUDGET_ABOVE,
   RESOLVE_TEMPLATE_BRIEF,
+  RESOLVE_TEMPLATE_BUDGET,
   RESOLVE_TEMPLATE_ID,
   RESOLVE_TEMPLATE_NAME,
 } from "./resolve-template.js";
@@ -53,9 +53,6 @@ export const PUBLISH_A_BRANCH_PIPELINE = "publish-a-branch";
 
 export const RESOLVE_CONFLICTS_PIPELINE = "resolve-conflicts";
 
-// A budget is checked against the whole Task's tokens (spec §2.3), so each Agent Stage's is the
-// budgets of the Stages before it plus its own, written as that sum.
-
 // Each built-in is a straight line of Stages, a column each, with a failure route back placed first
 // where the previous releases' "On failure go back" was, its rounds the route's limit, and a Publish
 // by the publishing mode with the conflict chain on a row under it: the flow `asFlow` reads those
@@ -80,15 +77,10 @@ const RESOLVE_TEST_NAME = "Test after Resolve";
 
 /**
  * The conflict chain before the Publish `publish` (spec §2.3.4, "Conflicts in the flow"): Resolve,
- * linked to the Resolve template, worked by `duty` with the Pipeline's largest Agent Stage budget
- * plus 250k (`largestBudget`), then Test after Resolve, going back to Resolve when it fails at most
- * 2 times and on to Publish; under the Stages from `at`, side by side.
+ * linked to the Resolve template, worked by `duty`, then Test after Resolve, going back to
+ * Resolve when it fails at most 2 times and on to Publish; under the Stages from `at`, side by side.
  */
-function conflictChain(
-  duty: DutyKey,
-  largestBudget: number,
-  at: StagePosition,
-): readonly [Stage, Stage] {
+function conflictChain(duty: DutyKey, at: StagePosition): readonly [Stage, Stage] {
   return [
     {
       kind: "agent",
@@ -97,7 +89,7 @@ function conflictChain(
       duty,
       brief: RESOLVE_TEMPLATE_BRIEF,
       session: "fresh",
-      budget: largestBudget + RESOLVE_BUDGET_ABOVE,
+      budget: RESOLVE_TEMPLATE_BUDGET,
       optional: false,
       mergeBaseFirst: true,
       templateId: RESOLVE_TEMPLATE_ID,
@@ -120,7 +112,7 @@ function conflictChain(
 }
 
 // Full's row 0 is as tall as Publish, with its three routes listed.
-const [fullResolve, fullResolveTest] = conflictChain(IMPLEMENTS, 370_000, { x: 308, y: 170 });
+const [fullResolve, fullResolveTest] = conflictChain(IMPLEMENTS, { x: 308, y: 170 });
 
 const full: Pipeline = {
   id: "full",
@@ -158,7 +150,7 @@ const full: Pipeline = {
       brief:
         "Review the diff against the Plan and the Definition of Done as if someone else wrote it, then fix what you find.",
       session: "fresh",
-      budget: 250_000 + 120_000,
+      budget: 120_000,
       optional: false,
       routes: [backOnFailure("implement", "Implement", 1), plainRoute("publish")],
       position: { x: 616, y: 0 },
@@ -181,7 +173,7 @@ const full: Pipeline = {
 
 // Under a row 0 as tall as Tests and Publish, each with two routes listed.
 const UNDER_TWO_ROUTES: StagePosition = { x: 0, y: 148 };
-const [quickFixResolve, quickFixResolveTest] = conflictChain(IMPLEMENTS, 200_000, UNDER_TWO_ROUTES);
+const [quickFixResolve, quickFixResolveTest] = conflictChain(IMPLEMENTS, UNDER_TWO_ROUTES);
 
 const quickFix: Pipeline = {
   id: "quick-fix",
@@ -247,7 +239,7 @@ const document: Pipeline = {
       duty: IMPLEMENTS,
       brief: "Read the Attachment as its reader would and fix it.",
       session: "fresh",
-      budget: 80_000 + 40_000,
+      budget: 40_000,
       optional: false,
       routes: [plainRoute(null)],
       position: { x: 308, y: 0 },
@@ -255,11 +247,7 @@ const document: Pipeline = {
   ],
 };
 
-const [onboardResolve, onboardResolveTest] = conflictChain(
-  ONBOARDS_PROJECTS,
-  150_000,
-  UNDER_TWO_ROUTES,
-);
+const [onboardResolve, onboardResolveTest] = conflictChain(ONBOARDS_PROJECTS, UNDER_TWO_ROUTES);
 
 const onboard: Pipeline = {
   id: ONBOARD_PIPELINE,
@@ -344,11 +332,7 @@ const proofOfConcept: Pipeline = {
  * Building the image and running the checks inside it come with the Script Stage's run environment;
  * until then Verify runs the Test command as any Script Stage does.
  */
-const [setUpResolve, setUpResolveTest] = conflictChain(
-  ONBOARDS_PROJECTS,
-  150_000,
-  UNDER_TWO_ROUTES,
-);
+const [setUpResolve, setUpResolveTest] = conflictChain(ONBOARDS_PROJECTS, UNDER_TWO_ROUTES);
 
 const setUpRunEnvironment: Pipeline = {
   id: SET_UP_RUN_ENVIRONMENT_PIPELINE,

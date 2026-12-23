@@ -246,13 +246,13 @@ export function agentDecision(asked: StageDecision & { readonly id: string }): A
 /** Raising gives the Stage its declared budget again (research §7), counted from the tokens used. */
 function budgetDecision(stage: Stage, { used, budget }: BudgetReached): WalkDecision {
   const declared = stage.kind === "agent" ? stage.budget : 0;
-  // From where the Task stands, so the raise always leaves the Stage its declared amount to use.
+  // From what the Stage has used, so the raise always leaves the Stage its declared amount to use.
   const raised = Math.max(used, budget) + declared;
   const decision: WalkDecision = {
     kind: "budget",
     draft: {
-      question: `"${stage.name}" reached its budget: the Task has used ${tokensWords(used)} tokens of ${tokensWords(budget)}. Raise it?`,
-      context: `The budget counts the input, output and cache-write tokens of the Task's Threads so far, leaving out cache reads. Raising it to ${tokensWords(raised)} runs "${stage.name}" again; what it did so far is committed.`,
+      question: `"${stage.name}" reached its budget: it has used ${tokensWords(used)} tokens of ${tokensWords(budget)}. Raise it?`,
+      context: `The budget counts this Stage's own input, output and cache-write tokens over all its runs, with the Consultations it asked for, leaving out cache reads. Raising it to ${tokensWords(raised)} runs "${stage.name}" again; what it did so far is committed.`,
       options: [`Raise it to ${tokensWords(raised)}`, DROP_THE_TASK],
       recommendation: {
         option: 0,

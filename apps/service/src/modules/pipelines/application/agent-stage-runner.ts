@@ -713,16 +713,16 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
   }
 
   /**
-   * The run's outcome when the Task's tokens so far have reached the Stage's budget (spec §2.3),
-   * checked before every engine call; undefined while they haven't.
+   * The run's outcome when the Stage's own tokens have reached its budget (spec §2.3.1), checked
+   * before every engine call; undefined while they haven't. The runs are read again, as `work.run`
+   * doesn't hold the tokens saved since it started.
    */
-  private async budgetCheck({
-    stage,
-    run,
-    earlierRuns,
-  }: StageWork<"agent">): Promise<StageOutcome | undefined> {
-    const used = await this.usage.budgetTokensSoFar(run.taskId);
-    const reached = budgetReached(stage, earlierRuns, used);
+  private async budgetCheck({ stage, run }: StageWork<"agent">): Promise<StageOutcome | undefined> {
+    const [runs, consultations] = await Promise.all([
+      this.runs.list(run.taskId),
+      this.usage.consultationsOn(run.taskId),
+    ]);
+    const reached = budgetReached(stage, runs, consultations);
     return reached && budgetOutcome(stage.name, reached);
   }
 

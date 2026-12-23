@@ -1,7 +1,7 @@
 import type { GridStage } from "./flow.js";
 import {
-  RESOLVE_BUDGET_ABOVE,
   RESOLVE_TEMPLATE_BRIEF,
+  RESOLVE_TEMPLATE_BUDGET,
   RESOLVE_TEMPLATE_ID,
   RESOLVE_TEMPLATE_NAME,
 } from "./resolve-template.js";
@@ -71,24 +71,15 @@ export const ENDED_CONFLICT: ConditionGroup = {
  */
 export function withPublishStages(stages: readonly GridStage[]): GridStage[] {
   let flow: GridStage[] = stages.map(asPublishStage);
-  const agentStages = flow.filter(
+  const firstAgentStage = flow.find(
     (stage): stage is GridStage<AgentStage> => stage.kind === "agent",
   );
-  const [firstAgentStage] = agentStages;
-  // Of the Pipeline's own Agent Stages, never a Resolve drawn for an earlier Publish.
-  const largestBudget = Math.max(...agentStages.map(({ budget }) => budget));
   for (const kept of stages) {
     if (isKeptPublishStage(kept) && kept.publishTarget !== "branch-only" && firstAgentStage) {
-      flow = withConflictChain(flow, kept, { person: firstAgentStage, largestBudget });
+      flow = withConflictChain(flow, kept, firstAgentStage);
     }
   }
   return flow;
-}
-
-/** Who works a drawn Resolve, and the largest budget its own is above. */
-interface ResolveWorker {
-  readonly person: GridStage<AgentStage>;
-  readonly largestBudget: number;
 }
 
 function isKeptPublishStage(stage: Stage): stage is KeptPublishStage & GridStage {
@@ -112,13 +103,13 @@ function asPublishStage(stage: GridStage): GridStage {
   return publish;
 }
 
-/** `flow` with the conflict chain for the Publish `kept` drawn in. */
+/** `flow` with the conflict chain for the Publish `kept` drawn in, worked by whoever works `person`. */
 function withConflictChain(
   flow: readonly GridStage[],
   kept: KeptPublishStage & GridStage,
-  worker: ResolveWorker,
+  person: GridStage<AgentStage>,
 ): GridStage[] {
-  const chain = chainStages(flow, kept, worker);
+  const chain = chainStages(flow, kept, person);
   const [resolve] = chain;
   if (!resolve) return [...flow];
   // Every walk starts at the first Stage, so a chain never stands before a Publish that is first.
@@ -159,7 +150,7 @@ function isFirst(flow: readonly GridStage[], stage: GridStage): boolean {
 function chainStages(
   flow: readonly GridStage[],
   publish: KeptPublishStage & GridStage,
-  { person, largestBudget }: ResolveWorker,
+  person: GridStage<AgentStage>,
 ): readonly GridStage[] {
   const taken = new Set(flow.map(({ key }) => key));
   const keyOf = (key: string): string => freeKey(key, taken);
@@ -181,7 +172,7 @@ function chainStages(
     ...(person.duty === undefined ? {} : { duty: person.duty }),
     brief: RESOLVE_TEMPLATE_BRIEF,
     session: "fresh",
-    budget: largestBudget + RESOLVE_BUDGET_ABOVE,
+    budget: RESOLVE_TEMPLATE_BUDGET,
     mergeBaseFirst: true,
     templateId: RESOLVE_TEMPLATE_ID,
     routes: [{ ...plainRoute(testKey), toName: testName }],
