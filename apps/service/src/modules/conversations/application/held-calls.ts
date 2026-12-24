@@ -104,7 +104,12 @@ export class HeldCalls implements OnModuleInit {
     if (!thread) return refused("The Office doesn't know this session's Thread.");
     const session = await this.roleCards.find(thread.roleKey);
     if (!session) return refused("Nobody fills your Role now.");
-    return this.holdBehind(thread, request, label, valueOf(group, session.authority[group]));
+    return this.holdBehind(
+      thread,
+      request,
+      label,
+      valueOf(thread.roleKey, group, session.authority[group]),
+    );
   }
 
   /**
@@ -235,8 +240,12 @@ export class HeldCalls implements OnModuleInit {
  * A Proposal on a row that takes one is read as Never: the person drafts the change instead. A
  * row with own and others' values reads others', one in the work's places and elsewhere elsewhere.
  */
-function valueOf(group: AuthorityGroup, setting: AuthoritySetting): HardSwitchValue {
-  const value = heldToCap(group, valueOnSubject(setting, false));
+function valueOf(
+  roleKey: string,
+  group: AuthorityGroup,
+  setting: AuthoritySetting,
+): HardSwitchValue {
+  const value = heldToCap(roleKey, group, valueOnSubject(setting, false));
   return value.kind === "proposal" ? { kind: "never" } : value;
 }
 

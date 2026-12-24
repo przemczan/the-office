@@ -463,12 +463,20 @@ export function authorityRow(group: AuthorityGroup): AuthorityRow {
  * What a row's value is held to, so a card edited by hand past the Role card's own checks still
  * holds the call: on a capped row (the trust anchor, Users alone) Allowed and Consult read as Ask
  * me, and on the destructive one Proposal too; on a row whose values have no Proposal, a Proposal
- * reads as Ask me, so none is ever drafted.
+ * reads as Ask me, so none is ever drafted. No cap holds the Caretaker, whose Discard uncommitted
+ * changes still takes no Proposal.
  */
-export function heldToCap(group: AuthorityGroup, value: AuthorityValue): AuthorityValue {
+export function heldToCap(
+  roleKey: string,
+  group: AuthorityGroup,
+  value: AuthorityValue,
+): AuthorityValue {
   const { cap, onlyValues } = authorityRow(group);
   if (value.kind === "proposal" && onlyValues && !onlyValues.includes("proposal")) return ASK_ME;
   if (cap === null) return value;
+  if (roleKey === CARETAKER) {
+    return cap === "destructive" && value.kind === "proposal" ? ASK_ME : value;
+  }
   if (value.kind === "allowed" || value.kind === "consult") return ASK_ME;
   return cap === "destructive" && value.kind === "proposal" ? ASK_ME : value;
 }
@@ -481,13 +489,28 @@ const ALL_VALUE_KINDS: readonly AuthorityValueKind[] = [
   "never",
 ];
 
-/** The values a row takes, in the select's order. */
-export function valuesTakenBy(group: AuthorityGroup): readonly AuthorityValueKind[] {
+const valuesBut = (left: AuthorityValueKind): readonly AuthorityValueKind[] =>
+  ALL_VALUE_KINDS.filter((kind) => kind !== left);
+
+/**
+ * The values a row takes on the Role's card (undefined for a Role yet to be hired), in the select's
+ * order. No cap holds the Caretaker: its rows leave out only a value that would mean nothing there.
+ * A Proposal to discard, applied days later, would discard what is there then, and an approval is
+ * given at once or left to the user.
+ */
+export function valuesTakenBy(
+  roleKey: string | undefined,
+  group: AuthorityGroup,
+): readonly AuthorityValueKind[] {
   const { cap, followed, onlyValues } = authorityRow(group);
   if (onlyValues) return onlyValues;
+  if (roleKey === CARETAKER && cap) {
+    if (cap === "destructive") return valuesBut("proposal");
+    return group === "approveHeldCallsAndApplyProposals" ? valuesBut("consult") : ALL_VALUE_KINDS;
+  }
   if (cap === "destructive") return ["ask-me", "never"];
   if (cap) return ["proposal", "ask-me", "never"];
-  if (followed) return ALL_VALUE_KINDS.filter((kind) => kind !== "proposal");
+  if (followed) return valuesBut("proposal");
   return ALL_VALUE_KINDS;
 }
 
@@ -627,31 +650,17 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
 };
 
 /**
- * The Caretaker's fixed Authority (spec §2.2 › Caretaker): its reach before Authority, each row
- * narrowed to what it drafts, and the moves of work the user asks of it at Ask me, Branches and
- * worktrees and Discard uncommitted changes among them; every other row Never, Continue at a Gate on
- * own work included.
+ * The Caretaker's defaults (spec §2.2 › Caretaker): Allowed on every row, which no cap holds. In
+ * some areas a row at its default offers only the Caretaker's usual tools, so a row the user sets
+ * to Allowed isn't the same as one left at its default, and is kept as set.
  */
-export const CARETAKER_AUTHORITY: AuthorityInEffect = neverBut({
-  taskRecords: own(ALLOWED, ASK_ME),
-  movingWork: ASK_ME,
-  gatesAndRuns: ASK_ME,
-  publishBranch: ASK_ME,
-  branchesAndWorktrees: ASK_ME,
-  discardUncommittedChanges: ASK_ME,
-  initiativeRecords: ASK_ME,
-  runningAnInitiative: ASK_ME,
-  changeRoles: PROPOSAL,
-  officeSettings: PROPOSAL,
-  pipelinesAndStageTemplates: PROPOSAL,
-  projectSettings: PROPOSAL,
-  promptTemplates: PROPOSAL,
-  runInstalls: ALLOWED,
-  publishOutsideThePipeline: ALLOWED,
-  readThePage: ALLOWED,
-  operateThePage: ALLOWED,
-  readFiles: ALLOWED,
-});
+export const CARETAKER_AUTHORITY: AuthorityInEffect = {
+  ...(Object.fromEntries(AUTHORITY_GROUPS.map((group) => [group, ALLOWED])) as Record<
+    AuthorityGroup,
+    AuthoritySetting
+  >),
+  writeFiles: placesAndElsewhere(ALLOWED, ALLOWED),
+};
 
 /** Where the Role's rows stand at its preset's default; a Role no preset has is from scratch's. */
 export function presetAuthority(roleKey: string): AuthorityInEffect {
@@ -661,7 +670,6 @@ export function presetAuthority(roleKey: string): AuthorityInEffect {
 
 /** What the card's Authority amounts to: its set rows over its preset's defaults. */
 export function authorityInEffect(roleKey: string, authority: Authority): AuthorityInEffect {
-  if (roleKey === CARETAKER) return CARETAKER_AUTHORITY;
   return { ...presetAuthority(roleKey), ...authority };
 }
 
@@ -791,16 +799,13 @@ export function withoutPresetDefaults(roleKey: string, authority: Authority): Au
  * alone Proposal, Ask me or Never; the destructive cap Ask me or Never; a followed row no Proposal.
  * Only the record rows take own and others' values; Write files takes only, and always, a value in
  * the work's places and one elsewhere; a Consult names a Role of `consultable`
- * (`consultableRoleKeys`), never the Role itself; and the Caretaker's Authority is fixed.
+ * (`consultableRoleKeys`), never the Role itself. No cap holds the Caretaker's rows.
  */
 export function authorityProblems(
   roleKey: string,
   authority: Authority,
   consultable: ReadonlySet<string>,
 ): string[] {
-  if (roleKey === CARETAKER) {
-    return Object.keys(authority).length === 0 ? [] : ["The Caretaker's Authority is fixed."];
-  }
   return Object.entries(authority).flatMap(([key, setting]) => {
     const group = key as AuthorityGroup;
     const found = ROWS.get(group);
@@ -814,7 +819,7 @@ export function authorityProblems(
     } else if (setting.kind === "own-and-others" && !ownAndOthers) {
       problems.push(`${label} takes one value, the same on everyone's work.`);
     }
-    const taken = valuesTakenBy(group);
+    const taken = valuesTakenBy(roleKey, group);
     for (const value of valuesOf(setting)) {
       if (!taken.includes(value.kind)) {
         problems.push(
@@ -887,14 +892,15 @@ function asHardSwitch(setting: AuthoritySetting): HardSwitchValue {
  * The Authority of a card that carries Hard switches the Authority `base` doesn't say (an earlier
  * release's save, an open Proposal's draft): each switch that differs from `base`'s view of it is
  * set, Change Roles held to the trust anchor's cap, Allowed and Consult reading as Ask me. A missing
- * switch, as Change Project settings on a card saved before it existed, reads as Ask me.
+ * switch, as Change Project settings on a card saved before it existed, reads as Ask me. The
+ * Caretaker's switches never set a row: an earlier release kept its then fixed values in them.
  */
 export function authorityWithHardSwitches(
   roleKey: string,
   base: Authority,
   switches: Partial<HardSwitches>,
 ): Authority {
-  if (roleKey === CARETAKER) return {};
+  if (roleKey === CARETAKER) return base;
   const view = hardSwitchesOf(roleKey, base);
   const overlaid: Partial<Record<AuthorityGroup, AuthoritySetting>> = { ...base };
   for (const key of HARD_SWITCH_KEYS) {

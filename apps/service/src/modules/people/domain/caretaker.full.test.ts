@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CARETAKER_FIXED_PARTS } from "./caretaker.js";
-import { ASK_ME } from "./hard-switches.js";
+import { ALLOWED, ASK_ME } from "./hard-switches.js";
 import { CARETAKER } from "./known-roles.js";
 import { aRole, aRoleCard, CARD_CONTEXT } from "./role.fixtures.js";
 import { changeRoleCard, hireFromScratch, letGo } from "./role-changes.js";
@@ -71,7 +71,6 @@ describe("the Caretaker's card", () => {
       "permission profile",
       { permissionProfile: { ...caretakerCard.permissionProfile, run: "read-only-git" as const } },
     ],
-    ["Authority", { authority: { runInstalls: ASK_ME } }],
     ["Task limit", { taskLimit: 2 }],
   ])("refuses a change to its %s", (part, fields) => {
     expect(
@@ -91,6 +90,21 @@ describe("the Caretaker's card", () => {
     );
 
     expect(changed?.role.card.taskLimit).toBe("none");
+  });
+});
+
+describe("the Caretaker's Authority", () => {
+  it("takes a change, past the caps that hold for everyone else", () => {
+    const authority = { runInstalls: ASK_ME, changeRoles: ALLOWED };
+    const changed = changeRoleCard(
+      caretaker,
+      { ...caretakerCard, authority },
+      CARD_CONTEXT,
+      at,
+      null,
+    );
+
+    expect(changed?.role.card.authority).toEqual(authority);
   });
 });
 

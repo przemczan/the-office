@@ -193,7 +193,11 @@ export function ProposalCard({ proposal }: { readonly proposal: Proposal }): Rea
     case "change":
       return (
         <ProposalFrame proposalId={proposal.id} title={`Change ${roleName(change.roleKey, roles)}`}>
-          <ProposedChanges change={change} roleTitles={roleTitles} />
+          <ProposedChanges
+            change={change}
+            roleTitles={roleTitles}
+            caretaker={roles?.find(({ key }) => key === change.roleKey)?.builtIn ?? false}
+          />
           <ChangeFoot proposal={proposal} personFirstName={firstName(change.roleKey, roles)} />
         </ProposalFrame>
       );
@@ -739,11 +743,13 @@ function ProposedField({
 function ProposedChanges({
   change,
   roleTitles,
+  caretaker,
 }: {
   readonly change: ProposedRoleChange;
   readonly roleTitles: RoleTitles;
+  readonly caretaker: boolean;
 }): ReactNode {
-  const names = { roleTitles, engineName: useEngineName() };
+  const names = { roleTitles, engineName: useEngineName(), caretaker };
   return (
     <ul className="proposal-changes">
       {proposedFieldChanges(change.from, change.to).map(({ field, from, to }) => (

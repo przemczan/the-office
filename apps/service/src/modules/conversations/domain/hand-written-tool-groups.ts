@@ -5,6 +5,7 @@ import {
 import {
   CARETAKER,
   isAuthorityGroup,
+  type Authority,
   type AuthorityGroup,
   type AuthorityInEffect,
 } from "../../people/index.domain.js";
@@ -56,15 +57,13 @@ export function handWrittenGroupOf(tool: string): AuthorityGroup | undefined {
 }
 
 /**
- * The Office tools the Caretaker's fixed Authority would offer by its groups but its job never uses
- * (spec 2.2 › Caretaker): it hires and changes Roles as Proposals, but never lets a person go or
- * hires them back; it onboards no Project, installs no skill from a Source and creates no
- * Initiative, though it changes and runs those the user has (Initiative records). It does repair a
- * Project's environment, with `run_workstation_command` and `run_environment_check`, whose Authority
- * rows its fixed Authority sets. Applied by the offering, in one place, since the groups are shared
- * with people who do.
+ * The Office tools the Caretaker isn't offered while their row is at its default (spec 2.2 ›
+ * Caretaker), as its usual job doesn't use them: it hires and changes Roles, but lets nobody go and
+ * hires nobody back; it onboards no Project and creates no Initiative, though it changes and runs
+ * those the user has. A row the user sets offers them. Applied by the offering, in one place, since
+ * the groups are shared with people who do.
  */
-export const CARETAKER_NEVER_TOOLS: ReadonlySet<string> = new Set([
+export const CARETAKER_LEFT_OUT_AT_DEFAULT: ReadonlySet<string> = new Set([
   "let_go_role",
   "hire_back_role",
   "propose_project",
@@ -72,48 +71,47 @@ export const CARETAKER_NEVER_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The only tools of five groups the Caretaker is offered (spec 2.2 › Caretaker): its fixed
- * Authority holds each of these groups at Proposal, but it drafts only a new skill, a Pipeline's or
- * Stage template's new flow or Stage, a Project Pipeline's copy or change and a Prompt template's
- * text or reset, and the Office-wide limit, size threshold, Office instructions or a duty holder,
- * never a switch, a delete, an apply, a Project setting or any other Office setting. Every other
- * tool of these groups is Never for it, so its offered set is its old drafting tools' replacements and no more.
- * Applied by the offering, in one place, like `CARETAKER_NEVER_TOOLS`.
+ * The only tools of five groups the Caretaker is offered while their row is at its default (spec
+ * 2.2 › Caretaker): a new skill, a Pipeline's or Stage template's new flow or Stage, a Project
+ * Pipeline's copy or change, a Prompt template's text or reset, and the Office-wide limit, size
+ * threshold, Office instructions or a duty holder. A row the user sets offers its whole group.
+ * Applied by the offering, in one place, like `CARETAKER_LEFT_OUT_AT_DEFAULT`.
  */
-export const CARETAKER_ONLY_TOOLS: Readonly<Partial<Record<AuthorityGroup, ReadonlySet<string>>>> =
-  {
-    skills: new Set(["write_skill"]),
-    pipelinesAndStageTemplates: new Set([
-      "add_library_pipeline",
-      "change_library_pipeline",
-      "add_stage_template",
-      "change_stage_template",
-    ]),
-    projectSettings: new Set(["create_project_pipeline", "change_project_pipeline"]),
-    promptTemplates: new Set(["save_prompt_template", "reset_prompt_template"]),
-    officeSettings: new Set([
-      "set_office_wide_limit",
-      "set_size_threshold",
-      "set_office_instructions",
-      "set_duty_holder",
-    ]),
-  };
+export const CARETAKER_ONLY_AT_DEFAULT: Readonly<
+  Partial<Record<AuthorityGroup, ReadonlySet<string>>>
+> = {
+  skills: new Set(["write_skill"]),
+  pipelinesAndStageTemplates: new Set([
+    "add_library_pipeline",
+    "change_library_pipeline",
+    "add_stage_template",
+    "change_stage_template",
+  ]),
+  projectSettings: new Set(["create_project_pipeline", "change_project_pipeline"]),
+  promptTemplates: new Set(["save_prompt_template", "reset_prompt_template"]),
+  officeSettings: new Set([
+    "set_office_wide_limit",
+    "set_size_threshold",
+    "set_office_instructions",
+    "set_duty_holder",
+  ]),
+};
 
 /**
- * `names` without the tools the Caretaker is never offered, when `roleKey` is the Caretaker's: those
- * in `CARETAKER_NEVER_TOOLS`, and those of a group of `CARETAKER_ONLY_TOOLS` it isn't limited to
- * (`groupOf` says each tool's group).
+ * `names` without the tools the Caretaker's rows leave out at their default
+ * (`CARETAKER_LEFT_OUT_AT_DEFAULT`, `CARETAKER_ONLY_AT_DEFAULT`): `groupOf` says each tool's group,
+ * and a group in `setRows`, the rows the card sets, is offered whole.
  */
-export function withoutCaretakerNever(
-  roleKey: string,
+function withoutLeftOutAtDefault(
   names: readonly string[],
-  groupOf: ReadonlyMap<string, AuthorityGroup> = new Map(),
+  groupOf: ReadonlyMap<string, AuthorityGroup>,
+  setRows: Authority,
 ): string[] {
-  if (roleKey !== CARETAKER) return [...names];
   return names.filter((name) => {
-    if (CARETAKER_NEVER_TOOLS.has(name)) return false;
     const group = groupOf.get(name);
-    const only = group === undefined ? undefined : CARETAKER_ONLY_TOOLS[group];
+    if (group !== undefined && setRows[group] !== undefined) return true;
+    if (CARETAKER_LEFT_OUT_AT_DEFAULT.has(name)) return false;
+    const only = group === undefined ? undefined : CARETAKER_ONLY_AT_DEFAULT[group];
     return only === undefined || only.has(name);
   });
 }
@@ -131,16 +129,16 @@ export interface ActionTool {
  * The Office tools a person's session is offered (spec 6 › Tool areas): its home's, and for a
  * Thread the user talks in every Office action's tool beside them, all but those their Authority
  * leaves Never, whether an Office action's tool or a hand-written one (`HAND_WRITTEN_TOOL_GROUPS`),
- * and for the Caretaker without the tools it is never offered (`CARETAKER_NEVER_TOOLS`,
- * `CARETAKER_ONLY_TOOLS`). A Stage's
- * fixed list (`stageThread`) is narrowed the same way, never widened (spec 2.3.1).
+ * and for the Caretaker without those its rows leave out at their default
+ * (`withoutLeftOutAtDefault`; `setRows` are the rows the card sets). A Stage's fixed list
+ * (`stageThread`) is narrowed the same way, never widened (spec 2.3.1).
  */
 export function offeredToPerson(
   roleKey: string,
   authority: AuthorityInEffect,
   homeTools: readonly string[],
   actionTools: readonly ActionTool[],
-  { stageThread }: { readonly stageThread: boolean },
+  { stageThread, setRows }: { readonly stageThread: boolean; readonly setRows: Authority },
 ): string[] {
   const groupOf = new Map(
     actionTools.flatMap(({ name, group }) =>
@@ -167,11 +165,8 @@ export function offeredToPerson(
       ),
     ]),
   );
-  return withoutCaretakerNever(
-    roleKey,
-    offeredTools(named, groupOf, authority, otherGroupsOf),
-    groupOf,
-  );
+  const offered = offeredTools(named, groupOf, authority, otherGroupsOf);
+  return roleKey === CARETAKER ? withoutLeftOutAtDefault(offered, groupOf, setRows) : offered;
 }
 
 /**

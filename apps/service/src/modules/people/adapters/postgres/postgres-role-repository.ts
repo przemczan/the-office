@@ -433,9 +433,9 @@ function earlierFieldsOf({ roleOverride, effort }: StoredRoleCard): EarlierEngin
  * request schema, or changed switches the Authority doesn't say, and reads the same way. Migration
  * 0212 gave every stored card Change Project settings, but the release before it drops the switch on
  * any save after a rollback: a missing one reads as Ask me, as a Role hired from scratch starts. The
- * Caretaker's reads as its fixed Authority, whatever it keeps. Write files saved as one value, before
- * it took a value in the work's places and one elsewhere, reads as that pair
- * (`placesAndElsewhereMovedOver`).
+ * Caretaker's Hard switches set no row, as an earlier release kept its fixed values there. Write
+ * files saved as one value, before it took a value in the work's places and one elsewhere, reads as
+ * that pair (`placesAndElsewhereMovedOver`).
  */
 function cardOf(
   roleKey: string,

@@ -7,7 +7,7 @@ import {
   type AuthorityInEffect,
 } from "../../people/index.js";
 import {
-  CARETAKER_NEVER_TOOLS,
+  CARETAKER_LEFT_OUT_AT_DEFAULT,
   HAND_WRITTEN_TOOL_GROUPS,
   offeredToPerson,
 } from "./hand-written-tool-groups.js";
@@ -32,13 +32,13 @@ function groupOf(name: string): string | undefined {
 }
 
 /** The tools of a person's chat as their Authority leaves them, the Office actions' beside the chat's own. */
-function chatOf(roleKey: string, authority: AuthorityInEffect): string[] {
+function chatOf(roleKey: string, authority: AuthorityInEffect, setRows: Authority = {}): string[] {
   return offeredToPerson(
     roleKey,
     authority,
     roleKey === CARETAKER ? caretakerChatOfficeTools() : chatOfficeTools(),
     ACTION_TOOLS,
-    { stageThread: false },
+    { stageThread: false, setRows },
   );
 }
 
@@ -49,12 +49,11 @@ function stageTools(set: Authority): string[] {
     authorityInEffect("devops", set),
     STAGE_AUTHORITY_OFFICE_TOOLS,
     ACTION_TOOLS,
-    { stageThread: true },
+    { stageThread: true, setRows: set },
   );
 }
 
 const NEVER = { kind: "never" } as const;
-const PROPOSAL = { kind: "proposal" } as const;
 const ASK_ME = { kind: "ask-me" } as const;
 const OWN_ALLOWED_OTHERS_ASK_ME = {
   kind: "own-and-others",
@@ -254,7 +253,7 @@ describe("the Caretaker's tools", () => {
     for (const name of expected) expect(offered).toContain(name);
   });
 
-  it("adds nothing but the reading tools every session has now", () => {
+  it("adds nothing hand-written but the reading tools and those of its Allowed rows", () => {
     const retired = Object.keys(REPLACED_BY);
     const expected = new Set([
       ...OLD.filter((name) => !retired.includes(name)),
@@ -267,7 +266,7 @@ describe("the Caretaker's tools", () => {
       "read_repository",
       "list_source_skills",
       "read_skill_update",
-      // Page bridge, Allowed in its fixed Authority: Read the page and Operate the page.
+      // Page bridge, Allowed by default: Read the page and Operate the page.
       "list_shared_tabs",
       "read_page",
       "read_console",
@@ -285,6 +284,9 @@ describe("the Caretaker's tools", () => {
       "run_workstation_command",
       // Its own read-only query of The Office's database, changes allowed or not.
       "query_database",
+      // Its rows are Allowed by default: pointing with a Link card and the Office status.
+      "post_link_card",
+      "show_office_status",
     ]);
 
     expect(new Set(handWritten)).toEqual(expected);
@@ -321,14 +323,13 @@ describe("the Caretaker's tools", () => {
     }
   });
 
-  it("is offered no tool of the MCP servers group, nor of any other group the old tools didn't reach", () => {
+  it("is offered of the narrowed groups nothing its old tools didn't reach", () => {
     const allowed = new Set([...REPLACEMENTS, "hire_role", "change_role_card"]);
     const extra = actions.filter(
       (name) => !allowed.has(name) && NARROWED_GROUPS.includes(groupOf(name) ?? ""),
     );
 
     expect(extra).toEqual([]);
-    expect(actions.filter((name) => groupOf(name) === "mcpServers")).toEqual([]);
   });
 
   it("is offered no Office action of the Change Roles group but hiring and changing a card", () => {
@@ -341,7 +342,7 @@ describe("the Caretaker's tools", () => {
       "change_role_card",
     ]);
     for (const never of ["let_go_role", "hire_back_role"]) {
-      expect(CARETAKER_NEVER_TOOLS.has(never)).toBe(true);
+      expect(CARETAKER_LEFT_OUT_AT_DEFAULT.has(never)).toBe(true);
       expect(offered).not.toContain(never);
     }
   });
@@ -368,8 +369,6 @@ describe("the Caretaker's tools", () => {
 
   it("is never offered the tools of a job it has none of", () => {
     for (const tool of [
-      "post_link_card",
-      "show_office_status",
       "create_initiative",
       "propose_project",
       // The retired propose tools, which no tool of any group stands for now.
@@ -386,7 +385,7 @@ describe("the Caretaker's tools", () => {
     }
   });
 
-  it("is offered the moves of work the user asks of it, each held for the user's Allow once", () => {
+  it("is offered the moves of work the user asks of it, each Allowed", () => {
     for (const tool of [
       "start_task",
       "stop_task",
@@ -402,11 +401,11 @@ describe("the Caretaker's tools", () => {
       "pause_initiative",
     ]) {
       expect(offered).toContain(tool);
-      expect(authority[groupOf(tool) as keyof typeof authority]).toEqual(ASK_ME);
+      expect(authority[groupOf(tool) as keyof typeof authority]).toEqual({ kind: "allowed" });
     }
   });
 
-  it("is offered the five git-state operations, each held for the user's Allow once", () => {
+  it("is offered the five git-state operations, each Allowed", () => {
     for (const tool of [
       "release_worktree",
       "discard_task_changes",
@@ -415,19 +414,54 @@ describe("the Caretaker's tools", () => {
       "fast_forward_branch",
     ]) {
       expect(offered).toContain(tool);
-      expect(authority[groupOf(tool) as keyof typeof authority]).toEqual(ASK_ME);
+      expect(authority[groupOf(tool) as keyof typeof authority]).toEqual({ kind: "allowed" });
     }
   });
 
   it("is never offered create_initiative, though it holds Initiative records", () => {
-    expect(CARETAKER_NEVER_TOOLS.has("create_initiative")).toBe(true);
+    expect(CARETAKER_LEFT_OUT_AT_DEFAULT.has("create_initiative")).toBe(true);
     expect(offered).not.toContain("create_initiative");
   });
 
-  it("keeps its Authority fixed at Proposal for Change Roles and for the four narrowed groups", () => {
-    expect(authority.changeRoles).toEqual(PROPOSAL);
-    for (const group of NARROWED_GROUPS) {
-      expect(authority[group as keyof typeof authority]).toEqual(PROPOSAL);
+  it.each([
+    ["changeRoles", ["let_go_role", "hire_back_role"]],
+    ["initiativeRecords", ["create_initiative"]],
+    ["projectSettings", ["propose_project", "delete_project_pipeline"]],
+    ["skills", ["edit_skill", "install_skill", "delete_skill"]],
+    ["pipelinesAndStageTemplates", ["copy_library_pipeline", "delete_library_pipeline"]],
+    ["officeSettings", []],
+    ["writeFiles", ["write_files_space_file"]],
+  ] as const)("is offered the whole %s group once the user sets its row", (group, tools) => {
+    const value =
+      group === "writeFiles"
+        ? ({ kind: "places-and-elsewhere", places: ASK_ME, elsewhere: ASK_ME } as const)
+        : ({ kind: "allowed" } as const);
+    const set: Authority = { [group]: value };
+    const whole = chatOf(CARETAKER, authorityInEffect(CARETAKER, set), set);
+
+    expect(whole).toEqual(expect.arrayContaining([...tools]));
+    for (const { name } of ACTION_TOOLS.filter((tool) => tool.group === group)) {
+      expect(whole).toContain(name);
     }
+  });
+
+  it("keeps the limit of its other rows when the user sets one", () => {
+    const set: Authority = { changeRoles: { kind: "allowed" } };
+    const whole = chatOf(CARETAKER, authorityInEffect(CARETAKER, set), set);
+
+    expect(whole).toContain("let_go_role");
+    expect(whole).not.toContain("install_skill");
+  });
+
+  it("is offered none of a group the user sets to Never", () => {
+    const set: Authority = { changeRoles: NEVER };
+    const without = chatOf(CARETAKER, authorityInEffect(CARETAKER, set), set);
+
+    expect(without.filter((name) => groupOf(name) === "changeRoles")).toEqual([]);
+  });
+
+  it("is never offered a tool that needs a Task's worktree, which a chat hasn't got", () => {
+    expect(offered).not.toContain("save_to_files_space");
+    expect(offered).not.toContain("copy_to_worktree");
   });
 });

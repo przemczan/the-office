@@ -123,7 +123,7 @@ describe("PRESETS", () => {
     ["devops", "allowed", ["allowed", "ask-me"]],
     ["office-manager", "allowed", ["ask-me", "ask-me"]],
     ["scratch-built", "ask-me", ["ask-me", "ask-me"]],
-    ["caretaker", "allowed", ["never", "never"]],
+    ["caretaker", "allowed", ["allowed", "allowed"]],
   ] as const)(
     "give the %s Read files %s and Write files %o",
     (roleKey, readFiles, [places, elsewhere]) => {

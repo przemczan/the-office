@@ -115,6 +115,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 - The trust anchor is the Office tools that change the rules binding Agents.
 - **The cap:** its settings are settable only to Proposal or Ask me, or Never (not offered); never Allowed or Consult a person. The Office enforces the cap.
+- **It doesn't hold the Caretaker,** whose capped rows the user may leave at Allowed ([2.2](2.2-people.md#caretaker)).
 - Consult a person is left out because a colleague's Allow once would let one Agent loosen the rules that bind another.
 - The card marks a capped row, linking to its reason: the trust anchor, [The user's alone](#the-users-alone) for Publishing settings, or [the destructive cap](#the-destructive-cap) for Discard uncommitted changes ([People › Role card tab](screens/people.md#role-card-tab)).
 - **Role cards and their authority settings:** the Change Roles group, which covers hiring, every field of a card (its authority settings, Hard switches, profile, capabilities and MCP tool settings among them), letting a Role go and hiring one back.
@@ -122,6 +123,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Approve held calls and apply Proposals:** answering an approval for the user (`answer_decision` on an approval), and applying or declining a Proposal.
   - It is one row of its own, in no area, shown after the areas beside the followed groups ([Tool areas](#tool-areas)).
   - Ask me and Proposal here amount to putting the same thing to the user, so every preset leaves it at Never.
+  - At Allowed, which only the Caretaker's card can hold, the person gives an approval when the user asks, never one of their own calls; no tool applies or declines a Proposal ([The user's alone](#the-users-alone)).
 - **Continue at a Gate on the person's own work:** Continue at a Gate of a Task the person created or worked a Stage of ([own work](#authority)); Send back and Drop at a Gate aren't passing the Gate, so they follow the Gates and runs group.
 - **Gates in Auto mode:** the person who decides at a Gate in the user's place answers in a Consultation, not with `continue_at_gate`, so the cap above doesn't apply to it; The Office never offers the Gate to anyone who worked a Stage of the Task ([2.3.3](2.3.3-gates-and-checks.md#gates-in-auto-mode)).
 - **Secret values:** the values of a Project's Secret variables and of an MCP server's secret Server values, which the card, an approval card and a Proposal show by name only, and which are not kept readable once a Proposal is applied or declined.
@@ -130,12 +132,12 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## The destructive cap
 
 - The destructive cap holds the Office tools that lose something nothing else keeps: today Work › Discard uncommitted changes (`discard_task_changes`, `discard_clone_changes`) alone ([Git state by Agents](#git-state-by-agents)).
-- **Ask me or Never only:** never Allowed, Consult a person or Proposal. The Office enforces the cap.
+- **Ask me or Never only:** never Allowed, Consult a person or Proposal. The Office enforces the cap, but not on the Caretaker, whose row takes every value but Proposal ([2.2](2.2-people.md#caretaker)).
 - Deleting in a Files space isn't under it: the file goes to the bin, which keeps it for the bin period, and emptying the bin or deleting from it for good is the users' alone ([The Files space by Agents](#the-files-space-by-agents)).
 - The approval card in the moment, listing exactly what goes, is the user's confirmation ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)).
 - Proposal is left out because a Proposal applied days later would discard what is there then.
 - Consult a person is left out because a colleague's Allow once would let one Agent destroy another's work.
-- A card edited by hand past the Role card's checks reads Allowed, Consult _person_ and Proposal there as Ask me, so the call is still held.
+- Anyone else's card edited by hand past the Role card's checks reads Allowed, Consult _person_ and Proposal there as Ask me, so the call is still held.
 - The card marks the row as capped, reading "Ask me or Never only", linking to its reason, the destructive cap ([People › Role card tab](screens/people.md#role-card-tab)).
 
 ## The user's alone
@@ -156,7 +158,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
-- **Applying or declining a Proposal:** a Proposal is a person's call put to the user, so it stays the user's own click on its card; `answer_decision` never answers one ([A person's Office tools](#a-persons-office-tools)).
+- **Applying or declining a Proposal:** a Proposal is a person's call put to the user, so it stays the user's own click on its card, whatever the Authority; `answer_decision` never answers one ([A person's Office tools](#a-persons-office-tools)).
 - **Sharing a tab with a Thread, and stopping it:** a share shows a person the user's own page, so it starts only with the user's click in the tab, and an Agent never starts or stops one ([Page bridge](#page-bridge), [2.16](2.16-page-bridge.md#starting-and-stopping)).
 - **Connecting a device to a Task, adding a Project device and pairing one:** over USB the browser's own device picker asks the user, and over wireless debugging the user types the pairing code from the phone, which never goes into a record or a log ([Connected devices](#connected-devices)); an Agent lends a Project device instead ([2.13](2.13-connected-devices.md#lent-to-a-task)).
 - **Ticking a statement on a Done Task's Check yourself list:** a tick is the user's word that they checked what no Agent could, so an Agent's would say nothing ([2.1.3](2.1.3-tasks.md#check-yourself)).
@@ -169,7 +171,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - scheduling or cancelling an Office update or restart: Operations › Updates and restarts;
   - closing a pull request: Projects and settings › Project upkeep;
   - saved views: Work › Moving work;
-  - the Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met, GitHub issues write-back, the CI failure settings and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed;
+  - the Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met, GitHub issues write-back, the CI failure settings and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed but on the Caretaker's card;
   - a Project's other settings: Projects and settings › Project settings, which holds the Project limit, the mark, the feature switches, Use this Project's skills and a skill's use, Icon and Logo from the repository (and removing one), the Engine, the Default Pipeline (and per Kind), Project Pipelines (create, change, delete), Server values that aren't secret, Onboard again and Set up run environment;
   - looking after a Project: Projects and settings › Project upkeep, which holds fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow;
   - releasing a Task's worktree, fast-forwarding a branch and detaching The Office's own clone: Work › Branches and worktrees;
@@ -210,7 +212,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
   - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_git_state` ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them, and `list_files_spaces`, while reading a Files space's folders and files is its Read files group ([The Files space by Agents](#the-files-space-by-agents));
   - `consult`, `answer_consultation` in a Consultation, and `open_decision` where the Thread opens Decisions;
-  - `answer_decision`, offered to everyone on a Decision waiting on the user in a Thread the user talks in, never on an approval or a Proposal ([A person's Office tools](#a-persons-office-tools));
+  - `answer_decision`, offered to everyone on a Decision waiting on the user in a Thread the user talks in, never on a Proposal, and on an approval only with Approve held calls and apply Proposals at Allowed ([A person's Office tools](#a-persons-office-tools));
   - `remember`, offered while the card's Shared memory is on, which is its setting ([2.2](2.2-people.md#shared-memory));
   - `capture_idea`, whose setting is its single row in Ideas;
   - the Caretaker's `query_database`, which changes nothing, so no setting rules it ([Reading the database](#reading-the-database));
@@ -294,10 +296,10 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - Pipelines and Stage templates: `add_library_pipeline`, `copy_library_pipeline`, `change_library_pipeline`, `delete_library_pipeline`, `add_stage_template`, `change_stage_template`, `apply_stage_template`, `delete_stage_template`;
   - Prompt templates: `save_prompt_template`, `reset_prompt_template`.
 - A Pipeline's or Stage template's version is fingerprinted whole, a setting's by its value: a Proposal is Out of date once its record changed since the draft.
-- A call that sets an MCP server's secret Server value is also ruled by Secret values, and the stricter setting wins: never Allowed or Consult a person, shown by name only.
+- A call that sets an MCP server's secret Server value is also ruled by Secret values, and the stricter setting wins: never Allowed or Consult a person but on the Caretaker's card, shown by name only.
 - Turning an MCP server on runs its review as the call is made: the Proposal lists the reviewed tools, its fingerprint is the review's digest, and applying is refused once the server changed since.
 - A newly assigned MCP tool still starts at Consult ([MCP tools](#mcp-tools)).
-- The Caretaker offers only the replacements of its old tools: write a new skill, add and save Pipelines, Stage templates and Project Pipelines, and both Prompt template actions. Delete and apply are Never for it.
+- While its rows are at their default, the Caretaker is offered only some of these tools ([2.2](2.2-people.md#caretaker)).
 - A Proposal of a Pipeline or Stage template action opens the editor with **Edit before applying** ([2.4.2](2.4.2-decisions.md#proposals-and-approvals)); open Proposals of the retired `skill`, `skill-install`, `skill-update`, `pipeline`, `project-pipeline`, `stage-template` and prompt template kinds still apply.
 
 ## The Files space by Agents
@@ -370,9 +372,9 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Everyone:
   - reads every record and Attachment, a Task's Stage history and the Threads (`read_stage_history`, `read_threads`; [Reading records](#reading-records));
   - calls someone (`consult`) when the user asks, or their Authority holds a call on that person's approval ([2.2](2.2-people.md#calls)).
-- `answer_decision`, in [Core](#tool-areas), answers a Decision waiting on the user for them when the user asks, in a Thread the user talks in, never an approval of a held call or a Proposal, which are in the [trust anchor](#the-trust-anchor) and stay the user's own click ([2.4.2](2.4.2-decisions.md)).
+- `answer_decision`, in [Core](#tool-areas), answers a Decision waiting on the user for them when the user asks, in a Thread the user talks in, never a Proposal, and an approval of a held call only as [the trust anchor](#the-trust-anchor) says ([2.4.2](2.4.2-decisions.md)).
 - The holder of Default person to talk to points to whoever plans rather than creating a Task, and redirects with a Link card ([2.2](2.2-people.md#office-manager)).
-- The Caretaker has a fixed Authority of its own ([2.2](2.2-people.md#caretaker)).
+- The Caretaker's Authority starts at Allowed on every row ([2.2](2.2-people.md#caretaker)).
 - None of these changes a file: a record and a Proposal aren't file changes, so a read-only Thread stays read-only with them.
 - The one tool that changes the workstation is `run_workstation_command`: The Office runs the command and records it, never the Thread's own shell ([Workstation commands](#workstation-commands)).
 - No Thread gains file edits or changing commands from them; the Caretaker's [Allow changes](#the-caretaker-with-allow-changes-on) stays the one exception.
@@ -410,7 +412,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The one exception is a Caretaker Thread with Allow changes on ([2.4.1](2.4.1-threads.md)).
 - A chat still changes the workstation through `run_workstation_command`, which The Office runs and records ([Workstation commands](#workstation-commands)).
 - Reading only covers the workstation's files and commands: a chat writes the Files spaces through Office tools, as its person's Write files allows, every write there ruled as elsewhere ([2.17 Threads that write](2.17-files-space.md#threads-that-write)).
-- The Caretaker's chat drafts Proposals of the Office settings, Role cards, Prompt templates, Pipelines and Stage templates with Allow changes on or off, since a Proposal changes nothing until the user applies it ([2.2](2.2-people.md#caretaker)).
+- The Caretaker's Authority rules its Office tools the same with Allow changes on or off, `run_workstation_command` among them, which at Allowed, its default, runs without asking ([2.2](2.2-people.md#caretaker)).
 - The Caretaker's chat reads The Office's database with Allow changes on or off, through `query_database` alone ([Reading the database](#reading-the-database)).
 
 ## Reading the database
@@ -628,7 +630,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Initiatives › Roadmaps** has Initiative records' preset values, as a row of its own a card sets apart: the CTO and the Office Manager, who shape and route plans with the user, change their own Roadmaps and ask before changing others'; the other presets, who don't shape plans, have it Never.
 - **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
-- **The Caretaker** has its own fixed Authority ([2.2](2.2-people.md#caretaker)), with Page bridge Allowed, and Moving work, Gates and runs, `publish_branch`, Branches and worktrees, Discard uncommitted changes, Initiative records and Running an Initiative at Ask me.
+- **The Caretaker** starts at Allowed on every row, past the caps ([2.2](2.2-people.md#caretaker)).
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.
 - The Office Manager's Change Roles is Proposal, equal in reach to Ask me ([Authority](#authority)), and it keeps "never alone" on starting, stopping and moving work as Ask me.
 - Devops keeps CI re-runs and Workflow starts (Project upkeep, Allowed) and its Pipeline Proposals; its commands, test targets and Actions are sections of `change_project_settings`, which its card has Allowed.
@@ -641,8 +643,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ### A missing authority value
 
-- A Change Project settings value missing from a card reads as Ask me, the Caretaker's as Never, including on a card a rollback saved before the update ran.
-- Branches and worktrees and Discard uncommitted changes missing from a card read as Never, its preset's default, a rollback's card included.
+- A Change Project settings value missing from a card reads as Ask me, including on a card a rollback saved before the update ran; the Caretaker's as its default, Allowed.
+- Branches and worktrees and Discard uncommitted changes missing from a card read as its preset's default, Never (the Caretaker's Allowed), a rollback's card included.
 
 ### Project setting changes listed
 

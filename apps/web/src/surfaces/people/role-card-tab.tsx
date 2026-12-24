@@ -50,7 +50,11 @@ function ChangesBlock({
   const changes = useQuery(roleQueries.changes(roleKey));
   const roles = useQuery(roleQueries.list()).data;
   const nameOfUser = useUserName();
-  const names = { roleTitles: roleTitlesOf(options), engineName: useEngineName() };
+  const names = {
+    roleTitles: roleTitlesOf(options),
+    engineName: useEngineName(),
+    caretaker: roles?.find(({ key }) => key === roleKey)?.builtIn ?? false,
+  };
   return (
     <PersonBlock icon="history" title="Changes">
       {changes.data && (

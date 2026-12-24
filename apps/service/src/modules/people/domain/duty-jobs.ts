@@ -69,7 +69,7 @@ export function liftedFromNever(card: AuthoritySetting, job: AuthoritySetting): 
 /**
  * The rows of the duty's job a Role's card doesn't give: each row the card's Authority in effect
  * (its set rows over its preset's defaults) leaves Never where the job needs it, at the setting the
- * row would stand at then. Nothing for the Caretaker, whose Authority is fixed, and never a value a
+ * row would stand at then. Nothing for the Caretaker, who holds no duty, and never a value a
  * row can't take. Empty once the card gives the whole job: giving it twice changes nothing.
  */
 export function jobSettingsMissingOn(

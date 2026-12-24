@@ -36,9 +36,13 @@ export function settingInEffect(
   return authorityInEffect(role.presetAuthority, authorityOf(role, edits))[group];
 }
 
-/** Whether the row stands at the preset's default; never for the Caretaker, whose Authority is fixed. */
-export function atPresetDefault(role: Role, group: AuthorityGroup, edits: AuthorityEdits): boolean {
-  return !role.builtIn && authorityOf(role, edits)[group] === undefined;
+/** Whether the row stands at its default: the card doesn't set it. */
+export function atDefaultSetting(
+  role: Role,
+  group: AuthorityGroup,
+  edits: AuthorityEdits,
+): boolean {
+  return authorityOf(role, edits)[group] === undefined;
 }
 
 /** Whether the edits changed the person's setting on a row. */

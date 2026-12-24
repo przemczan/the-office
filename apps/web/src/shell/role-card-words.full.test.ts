@@ -12,6 +12,7 @@ import {
   cappedNote,
   changeLine,
   followedWords,
+  caretakerDefaultWords,
   presetDefaultWords,
   engineInCascadeText,
   hardSwitchValueLabel,
@@ -34,6 +35,7 @@ const engineNames = new Map([["claude-code", "Work account"]]);
 const names = {
   roleTitles,
   engineName: (engineId: string) => engineNames.get(engineId) ?? engineId,
+  caretaker: false,
 };
 
 describe("the Role card's words", () => {
@@ -144,6 +146,7 @@ describe("the Role card's words", () => {
       ),
     ).toBe("In the work's places: Never · Elsewhere: Never");
     expect(presetDefaultWords("Ask me")).toBe("Preset default (Ask me)");
+    expect(caretakerDefaultWords("Allowed")).toBe("Default (Allowed)");
     expect(followedWords({ enforcedOn: "run_environment_check" })).toBe(
       "Followed by the Agent, enforced on run_environment_check",
     );
@@ -207,6 +210,12 @@ describe("the Role card's words", () => {
     expect(
       changeLine({ field: "authority.movingWork", from: null, to: { kind: "ask-me" } }, names),
     ).toBe("Authority › Moving work Preset default → Ask me");
+    expect(
+      changeLine(
+        { field: "authority.movingWork", from: null, to: { kind: "ask-me" } },
+        { ...names, caretaker: true },
+      ),
+    ).toBe("Authority › Moving work Default → Ask me");
     expect(
       changeLine(
         {

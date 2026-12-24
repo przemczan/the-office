@@ -54,8 +54,12 @@ export function valueInPlaces(
 }
 
 /** The value of a row that rules calls on the person's own work, held to the row's cap. */
-export function ownWorkValue(group: AuthorityGroup, setting: AuthoritySetting): AuthorityValue {
-  return heldToCap(group, valueOnSubject(setting, true));
+export function ownWorkValue(
+  roleKey: string,
+  group: AuthorityGroup,
+  setting: AuthoritySetting,
+): AuthorityValue {
+  return heldToCap(roleKey, group, valueOnSubject(setting, true));
 }
 
 /** Whether the tool is offered at all: unless its setting is Never on every subject and place. */

@@ -28,6 +28,8 @@ function row(group: AuthorityRow["group"], more: Partial<AuthorityRow> = {}): Au
     followed: false,
     enforcedOn: null,
     values: cap === "destructive" ? DESTRUCTIVE_VALUES : cap ? CAPPED_VALUES : ALL_VALUES,
+    // No cap holds the Caretaker's rows.
+    caretakerValues: cap === "destructive" ? NO_PROPOSAL_VALUES : (more.values ?? ALL_VALUES),
     ...more,
   };
 }

@@ -1,4 +1,9 @@
-import type { Role, RoleCardOptions, SavedRoleCard } from "@the-office/contracts";
+import type {
+  AuthorityInEffect,
+  Role,
+  RoleCardOptions,
+  SavedRoleCard,
+} from "@the-office/contracts";
 import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
@@ -29,6 +34,18 @@ const PRESET = {
   },
   runInstalls: { kind: "consult", role: "devops" },
 } as const;
+
+/** The Caretaker's defaults in the fixture's areas: Allowed on every row. */
+const ALLOWED_EVERYWHERE = {
+  ...Object.fromEntries(
+    AUTHORITY_AREAS.flatMap(({ rows }) => rows.map(({ group }) => [group, { kind: "allowed" }])),
+  ),
+  writeFiles: {
+    kind: "places-and-elsewhere",
+    places: { kind: "allowed" },
+    elsewhere: { kind: "allowed" },
+  },
+} as AuthorityInEffect;
 
 const CARD = { name: "Ada", title: "Developer", authority: {} } as unknown as SavedRoleCard;
 
@@ -139,32 +156,46 @@ describe("the Role card's Authority", () => {
     ]);
   });
 
-  it("reads the Caretaker's fixed Authority plainly", () => {
+  it("shows the Caretaker's defaults and set rows, one set to its area's value too, with no cap", () => {
     const page = rendered(
       <AuthorityView
-        role={roleWith({ builtIn: true, askingYouUntilHired: [] })}
+        role={roleWith({
+          builtIn: true,
+          askingYouUntilHired: [],
+          presetAuthority: ALLOWED_EVERYWHERE,
+          card: {
+            ...CARD,
+            authority: { movingWork: { kind: "allowed" }, gatesAndRuns: { kind: "never" } },
+          },
+        })}
         options={OPTIONS}
       />,
     );
 
-    expect(linesOf(page.querySelector('[aria-label="Work"]'))[0]).toBe("WorkNever");
-    expect(page.textContent).toContain("Built in: fixed for the Caretaker.");
+    expect(linesOf(page.querySelector('[aria-label="Work"]'))).toEqual([
+      "WorkDefault (Allowed)",
+      "Moving workAllowed",
+      "Gates and runsNever",
+    ]);
+    expect(page.querySelector(".role-card-cap-reason")).toBeNull();
+    expect(page.textContent).not.toContain("Built in: fixed for the Caretaker.");
+    expect(page.textContent).toContain("A row you set gives the whole area");
   });
 });
 
 /** The form's Authority over a draft it keeps, which `saved` reads after each change. */
-function authorityForm(card: SavedRoleCard, fixed = false) {
+function authorityForm(card: SavedRoleCard, caretaker = false) {
   let latest = card;
   function Form(): ReactNode {
     const [draft, setDraft] = useState(card);
     return (
       <AuthorityFields
         draft={draft}
-        defaults={PRESET}
+        defaults={caretaker ? ALLOWED_EVERYWHERE : PRESET}
         options={OPTIONS}
-        ownRoleKey="developer"
+        ownRoleKey={caretaker ? "caretaker" : "developer"}
         hiredRoles={new Set(["developer"])}
-        fixed={fixed}
+        caretaker={caretaker}
         change={(fields) => {
           latest = { ...draft, ...fields };
           setDraft(latest);
@@ -303,11 +334,51 @@ describe("the Role card form's Authority", () => {
     });
   });
 
-  it("shows the Caretaker's Authority disabled, with no Reset", () => {
+  it("offers the Caretaker's rows their default and every value, past the caps", () => {
     const { page } = authorityForm(CARD, true);
 
-    expect(selectLabelled(page, "Moving work").disabled).toBe(true);
-    expect(page.textContent).not.toContain("Preset default");
-    expect(page.textContent).toContain("Built in: fixed for the Caretaker.");
+    const changeRoles = selectLabelled(page, "Change Roles");
+    expect(changeRoles.disabled).toBe(false);
+    expect(changeRoles.selectedOptions[0]?.textContent).toBe("Default (Allowed)");
+    expect(optionLabels(changeRoles)).toEqual([
+      "Default (Allowed)",
+      "Allowed",
+      "Consult Devops",
+      "Consult Developer",
+      "Ask me",
+      "Proposal",
+      "Never",
+    ]);
+    expect(page.querySelector(".role-card-cap-reason")).toBeNull();
+    expect(page.textContent).not.toContain("Built in: fixed for the Caretaker.");
+  });
+
+  it("keeps a Caretaker's row set to its default's value, and puts it back with the default choice", () => {
+    const { page, saved } = authorityForm(CARD, true);
+
+    pick(selectLabelled(page, "Moving work"), "allowed");
+    expect(saved().authority).toEqual({ movingWork: { kind: "allowed" } });
+    expect(selectLabelled(page, "Moving work").value).toBe("allowed");
+    pick(selectLabelled(page, "Moving work"), "default");
+    expect(saved().authority).toEqual({});
+  });
+
+  it("puts both values of a Caretaker's Write files back with either default choice", () => {
+    const { page, saved } = authorityForm(CARD, true);
+    const files = fieldOf(page, "Write files");
+    const elsewhere = selectLabelled(files, "Elsewhere");
+    expect(elsewhere.selectedOptions[0]?.textContent).toBe("Default (Allowed) for both");
+
+    pick(elsewhere, "never");
+    expect(saved().authority).toEqual({
+      writeFiles: {
+        kind: "places-and-elsewhere",
+        places: { kind: "allowed" },
+        elsewhere: { kind: "never" },
+      },
+    });
+    expect(selectLabelled(files, "In the work's places").value).toBe("allowed");
+    pick(elsewhere, "default");
+    expect(saved().authority).toEqual({});
   });
 });

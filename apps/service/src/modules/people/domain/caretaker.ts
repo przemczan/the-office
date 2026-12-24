@@ -4,9 +4,9 @@ import type { RoleCard } from "./role-card.js";
 
 /**
  * The parts of the Caretaker's card that are fixed (spec §2.2): a chat only, with Memory, no
- * Consultant, no Task limit, so no Pipeline names them, and the profile Allow changes grants. Its
- * Authority is fixed too (`CARETAKER_AUTHORITY`, kept as no set row; `authorityProblems` refuses
- * any). The rest of the card is the user's to change.
+ * Consultant, no Task limit, so no Pipeline names them, and the profile Allow changes grants. The
+ * rest of the card is the user's to change, its Authority included (`CARETAKER_AUTHORITY` holds its
+ * defaults).
  */
 export const CARETAKER_FIXED_PARTS = {
   capabilities: { sharedMemory: true, chat: true, consultant: false, runEnvironment: false },

@@ -217,7 +217,7 @@ describe("taskRecordText", () => {
       "  Question 1: Which page?",
       "    1. Login",
       "    2. Logout",
-      "- Decision d-2: an approval of a call, which only the user gives, on its card",
+      "- Decision d-2: an approval of a call, which the user gives on its card, or a person allowed to approve held calls",
       "  Question 1: Allow this call? Install ffmpeg",
       "    1. Allow once",
       "    2. Deny",

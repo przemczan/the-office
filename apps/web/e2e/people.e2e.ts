@@ -328,11 +328,11 @@ test("the Caretaker is built in: pinned first, never let go, its card's fixed pa
   await expect(page.getByRole("button", { name: "Let go" })).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Role card" }).click();
-  for (const group of ["Work", "Capabilities", "Permissions", "Authority"]) {
+  for (const group of ["Work", "Capabilities", "Permissions"]) {
     await expect(roleCardGroup(page, group)).toContainText("Built in: fixed for the Caretaker.");
   }
-  // The Caretaker's Authority is fixed rather than a preset's, so it reads plainly.
-  await expect(roleCardGroup(page, "Authority")).toContainText("Change RolesProposal");
+  await expect(roleCardGroup(page, "Authority")).toContainText("Default (Allowed)");
+  await expect(roleCardGroup(page, "Authority")).not.toContainText("Built in: fixed");
   await page.screenshot({
     path: path.join(SCREENSHOTS, "light-1600-caretaker-role-card.png"),
     fullPage: true,
@@ -345,8 +345,31 @@ test("the Caretaker is built in: pinned first, never let go, its card's fixed pa
   await roleCardGroup(page, "Capabilities").getByText("Chat", { exact: true }).click();
   await expect(page.getByText("You have unsaved changes.")).toHaveCount(0);
   await expect(page.getByLabel("Title", { exact: true })).toBeEditable();
-  await page.getByRole("button", { name: "Cancel" }).click();
+
+  // Its Authority is set as anyone's, past the caps, and put back at its default.
+  const authority = roleCardGroup(page, "Authority");
+  await authority.getByLabel("Change Roles", { exact: true }).selectOption("Ask me");
+  await page.screenshot({
+    path: path.join(SCREENSHOTS, "light-1600-caretaker-authority-form.png"),
+  });
+  await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/people\/caretaker\/role$/);
+  // Of the two rows of People and Roles, the first gives the area its value.
+  await expect(authority).toContainText("People and RolesAsk me");
+  await authority.getByText("A row you set gives the whole area").scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: path.join(SCREENSHOTS, "light-1600-caretaker-authority.png"),
+  });
+  await page.getByRole("button", { name: "Edit Role" }).click();
+  await authority.getByLabel("Change Roles", { exact: true }).selectOption("Default (Allowed)");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/people\/caretaker\/role$/);
+  await expect(authority).toContainText("People and RolesDefault (Allowed)");
+
+  await page.goto("/authority");
+  await page.getByRole("button", { name: "Edit Authority" }).click();
+  await expect(page.getByLabel("Change Roles, Sam", { exact: true })).toHaveValue("default");
+  await page.screenshot({ path: path.join(SCREENSHOTS, "light-1600-caretaker-authority-tab.png") });
 });
 
 // Allowing changes ends the Thread's session, if any: a Thread with no message opens none.

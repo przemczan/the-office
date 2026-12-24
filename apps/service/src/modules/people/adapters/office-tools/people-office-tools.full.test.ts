@@ -114,16 +114,23 @@ describe("read_role", () => {
     );
   });
 
-  it("gives the Caretaker's Authority as fixed", async () => {
-    const sam = aRole({ key: CARETAKER, card: aRoleCard({ name: "Sam", title: "Caretaker" }) });
+  it("gives the Caretaker's Authority as set or at its default, as anyone's", async () => {
+    const sam = aRole({
+      key: CARETAKER,
+      card: aRoleCard({
+        name: "Sam",
+        title: "Caretaker",
+        authority: { runInstalls: { kind: "never" } },
+      }),
+    });
     const result = await toolsOver([{ role: sam, skills: [], mcpServers: [] }])
       .readRole()
       .run({ role: CARETAKER }, anOfficeToolCall("s-1"));
 
     expect(result.text).toContain(
-      "\n- People and Roles › Change Roles (changeRoles): Proposal (fixed)\n",
+      "\n- People and Roles › Change Roles (changeRoles): Allowed (default)\n",
     );
-    expect(result.text).toContain("\n- Run installs (runInstalls): Allowed (fixed)\n");
+    expect(result.text).toContain("\n- Run installs (runInstalls): Never (set)\n");
   });
 
   it("gives an MCP tool never set as Ask me while nobody holds the MCP duty", async () => {

@@ -58,6 +58,7 @@ export class RolesController {
             followed,
             enforcedOn,
             values,
+            caretakerValues,
           }) => ({
             group,
             label: rowLabel,
@@ -68,6 +69,7 @@ export class RolesController {
             followed,
             enforcedOn,
             values: [...values],
+            caretakerValues: [...caretakerValues],
           }),
         ),
       })),

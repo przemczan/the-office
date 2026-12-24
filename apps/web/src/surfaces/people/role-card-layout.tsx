@@ -81,7 +81,7 @@ export function RoleCardValue({
   );
 }
 
-/** Under what the Caretaker's card fixes: capabilities, permission profile, Authority, Task limit. */
+/** Under what the Caretaker's card fixes: capabilities, permission profile, Task limit. */
 export function FixedForTheCaretaker(): ReactNode {
   return (
     <p className="role-card-fixed">

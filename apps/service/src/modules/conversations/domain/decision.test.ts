@@ -138,7 +138,9 @@ describe("closing a Decision as its Task is dropped", () => {
     expect(words).toEqual(["This Decision was closed: its Task was dropped."]);
     expect(answerProblems(closed, oneOptionAnswer(0))).toEqual(words);
     expect(answerProblems(closed, { kind: "asked-again" })).toEqual(words);
-    expect(answerForUserProblems(closed, aThread({ id: "thread-of-the-cto" }))).toEqual(words);
+    expect(
+      answerForUserProblems(closed, aThread({ id: "thread-of-the-cto" }), NO_APPROVALS),
+    ).toEqual(words);
   });
 
   it("says a Decision on no Task was closed as its Initiative ended", () => {
@@ -224,25 +226,37 @@ describe("what keeps a person from answering a Decision for the user", () => {
   const open = aDecision();
 
   it("lets them answer a Decision waiting on the user in another Thread", () => {
-    expect(answerForUserProblems(open, callersThread)).toEqual([]);
+    expect(answerForUserProblems(open, callersThread, NO_APPROVALS)).toEqual([]);
   });
 
   it("refuses one put to a Consultant, an approval, one answered, and one in their own Thread", () => {
-    expect(answerForUserProblems(aDecision({ putTo: "devops" }), callersThread)).toEqual([
+    expect(
+      answerForUserProblems(aDecision({ putTo: "devops" }), callersThread, NO_APPROVALS),
+    ).toEqual([
       "This Decision is put to the person in the Role devops, who answers it in a Consultation; only a Decision waiting on the user can be answered for them.",
     ]);
-    expect(answerForUserProblems(APPROVAL, callersThread)).toEqual([
+    expect(answerForUserProblems(APPROVAL, callersThread, NO_APPROVALS)).toEqual([
       "This Decision asks the user's approval of a call: only the user gives it, on its card. Tell them where it waits.",
     ]);
     const answered = aDecision({
       answer: { ...oneOptionAnswer(0), answeredAt: AT },
     });
-    expect(answerForUserProblems(answered, callersThread)).toEqual([
+    expect(answerForUserProblems(answered, callersThread, NO_APPROVALS)).toEqual([
       "This Decision is answered already.",
     ]);
-    expect(answerForUserProblems(aDecision({ threadId: callersThread.id }), callersThread)).toEqual(
+    expect(
+      answerForUserProblems(aDecision({ threadId: callersThread.id }), callersThread, NO_APPROVALS),
+    ).toEqual([
+      "This Decision is open in your own Thread: the user answers it on its card here, not through you.",
+    ]);
+  });
+
+  it("lets one whose Authority approves held calls give another's approval, never one of their own call", () => {
+    const approves = { approvesHeldCalls: true };
+    expect(answerForUserProblems(APPROVAL, callersThread, approves)).toEqual([]);
+    expect(answerForUserProblems({ ...APPROVAL, roleKey: "cto" }, callersThread, approves)).toEqual(
       [
-        "This Decision is open in your own Thread: the user answers it on its card here, not through you.",
+        "This Decision asks the user's approval of a call of your own: only the user gives it, on its card.",
       ],
     );
   });
@@ -251,12 +265,18 @@ describe("what keeps a person from answering a Decision for the user", () => {
     const refusal = [
       "Only in a Thread the user talks to you in can you answer a Decision for them.",
     ];
-    expect(answerForUserProblems(open, { ...callersThread, stageThread: true })).toEqual(refusal);
     expect(
-      answerForUserProblems(open, {
-        ...callersThread,
-        consultation: { decisionId: "d", askerThreadId: "t", askerRoleKey: "developer" },
-      }),
+      answerForUserProblems(open, { ...callersThread, stageThread: true }, NO_APPROVALS),
+    ).toEqual(refusal);
+    expect(
+      answerForUserProblems(
+        open,
+        {
+          ...callersThread,
+          consultation: { decisionId: "d", askerThreadId: "t", askerRoleKey: "developer" },
+        },
+        NO_APPROVALS,
+      ),
     ).toEqual(refusal);
   });
 });
@@ -559,6 +579,8 @@ describe("a request", () => {
     expect(answerProblems(open, oneWordsAnswer("Drafted it."))).toEqual([]);
   });
 });
+
+const NO_APPROVALS = { approvesHeldCalls: false };
 
 const APPROVAL = aDecision({
   kind: "approval",

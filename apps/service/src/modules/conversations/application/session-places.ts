@@ -277,13 +277,10 @@ export class SessionPlaces {
   private async offeredTools(thread: Thread, homeTools: readonly string[]): Promise<string[]> {
     const card = await this.roleCards.find(thread.roleKey);
     if (!card) return [...homeTools];
-    return offeredToPerson(
-      thread.roleKey,
-      card.authority,
-      homeTools,
-      this.tools.actionTools(),
-      thread,
-    );
+    return offeredToPerson(thread.roleKey, card.authority, homeTools, this.tools.actionTools(), {
+      stageThread: thread.stageThread,
+      setRows: card.card.authority,
+    });
   }
 
   private async homePlace(

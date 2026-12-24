@@ -5,7 +5,7 @@ import type {
   OfficeToolRedactedInput,
 } from "../../ports/office-tool.js";
 
-/** The Authority group that rules a call giving a secret's value: the trust anchor's cap holds it. */
+/** The Authority group that rules a call giving a secret's value, under the trust anchor's cap. */
 export const SECRET_VALUES_GROUP = "secretValues";
 
 /** What a module says of the calls of an Office action that can give a secret's value. */
@@ -21,8 +21,8 @@ export interface SecretValuesOfCall<Input> {
 /**
  * The tool of an Office action whose call can give a secret's value (spec 6, the trust anchor): a
  * call that gives one is ruled by Secret values besides the action's own group, the stricter
- * setting winning and never Allowed or Consult; every card, approval and Proposal shows the secret
- * by its name only (`redact`), and the draft names it with no value.
+ * setting winning, held to that group's cap; every card, approval and Proposal shows the secret by
+ * its name only (`redact`), and the draft names it with no value.
  */
 export function withSecretValues<Schema extends z.ZodObject>(
   tool: OfficeTool,

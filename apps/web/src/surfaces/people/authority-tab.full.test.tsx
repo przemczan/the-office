@@ -160,7 +160,7 @@ describe("the Authority tab", () => {
       "People",
     ]);
     expect(cellsOf(rowOf(page, "Moving work"))).toEqual([
-      "Never",
+      "Default (Never)",
       "Preset default (Ask me)",
       "Allowed",
       "Never 1 · Ask me 1 · Allowed 1",
@@ -212,8 +212,8 @@ describe("the Authority tab", () => {
 
     click(button(page, "Edit Authority"));
     expect(page.textContent).not.toContain("You have unsaved changes.");
-    // The Caretaker's column stays plain: the two others have a select per value of a row.
-    expect(page.querySelectorAll("tbody select").length).toBe(2 * 17);
+    // Every person, the Caretaker included, has a select per value of a row.
+    expect(page.querySelectorAll("tbody select").length).toBe(3 * 17);
     pick(page, "Moving work, Ada", "never");
     pick(page, "Moving work, Bob", "ask-me");
     expect(page.textContent).toContain("You have unsaved changes.");
@@ -225,6 +225,23 @@ describe("the Authority tab", () => {
     expect(saved[0]?.[1].authority).toEqual({ movingWork: { kind: "never" } });
     expect(saved[1]?.[1].authority).toEqual({ movingWork: { kind: "ask-me" } });
     expect(page.querySelector("tbody select")).toBeNull();
+  });
+
+  it("saves the Caretaker's row set past a cap, and one set to its default's value", async () => {
+    vi.mocked(changeRoleCard).mockResolvedValue(CARETAKER);
+    const page = await shownTab();
+
+    click(button(page, "Edit Authority"));
+    pick(page, "Change Roles, Jan", "allowed");
+    pick(page, "Moving work, Jan", "never");
+    pick(page, "Gates and runs, Jan", "never");
+    pick(page, "Gates and runs, Jan", "default");
+    click(button(page, "Save changes"));
+    await flush();
+
+    expect(
+      vi.mocked(changeRoleCard).mock.calls.map(([key, card]) => [key, card.authority]),
+    ).toEqual([["caretaker", { changeRoles: { kind: "allowed" }, movingWork: { kind: "never" } }]]);
   });
 
   it("drops a row picked back to the preset's default from the card", async () => {
@@ -256,8 +273,8 @@ describe("the Authority tab", () => {
 
     expect(page.textContent).toContain("Not saved: Bob");
     expect(page.textContent).toContain("Bob: Devops can't be changed.");
-    // Ada is saved and leaves edit mode; Bob keeps his select and his edit.
-    expect(rowOf(page, "Moving work").querySelectorAll("select").length).toBe(1);
+    // Ada is saved and leaves edit mode; Bob keeps his select and his edit, as Jan, unchanged, does.
+    expect(rowOf(page, "Moving work").querySelectorAll("select").length).toBe(2);
     expect(page.textContent).toContain("You have unsaved changes.");
   });
 

@@ -15,10 +15,10 @@
 
 - MCP servers are kept by the MCP servers module: Save sends the card only when it changed (an unchanged one adds an empty version), then `PUT /mcp-servers/:name/roles` per server whose tick changed; hiring assigns after, with the new key.
 - The card keeps only set tool settings: choosing `mcpToolDefault` removes the key; unticking a server drops its tools' keys. A tool may consult the card's own Role only when the default names it.
-- Authority: the card keeps only set rows; picking the default or Reset removes a row (`withAuthorityRow`). The card still carries `hardSwitches`; the service ignores them once `authority` is sent.
+- Authority: the card keeps only set rows; picking the default or Reset removes a row (`withAuthorityRow`), but the Caretaker's row set to its default's value is kept, as a set row offers more tools. The card still carries `hardSwitches`; the service ignores them once `authority` is sent.
 - On a phone the Authority table stacks as rows: each cell's `data-label` (the person's name) is drawn by `::before`, so keep it on a new kind of cell.
 - The Authority section saves each changed person's card in its own request; a refusal keeps those edits; leaving with unsaved edits asks first (`useBlocker`).
-- The Caretaker's fixed fields show disabled (`FixedForTheCaretaker`); it has no Let go.
+- The Caretaker's fixed fields show disabled (`FixedForTheCaretaker`), its Authority doesn't; it has no Let go.
 - Duties are set in Settings, never on the card; the "Runs on" cascade sits under its own `ENGINE_CASCADE` key.
 - The Memory tab names a note's Task by the service's `taskTitle`, loading no Task.
 - On a phone Let go moves into a `Menu` named "More for <name>" (a Sheet); the Work tab's table is `narrow="own-box"`.
@@ -35,7 +35,7 @@
 
 - `authority-row-parts.tsx`: withAuthorityRow, pairedRow, asksYouUntilHired, SettingText, AuthorityTip, AuthorityValuesTip, CappedNote, FollowedMark, AuthorityRowSelects
 - `authority-tab.tsx`: AuthorityTab
-- `authority-table.ts`: AuthorityEdits, authorityColumns, authorityOf, settingInEffect, atPresetDefault, isChanged, ValueCount, valueCounts, valueCountWords, areasWhereTheyDiffer, changedCards
+- `authority-table.ts`: AuthorityEdits, authorityColumns, authorityOf, settingInEffect, atDefaultSetting, isChanged, ValueCount, valueCounts, valueCountWords, areasWhereTheyDiffer, changedCards
 - `avatar-block.tsx`: AvatarBlock
 - `blank-role-card.ts`: blankRoleCard
 - `conversations-tab.tsx`: ConversationsTab

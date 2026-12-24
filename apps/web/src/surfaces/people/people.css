@@ -528,6 +528,10 @@
   display: inline;
 }
 
+.role-card-authority-note {
+  margin: 0;
+}
+
 /* A capped row's reason: its words show on hover and focus. */
 .role-card-cap-reason {
   text-decoration: underline dotted;

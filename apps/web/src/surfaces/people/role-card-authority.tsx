@@ -21,12 +21,13 @@ import {
   SettingText,
   withAuthorityRow,
 } from "./authority-row-parts.tsx";
-import { FixedForTheCaretaker, RoleCardGroup } from "./role-card-layout.tsx";
+import { RoleCardGroup } from "./role-card-layout.tsx";
 import {
   areaSetting,
   ASKS_YOU_UNTIL_HIRED,
   authorityInEffect,
   authoritySettingLabel,
+  CARETAKER_AUTHORITY_NOTE,
   followedWords,
   presetDefaultWords,
   roleTitlesOf,
@@ -37,7 +38,9 @@ import {
 /**
  * The Role card's Authority (People › Role card tab): one row per tool area with the value most of
  * its groups share; inside it, the groups that differ or are capped; then the followed groups and
- * the approvals row. A value at the preset's default is muted, "Preset default (Ask me)".
+ * the approvals row. A value at the preset's default is muted, "Preset default (Ask me)". The
+ * Caretaker's card also lists a row set to its area's value while the area is at its default, as
+ * the two may offer different tools.
  */
 export function AuthorityView({
   role,
@@ -48,9 +51,8 @@ export function AuthorityView({
 }): ReactNode {
   const roleTitles = roleTitlesOf(options);
   const inEffect = authorityInEffect(role.presetAuthority, role.card.authority);
-  // The Caretaker's Authority is fixed rather than a preset's, so it reads plainly.
-  const atDefault = (group: AuthorityGroup): boolean =>
-    !role.builtIn && role.card.authority[group] === undefined;
+  const caretaker = role.builtIn;
+  const atDefault = (group: AuthorityGroup): boolean => role.card.authority[group] === undefined;
   const asksYou = (group: AuthorityGroup): boolean => role.askingYouUntilHired.includes(group);
   const rowLine = (row: AuthorityRow, className?: string): ReactNode => (
     <li key={row.group} className={className}>
@@ -62,10 +64,11 @@ export function AuthorityView({
         <SettingText
           setting={inEffect[row.group]}
           atDefault={atDefault(row.group)}
+          caretaker={caretaker}
           roleTitles={roleTitles}
         />
         {asksYou(row.group) && <span className="role-card-note">{ASKS_YOU_UNTIL_HIRED}</span>}
-        {row.cap && <CappedNote cap={row.cap} />}
+        {row.cap && !caretaker && <CappedNote cap={row.cap} />}
         {row.followed && <FollowedMark row={row} />}
       </span>
     </li>
@@ -85,8 +88,13 @@ export function AuthorityView({
         const sharing = area.rows.filter(({ group }) =>
           sameAuthoritySetting(inEffect[group], value),
         );
+        const areaAtDefault = caretaker
+          ? sharing.some(({ group }) => atDefault(group))
+          : sharing.every(({ group }) => atDefault(group));
         const inside = area.rows.filter(
-          ({ group, cap }) => cap !== null || !sameAuthoritySetting(inEffect[group], value),
+          ({ group, cap }) =>
+            !sameAuthoritySetting(inEffect[group], value) ||
+            (caretaker ? atDefault(group) !== areaAtDefault : cap !== null),
         );
         return (
           <ul key={area.label} className="role-card-authority" aria-label={area.label}>
@@ -98,7 +106,8 @@ export function AuthorityView({
               <span className="role-card-authority-value">
                 <SettingText
                   setting={value}
-                  atDefault={sharing.every(({ group }) => atDefault(group))}
+                  atDefault={areaAtDefault}
+                  caretaker={caretaker}
                   roleTitles={roleTitles}
                 />
                 {sharing.some(({ group }) => asksYou(group)) && (
@@ -110,15 +119,19 @@ export function AuthorityView({
           </ul>
         );
       })}
-      {role.builtIn && <FixedForTheCaretaker />}
+      {caretaker && <CaretakerAuthorityNote />}
     </RoleCardGroup>
   );
+}
+
+function CaretakerAuthorityNote(): ReactNode {
+  return <p className="role-card-note role-card-authority-note">{CARETAKER_AUTHORITY_NOTE}</p>;
 }
 
 /**
  * The form's Authority: every row under its area's heading, each a select of the values it takes
  * (Own and Others' for a record's row), its preset's default muted or Reset beside it. Choosing the
- * default puts the row back at it, as the service keeps it.
+ * default puts the row back at it. The Caretaker's selects hold their default as a choice.
  */
 export function AuthorityFields({
   draft,
@@ -126,7 +139,7 @@ export function AuthorityFields({
   options,
   ownRoleKey,
   hiredRoles,
-  fixed,
+  caretaker,
   change,
 }: {
   readonly draft: SavedRoleCard;
@@ -136,13 +149,13 @@ export function AuthorityFields({
   /** Undefined while the Role is yet to be hired. */
   readonly ownRoleKey: string | undefined;
   readonly hiredRoles: ReadonlySet<string>;
-  readonly fixed: boolean;
+  readonly caretaker: boolean;
   change(fields: Partial<SavedRoleCard>): void;
 }): ReactNode {
   const roleTitles = roleTitlesOf(options);
   const consultable = options.knownRoles.filter(({ key }) => key !== ownRoleKey);
   const setRow = (group: AuthorityGroup, setting: AuthoritySetting | undefined): void =>
-    change({ authority: withAuthorityRow(draft.authority, group, setting, defaults) });
+    change({ authority: withAuthorityRow(draft.authority, group, setting, defaults, caretaker) });
   return (
     <RoleCardGroup group="authority" tip={<AuthorityValuesTip />}>
       {options.authority.map((area) => (
@@ -156,13 +169,13 @@ export function AuthorityFields({
               consultable={consultable}
               hiredRoles={hiredRoles}
               roleTitles={roleTitles}
-              fixed={fixed}
+              caretaker={caretaker}
               onChange={(setting) => setRow(row.group, setting)}
             />
           ))}
         </AreaFields>
       ))}
-      {fixed && <FixedForTheCaretaker />}
+      {caretaker && <CaretakerAuthorityNote />}
     </RoleCardGroup>
   );
 }
@@ -194,31 +207,32 @@ function AuthorityRowField({
   consultable,
   hiredRoles,
   roleTitles,
-  fixed,
+  caretaker,
   onChange,
 }: {
   readonly row: AuthorityRow;
-  /** Undefined at the preset's default. */
+  /** Undefined at the default. */
   readonly setting: AuthoritySetting | undefined;
   readonly defaultSetting: AuthoritySetting;
   readonly consultable: RoleCardOptions["knownRoles"];
   readonly hiredRoles: ReadonlySet<string>;
   readonly roleTitles: RoleTitles;
-  readonly fixed: boolean;
+  readonly caretaker: boolean;
   readonly onChange: (setting: AuthoritySetting | undefined) => void;
 }): ReactNode {
   const hint = rowHint(row, asksYouUntilHired(setting ?? defaultSetting, hiredRoles));
   const selects = (
     <AuthorityRowSelects
       row={row}
-      setting={setting ?? defaultSetting}
+      setting={setting}
+      defaultSetting={defaultSetting}
+      caretaker={caretaker}
       consultable={consultable}
-      disabled={fixed}
       hint={hint}
       onChange={onChange}
     />
   );
-  const status = fixed ? null : setting === undefined ? (
+  const status = caretaker ? null : setting === undefined ? (
     <span className="role-card-muted">
       {presetDefaultWords(authoritySettingLabel(defaultSetting, roleTitles))}
     </span>
@@ -231,7 +245,9 @@ function AuthorityRowField({
     return (
       <div className="role-card-authority-field">
         {selects}
-        <AuthorityRowStatus row={row}>{status}</AuthorityRowStatus>
+        <AuthorityRowStatus row={row} cap={caretaker ? null : row.cap}>
+          {status}
+        </AuthorityRowStatus>
       </div>
     );
   }
@@ -243,24 +259,28 @@ function AuthorityRowField({
       </span>
       {selects}
       {hint && <span className="role-card-note">{hint}</span>}
-      <AuthorityRowStatus row={row}>{status}</AuthorityRowStatus>
+      <AuthorityRowStatus row={row} cap={caretaker ? null : row.cap}>
+        {status}
+      </AuthorityRowStatus>
     </div>
   );
 }
 
 function AuthorityRowStatus({
   row,
+  cap,
   children,
 }: {
   readonly row: AuthorityRow;
+  readonly cap: AuthorityRow["cap"];
   readonly children: ReactNode;
 }): ReactNode {
-  if (pairedRow(row) && !children && !row.cap) return null;
+  if (pairedRow(row) && !children && !cap) return null;
   return (
     <div className="role-card-authority-status">
       {!pairedRow(row) && <AuthorityTip words={row.description} />}
       {children}
-      {row.cap && <CappedNote cap={row.cap} />}
+      {cap && <CappedNote cap={cap} />}
     </div>
   );
 }

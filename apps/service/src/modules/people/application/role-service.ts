@@ -26,6 +26,7 @@ import {
   type AuthorityValueKind,
 } from "../domain/authority.js";
 import { mcpToolDefault } from "../domain/duties.js";
+import { CARETAKER } from "../domain/known-roles.js";
 import {
   engineTypeOptions,
   engineTypesOffered,
@@ -86,11 +87,15 @@ export interface RoleCardOptions {
     readonly key: HardSwitchKey;
     readonly enforcement: HardSwitchEnforcement;
   }[];
-  /** The Authority section's areas, each row with the values it takes, in the card's order. */
+  /** The Authority section's areas, each row with the values it takes, on the
+   * Caretaker's card too, in the card's order. */
   readonly authority: readonly {
     readonly label: string | null;
     readonly description: string;
-    readonly rows: readonly (AuthorityRow & { readonly values: readonly AuthorityValueKind[] })[];
+    readonly rows: readonly (AuthorityRow & {
+      readonly values: readonly AuthorityValueKind[];
+      readonly caretakerValues: readonly AuthorityValueKind[];
+    })[];
   }[];
   /** Where each Authority row of a Role hired from scratch starts. */
   readonly fromScratchAuthority: AuthorityInEffect;
@@ -294,7 +299,11 @@ export class RoleService {
       authority: AUTHORITY_AREAS.map(({ label, description, rows }) => ({
         label,
         description,
-        rows: rows.map((row) => ({ ...row, values: valuesTakenBy(row.group) })),
+        rows: rows.map((row) => ({
+          ...row,
+          values: valuesTakenBy(undefined, row.group),
+          caretakerValues: valuesTakenBy(CARETAKER, row.group),
+        })),
       })),
       fromScratchAuthority: FROM_SCRATCH_AUTHORITY,
       mcpToolDefault: mcpToolDefault(mcpConsultant),

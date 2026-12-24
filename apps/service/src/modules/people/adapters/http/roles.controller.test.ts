@@ -271,6 +271,7 @@ describe("GET /api/role-card-options", () => {
       followed: false,
       enforcedOn: null,
       values: ["proposal", "ask-me", "never"],
+      caretakerValues: ["allowed", "consult", "ask-me", "proposal", "never"],
     });
     expect(
       options.authority

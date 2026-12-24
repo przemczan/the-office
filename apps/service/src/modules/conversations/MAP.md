@@ -34,7 +34,7 @@
 - Never hand a session a missing folder: a Task with no worktree reads checkouts (`checkoutsPlace`).
 - Process output is masked by whole lines (`WholeLines`, `HELD_LINE_MS`); a Task session's text is masked in `sessionLogLines` before it is stored or sent; sessions without a Project use `NO_MASK`.
 - A running session can't change its Office tools: `ThreadRunner.answer` resumes one whose tools changed; changed duties start fresh (`duties-changed`), as does an Allow changes switch (`changes-switched`); a queued one applies in `ThreadRunner.change`/`opening` behind a sync `hasAllowChanges`.
-- Tools offered follow the Authority alone (`offeredToPerson`); instructions follow held duties (`HeldDuties`). Caretaker narrowing is `CARETAKER_NEVER_TOOLS`/`CARETAKER_ONLY_TOOLS`, pinned by `offered-office-tools.full.test.ts`.
+- Tools offered follow the Authority alone (`offeredToPerson`); instructions follow held duties (`HeldDuties`). The Caretaker's unset rows are narrowed by `CARETAKER_LEFT_OUT_AT_DEFAULT`/`CARETAKER_ONLY_AT_DEFAULT`.
 - `combinedMask` joins the Project's mask and Files spaces' credential masks; chats get the latter too.
 - Write files ignores own work; Read files Never drops `list_files_spaces`.
 - File Mentions go in each message's and Decision's transaction; with no source they read unresolved.
@@ -344,7 +344,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `deletion-lock.ts`: DeletionLock, deletionLockOf, deletionLockWords
 - `files-space-mention.ts`: FilesSpaceEntryKind, FilesSpaceEntryAddress, FilesSpaceMention, MentionedEntryState, MentionedFolderEntry, MentionedFolderReading, FOLDER_LINK_LISTING, MentionedFilesSpaceEntry, mentioningTextOf, eachMentionOnce, briefWithMentionedFilesSpaceEntries, withMentionedFilesSpaceEntries, MentionAuthor, mentionAuthorOf, mentionAuthorWords, ThreadMentionRecord, ThreadLinkPlace, UNTITLED_THREAD, threadLinkPlaces
 - `files-space-tool-names.ts`: LIST_FILES_SPACES_TOOL, COPY_TO_WORKTREE_TOOL, SAVE_TO_FILES_SPACE_TOOL, READ_FILES_TOOL_NAMES, FILES_SPACE_ACTION_TOOL_NAMES, FILES_SPACE_TOOL_GROUPS, FILES_SPACE_STAGE_TOOLS, withWorktreeTools
-- `hand-written-tool-groups.ts`: HAND_WRITTEN_TOOL_GROUPS, CORE_TOOLS_LEFT_OUT_BY_GROUP, handWrittenGroupOf, CARETAKER_NEVER_TOOLS, CARETAKER_ONLY_TOOLS, withoutCaretakerNever, ActionTool, offeredToPerson, offeredFilesSpaceTools
+- `hand-written-tool-groups.ts`: HAND_WRITTEN_TOOL_GROUPS, CORE_TOOLS_LEFT_OUT_BY_GROUP, handWrittenGroupOf, CARETAKER_LEFT_OUT_AT_DEFAULT, CARETAKER_ONLY_AT_DEFAULT, ActionTool, offeredToPerson, offeredFilesSpaceTools
 - `held-call.ts`: HeldCallRuling, heldCallRuling
 - `link-card.ts`: LinkedTask, linkCardNote
 - `live-view.ts`: HiredPerson, LiveViewState, LiveAgent, LiveAgentEngine, LiveConsulting, LiveWaitingOnYou, LivePerson, LiveView, LiveViewRecords, liveViewOf

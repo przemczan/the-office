@@ -706,11 +706,15 @@ function questionAnswerProblems(
 /**
  * What keeps a person from answering the Decision for the user from their Thread `caller`, in words
  * their Agent can act on: only a Thread the user talks to them in asks it, not a Stage Thread or a
- * Consultation; one put to a Consultant is theirs to answer, an approval of a call past a Hard
- * switch or of an MCP tool is the user's own click (spec §6), and one in the person's own Thread
- * the user answers on its card.
+ * Consultation; one put to a Consultant is theirs to answer, and one in the person's own Thread the
+ * user answers on its card. An approval of a call is the user's own click unless the person's
+ * Authority lets them approve held calls (`approvesHeldCalls`, spec §6), and never of their own.
  */
-export function answerForUserProblems(decision: Decision, caller: Thread): string[] {
+export function answerForUserProblems(
+  decision: Decision,
+  caller: Thread,
+  { approvesHeldCalls }: { readonly approvesHeldCalls: boolean },
+): string[] {
   if (caller.stageThread || caller.consultation) {
     return ["Only in a Thread the user talks to you in can you answer a Decision for them."];
   }
@@ -721,9 +725,14 @@ export function answerForUserProblems(decision: Decision, caller: Thread): strin
       `This Decision is put to the person in the Role ${decision.putTo}, who answers it in a Consultation; only a Decision waiting on the user can be answered for them.`,
     ];
   }
-  if (isApproval(decision)) {
+  if (isApproval(decision) && !approvesHeldCalls) {
     return [
       "This Decision asks the user's approval of a call: only the user gives it, on its card. Tell them where it waits.",
+    ];
+  }
+  if (isApproval(decision) && decision.roleKey === caller.roleKey) {
+    return [
+      "This Decision asks the user's approval of a call of your own: only the user gives it, on its card.",
     ];
   }
   if (isBugTask(decision)) {

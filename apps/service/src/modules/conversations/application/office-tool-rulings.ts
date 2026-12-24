@@ -108,19 +108,20 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     const value =
       setting.kind === "places-and-elsewhere"
         ? heldToCap(
+            thread.roleKey,
             ruledGroup,
             valueInPlaces(setting, await writePlaces(thread, authority, input, call)),
           )
         : ownWork && ownWorkGroup !== undefined
-          ? ownWorkValue(ownWorkGroup, session.authority[ownWorkGroup])
-          : heldToCap(ruledGroup, valueOnSubject(setting, ownWork));
+          ? ownWorkValue(thread.roleKey, ownWorkGroup, session.authority[ownWorkGroup])
+          : heldToCap(thread.roleKey, ruledGroup, valueOnSubject(setting, ownWork));
     const touched = await this.touchedGroups(name, ruledGroup, authority.groupsOf, input);
     const touchedValues = touched.map(({ group }) => ({
       group,
       value:
         group === ruledGroup
           ? value
-          : heldToCap(group, valueOnSubject(session.authority[group], ownWork)),
+          : heldToCap(thread.roleKey, group, valueOnSubject(session.authority[group], ownWork)),
     }));
     // A call is ruled by the strictest group of the sections it touches; one at Never is refused up
     // front, naming it, unless it is the tool's own group, which makes the tool unoffered.

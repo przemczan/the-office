@@ -13,7 +13,6 @@ import {
   presetAuthority,
   PROPOSAL,
   valuesTakenBy,
-  type AuthorityGroup,
   type AuthoritySetting,
 } from "./authority.js";
 import { ALLOWED, ASK_ME, consult, NEVER } from "./hard-switches.js";
@@ -60,36 +59,36 @@ describe("Branches and worktrees, Discard uncommitted changes and Workstation co
   // and the destructive cap's Ask me or Never.
   it("takes every value but Proposal on Branches and worktrees and Workstation commands", () => {
     for (const group of ["branchesAndWorktrees", "workstationCommands"] as const) {
-      expect(valuesTakenBy(group)).toEqual(["allowed", "consult", "ask-me", "never"]);
+      expect(valuesTakenBy(DEVELOPER, group)).toEqual(["allowed", "consult", "ask-me", "never"]);
     }
   });
 
   it("takes Ask me or Never only on Discard uncommitted changes, the destructive row", () => {
-    expect(valuesTakenBy("discardUncommittedChanges")).toEqual(["ask-me", "never"]);
+    expect(valuesTakenBy(DEVELOPER, "discardUncommittedChanges")).toEqual(["ask-me", "never"]);
   });
 
   it("holds the destructive row's Allowed, Consult and Proposal to Ask me", () => {
     for (const value of [ALLOWED, consult("devops"), PROPOSAL]) {
-      expect(heldToCap("discardUncommittedChanges", value)).toEqual(ASK_ME);
+      expect(heldToCap(DEVELOPER, "discardUncommittedChanges", value)).toEqual(ASK_ME);
     }
     for (const value of [ASK_ME, NEVER]) {
-      expect(heldToCap("discardUncommittedChanges", value)).toEqual(value);
+      expect(heldToCap(DEVELOPER, "discardUncommittedChanges", value)).toEqual(value);
     }
   });
 
   it("reads a hand-edited Proposal as Ask me on a row that takes none, and keeps its other values", () => {
     for (const group of ["branchesAndWorktrees", "workstationCommands"] as const) {
-      expect(heldToCap(group, PROPOSAL)).toEqual(ASK_ME);
+      expect(heldToCap(DEVELOPER, group, PROPOSAL)).toEqual(ASK_ME);
       for (const value of [ALLOWED, consult("devops"), ASK_ME, NEVER]) {
-        expect(heldToCap(group, value)).toEqual(value);
+        expect(heldToCap(DEVELOPER, group, value)).toEqual(value);
       }
     }
   });
 
   it("keeps Proposal on the trust anchor's and the other capped rows", () => {
-    expect(heldToCap("changeRoles", PROPOSAL)).toEqual(PROPOSAL);
-    expect(heldToCap("publishingSettings", PROPOSAL)).toEqual(PROPOSAL);
-    expect(heldToCap("checks", PROPOSAL)).toEqual(PROPOSAL);
+    expect(heldToCap(DEVELOPER, "changeRoles", PROPOSAL)).toEqual(PROPOSAL);
+    expect(heldToCap(DEVELOPER, "publishingSettings", PROPOSAL)).toEqual(PROPOSAL);
+    expect(heldToCap(DEVELOPER, "checks", PROPOSAL)).toEqual(PROPOSAL);
   });
 
   it("is Never on both new rows on every preset and from scratch", () => {
@@ -108,11 +107,6 @@ describe("Branches and worktrees, Discard uncommitted changes and Workstation co
       expect(inEffect.branchesAndWorktrees).toEqual(NEVER);
       expect(inEffect.discardUncommittedChanges).toEqual(NEVER);
     }
-  });
-
-  it("is Ask me on both rows for the Caretaker", () => {
-    expect(CARETAKER_AUTHORITY.branchesAndWorktrees).toEqual(ASK_ME);
-    expect(CARETAKER_AUTHORITY.discardUncommittedChanges).toEqual(ASK_ME);
   });
 });
 
@@ -254,62 +248,48 @@ describe("authorityProblems", () => {
   it("takes a Consult of a preset Role nobody has hired", () => {
     expect(authorityProblems("developer", { checks: consult("cto") }, CONSULTABLE)).toEqual([]);
   });
-
-  it("refuses any row on the Caretaker, whose Authority is fixed", () => {
-    expect(authorityProblems(CARETAKER, {}, CONSULTABLE)).toEqual([]);
-    expect(authorityProblems(CARETAKER, { runInstalls: ALLOWED }, CONSULTABLE)).toEqual([
-      "The Caretaker's Authority is fixed.",
-    ]);
-  });
 });
 
 describe("the Caretaker's Authority", () => {
-  // Spec §2.2 › Caretaker: its reach before Authority, each drafting row Proposal,
-  // Workstation commands and the moves of work at Ask me, Continue at a Gate on own work Never.
-  it("is its fixed Authority whatever the card sets", () => {
-    const askMe: AuthorityGroup[] = [
-      "workstationCommands",
-      "movingWork",
-      "gatesAndRuns",
-      "publishBranch",
-      "branchesAndWorktrees",
-      "discardUncommittedChanges",
-      "initiativeRecords",
-      "runningAnInitiative",
-    ];
-    const proposals: AuthorityGroup[] = [
-      "changeRoles",
-      "officeSettings",
-      "skills",
-      "pipelinesAndStageTemplates",
-      "promptTemplates",
-      "projectSettings",
-    ];
-    const expected = Object.fromEntries(
-      AUTHORITY_GROUPS.map((group): [AuthorityGroup, AuthoritySetting] => {
-        if (group === "taskRecords" || group === "ideas") return [group, ownAllowedOthersAskMe];
-        if (group === "writeFiles") return [group, placesAndElsewhere(NEVER, NEVER)];
-        if (askMe.includes(group)) return [group, ASK_ME];
-        if (
-          [
-            "captureIdea",
-            "runInstalls",
-            "publishOutsideThePipeline",
-            "readThePage",
-            "operateThePage",
-            "readFiles",
-          ].includes(group)
-        ) {
-          return [group, ALLOWED];
-        }
-        return [group, proposals.includes(group) ? PROPOSAL : NEVER];
-      }),
-    );
+  // Spec §2.2 › Caretaker: Allowed on every row until the user changes one, past every cap.
+  it("is Allowed on every row by default", () => {
+    for (const group of AUTHORITY_GROUPS) {
+      expect(authorityInEffect(CARETAKER, {})[group]).toEqual(
+        group === "writeFiles" ? placesAndElsewhere(ALLOWED, ALLOWED) : ALLOWED,
+      );
+    }
+  });
 
-    expect(CARETAKER_AUTHORITY).toEqual(expected);
-    expect(CARETAKER_AUTHORITY.continueAtGateOnOwnWork).toEqual(NEVER);
-    expect(authorityInEffect(CARETAKER, {})).toEqual(expected);
-    expect(authorityInEffect(CARETAKER, { runInstalls: NEVER })).toEqual(expected);
+  it("takes Allowed on every row, and holds none to a cap", () => {
+    for (const group of AUTHORITY_GROUPS) {
+      const setting = group === "writeFiles" ? placesAndElsewhere(ALLOWED, ALLOWED) : ALLOWED;
+      expect(authorityProblems(CARETAKER, { [group]: setting }, CONSULTABLE)).toEqual([]);
+      expect(valuesTakenBy(CARETAKER, group)).toContain("allowed");
+      expect(heldToCap(CARETAKER, group, ALLOWED)).toEqual(ALLOWED);
+    }
+  });
+
+  it("reads each row the card sets over the default", () => {
+    expect(authorityInEffect(CARETAKER, { changeRoles: ASK_ME })).toEqual({
+      ...CARETAKER_AUTHORITY,
+      changeRoles: ASK_ME,
+    });
+  });
+
+  it("takes no Proposal to discard and no Consult on approvals, which would mean nothing", () => {
+    expect(valuesTakenBy(CARETAKER, "discardUncommittedChanges")).toEqual([
+      "allowed",
+      "consult",
+      "ask-me",
+      "never",
+    ]);
+    expect(heldToCap(CARETAKER, "discardUncommittedChanges", PROPOSAL)).toEqual(ASK_ME);
+    expect(valuesTakenBy(CARETAKER, "approveHeldCallsAndApplyProposals")).toEqual([
+      "allowed",
+      "ask-me",
+      "proposal",
+      "never",
+    ]);
   });
 });
 
@@ -322,7 +302,7 @@ describe("hardSwitchesOf", () => {
     ["cto", [consult("devops"), ASK_ME, NEVER, consult("devops")]],
     ["devops", [ALLOWED, consult("cto"), NEVER, ALLOWED]],
     ["office-manager", [NEVER, NEVER, NEVER, NEVER]],
-    [CARETAKER, [ALLOWED, ALLOWED, NEVER, NEVER]],
+    [CARETAKER, [ALLOWED, ALLOWED, ALLOWED, ALLOWED]],
   ] as const)("gives the %s preset's Hard switches at its defaults", (roleKey, switches) => {
     const [runInstalls, publishOutsideThePipeline, changeRoles, changeProjectSettings] = switches;
     expect(hardSwitchesOf(roleKey, {})).toEqual({

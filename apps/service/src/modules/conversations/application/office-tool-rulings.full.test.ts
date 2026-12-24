@@ -9,6 +9,7 @@ import {
 } from "../../engine/index.js";
 import type { AuthorityGroup, AuthoritySetting, Duties, DutyKey } from "../../people/index.js";
 import { officeToolCallWords } from "../domain/office-tool-ruling.js";
+import type { ThreadSession } from "../domain/thread.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import { anApproval, heldCallsWith, SESSION, type Setup } from "./held-calls.fixtures.js";
 import { ProposalService } from "./proposal-service.js";
@@ -419,6 +420,22 @@ describe("the ruling of an Office tool call", () => {
       },
     );
 
+    it("runs the Caretaker's call at Allowed, past the cap that holds everyone else's", async () => {
+      const discard = {
+        setting: ALLOWED,
+        toolName: "discard_task_changes",
+        group: "discardUncommittedChanges",
+      } as const;
+      const ofTheCaretaker = rulingsWith({ ...discard, thread: { roleKey: "caretaker" } });
+      const ofThePlanner = rulingsWith(discard);
+
+      await ofTheCaretaker.callWith(input);
+      await ofThePlanner.callWith(input);
+
+      expect(ofTheCaretaker.ran).toHaveLength(1);
+      expect(ofThePlanner.ran).toHaveLength(0);
+    });
+
     it("holds a Branches and worktrees call stored as Proposal for the user, drafting nothing", async () => {
       const drafted: unknown[] = [];
       const { callWith, putTo, ran } = rulingsWith({
@@ -710,6 +727,22 @@ describe("a Write files call, ruled by the places it writes (spec 6 › The File
     expect(ran).toEqual([]);
     expect(opened).toHaveLength(1);
   });
+
+  it.each([false, true])(
+    "runs the Caretaker's write from their chat at Allowed, with Allow changes on: %s",
+    async (changesAllowed) => {
+      const session = { changesAllowed } as ThreadSession;
+      const { callWith, ran, opened } = filesRulings(
+        writing("elsewhere"),
+        { home: { kind: "chat", roleKey: "caretaker" }, roleKey: "caretaker", session },
+        { kind: "places-and-elsewhere", places: ALLOWED, elsewhere: ALLOWED },
+      );
+
+      await expect(callWith(input)).resolves.toMatchObject({ isError: false });
+      expect(ran).toEqual([input]);
+      expect(opened).toHaveLength(0);
+    },
+  );
 
   it("rules a tool that doesn't say where it writes, or names no place, as elsewhere", async () => {
     const silent = filesRulings({});

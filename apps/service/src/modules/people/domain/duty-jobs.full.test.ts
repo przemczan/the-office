@@ -196,7 +196,7 @@ describe("jobSettingsMissingOn", () => {
     });
   });
 
-  it("is empty for the Caretaker, whose Authority is fixed", () => {
+  it("is empty for the Caretaker, who holds no duty", () => {
     expect(jobSettingsMissingOn(CARETAKER, {}, "default-person-to-talk-to")).toEqual({});
   });
 

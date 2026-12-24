@@ -136,6 +136,8 @@ export type AuthorityInEffect = z.infer<typeof authorityInEffectSchema>;
 export const authorityCapSchema = z.enum(["trust-anchor", "users-alone", "destructive"]);
 export type AuthorityCap = z.infer<typeof authorityCapSchema>;
 
+const authorityValueKindSchema = z.enum(["allowed", "consult", "ask-me", "proposal", "never"]);
+
 /** One row of the Authority section, as GET /role-card-options describes it. */
 export const authorityRowSchema = z.object({
   group: authorityGroupSchema,
@@ -152,7 +154,9 @@ export const authorityRowSchema = z.object({
   /** The Office tool that enforces a followed group all the same, such as `run_environment_check`. */
   enforcedOn: z.string().nullable(),
   /** The values it takes, in the select's order. */
-  values: z.array(z.enum(["allowed", "consult", "ask-me", "proposal", "never"])),
+  values: z.array(authorityValueKindSchema),
+  /** The values it takes on the Caretaker's card, which no cap holds (spec §2.2 › Caretaker). */
+  caretakerValues: z.array(authorityValueKindSchema),
 });
 export type AuthorityRow = z.infer<typeof authorityRowSchema>;
 

@@ -5,9 +5,11 @@ import {
   criticalCategoryFor,
   decisionTopicFor,
   Duties,
+  heldToCap,
   OTHER_TOPIC,
   RoleCards,
   type DecisionTopicKey,
+  type SessionRole,
 } from "../../people/index.js";
 import {
   answerForUserProblems,
@@ -28,6 +30,7 @@ import {
 } from "../domain/decision.js";
 import { autoModeSwitchOf, type AskedIn } from "../domain/auto-mode-switch.js";
 import { DecisionNotFound } from "../domain/decision-not-found.js";
+import { valueOnSubject } from "../domain/office-tool-ruling.js";
 import { latestWriter } from "../domain/message.js";
 import { isPersonsThread, type Home, type Thread } from "../domain/thread.js";
 import { userWords } from "../domain/user.js";
@@ -197,17 +200,19 @@ export class DecisionService {
    * user asked them to in that Thread (spec §2.4): the person's word is trusted, and the answer is
    * recorded as given at the user's request, by the user who wrote the latest message in that
    * Thread, then follows every rule of `answer`; answers the Decision as answered. Refused outside a
-   * Thread the user talks to them in, for a Decision put to a Consultant, an approval of a call,
-   * and one in the person's own Thread (`answerForUserProblems`).
+   * Thread the user talks to them in, for a Decision put to a Consultant, one in the person's
+   * own Thread, and an approval of a call their Authority doesn't let them give (`answerForUserProblems`).
    */
   async answerForUser(sessionId: string, id: string, answer: DecisionAnswer): Promise<Decision> {
     const caller = await this.repository.findBySession(sessionId);
     if (!caller) throw new ThreadRefused(["The Office doesn't know this session's Thread."]);
     const decision = await this.repository.decision(id);
     if (!decision) throw new DecisionNotFound(id);
-    const problems = answerForUserProblems(decision, caller);
-    if (problems.length > 0) throw new ThreadRefused(problems);
     const person = await this.roleCards.find(caller.roleKey);
+    const problems = answerForUserProblems(decision, caller, {
+      approvesHeldCalls: person !== undefined && approvesHeldCalls(caller.roleKey, person),
+    });
+    if (problems.length > 0) throw new ThreadRefused(problems);
     const user = latestWriter(await this.repository.messages(caller.id)) ?? null;
     await this.answer(id, answer, {
       kind: "at-users-request",
@@ -532,4 +537,10 @@ export class DecisionService {
     if (home.kind !== "task" || attachmentIds.length === 0) return [];
     return this.work.taskAttachmentIds(home.taskId);
   }
+}
+
+/** Whether the person's Authority lets them approve held calls, past no cap that holds their row. */
+function approvesHeldCalls(roleKey: string, { authority }: SessionRole): boolean {
+  const group = "approveHeldCallsAndApplyProposals";
+  return heldToCap(roleKey, group, valueOnSubject(authority[group], false)).kind === "allowed";
 }

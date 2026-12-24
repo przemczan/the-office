@@ -169,14 +169,15 @@ describe("the Caretaker's chat instructions", () => {
   );
 
   it.each([false, true])(
-    "tell it to read the current text and propose each change for the user to apply, with changes allowed %s",
+    "tell it to read the current text, that a call may take effect at once, and to change only what the user asked for, with changes allowed %s",
     (changesAllowed) => {
       const text = caretakerChatInstructions(PROMPTS, person, changesAllowed);
 
       expect(text).toContain(OFFICE_PROPOSALS_RULE);
+      expect(OFFICE_PROPOSALS_RULE).toContain("change only what the user asked for");
       expect(OFFICE_PROPOSALS_RULE).toContain("Read the current text right before you change it");
       expect(OFFICE_PROPOSALS_RULE).toContain(
-        "never paste a new text for the user to copy in by hand",
+        "Never paste a new text for the user to copy in by hand",
       );
       expect(OFFICE_PROPOSALS_RULE).toContain(
         "never read a Stage's brief from a session's transcript",

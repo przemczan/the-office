@@ -76,7 +76,7 @@ export interface DecisionWaitingOnTheUser {
     /** Whether it is a choice of several: every option that applies is picked, one or more. */
     readonly ofSeveral: boolean;
   }[];
-  /** Whether it asks approval of a call, which only the user gives. */
+  /** Whether it asks approval of a call, which the user gives, or a person allowed to. */
   readonly approval: boolean;
 }
 
@@ -302,7 +302,7 @@ function publishesIntoLines(
  */
 function waitingDecisionLines({ id, questions, approval }: DecisionWaitingOnTheUser) {
   return [
-    `- Decision ${id}${approval ? ": an approval of a call, which only the user gives, on its card" : ""}`,
+    `- Decision ${id}${approval ? ": an approval of a call, which the user gives on its card, or a person allowed to approve held calls" : ""}`,
     ...questions.flatMap(({ question, options, ofSeveral }, index) => [
       `  Question ${index + 1}: ${question}${ofSeveral ? " (a choice of several: every option that applies, by their numbers)" : ""}`,
       ...options.map((option, number) => `    ${number + 1}. ${option}`),

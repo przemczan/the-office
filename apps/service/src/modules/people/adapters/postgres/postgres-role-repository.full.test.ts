@@ -235,7 +235,7 @@ describe("PostgresRoleRepository", () => {
 
     const found = await repository.find(role.key);
     expect(found?.card.authority).toEqual({ runInstalls: ALLOWED });
-    // A Role from scratch starts both at Ask me; the Caretaker's are fixed.
+    // A Role from scratch starts both at Ask me, the Caretaker at Allowed.
     expect(authorityInEffect(role.key, found?.card.authority ?? {})).toMatchObject({
       readFiles: ASK_ME,
       writeFiles: placesAndElsewhere(ASK_ME, ASK_ME),
@@ -243,7 +243,7 @@ describe("PostgresRoleRepository", () => {
     const caretaker = await repository.find(CARETAKER);
     expect(authorityInEffect(CARETAKER, caretaker?.card.authority ?? {})).toMatchObject({
       readFiles: ALLOWED,
-      writeFiles: placesAndElsewhere(NEVER, NEVER),
+      writeFiles: placesAndElsewhere(ALLOWED, ALLOWED),
     });
   });
 

@@ -14,15 +14,18 @@ import {
   authorityChoiceOf,
   authorityChoices,
   authoritySettingLabel,
+  authorityValueLabel,
   authorityValueOf,
   AUTHORITY_VALUE_LABELS,
   AUTHORITY_VALUE_WORDS,
   CAP_REASONS,
   cappedNote,
+  caretakerDefaultWords,
   ENFORCEMENT_LABELS,
   ownAndOthersOf,
   placesSettingOf,
   presetDefaultWords,
+  roleTitlesOf,
   sameAuthoritySetting,
   settingOf,
   type RoleTitles,
@@ -30,18 +33,20 @@ import {
 
 /**
  * The card's Authority with one row set to `setting`, or dropped when it is left out or stands at
- * the preset's default: the card keeps only the rows the user set.
+ * the preset's default: the card keeps only the rows the user set. A Caretaker's row set to its
+ * default's value is kept, as a row left at its default may offer fewer tools (spec §2.2).
  */
 export function withAuthorityRow(
   authority: Authority,
   group: AuthorityGroup,
   setting: AuthoritySetting | undefined,
   defaults: AuthorityInEffect,
+  caretaker: boolean,
 ): Authority {
   const rest = Object.fromEntries(Object.entries(authority).filter(([key]) => key !== group));
-  return setting === undefined || sameAuthoritySetting(setting, defaults[group])
-    ? rest
-    : { ...rest, [group]: setting };
+  const atDefault =
+    setting === undefined || (!caretaker && sameAuthoritySetting(setting, defaults[group]));
+  return atDefault ? rest : { ...rest, [group]: setting };
 }
 
 /** Whether the row's setting is two values (own and others', or in the work's places and elsewhere). */
@@ -59,18 +64,28 @@ export function asksYouUntilHired(
   );
 }
 
-/** A setting in words: plainly when set, muted as "Preset default (Never)" at the default. */
+/**
+ * A setting in words: plainly when set, muted as "Preset default (Never)" at the default, or
+ * "Default (Allowed)" for the Caretaker.
+ */
 export function SettingText({
   setting,
   atDefault,
+  caretaker,
   roleTitles,
 }: {
   readonly setting: AuthoritySetting;
   readonly atDefault: boolean;
+  readonly caretaker: boolean;
   readonly roleTitles: RoleTitles;
 }): ReactNode {
   const words = authoritySettingLabel(setting, roleTitles);
-  return atDefault ? <span className="role-card-muted">{presetDefaultWords(words)}</span> : words;
+  if (!atDefault) return words;
+  return (
+    <span className="role-card-muted">
+      {caretaker ? caretakerDefaultWords(words) : presetDefaultWords(words)}
+    </span>
+  );
 }
 
 /** An info mark after a row's or area's name, whose words show on hover, focus and a press. */
@@ -121,40 +136,66 @@ export function FollowedMark({ row }: { readonly row: AuthorityRow }): ReactNode
   );
 }
 
+/** The choice of the Caretaker's selects that puts the row back at its default. */
+const DEFAULT_CHOICE = "default";
+
 /**
  * The select of a row's values (Own and Others' on a record's row) for the setting it stands at,
  * with the caps and the Roles a Consult may name. With a `subject` (a person, where several share a
- * table) the labels are hidden and name them; `hint` goes under a single select.
+ * table) the labels are hidden and name them; `hint` goes under a single select. The Caretaker's
+ * selects start with their default, a choice of its own beside the same value set; on a paired row
+ * it is the whole row's, so both selects say so.
  */
 export function AuthorityRowSelects({
   row,
   setting,
+  defaultSetting,
+  caretaker,
   consultable,
-  disabled,
   subject,
   hint,
   onChange,
 }: {
   readonly row: AuthorityRow;
-  readonly setting: AuthoritySetting;
+  /** Undefined at the default. */
+  readonly setting: AuthoritySetting | undefined;
+  readonly defaultSetting: AuthoritySetting;
+  readonly caretaker: boolean;
   readonly consultable: RoleCardOptions["knownRoles"];
-  readonly disabled: boolean;
   readonly subject?: string;
   readonly hint?: string;
-  readonly onChange: (setting: AuthoritySetting) => void;
+  readonly onChange: (setting: AuthoritySetting | undefined) => void;
 }): ReactNode {
-  const [own, others] = ownAndOthersOf(setting);
-  const select = (label: string, value: AuthorityValue, pick: (picked: AuthorityValue) => void) => (
-    <ValueSelect
-      label={label}
-      subject={subject}
-      hint={pairedRow(row) ? undefined : hint}
-      value={value}
-      choices={authorityChoices(row.values, consultable, value)}
-      disabled={disabled}
-      onPick={pick}
-    />
+  const [own, others] = ownAndOthersOf(setting ?? defaultSetting);
+  const defaultWords = caretakerDefaultWords(
+    authorityValueLabel(
+      ownAndOthersOf(defaultSetting)[0],
+      roleTitlesOf({ knownRoles: consultable }),
+    ),
   );
+  const defaultChoice = {
+    value: DEFAULT_CHOICE,
+    label: pairedRow(row) ? `${defaultWords} for both` : defaultWords,
+  };
+  const select = (label: string, value: AuthorityValue, pick: (picked: AuthorityValue) => void) => {
+    const choices = authorityChoices(
+      caretaker ? row.caretakerValues : row.values,
+      consultable,
+      value,
+    );
+    return (
+      <ValueSelect
+        label={label}
+        subject={subject}
+        hint={pairedRow(row) ? undefined : hint}
+        choice={caretaker && setting === undefined ? DEFAULT_CHOICE : authorityChoiceOf(value)}
+        choices={caretaker ? [defaultChoice, ...choices] : choices}
+        onPick={(choice) =>
+          choice === DEFAULT_CHOICE ? onChange(undefined) : pick(authorityValueOf(choice))
+        }
+      />
+    );
+  };
   if (row.placesAndElsewhere) {
     return (
       <div className="role-card-form-pair">
@@ -176,18 +217,16 @@ function ValueSelect({
   label,
   subject,
   hint,
-  value,
+  choice,
   choices,
-  disabled,
   onPick,
 }: {
   readonly label: string;
   readonly subject: string | undefined;
   readonly hint: string | undefined;
-  readonly value: AuthorityValue;
+  readonly choice: string;
   readonly choices: { value: string; label: string }[];
-  readonly disabled: boolean;
-  readonly onPick: (picked: AuthorityValue) => void;
+  readonly onPick: (choice: string) => void;
 }): ReactNode {
   const id = useId();
   const select = (shown: string | undefined) => (
@@ -196,10 +235,9 @@ function ValueSelect({
       label={shown}
       hint={hint}
       size={subject === undefined ? "md" : "sm"}
-      value={authorityChoiceOf(value)}
+      value={choice}
       options={choices}
-      disabled={disabled}
-      onChange={(choice) => onPick(authorityValueOf(choice))}
+      onChange={onPick}
     />
   );
   if (subject === undefined) return select(label);

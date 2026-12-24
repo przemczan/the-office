@@ -205,17 +205,17 @@ export const CAP_REASONS: Readonly<Record<AuthorityCap, { name: string; words: s
   "trust-anchor": {
     name: "the trust anchor",
     words:
-      "The trust anchor: the Office tools that change the rules binding Agents. A colleague's Allow once could let one Agent loosen the rules binding another, so they never take Allowed or Consult.",
+      "The trust anchor: the Office tools that change the rules binding Agents. A colleague's Allow once could let one Agent loosen the rules binding another, so they never take Allowed or Consult. It doesn't hold the Caretaker.",
   },
   "users-alone": {
     name: "The user's alone",
     words:
-      "The user's alone: how a Project publishes stays yours, so an Agent only proposes it or asks you.",
+      "The user's alone: how a Project publishes stays yours, so an Agent only proposes it or asks you. It doesn't hold the Caretaker.",
   },
   destructive: {
     name: "the destructive cap",
     words:
-      "The destructive cap: discarding loses work nothing else keeps, so the approval card in the moment is the confirmation. A Proposal applied later, or a colleague's Allow once, could discard what is there then, so it never takes Allowed, Consult or Proposal.",
+      "The destructive cap: discarding loses work nothing else keeps, so the approval card in the moment is the confirmation. A Proposal applied later, or a colleague's Allow once, could discard what is there then, so it never takes Allowed, Consult or Proposal. It doesn't hold the Caretaker.",
   },
 };
 
@@ -233,6 +233,18 @@ export const PRESET_DEFAULT = "Preset default";
 export function presetDefaultWords(valueWords: string): string {
   return `${PRESET_DEFAULT} (${valueWords})`;
 }
+
+/** The Caretaker's `PRESET_DEFAULT`, who has no preset. */
+const CARETAKER_DEFAULT = "Default";
+
+/** "Default (Allowed)": a row of the Caretaker standing at its default. */
+export function caretakerDefaultWords(valueWords: string): string {
+  return `${CARETAKER_DEFAULT} (${valueWords})`;
+}
+
+/** What the user reads beside the Caretaker's Authority (spec §2.2 › Caretaker). */
+export const CARETAKER_AUTHORITY_NOTE =
+  "A row at its default gives only the Caretaker's usual tools in some areas, such as Office settings. A row you set gives the whole area, even at the same value.";
 
 /** A value in words: "Allowed", "Consult Devops", "Ask me", "Proposal" or "Never". */
 export function authorityValueLabel(value: AuthorityValue, roleTitles: RoleTitles): string {
@@ -437,7 +449,7 @@ const LONG_TEXT_FIELDS: ReadonlySet<RoleCardField> = new Set(["responsibilities"
 /** Each Role's title by its key, as Consult values name them. */
 export type RoleTitles = ReadonlyMap<string, string>;
 
-export function roleTitlesOf(options: RoleCardOptions): RoleTitles {
+export function roleTitlesOf(options: Pick<RoleCardOptions, "knownRoles">): RoleTitles {
   return new Map(options.knownRoles.map(({ key, title }) => [key, title]));
 }
 
@@ -445,6 +457,8 @@ export function roleTitlesOf(options: RoleCardOptions): RoleTitles {
 export interface FieldValueNames {
   readonly roleTitles: RoleTitles;
   readonly engineName: (engineId: EngineId) => string;
+  /** Whether the card is the Caretaker's, who has no preset: a row put back is at its "Default". */
+  readonly caretaker: boolean;
 }
 
 /** What a card that names no engine reads as: it runs on the engine of the place (spec §5.4.5). */
@@ -758,7 +772,7 @@ export function skillsChangeLine({
 export function fieldValueText(
   field: RoleCardField,
   value: RoleCardFieldChange["to"],
-  { roleTitles, engineName }: FieldValueNames,
+  { roleTitles, engineName, caretaker }: FieldValueNames,
 ): string {
   if (typeof value === "boolean") return value ? "on" : "off";
   if (typeof value === "number") return String(value);
@@ -768,7 +782,10 @@ export function fieldValueText(
     return lines.length > 0 ? lines.join("; ") : EACH_ENGINES_DEFAULT;
   }
   if (value === null && field === "engineId") return PLACES_ENGINE;
-  if (value === null) return field.startsWith("authority.") ? PRESET_DEFAULT : "Office default";
+  if (value === null && field.startsWith("authority.")) {
+    return caretaker ? CARETAKER_DEFAULT : PRESET_DEFAULT;
+  }
+  if (value === null) return "Office default";
   if (typeof value === "object") {
     if ("engineId" in value) return `${engineName(value.engineId)} · ${modelLabel(value.model)}`;
     if ("kind" in value) return authoritySettingLabel(value, roleTitles);

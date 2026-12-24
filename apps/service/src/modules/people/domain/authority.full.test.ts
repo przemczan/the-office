@@ -113,14 +113,25 @@ describe("the presets' Authority", () => {
 
 describe("the values a row takes", () => {
   it("gives a capped row Proposal, Ask me and Never, a followed row no Proposal, the others all", () => {
-    expect(valuesTakenBy("secretValues")).toEqual(["proposal", "ask-me", "never"]);
-    expect(valuesTakenBy("runInstalls")).toEqual(["allowed", "consult", "ask-me", "never"]);
-    expect(valuesTakenBy("checks")).toEqual(["allowed", "consult", "ask-me", "proposal", "never"]);
+    expect(valuesTakenBy("developer", "secretValues")).toEqual(["proposal", "ask-me", "never"]);
+    expect(valuesTakenBy("developer", "runInstalls")).toEqual([
+      "allowed",
+      "consult",
+      "ask-me",
+      "never",
+    ]);
+    expect(valuesTakenBy("developer", "checks")).toEqual([
+      "allowed",
+      "consult",
+      "ask-me",
+      "proposal",
+      "never",
+    ]);
   });
 
   it("gives the single tools that run at once Allowed or Never", () => {
     for (const group of ["postLinkCard", "showOfficeStatus"] as const) {
-      expect(valuesTakenBy(group)).toEqual(["allowed", "never"]);
+      expect(valuesTakenBy("developer", group)).toEqual(["allowed", "never"]);
     }
   });
 });
@@ -240,12 +251,6 @@ describe("authorityWithHardSwitches", () => {
     ).toEqual({ runInstalls: consult("devops"), publishOutsideThePipeline: consult("cto") });
   });
 
-  it("gives the Caretaker Page bridge Allowed, whatever its card holds", () => {
-    const inEffect = authorityInEffect(CARETAKER, {});
-    expect(inEffect.readThePage).toEqual(ALLOWED);
-    expect(inEffect.operateThePage).toEqual(ALLOWED);
-  });
-
   it("reads a card saved before the Files space at its preset's Read files and Write files", () => {
     // The release before keeps no Files space row: each reads its preset's default.
     const savedBefore = { runInstalls: ALLOWED, testInstances: NEVER };
@@ -259,15 +264,11 @@ describe("authorityWithHardSwitches", () => {
     });
   });
 
-  it("gives the Caretaker Read files Allowed and Write files Never, whatever its card holds", () => {
-    const inEffect = authorityInEffect(CARETAKER, {
-      writeFiles: placesAndElsewhere(ALLOWED, ALLOWED),
+  it("sets no row on the Caretaker from its switches, and keeps those its card sets", () => {
+    const switches = { runInstalls: NEVER };
+    expect(authorityWithHardSwitches(CARETAKER, {}, switches)).toEqual({});
+    expect(authorityWithHardSwitches(CARETAKER, { changeRoles: ALLOWED }, switches)).toEqual({
+      changeRoles: ALLOWED,
     });
-    expect(inEffect.readFiles).toEqual(ALLOWED);
-    expect(inEffect.writeFiles).toEqual(placesAndElsewhere(NEVER, NEVER));
-  });
-
-  it("gives the Caretaker no row, whatever its switches", () => {
-    expect(authorityWithHardSwitches(CARETAKER, {}, { runInstalls: NEVER })).toEqual({});
   });
 });

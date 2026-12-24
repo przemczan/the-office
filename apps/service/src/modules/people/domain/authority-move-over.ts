@@ -108,7 +108,7 @@ export function authorityMovedOver(
  * value (or an own and others' pair's others' value) moves over to that value elsewhere, since it
  * was the one every write was ruled by, and in the work's places to the stricter of it and the
  * preset's value there, so the move never widens what the card allowed. A row the card leaves out
- * stands at the preset's default, its pair; the Caretaker's Authority is fixed.
+ * stands at the preset's default, its pair; the Caretaker's card kept no row before the pair.
  */
 export function placesAndElsewhereMovedOver(roleKey: string, authority: Authority): Authority {
   if (roleKey === CARETAKER) return authority;

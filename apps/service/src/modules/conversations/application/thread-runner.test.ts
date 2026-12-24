@@ -78,7 +78,7 @@ import {
 } from "../domain/session-instructions.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
-import { CARETAKER_NEVER_TOOLS } from "../domain/hand-written-tool-groups.js";
+import { CARETAKER_LEFT_OUT_AT_DEFAULT } from "../domain/hand-written-tool-groups.js";
 import {
   ProcessOutputKept,
   SubAgentOrProcessChanged,
@@ -196,6 +196,8 @@ let officeData: string;
 let versions: Card[];
 let cascade: EngineCascadeStandIn;
 let roleKey: string;
+/** The Role a second person fills, in a test that has one. */
+let colleague: string | undefined;
 const NO_SESSION_REASON = "This Task is Done, so its conversation can't go on.";
 /** The user's first message in a planning Thread, which starts the Planner. */
 const PLAN_IT = "Let's plan the export.";
@@ -273,6 +275,7 @@ beforeEach(async () => {
   versions = [PLANNER];
   engineCapabilities = {};
   roleKey = `role-${randomUUID()}`;
+  colleague = undefined;
   duties = new DutiesStandIn();
   cascade = new EngineCascadeStandIn();
   cascade.set(roleKey, { engineId: FIRST_CLAUDE_CODE_ENGINE.id, model: "claude-opus-5-5" });
@@ -366,7 +369,14 @@ async function startOn(
     },
   };
   const roleCards: Pick<RoleCards, "find" | "forResumedSession"> = {
-    find: (key) => Promise.resolve(key === roleKey ? sessionRole(versions.length) : undefined),
+    find: (key) =>
+      Promise.resolve(
+        key === roleKey
+          ? sessionRole(versions.length)
+          : key === colleague
+            ? sessionRoleOf(key, 1, PLANNER, MCP_TOOL_DEFAULT_STAND_IN)
+            : undefined,
+      ),
     forResumedSession: (_key, version) => Promise.resolve(sessionRole(version)),
   };
   const bases: ProjectBases = {
@@ -3703,6 +3713,15 @@ async function openedInThread(
   return decision;
 }
 
+/** An approval the Developer's held call waits on, in a Thread of theirs on a Task. */
+async function approvalOfAColleague(): Promise<Decision> {
+  return openedInThread((await storedThreadOnATask({ roleKey: "developer" })).id, {
+    kind: "approval",
+    question: approvalQuestion("Install ffmpeg on the machine."),
+    options: APPROVAL_OPTIONS,
+  });
+}
+
 /** Marks the Thread answering, as a turn running there would. */
 async function markedAnswering(threadId: string): Promise<void> {
   await repository.update(threadId, (thread) => {
@@ -3922,6 +3941,20 @@ describe("a Decision answered for the user, at their request", () => {
       answersForTheUser(chat.sessionId, { decisionId: open.id, option: 1 }),
     ).resolves.toEqual({ text: "Jan is still answering. Answer once they finish.", isError: true });
     expect((await threads.read(opened.id)).openDecisions).toEqual([open]);
+  });
+
+  it("refuses an approval to anyone else whose stored card says Allowed past the cap", async () => {
+    versions = [
+      { ...PLANNER, authority: { approveHeldCallsAndApplyProposals: { kind: "allowed" } } },
+    ];
+    await startWith(started(...aTurn("brief", "I'll approve it.")));
+    const chat = await aChatWithASession();
+    const approval = await approvalOfAColleague();
+
+    await expect(
+      answersForTheUser(chat.sessionId, { decisionId: approval.id, option: 1 }),
+    ).resolves.toMatchObject({ isError: true });
+    expect((await repository.decision(approval.id))?.answer).toBeUndefined();
   });
 
   it("refuses one put to a Consultant, an approval, one in the person's own Thread, and one that isn't", async () => {
@@ -5254,19 +5287,11 @@ function offeredToARoleFromScratch(tools: readonly string[]): string[] {
 }
 
 /**
- * What the Caretaker is offered of `tools` by its fixed Authority: nothing to point with, create an
- * Initiative with, install a skill with or check an environment with, nor to let a person go or hire
- * one back (`CARETAKER_NEVER_TOOLS`). Its page tools stay, as its Authority allows Read and Operate
- * the page.
+ * What the Caretaker is offered of `tools` with its Authority at its defaults: all but those its rows leave
+ * out there (`CARETAKER_LEFT_OUT_AT_DEFAULT`).
  */
 function offeredToTheCaretaker(tools: readonly string[]): string[] {
-  const never = new Set([
-    "post_link_card",
-    "show_office_status",
-    CREATE_INITIATIVE_TOOL,
-    ...CARETAKER_NEVER_TOOLS,
-  ]);
-  return tools.filter((name) => !never.has(name));
+  return tools.filter((name) => !CARETAKER_LEFT_OUT_AT_DEFAULT.has(name));
 }
 
 /**
@@ -5542,7 +5567,7 @@ describe("the Caretaker's chat", () => {
     await expect(app.get(AllowChanges).inThread(thread)).resolves.toBe(false);
   });
 
-  it("keeps only the chat's own tools and the Caretaker's Proposals while standing in for an unheld Default person to talk to", async () => {
+  it("keeps the tools its own Authority gives while standing in for an unheld Default person to talk to", async () => {
     duties.set("default-person-to-talk-to", undefined);
     await startWith(started(...aTurn("brief", "Nobody greets the user yet.")));
     const thread = await threads.startInChat(roleKey);
@@ -5552,9 +5577,33 @@ describe("the Caretaker's chat", () => {
 
     expect(toolsOf(0)).toEqual(offeredToTheCaretaker(caretakerChatOfficeTools()));
     expect(toolsOf(0)).toContain(PROPOSE_OFFICE_SETUP_TOOL);
-    expect(toolsOf(0)).not.toContain(POST_LINK_CARD_TOOL);
     expect(engine.sessions[0]?.options.instructions).toContain(CALLING_RULE);
     expect((await threads.read(thread.id)).session?.heldDuties).toEqual([]);
+  });
+
+  it("gives an approval for the user while Approve held calls is Allowed, and not once it is Never", async () => {
+    colleague = "developer";
+    cascade.set(colleague, { engineId: FIRST_CLAUDE_CODE_ENGINE.id, model: "claude-opus-5-5" });
+    await startWith(
+      started(...aTurn("brief", "I'll approve it.")),
+      started(...aTurn("brief", "Installing it.")),
+    );
+    const chat = await aChatWithASession();
+    const approved = await approvalOfAColleague();
+
+    await expect(
+      answersForTheUser(chat.sessionId, { decisionId: approved.id, option: 1 }),
+    ).resolves.toMatchObject({ isError: false });
+    expect((await repository.decision(approved.id))?.answer).toBeDefined();
+
+    versions = [
+      { ...PLANNER, authority: { approveHeldCallsAndApplyProposals: { kind: "never" } } },
+    ];
+    const refused = await approvalOfAColleague();
+    await expect(
+      answersForTheUser(chat.sessionId, { decisionId: refused.id, option: 1 }),
+    ).resolves.toMatchObject({ isError: true });
+    expect((await repository.decision(refused.id))?.answer).toBeUndefined();
   });
 
   it("gets the Office actions of the Tasks, Ideas and Initiatives it changes, after its own tools", async () => {
@@ -5563,8 +5612,8 @@ describe("the Caretaker's chat", () => {
 
     const place = await app.get(SessionPlaces).of(await threads.startInChat(roleKey));
 
-    // Initiative records is Ask me on its fixed Authority (spec 2.2 › Caretaker).
-    expect(place.officeTools).toEqual([
+    // Every row is Allowed by default (spec 2.2 › Caretaker).
+    expect(withoutGitHubTool(place.officeTools)).toEqual([
       ...offeredToTheCaretaker(caretakerChatOfficeTools()),
       "change_task_title",
       "edit_idea",

@@ -318,7 +318,7 @@ function RoleCardForm({
   const unsaved =
     cardUnsaved || (ownRoleKey !== undefined && assignmentsFor(ownRoleKey).length > 0);
   const editing = subject.kind === "role" || (subject.kind === "proposal" && !!subject.role);
-  // The Caretaker's capabilities, permission profile, Authority and Task limit are fixed.
+  // The Caretaker's capabilities, permission profile and Task limit are fixed.
   const fixed = subject.kind === "role" && subject.role.builtIn;
   return (
     <form
@@ -348,7 +348,7 @@ function RoleCardForm({
             options={options}
             ownRoleKey={ownRoleKey}
             hiredRoles={hiredRoles}
-            fixed={fixed}
+            caretaker={roleOf(subject)?.builtIn ?? false}
             change={change}
           />
           <SkillFields draft={draft} library={library} change={change} />

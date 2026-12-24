@@ -1003,7 +1003,7 @@ What a person may do with Office tools, and when. It is set on the Role card, on
 _Avoid_: Permissions (the permission profile is another thing), access, rights
 
 **Authority setting**:
-The value of one Office tool's or group's authority: Allowed (the call runs), Consult _person_ (the call waits on that person's approval), Ask me (it waits on the user's approval), Proposal (the call drafts a Proposal, which the user applies) or Never (the tool isn't offered). A Change Project settings value missing from a Role card reads as Ask me, the Caretaker's as Never. See [6](docs/spec/6-permissions-and-safety.md#authority).
+The value of one Office tool's or group's authority: Allowed (the call runs), Consult _person_ (the call waits on that person's approval), Ask me (it waits on the user's approval), Proposal (the call drafts a Proposal, which the user applies) or Never (the tool isn't offered). A Change Project settings value missing from a Role card reads as Ask me, the Caretaker's as Allowed. See [6](docs/spec/6-permissions-and-safety.md#authority).
 _Avoid_: Permission level, flag, mode
 
 **Tool area**:

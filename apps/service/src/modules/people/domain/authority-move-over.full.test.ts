@@ -157,7 +157,7 @@ describe("authorityMovedOver", () => {
     });
   });
 
-  it("gives the Caretaker no row, its Authority fixed", () => {
+  it("gives the Caretaker no row, so each stands at its default", () => {
     expect(authorityMovedOver(CARETAKER, switchesOf("devops"), new Set())).toEqual({});
   });
 });
@@ -195,7 +195,7 @@ describe("placesAndElsewhereMovedOver", () => {
     );
   });
 
-  it("keeps a pair as it is, and leaves the Caretaker's fixed Authority alone", () => {
+  it("keeps a pair as it is, and leaves the Caretaker's card alone", () => {
     const pair = { writeFiles: placesAndElsewhere(NEVER, ALLOWED) };
 
     expect(placesAndElsewhereMovedOver("developer", pair)).toBe(pair);

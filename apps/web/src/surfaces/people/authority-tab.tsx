@@ -14,6 +14,7 @@ import { usePageHeading } from "../../shell/page-heading.tsx";
 import { PersonAvatar } from "../../shell/person-avatar.tsx";
 import {
   ASKS_YOU_UNTIL_HIRED,
+  CARETAKER_AUTHORITY_NOTE,
   roleTitlesOf,
   type RoleTitles,
 } from "../../shell/role-card-words.ts";
@@ -30,7 +31,7 @@ import {
 } from "./authority-row-parts.tsx";
 import {
   areasWhereTheyDiffer,
-  atPresetDefault,
+  atDefaultSetting,
   authorityColumns,
   authorityOf,
   changedCards,
@@ -85,7 +86,7 @@ function AuthorityTable({
   const filled = filledRoleKeys(roles);
   const queryClient = useQueryClient();
   const showToast = useToast();
-  // Whose cells are selects: everyone but the Caretaker while editing; a saved person leaves.
+  // Whose cells are selects: everyone while editing; a saved person leaves.
   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
   const [edits, setEdits] = useState<AuthorityEdits>(new Map());
   const [notSaved, setNotSaved] = useState<readonly NotSaved[]>([]);
@@ -137,7 +138,13 @@ function AuthorityTable({
     const next = new Map(edits);
     next.set(
       role.key,
-      withAuthorityRow(authorityOf(role, edits), group, setting, role.presetAuthority),
+      withAuthorityRow(
+        authorityOf(role, edits),
+        group,
+        setting,
+        role.presetAuthority,
+        role.builtIn,
+      ),
     );
     setEdits(next);
   };
@@ -155,9 +162,7 @@ function AuthorityTable({
         {editing.size === 0 && (
           <Button
             variant="secondary"
-            onClick={() =>
-              setEditing(new Set(people.filter(({ builtIn }) => !builtIn).map(({ key }) => key)))
-            }
+            onClick={() => setEditing(new Set(people.map(({ key }) => key)))}
           >
             Edit Authority
           </Button>
@@ -288,7 +293,12 @@ function PersonHead({ role }: { readonly role: Role }): ReactNode {
         <PersonAvatar roleKey={role.key} name={role.card.name} size="sm" />
         {role.card.name}
       </Link>
-      {role.builtIn && <span className="role-card-note">Built in</span>}
+      {role.builtIn && (
+        <span className="role-card-note">
+          Built in
+          <AuthorityTip words={CARETAKER_AUTHORITY_NOTE} />
+        </span>
+      )}
     </th>
   );
 }
@@ -352,21 +362,27 @@ function Cell({
   readonly onChange: (setting: AuthoritySetting | undefined) => void;
 }): ReactNode {
   const setting = settingInEffect(role, row.group, edits);
-  const atDefault = atPresetDefault(role, row.group, edits);
+  const atDefault = atDefaultSetting(role, row.group, edits);
   const asksYou = asksYouUntilHired(setting, filled);
   return (
     <>
       {editing ? (
         <AuthorityRowSelects
           row={row}
-          setting={setting}
+          setting={atDefault ? undefined : setting}
+          defaultSetting={role.presetAuthority[row.group]}
+          caretaker={role.builtIn}
           consultable={options.knownRoles.filter(({ key }) => key !== role.key)}
-          disabled={false}
           subject={role.card.name}
           onChange={onChange}
         />
       ) : (
-        <SettingText setting={setting} atDefault={atDefault} roleTitles={roleTitles} />
+        <SettingText
+          setting={setting}
+          atDefault={atDefault}
+          caretaker={role.builtIn}
+          roleTitles={roleTitles}
+        />
       )}
       {asksYou && <span className="role-card-note">{ASKS_YOU_UNTIL_HIRED}</span>}
     </>

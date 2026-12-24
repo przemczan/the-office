@@ -14,7 +14,6 @@ import {
   AUTHORITY_AREAS,
   authorityInEffect,
   type Authority,
-  type AuthorityGroup,
   type AuthoritySetting,
   type AuthorityValue,
 } from "../../domain/authority.js";
@@ -115,26 +114,23 @@ function wholeCard(
 }
 
 /**
- * Every Authority row in effect, by area, each saying whether the card sets it or it stands at the
- * preset's default; `authority` above gives the set rows, as a change takes them.
+ * Every Authority row in effect, by area, each saying whether the card sets it or it stands at its
+ * default; `authority` above gives the set rows, as a change takes them.
  */
 function authorityInWords(roleKey: string, authority: Authority): string {
   const inEffect = authorityInEffect(roleKey, authority);
+  // The Caretaker has no preset.
+  const defaultWords = isBuiltIn(roleKey) ? "default" : "preset's default";
   const lines = AUTHORITY_AREAS.flatMap(({ label, rows }) =>
     rows.map(
       (row) =>
-        `- ${label && label !== row.label ? `${label} › ` : ""}${row.label} (${row.group}): ${authoritySettingInWords(inEffect[row.group])}${standing(roleKey, authority, row.group)}`,
+        `- ${label && label !== row.label ? `${label} › ` : ""}${row.label} (${row.group}): ${authoritySettingInWords(inEffect[row.group])}${authority[row.group] === undefined ? ` (${defaultWords})` : " (set)"}`,
     ),
   );
   return [
-    "Authority in effect (a row not in authority above stands at the preset's default):",
+    `Authority in effect (a row not in authority above stands at the ${defaultWords}):`,
     ...lines,
   ].join("\n");
-}
-
-function standing(roleKey: string, authority: Authority, group: AuthorityGroup): string {
-  if (isBuiltIn(roleKey)) return " (fixed)";
-  return authority[group] !== undefined ? " (set)" : " (preset's default)";
 }
 
 function authoritySettingInWords(setting: AuthoritySetting): string {
