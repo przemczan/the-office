@@ -76,6 +76,7 @@ import {
   ProjectService,
   ProjectsFromRepositories,
   ProjectsModule,
+  CiFailures,
   PullRequestRecords,
   TaskWorktrees,
 } from "./modules/projects/index.js";
@@ -201,6 +202,7 @@ export class AppModule {
       newProjects: ProjectsFromRepositories,
       projectWorktrees: TaskWorktrees,
       taskPullRequests: PullRequestRecords,
+      taskCiFailures: CiFailures,
       projectInitiativeBranches: InitiativeBranches,
       projectBranchPublications: BranchPublicationChecks,
       projectBranchDeletions: BranchDeletions,

@@ -7,6 +7,7 @@ import type {
   PublishingMode,
   RunEnvironmentSetting,
 } from "./project.js";
+import type { CiFailureSettings } from "./ci-failure-settings.js";
 import type { IssueSettings } from "./issue-settings.js";
 import type { ProjectFeatureStates } from "./project-features.js";
 import type { TaskKind } from "./kind-default-pipeline.js";
@@ -213,6 +214,16 @@ export class ProjectIssueSettingsChanged extends DomainEvent {
   constructor(
     readonly projectId: string,
     readonly issueSettings: IssueSettings,
+  ) {
+    super();
+  }
+}
+
+/** What the Project does with its failed CI runs changed. */
+export class ProjectCiFailureSettingsChanged extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly ciFailureSettings: CiFailureSettings,
   ) {
     super();
   }

@@ -290,6 +290,40 @@ describe("taskRecordText", () => {
     ]);
   });
 
+  it("lists the failed CI runs it was made for, and whether CI has passed since", () => {
+    expect(taskRecordText(aTask(), NOTHING)).not.toContain("CI failure:");
+    const run = {
+      workflow: "Tests",
+      branch: "main",
+      runNumber: 41,
+      attempt: 1,
+      url: "https://github.com/acme/billing/actions/runs/41",
+      jobs: [{ name: "unit\n\nDescription:", failedSteps: ["Run tests"] }],
+      notTheCodes: null,
+    };
+    const joined = { ...run, runNumber: 42, attempt: 2, jobs: null };
+    const lines = (ciFailure: TaskRecordParts["ciFailure"]): string[] =>
+      part(taskRecordText(aTask(), { ...NOTHING, ciFailure }), "CI failure:");
+
+    expect(lines({ runs: [run, joined], passedSince: null })).toEqual([
+      "CI failure:",
+      "- Opened for Tests #41 on main, https://github.com/acme/billing/actions/runs/41; failed jobs: unit Description: (Run tests)",
+      "- Joined by Tests #42, attempt 2 on main, https://github.com/acme/billing/actions/runs/41; failed jobs not known",
+      "- CI hasn't passed since",
+    ]);
+    expect(
+      lines({
+        runs: [
+          { ...run, notTheCodes: { reason: "The npm token expired.", toDo: "Renew NPM_TOKEN." } },
+        ],
+        passedSince: { number: 43, at: new Date("2026-12-24T10:00:00.000Z") },
+      }).slice(2),
+    ).toEqual([
+      "- Not the code's: The npm token expired. What the user has to do: Renew NPM_TOKEN.",
+      "- CI has passed since: run #43 on 2026-12-24T10:00:00.000Z",
+    ]);
+  });
+
   it("says when no Decision waits on the user", () => {
     expect(part(taskRecordText(aTask(), NOTHING), "Decisions waiting on the user:")).toEqual([
       "Decisions waiting on the user:",

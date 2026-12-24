@@ -4,6 +4,7 @@ import {
   type Action,
   type ActionFields,
 } from "./action.js";
+import type { CiFailureSettings } from "./ci-failure-settings.js";
 import type { PipelineForPublishingABranch } from "./project.js";
 import type { ProjectEnvironment, ProjectVariable } from "./project-environment.js";
 import type { SettingChangeToRecord } from "./project-setting-change.js";
@@ -53,7 +54,19 @@ export function commandRemovedSummary(key: string): string {
 }
 
 export function runEnvironmentSummary(runEnvironment: "on" | "off"): string {
-  return `turned Run environment ${runEnvironment === "on" ? "On" : "Off"}`;
+  return `turned Run environment ${onOrOff(runEnvironment === "on")}`;
+}
+
+/** The switch turned; the Tasks' switch turned on names Auto mode when it came on with it. */
+export function ciFailuresSummary(before: CiFailureSettings, after: CiFailureSettings): string {
+  if (before.createTasks === after.createTasks) {
+    return `turned Auto mode of the Tasks failed CI runs create ${onOrOff(after.autoMode)}`;
+  }
+  return `turned Failed CI runs create Tasks ${onOrOff(after.createTasks)}${after.autoMode ? ", with Auto mode On" : ""}`;
+}
+
+function onOrOff(on: boolean): string {
+  return on ? "On" : "Off";
 }
 
 /** What changed among the Environment's variables and folders, by name only. */

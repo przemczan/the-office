@@ -8,13 +8,14 @@
 
 ## Talks to
 
-- Reacts to the events of Work, Pipelines, Conversations, People, Engine, Test instances, Actions, Files and Busy work; only Telemetry's Stats calls it (`DayTokenHistory`).
+- Reacts to the events of Work, Projects (CI failures), Pipelines, Conversations, People, Engine, Test instances, Actions, Files and Busy work; only Telemetry's Stats calls it (`DayTokenHistory`).
 - Ports: `WaitingInConversations`, `PullRequestsWaiting`→`PullRequestRecords`, `SkillUpdatesFound`→`SkillLibrary`, `OfficeUpdateAvailable`→`OfficeUpdates`, `StandInChoicesWaiting`→`StandInChoices`, `OfficeStatusCards`→`ThreadCards`, `OfficeInitiatives`, `ReadyAfterWaits`→Work's `WaitService`; Work's `FireAlarmService.read`. Bindings in [app.module.ts](../../app.module.ts).
 
 ## Traps
 
 - In-app and desktop live in the browser: the service routes per user and sends `notification.raised` to that user's devices alone (`forwardToUser`); the web ignores `phone`.
-- Test instance and Action run Outcomes are never batched.
+- Test instance, Action run and CI failure Outcomes are never batched (`isOutcome`): a new kind Since you left doesn't list joins them there.
+- A `ci-run` pointer has a `taskId` only when it is about one Task: `task-opened` handles that one, `ci-runs-opened` every one.
 - The repository reads only rows of a kind and pointer this release knows (`isKnownNotification`), so a newer release's are left out of every read after a rollback; never clear or rewrite them.
 - Delivery runs on The Office's clock (`Schedule`), never `new Date()`; waits are in memory and set again at boot. The old `notifications.channels`, `held`, `phone_pushed_at`, `notification_routing` and `notification_timing` stay for the previous release, no longer written.
 - A gathering Notification (`collapsed-outcomes`, `quiet-hours-summary`) is no kind of the tree; it is one user's own; handling it clears only what it replaced for that user.
@@ -116,7 +117,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `notification-events.ts`: NotificationRaised, NotificationsCleared, RoutingChanged, TimingChanged
 - `notification-kinds.ts`: NOTIFICATION_KINDS, NotificationKind, CHANNELS, Channel, ChannelSettings, Routing, DEFAULT_ROUTING, WINDOW_NEARLY_USED_PERCENT, levelsOf, ROUTING_LEVELS, isRoutingLevel, RoutedChannel, routedChannel, channelsOf, isGroup, withChannelSet, withLevelReset
 - `notification-timing.ts`: TimeOfDay, QuietHours, NotificationTiming, DEFAULT_TIMING, minutesMs, inQuietHours, quietHoursEnd
-- `notification.ts`: Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
+- `notification.ts`: Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, CiRunWords, ciFailureNotTheCodes, ciFailureLimitReached, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
 - `now-events.ts`: NowChanged
 - `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, ReadyRecord, WaitingIdeaReadyToShape, WaitingInitiativeReadyToStart, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, SinceYouLeft, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
 - `office-day.ts`: TokenKinds, NO_TOKENS, addTokenKinds, tokensGrown

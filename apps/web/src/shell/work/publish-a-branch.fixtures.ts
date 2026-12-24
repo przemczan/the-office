@@ -50,6 +50,7 @@ export function aProject(id: string, name: string): Project {
       commentOnStartAndDone: false,
       closeOnDrop: false,
     },
+    ciFailureSettings: { createTasks: false, autoMode: false },
   };
 }
 

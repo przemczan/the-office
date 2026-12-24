@@ -1,4 +1,5 @@
 import type { Effort, EngineId, EngineKind } from "../../engine/index.js";
+import type { CiFailureSettings } from "./ci-failure-settings.js";
 import type { IssueSettings } from "./issue-settings.js";
 import type { ProjectFeatureSwitches } from "./project-features.js";
 import type { KindDefaultPipelines } from "./kind-default-pipeline.js";
@@ -156,6 +157,8 @@ export interface Project {
   readonly pipelineForPublishingABranch: PipelineForPublishingABranch;
   /** Its GitHub issue switches. */
   readonly issueSettings: IssueSettings;
+  /** What it does with its failed CI runs. */
+  readonly ciFailureSettings: CiFailureSettings;
   /** The feature switches it set; one left out reads as its feature's default (project-features.ts). */
   readonly features: ProjectFeatureSwitches;
 }

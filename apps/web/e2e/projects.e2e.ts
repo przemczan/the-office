@@ -117,6 +117,7 @@ const SECTIONS = [
   },
   { name: "Pipelines", address: "/pipelines", blocks: ["Default Pipeline"] },
   { name: "GitHub issues", address: "/issues", blocks: ["GitHub issues"] },
+  { name: "CI", address: "/ci", blocks: ["Failed CI runs"] },
   { name: "Run environment", address: "/run-environment", blocks: ["Run environment"] },
   { name: "Devices", address: "/devices", blocks: ["Devices"] },
   { name: "Test targets", address: "/test-targets", blocks: ["Test targets", "Test instances"] },
@@ -130,7 +131,7 @@ const SECTIONS = [
 ];
 
 const ANY_BLOCK =
-  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Run environment|Devices|Test targets|Test instances|Engine|Skills in the repository.*|Server values|Project space|Features|How it looks|Mark|Images)$/;
+  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Failed CI runs|Run environment|Devices|Test targets|Test instances|Engine|Skills in the repository.*|Server values|Project space|Features|How it looks|Mark|Images)$/;
 
 let repository: TemporaryRepository;
 

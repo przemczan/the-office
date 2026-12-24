@@ -174,13 +174,14 @@ export class TaskService {
    * A new Task in Backlog, with no Pipeline yet, last on the board, with a Plan and a Definition of
    * Done, unconfirmed, when its creator writes both, and where it comes from: whether The Office
    * made it, a Bug's Caused by, and the Task it was found while working on. Refused when a linked
-   * Task isn't there.
+   * Task isn't there. `id` is given only by a maker that recorded it before, to make it once.
    */
   async create(
     given: NewTask,
     createdBy: Author,
     written?: WrittenPlanAndDefinitionOfDone,
     origin: NewTaskOrigin = {},
+    id: string = randomUUID(),
   ): Promise<Task> {
     if (!(await this.projects.find(given.projectId))) {
       const problems = [...newTaskProblems(given), ...writtenParts(written).problems];
@@ -191,7 +192,7 @@ export class TaskService {
     }
     const { task, event } = await this.repository.create((takenOrders) =>
       createTask(
-        randomUUID(),
+        id,
         given,
         {
           ...origin,

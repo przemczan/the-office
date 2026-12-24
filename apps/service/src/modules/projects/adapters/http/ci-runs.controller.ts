@@ -22,7 +22,10 @@ import {
 } from "@the-office/contracts";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { CiRunWatch, type CiRun, type CiRunListing } from "../../application/ci-run-watch.js";
+import { CiFailures } from "../../application/ci-failures.js";
+import type { CiFailure } from "../../domain/ci-failure-record.js";
 import { ManualWorkflows } from "../../application/manual-workflows.js";
+import { toCiRunFailureResponse } from "./ci-failure-responses.js";
 import { ProjectRefusalsFilter } from "./project-refusals.filter.js";
 
 /**
@@ -37,15 +40,20 @@ export class CiRunsController {
 
   constructor(
     private readonly watch: CiRunWatch,
+    private readonly failures: CiFailures,
     private readonly manualWorkflows: ManualWorkflows,
   ) {}
 
   @Get("ci-runs")
-  list(
+  async list(
     @Query(new ContractPipe(ciRunListQuerySchema)) { projectId }: CiRunListQuery,
-  ): CiRunListResponse {
+  ): Promise<CiRunListResponse> {
     const { runs, projects } = this.watch.list(projectId);
-    return { runs: runs.map(toCiRunResponse), projects: projects.map(toListingResponse) };
+    const failures = await this.failuresOf(runs);
+    return {
+      runs: runs.map((run) => toCiRunResponse(run, failures.get(attemptKey(run)))),
+      projects: projects.map(toListingResponse),
+    };
   }
 
   /**
@@ -60,6 +68,28 @@ export class CiRunsController {
         `Refreshing the CI runs failed: ${error instanceof Error ? error.message : String(error)}`,
       );
     });
+  }
+
+  /** What came of the failed runs among these, by run and attempt. */
+  private async failuresOf(runs: readonly CiRun[]): Promise<ReadonlyMap<string, CiFailure>> {
+    const failed = runs.filter(({ status }) => status === "failed");
+    const projectIds = [...new Set(failed.map(({ projectId }) => projectId))];
+    const kept = await Promise.all(
+      projectIds.map((projectId) =>
+        this.failures.ofRuns(
+          projectId,
+          failed.filter((run) => run.projectId === projectId).map(({ id }) => id),
+        ),
+      ),
+    );
+    return new Map(
+      kept
+        .flat()
+        .map((failure) => [
+          attemptKey({ projectId: failure.projectId, id: failure.runId, attempt: failure.attempt }),
+          failure,
+        ]),
+    );
   }
 
   /** The ref used is answered, the Project's base branch when the query leaves it out. */
@@ -85,7 +115,15 @@ export class CiRunsController {
   }
 }
 
-function toCiRunResponse(run: CiRun): CiRunResponse {
+function attemptKey({
+  projectId,
+  id,
+  attempt,
+}: Pick<CiRun, "projectId" | "id" | "attempt">): string {
+  return `${projectId}/${id}/${attempt}`;
+}
+
+function toCiRunResponse(run: CiRun, failure: CiFailure | undefined): CiRunResponse {
   return {
     id: run.id,
     projectId: run.projectId,
@@ -101,6 +139,7 @@ function toCiRunResponse(run: CiRun): CiRunResponse {
     updatedAt: run.updatedAt.toISOString(),
     url: run.url,
     taskId: run.taskId,
+    failure: failure ? toCiRunFailureResponse(failure) : null,
   };
 }
 

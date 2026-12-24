@@ -1,8 +1,9 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
-import { SessionPeople as PeopleSessionPeople } from "../../../people/index.js";
+import { RoleCards, SessionPeople as PeopleSessionPeople } from "../../../people/index.js";
 import {
   SessionPeople as ProjectsSessionPeople,
   type ActingUser,
+  type PersonCard,
   type SessionPeopleSource,
 } from "../../../projects/index.js";
 import {
@@ -24,6 +25,7 @@ export class SessionPeopleForModules
     private readonly projects: ProjectsSessionPeople,
     private readonly skills: SkillsSessionPeople,
     private readonly threads: SessionThreads,
+    private readonly roleCards: RoleCards,
   ) {}
 
   onModuleInit(): void {
@@ -34,6 +36,13 @@ export class SessionPeopleForModules
 
   personInSession(sessionId: string): Promise<string | undefined> {
     return this.threads.personInSession(sessionId);
+  }
+
+  async cardInSession(sessionId: string): Promise<PersonCard | undefined> {
+    const roleKey = await this.threads.personInSession(sessionId);
+    if (roleKey === undefined) return undefined;
+    const card = (await this.roleCards.find(roleKey))?.card;
+    return card && { name: card.name, title: card.title };
   }
 
   taskInSession(sessionId: string): Promise<string | undefined> {

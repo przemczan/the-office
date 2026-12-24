@@ -85,6 +85,7 @@ const ADMIN_PANEL: Project = {
     commentOnStartAndDone: false,
     closeOnDrop: false,
   },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 };
 
 /** The Origin block of an Initiative shaped from the Idea, in a router of its own for its links. */

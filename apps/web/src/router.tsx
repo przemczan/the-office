@@ -54,6 +54,7 @@ import { projectFilesSearchOf } from "./surfaces/projects/files-search.ts";
 import { ProjectPage } from "./surfaces/projects/project-page.tsx";
 import {
   ProjectAppearanceSection,
+  ProjectCiSection,
   ProjectCommandsSection,
   ProjectDevicesSection,
   ProjectEnvironmentSection,
@@ -732,6 +733,13 @@ const projectIssuesRoute = createRoute({
   staticData: { title: "Projects" },
 });
 
+const projectCiRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "ci",
+  component: ProjectCiSection,
+  staticData: { title: "Projects" },
+});
+
 const projectRunEnvironmentRoute = createRoute({
   getParentRoute: () => projectRoute,
   path: "run-environment",
@@ -1107,6 +1115,7 @@ export const router = createRouter({
         projectPipelinesRoute,
         projectPipelineRoute,
         projectIssuesRoute,
+        projectCiRoute,
         projectRunEnvironmentRoute,
         projectDevicesRoute,
         projectTestTargetsRoute,

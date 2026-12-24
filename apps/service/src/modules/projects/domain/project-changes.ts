@@ -8,6 +8,11 @@ import {
   type EngineTypeOffers,
 } from "../../engine/index.domain.js";
 import {
+  changedCiFailureSettings,
+  DEFAULT_CI_FAILURE_SETTINGS,
+  type CiFailureSettingsChange,
+} from "./ci-failure-settings.js";
+import {
   DEFAULT_ISSUE_SETTINGS,
   type IssueSettings,
   type IssueSettingsChange,
@@ -55,6 +60,7 @@ import {
   ProjectCommandRemoved,
   ProjectDefaultPipelineChanged,
   ProjectFeaturesChanged,
+  ProjectCiFailureSettingsChanged,
   ProjectIssueSettingsChanged,
   ProjectKindDefaultPipelineChanged,
   ProjectEnvironmentChanged,
@@ -277,6 +283,7 @@ export function addProject(
     kindDefaultPipelines: NO_KIND_DEFAULT_PIPELINES,
     pipelineForPublishingABranch: DEFAULT_PIPELINE_FOR_PUBLISHING_A_BRANCH,
     issueSettings: DEFAULT_ISSUE_SETTINGS,
+    ciFailureSettings: DEFAULT_CI_FAILURE_SETTINGS,
     features: newProject.features ?? {},
   };
   return { project, event: new ProjectAdded(project) };
@@ -651,6 +658,31 @@ export function changeIssueSettings(
     project: { ...project, issueSettings },
     event: new ProjectIssueSettingsChanged(project.id, issueSettings),
   };
+}
+
+/**
+ * What the Project does with its failed CI runs. Switching the Tasks on records `by` as who did,
+ * whom those Tasks name as their creator, and `at`, before which no failure counts. Refuses Auto
+ * mode without the Tasks; undefined when nothing changed.
+ */
+export function changeCiFailureSettings(
+  project: Project,
+  change: CiFailureSettingsChange,
+  by: IssueUser,
+  at: Date,
+): ProjectChange<ProjectCiFailureSettingsChanged> | undefined {
+  if (change.autoMode && !change.createTasks) {
+    throw new ProjectRefused([
+      "Auto mode for these Tasks can only be on while failed CI runs create Tasks.",
+    ]);
+  }
+  const ciFailureSettings = changedCiFailureSettings(project.ciFailureSettings, change, by, at);
+  return (
+    ciFailureSettings && {
+      project: { ...project, ciFailureSettings },
+      event: new ProjectCiFailureSettingsChanged(project.id, ciFailureSettings),
+    }
+  );
 }
 
 /**

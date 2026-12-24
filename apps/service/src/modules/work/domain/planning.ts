@@ -34,7 +34,12 @@ export function plansTheTask(
   roleKey: string,
   planner: string | undefined,
 ): boolean {
-  return roleKey === planner && ["shaping", "backlog", "planning", "ready"].includes(state);
+  return roleKey === planner && isBeforeItsStart({ state });
+}
+
+/** Whether the Task hasn't started and hasn't ended, so it can still be planned. */
+export function isBeforeItsStart({ state }: Pick<Task, "state">): boolean {
+  return ["shaping", "backlog", "planning", "ready"].includes(state);
 }
 
 /**
@@ -139,6 +144,8 @@ export interface PlanningRecord {
   readonly initiative?: InitiativeRecord | undefined;
   /** Its Initiative's branch, when the Task starts from one; undefined for the base branch. */
   readonly startsFrom?: InitiativeBranchStart | undefined;
+  /** Whether a failed CI run opened the Task (spec §2.1.1), before it starts; false when left out. */
+  readonly failedCiRun?: boolean;
 }
 
 /**
@@ -169,6 +176,7 @@ export function planningBrief(
     pipelines,
     initiative,
     startsFrom,
+    failedCiRun = false,
   }: PlanningRecord,
 ): string {
   const whoAsked = taskWhoAsked(task, stateChanges, "planning");
@@ -182,6 +190,7 @@ export function planningBrief(
     movedToPlanningBy: whoAsked.movedBy,
     backlog: task.state === "backlog",
     ready: task.state === "ready",
+    failedCiRun,
     ...kindValues(task),
     bugDetails: bugDetailsWords(task, links.causedBy),
     ...worktreeValues(worktree),

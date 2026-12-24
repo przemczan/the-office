@@ -26,6 +26,7 @@ import {
   CodeHost,
   CodeHostRefused,
   type CiRunOnHost,
+  type FailedJobOnHost,
   type IssueOnHost,
   type FoundIssueOnHost,
   type MergedOnHost,
@@ -120,6 +121,18 @@ export class CodeHostForTests extends CodeHost {
     return commit === undefined
       ? Promise.reject(new CodeHostRefused(`Pull request #${number} can't be read.`))
       : Promise.resolve(commit);
+  }
+
+  failedJobs(): Promise<readonly FailedJobOnHost[]> {
+    return Promise.resolve([]);
+  }
+
+  jobLog(): Promise<string> {
+    return Promise.reject(new Error("No log is read here."));
+  }
+
+  tagCommit(): Promise<string | undefined> {
+    return Promise.resolve(undefined);
   }
 
   recentRuns(): Promise<readonly CiRunOnHost[]> {

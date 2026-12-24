@@ -7,6 +7,7 @@ import {
   CHANGE_DEFAULT_PIPELINE_ACTION,
   CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
   CHANGE_DELETE_MERGED_BRANCHES_ACTION,
+  CHANGE_CI_FAILURE_SETTINGS_ACTION,
   CHANGE_ISSUE_SETTINGS_ACTION,
   CHANGE_PUBLISHING_MODE_ACTION,
   CHANGE_KIND_DEFAULT_PIPELINE_ACTION,
@@ -27,6 +28,7 @@ import {
   projectMcpServerValuesSchema,
   projectRefusalSchema,
   projectSchema,
+  projectSettingChangesSchema,
   PROJECT_OFFICE_ACTIONS,
   pullRequestRefusalSchema,
   REMOVE_PROJECT_IMAGE_ACTION,
@@ -89,6 +91,8 @@ const ALLOWED_STAGE_CALL = { ...anOfficeToolCall("stage-session"), allowedBy: US
 function givePeopleInSessions(app: INestApplication): void {
   app.get(SessionPeople).provide({
     personInSession: async (sessionId) => (sessionId === "stage-session" ? "developer" : undefined),
+    cardInSession: async (sessionId) =>
+      sessionId === "stage-session" ? { name: "Dev", title: "Developer" } : undefined,
     taskInSession: async (sessionId) => (sessionId === "stage-session" ? STAGE_TASK_ID : undefined),
     threadInSession: async () => undefined,
     askedByInSession: async () => undefined,
@@ -349,6 +353,16 @@ describe("the settings and upkeep actions on the Projects module", () => {
       expected: true,
     },
     {
+      action: CHANGE_CI_FAILURE_SETTINGS_ACTION,
+      asPerson: true,
+      method: "PUT",
+      path: "ci-failure-settings",
+      body: { createTasks: true, autoMode: false },
+      words: ({ name }) => `A failed CI run of "${name}" creates a Task now, with Auto mode off.`,
+      changed: ({ ciFailureSettings }) => ciFailureSettings,
+      expected: { createTasks: true, autoMode: false },
+    },
+    {
       action: REMOVE_PROJECT_IMAGE_ACTION,
       method: "DELETE",
       path: "images/icon/light",
@@ -418,8 +432,50 @@ describe("the settings and upkeep actions on the Projects module", () => {
     CHANGE_DELETE_MERGED_BRANCHES_ACTION,
     CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
     CHANGE_ISSUE_SETTINGS_ACTION,
+    CHANGE_CI_FAILURE_SETTINGS_ACTION,
   ])("holds $name to the cap of Publishing settings", (action) => {
     expect(toolOf(action).authority?.group).toBe("publishingSettings");
+  });
+
+  it("records a change of the CI failure switches as made by the person or the user", async () => {
+    givePeopleInSessions(app);
+    const project = await addProject();
+    await toolOf(CHANGE_CI_FAILURE_SETTINGS_ACTION).run(
+      { projectId: project.id, createTasks: true, autoMode: false },
+      ALLOWED_STAGE_CALL,
+    );
+    await send("PUT", `/projects/${project.id}/ci-failure-settings`, {
+      createTasks: true,
+      autoMode: true,
+    });
+
+    const { changes } = projectSettingChangesSchema.parse(
+      await (await fetch(`${url}/api/projects/${project.id}/setting-changes`)).json(),
+    );
+
+    expect(changes).toMatchObject([
+      {
+        setting: "ci-failures",
+        summary: "turned Auto mode of the Tasks failed CI runs create On",
+        by: { kind: "user", user: USER },
+      },
+      {
+        setting: "ci-failures",
+        summary: "turned Failed CI runs create Tasks On",
+        by: { kind: "person", name: "Dev", title: "Developer", allowedBy: USER },
+      },
+    ]);
+  });
+
+  it("refuses Auto mode for the Tasks of failed CI runs while they create none", async () => {
+    const project = await addProject();
+
+    const response = await send("PUT", `/projects/${project.id}/ci-failure-settings`, {
+      createTasks: false,
+      autoMode: true,
+    });
+
+    expect(response.status).toBe(422);
   });
 
   it("shows a Proposal the field a change gives, before and after", async () => {

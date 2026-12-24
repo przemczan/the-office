@@ -20,6 +20,7 @@ import {
   CodeHostChangedSince,
   CodeHostRefused,
   type CiRunOnHost,
+  type FailedJobOnHost,
   type IssueOnHost,
   type FoundIssueOnHost,
   type MergedOnHost,
@@ -78,6 +79,18 @@ class MergingCodeHost extends CodeHost {
     if (this.refusal) throw this.refusal;
     this.closes.push(number);
   }
+  failedJobs(): Promise<readonly FailedJobOnHost[]> {
+    return Promise.resolve([]);
+  }
+
+  jobLog(): Promise<string> {
+    return Promise.reject(new Error("No log is read here."));
+  }
+
+  tagCommit(): Promise<string | undefined> {
+    return Promise.resolve(undefined);
+  }
+
   recentRuns(): Promise<readonly CiRunOnHost[]> {
     return Promise.resolve([]);
   }

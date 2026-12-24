@@ -210,6 +210,7 @@ describe("discard_clone_changes, detach_office_clone and fast_forward_branch", (
     }));
     app.get(SessionPeople).provide({
       personInSession: async (sessionId) => (sessionId === "s-1" ? "caretaker" : undefined),
+      cardInSession: async () => undefined,
       taskInSession: async () => undefined,
       threadInSession: async (sessionId) => `thread-of-${sessionId}`,
       askedByInSession: async () => ({ userId: "user-ann", name: "Ann Lee" }),

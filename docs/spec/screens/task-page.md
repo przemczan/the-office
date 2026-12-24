@@ -1,6 +1,6 @@
 # Task page
 
-Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, and the Task's conversation.
 
 ## Where it is
 
@@ -339,7 +339,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - **Edit** until Start: editor labelled "Description" with the hint "What you want, in your own words, in Markdown; type @ to mention a Task, Initiative, Decision or Idea. The title alone is enough to plan from."
 - Empty: "None: the title is all there is."
 - A refusal shows as "The Description wasn't saved".
-- Sections below the text: Bug, GitHub issue, Dependencies, Caused bugs, Duplicates, Found while working on, Conflict resolution, Initiative, Auto mode, Publishes into, Origin.
+- Sections below the text: Bug, GitHub issue, CI failure, Dependencies, Caused bugs, Duplicates, Found while working on, Conflict resolution, Initiative, Auto mode, Publishes into, Origin.
 - Rules: [2.1.3](../2.1.3-tasks.md#description).
 
 ### Auto mode
@@ -365,6 +365,16 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - One line: the issue's state icon (open or closed), "#<n> <title>" linking to GitHub, "opened by <login>" linking to its author, "· imported by <user, or The Office>, <when>".
 - Closed on GitHub, while the Task hasn't started: an info alert "Closed on GitHub, <when>" with "The issue was closed before this Task started. Nothing changes here: check whether the Task is still needed, or drop it."; once it has started, a muted line "Closed on GitHub, <when>".
 - A write-back GitHub refused shows its problem in a muted line until it succeeds or stops being tried.
+
+### CI failure
+
+- Section "CI failure" (activity icon), only on a Task a failed CI run opened ([2.1.1](../2.1.1-projects.md#ci-failure-tasks)).
+- When the Planner reported it isn't the code's, a warning alert **Not the code's** with the reason and "What to do: <what to do>".
+- **Workflow**: its name, as plain text.
+- **Passed since**: "Run #<n> passed, <when>" (success), or "No run has passed since".
+- The failed runs, a row each: "Opened for" on the first and "Joined by" on each later one, then "#<n>" linking to the run on the code host in a new tab, "attempt <n>" from the second attempt, the branch, the first 7 characters of the commit and when it was recorded.
+- Under each run its failed jobs, as "<job>: <failed steps>", or "The code host didn't say which jobs failed."
+- It follows `ci-runs.changed`.
 
 ### Dependencies
 

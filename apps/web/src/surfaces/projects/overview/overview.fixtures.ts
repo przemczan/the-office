@@ -63,6 +63,7 @@ export const PROJECT: Project = {
     commentOnStartAndDone: false,
     closeOnDrop: false,
   },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 };
 
 /** A record's id as the contracts take one, the `n`th. */
@@ -222,6 +223,7 @@ export function aCiRun(id: number, fields: Partial<CiRun> = {}): CiRun {
     updatedAt: hoursAgo(2),
     url: `https://github.com/acme/shop/actions/runs/${id}`,
     taskId: null,
+    failure: null,
     ...fields,
   };
 }

@@ -72,6 +72,10 @@ export function toProjectResponse(
       commentOnStartAndDone: project.issueSettings.commentOnStartAndDone,
       closeOnDrop: project.issueSettings.closeOnDrop,
     },
+    ciFailureSettings: {
+      createTasks: project.ciFailureSettings.createTasks,
+      autoMode: project.ciFailureSettings.autoMode,
+    },
     features: { ...featureStatesOf(project) },
     projectSpace: projectSpace && { ...projectSpace },
   };

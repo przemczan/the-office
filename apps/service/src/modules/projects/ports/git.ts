@@ -156,6 +156,12 @@ export interface CommitsNotIn {
   readonly subjects: readonly string[];
 }
 
+/** A commit and the first line of its message. */
+export interface ListedCommit {
+  readonly commit: string;
+  readonly subject: string;
+}
+
 /** The most git may print for one command, so a file over it can't be read through git at all. */
 export const GIT_OUTPUT_LIMIT_BYTES = 64 * 1024 * 1024;
 
@@ -492,6 +498,14 @@ export abstract class Git {
     bases: readonly string[],
     limit: number,
   ): Promise<CommitsNotIn>;
+
+  /** The newest `limit` commits `tip` has that none of `bases` has, newest first. */
+  abstract listCommitsNotIn(
+    repositoryPath: string,
+    tip: string,
+    bases: readonly string[],
+    limit: number,
+  ): Promise<readonly ListedCommit[]>;
 
   /** Whether `ancestor` is `revision` or one of the commits it was made on. */
   abstract contains(repositoryPath: string, revision: string, ancestor: string): Promise<boolean>;

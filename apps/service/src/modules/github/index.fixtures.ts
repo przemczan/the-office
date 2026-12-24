@@ -31,6 +31,11 @@ export {
   type RunControl,
 } from "./adapters/github/fake-github-runs.fixtures.js";
 export {
+  type FakeJob,
+  type FakeJobStep,
+  type JobLogRequest,
+} from "./adapters/github/fake-github-jobs.fixtures.js";
+export {
   type FakeIssue,
   type FakeIssueChanges,
   type FakeIssueClose,
@@ -40,6 +45,7 @@ export {
 export {
   type FakeDispatch,
   type FakeRef,
+  type FakeTag,
   type FakeWorkflow,
   type WorkflowControl,
 } from "./adapters/github/fake-github-workflows.fixtures.js";

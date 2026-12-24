@@ -1,4 +1,7 @@
 import { IssueWriteBackForwarding } from "./adapters/projects/issue-write-back-forwarding.js";
+import { ProjectsCiFailureTaskRegistration } from "./adapters/projects/projects-ci-failure-task-registration.js";
+import { CiFailureOfficeTools } from "./adapters/office-tools/ci-failure-office-tools.js";
+import { CiFailureTaskOpenings } from "./application/ci-failure-task-openings.js";
 import { ProjectsIssueTaskRegistration } from "./adapters/projects/projects-issue-task-registration.js";
 import { ProjectsTaskBaseRegistration } from "./adapters/projects/projects-task-base-registration.js";
 import { ProjectsTestTargetsSetUpTaskRegistration } from "./adapters/projects/projects-test-targets-set-up-task-registration.js";
@@ -199,6 +202,7 @@ import { ProjectBranchPublications } from "./ports/project-branch-publications.j
 import { ProjectWorktrees } from "./ports/project-worktrees.js";
 import { StageResults } from "./ports/stage-results.js";
 import { TaskStageRunsNow } from "./ports/task-stage-runs-now.js";
+import { TaskCiFailures } from "./ports/task-ci-failures.js";
 import { TaskPullRequests } from "./ports/task-pull-requests.js";
 import { TaskGates } from "./ports/task-gates.js";
 import { ProposalDrafts } from "./ports/proposal-drafts.js";
@@ -228,7 +232,7 @@ export interface WorkModuleOptions {
    * Threads on its Tasks and Initiatives, gives the records mentioned in a chat and applies
    * Proposals of the Office-wide limit, of Initiatives and of Projects to onboard, and Projects'
    * TaskBases, where Work tells what each Task's branch starts from, IssueTasks, where it creates
-   * the Task of an imported issue, IssueWriteBack, which it tells of those Tasks' starts and
+   * the Task of an imported issue, CiFailureTasks, where it makes a failed CI run's, IssueWriteBack, which it tells of those Tasks' starts and
    * ends, and TestTargetsSetUpTasks, where it gives a Project's open "Set up test targets" Task.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
@@ -236,6 +240,8 @@ export interface WorkModuleOptions {
   readonly newProjects: Type<NewProjects>;
   readonly projectWorktrees: Type<ProjectWorktrees>;
   readonly taskPullRequests: Type<TaskPullRequests>;
+  /** The failed CI runs Tasks were made for: Projects' CiFailures. */
+  readonly taskCiFailures: Type<TaskCiFailures>;
   readonly projectInitiativeBranches: Type<ProjectInitiativeBranches>;
   /** The repository side of Publish a branch: Projects' BranchPublicationChecks. */
   readonly projectBranchPublications: Type<ProjectBranchPublications>;
@@ -285,6 +291,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
     newProjects,
     projectWorktrees,
     taskPullRequests,
+    taskCiFailures,
     projectInitiativeBranches,
     projectBranchPublications,
     projectBranchDeletions,
@@ -379,6 +386,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: NewProjects, useExisting: newProjects },
         { provide: ProjectWorktrees, useExisting: projectWorktrees },
         { provide: TaskPullRequests, useExisting: taskPullRequests },
+        { provide: TaskCiFailures, useExisting: taskCiFailures },
         { provide: ProjectInitiativeBranches, useExisting: projectInitiativeBranches },
         { provide: ProjectBranchPublications, useExisting: projectBranchPublications },
         { provide: ProjectBranchDeletions, useExisting: projectBranchDeletions },
@@ -504,6 +512,9 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         FireAlarmForThreads,
         ProjectsTaskBaseRegistration,
         ProjectsIssueTaskRegistration,
+        ProjectsCiFailureTaskRegistration,
+        CiFailureTaskOpenings,
+        CiFailureOfficeTools,
         ProjectsTestTargetsSetUpTaskRegistration,
         IssueWriteBackForwarding,
         WorkEarlierRecords,

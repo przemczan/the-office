@@ -36,6 +36,7 @@ const RUN = {
   id: 9001,
   number: 12,
   attempt: 1,
+  workflowId: "501",
   workflow: "CI",
   title: "Rename a device",
   trigger: "push",
@@ -45,6 +46,13 @@ const RUN = {
   startedAt: new Date("2026-11-19T09:00:00.000Z"),
   updatedAt: new Date("2026-11-19T09:05:00.000Z"),
   url: "https://github.com/office/tools/actions/runs/9001",
+} as const;
+
+const FAILED_JOB = {
+  id: 77,
+  name: "test",
+  failedSteps: ["Run the tests"],
+  completedAt: new Date("2026-11-19T09:04:00.000Z"),
 } as const;
 
 const WORKFLOW = {
@@ -98,6 +106,9 @@ function gitHubAnswering(failure?: Error): {
     mergeCommitOf: () => answer("d".repeat(40)),
     openPullRequests: () => answer([]),
     recentRuns: () => answer([RUN]),
+    failedJobs: () => answer([FAILED_JOB]),
+    jobLog: () => answer("1 test failed\n"),
+    tagCommit: () => answer("e".repeat(40)),
     rerun: (remoteUrl: string, runId: number, onlyFailed: boolean) => {
       reruns.push([remoteUrl, runId, onlyFailed]);
       return answer(undefined);
@@ -236,6 +247,14 @@ describe("GitHub as a code host", () => {
     ]);
   });
 
+  it("gives a run's failed jobs, a job's log and a tag's commit as the github module does", async () => {
+    const host = new GitHubCodeHost(gitHubAnswering().gitHub, issuesAnswering().issues);
+
+    await expect(host.failedJobs(REQUEST.remoteUrl, RUN.id, 1)).resolves.toEqual([FAILED_JOB]);
+    await expect(host.jobLog(REQUEST.remoteUrl, FAILED_JOB.id)).resolves.toBe("1 test failed\n");
+    await expect(host.tagCommit(REQUEST.remoteUrl, "v1.2.0")).resolves.toBe("e".repeat(40));
+  });
+
   it("lists the workflows started by hand with their inputs' kinds, the refs, and starts one", async () => {
     const { gitHub, started } = gitHubAnswering();
     const host = new GitHubCodeHost(gitHub, issuesAnswering().issues);
@@ -288,6 +307,15 @@ describe("GitHub as a code host", () => {
       new CodeHostRefused(failure.message),
     );
     await expect(host.rerun(REQUEST.remoteUrl, RUN.id, "failed")).rejects.toThrow(
+      new CodeHostRefused(failure.message),
+    );
+    await expect(host.failedJobs(REQUEST.remoteUrl, RUN.id, 1)).rejects.toThrow(
+      new CodeHostRefused(failure.message),
+    );
+    await expect(host.jobLog(REQUEST.remoteUrl, FAILED_JOB.id)).rejects.toThrow(
+      new CodeHostRefused(failure.message),
+    );
+    await expect(host.tagCommit(REQUEST.remoteUrl, "v1.2.0")).rejects.toThrow(
       new CodeHostRefused(failure.message),
     );
     await expect(host.manualWorkflows(REQUEST.remoteUrl, "main")).rejects.toThrow(

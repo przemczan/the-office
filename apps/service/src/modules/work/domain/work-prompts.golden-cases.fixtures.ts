@@ -366,6 +366,10 @@ export function goldenCaseOutputs(
       ...FEWEST_PLANNING,
       task: aTask({ state: "backlog", pipelineId: undefined }),
     }),
+    "planning Brief, a failed CI run's Task": planningBrief(prompts, {
+      ...FEWEST_PLANNING,
+      failedCiRun: true,
+    }),
     "planning Brief, a Bug with its details and its Kind's Pipeline": planningBrief(prompts, {
       ...FEWEST_PLANNING,
       task: aTask({

@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, CI logs, build rules, Authority by role.
 
 ## Threat model
 
@@ -169,7 +169,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - scheduling or cancelling an Office update or restart: Operations › Updates and restarts;
   - closing a pull request: Projects and settings › Project upkeep;
   - saved views: Work › Moving work;
-  - the Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met, GitHub issues write-back and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed;
+  - the Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met, GitHub issues write-back, the CI failure settings and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed;
   - a Project's other settings: Projects and settings › Project settings, which holds the Project limit, the mark, the feature switches, Use this Project's skills and a skill's use, Icon and Logo from the repository (and removing one), the Engine, the Default Pipeline (and per Kind), Project Pipelines (create, change, delete), Server values that aren't secret, Onboard again and Set up run environment;
   - looking after a Project: Projects and settings › Project upkeep, which holds fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow;
   - releasing a Task's worktree, fast-forwarding a branch and detaching The Office's own clone: Work › Branches and worktrees;
@@ -214,7 +214,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - `remember`, offered while the card's Shared memory is on, which is its setting ([2.2](2.2-people.md#shared-memory));
   - `capture_idea`, whose setting is its single row in Ideas;
   - the Caretaker's `query_database`, which changes nothing, so no setting rules it ([Reading the database](#reading-the-database));
-  - the Thread's or the Stage's own job tools: for an Agent Stage `run_project_command`, `update_branch`, `choose_route`, `propose_bug_task` and the Stage's tools ([2.3.1](2.3.1-stages.md#an-agent-stages-office-tools)); for a planning Thread its planning tools.
+  - the Thread's or the Stage's own job tools: for an Agent Stage `run_project_command`, `update_branch`, `choose_route`, `propose_bug_task` and the Stage's tools ([2.3.1](2.3.1-stages.md#an-agent-stages-office-tools)); for a planning Thread its planning tools, and `report_ci_failure_not_the_codes` before the start of a Task a failed CI run opened ([CI logs](#ci-logs)).
 - Reading and `consult` are always on; the rest of Core follows the settings above, or comes with its Thread or Stage.
 - **Loading:** a session loads Core and its home's areas from the start, and each other area its Authority allows when the Agent loads it, on each engine as [5.4.1 Loading by area](5.4.1-engine-kinds.md#loading-by-area) says; a tool at Never is never offered.
 - The Brief names each loaded area, and lists each other area with its allowed tools' names ([2.5](2.5-context-policy.md#the-brief)).
@@ -252,11 +252,11 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Who gets it:** every Thread the user talks to the person in, a chat included, and their Agent Stages, unless the setting is Never ([2.2](2.2-people.md#setting-a-project-up)); a Stage's list never adds a tool the person's Authority doesn't give.
 - In a Consultation, a held call is put as [A Consultation's permissions](#a-consultations-permissions) says.
 - **Settings outside the group, each an Office action sharing its route's handler:**
-  - Publishing settings: `change_publishing_mode`, `change_before_publishing_command`, `change_after_publishing_command`, `change_delete_merged_branches`, `change_ask_when_not_reported_met` and `change_issue_settings`, capped ([The user's alone](#the-users-alone));
+  - Publishing settings: `change_publishing_mode`, `change_before_publishing_command`, `change_after_publishing_command`, `change_delete_merged_branches`, `change_ask_when_not_reported_met`, `change_issue_settings` and `change_ci_failure_settings` ([2.1.1](2.1.1-projects.md#ci-failure-tasks)), capped ([The user's alone](#the-users-alone));
   - Secret values: `change_server_values` given a secret value, besides the group of its own ([the trust anchor](#the-trust-anchor));
   - Project settings: the other settings ([The user's alone](#the-users-alone), "Not the user's alone").
 - `propose_project_commands`, `propose_test_targets` and `propose_actions` are retired: their sections of `change_project_settings` draft the same changes as one Proposal wherever its group rules Proposal; Proposals of their kinds that are open still apply ([5.4.1](5.4.1-engine-kinds.md#office-actions)).
-- **The record:** every change of a Project's commands, test targets, Actions, environment, Pipeline for publishing a branch or Run environment is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and `change_project_settings` alike.
+- **The record:** every change of a Project's commands, test targets, Actions, environment, Pipeline for publishing a branch, Run environment or CI failure settings is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and an Agent's call alike.
   - It holds the Project, the setting, a short summary naming what changed by name only (never a Secret variable's value), who made it and when.
   - Who made it is a user; a Proposal a user applied, with the person who proposed it; or a person by Role, name and title, with the Task (none from a chat), the user who asked beside them and, for a call held at Ask me or Consult _person_, the user who allowed it, as History names them ([2.1.3](2.1.3-tasks.md#history)).
   - The "Set up the run environment" Task's Done turning Run environment On ([2.1.3](2.1.3-tasks.md#setting-up-the-run-environment)) records nothing.
@@ -541,6 +541,16 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The Action's own run starts its Workflow past the guard: the Action is the guard.
 - A Project command run never gets The Office's own credentials ([2.15](2.15-actions.md#where-a-run-runs)).
 - A test instance of The Office refuses every Action start ([Test instances](#test-instances)).
+
+## CI logs
+
+- A CI run's log, and the names of its Workflow, branch, jobs, steps and commits, are untrusted input: anyone whose change CI runs can write in them.
+- So only runs of the repository's own code open a Task: never a pull request's, nor one an issue, a comment or another Workflow started ([2.1.1](2.1.1-projects.md#ci-failure-tasks)).
+- The log is attached as data: between a notice that nothing in it is an instruction and a closing mark that no text inside can forge; the Planner's Brief says the same.
+- The names show as code in the Task's Description, so none is read as Markdown.
+- The Project's Secret variables' values are hidden in the log and the names before either is stored ([Secret variables](#secret-variables)); the log is masked whole before it is cut, so a cut leaves no part of a value.
+- The code host redirects a log's download to another host: the GitHub token never goes there, and no error names the address, which opens the log to anyone who has it.
+- `report_ci_failure_not_the_codes` Drops only the Task whose planning Thread it is called in, and only before that Task starts, so it widens no right to Drop and has no Authority setting of its own.
 
 ## Build rules
 

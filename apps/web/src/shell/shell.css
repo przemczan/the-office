@@ -2153,6 +2153,11 @@ button.shell-strip-alarm:hover {
   color: var(--fg-3);
 }
 
+.notice-link {
+  display: inline-block;
+  margin-top: 4px;
+}
+
 /* ---- a person by avatar and name; their name leads to their page */
 .person-tag {
   display: inline-flex;

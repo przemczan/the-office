@@ -33,6 +33,7 @@ import { ProjectResponder } from "./adapters/http/project-responder.js";
 import { ProjectOfficeActions } from "./adapters/office-actions/project-office-actions.js";
 import { GitStateOperations } from "./application/git-state-operations.js";
 import { CI_RUN_WATCH, CiRunWatch } from "./application/ci-run-watch.js";
+import { CiFailures } from "./application/ci-failures.js";
 import { CodeHosts } from "./application/code-hosts.js";
 import { ActionWorkflows } from "./application/action-workflows.js";
 import { WorkflowStarts } from "./application/workflow-starts.js";
@@ -51,6 +52,8 @@ import { aProject } from "./domain/project.fixtures.js";
 import type { Project } from "./domain/project.js";
 import { ActionRepository } from "./ports/action-repository.js";
 import { InMemoryActionRepository } from "./ports/action-repository.fixtures.js";
+import { CiFailureRepository } from "./ports/ci-failure-repository.js";
+import { CiFailureRepositoryForTests } from "./ports/ci-failure-repository.fixtures.js";
 import { Git } from "./ports/git.js";
 import { ProjectRepository } from "./ports/project-repository.js";
 import { OwnProjects, REPOSITORY, type SignedInGitHub } from "./pull-request-watch.fixtures.js";
@@ -111,6 +114,8 @@ export class CiRunTestbed {
         },
         ProjectIssueHosts,
         CiRunWatch,
+        { provide: CiFailureRepository, useClass: CiFailureRepositoryForTests },
+        CiFailures,
         ManualWorkflows,
         WorkflowStarts,
         ActionWorkflows,

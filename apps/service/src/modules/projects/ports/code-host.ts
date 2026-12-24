@@ -34,6 +34,8 @@ export interface CiRunOnHost {
   readonly id: number;
   readonly number: number;
   readonly attempt: number;
+  /** The host's own id of its Workflow, which stays when the display name changes. */
+  readonly workflowId: string;
   readonly workflow: string;
   readonly title: string;
   /** What started it, such as push or pull_request, as the host names it. */
@@ -45,6 +47,16 @@ export interface CiRunOnHost {
   readonly updatedAt: Date;
   /** Its logs on the host. */
   readonly url: string;
+}
+
+/** A failed job of a CI run as the code host lists it. */
+export interface FailedJobOnHost {
+  readonly id: number;
+  readonly name: string;
+  /** The names of its steps that failed, in their order. */
+  readonly failedSteps: readonly string[];
+  /** When it ended; null when the host doesn't say. */
+  readonly completedAt: Date | null;
 }
 
 /** The merge methods a repository allows, and whether its host deletes a branch once merged. */
@@ -165,6 +177,22 @@ export abstract class CodeHost {
 
   /** CI run `runId` as it stands now; undefined when the host has no such run. */
   abstract ciRun(remoteUrl: string, runId: number): Promise<CiRunOnHost | undefined>;
+
+  /** The jobs that failed in attempt `attempt` of CI run `runId`, in the host's order. */
+  abstract failedJobs(
+    remoteUrl: string,
+    runId: number,
+    attempt: number,
+  ): Promise<readonly FailedJobOnHost[]>;
+
+  /**
+   * The log of job `jobId`, whole lines alone: only the end of what The Office downloads when it is
+   * long. The user's sign-in goes only to the host itself, never to where the host redirects to.
+   */
+  abstract jobLog(remoteUrl: string, jobId: number): Promise<string>;
+
+  /** The commit the tag `tag` names, by that exact name; undefined when there is no such tag. */
+  abstract tagCommit(remoteUrl: string, tag: string): Promise<string | undefined>;
 
   /** The page listing the runs of Workflow `workflowId` on the host, without asking it. */
   abstract workflowRunsUrl(remoteUrl: string, workflowId: string): string | undefined;

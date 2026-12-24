@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { ActingUser } from "../domain/acted-by.js";
-import type { SessionPeopleSource } from "../ports/session-people-source.js";
+import type { PersonCard, SessionPeopleSource } from "../ports/session-people-source.js";
 
 /**
  * Where the module keeping Threads gives Projects whose engine session a call comes from. That
@@ -17,6 +17,10 @@ export class SessionPeople implements SessionPeopleSource {
 
   async personInSession(sessionId: string): Promise<string | undefined> {
     return this.given().personInSession(sessionId);
+  }
+
+  async cardInSession(sessionId: string): Promise<PersonCard | undefined> {
+    return this.given().cardInSession(sessionId);
   }
 
   async taskInSession(sessionId: string): Promise<string | undefined> {

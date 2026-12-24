@@ -4,6 +4,7 @@ import {
   CodeHost,
   CodeHostRefused,
   type CiRunOnHost,
+  type FailedJobOnHost,
   type FoundIssueOnHost,
   type IssueListing,
   type IssueOnHost,
@@ -172,6 +173,18 @@ export class IssueHostForTests extends CodeHost {
   }
 
   ciRun(): Promise<CiRunOnHost | undefined> {
+    return Promise.resolve(undefined);
+  }
+
+  failedJobs(): Promise<readonly FailedJobOnHost[]> {
+    return Promise.reject(new CodeHostRefused("No CI here."));
+  }
+
+  jobLog(): Promise<string> {
+    return Promise.reject(new CodeHostRefused("No CI here."));
+  }
+
+  tagCommit(): Promise<string | undefined> {
     return Promise.resolve(undefined);
   }
 

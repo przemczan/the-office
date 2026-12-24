@@ -186,6 +186,39 @@ export abstract class GitHubApi {
   ): Promise<void>;
 
   /**
+   * The jobs of attempt `attempt` of workflow run `runId` that failed or timed out, in GitHub's
+   * order, every page. Throws `GitHubApiFailure` when GitHub refuses (403, 404) or fails.
+   */
+  abstract failedJobsOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    runId: number,
+    attempt: number,
+  ): Promise<readonly FailedJobOnGitHub[]>;
+
+  /**
+   * The log of job `jobId`, whole lines alone, only its end when it is long. The token goes to
+   * GitHub's API alone, never to the host it redirects to. Throws `GitHubApiFailure`, never naming
+   * the redirect's signed URL, when GitHub refuses, no longer has the log (404, 410) or fails.
+   */
+  abstract jobLogOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    jobId: number,
+  ): Promise<string>;
+
+  /**
+   * The commit the tag named exactly `tag` points at, through its annotated tag objects; undefined
+   * when GitHub has no such tag (404) or it names no commit. Throws `GitHubApiFailure` when GitHub
+   * refuses otherwise or fails.
+   */
+  abstract tagCommitOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    tag: string,
+  ): Promise<string | undefined>;
+
+  /**
    * The name of every workflow of the repository by its id, whatever its state. Throws
    * `GitHubApiFailure` when GitHub refuses (403, 404) or fails.
    */
@@ -344,6 +377,16 @@ export interface WorkflowRunOnGitHub {
   readonly createdAt: string;
   /** The login of the user whose action made it; null when GitHub doesn't say. */
   readonly actor: string | null;
+}
+
+/** A job of a run that failed or timed out (docs.github.com/rest/actions/workflow-jobs). */
+export interface FailedJobOnGitHub {
+  readonly id: number;
+  readonly name: string;
+  /** The names of its steps that failed or timed out, in their order. */
+  readonly failedSteps: readonly string[];
+  /** When it ended; null when GitHub doesn't say. */
+  readonly completedAt: Date | null;
 }
 
 /**

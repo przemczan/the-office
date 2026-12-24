@@ -3881,6 +3881,46 @@
   gap: var(--space-2);
 }
 
+/* What came of a failed run: a line of its own under the run's name. */
+.ci-run-outcome {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+/* Two lines fill the row's height, so they bring their own space. */
+.ci-run-name:has(.ci-run-outcome) {
+  padding-block: var(--space-2);
+}
+
+.ci-run-not-the-codes-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+@media (max-width: 600px) {
+  .ci-run-name:has(.ci-run-outcome) {
+    min-width: 220px;
+    padding-bottom: 0;
+  }
+
+  .ci-run-outcome {
+    min-height: 44px;
+  }
+
+  .ci-run-outcome > a,
+  .ci-run-not-the-codes {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* ---- Archived: Tasks or Initiatives */
 .archived-page,
 .archived-list {
@@ -4894,6 +4934,43 @@ button.initiative-track-body:hover .stage-mark {
 .github-issue-closed {
   display: inline-grid;
   color: var(--fg-3);
+}
+
+/* The failed CI runs a Task was made for (ci-failure-section.tsx). */
+.ci-failure-facts {
+  margin-top: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.ci-failure-passed {
+  color: var(--success-fg);
+}
+
+.ci-failure-runs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.ci-failure-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.ci-failure-ref {
+  font: var(--type-mono);
+}
+
+.ci-failure-jobs {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+  color: var(--fg-2);
 }
 
 /* The State cell: the badge, and a Dropped Task's reason under it. */

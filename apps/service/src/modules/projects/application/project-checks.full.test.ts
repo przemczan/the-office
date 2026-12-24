@@ -75,6 +75,7 @@ class FakeGit extends Git {
   mergedTree = notUsed;
   contains = notUsed;
   commitsNotIn = notUsed;
+  listCommitsNotIn = notUsed;
   addsNothing = notUsed;
   conflictsOf = notUsed;
   exclusively = notUsed;

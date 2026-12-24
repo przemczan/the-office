@@ -19,6 +19,7 @@ import {
 import { AvatarSources, DUTIES, MemoryTaskTitles } from "../../people/index.js";
 import {
   FeatureSwitchedOff,
+  CiFailureTasks,
   IssueTasks,
   IssueWriteBack,
   ProjectFeatures,
@@ -107,6 +108,8 @@ import {
   type TaskBranchCheckout,
   type TaskWorktree,
 } from "./project-worktrees.js";
+import type { NotTheCodes, TaskCiFailure } from "../domain/task-ci-failure.js";
+import { TaskCiFailures } from "./task-ci-failures.js";
 import { TaskPullRequests, type TaskPullRequest } from "./task-pull-requests.js";
 import { ProjectGitStates, type GitStateReadOptions } from "./project-git-states.js";
 import { TaskStageRunsNow, type UnfinishedStageRun } from "./task-stage-runs-now.js";
@@ -520,6 +523,21 @@ export class TaskPullRequestsForTests extends TaskPullRequests {
 
   async openOf(taskId: string): Promise<TaskPullRequest | undefined> {
     return this.open.get(taskId);
+  }
+}
+
+/** Each Task's failed CI runs, as a test sets them; and each report that one isn't the code's. */
+@Injectable()
+export class TaskCiFailuresForTests extends TaskCiFailures {
+  readonly failures = new Map<string, TaskCiFailure>();
+  readonly reported: { readonly taskId: string; readonly why: NotTheCodes }[] = [];
+
+  async ofTask(taskId: string): Promise<TaskCiFailure | undefined> {
+    return this.failures.get(taskId);
+  }
+
+  async reportNotTheCodes(taskId: string, why: NotTheCodes): Promise<void> {
+    this.reported.push({ taskId, why });
   }
 }
 
@@ -1394,6 +1412,7 @@ const PORTS = [
   NewProjectsForTests,
   ProjectWorktreesForTests,
   TaskPullRequestsForTests,
+  TaskCiFailuresForTests,
   ProjectInitiativeBranchesForTests,
   ProjectBranchPublicationsForTests,
   ProjectBranchDeletionsForTests,
@@ -1422,6 +1441,7 @@ const PORTS = [
   FireAlarmInThreads,
   TaskBasesForTests,
   { provide: TaskBases, useExisting: TaskBasesForTests },
+  CiFailureTasks,
   IssueTasks,
   TestTargetsSetUpTasks,
   IssueWriteBackForTests,

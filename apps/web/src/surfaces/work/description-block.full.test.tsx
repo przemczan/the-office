@@ -9,6 +9,7 @@ import type { Idea, IssueLink, Task } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
+import { ciRunQueries } from "../../api/ci-runs.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { ideaQueries, taskQueries } from "../../api/work.ts";
 import { ToastProvider } from "../../shell/toasts.tsx";
@@ -98,6 +99,7 @@ async function descriptionOf(
   queryClient.setQueryData(projectQueries.list().queryKey, []);
   queryClient.setQueryData(ideaQueries.one(IDEA.id).queryKey, IDEA);
   queryClient.setQueryData(projectQueries.issueLink(task.id).queryKey, issue);
+  queryClient.setQueryData(ciRunQueries.taskFailure(task.id).queryKey, { failure: null });
   const rootRoute = createRootRoute({ component: () => <DescriptionBlock task={task} /> });
   const router = createRouter({
     routeTree: rootRoute,

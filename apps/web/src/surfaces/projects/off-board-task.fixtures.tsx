@@ -84,6 +84,7 @@ export const PROJECT: Project = {
     commentOnStartAndDone: false,
     closeOnDrop: false,
   },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 };
 
 /** Answers each request with `answer(url, request)`, or an empty list. */

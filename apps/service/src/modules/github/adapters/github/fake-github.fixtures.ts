@@ -6,6 +6,7 @@ import { GITHUB_ED25519 } from "../../../office-identity/index.domain.js";
 import type { GitHubUrls } from "../../application/github-urls.js";
 import { FakeInstallations, type ApiAnswer } from "./fake-github-installations.fixtures.js";
 import { FakeIssues, issueControlSchema } from "./fake-github-issues.fixtures.js";
+import { FakeJobLogHost, FakeJobs } from "./fake-github-jobs.fixtures.js";
 import { FakePullRequests, pullRequestControlSchema } from "./fake-github-pulls.fixtures.js";
 import { FakeWorkflowRuns, runControlSchema } from "./fake-github-runs.fixtures.js";
 import { FakeWorkflows, workflowControlSchema } from "./fake-github-workflows.fixtures.js";
@@ -139,7 +140,8 @@ interface SignInCode {
  * App's web sign-in and the refresh of its tokens; `GET /user`, and the installations and their
  * repositories a user token reaches, with the permissions each installation granted, the pull
  * requests of those repositories and their commits' checks, and the ssh host
- * keys `GET /meta` publishes (GitHub's own). One server is both bases of `urls`. Behaves as
+ * keys `GET /meta` publishes (GitHub's own). One server is both bases of `urls`; a second one,
+ * `jobLogHost`, is where a job's log is redirected to. Behaves as
  * docs.github.com describes; where the docs are silent, as noted at each place.
  */
 export class FakeGitHub {
@@ -171,6 +173,8 @@ export class FakeGitHub {
   readonly pullRequests: FakePullRequests;
   /** The GitHub Actions runs: `addRun`, `setRun`; their list answers with an ETag and 304. */
   readonly runs: FakeWorkflowRuns;
+  /** The jobs of those runs, by attempt, and their logs: `addJob`, `expireLog`. */
+  readonly jobs: FakeJobs;
   /**
    * The workflows, their files by ref, the branches and tags: `addWorkflow`, `addRef`; a dispatch
    * queues a run in `runs` and is recorded in `dispatches()`.
@@ -191,11 +195,14 @@ export class FakeGitHub {
   private constructor(
     private readonly server: Server,
     readonly urls: GitHubUrls,
+    /** The host of the jobs' logs, on an origin of its own, with the requests it got. */
+    readonly jobLogHost: FakeJobLogHost,
     gitUrl: string,
   ) {
     this.installations = new FakeInstallations(urls.web, gitUrl);
     this.pullRequests = new FakePullRequests(urls.web, this.installations);
     this.runs = new FakeWorkflowRuns(urls.web, this.installations);
+    this.jobs = new FakeJobs(this.installations, this.runs, jobLogHost);
     this.workflows = new FakeWorkflows(urls.web, this.installations, this.runs);
     this.issues = new FakeIssues(urls.web, this.installations);
   }
@@ -217,6 +224,7 @@ export class FakeGitHub {
     const fake = new FakeGitHub(
       server,
       { web: origin, api: `${origin}${API_PATH}` },
+      await FakeJobLogHost.start(),
       gitUrl ?? origin,
     );
     server.on("request", (request, response) => void fake.handle(request, response));
@@ -289,6 +297,7 @@ export class FakeGitHub {
   }
 
   async close(): Promise<void> {
+    await this.jobLogHost.close();
     this.server.closeAllConnections();
     await new Promise<void>((resolve, reject) =>
       this.server.close((error) => (error ? reject(error) : resolve())),
@@ -328,6 +337,18 @@ export class FakeGitHub {
     const rerun = new RegExp(
       `^${API_PATH}/repos/([^/]+/[^/]+)/actions/runs/([0-9]+)/(rerun|rerun-failed-jobs)$`,
     ).exec(url.pathname);
+    const attemptJobs = new RegExp(
+      `^${API_PATH}/repos/([^/]+/[^/]+)/actions/runs/([0-9]+)/attempts/([0-9]+)/jobs$`,
+    ).exec(url.pathname);
+    const jobLog = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/actions/jobs/([0-9]+)/logs$`).exec(
+      url.pathname,
+    );
+    const tagRef = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/git/ref/tags/(.+)$`).exec(
+      url.pathname,
+    );
+    const annotatedTag = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/git/tags/([^/]+)$`).exec(
+      url.pathname,
+    );
     const workflows = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/actions/workflows$`).exec(
       url.pathname,
     );
@@ -422,6 +443,22 @@ export class FakeGitHub {
       }
       const answer = this.runs.rerun(decodeURIComponent(rerun[1] ?? ""), Number(rerun[2]));
       sendJson(response, answer.status, answer.body, answer.headers);
+    } else if (request.method === "GET" && attemptJobs) {
+      const repository = decodeURIComponent(attemptJobs[1] ?? "");
+      this.readApi(request, recorded, response, () =>
+        this.jobs.list(repository, Number(attemptJobs[2]), Number(attemptJobs[3]), url),
+      );
+    } else if (request.method === "GET" && jobLog) {
+      const repository = decodeURIComponent(jobLog[1] ?? "");
+      this.readApi(request, recorded, response, () => this.jobs.log(repository, Number(jobLog[2])));
+    } else if (request.method === "GET" && tagRef) {
+      const repository = decodeURIComponent(tagRef[1] ?? "");
+      const tag = decodeURIComponent(tagRef[2] ?? "");
+      this.readApi(request, recorded, response, () => this.workflows.tagRef(repository, tag));
+    } else if (request.method === "GET" && annotatedTag) {
+      const repository = decodeURIComponent(annotatedTag[1] ?? "");
+      const sha = annotatedTag[2] ?? "";
+      this.readApi(request, recorded, response, () => this.workflows.annotatedTag(repository, sha));
     } else if (request.method === "GET" && workflows) {
       const repository = decodeURIComponent(workflows[1] ?? "");
       this.readApi(request, recorded, response, () => this.workflows.list(repository, url));

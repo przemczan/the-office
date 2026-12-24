@@ -19,6 +19,7 @@ import {
   notificationLineOf,
   personOf,
   serviceDown,
+  linkOf,
   targetOf,
 } from "./notification-words.ts";
 
@@ -125,7 +126,7 @@ async function shownNotification(
   const [roles, projects, task] = await Promise.all([
     queryClient.ensureQueryData(roleQueries.list()).catch(() => undefined),
     queryClient.ensureQueryData(projectQueries.list()).catch(() => undefined),
-    "taskId" in pointsTo
+    "taskId" in pointsTo && pointsTo.taskId !== undefined
       ? queryClient.ensureQueryData(taskQueries.one(pointsTo.taskId)).catch(() => undefined)
       : undefined,
   ]);
@@ -134,11 +135,10 @@ async function shownNotification(
     person: personOf(notification, roles),
     line: notificationLineOf(notification.line, notification),
     about: aboutLine(
-      pointsTo.kind === "test-instance" || pointsTo.kind === "action-run"
-        ? { projectId: pointsTo.projectId }
-        : task,
+      task ?? ("projectId" in pointsTo ? { projectId: pointsTo.projectId } : undefined),
       projects,
     ),
+    link: linkOf(notification),
     open: () => open(targetOf(notification)),
   };
 }

@@ -29,6 +29,7 @@ import {
   GitHubApiFailure,
   GitHubUnreachable,
   type DispatchableWorkflowOnGitHub,
+  type FailedJobOnGitHub,
   type PullRequestOnGitHub,
   type RefsOnGitHub,
   type WorkflowDispatch,
@@ -77,6 +78,8 @@ export interface CiRunOnGitHub {
   /** Its number among the workflow's runs. */
   readonly number: number;
   readonly attempt: number;
+  /** GitHub's id of its workflow, which stays when the workflow's name changes. */
+  readonly workflowId: string;
   /** The workflow's name. */
   readonly workflow: string;
   /** What GitHub titles it: the commit message or pull request title. */
@@ -304,6 +307,37 @@ export class GitHubPullRequests {
     return run && (await this.ciRunsOf(token, repository, [run]))[0];
   }
 
+  /**
+   * The jobs that failed or timed out in attempt `attempt` of run `runId`, in GitHub's order.
+   * Throws as `openPullRequests` does.
+   */
+  async failedJobs(
+    remoteUrl: string,
+    runId: number,
+    attempt: number,
+  ): Promise<readonly FailedJobOnGitHub[]> {
+    const { repository, token } = await this.reading(remoteUrl);
+    return this.api.failedJobsOf(token, repository, runId, attempt).catch(failedAccess);
+  }
+
+  /**
+   * The log of job `jobId`, whole lines alone, only its end when it is long. Throws as
+   * `openPullRequests` does, also when GitHub no longer has the log.
+   */
+  async jobLog(remoteUrl: string, jobId: number): Promise<string> {
+    const { repository, token } = await this.reading(remoteUrl);
+    return this.api.jobLogOf(token, repository, jobId).catch(failedAccess);
+  }
+
+  /**
+   * The commit the tag named exactly `tag` points at; undefined when there is no such tag. Throws
+   * as `openPullRequests` does.
+   */
+  async tagCommit(remoteUrl: string, tag: string): Promise<string | undefined> {
+    const { repository, token } = await this.reading(remoteUrl);
+    return this.api.tagCommitOf(token, repository, tag).catch(failedAccess);
+  }
+
   /** The page of workflow `file`'s runs on GitHub; undefined for a remote that isn't GitHub's. */
   workflowRunsUrl(remoteUrl: string, file: string): string | undefined {
     const repository = repositoryOnGitHubOf(remoteUrl, this.urls.web);
@@ -488,6 +522,7 @@ function toCiRun(run: WorkflowRunOnGitHub, workflow: string): CiRunOnGitHub {
     id: run.id,
     number: run.runNumber,
     attempt: run.runAttempt,
+    workflowId: String(run.workflowId),
     workflow,
     title: run.displayTitle,
     trigger: run.event,

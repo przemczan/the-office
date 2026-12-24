@@ -7,6 +7,7 @@
 - Check yourself lists (`CheckYourselfService`): `TaskService.complete` saves one; `openedFrom` links its Bug.
 - Start, the Office-wide queue, Usage estimates, Office limits and engine caps (`work_settings`, `engine_caps`), the fire alarm, Saved views, Saved Drop reasons, the full-text search.
 - Off-board Tasks (`off-board-task.ts`, `madeFor`): Onboard, Set up the run environment, Set up test targets (no new ones made), Conflict resolution; Publishing and Publish a branch Tasks.
+- CI failure Tasks: `CiFailureTaskOpenings`, and `CiFailureOfficeTools` (Not the code's).
 - The planner's, shaper's and asking Threads' Briefs (`WORK_PROMPT_TEMPLATES`), Days, Ways back, Branch cleanup, engine overrides and per-person settings.
 - Office actions: `WorkOfficeActions`, `WorkSettingsOfficeActions` (limits, Usage).
 - Files space links and copies (`FilesSpaceLinkService`), Mentions (`HandoverNoteMentions` for notes), Linked from (`WorkLinkedFrom`), an Agent's changes on History (`FilesSpaceWorkChanges`).
@@ -15,9 +16,9 @@
 
 - Pipelines: `StartedTasks`→`TaskService`, `TaskGates`→`TaskGateRuns`, `StageResults`→`StageResultWords`, `UsageHistory`, `TaskStageRunsNow`→`UnfinishedStageRuns` (all through `UsageHistoryModule`, never `PipelinesModule`); `PipelineInitiatives`→`InitiativeService.withPipelines`; `KnownPipelines`→`PipelineLibrary`.
 - Pipelines fills `TaskStageEdits`, `TaskEngineChecks`, `TaskStartOvers`, `TaskWorktreeReleases`.
-- Projects: `KnownProjects`→`ProjectService`, `ProjectWorktrees`→`TaskWorktrees`, `TaskPullRequests`→`PullRequestRecords`, `ProjectBranchDeletions`→`BranchDeletions`, `ProjectInitiativeBranches`→`InitiativeBranches`, `ProjectBranchPublications`→`BranchPublicationChecks`, `NewProjects`→`ProjectsFromRepositories`.
+- Projects: `KnownProjects`→`ProjectService`, `ProjectWorktrees`→`TaskWorktrees`, `TaskPullRequests`→`PullRequestRecords`, `TaskCiFailures`→`CiFailures`, `ProjectBranchDeletions`→`BranchDeletions`, `ProjectInitiativeBranches`→`InitiativeBranches`, `ProjectBranchPublications`→`BranchPublicationChecks`, `NewProjects`→`ProjectsFromRepositories`.
 - Projects, git state: `ProjectGitStates`→`GitStates`, `ProjectGitStateOperations`→`GitStateOperations` (`ofTask`: a Task's History).
-- Projects, filled by Work: `TaskBases`, `IssueTasks`, `TestTargetsSetUpTasks`; Work forwards to `IssueWriteBack` and listens to `PullRequestMerged/Closed/Reopened` (`PullRequestOutcomes`).
+- Projects, filled by Work: `TaskBases`, `IssueTasks`, `CiFailureTasks`, `TestTargetsSetUpTasks`; Work forwards to `IssueWriteBack` and listens to `PullRequestMerged/Closed/Reopened` (`PullRequestOutcomes`).
 - People: `KnownPeople`→`RoleCards` (`holderOf`, `dutyHolders`), `KnownEngineCascade`→`EngineCascade`; registers on `AvatarSources`; People reads the overrides through `WorkEngineLevelsModule` (database only).
 - Conversations: `SessionPeople`/`SessionTasks`/`SessionInitiatives`→`SessionThreads`, `TaskThreads`/`InitiativeThreads`→`WorkThreads`, `ThreadTurns`→`ConversationsThreadTurns` (in memory), `IdeaCards`→`ThreadCards`, `TaskDecisions`→`DecisionService`, `ProposalDrafts`→`ProposalService`.
 - Conversations, filled by Work: `ProposalAppliers` (Bug Tasks, Office limit, Projects, Initiatives), `MessageImages`, `FireAlarmInThreads`, `WorkRecords`.
@@ -29,30 +30,29 @@
 
 - No imports between Work and Files: `ThreadWorkPlaces`, `ThreadWorktrees`, `AttachmentContentsOfWork` fill Files' ports by shape; `src/files-space-work-registration.ts` wires the rest (link source, Linked from, changes, `StageRunEnded`, Search's `FilesSpaceEntriesFound`, else empty).
 - Mentions are written in the text's transaction, a Handover note's once per Stage run; a Mention keeps its first writer. Only a user's link widens `WorkPlaces`. Links and Mentions match by entry id.
-- Queue reasons carry time marks (`cap-waits.ts`), no clock.
 - No git inside a database hold: `InitiativeBranching` makes branches first, judges in the hold, removes what it made on failure (`KeyedLocks`); Projects uses `createRef`, never `setRef`. `holdsUnpublished` too runs before the hold.
 - Hold order: the Initiative's row, dependencies, then Task rows in id order (`updateWithTasks`, `changeDependencies`, `changeTask`); deadlocks rerun via `retriedTransaction`.
 - Only `domain/queue-order.ts` orders the queue (blockers first).
 - Start, releases and queue changes hold Starts (`holdStarts`); the fire alarm is read on that hold's transaction (`heldFireAlarm`, `FOR SHARE`), never a second connection.
 - Dependency changes, waits, shaping and `capturePlaced` take one lock, then a Roadmap row, and read every Task (`wait-rows.ts`); never `update`, or two close a cycle. Roadmap swaps ride shaping's transaction.
-- Moves outside `NEXT_STATES` (Shaping→Backlog by Confirm, Ready→Planning by a changing Save) ride on the saved event as `leftReady`. A Ready Task may be unplanned: no worktree, no planning Thread.
+- Moves outside `NEXT_STATES` (Shaping→Backlog by Confirm, Ready→Planning by a changing Save) ride on the saved event as `leftReady`.
 - A user's removal of Attachments is `AttachmentService.removeAll` (only their own, all or none, kept in `attachment_removals` for `RecordEdits.attachmentRemovalsOf`); `remove(id)` is housekeeping: no check, no History line.
 - `task_state_changes` is written only from a `TaskChange`'s `stateChange` (`saveTask`, `insertTask`, `saveStarted`): a new way to change a Task saves through them. Move reads the planning history from it, never the state.
-- `pausedBy` (`alarm`, `initiative`, `usage-window`) and `madeFor` are single fields, never flags. `resumeTaskAtReset` no-ops once the window no longer pauses the Task (the reset and the early resume race).
+- `pausedBy` (`alarm`, `initiative`, `usage-window`) and `madeFor` are single fields, never flags. `resumeTaskAtReset` no-ops once the window no longer pauses the Task.
 - `firstAgentStage` must count a Stage naming only a duty; read duties by `withDutiesHeld` (one `dutyHolders` read).
 - Search: a field and the query split alike (`search-vector.ts`, `searchWords`); change both. `attachment_texts` keeps documents' text; older files are judged at start.
-- `AttachmentFiles.replace` keeps `<id>.previous` until the row is updated, one Task at a time; the content route sends `no-cache`. HTML only under the sandboxing CSP.
-- Shared test state: `work_settings`, `engine_caps`, the queue, the fire alarm. Use the `…ForTests` fakes and `ownProjectsQueue`; drop queued Tasks after. Unique titles.
+- `AttachmentFiles.replace` keeps `<id>.previous` until the row is updated, one Task at a time; the content route sends `no-cache`.
+- Shared test state: `work_settings`, `engine_caps`, the queue, the fire alarm. Use the `…ForTests` fakes and `ownProjectsQueue`; drop queued Tasks after.
 - `WorkPortsForTestsModule` fakes `UsageHistory`, `ModelPrices` and `AccountWindowRatios`, so no test reads `stage_runs`; `TaskBasesForTests` stands in for Projects' `TaskBases`.
 - A Start's weighing (`startReasons`, `startTask`, `releaseQueue`, `StartsSinceReading.record`) uses `usageOnStandIns`; a release, one `UsageEstimates.estimator`; only `saveStarted` sets `usage_estimate_at_start`.
 - A Task of an Initiative with a Pipeline never falls back to the base branch: `taskBranchBase` refuses without the branch. A Publishing Task's branch is the Initiative's; never name `office/<task>` for it. `tasks_open_publishing_task_per_project` catches racing settles.
 - Prompt template texts load at use time (`PromptTemplates.textsOf`), never in a constructor; records go in whole as values.
 - `find` goes through `readOnce` (shared objects within a GET: never change them); writes through `forgettingReads`.
-- `TaskRepository.list()` reads all Tasks (cycle checks).
 - Author jsonb may be `{kind:"user"}` with no `user`: read it via `authorOf`/`causeOf` (`work-rows.ts`).
 - Rollback: the old `planning_*` columns, `tasks.model`, `tasks.auto_mode` and `initiative_planning_threads.auto_mode` are still written for the release before (`toInitiativeRow`, `taskRowUpdate`), never read; it doesn't read `initiatives.auto_mode`, `tasks.own_auto_mode` or `auto_mode_changes`.
 - `AutoStarts` never passes `usageCaps` or `limits`. `queuedBy` may be `{kind:"auto-mode"}`; the release before reads it as a user.
 - Parked is never written as a state: a row is `paused` with `parked_at`, a History move `paused` with `from_parked`/`to_parked`. Query Paused or Parked through `inTaskStates`, never `inArray(tasks.state, …)`.
+- `CiFailureTaskOpenings.open` reruns for the same id: each step does only what is missing. It plans by `planInItsAutoMode`, which leaves the remembered default.
 - An engine override is read, checked and written under `EngineReferenceLock`, published after.
 - Ways back, Resume, Restart from…, Drops, Start, Make a plan, Plan with, start_planning and `TaskGitState` hold `TaskLocks` (an Initiative's Drop or Pause: `runAll`); publish after, or a subscriber inherits the hold (`AutoAcceptance` takes none).
 - `dropTask` refuses a person's Drop of a started Task; `StaffingHolds` drops as a person.
@@ -259,6 +259,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 ### adapters/office-tools/
 
 - `attachment-office-tools.ts`: ATTACH_FILE, AttachmentOfficeTools, attachedWords, attachedCopyWords, filesSpaceLinkingWords
+- `ci-failure-office-tools.ts`: REPORT_CI_FAILURE_NOT_THE_CODES, CiFailureOfficeTools
 - `git-state-office-tools.ts`: READ_GIT_STATE, GitStateToolInput, gitStateSubjectOf, GitStateOfficeTools
 - `git-state-words.ts`: taskGitStateWords, initiativeGitStateWords, projectGitStateWords
 - `onboarding-office-tools.ts`: OnboardingOfficeTools
@@ -266,7 +267,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `shaping-office-tools.ts`: READ_INITIATIVE, ShapingOfficeTools
 - `work-office-tools.ts`: LIST_TASKS, READ_TASK, LIST_IDEAS, READ_IDEA, LIST_ROADMAPS, READ_ROADMAP, READ_ATTACHMENT, CREATE_TASK, CREATE_INITIATIVE, ATTACHMENT_ANSWER_BUDGET, FOLDER_LINK_LISTING, WorkOfficeTools
 - `work-tool-answers.ts`: OfficeToolResult, WorkToolRefused, answered, refusalOf, personInSession
-- Tests: attachment-office-tools.full.test.ts, attachment-office-tools.test.ts, choose-pipeline.test.ts, files-space-link-office-tools.full.test.ts, git-state-office-tools.test.ts, onboarding-office-tools.full.test.ts, planning-office-tools.full.test.ts, shaping-office-tools.full.test.ts, work-office-tools.full.test.ts
+- Tests: attachment-office-tools.full.test.ts, attachment-office-tools.test.ts, choose-pipeline.test.ts, ci-failure-office-tools.test.ts, files-space-link-office-tools.full.test.ts, git-state-office-tools.test.ts, onboarding-office-tools.full.test.ts, planning-office-tools.full.test.ts, shaping-office-tools.full.test.ts, work-office-tools.full.test.ts
 
 ### adapters/pdf/
 
@@ -323,6 +324,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 ### adapters/projects/
 
 - `issue-write-back-forwarding.ts`: IssueWriteBackForwarding
+- `projects-ci-failure-task-registration.ts`: ProjectsCiFailureTaskRegistration
 - `projects-issue-task-registration.ts`: ProjectsIssueTaskRegistration
 - `projects-task-base-registration.ts`: ProjectsTaskBaseRegistration
 - `projects-test-targets-set-up-task-registration.ts`: ProjectsTestTargetsSetUpTaskRegistration
@@ -352,6 +354,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `branch-cleanup.ts`: BRANCH_CLEANUP, BRANCH_CLEANUP_EVERY_MS, KnownBranch, BranchCleanup
 - `branch-publications.ts`: BranchPublicationAsked, BranchPublishing, PublishingStage, PublishingPipeline, BranchPublicationOffer, BranchPublications
 - `check-yourself-service.ts`: CheckYourselfService
+- `ci-failure-task-openings.ts`: CI_LOG_FILE_NAME, CiFailureTaskOpening, CiFailureTaskOpenings
 - `conflict-resolutions.ts`: ConflictResolution, ConflictResolutions
 - `daily-caps.ts`: EngineDayUse, UsageToday, DailyCaps
 - `day-summary.ts`: DaySummary, DaySummaries
@@ -421,7 +424,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `wait-service.ts`: WaitService
 - `work-engine-level-moves.ts`: WorkEngineLevelMoves
 - `work-linked-from.ts`: WorkPlaceRef, WorkLinkPlace, WorkLinkedFrom
-- Tests: branch-cleanup.test.ts, branch-publications.test.ts, conflict-resolutions.test.ts, dropped-task-decisions.test.ts, file-judgements.test.ts, files-space-link-service.full.test.ts, files-space-work.full.test.ts, fire-alarm-test-project-check.test.ts, initiative-archiving.full.test.ts, initiative-pipeline-test-project-check.test.ts, initiative-planning.test.ts, initiative-service.test.ts, off-board-tasks.test.ts, park-service.test.ts, planning-after-restart.test.ts, planning-test-project-check.test.ts, publishing-tasks.test.ts, pull-request-outcomes.full.test.ts, pull-request-outcomes.test.ts, removed-engine-caps.full.test.ts, run-environment-set-ups.full.test.ts, search-service.test.ts, shaping-with-the-cto.full.test.ts, stage-screenshots.test.ts, starts-since-reading.full.test.ts, target-branches.test.ts, task-archiving.full.test.ts, task-connected-devices.test.ts, task-git-state.test.ts, task-records.full.test.ts, task-service.test.ts, task-ways-back.test.ts, test-project-check.test.ts, thread-work-places.test.ts, usage-estimate-at-start.test.ts
+- Tests: branch-cleanup.test.ts, branch-publications.test.ts, ci-failure-task-openings.test.ts, conflict-resolutions.test.ts, dropped-task-decisions.test.ts, file-judgements.test.ts, files-space-link-service.full.test.ts, files-space-work.full.test.ts, fire-alarm-test-project-check.test.ts, initiative-archiving.full.test.ts, initiative-pipeline-test-project-check.test.ts, initiative-planning.test.ts, initiative-service.test.ts, off-board-tasks.test.ts, park-service.test.ts, planning-after-restart.test.ts, planning-test-project-check.test.ts, publishing-tasks.test.ts, pull-request-outcomes.full.test.ts, pull-request-outcomes.test.ts, removed-engine-caps.full.test.ts, run-environment-set-ups.full.test.ts, search-service.test.ts, shaping-with-the-cto.full.test.ts, stage-screenshots.test.ts, starts-since-reading.full.test.ts, target-branches.test.ts, task-archiving.full.test.ts, task-connected-devices.test.ts, task-git-state.test.ts, task-records.full.test.ts, task-service.test.ts, task-ways-back.test.ts, test-project-check.test.ts, thread-work-places.test.ts, usage-estimate-at-start.test.ts
 
 ### domain/
 
@@ -481,7 +484,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `person-tasks.ts`: WORK_FILTERS, WorkFilter, WORK_FILTER_STATES, WAITS_ON_YOU_IN_ITS_STATE, PipelineWithStages, stagesWorkedBy, partIn, UNTITLED_THREAD
 - `pipeline-commands.ts`: PipelineCommands, PipelineCommandsStage, TaskPipelineChoice, TaskPipelineProject, taskPipelineProblems, brokenPipelineWords, missingCommands, missingCommandsWords
 - `planning-changes.ts`: writePlan, confirmPlan, writeDefinitionOfDone, confirmDefinitionOfDone, proposePipeline, confirmPipeline, markingPlannedProblems, markPlanned, acceptInAutoMode
-- `planning.ts`: PLANNING_THREAD_TITLE, plansTheTask, planningInstructions, makeAPlanOpening, planningAfterRestartOpening, PlanningProject, ProjectCommandsInBrief, PlanningPipeline, NO_WORKTREE_YET, PlanningRecord, InitiativeBranchStart, planningBrief, kindValues, bugDetailsWords, worktreeValues, planValues, attachmentValues, defaultPipelineWords, ProjectPipelinesInBrief, pipelineGroups, pipelineLibraryLines, commandLines
+- `planning.ts`: PLANNING_THREAD_TITLE, plansTheTask, isBeforeItsStart, planningInstructions, makeAPlanOpening, planningAfterRestartOpening, PlanningProject, ProjectCommandsInBrief, PlanningPipeline, NO_WORKTREE_YET, PlanningRecord, InitiativeBranchStart, planningBrief, kindValues, bugDetailsWords, worktreeValues, planValues, attachmentValues, defaultPipelineWords, ProjectPipelinesInBrief, pipelineGroups, pipelineLibraryLines, commandLines
 - `project-filter.ts`: ProjectFilter, isInProjectFilter
 - `publishing-task.ts`: PublishingProject, PublishingGrounds, PUBLISHING_TASK_NEVER_PLANNED, publishingTaskTitle, publishingModeWords, publishingTaskPlan, publishingTaskDefinitionOfDone, publishingTaskFiles, createPublishingTask, publishingCandidates, projectsToPublish, swapPublishingPipeline, lastPublishedBy, unfinishedPublishingTask, doneTasksIn
 - `queue-events.ts`: TaskQueued, LeavingQueue, TaskLeftQueue, TaskNotStartedInAutoMode, TaskQueueReasonsChanged, QueueOrderChanged
@@ -515,6 +518,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `task-archive.ts`: DEFAULT_ARCHIVE_PERIOD, ArchivedTasksSearch, ArchivedTasksPage, isArchived, archiveTask, restoreTask, archiveCutoff, archivePeriodStart, archiveIfDue, isFinishedOnTheBoard
 - `task-branch-base.ts`: TaskBranchBase, taskBranchBase, targetBranchGoneRefusal, initiativeBranchGoneRefusal, initiativeDecidesBranch
 - `task-changes.ts`: TaskChange, withStateChange, NewTaskOrigin, NewTaskSetting, createTask, changeTaskState, PlanningThread, startPlanningTask, undoPlanningMove, moveBackToBacklog, moveToBacklogOnConfirm, moveToShapingOnBackToShaping, MarkReadyChoice, markTaskReady, changeStartedTaskState, completeTask, pauseTask, ParkedWait, parkProblems, parkTask, pauseTaskForAlarm, pauseTaskForUsageWindow, taskWentOnOnStandIn, resumeTaskAtReset, resumeTaskFreedByUsageWindow, stopTask, pauseTaskForInitiative, resumeTaskForInitiative, resumeTask, restartTask, wayBackTakenBy, StartingOver, startTaskOver, Reopening, reopenTask, AllClearChoice, giveTaskAllClear, dropTask, DropAnswer, dropTaskAsAnswered, startedTaskDropWords, changeKind, changeCausedBy, MAX_FOUND_IN_VERSION, changeFoundInVersion, changePriority, reorderTask, INITIATIVE_PAUSED_RESUME
+- `task-ci-failure.ts`: TaskCiFailureRun, NotTheCodes, TaskCiFailure, taskCiFailureLines
 - `task-commit-message.ts`: changeCommitMessage, publishCommitMessage, defaultCommitMessage, commitMessageOf
 - `task-dependencies.ts`: DependencyChange, DependencyChanges, dependencyChanges, createdWaitingFor, newTaskBlockerProblems, blockPublishingTask, removeDependency, blockingTasks, blockedProblems
 - `task-description.ts`: NO_DESCRIPTION, descriptionSection, descriptionWords, changeTitle, changeDescription
@@ -591,6 +595,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `session-people.ts`: SessionPeople
 - `session-tasks.ts`: SessionTasks
 - `stage-results.ts`: TaskStageResults, TaskStageRunsOutline, StageResults
+- `task-ci-failures.ts`: TaskCiFailures
 - `task-decisions.ts`: TaskDecisions
 - `task-gates.ts`: TaskGates
 - `task-pull-requests.ts`: TaskPullRequest, TaskPullRequests
@@ -602,7 +607,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `usage-history.ts`: UsageHistory
 - `wait-repository.ts`: WaitSaved, EveryWait, WaitRepository
 - `work-files-space-mentions.ts`: WorkFilesSpaceMentions
-- `work-ports.fixtures.ts`: UNKNOWN_PROJECT, KnownProjectsForTests, ProjectBranchPublicationsForTests, NewProjectsForTests, ProjectBranchDeletionsForTests, ProjectInitiativeBranchesForTests, ProjectWorktreesForTests, TaskPullRequestsForTests, StageResultsForTests, aBranchStateForTests, ProjectGitStatesForTests, GIT_STATE_RECORDED_AT, GitStateRecordForTests, ProjectGitStateOperationsForTests, TaskStageRunsNowForTests, TaskGatesForTests, KnownPeopleForTests, KnownEngineCascadeForTests, WorkSettingsForTests, FireAlarmRepositoryForTests, SessionPeopleForTests, UNKNOWN_SESSION, IdeaCardsForTests, SessionTasksForTests, SessionInitiativesForTests, AskedAgain, TaskThreadsForTests, InitiativeThreadsForTests, ThreadTurnsForTests, TaskDecisionsForTests, ProposalDraftsForTests, UsageHistoryForTests, ModelPricesForTests, AccountWindowsForTests, AccountWindowRatiosForTests, DayUsageForTests, DayOutcomesForTests, TaskTokensForTests, TaskBasesForTests, IssueWriteBackForTests, ProjectFeaturesForTests, WorkPortsForTestsModule
+- `work-ports.fixtures.ts`: UNKNOWN_PROJECT, KnownProjectsForTests, ProjectBranchPublicationsForTests, NewProjectsForTests, ProjectBranchDeletionsForTests, ProjectInitiativeBranchesForTests, ProjectWorktreesForTests, TaskPullRequestsForTests, TaskCiFailuresForTests, StageResultsForTests, aBranchStateForTests, ProjectGitStatesForTests, GIT_STATE_RECORDED_AT, GitStateRecordForTests, ProjectGitStateOperationsForTests, TaskStageRunsNowForTests, TaskGatesForTests, KnownPeopleForTests, KnownEngineCascadeForTests, WorkSettingsForTests, FireAlarmRepositoryForTests, SessionPeopleForTests, UNKNOWN_SESSION, IdeaCardsForTests, SessionTasksForTests, SessionInitiativesForTests, AskedAgain, TaskThreadsForTests, InitiativeThreadsForTests, ThreadTurnsForTests, TaskDecisionsForTests, ProposalDraftsForTests, UsageHistoryForTests, ModelPricesForTests, AccountWindowsForTests, AccountWindowRatiosForTests, DayUsageForTests, DayOutcomesForTests, TaskTokensForTests, TaskBasesForTests, IssueWriteBackForTests, ProjectFeaturesForTests, WorkPortsForTestsModule
 - `work-search.ts`: SearchMatches, IdMatches, WorkSearch
 - `work-settings.ts`: WorkSettings
 - `worktree-files.ts`: WorktreeFile, WorktreeFileLimits, WorktreeFiles

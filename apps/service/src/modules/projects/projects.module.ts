@@ -119,6 +119,15 @@ import { AgentCommands } from "./application/agent-commands.js";
 import { IssueFixes } from "./application/issue-fixes.js";
 import { IssueImport } from "./application/issue-import.js";
 import { IssueTasks } from "./application/issue-tasks.js";
+import { CiFailureFixes } from "./application/ci-failure-fixes.js";
+import { CiFailureOpenings } from "./application/ci-failure-openings.js";
+import { CiFailureTasks } from "./application/ci-failure-tasks.js";
+import { CiFailureWatch } from "./application/ci-failure-watch.js";
+import { CiFailures } from "./application/ci-failures.js";
+import { FetchedCommits } from "./application/fetched-commits.js";
+import { CiFailuresController } from "./adapters/http/ci-failures.controller.js";
+import { PostgresCiFailureRepository } from "./adapters/postgres/postgres-ci-failure-repository.js";
+import { CiFailureRepository } from "./ports/ci-failure-repository.js";
 import { IssueWatch } from "./application/issue-watch.js";
 import { IssueWriteBack } from "./application/issue-write-back.js";
 import { IssueWriteBacks } from "./application/issue-write-backs.js";
@@ -193,6 +202,7 @@ export class ProjectsModule implements NestModule {
         RepositoryClonesController,
         PullRequestsController,
         CiRunsController,
+        CiFailuresController,
         IssuesController,
         ProjectOfficeActionsController,
       ],
@@ -214,6 +224,7 @@ export class ProjectsModule implements NestModule {
         RepositoryLocks,
         { provide: PullRequestRepository, useClass: PostgresPullRequestRepository },
         { provide: IssueLinkRepository, useClass: PostgresIssueLinkRepository },
+        { provide: CiFailureRepository, useClass: PostgresCiFailureRepository },
         { provide: TestTargetRepository, useClass: PostgresTestTargetRepository },
         { provide: ActionRepository, useClass: PostgresActionRepository },
         {
@@ -232,6 +243,12 @@ export class ProjectsModule implements NestModule {
         },
         PullRequestWatch,
         CiRunWatch,
+        CiFailureTasks,
+        FetchedCommits,
+        CiFailureFixes,
+        CiFailureOpenings,
+        CiFailureWatch,
+        CiFailures,
         ManualWorkflows,
         WorkflowStarts,
         ActionWorkflows,
@@ -345,6 +362,8 @@ export class ProjectsModule implements NestModule {
         TaskWorktrees,
         TaskBases,
         IssueTasks,
+        CiFailureTasks,
+        CiFailures,
         IssueWriteBack,
         EnvironmentChecks,
         WorkstationCommands,

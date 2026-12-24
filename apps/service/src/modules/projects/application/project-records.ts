@@ -185,6 +185,7 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     `- After publishing: \`${project.afterPublishingCommand || "none"}\``,
     `- Delete branches once merged: ${project.deleteMergedBranches ? "on" : "off"}`,
     `- Ask when the Definition of Done isn't reported met: ${project.askWhenNotReportedMet ? "on" : "off"}`,
+    `- Failed CI runs create Tasks: ${project.ciFailureSettings.createTasks ? `on, with Auto mode ${project.ciFailureSettings.autoMode ? "on" : "off"} for them` : "off"}`,
     `- Default Pipeline: ${project.defaultPipeline}`,
     `- Pipeline for publishing a branch: ${project.pipelineForPublishingABranch.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE}, Stages unticked by default: ${listed(project.pipelineForPublishingABranch.untickedStages)}`,
     `- Project limit: ${project.projectLimit} Task${project.projectLimit === 1 ? "" : "s"} started at once`,

@@ -421,6 +421,7 @@ describe("the whole app, signed out", () => {
         "read_task",
         "read_threads",
         "remember",
+        "report_ci_failure_not_the_codes",
         "run_project_command",
         "start_planning",
         "update_branch",

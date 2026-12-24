@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { dispatchInputsOf } from "../../domain/workflow-dispatch.js";
 import type { ApiAnswer, FakeInstallations } from "./fake-github-installations.fixtures.js";
-import { workflowIdOf, type FakeWorkflowRuns } from "./fake-github-runs.fixtures.js";
+import { shaOf, workflowIdOf, type FakeWorkflowRuns } from "./fake-github-runs.fixtures.js";
 
 /** A GitHub Actions workflow on the fake GitHub, as a test names it. */
 export interface FakeWorkflow {
@@ -17,8 +17,17 @@ export interface FakeWorkflow {
   readonly path?: string;
 }
 
+/** A tag of a repository on the fake GitHub. */
+export interface FakeTag {
+  readonly tag: string;
+  /** The commit it leads to; one of its own unless named. */
+  readonly commit?: string;
+  /** How many annotated tags lead one to the next to the commit; 0, a lightweight tag, unless named. */
+  readonly annotations?: number;
+}
+
 /** A branch or a tag of a repository on the fake GitHub, by name. */
-export type FakeRef = { readonly branch: string } | { readonly tag: string };
+export type FakeRef = { readonly branch: string } | FakeTag;
 
 /** A `workflow_dispatch` the fake GitHub accepted, as it was asked for. */
 export interface FakeDispatch {
@@ -47,7 +56,14 @@ export const workflowControlSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("addRef"),
     repository: z.string().min(1),
-    ref: z.union([z.object({ branch: z.string().min(1) }), z.object({ tag: z.string().min(1) })]),
+    ref: z.union([
+      z.object({ branch: z.string().min(1) }),
+      z.object({
+        tag: z.string().min(1),
+        commit: z.string().optional(),
+        annotations: z.number().int().optional(),
+      }),
+    ]),
   }),
 ]);
 export type WorkflowControl = z.infer<typeof workflowControlSchema>;
@@ -63,7 +79,7 @@ interface StoredWorkflow extends FakeWorkflow {
 
 interface Refs {
   readonly branches: string[];
-  readonly tags: string[];
+  readonly tags: FakeTag[];
 }
 
 const DEFAULT_PAGE_SIZE = 30;
@@ -97,7 +113,7 @@ export class FakeWorkflows {
   addRef(repository: string, ref: FakeRef): void {
     const refs = this.refsOf(repository);
     if ("branch" in ref) refs.branches.push(ref.branch);
-    else refs.tags.push(ref.tag);
+    else refs.tags.push(ref);
   }
 
   /** The dispatches accepted, in order. */
@@ -156,9 +172,31 @@ export class FakeWorkflows {
   /** `GET /repos/{owner}/{repo}/branches` or `…/tags`. */
   listRefs(repository: string, kind: "branches" | "tags", request: URL): ApiAnswer {
     if (!this.installations.reaches(repository)) return notFound();
-    return pageOf(request, this.refsOf(repository)[kind], (names) =>
-      names.map((name) => ({ name })),
-    );
+    const { branches, tags } = this.refsOf(repository);
+    const listed = kind === "branches" ? branches : tags.map(({ tag }) => tag);
+    return pageOf(request, listed, (names) => names.map((name) => ({ name })));
+  }
+
+  /** `GET /repos/{owner}/{repo}/git/ref/tags/{tag}`. */
+  tagRef(repository: string, name: string): ApiAnswer {
+    if (!this.installations.reaches(repository)) return notFound();
+    const found = this.refsOf(repository).tags.find(({ tag }) => tag === name);
+    if (found === undefined) return notFound();
+    return {
+      status: 200,
+      body: { ref: `refs/tags/${name}`, object: objectsOf(repository, found)[0] },
+    };
+  }
+
+  /** `GET /repos/{owner}/{repo}/git/tags/{sha}`, an annotated tag. */
+  annotatedTag(repository: string, sha: string): ApiAnswer {
+    if (!this.installations.reaches(repository)) return notFound();
+    for (const tag of this.refsOf(repository).tags) {
+      const objects = objectsOf(repository, tag);
+      const at = objects.findIndex((object) => object.type === "tag" && object.sha === sha);
+      if (at !== -1) return { status: 200, body: { sha, tag: tag.tag, object: objects[at + 1] } };
+    }
+    return notFound();
   }
 
   /** `POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches`, by file name or id. */
@@ -205,7 +243,7 @@ export class FakeWorkflows {
 
   private hasRef(repository: string, name: string): boolean {
     const refs = this.refsOf(repository);
-    return refs.branches.includes(name) || refs.tags.includes(name);
+    return refs.branches.includes(name) || refs.tags.some(({ tag }) => tag === name);
   }
 
   private workflowsOf(repository: string): StoredWorkflow[] {
@@ -233,6 +271,21 @@ function pathOf(workflow: FakeWorkflow): string {
   return workflow.path ?? `.github/workflows/${workflow.file}`;
 }
 
+/** What the tag's ref leads to, in order: its annotated tags, then the commit. */
+function objectsOf(
+  repository: string,
+  { tag, commit, annotations = 0 }: FakeTag,
+): readonly { readonly type: "tag" | "commit"; readonly sha: string }[] {
+  const seed = `${repository.toLowerCase()} ${tag}`;
+  return [
+    ...Array.from({ length: annotations }, (_, index) => ({
+      type: "tag" as const,
+      sha: shaOf(`${seed} ${index}`),
+    })),
+    { type: "commit", sha: commit ?? shaOf(seed) },
+  ];
+}
+
 /** The workflow's file at the ref, undefined where it isn't. */
 function yamlAt(workflow: FakeWorkflow, ref: string): string | undefined {
   return typeof workflow.yaml === "string" ? workflow.yaml : workflow.yaml[ref];
@@ -242,7 +295,7 @@ function yamlAt(workflow: FakeWorkflow, ref: string): string | undefined {
  * One page of `all` by GitHub's `per_page` and `page`, with a `Link` header naming the next and
  * last pages while there are more.
  */
-function pageOf<T>(
+export function pageOf<T>(
   request: URL,
   all: readonly T[],
   bodyOf: (items: readonly T[]) => unknown,

@@ -33,6 +33,11 @@ import {
   FilesSpaceWriteSucceeded,
 } from "../../files/index.js";
 import { CARETAKER } from "../../people/index.js";
+import {
+  CI_FAILURE_TASKS_IN_A_ROW,
+  CiFailureLimitReached,
+  CiFailureNotTheCodes,
+} from "../../projects/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   DefinitionOfDoneNotMet,
@@ -53,6 +58,8 @@ import {
   TaskStopped,
 } from "../../work/index.js";
 import {
+  ciFailureLimitReached,
+  ciFailureNotTheCodes,
   decisionWaiting,
   decisionWaitingOnInitiative,
   engineDown,
@@ -126,6 +133,8 @@ export type Page =
   | { readonly kind: "test-instances"; readonly projectId: string }
   /** An Action's History in a Project's Actions section. */
   | { readonly kind: "action-history"; readonly projectId: string; readonly actionKey: string }
+  /** Work › CI runs. */
+  | { readonly kind: "ci-runs" }
   | { readonly kind: "elsewhere" };
 
 /**
@@ -165,6 +174,7 @@ export class NotificationService implements OnModuleInit {
     this.subscribeToOutcomes();
     this.subscribeToTestInstances();
     this.subscribeToActionRuns();
+    this.subscribeToCiFailures();
     this.subscribeToOffice();
     this.subscribeToFilesSpaces();
   }
@@ -185,6 +195,7 @@ export class NotificationService implements OnModuleInit {
       await this.handle({ kind: "initiative-opened", initiativeId: page.initiativeId });
     }
     if (page.kind === "office-update") await this.handle({ kind: "office-update-opened" });
+    if (page.kind === "ci-runs") await this.handle({ kind: "ci-runs-opened" });
     if (page.kind === "test-instances") {
       await this.handle({ kind: "test-instances-opened", projectId: page.projectId });
     }
@@ -359,6 +370,19 @@ export class NotificationService implements OnModuleInit {
           : actionRunFailed(run, changed.endedBecause ?? ""),
       );
     });
+  }
+
+  /**
+   * A failed CI run that isn't the code's, and a Workflow The Office opens no more Tasks for, are
+   * Outcomes in the UI's voice (spec §2.7, "CI failure Outcomes").
+   */
+  private subscribeToCiFailures(): void {
+    this.events.subscribe(CiFailureNotTheCodes, ({ projectId, taskId, run, why }) =>
+      this.raise(ciFailureNotTheCodes({ projectId, ...run }, taskId, why)),
+    );
+    this.events.subscribe(CiFailureLimitReached, ({ projectId, run }) =>
+      this.raise(ciFailureLimitReached({ projectId, ...run }, CI_FAILURE_TASKS_IN_A_ROW)),
+    );
   }
 
   private async testInstanceOutcome(

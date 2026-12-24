@@ -65,6 +65,7 @@ const PROJECT: Project = {
     commentOnStartAndDone: false,
     closeOnDrop: false,
   },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 };
 
 function aProjectSkill(key: string, path: string, usesInLast7Days: number): ProjectSkill {

@@ -1812,6 +1812,7 @@ test("archived Tasks read 25 to a page under a line per month, filtered by state
       updatedAt: new Date(now - index * 3_600_000).toISOString(),
       url: `https://git.example.test/paged/actions/runs/${8000 + index}`,
       taskId: null,
+      failure: null,
     })),
     projects: [
       {

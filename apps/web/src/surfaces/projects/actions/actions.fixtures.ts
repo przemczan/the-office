@@ -65,6 +65,7 @@ export const PROJECT: Project = {
     commentOnStartAndDone: false,
     closeOnDrop: false,
   },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 };
 
 export const BUILD: Extract<Action, { kind: "project-command" }> = {

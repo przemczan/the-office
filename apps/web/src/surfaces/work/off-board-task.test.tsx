@@ -55,6 +55,7 @@ function aProject(fields: Partial<Project> = {}): Project {
       commentOnStartAndDone: false,
       closeOnDrop: false,
     },
+    ciFailureSettings: { createTasks: false, autoMode: false },
     ...fields,
   };
 }

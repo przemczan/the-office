@@ -11,6 +11,7 @@ import {
   type CloneRequest,
   type CommitTree,
   type CommitsNotIn,
+  type ListedCommit,
   type FolderInspection,
   type GitVariables,
   type Head,
@@ -546,6 +547,32 @@ export class CommandLineGit extends Git {
       count: Number(count.trim()),
       subjects: subjects.split("\n").filter((line) => line !== ""),
     };
+  }
+
+  async listCommitsNotIn(
+    repositoryPath: string,
+    tip: string,
+    bases: readonly string[],
+    limit: number,
+  ): Promise<readonly ListedCommit[]> {
+    const listed = await this.process.output({
+      folder: repositoryPath,
+      gitArguments: [
+        "log",
+        `--max-count=${limit}`,
+        "--format=%H %s",
+        tip,
+        ...bases.map((base) => `^${base}`),
+        "--",
+      ],
+    });
+    return listed
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => {
+        const space = line.indexOf(" ");
+        return { commit: line.slice(0, space), subject: line.slice(space + 1) };
+      });
   }
 
   async contains(repositoryPath: string, revision: string, ancestor: string): Promise<boolean> {

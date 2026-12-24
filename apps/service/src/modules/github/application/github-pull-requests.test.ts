@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { workflowIdOf } from "../adapters/github/fake-github-runs.fixtures.js";
 import { GitHubRestApi } from "../adapters/github/github-rest-api.js";
 import { GitHubAccessFailed, NotSignedInWithGitHub } from "../domain/github-repository.js";
 import { PullRequestChangedOnGitHub, PullRequestNotChanged } from "../domain/merge-refusal.js";
@@ -247,6 +248,7 @@ describe("GitHub Actions runs", () => {
     github.runs.addRun("office/tools", {
       id: 12,
       name: "Deploy",
+      path: ".github/workflows/deploy.yml",
       event: "pull_request",
       status: "in_progress",
       conclusion: null,
@@ -264,6 +266,7 @@ describe("GitHub Actions runs", () => {
       id: 12,
       number: 7,
       attempt: 1,
+      workflowId: String(workflowIdOf(".github/workflows/deploy.yml")),
       workflow: "Deploy",
       title: "Deploy",
       trigger: "pull_request",

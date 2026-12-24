@@ -1,5 +1,17 @@
-import type { CiRun } from "@the-office/contracts";
+import type { CiFailureOutcome, CiRun } from "@the-office/contracts";
 import { checkedWords } from "../../shell/code-host-words.ts";
+
+/** What came of a failed run that counts, as its row says it. */
+export const CI_FAILURE_OUTCOME_WORDS: Readonly<Record<CiFailureOutcome, string>> = {
+  claimed: "Opening a Task…",
+  opened: "Opened a Task",
+  joined: "Joined a Task",
+  "passed-since": "A newer run passed",
+  "over-limit": "Stopped after 3 fix Tasks",
+};
+
+export const NOT_THE_CODES = "Not the code's";
+export const WHAT_TO_DO = "What to do";
 
 /** Statuses a re-run is offered for. */
 export function canRerun(run: Pick<CiRun, "status">): boolean {

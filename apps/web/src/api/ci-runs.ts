@@ -5,6 +5,7 @@ import {
   refListSchema,
   RERUN_CI_RUN_ACTION,
   START_WORKFLOW_ACTION,
+  taskCiFailureAnswerSchema,
   type CiRunJobs,
   type CiRunRerun,
   type CiRunWebEvent,
@@ -29,6 +30,17 @@ export const ciRunQueries = {
         getFromApi(
           projectId === undefined ? "/ci-runs" : `/ci-runs?${new URLSearchParams({ projectId })}`,
           ciRunListSchema,
+          signal,
+        ),
+    }),
+  /** The failed CI runs a Task was made for; `failure` is null for any other Task. */
+  taskFailure: (taskId: string) =>
+    queryOptions({
+      queryKey: [...CI_RUNS, "task-failure", taskId],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/ci-failures?${new URLSearchParams({ taskId })}`,
+          taskCiFailureAnswerSchema,
           signal,
         ),
     }),

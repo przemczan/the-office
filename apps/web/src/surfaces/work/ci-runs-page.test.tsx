@@ -1,4 +1,11 @@
-import type { GitHubState, Project, CiRun, CiRunList, Task } from "@the-office/contracts";
+import type {
+  GitHubState,
+  Project,
+  CiRun,
+  CiRunFailure,
+  CiRunList,
+  Task,
+} from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -12,6 +19,13 @@ import {
 import { PROJECT_FILTER_STORAGE_KEY } from "../../shell/project-filter/project-filter-store.ts";
 import { CiRunsPage } from "./ci-runs-page.tsx";
 import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
+
+// jsdom has no layout, so the popover never resizes.
+globalThis.ResizeObserver = class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+};
 
 const TASK: Task = {
   id: "6f1c2b3a-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
@@ -113,6 +127,7 @@ function aProject(id: string, name: string): Project {
       commentOnStartAndDone: false,
       closeOnDrop: false,
     },
+    ciFailureSettings: { createTasks: false, autoMode: false },
   };
 }
 
@@ -133,6 +148,7 @@ const FAILED: CiRun = {
   updatedAt: new Date(Date.now() - 10 * 60_000).toISOString(),
   url: "https://github.com/ada/admin-panel/actions/runs/9001",
   taskId: TASK.id,
+  failure: null,
 };
 
 const SUCCEEDED: CiRun = {
@@ -181,6 +197,10 @@ function openCiRuns(
     "GET /api/github": () => ({ status: 200, body: SIGNED_IN }),
   });
   return openPage(path, { "/work/ci": CiRunsPage });
+}
+
+function openWith(failure: CiRunFailure): ReturnType<typeof openCiRuns> {
+  return openCiRuns({ runs: [{ ...FAILED, taskId: null, failure }], projects: [] });
 }
 
 function rowOf(page: HTMLElement, text: string): HTMLTableRowElement {
@@ -347,6 +367,47 @@ describe("Work › CI runs", () => {
     await until(() =>
       expect(rowOf(page, "#18").textContent).toContain("GitHub didn't let The Office re-run it."),
     );
+  });
+
+  describe("what came of a failed run", () => {
+    it.each([
+      ["opened", "Opened a Task"],
+      ["joined", "Joined a Task"],
+    ] as const)("links the Task it %s", async (outcome, words) => {
+      const { page } = await openWith({ outcome, taskId: TASK.id, notTheCodes: null });
+
+      await until(() =>
+        expect(linkNamed(page, words)?.getAttribute("href")).toBe(`/tasks/${TASK.id}`),
+      );
+      expect(page.textContent).not.toContain("Not the code's");
+    });
+
+    it.each([
+      ["claimed", TASK.id, "Opening a Task…"],
+      ["passed-since", null, "A newer run passed"],
+      ["over-limit", null, "Stopped after 3 fix Tasks"],
+    ] as const)("says it is %s, with no link to a Task", async (outcome, taskId, words) => {
+      const { page } = await openWith({ outcome, taskId, notTheCodes: null });
+
+      await until(() => expect(rowOf(page, "#18").textContent).toContain(words));
+      expect(page.querySelector('a[href^="/tasks/"]')).toBeNull();
+    });
+
+    it("says why it isn't the code's and what to do, on a press", async () => {
+      const { page } = await openWith({
+        outcome: "opened",
+        taskId: TASK.id,
+        notTheCodes: { reason: "The deploy key expired.", toDo: "Renew the deploy key." },
+      });
+
+      await until(() => expect(buttonNamed(page, "Not the code's")).toBeDefined());
+      expect(linkNamed(page, "Opened a Task")).toBeDefined();
+      act(() => buttonNamed(page, "Not the code's")?.click());
+
+      const popover = document.querySelector('[role="dialog"]');
+      expect(popover?.textContent).toContain("The deploy key expired.");
+      expect(popover?.textContent).toContain("What to do: Renew the deploy key.");
+    });
   });
 
   describe("pages", () => {

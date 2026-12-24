@@ -32,6 +32,11 @@ describe("pageAt", () => {
     expect(pageAt("/projects/billing/commands")).toEqual({ kind: "elsewhere" });
   });
 
+  it("tells CI runs from Work's other pages", () => {
+    expect(pageAt("/work/ci")).toEqual({ kind: "ci-runs" });
+    expect(pageAt("/work")).toEqual({ kind: "elsewhere" });
+  });
+
   it("tells an Action's History from the Actions section", () => {
     expect(pageAt("/projects/billing/actions/release")).toEqual({
       kind: "action-history",

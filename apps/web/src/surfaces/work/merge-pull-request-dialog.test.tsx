@@ -78,6 +78,7 @@ const PROJECT: Project = {
     commentOnStartAndDone: false,
     closeOnDrop: false,
   },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 };
 
 const METHODS = `GET /api/pull-requests/${PULL_REQUEST.id}/merge-methods`;

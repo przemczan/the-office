@@ -123,6 +123,7 @@ describe("ProjectRecords.of", () => {
         "- After publishing: `none`",
         "- Delete branches once merged: off",
         "- Ask when the Definition of Done isn't reported met: on",
+        "- Failed CI runs create Tasks: off",
         "- Default Pipeline: full",
         "- Pipeline for publishing a branch: publish-a-branch, Stages unticked by default: none",
         "- Project limit: 1 Task started at once",

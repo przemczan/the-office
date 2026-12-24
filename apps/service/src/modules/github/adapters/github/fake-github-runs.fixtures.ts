@@ -300,7 +300,8 @@ export function workflowIdOf(path: string): number {
   return Number.parseInt(shaOf(path).slice(0, 8), 16);
 }
 
-function shaOf(seed: string): string {
+/** A commit's or tag object's id on the fake GitHub, always the same for `seed`. */
+export function shaOf(seed: string): string {
   return createHash("sha1").update(seed).digest("hex");
 }
 

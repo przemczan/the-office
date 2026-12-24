@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import type { CiRun, CiRunJobs, CiRunListing, Project } from "@the-office/contracts";
+import type { CiRun, CiRunFailure, CiRunJobs, CiRunListing, Project } from "@the-office/contracts";
 import {
   Alert,
   Badge,
@@ -8,6 +8,7 @@ import {
   DataTable,
   Icon,
   IconButton,
+  Popover,
   type DataTableColumn,
 } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
@@ -26,8 +27,10 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { pageCountOf, pageOf } from "./archive-words.ts";
 import {
   canRerun,
+  CI_FAILURE_OUTCOME_WORDS,
   IN_OTHER_PROJECTS,
   NO_CI_RUNS,
+  NOT_THE_CODES,
   OUT_OF_DATE,
   OUT_OF_DATE_TITLE,
   problemTitle,
@@ -36,6 +39,7 @@ import {
   RERUN_FAILED,
   START_A_WORKFLOW,
   startedWords,
+  WHAT_TO_DO,
 } from "./ci-run-words.ts";
 import { PageBar } from "./page-bar.tsx";
 import { StartWorkflowDialog } from "./start-workflow-dialog.tsx";
@@ -194,6 +198,7 @@ function columnsFor(
             <Icon name="external-link" size={12} />
           </a>
           {run.attempt > 1 && <span className="ci-run-attempt">attempt {run.attempt}</span>}
+          {run.failure !== null && <FailureOutcome failure={run.failure} />}
         </span>
       ),
     },
@@ -237,6 +242,45 @@ function columnsFor(
       render: (run) => (canRerun(run) ? <RerunCell run={run} /> : null),
     },
   ];
+}
+
+/**
+ * What came of a failed run that counts: linked to its Task once that is made (while claimed, its
+ * id is known but no Task has it), and why it isn't the code's when the Planner said so.
+ */
+function FailureOutcome({ failure }: { readonly failure: CiRunFailure }): ReactNode {
+  const { outcome, taskId, notTheCodes } = failure;
+  const words = CI_FAILURE_OUTCOME_WORDS[outcome];
+  const linked = taskId !== null && (outcome === "opened" || outcome === "joined");
+  return (
+    <span className="ci-run-outcome">
+      {linked ? (
+        <Link to="/tasks/$taskId" params={{ taskId }}>
+          {words}
+        </Link>
+      ) : (
+        words
+      )}
+      {notTheCodes !== null && (
+        <Popover
+          label={NOT_THE_CODES}
+          triggerClassName="plain-mark ci-run-not-the-codes"
+          trigger={
+            <Badge tone="warning" size="sm">
+              {NOT_THE_CODES}
+            </Badge>
+          }
+        >
+          <div className="ci-run-not-the-codes-words">
+            <p className="popover-words">{notTheCodes.reason}</p>
+            <p className="popover-words">
+              <strong>{WHAT_TO_DO}:</strong> {notTheCodes.toDo}
+            </p>
+          </div>
+        </Popover>
+      )}
+    </span>
+  );
 }
 
 /** The re-run menu of one failed or cancelled run, with its own pending state and refusal. */

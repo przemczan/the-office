@@ -160,11 +160,42 @@ export class PlanningService {
     if (planning === undefined || planner === undefined) return task;
     if (planning.autoModeEvent) await this.events.publish(planning.autoModeEvent);
     await this.settings.changeAutoMode(autoMode);
-    // Another call moved it first, and has the Planner at work.
-    if (!planning.event) return planning.task;
-    await this.events.publish(planning.event);
-    await this.startPlanner(task, planner, planning.inAutoMode);
-    return planning.task;
+    return this.startPlannerOnceMoved(task, planner, planning);
+  }
+
+  /**
+   * Make a plan as The Office does it by itself, for a failed CI run's Task (spec §2.1.1): in the
+   * Auto mode the Task has, the remembered default neither read nor changed. A Task in Planning
+   * whose Planner a restart kept from starting has them start now.
+   */
+  async planInItsAutoMode(taskId: string, by: Author): Promise<Task> {
+    const { task, planner, planning } = await this.taskLocks.run(taskId, async () => {
+      const candidate = await this.planningCandidate(taskId);
+      const holder = await this.planner();
+      return {
+        task: candidate,
+        planner: holder,
+        planning:
+          candidate.state === "planning" ? undefined : await this.moveToPlanning(candidate, by),
+      };
+    });
+    if (planning) return this.startPlannerOnceMoved(task, planner, planning);
+    if ((await this.threads.personsThreadIdOn(taskId, planner)) === undefined) {
+      await this.startPlanner(task, planner, (await this.autoModes.ofTask(taskId)).on);
+    }
+    return task;
+  }
+
+  /** Tells of the move to Planning and starts the Planner; nothing when another call moved it first. */
+  private async startPlannerOnceMoved(
+    task: Task,
+    planner: string,
+    moved: TaskUpdate<TaskStateChanged> & { readonly inAutoMode: boolean },
+  ): Promise<Task> {
+    if (!moved.event) return moved.task;
+    await this.events.publish(moved.event);
+    await this.startPlanner(task, planner, moved.inAutoMode);
+    return moved.task;
   }
 
   /**

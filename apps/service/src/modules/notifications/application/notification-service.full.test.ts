@@ -38,6 +38,7 @@ import {
   FilesSpaceWriteSucceeded,
 } from "../../files/index.js";
 import { OfficeUpdated, OfficeUpdateFailed } from "../../office-updates/index.js";
+import { CiFailureLimitReached, CiFailureNotTheCodes } from "../../projects/index.js";
 import { CARETAKER } from "../../people/index.js";
 import { ActionRunStateChanged } from "../../actions/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
@@ -310,6 +311,10 @@ describe("NotificationService", () => {
     const response = await fetch(`${url}/api/notifications`, { headers: signedInAs(as) });
     expect(response.status).toBe(200);
     return notificationListSchema.parse(await response.json());
+  }
+
+  async function openCiRuns(): Promise<Notification[]> {
+    return (await openNotifications()).filter(({ pointsTo }) => pointsTo.kind === "ci-run");
   }
 
   async function ownOpenRuns(actionKey: string): Promise<Notification[]> {
@@ -1035,6 +1040,54 @@ describe("NotificationService", () => {
       await events.publish(actionRunMoved(randomUUID(), "running"));
 
       expect(raised).toEqual([]);
+    });
+  });
+
+  describe("a failed CI run", () => {
+    const run = {
+      workflow: "Tests",
+      branch: "main",
+      runNumber: 41,
+      url: "https://github.com/acme/billing/actions/runs/41",
+    };
+
+    it("tells what to do when it isn't the code's, linking the run, until its Task is opened", async () => {
+      const taskId = randomUUID();
+
+      await events.publish(
+        new CiFailureNotTheCodes("the-office", taskId, run, {
+          reason: "The npm token expired.",
+          toDo: "Renew NPM_TOKEN.",
+        }),
+      );
+
+      expect(raised.map(({ notification }) => notification)).toMatchObject([
+        {
+          kind: "outcomes.ci-failure.not-the-codes",
+          roleKey: undefined,
+          line: "Tests #41 on main failed, and it isn't the code's: The npm token expired. What you have to do: Renew NPM_TOKEN.",
+          pointsTo: { kind: "ci-run", projectId: "the-office", url: run.url, taskId },
+          channels: ["in-app", "desktop"],
+        },
+      ]);
+      await reportActivity({ kind: "task", taskId: randomUUID() });
+      expect(await openCiRuns()).toHaveLength(1);
+      await reportActivity({ kind: "task", taskId });
+      expect(await openCiRuns()).toEqual([]);
+    });
+
+    it("tells that no more Tasks are opened for its Workflow, until CI runs is opened", async () => {
+      await events.publish(new CiFailureLimitReached("the-office", run));
+
+      expect(raised.map(({ notification }) => notification)).toMatchObject([
+        {
+          kind: "outcomes.ci-failure.limit-reached",
+          line: "Tests #41 on main failed after 3 fix Tasks in a row. No more are opened until a run passes.",
+          pointsTo: { kind: "ci-run", projectId: "the-office", url: run.url },
+        },
+      ]);
+      await reportActivity({ kind: "ci-runs" });
+      expect(await openCiRuns()).toEqual([]);
     });
   });
 

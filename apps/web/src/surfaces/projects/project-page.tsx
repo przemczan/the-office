@@ -34,6 +34,7 @@ const SECTIONS = [
   { to: "/projects/$projectId/environment", label: "Environment" },
   { to: "/projects/$projectId/pipelines", label: "Pipelines" },
   { to: "/projects/$projectId/issues", label: "GitHub issues", feature: "github-issues" },
+  { to: "/projects/$projectId/ci", label: "CI" },
   {
     to: "/projects/$projectId/run-environment",
     label: "Run environment",

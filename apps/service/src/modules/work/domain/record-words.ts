@@ -29,6 +29,7 @@ import { autoModeWords, taskAutoMode } from "./auto-mode.js";
 import type { Roadmap, RoadmapItemChange } from "./roadmap.js";
 import type { StateChange } from "./state-change.js";
 import { isPublishingTask, type Task } from "./task.js";
+import { taskCiFailureLines, type TaskCiFailure } from "./task-ci-failure.js";
 import { commitMessageOf } from "./task-commit-message.js";
 import { NO_DESCRIPTION } from "./task-description.js";
 import { pullRequestEndWords } from "./task-pull-request.js";
@@ -100,6 +101,8 @@ export interface TaskRecordParts {
   readonly decisionsWaiting: readonly DecisionWaitingOnTheUser[];
   /** Its Check yourself list, once Done; none when left out. */
   readonly checkYourself?: readonly CheckYourselfStatement[];
+  /** The failed CI runs it was made for; undefined for any other Task. */
+  readonly ciFailure?: TaskCiFailure | undefined;
   /** One line per Connected device that isn't Disconnected; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
   /** The engines' names its engine override is named by; by its id when left out. */
@@ -118,7 +121,7 @@ function pipelineWords({ pipelineId }: Task): string {
 /**
  * A Task's record as an Agent reads it, through `read_task` or mentioned in a chat: its state,
  * Kind, priority, Tags and Pipeline, the version a Bug was found in, its Plan, Definition of Done, Check yourself list and Attachments, its Moves to another
- * Project, its Connected devices that aren't Disconnected, its linked records (one line each, never their own links), its Decisions waiting on the
+ * Project, the failed CI runs it was made for, its Connected devices that aren't Disconnected, its linked records (one line each, never their own links), its Decisions waiting on the
  * user with their numbered options, its Stage results with every Handover note, and its History:
  * its kept state changes and edits, oldest first, with who or what made each.
  */
@@ -137,6 +140,7 @@ export function taskRecordText(
     filesSpaceChanges = [],
     decisionsWaiting,
     checkYourself = [],
+    ciFailure,
     connectedDeviceLines,
     engineNames = new Map(),
     project,
@@ -190,6 +194,7 @@ export function taskRecordText(
     "Attachments:",
     ...attachmentLines(attachments),
     "",
+    ...(ciFailure === undefined ? [] : [...taskCiFailureLines(ciFailure), ""]),
     ...(connectedDeviceLines.length === 0
       ? []
       : ["Connected devices:", ...connectedDeviceLines.map((line) => `- ${line}`), ""]),

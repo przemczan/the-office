@@ -24,6 +24,70 @@ export const CI_RUN_JOBS = ["all", "failed"] as const;
 export const ciRunJobsSchema = z.enum(CI_RUN_JOBS);
 export type CiRunJobs = z.infer<typeof ciRunJobsSchema>;
 
+/**
+ * What came of a failed CI run that counts (spec §2.1.1): its Task being made, opened or joined, or
+ * none, as a newer run passed or The Office stopped after its limit of Tasks in a row.
+ */
+export const CI_FAILURE_OUTCOMES = [
+  "claimed",
+  "opened",
+  "joined",
+  "passed-since",
+  "over-limit",
+] as const;
+export const ciFailureOutcomeSchema = z.enum(CI_FAILURE_OUTCOMES);
+export type CiFailureOutcome = z.infer<typeof ciFailureOutcomeSchema>;
+
+/** Why a failed CI run isn't the code's, as the Planner reported it, and what the user has to do. */
+export const notTheCodesSchema = z.object({ reason: z.string(), toDo: z.string() });
+export type NotTheCodes = z.infer<typeof notTheCodesSchema>;
+
+/** What came of one failed CI run, as Work › CI runs shows it. */
+export const ciRunFailureSchema = z.object({
+  outcome: ciFailureOutcomeSchema,
+  /** The Task it opened or joined, not made yet while claimed; null when it has none. */
+  taskId: z.uuid().nullable(),
+  notTheCodes: notTheCodesSchema.nullable(),
+});
+export type CiRunFailure = z.infer<typeof ciRunFailureSchema>;
+
+/** `GET /ci-failures?taskId=`: the Task whose failed CI runs to answer. */
+export const taskCiFailureQuerySchema = z.object({ taskId: z.uuid() });
+export type TaskCiFailureQuery = z.infer<typeof taskCiFailureQuerySchema>;
+
+/** One failed CI run of a Task: the one it was opened for, or one that joined it. */
+export const taskCiFailureRunSchema = z.object({
+  runId: z.number().int().positive(),
+  number: z.number().int().positive(),
+  attempt: z.number().int().positive(),
+  branch: z.string(),
+  commit: z.string(),
+  /** Its logs on the code host. */
+  url: z.url(),
+  /** Its failed jobs with their failed steps; null when the code host didn't say. */
+  jobs: z.array(z.object({ name: z.string(), failedSteps: z.array(z.string()) })).nullable(),
+  recordedAt: z.iso.datetime({ offset: true }),
+});
+export type TaskCiFailureRun = z.infer<typeof taskCiFailureRunSchema>;
+
+/** The failed CI runs a Task was made for. */
+export const taskCiFailureSchema = z.object({
+  projectId: z.string().min(1),
+  workflow: z.string(),
+  /** The run it was opened for first, then those that joined it. */
+  runs: z.array(taskCiFailureRunSchema).min(1),
+  /** The newest run that passed after all of them; null when none did. */
+  passedSince: z
+    .object({ number: z.number().int().positive(), at: z.iso.datetime({ offset: true }) })
+    .nullable(),
+  notTheCodes: notTheCodesSchema.nullable(),
+});
+export type TaskCiFailure = z.infer<typeof taskCiFailureSchema>;
+
+/** `GET /ci-failures?taskId=`; `failure` is null for a Task no failed CI run opened. */
+export const taskCiFailureAnswerSchema = z.object({ failure: taskCiFailureSchema.nullable() });
+export type TaskCiFailureAnswer = z.infer<typeof taskCiFailureAnswerSchema>;
+
 /** One run of a workflow on a Project's code host, as Work › CI runs lists it. */
 export const ciRunSchema = z.object({
   /** The code host's id of the run. */
@@ -47,6 +111,8 @@ export const ciRunSchema = z.object({
   url: z.url(),
   /** The Task whose `office/<task id>` branch it ran on; its record may have gone since. */
   taskId: z.uuid().nullable(),
+  /** What came of it when it failed and counts; null otherwise. */
+  failure: ciRunFailureSchema.nullable(),
 });
 export type CiRun = z.infer<typeof ciRunSchema>;
 

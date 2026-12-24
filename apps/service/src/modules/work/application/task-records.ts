@@ -15,6 +15,7 @@ import { KnownProjects, type KnownProject } from "../ports/known-projects.js";
 import { ProjectWorktrees, type TaskWorktree } from "../ports/project-worktrees.js";
 import { StageResults } from "../ports/stage-results.js";
 import { AutoModes } from "./auto-modes.js";
+import { TaskCiFailures } from "../ports/task-ci-failures.js";
 import { TaskDecisions } from "../ports/task-decisions.js";
 import { FilesSpaceLinkService } from "./files-space-link-service.js";
 import { IdeaService } from "./idea-service.js";
@@ -90,6 +91,7 @@ export class TaskRecords {
     private readonly engineModels: EngineModels,
     private readonly autoModes: AutoModes,
     private readonly checkYourself: CheckYourselfRepository,
+    private readonly ciFailures: TaskCiFailures,
   ) {}
 
   /**
@@ -169,6 +171,7 @@ export class TaskRecords {
       connectedDeviceLines,
       project,
       checkYourself,
+      ciFailure,
     ] = await Promise.all([
       this.attachments.listOf({ kind: "task", taskId }),
       this.linksOf(task),
@@ -184,6 +187,7 @@ export class TaskRecords {
       this.connectedDevices.linesOf(taskId),
       this.projects.find(task.projectId),
       this.checkYourself.of(taskId),
+      this.ciFailures.ofTask(taskId),
     ]);
     const namesEngine = task.engineOverride !== null || links.initiative?.engineOverride;
     return taskRecordText(task, {
@@ -201,6 +205,7 @@ export class TaskRecords {
       connectedDeviceLines,
       project,
       checkYourself,
+      ciFailure,
       engineNames: namesEngine ? await engineNamesOf(this.engineModels) : new Map(),
     });
   }

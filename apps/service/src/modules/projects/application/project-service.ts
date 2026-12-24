@@ -28,6 +28,7 @@ import {
   type CommandEdit,
   changeInstallCommand,
   changeDefaultPipeline,
+  changeCiFailureSettings,
   changeIssueSettings,
   changeKindDefaultPipeline,
   changeEnvironment,
@@ -54,6 +55,7 @@ import {
 import type { PipelineCommands } from "../domain/pipeline-commands.js";
 import { byTheUser } from "../domain/acted-by.js";
 import { defaultPipelineFor, type TaskKind } from "../domain/kind-default-pipeline.js";
+import type { CiFailureSettingsChange } from "../domain/ci-failure-settings.js";
 import type { IssueSettingsChange, IssueUser } from "../domain/issue-settings.js";
 import { ProjectNotFound } from "../domain/project-not-found.js";
 import { ProjectRefused } from "../domain/project-refused.js";
@@ -86,6 +88,7 @@ import {
   environmentSummary,
   pipelineForPublishingABranchSummary,
   runEnvironmentSummary,
+  ciFailuresSummary,
   type SettingChangeRecording,
 } from "../domain/setting-change-summaries.js";
 import { ActionRepository } from "../ports/action-repository.js";
@@ -517,6 +520,28 @@ export class ProjectService {
       ensureFeatureOn(project, ISSUES_FEATURE);
       return changeIssueSettings(project, settings, by);
     });
+  }
+
+  /**
+   * What the Project does with its failed CI runs, recorded as changed `by`; `asked` is the user
+   * its Tasks name as their creator.
+   */
+  async changeCiFailureSettings(
+    id: string,
+    settings: CiFailureSettingsChange,
+    asked: IssueUser,
+    by: SettingChangedBy,
+  ): Promise<Project> {
+    return this.update(
+      id,
+      (project) => changeCiFailureSettings(project, settings, asked, new Date()),
+      (before, after) =>
+        recorded(
+          "ci-failures",
+          ciFailuresSummary(before.ciFailureSettings, after.ciFailureSettings),
+          by,
+        ),
+    );
   }
 
   /** The Project's levels of both cascades; throws ProjectNotFound when there is none. */

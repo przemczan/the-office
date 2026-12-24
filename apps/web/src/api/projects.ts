@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
   API_PATH,
+  CHANGE_CI_FAILURE_SETTINGS_ACTION,
   CHANGE_DEFAULT_PIPELINE_ACTION,
   CHANGE_KIND_DEFAULT_PIPELINE_ACTION,
   CHANGE_PROJECT_ENGINE_ACTION,
@@ -42,6 +43,7 @@ import {
   projectTestTargetsChatSchema,
   testTargetListSchema,
   type AddProject,
+  type CiFailureSettings,
   type PipelineForPublishingABranchChange,
   type ProjectEngineChange,
   type EnvironmentCheck,
@@ -505,6 +507,11 @@ export function changeIssueSettings(id: string, settings: IssueSettings): Promis
   return sendToApi("PUT", `${projectPath(id)}/issue-settings`, settings, projectSchema);
 }
 
+/** Both of the Project's CI failure switches, as a whole. */
+export function changeCiFailureSettings(id: string, settings: CiFailureSettings): Promise<Project> {
+  return callOfficeAction(CHANGE_CI_FAILURE_SETTINGS_ACTION, { projectId: id, ...settings });
+}
+
 /**
  * Switches the Project's features named on or off, the others kept; turning one on is refused
  * while a feature it needs is off, and turning one off turns off those that need it.
@@ -655,6 +662,7 @@ export const projectEventInvalidations: Readonly<
   "project.skill-use-changed": () => [PROJECTS],
   "project.engine-changed": () => [PROJECTS, ENGINE_CASCADE],
   "project.issue-settings-changed": () => [PROJECTS],
+  "project.ci-failure-settings-changed": () => [PROJECTS],
   "project.features-changed": () => [PROJECTS],
   "project.issues-imported": () => [PROJECTS, OPEN_ISSUES],
   "project.test-targets-changed": () => [PROJECTS],

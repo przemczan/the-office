@@ -369,6 +369,16 @@ export const issueSettingsSchema = z.object({
 export type IssueSettings = z.infer<typeof issueSettingsSchema>;
 
 /**
+ * PUT /projects/:id/ci-failure-settings: whether failed CI runs create Tasks, and whether those
+ * Tasks have Auto mode on, which is refused while the first is off.
+ */
+export const ciFailureSettingsSchema = z.object({
+  createTasks: z.boolean(),
+  autoMode: z.boolean(),
+});
+export type CiFailureSettings = z.infer<typeof ciFailureSettingsSchema>;
+
+/**
  * The Office's features a Project switches on or off (spec §2.1.1, "Feature switches"). Run
  * environment is the Project's Run environment setting, changed through its own route.
  */
@@ -495,6 +505,7 @@ export const projectSchema = newProjectSchema.extend({
   defaultPipelineOfKind: defaultPipelineOfKindSchema,
   pipelineForPublishingABranch: pipelineForPublishingABranchSchema,
   issueSettings: issueSettingsSchema,
+  ciFailureSettings: ciFailureSettingsSchema,
   features: projectFeaturesSchema,
   /** Its Project space (spec §2.17, "Project space"); null when none is set. */
   projectSpace: projectSpaceSchema.nullable(),
@@ -973,6 +984,11 @@ export const projectWebEventSchema = z.discriminatedUnion("type", [
     type: z.literal("project.issue-settings-changed"),
     projectId: z.string(),
   }),
+  /** What the Project does with its failed CI runs changed. */
+  webEventSchema.extend({
+    type: z.literal("project.ci-failure-settings-changed"),
+    projectId: z.string(),
+  }),
   /** The Project's feature switches changed. */
   webEventSchema.extend({
     type: z.literal("project.features-changed"),
@@ -1078,6 +1094,7 @@ export const projectSettingSchema = z.enum([
   "test-targets",
   "actions",
   "pipeline-for-publishing-a-branch",
+  "ci-failures",
 ]);
 export type ProjectSetting = z.infer<typeof projectSettingSchema>;
 
@@ -1485,6 +1502,18 @@ export const CHANGE_ISSUE_SETTINGS_ACTION = officeAction({
   ...publishingSettingsAction,
 });
 
+/** Office action: whether failed CI runs create Tasks, and those Tasks' Auto mode. */
+export const CHANGE_CI_FAILURE_SETTINGS_ACTION = officeAction({
+  name: "change_ci_failure_settings",
+  title: "Change what a Project does with failed CI runs",
+  description:
+    "Sets both of the Project's CI failure switches: whether a failed CI run on the base branch or a tag creates a Bug Task that finds the cause and plans the fix, and whether those Tasks have Auto mode on, which can only be on while the first is.",
+  input: ciFailureSettingsSchema.extend({ projectId: projectIdInput }),
+  answer: projectSchema,
+  route: { method: "PUT", path: "/projects/:projectId/ci-failure-settings" },
+  ...publishingSettingsAction,
+});
+
 /** Projects' Office actions of the settings and the upkeep, each declared above. */
 export const PROJECT_SETTINGS_OFFICE_ACTIONS = [
   CHANGE_PROJECT_LIMIT_ACTION,
@@ -1508,6 +1537,7 @@ export const PROJECT_SETTINGS_OFFICE_ACTIONS = [
   CHANGE_DELETE_MERGED_BRANCHES_ACTION,
   CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
   CHANGE_ISSUE_SETTINGS_ACTION,
+  CHANGE_CI_FAILURE_SETTINGS_ACTION,
   FETCH_BASE_BRANCH_ACTION,
   IMPORT_ISSUES_ACTION,
   CLOSE_PULL_REQUEST_ACTION,

@@ -9,6 +9,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { FakeGitHub, signedInWithGitHubForTests } from "../../../github/index.fixtures.js";
+import { CiFailures } from "../../application/ci-failures.js";
 import { CiRunWatch, type CiRunList } from "../../application/ci-run-watch.js";
 import { ManualWorkflows } from "../../application/manual-workflows.js";
 import { CiRunTestbed, REPOSITORY } from "../../ci-run-watch.fixtures.js";
@@ -33,6 +34,7 @@ class WatchForTests {
           projectId: PROJECT,
           number: 12,
           attempt: 2,
+          workflowId: "501",
           workflow: "CI",
           title: "Rename a device",
           trigger: "pull_request",
@@ -76,6 +78,7 @@ beforeAll(async () => {
     controllers: [CiRunsController],
     providers: [
       { provide: CiRunWatch, useValue: watch },
+      { provide: CiFailures, useValue: { ofRuns: () => Promise.resolve([]) } },
       // The Workflows started by hand are read on the fake GitHub below.
       { provide: ManualWorkflows, useValue: {} },
     ],
@@ -113,6 +116,7 @@ describe("GET /api/ci-runs", () => {
           updatedAt: "2026-11-19T09:05:00.000Z",
           url: "https://github.com/office/tools/actions/runs/9001",
           taskId: TASK,
+          failure: null,
         },
       ],
       projects: [

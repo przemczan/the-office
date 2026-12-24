@@ -117,6 +117,10 @@ function toRow(project: Project): WrittenProjectRow {
     closeIssueOnDone: project.issueSettings.closeOnDone,
     commentOnIssue: project.issueSettings.commentOnStartAndDone,
     closeIssueOnDrop: project.issueSettings.closeOnDrop,
+    ciFailuresCreateTasks: project.ciFailureSettings.createTasks,
+    ciFailuresAutoMode: project.ciFailureSettings.autoMode,
+    ciFailuresCreateTasksSince: project.ciFailureSettings.createTasksSince,
+    ciFailuresSetBy: project.ciFailureSettings.createTasksSetBy,
     features: { ...project.features },
   };
 }
@@ -168,6 +172,12 @@ function toProject(row: ProjectRow): Project {
       closeOnDone: row.closeIssueOnDone,
       commentOnStartAndDone: row.commentOnIssue,
       closeOnDrop: row.closeIssueOnDrop,
+    },
+    ciFailureSettings: {
+      createTasks: row.ciFailuresCreateTasks,
+      autoMode: row.ciFailuresAutoMode,
+      createTasksSince: row.ciFailuresCreateTasksSince,
+      createTasksSetBy: row.ciFailuresSetBy,
     },
     features: featureSwitchesOfStored(row.features),
   };

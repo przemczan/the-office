@@ -5,7 +5,8 @@ export type ProjectSetting =
   | "environment"
   | "test-targets"
   | "actions"
-  | "pipeline-for-publishing-a-branch";
+  | "pipeline-for-publishing-a-branch"
+  | "ci-failures";
 
 /** A user, as a change records them. */
 export interface SettingChangeUser {

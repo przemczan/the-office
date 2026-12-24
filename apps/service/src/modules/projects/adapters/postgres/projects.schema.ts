@@ -117,6 +117,14 @@ export const projects = pgTable(
     closeIssueOnDone: boolean("close_issue_on_done").notNull().default(true),
     commentOnIssue: boolean("comment_on_issue").notNull().default(false),
     closeIssueOnDrop: boolean("close_issue_on_drop").notNull().default(false),
+    /** Whether failed CI runs create Tasks, and whether those have Auto mode on. */
+    ciFailuresCreateTasks: boolean("ci_failures_create_tasks").notNull().default(false),
+    ciFailuresAutoMode: boolean("ci_failures_auto_mode").notNull().default(false),
+    /** When and by whom the first was switched on; null while it is off. */
+    ciFailuresCreateTasksSince: timestamp("ci_failures_create_tasks_since", {
+      withTimezone: true,
+    }),
+    ciFailuresSetBy: jsonb("ci_failures_set_by").$type<IssueUser>(),
     /** Only the feature switches the Project set; read through `featureSwitchesOfStored`. */
     features: jsonb("features").$type<Record<string, unknown>>().notNull().default({}),
   },

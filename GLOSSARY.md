@@ -241,8 +241,16 @@ The host's automated results on a pull request's head commit: Passing, Failing, 
 _Avoid_: CI, Build status, Pipeline (a Pipeline is The Office's own)
 
 **CI run**:
-One run of a workflow on a Project's code host, such as a GitHub Actions run, listed on Work › CI runs with its status: Queued, Waiting, Running, Succeeded, Failed, Cancelled, Skipped or Unknown. A failed or cancelled one can be re-run, all its jobs or only the failed ones. The host keeps it; The Office only lists it.
+One run of a workflow on a Project's code host, such as a GitHub Actions run, listed on Work › CI runs with its status: Queued, Waiting, Running, Succeeded, Failed, Cancelled, Skipped or Unknown. A failed or cancelled one can be re-run, all its jobs or only the failed ones. The host keeps it; The Office lists it, and stores a record of a CI failure alone.
 _Avoid_: Build, Workflow run (in the UI), Stage run (a Stage run is a Stage of The Office's own Pipeline running on a Task)
+
+**CI failure**:
+A failed CI run on a Project's base branch or a tag, while the Project's "Failed CI runs create Tasks" is on. It opens a Bug Task, joins the one its Workflow and branch have, or gets none, and The Office keeps which. See [2.1.1](docs/spec/2.1.1-projects.md#ci-failure-tasks).
+_Avoid_: Broken build, red build, incident
+
+**Not the code's**:
+What the Planner reports of a CI failure no change to the repository would fix, such as a broken runner, the network or an expired secret: its Task is Dropped with the reason, and the user is told what to do. See [2.1.1](docs/spec/2.1.1-projects.md#ci-failure-tasks).
+_Avoid_: Flaky, infrastructure failure, false alarm
 
 **Workflow**:
 A file of a Project's repository that its code host runs as CI runs, such as a GitHub Actions workflow under `.github/workflows/`. One that declares a start by hand (GitHub's `workflow_dispatch`) can be started from Work › CI runs, or by an Agent with the `start_workflow` Office action, on a branch or tag, with the inputs its file declares there.

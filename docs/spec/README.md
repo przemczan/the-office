@@ -63,6 +63,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Caused by, Found in version**: [2.1.3 Bug details](2.1.3-tasks.md#bug-details); screen: [Task page › Bug](screens/task-page.md#bug)
 - **Caretaker**: [2.2 Caretaker](2.2-people.md#caretaker); [6 The Caretaker with Allow changes on](6-permissions-and-safety.md#the-caretaker-with-allow-changes-on)
 - **Change Project settings, Project settings by Agents, `change_project_settings`**: [6 Project settings by Agents](6-permissions-and-safety.md#project-settings-by-agents); [2.2 Authority and Hard switches](2.2-people.md#authority-and-hard-switches)
+- **CI failure, CI failure Tasks, Failed CI runs create Tasks, `change_ci_failure_settings`, `ci-log.txt`**: [2.1.1 CI failure Tasks](2.1.1-projects.md#ci-failure-tasks); [2.1.1 CI failure settings](2.1.1-projects.md#ci-failure-settings); [2.7 CI failure Outcomes](2.7-notifications.md#ci-failure-outcomes); [6 CI logs](6-permissions-and-safety.md#ci-logs)
 - **CI run, Workflow**: [2.1.6 The CI runs section](2.1.6-board-and-search.md#the-ci-runs-section); screen: [CI runs section › Start a workflow window](screens/ci-runs.md#start-a-workflow-window)
 - **Phone, Tab bar, More sheet**: [4 Phone](4-ux-direction.md#phone); screen: [Shell › Phone](screens/shell.md#phone)
 - **Home Screen, Add to Home Screen, web app manifest**: [4 Home Screen](4-ux-direction.md#home-screen); screen: [Shell › Home Screen](screens/shell.md#home-screen)
@@ -203,6 +204,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### N
 
 - **No bypass, Agents change Office state only through Office tools, the hook's loopback rule**: [6 No bypass](6-permissions-and-safety.md#no-bypass); [6 Build rules](6-permissions-and-safety.md#build-rules)
+- **Not the code's, `report_ci_failure_not_the_codes`**: [2.1.1 CI failure Tasks](2.1.1-projects.md#ci-failure-tasks); [2.7 CI failure Outcomes](2.7-notifications.md#ci-failure-outcomes)
 - **Notification**: [2.7 A Notification](2.7-notifications.md#a-notification); [2.7 Kinds](2.7-notifications.md#kinds)
 
 ### O
@@ -415,7 +417,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 ### 2. Domain model
 
 - [2.1 Work](2.1-work.md): index of the pages below.
-  - [2.1.1 Projects](2.1.1-projects.md): Project, its settings, a Kind's default Pipeline, test targets, Project limit, Icon and Logo, Project commands, the re-run command, feature switches, GitHub issues.
+  - [2.1.1 Projects](2.1.1-projects.md): Project, its settings, a Kind's default Pipeline, test targets, Project limit, Icon and Logo, Project commands, the re-run command, feature switches, GitHub issues, CI failure Tasks.
   - [2.1.2 Ideas and Attachments](2.1.2-ideas-and-attachments.md): Idea, Attachment, Files space link, Attach a copy, Save to a Files space, text files and PDFs, pasted images.
   - [2.1.3 Tasks](2.1.3-tasks.md): Task, its Kind and bug details, its states, Ready, Description, Commit message, dependencies, Dropping, Drop reason, Reopen, GitHub issue, priority, History, Office actions on a Task, Off-board Tasks, setting up the run environment, archive, moving, Publish a branch Tasks.
   - [2.1.4 Initiatives](2.1.4-initiatives.md): Initiative, its states, waits for between Ideas and Initiatives, shaping, Plan the Initiative, its Pipeline, Back to Shaping, Publishing Tasks, Pause, its test instances.
@@ -504,7 +506,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 
 ### Safety and risks
 
-- [6. Permissions and safety](6-permissions-and-safety.md): threat model, only hashes stored, the two layers, Authority (one setting per Office tool or group, Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone, Git state by Agents, no bypass, tool areas, a person's Office tools, profiles, secrets, test instances, Actions, build rules.
+- [6. Permissions and safety](6-permissions-and-safety.md): threat model, only hashes stored, the two layers, Authority (one setting per Office tool or group, Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone, Git state by Agents, no bypass, tool areas, a person's Office tools, profiles, secrets, test instances, Actions, CI logs, build rules.
 - [8. Risks](8-risks.md)
 
 ## Defaults
@@ -515,6 +517,7 @@ Where each default lives, by page:
   - [No re-run command](2.1.1-projects.md#no-re-run-command)
   - [Feature switches](2.1.1-projects.md#feature-switches-1)
   - [GitHub issues switches](2.1.1-projects.md#github-issues-switches)
+  - [CI failure settings](2.1.1-projects.md#ci-failure-settings)
   - [Onboarding a Project](2.1.1-projects.md#onboarding-a-project)
   - [Recent activity](2.1.1-projects.md#recent-activity)
 - 2.1.2 Ideas and Attachments
@@ -672,6 +675,7 @@ Where each default lives, by page:
   - [The grid's rows](2.7-notifications.md#the-grids-rows)
   - [Test instance Outcomes](2.7-notifications.md#test-instance-outcomes)
   - [Action run Outcomes](2.7-notifications.md#action-run-outcomes)
+  - [CI failure Outcomes](2.7-notifications.md#ci-failure-outcomes)
   - [Initiatives being shaped on Now](2.7-notifications.md#initiatives-being-shaped-on-now)
   - [Ready to shape and ready to start on Now](2.7-notifications.md#ready-to-shape-and-ready-to-start-on-now)
   - [Today's figures](2.7-notifications.md#todays-figures)

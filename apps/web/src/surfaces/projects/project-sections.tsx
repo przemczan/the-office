@@ -1,6 +1,7 @@
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AppearanceBlock } from "./appearance-block.tsx";
+import { CiFailuresBlock } from "./ci-failures-block.tsx";
 import { CommandsBlock } from "./commands-block.tsx";
 import { DevicesBlock } from "./devices-block.tsx";
 import { EngineBlock } from "./engine-block.tsx";
@@ -38,6 +39,11 @@ export function ProjectEnvironmentSection(): ReactNode {
 /** GitHub issues: Import issues…, the auto-import label and the write-back switches. */
 export function ProjectIssuesSection(): ReactNode {
   return <GitHubIssuesBlock project={useOpenProject()} />;
+}
+
+/** CI: whether failed CI runs create Tasks, and those Tasks' Auto mode. */
+export function ProjectCiSection(): ReactNode {
+  return <CiFailuresBlock project={useOpenProject()} />;
 }
 
 export function ProjectRunEnvironmentSection(): ReactNode {

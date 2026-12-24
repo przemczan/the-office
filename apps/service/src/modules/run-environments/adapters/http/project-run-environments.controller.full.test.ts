@@ -222,6 +222,7 @@ describe("set_up_run_environment from an Agent Stage no user asked", REAL_GIT_TE
       .people.set("devops", { card: { name: "Dana", title: "Devops" } });
     app.get(SessionPeople, { strict: false }).provide({
       personInSession: async (sessionId) => (sessionId === "stage-session" ? "devops" : undefined),
+      cardInSession: async () => undefined,
       taskInSession: async (sessionId) =>
         sessionId === "stage-session" ? STAGE_TASK_ID : undefined,
       threadInSession: async () => undefined,

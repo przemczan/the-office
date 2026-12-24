@@ -1,6 +1,7 @@
 import type { OfficeAction } from "@the-office/contracts";
 import type { z } from "zod";
 import type { ActedBy } from "../../domain/acted-by.js";
+import type { PersonCard } from "../../ports/session-people-source.js";
 
 /**
  * Where a person's call comes from, for the actions whose record keeps it: the Thread (a Stage
@@ -21,6 +22,8 @@ export interface Caller {
   readonly asker: "user" | "agent";
   actedBy(): Promise<ActedBy>;
   from?(): Promise<CallFrom>;
+  /** The person's name and title now, for a person's call only. */
+  card?(): Promise<PersonCard | undefined>;
 }
 
 /**

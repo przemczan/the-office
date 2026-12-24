@@ -9,6 +9,7 @@ const REPORT_EVERY_MS = 60_000;
 /** What the user does that counts as being at The Office, while its tab is visible. */
 const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "focus"] as const;
 
+const CI_RUNS_PAGE = /^\/work\/ci\/?$/;
 const TASK_PAGE = /^\/tasks\/([^/]+)/;
 const INITIATIVE_PAGE = /^\/work\/initiatives\/([^/]+)/;
 const TEST_TARGETS_PAGE = /^\/projects\/([^/]+)\/test-targets\/?$/;
@@ -16,10 +17,11 @@ const ACTION_HISTORY_PAGE = /^\/projects\/([^/]+)\/actions\/([^/]+)\/?$/;
 
 /**
  * The page at a path, as far as Notifications care: Now, a Task's or an Initiative's page, a
- * Project's Test targets or an Action's History, Settings › Updates, or another.
+ * Project's Test targets or an Action's History, Work › CI runs, Settings › Updates, or another.
  */
 export function pageAt(pathname: string): UserActivityReport["page"] {
   if (pathname === "/now") return { kind: "now" };
+  if (CI_RUNS_PAGE.test(pathname)) return { kind: "ci-runs" };
   if (pathname === "/settings/updates") return { kind: "office-update" };
   const taskId = TASK_PAGE.exec(pathname)?.[1];
   if (taskId) return { kind: "task", taskId };

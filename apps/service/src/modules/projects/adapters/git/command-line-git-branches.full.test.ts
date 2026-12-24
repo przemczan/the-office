@@ -275,6 +275,32 @@ describe("CommandLineGit.contains", REAL_GIT_TEST, () => {
   });
 });
 
+describe("CommandLineGit.listCommitsNotIn", REAL_GIT_TEST, () => {
+  it("lists the newest commits none of the bases has, newest first, each subject whole", async () => {
+    const worktree = await worktrees.aWorktree();
+    const commits: string[] = [];
+    for (const subject of ["Add one", "Fix  two (#12)", "Add three"]) {
+      await writeFile(join(worktree.path, "listed.txt"), `${subject}\n`);
+      await git.commit(worktree.path, `${subject}\n\nIts body.`, serviceVariables);
+      commits.push(gitIn(worktree.path, "rev-parse", "HEAD"));
+    }
+    const [one = "", two = "", three = ""] = commits;
+    const list = (bases: readonly string[], limit: number) =>
+      git.listCommitsNotIn(repository.path, three, bases, limit);
+
+    await expect(list([one], 10)).resolves.toEqual([
+      { commit: three, subject: "Add three" },
+      { commit: two, subject: "Fix  two (#12)" },
+    ]);
+    await expect(list(["main"], 1)).resolves.toEqual([{ commit: three, subject: "Add three" }]);
+    await expect(list([three], 10)).resolves.toEqual([]);
+    // Without a base, back to the first commit.
+    expect((await list([], 10)).map(({ commit }) => commit)).toContain(
+      gitIn(repository.path, "rev-parse", "main"),
+    );
+  });
+});
+
 describe("CommandLineGit.upstreamOf", REAL_GIT_TEST, () => {
   it("names the remote branch a branch tracks", async () => {
     gitIn(repository.path, "branch", "--quiet", "tracking", "main");

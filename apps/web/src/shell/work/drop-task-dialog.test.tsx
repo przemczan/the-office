@@ -48,6 +48,7 @@ const PROJECT = {
   id: "the-office",
   name: "the-office",
   issueSettings: { closeOnDrop: true },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 } as unknown as Project;
 const ISSUE = { number: 7 } as IssueLink;
 const OUT_OF_SCOPE: SavedDropReason = {

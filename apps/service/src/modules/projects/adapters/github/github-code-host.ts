@@ -24,6 +24,7 @@ import {
   CodeHostChangedSince,
   CodeHostRefused,
   type CiRunOnHost,
+  type FailedJobOnHost,
   type FoundIssueOnHost,
   type IssueListing,
   type IssueOnHost,
@@ -39,10 +40,10 @@ import {
 } from "../../ports/code-host.js";
 
 /**
- * GitHub as a code host: pull requests opened and read, Actions runs listed and re-run, workflows
- * started by hand, and issues listed, read, commented on and closed as not planned, by the github
- * module through GitHub's REST API as the signed-in user. Its failures become
- * CodeHostRefused in the github module's words.
+ * GitHub as a code host: pull requests opened and read, Actions runs listed and re-run, their failed
+ * jobs and logs read, workflows started by hand, and issues listed, read, commented on and closed
+ * as not planned, by the github module through GitHub's REST API as the signed-in user. Its
+ * failures become CodeHostRefused in the github module's words.
  */
 @Injectable()
 export class GitHubCodeHost extends CodeHost {
@@ -124,6 +125,22 @@ export class GitHubCodeHost extends CodeHost {
 
   ciRun(remoteUrl: string, runId: number): Promise<CiRunOnHost | undefined> {
     return refusing(this.gitHub.run(remoteUrl, runId));
+  }
+
+  failedJobs(
+    remoteUrl: string,
+    runId: number,
+    attempt: number,
+  ): Promise<readonly FailedJobOnHost[]> {
+    return refusing(this.gitHub.failedJobs(remoteUrl, runId, attempt));
+  }
+
+  jobLog(remoteUrl: string, jobId: number): Promise<string> {
+    return refusing(this.gitHub.jobLog(remoteUrl, jobId));
+  }
+
+  tagCommit(remoteUrl: string, tag: string): Promise<string | undefined> {
+    return refusing(this.gitHub.tagCommit(remoteUrl, tag));
   }
 
   workflowRunsUrl(remoteUrl: string, workflowId: string): string | undefined {

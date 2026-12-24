@@ -70,6 +70,7 @@ const PROJECT: Project = {
     commentOnStartAndDone: false,
     closeOnDrop: false,
   },
+  ciFailureSettings: { createTasks: false, autoMode: false },
 };
 
 let shownProject: Project = PROJECT;
@@ -107,6 +108,7 @@ async function open(address: string): Promise<HTMLElement> {
       projectRoute.addChildren([
         section("/"),
         section("issues"),
+        section("ci"),
         section("run-environment"),
         section("devices"),
         section("test-targets"),
@@ -201,7 +203,8 @@ describe("a Project's tabs and its switched-off features", () => {
   it("keeps the Devices tab while Run environment isn't On, where the section says what it needs", async () => {
     const page = await open("/projects/shop/devices");
 
-    expect(tabs(page).indexOf("Devices")).toBe(tabs(page).indexOf("GitHub issues") + 1);
+    expect(tabs(page).indexOf("CI")).toBe(tabs(page).indexOf("GitHub issues") + 1);
+    expect(tabs(page).indexOf("Devices")).toBe(tabs(page).indexOf("CI") + 1);
     expect(page.querySelector(".shown-section")?.textContent).toBe("devices");
   });
 

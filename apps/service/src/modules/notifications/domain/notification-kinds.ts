@@ -18,6 +18,8 @@ export const NOTIFICATION_KINDS = [
   "outcomes.test-instance.failed",
   "outcomes.action-run.succeeded",
   "outcomes.action-run.failed",
+  "outcomes.ci-failure.not-the-codes",
+  "outcomes.ci-failure.limit-reached",
   "office.window.nearly-used",
   "office.window.used-up",
   "office.window.reset",

@@ -3,7 +3,7 @@
 ## Owns
 
 - Sign in with GitHub: the GitHub App registered by the manifest flow (`github_app`), the user's sign-in through it (`github_sign_in`, `GitHubSignIn`), the token in use (`GitHubAccess`), the App's permissions (`GitHubPermissions`, `REQUIRED_PERMISSIONS`, `check_github_permissions`).
-- GitHub's API for others: pull requests (open, status, merge, close), CI runs and re-runs, manual Workflows and refs, installations' repositories, issues (`GitHubIssues`), and Continue with GitHub's identity (`GitHubIdentities`).
+- GitHub's API for others: pull requests (open, status, merge, close), CI runs, re-runs, failed jobs and job logs, a tag's commit, manual Workflows and refs, installations' repositories, issues (`GitHubIssues`), and Continue with GitHub's identity (`GitHubIdentities`).
 - `FakeGitHub` (`index.fixtures.ts`, `serve-fake-github.fixtures.ts`) for every test that reaches GitHub, with its `/_fake/*` control paths.
 
 ## Talks to
@@ -19,9 +19,10 @@
 - Continue with GitHub revokes its token at once, one by one, never `/grant` (it would end the git identity's token for the same user); it never touches `github_sign_in`.
 - Registering the App again ends the sign-in. Callback URLs come from the address the request reached; any mismatch goes to the App's first callback URL (Sign in with GitHub's), worded there.
 - `Link` pages are followed only on the API's own origin; calls time out after 30 s.
+- A job's log is a redirect to a signed URL on another host: `github-job-log.ts` follows it and never holds the token, and no error names that URL. It downloads at most 50 MB and keeps the last 4 MB, whole lines alone, so no half of a secret escapes the mask later.
 - Conditional reads: up to 500 parsed answers kept by token hash and URL, ETag and 304 (no rate limit cost); one provider per module.
 - Only the combined status' `statuses` are read (its `state` is `pending` with none); `stale` or unknown conclusions count as pending; `mergeable` is null until GitHub works it out. The Office never deletes a branch here.
-- The fake's default permissions (`FAKE_DEFAULT_PERMISSIONS`) lack `actions: write` and `issues: write`: grant them for re-runs, dispatches and issue writes.
+- The fake's default permissions (`FAKE_DEFAULT_PERMISSIONS`) lack `actions` and `issues: write`: grant `actions: read` for jobs and logs, `actions: write` for re-runs and dispatches, `issues: write` for issue writes.
 
 ## Spec
 
@@ -31,7 +32,7 @@
 
 ## Public entry (`index.ts`)
 
-GitHubAccess, GitHubIdentities, IdentityAuthorization, IdentityReturn, GitHubPullRequests, CiRunOnGitHub, ManualWorkflowOnGitHub, MergedOnGitHub, MergeMethodsOnGitHub, MergeOnGitHub, OpenedPullRequestOnGitHub, OpenPullRequestOnGitHub, PullRequestOnRemote, PullRequestStatusOnGitHub, RefsOfRepositoryOnGitHub, RunsStartedByHandOnGitHub, WorkflowStartOnGitHub, GitHubIssues, FoundIssueOnGitHub, IssueCloseReason, IssueOnGitHub, IssueStateOnGitHub, OpenIssuesOnGitHub, DispatchInput, DispatchInputType, GitHubCiRunStatus, GitHubChecks, GitHubMergeable, GitHubPullRequestState, GITHUB_URLS, GitHubUrls, GitHubAppRegistered, GitHubIdentityFailed, GitHubIdentity, GitHubAccessFailed, NotSignedInWithGitHub, GitHubRepository, GitHubModule, PullRequestNotOpened, PullRequestChangedOnGitHub, PullRequestNotChanged, GitHubMergeMethod
+GitHubAccess, GitHubIdentities, IdentityAuthorization, IdentityReturn, GitHubPullRequests, CiRunOnGitHub, ManualWorkflowOnGitHub, MergedOnGitHub, MergeMethodsOnGitHub, MergeOnGitHub, OpenedPullRequestOnGitHub, OpenPullRequestOnGitHub, PullRequestOnRemote, PullRequestStatusOnGitHub, RefsOfRepositoryOnGitHub, RunsStartedByHandOnGitHub, WorkflowStartOnGitHub, GitHubIssues, FoundIssueOnGitHub, IssueCloseReason, IssueOnGitHub, IssueStateOnGitHub, OpenIssuesOnGitHub, DispatchInput, DispatchInputType, FailedJobOnGitHub, GitHubCiRunStatus, GitHubChecks, GitHubMergeable, GitHubPullRequestState, GITHUB_URLS, GitHubUrls, GitHubAppRegistered, GitHubIdentityFailed, GitHubIdentity, GitHubAccessFailed, NotSignedInWithGitHub, GitHubRepository, GitHubModule, PullRequestNotOpened, PullRequestChangedOnGitHub, PullRequestNotChanged, GitHubMergeMethod
 
 ## Domain events
 
@@ -56,18 +57,21 @@ GitHubAccess, GitHubIdentities, IdentityAuthorization, IdentityReturn, GitHubPul
 ### ./
 
 - `github.module.ts`: GitHubModule
-- `index.fixtures.ts`: FAKE_GITHUB_SECRETS, FAKE_ISSUES_CONTROL_PATH, FAKE_PERMISSIONS_CONTROL_PATH, FAKE_PULL_REQUESTS_CONTROL_PATH, FAKE_RUNS_CONTROL_PATH, FAKE_WORKFLOWS_CONTROL_PATH, FAKE_TOKEN_PREFIXES, FakeGitHub, FakeGitHubApp, RecordedRequest, FAKE_DEFAULT_PERMISSIONS, FakeAccountType, FakePermissionLevel, FakeRepository, FakeCheckRun, FakeChecks, FakeCommitStatus, FakeMerge, FakePullRequest, FakeRepositorySettings, PullRequestControl, FakeWorkflowRun, FakeWorkflowRunChanges, RunControl, FakeIssue, FakeIssueChanges, FakeIssueClose, FakeIssueComment, IssueControl, FakeDispatch, FakeRef, FakeWorkflow, WorkflowControl, registeredGitHubAppForTests, signedInWithGitHubForTests
+- `index.fixtures.ts`: FAKE_GITHUB_SECRETS, FAKE_ISSUES_CONTROL_PATH, FAKE_PERMISSIONS_CONTROL_PATH, FAKE_PULL_REQUESTS_CONTROL_PATH, FAKE_RUNS_CONTROL_PATH, FAKE_WORKFLOWS_CONTROL_PATH, FAKE_TOKEN_PREFIXES, FakeGitHub, FakeGitHubApp, RecordedRequest, FAKE_DEFAULT_PERMISSIONS, FakeAccountType, FakePermissionLevel, FakeRepository, FakeCheckRun, FakeChecks, FakeCommitStatus, FakeMerge, FakePullRequest, FakeRepositorySettings, PullRequestControl, FakeWorkflowRun, FakeWorkflowRunChanges, RunControl, FakeJob, FakeJobStep, JobLogRequest, FakeIssue, FakeIssueChanges, FakeIssueClose, FakeIssueComment, IssueControl, FakeDispatch, FakeRef, FakeTag, FakeWorkflow, WorkflowControl, registeredGitHubAppForTests, signedInWithGitHubForTests
 
 ### adapters/github/
 
 - `fake-github-installations.fixtures.ts`: FakeRepository, FakePermissionLevel, FakeAccountType, FAKE_DEFAULT_PERMISSIONS, ApiAnswer, FakeInstallations
 - `fake-github-issues.fixtures.ts`: FakeIssue, FakeIssueChanges, FakeIssueComment, FakeIssueClose, issueControlSchema, IssueControl, FakeIssues
+- `fake-github-jobs.fixtures.ts`: FakeJobStep, FakeJob, JobLogRequest, FakeJobs, FakeJobLogHost
 - `fake-github-pulls.fixtures.ts`: FakePullRequest, FakeRepositorySettings, FakeMerge, FakeCheckRun, FakeCommitStatus, FakeChecks, pullRequestControlSchema, PullRequestControl, FakePullRequests
-- `fake-github-runs.fixtures.ts`: FakeWorkflowRun, FakeWorkflowRunChanges, runControlSchema, RunControl, FakeWorkflowRuns, workflowIdOf
-- `fake-github-workflows.fixtures.ts`: FakeWorkflow, FakeRef, FakeDispatch, workflowControlSchema, WorkflowControl, FakeWorkflows
+- `fake-github-runs.fixtures.ts`: FakeWorkflowRun, FakeWorkflowRunChanges, runControlSchema, RunControl, FakeWorkflowRuns, workflowIdOf, shaOf
+- `fake-github-workflows.fixtures.ts`: FakeWorkflow, FakeTag, FakeRef, FakeDispatch, workflowControlSchema, WorkflowControl, FakeWorkflows, pageOf
 - `fake-github.fixtures.ts`: FAKE_GITHUB_SECRETS, FAKE_TOKEN_PREFIXES, FakeGitHubApp, RecordedRequest, FAKE_INSTALLATIONS_CONTROL_PATH, FAKE_PULL_REQUESTS_CONTROL_PATH, FAKE_PERMISSIONS_CONTROL_PATH, FAKE_RUNS_CONTROL_PATH, FAKE_WORKFLOWS_CONTROL_PATH, FAKE_ISSUES_CONTROL_PATH, FAKE_USER_TOKENS_CONTROL_PATH, FakeGitHub
+- `github-job-log.ts`: JobLogLimits, JOB_LOG_GONE, downloadedJobLog, endOfLog
 - `github-rest-api.ts`: GitHubRestApi
 - `serve-fake-github.fixtures.ts`
+- Tests: github-job-log.test.ts
 
 ### adapters/http/
 
@@ -106,7 +110,7 @@ GitHubAccess, GitHubIdentities, IdentityAuthorization, IdentityReturn, GitHubPul
 - `github-urls.ts`: GitHubUrls, GITHUB_URLS, appInstallUrl, gitHubUrl
 - `pending-states.ts`: PendingStates
 - `sign-in-changes.ts`: SignInChanges
-- Tests: github-access.full.test.ts, github-access.test.ts, github-identities.test.ts, github-issues.test.ts, github-permissions.test.ts, github-pull-requests.full.test.ts, github-pull-requests.test.ts
+- Tests: github-access.full.test.ts, github-access.test.ts, github-failed-runs.test.ts, github-identities.test.ts, github-issues.test.ts, github-permissions.test.ts, github-pull-requests.full.test.ts, github-pull-requests.test.ts
 
 ### domain/
 
@@ -124,7 +128,7 @@ GitHubAccess, GitHubIdentities, IdentityAuthorization, IdentityReturn, GitHubPul
 
 ### ports/
 
-- `github-api.ts`: SignInCode, GitHubUser, TokenAnswer, GitHubApi, IssueListing, IssueCloseReason, IssueOnGitHubApi, DispatchableWorkflowOnGitHub, RefsOnGitHub, WorkflowDispatch, WorkflowRunOnGitHub, WorkflowRunsQuery, PullRequestMerge, MergeAnswer, PullRequestOnGitHub, ListedPullRequest, PullRequestDetail, GitHubInstallation, PullRequestAnswer, GitHubApiFailure, GitHubUnreachable
+- `github-api.ts`: SignInCode, GitHubUser, TokenAnswer, GitHubApi, IssueListing, IssueCloseReason, IssueOnGitHubApi, DispatchableWorkflowOnGitHub, RefsOnGitHub, WorkflowDispatch, WorkflowRunOnGitHub, FailedJobOnGitHub, WorkflowRunsQuery, PullRequestMerge, MergeAnswer, PullRequestOnGitHub, ListedPullRequest, PullRequestDetail, GitHubInstallation, PullRequestAnswer, GitHubApiFailure, GitHubUnreachable
 - `github-app-repository.fixtures.ts`: GitHubAppForTests, registeredGitHubAppForTests
 - `github-app-repository.ts`: GitHubAppRepository
 - `github-sign-in-repository.fixtures.ts`: GitHubSignInForTests, signedInWithGitHubForTests

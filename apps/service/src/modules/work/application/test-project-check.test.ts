@@ -60,6 +60,7 @@ import {
   GitStates,
   GitStateOperations,
   InitiativeBranches,
+  CiFailures,
   PullRequestRecords,
   TaskWorktrees,
 } from "../../projects/index.js";
@@ -148,6 +149,7 @@ describe.runIf(MODE === "live" && TEST_PROJECT !== undefined)(
                 newProjects: ProjectsFromRepositories,
                 projectWorktrees: TaskWorktrees,
                 taskPullRequests: PullRequestRecords,
+                taskCiFailures: CiFailures,
                 projectInitiativeBranches: InitiativeBranches,
                 projectBranchPublications: BranchPublicationChecks,
                 projectBranchDeletions: BranchDeletions,

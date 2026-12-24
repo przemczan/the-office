@@ -17,6 +17,7 @@ import {
   GitHubApiFailure,
   GitHubUnreachable,
   type DispatchableWorkflowOnGitHub,
+  type FailedJobOnGitHub,
   type GitHubInstallation,
   type GitHubUser,
   type IssueCloseReason,
@@ -35,6 +36,7 @@ import {
   type WorkflowRunOnGitHub,
   type WorkflowRunsQuery,
 } from "../../ports/github-api.js";
+import { downloadedJobLog, JOB_LOG_GONE } from "./github-job-log.js";
 
 const REST_HEADERS = {
   accept: "application/vnd.github+json",
@@ -46,6 +48,9 @@ const PAGE_SIZE = "100";
 
 /** The most branches, and the most tags, `refsOf` lists. */
 const MOST_REFS = 1000;
+
+/** How many annotated tags naming one another `tagCommitOf` follows to a commit. */
+const MOST_NESTED_TAGS = 5;
 
 /** A call GitHub hasn't answered by then is given up, so a refresh can't hold up every git command. */
 const CALL_TIMEOUT_MS = 30_000;
@@ -156,6 +161,27 @@ const workflowRunSchema = z.object({
 });
 
 const workflowRunsPageSchema = z.object({ workflow_runs: z.array(workflowRunSchema) });
+
+const jobsPageSchema = z.object({
+  jobs: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      conclusion: z.string().nullish(),
+      completed_at: z.string().nullish(),
+      steps: z.array(z.object({ name: z.string(), conclusion: z.string().nullish() })).nullish(),
+    }),
+  ),
+});
+type JobRow = z.infer<typeof jobsPageSchema>["jobs"][number];
+
+/** What a tag's ref, or an annotated tag, points at. */
+const gitObjectSchema = z.object({ type: z.string(), sha: z.string().min(1) });
+type GitObject = z.infer<typeof gitObjectSchema>;
+
+const gitRefSchema = z.object({ ref: z.string(), object: gitObjectSchema });
+
+const annotatedTagSchema = z.object({ object: gitObjectSchema });
 
 const workflowsPageSchema = z.object({
   workflows: z.array(
@@ -653,6 +679,72 @@ export class GitHubRestApi extends GitHubApi {
     );
   }
 
+  async failedJobsOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    runId: number,
+    attempt: number,
+  ): Promise<readonly FailedJobOnGitHub[]> {
+    // docs.github.com/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt
+    return this.everyPage(
+      gitHubUrl(this.urls.api, `${runsPathOf(repository)}/${runId}/attempts/${attempt}/jobs`),
+      accessToken,
+      (body) => jobsPageSchema.safeParse(body).data?.jobs.filter(hasFailed).map(toFailedJob),
+      `GitHub didn't list the jobs of run ${runId} of ${fullNameOf(repository)}`,
+    );
+  }
+
+  async jobLogOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    jobId: number,
+  ): Promise<string> {
+    // docs.github.com/rest/actions/workflow-jobs#download-job-logs-for-a-workflow-run: a 302 to a
+    // signed URL on another host, followed by hand so the token stays with GitHub's API.
+    const url = gitHubUrl(
+      this.urls.api,
+      `${repositoryPathOf(repository)}/actions/jobs/${jobId}/logs`,
+    );
+    const response = await this.call(url, {
+      headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
+      redirect: "manual",
+    });
+    if (response.status < 400) return downloadedJobLog(response, url);
+    if (response.status === 404 || response.status === 410) {
+      throw new GitHubApiFailure(JOB_LOG_GONE);
+    }
+    const refusal: unknown = await response.json().catch(() => undefined);
+    throw refusedRead(
+      `the log of job ${jobId} of ${fullNameOf(repository)}`,
+      response.status,
+      refusalMessageOf(refusal),
+    );
+  }
+
+  async tagCommitOf(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    tag: string,
+  ): Promise<string | undefined> {
+    // docs.github.com/rest/git/refs#get-a-reference
+    const encodedTag = tag.split("/").map(encodeURIComponent).join("/");
+    const url = gitHubUrl(
+      this.urls.api,
+      `${repositoryPathOf(repository)}/git/ref/tags/${encodedTag}`,
+    );
+    const answer = await this.read(url, accessToken, (body) => gitRefSchema.safeParse(body).data);
+    if (answer.status === 404) return undefined;
+    if (answer.parsed === undefined) {
+      throw refusedRead(
+        `the tag ${tag} of ${fullNameOf(repository)}`,
+        answer.status,
+        answer.message,
+      );
+    }
+    if (answer.parsed.ref !== `refs/tags/${tag}`) return undefined;
+    return this.commitBehind(accessToken, repository, answer.parsed.object);
+  }
+
   async workflowNamesOf(
     accessToken: string,
     repository: RepositoryOnGitHub,
@@ -933,6 +1025,44 @@ export class GitHubRestApi extends GitHubApi {
     return answer.parsed.inputs;
   }
 
+  /** The commit `object` is or, through annotated tags, names; undefined when it leads to none. */
+  private async commitBehind(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    object: GitObject,
+  ): Promise<string | undefined> {
+    let current = object;
+    for (let followed = 0; current.type === "tag" && followed < MOST_NESTED_TAGS; followed += 1) {
+      current = await this.taggedObject(accessToken, repository, current.sha);
+    }
+    return current.type === "commit" ? current.sha : undefined;
+  }
+
+  private async taggedObject(
+    accessToken: string,
+    repository: RepositoryOnGitHub,
+    sha: string,
+  ): Promise<GitObject> {
+    // docs.github.com/rest/git/tags#get-a-tag
+    const url = gitHubUrl(
+      this.urls.api,
+      `${repositoryPathOf(repository)}/git/tags/${encodeURIComponent(sha)}`,
+    );
+    const answer = await this.read(
+      url,
+      accessToken,
+      (body) => annotatedTagSchema.safeParse(body).data?.object,
+    );
+    if (answer.parsed === undefined) {
+      throw refusedRead(
+        `the annotated tag ${sha} of ${fullNameOf(repository)}`,
+        answer.status,
+        answer.message,
+      );
+    }
+    return answer.parsed;
+  }
+
   /** An issue in the port's words; a deleted user's is GitHub's `ghost`. */
   private toIssue(issue: IssueRow): IssueOnGitHubApi {
     return {
@@ -1128,6 +1258,29 @@ function pullsPathOf(repository: RepositoryOnGitHub): string {
 /** A refusal's `message`, which GitHub writes for the user; nothing else of its body. */
 function refusalMessageOf(answer: unknown): string | undefined {
   return refusalMessageSchema.safeParse(answer).data?.message;
+}
+
+/** A read of `what` GitHub didn't answer, quoting GitHub's message when it refused it. */
+function refusedRead(what: string, status: number, message: string | undefined): GitHubApiFailure {
+  return new GitHubApiFailure(
+    status === 403
+      ? `GitHub refused to read ${what} (HTTP 403)${message ? `: ${message}` : "."}`
+      : `GitHub didn't give ${what} (HTTP ${status}).`,
+  );
+}
+
+/** Whether a job or a step failed; one cancelled or skipped didn't. */
+function hasFailed({ conclusion }: { readonly conclusion?: string | null | undefined }): boolean {
+  return conclusion === "failure" || conclusion === "timed_out";
+}
+
+function toFailedJob(job: JobRow): FailedJobOnGitHub {
+  return {
+    id: job.id,
+    name: job.name,
+    failedSteps: (job.steps ?? []).filter(hasFailed).map((step) => step.name),
+    completedAt: job.completed_at ? new Date(job.completed_at) : null,
+  };
 }
 
 function toWorkflowRun(run: z.infer<typeof workflowRunSchema>): WorkflowRunOnGitHub {

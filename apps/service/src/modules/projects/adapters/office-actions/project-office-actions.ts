@@ -5,6 +5,7 @@ import {
   CHANGE_DEFAULT_PIPELINE_ACTION,
   CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
   CHANGE_DELETE_MERGED_BRANCHES_ACTION,
+  CHANGE_CI_FAILURE_SETTINGS_ACTION,
   CHANGE_ISSUE_SETTINGS_ACTION,
   CHANGE_PUBLISHING_MODE_ACTION,
   CHANGE_KIND_DEFAULT_PIPELINE_ACTION,
@@ -57,6 +58,8 @@ import { SessionPeople } from "../../application/session-people.js";
 import { WorkflowStarts, type WorkflowStarted } from "../../application/workflow-starts.js";
 import { byTheUser, type ActedBy } from "../../domain/acted-by.js";
 import { ensureRerunnable, type CiRunJobs } from "../../domain/ci-run.js";
+import type { SettingChangedBy } from "../../domain/project-setting-change.js";
+import type { PersonCard } from "../../ports/session-people-source.js";
 import type { IssueUser } from "../../domain/issue-settings.js";
 import type { Project } from "../../domain/project.js";
 import { ProjectNotFound } from "../../domain/project-not-found.js";
@@ -131,6 +134,7 @@ export class ProjectOfficeActions implements OnModuleInit {
         this.changeDeleteMergedBranches(),
         this.changeAskWhenNotReportedMet(),
         this.changeIssueSettings(),
+        this.changeCiFailureSettings(),
         this.fetchBaseBranch(),
         this.importIssues(),
         this.closePullRequest(),
@@ -151,8 +155,12 @@ export class ProjectOfficeActions implements OnModuleInit {
         (input, { sessionId, allowedBy, allowedByConsultant }) =>
           answered(async () => {
             const actedBy = () => this.personInSession(sessionId, allowedBy);
+            const card = () => this.sessionPeople.cardInSession(sessionId);
             const from = () => this.callFrom(sessionId, allowedByConsultant);
-            return each.words(await each.handle(input, { asker: "agent", actedBy, from }), input);
+            return each.words(
+              await each.handle(input, { asker: "agent", actedBy, card, from }),
+              input,
+            );
           }),
         {
           draft: (input) => this.draftOf(each.action, input as Record<string, unknown>),
@@ -530,10 +538,34 @@ export class ProjectOfficeActions implements OnModuleInit {
         this.projectService.changeIssueSettings(
           projectId,
           settings,
-          issueUserOf(await caller.actedBy(), settings.autoImportLabel),
+          userBehind(
+            await caller.actedBy(),
+            settings.autoImportLabel !== null,
+            "The auto-import label",
+          ),
         ),
       response: (project: Project) => this.respond(project),
       words: (project) => `The GitHub issue switches of "${project.name}" are changed as given.`,
+    });
+  }
+
+  private changeCiFailureSettings(): AnyProjectActionHandler {
+    return handler({
+      action: CHANGE_CI_FAILURE_SETTINGS_ACTION,
+      handle: async ({ projectId, ...settings }, caller) => {
+        const actedBy = await caller.actedBy();
+        return this.projectService.changeCiFailureSettings(
+          projectId,
+          settings,
+          userBehind(actedBy, settings.createTasks, "Creating Tasks from failed CI runs"),
+          settingChangedBy(actedBy, await caller.card?.()),
+        );
+      },
+      response: (project: Project) => this.respond(project),
+      words: ({ name, ciFailureSettings: { createTasks, autoMode } }) =>
+        createTasks
+          ? `A failed CI run of "${name}" creates a Task now, with Auto mode ${autoMode ? "on" : "off"}.`
+          : `A failed CI run of "${name}" creates no Task now.`,
     });
   }
 
@@ -670,6 +702,10 @@ function valuesOf(action: OfficeAction, project: Project): Record<string, unknow
         project.issueSettings;
       return { autoImportLabel, closeOnDone, commentOnStartAndDone, closeOnDrop };
     }
+    case CHANGE_CI_FAILURE_SETTINGS_ACTION.name: {
+      const { createTasks, autoMode } = project.ciFailureSettings;
+      return { createTasks, autoMode };
+    }
     default:
       // Nothing of the Project changes by the rest, or what they change isn't one field.
       return {};
@@ -677,17 +713,27 @@ function valuesOf(action: OfficeAction, project: Project): Record<string, unknow
 }
 
 /**
- * The user the auto-import label is recorded as set by: the user, or the one behind the person's
- * call. Refused for a label no user stands behind, as the Tasks it imports name their creator.
+ * The user a setting whose Tasks name their creator is recorded as set by: the user, or the one
+ * behind the person's call. Refused, when one is needed, for a call no user stands behind.
  */
-function issueUserOf(actedBy: ActedBy, label: string | null): IssueUser {
+function userBehind(actedBy: ActedBy, needed: boolean, setting: string): IssueUser {
   const user =
     actedBy.kind === "user" ? actedBy.user : (actedBy.askedBy ?? actedBy.allowedBy ?? undefined);
   if (user) return { userId: user.userId, name: user.name };
-  if (label === null) return { userId: "", name: "" };
+  if (!needed) return { userId: "", name: "" };
   throw new ProjectRefused([
-    "The auto-import label needs a user behind the call, as its Tasks name their creator: ask the user to ask for it in this Thread.",
+    `${setting} needs a user behind the call, as its Tasks name their creator: ask the user to ask for it in this Thread.`,
   ]);
+}
+
+/** Who a recorded setting change names: a person by their name and title as they are now. */
+function settingChangedBy(actedBy: ActedBy, card: PersonCard | undefined): SettingChangedBy {
+  if (actedBy.kind === "user") return actedBy;
+  return {
+    ...actedBy,
+    name: card?.name ?? actedBy.roleKey,
+    title: card?.title ?? actedBy.roleKey,
+  };
 }
 
 /** Projects' refusals answer the Agent in words it can act on; anything else fails the call. */

@@ -5,6 +5,7 @@ import {
   type Project,
   type ProjectCommand,
 } from "./project.js";
+import { DEFAULT_CI_FAILURE_SETTINGS } from "./ci-failure-settings.js";
 import { DEFAULT_ISSUE_SETTINGS } from "./issue-settings.js";
 import { NO_KIND_DEFAULT_PIPELINES } from "./kind-default-pipeline.js";
 import { UNCHANGED_ENVIRONMENT } from "./project-environment.js";
@@ -61,6 +62,7 @@ export function aProject(fields: Partial<Project> = {}): Project {
     kindDefaultPipelines: NO_KIND_DEFAULT_PIPELINES,
     pipelineForPublishingABranch: { pipelineId: null, untickedStages: [] },
     issueSettings: DEFAULT_ISSUE_SETTINGS,
+    ciFailureSettings: DEFAULT_CI_FAILURE_SETTINGS,
     features: {},
     ...fields,
   };

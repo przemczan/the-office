@@ -141,6 +141,7 @@ function aCiRun(id: number, fields: Partial<CiRun> = {}): CiRun {
     updatedAt: "2026-10-28T10:00:00.000Z",
     url: `https://github.com/office/firmware/actions/runs/${id}`,
     taskId: null,
+    failure: null,
     ...fields,
   };
 }

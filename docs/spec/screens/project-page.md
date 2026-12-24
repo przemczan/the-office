@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -15,6 +15,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Environment**: `/projects/$projectId/environment`.
   - **Pipelines**: `/projects/$projectId/pipelines`, and an open Project Pipeline at `/projects/$projectId/pipelines/$projectPipelineId`.
   - **GitHub issues**: `/projects/$projectId/issues`.
+  - **CI**: `/projects/$projectId/ci`.
   - **Run environment**: `/projects/$projectId/run-environment`.
   - **Devices**: `/projects/$projectId/devices`.
   - **Test targets**: `/projects/$projectId/test-targets`, with Test instances in the same section.
@@ -399,6 +400,19 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - The permissions prompt shows at the top while the App lacks the Issues permission.
 - In place of the list: signed out, "Sign in with GitHub in Settings › Office identity to import issues." with **Open Settings › Office identity**; a repository not on GitHub, the service's words; another refusal, "The open issues can't be read". A refused import shows "The issues weren't imported".
 
+## CI
+
+- Route `/projects/$projectId/ci`, the tab after GitHub issues. Rules: [2.1.1](../2.1.1-projects.md#ci-failure-tasks).
+- Card **Failed CI runs** (activity icon) with two switches, each saved at once.
+- **Failed CI runs create Tasks**, with two hints under it:
+  - "A Bug Task opens for a failed run on <base branch> or a tag, started by a push, a schedule, by hand or a release. Pull requests' runs don't count, nor do runs that ended before this was switched on.";
+  - "Each Workflow has at most one open Task for <base branch> and one for tags; later failures join it. After 3 fix Tasks in a row it stops until a run passes."
+- **Those Tasks have Auto mode on**, with the hint "With Auto mode off, each Task waits for you to confirm its Plan."
+  - While the first switch is off it is disabled, with "Needs "Failed CI runs create Tasks" on first." under its hint.
+  - Switching the first off switches it off too.
+- When the repository isn't on a code host The Office reads, an info alert at the card's top: "CI runs need a code host The Office reads." with "This Project's repository isn't on one, so no failed CI run creates a Task."; a switch that is on can still be switched off, one that is off is disabled.
+- A refused save shows under the switches.
+
 ## Run environment
 
 - Card **Run environment** (container icon).
@@ -768,6 +782,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Project Pipelines, and the move that left them as copies: [2.3.5](../2.3.5-library.md#project-pipelines), [2.3.5](../2.3.5-library.md#the-move-to-routes-back-and-publish-stages).
 - Which Pipeline a Task follows: [2.3.5](../2.3.5-library.md#which-pipeline-a-task-follows).
 - GitHub issues: [2.1.1](../2.1.1-projects.md#github-issues).
+- Tasks from failed CI runs: [2.1.1](../2.1.1-projects.md#ci-failure-tasks).
 - Publishing, Publish's before and after lines: [2.3.4](../2.3.4-publish.md#publishs-before-and-after-lines).
 - Delete branches once merged: [5.5](../5.5-git-and-isolation.md#deleting-merged-branches).
 - Ask when the Definition of Done isn't reported met: [2.3.3](../2.3.3-gates-and-checks.md#not-asking-when-it-isnt-reported-met).

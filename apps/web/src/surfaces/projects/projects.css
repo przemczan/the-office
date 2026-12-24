@@ -707,6 +707,20 @@ button.github-repository.selected:hover:not(:disabled) {
   color: var(--fg-3);
 }
 
+.project-ci-no-code-host {
+  margin-bottom: 6px;
+}
+
+.project-setting-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .project-setting-control {
   display: flex;
   flex: 1 1 240px;

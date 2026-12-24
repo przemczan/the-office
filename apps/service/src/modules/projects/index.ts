@@ -43,7 +43,7 @@ export {
   type ProjectSpaceOfProject,
   type ProjectSpaceState,
 } from "./ports/project-space-source.js";
-export type { SessionPeopleSource } from "./ports/session-people-source.js";
+export type { PersonCard, SessionPeopleSource } from "./ports/session-people-source.js";
 export type { ActedBy, ActingPerson, ActingUser } from "./domain/acted-by.js";
 export {
   RunEnvironmentSwitchRegistry,
@@ -155,6 +155,20 @@ export { TaskWorktrees, type SessionWorktree } from "./application/task-worktree
 export type { BranchCheckout } from "./application/worktrees.js";
 export { TaskBases, type TaskBaseLookup } from "./application/task-bases.js";
 export { IssueTasks, type IssueTaskCreator, type NewIssueTask } from "./application/issue-tasks.js";
+export {
+  CiFailureTasks,
+  type CiFailureTaskMaker,
+  type CiFailureTaskStanding,
+  type NewCiFailureTask,
+} from "./application/ci-failure-tasks.js";
+export { CiFailures, type CiFailuresOfTask } from "./application/ci-failures.js";
+export {
+  CiFailureLimitReached,
+  CiFailureNotTheCodes,
+  CiFailuresChanged,
+} from "./domain/ci-failure-events.js";
+export type { CiFailure, NotTheCodes } from "./domain/ci-failure-record.js";
+export { CI_FAILURE_TASKS_IN_A_ROW } from "./domain/ci-failure.js";
 export { IssueWriteBack } from "./application/issue-write-back.js";
 export type { IssueDropReason } from "./domain/issue-link.js";
 export type { IssueUser } from "./domain/issue-settings.js";

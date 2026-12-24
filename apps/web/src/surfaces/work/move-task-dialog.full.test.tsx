@@ -124,6 +124,7 @@ function aProject(id: string, name: string, defaultPipeline = "full"): Project {
       commentOnStartAndDone: false,
       closeOnDrop: false,
     },
+    ciFailureSettings: { createTasks: false, autoMode: false },
   };
 }
 

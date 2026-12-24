@@ -7,6 +7,7 @@ import {
   personOf,
   serviceDown,
   tabTitle,
+  linkOf,
   targetOf,
 } from "./notification-words.ts";
 import { namedTimeWords } from "../time.ts";
@@ -106,6 +107,19 @@ describe("targetOf", () => {
       params: { projectId: "billing", actionKey: "release" },
       search: { run: runId },
     });
+  });
+
+  it("opens a failed CI run's Task, or CI runs without one, and links the run", () => {
+    const taskId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
+    const run = { kind: "ci-run", projectId: "billing", url: "https://ci.test/41" } as const;
+
+    expect(targetOf({ pointsTo: { ...run, taskId }, roleKey: null })).toEqual({
+      to: "/tasks/$taskId",
+      params: { taskId },
+    });
+    expect(targetOf({ pointsTo: run, roleKey: null })).toEqual({ to: "/work/ci" });
+    expect(linkOf({ pointsTo: run })).toEqual({ label: "Open the CI run", url: run.url });
+    expect(linkOf({ pointsTo: { kind: "task", taskId } })).toBeUndefined();
   });
 
   it("opens the chat of whoever speaks an Office kind over Now", () => {

@@ -9,7 +9,7 @@ import {
   type Task,
 } from "@the-office/contracts";
 import { namedTimeWords } from "../time.ts";
-import type { NotificationPerson } from "./notification-channel.ts";
+import type { NotificationLink, NotificationPerson } from "./notification-channel.ts";
 import { needsYouWords } from "./now-words.ts";
 
 /** The product's name: who speaks when no person does, and the tab's title while nothing waits. */
@@ -19,7 +19,7 @@ export const OFFICE_TITLE = "The Office";
  * Where opening a Notification goes: the Task or the Initiative it is about (for a Decision on no
  * Task, the Initiative's Thread it waits in, at its card), a test instance's row in the Test
  * instances fold of its Initiative or, linked to none, its Project's Test targets, an Action run's
- * log in its Action's History, Settings › Updates for an Office update, a Files space at its root
+ * log in its Action's History, Work › CI runs for a failed CI run about no Task, Settings › Updates for an Office update, a Files space at its root
  * for one Unreachable or full, or Now for the Office's own state, with the chat of the person who speaks over it, and for the
  * Stages waiting for a Stand-in Engine, whose card is in Now's Needs you.
  */
@@ -42,6 +42,7 @@ export type NotificationTarget =
       readonly params: { readonly projectId: string; readonly actionKey: string };
       readonly search: { readonly run: string };
     }
+  | { readonly to: "/work/ci" }
   | { readonly to: "/now"; readonly search?: { readonly chat: string } }
   | { readonly to: "/settings/updates" }
   | {
@@ -96,7 +97,13 @@ export function targetOf({
       search: { run: runId },
     };
   }
+  if (pointsTo.taskId === undefined) return { to: "/work/ci" };
   return { to: "/tasks/$taskId", params: { taskId: pointsTo.taskId } };
+}
+
+/** The page outside The Office a Notification links besides what it opens: a failed CI run's. */
+export function linkOf({ pointsTo }: Pick<Notification, "pointsTo">): NotificationLink | undefined {
+  return pointsTo.kind === "ci-run" ? { label: "Open the CI run", url: pointsTo.url } : undefined;
 }
 
 /** The channels in the browser; the phone is pushed to by the service. */

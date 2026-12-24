@@ -1,6 +1,6 @@
 # CI runs section
 
-Covers: the CI runs section of Work, the list of recent CI runs and its pages, Refresh, per-Project problems, the GitHub App permissions prompt, re-running a failed or cancelled run, Start a workflow.
+Covers: the CI runs section of Work, the list of recent CI runs and its pages, Refresh, what came of a failed run, per-Project problems, the GitHub App permissions prompt, re-running a failed or cancelled run, Start a workflow.
 
 ## Where it is
 
@@ -44,6 +44,12 @@ Covers: the CI runs section of Work, the list of recent CI runs and its pages, R
 - The warning badge **Out of date** sits beside the status of every run of a Project whose last refresh failed; hover "The last refresh couldn't read this Project's CI runs, so what it shows may be out of date."
 - **Workflow**: the workflow's own name, also for one that titles its runs itself (`run-name`); a run whose workflow the code host doesn't list shows the run's own name.
 - **Run**: "#<number> · <title>" as a link to the code host, opening in a new tab; "attempt <n>" beside it from the second attempt.
+- Under a failed run's name, what came of it, when it counts ([2.1.1](../2.1.1-projects.md#ci-failure-tasks)):
+  - "Opening a Task…" while its Task is being made, with no link;
+  - **Opened a Task** or **Joined a Task**, linking to the Task page;
+  - "A newer run passed";
+  - "Stopped after 3 fix Tasks".
+- **Not the code's** (warning badge, a button) beside it when the Planner reported so; a press opens a popover with the reason and "What to do: <what to do>".
 - **Project**: the Project chip.
 - **Branch**: the branch in a monospace font ("—" when none), and a **Task** link to the Task page when The Office's Task made the run ([task-page.md](task-page.md)).
 - **Commit**: the first 7 characters of the commit, monospace.
@@ -81,5 +87,5 @@ Covers: the CI runs section of Work, the list of recent CI runs and its pages, R
 
 ## Domain facts
 
-- [Projects](../2.1.1-projects.md).
+- [Projects](../2.1.1-projects.md), [Tasks from failed CI runs](../2.1.1-projects.md#ci-failure-tasks).
 - [Gates and checks](../2.3.3-gates-and-checks.md), [Publish](../2.3.4-publish.md).

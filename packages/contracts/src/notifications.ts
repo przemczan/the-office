@@ -371,6 +371,8 @@ export const notificationKindSchema = z.enum([
   "outcomes.test-instance.failed",
   "outcomes.action-run.succeeded",
   "outcomes.action-run.failed",
+  "outcomes.ci-failure.not-the-codes",
+  "outcomes.ci-failure.limit-reached",
   "office.window.nearly-used",
   "office.window.used-up",
   "office.window.reset",
@@ -447,6 +449,16 @@ export const pointerSchema = z.discriminatedUnion("kind", [
     runId: z.uuid(),
     projectId: z.string().min(1),
     actionKey: z.string().min(1),
+  }),
+  /**
+   * A failed CI run, by its link on the code host: the Task it opened, when the Notification is
+   * about one, else Work › CI runs.
+   */
+  z.object({
+    kind: z.literal("ci-run"),
+    projectId: z.string().min(1),
+    url: z.url(),
+    taskId: z.uuid().optional(),
   }),
   /**
    * A Files space, opened at its root: an Unreachable or full one's Notification (spec §2.17,
@@ -566,6 +578,8 @@ export const userActivityReportSchema = z.object({
       projectId: z.string().min(1),
       actionKey: z.string().min(1),
     }),
+    /** Work › CI runs. */
+    z.object({ kind: z.literal("ci-runs") }),
     z.object({ kind: z.literal("elsewhere") }),
   ]),
   /** The browser's IANA time zone, in which the phone words the times a Notification names. */

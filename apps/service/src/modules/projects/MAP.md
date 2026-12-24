@@ -3,9 +3,10 @@
 ## Owns
 
 - Projects (`projects`): path, Repository URL, mark, Icon and Logo (`project-images/`), install command and commands, install inputs, publishing mode and Publish's before/after lines, default Pipelines (and per Kind), the Pipeline for publishing a branch with its unticked Stages, skills use.
-- Also on a Project: Project limit, Run environment setting, engine levels and own Stand-in list, feature switches (`PROJECT_FEATURE_REGISTRY`), issue settings, Delete branches once merged, Server values route.
+- Also on a Project: Project limit, Run environment setting, engine levels and own Stand-in list, feature switches (`PROJECT_FEATURE_REGISTRY`), issue and CI failure settings, Delete branches once merged, Server values route.
 - Test targets (`test_targets`), Actions' definitions (`actions`), setting-change records (`project_setting_changes`), environment checks (`environment_checks`), Workstation commands (`workstation_command_runs`), git-state operations (`git_state_operations`).
 - Pull requests (`pull_requests`, `PullRequestWatch`, `PullRequestActions`), CI runs (in memory, `CiRunWatch`), manual Workflows, issue links and write-backs (`issue_links`, `issue_write_backs`, `IssueWatch`), Set up test targets chats (`test_targets_chats`).
+- CI failures (`ci_failures`, `ci_workflow_standings`): `CiFailureWatch` decides (rules in `domain/ci-failure.ts`), `CiFailureOpenings` words the Task and its log, `CiFailures` reads them.
 - The Office's own git (`ports/git.ts`, `CommandLineGit`, `GitProcess`), locked per repository: worktrees, base checkouts (`BaseCheckouts`), Initiative branches, clones (`RepositoryClones`), repository files, `Publishing`, `Resolving`, `BranchDeletions`, Publish a branch's checks (`BranchPublicationChecks`), detached checkouts, reads (`GitStates`).
 - Where commands run (`TaskCommandRunner`: host or run environment), the Project-command condition, Agents' commands (`AgentCommands`).
 - Office actions in `ProjectOfficeActions` (`rerun_ci_run`, `start_workflow`, `PROJECT_SETTINGS_OFFICE_ACTIONS`, `SET_UP_RUN_ENVIRONMENT_ACTION`).
@@ -13,10 +14,10 @@
 ## Talks to
 
 - Code hosts through the `CodeHost` port and `CodeHosts` (today `GitHubCodeHost` over the github module's `GitHubPullRequests`/`GitHubIssues`); Office identity's `RemoteNeeds`.
-- Serves Work (`ProjectService`, `TaskWorktrees`, `GitStates`, `GitStateOperations`, by `useExisting` `InitiativeBranches` as `ProjectInitiativeBranches` and `BranchPublicationChecks` as `ProjectBranchPublications`, `ProjectsFromRepositories` as `NewProjects`, `BranchDeletions`, `PullRequestRecords`).
+- Serves Work (`ProjectService`, `TaskWorktrees`, `GitStates`, `GitStateOperations`, by `useExisting` `InitiativeBranches` as `ProjectInitiativeBranches` and `BranchPublicationChecks` as `ProjectBranchPublications`, `ProjectsFromRepositories` as `NewProjects`, `BranchDeletions`, `PullRequestRecords`, `CiFailures` as `TaskCiFailures`).
 - Serves Pipelines (`TaskWorktrees` as `TaskGit`/`TaskCommands`/`TaskPublishing`, `ProjectService` as `ProjectDefaults`), Conversations (`BaseCheckouts`, `ProjectRecords`, `ProjectService.outputMaskOf`, `EnvironmentChecks`).
 - Serves Devices (`startRunEnvironment`, `PairingDefinitionExports`), Test instances (`TestInstanceCheckouts`), Actions (`ActionRunSettings`, `ActionRunCheckouts`, `ActionWorkflows`), Activity and Notifications (watches, `needingAttention`).
-- Registries others fill (Projects can't import them): `TaskBases`, `IssueTasks`, `TestTargetsSetUpTasks` (Work); `TestTargetsChatThreads`, `SessionPeople`, `RunEnvironmentSwitchRegistry` (Conversations/Run environments).
+- Registries others fill (Projects can't import them): `TaskBases`, `IssueTasks`, `CiFailureTasks`, `TestTargetsSetUpTasks` (Work); `TestTargetsChatThreads`, `SessionPeople`, `RunEnvironmentSwitchRegistry` (Conversations/Run environments).
 - More registries: `TaskRunEnvironments`, `RunEnvironmentSetUpRegistry`, `DevcontainerServices`, `TaskRunEnvironmentRunner` (Run environments); `ProjectDeviceLines` (Devices); `ActionLastRuns` (Actions); `EngineLevelsChecks` (People); `ProjectSpaceRegistry` (Files).
 - `UserNames`→`Users.namesOf`.
 - Engine (`EngineModels`, `EngineReferenceLock`, `EngineReferenceMoves` via `ProjectLevelMoves`), `KnownPipelines`→`PipelineLibrary`, Skills, MCP servers, Busy work. Bindings in [app.module.ts](../../app.module.ts).
@@ -34,15 +35,15 @@
 - A held Task's worktree is detached while a Publish a branch Task holds its `office/<id>`; only `releaseSourceBranch`/`reattachHeldWorktree` reattach it, which Pipelines calls (Projects can't hear `TaskStateChanged`).
 - A pull request row ends only through `PullRequestRepository.end` (never `save`), and only who ended it publishes.
 - Watches (pull requests, CI runs) list every Project: tests build them over their own Projects on a fake GitHub (`pull-request-watch.fixtures.ts`, `ci-run-watch.fixtures.ts`); non-uuid Task ids use `PullRequestRepositoryForTests`.
+- A CI failure is claimed with its Task's id before the Task is made, so a round cut short is finished, never doubled; the code host's words are masked before they are kept.
 - Secret values never leave the service (`shownEnvironment`, `shownTestTargets`); a Proposal carries them by name, values kept from the row. Output goes through one `OutputMask`.
 - Every everyday setting change is recorded in `project_setting_changes` only by the repository saving it, in the same transaction; callers pass who, never a summary; summaries never name a value.
 - `BaseCheckouts.refresh` calls made during a sweep share the next sweep (the running one may have fetched before them); a base already at the fresh commit isn't checked out; a Project whose folder is gone is skipped.
 - `Worktrees.open` and `installOnce` lock per path under two `KeyedLocks` (this process).
 - A set command is never cleared (only at add may one be blank); a key never changes (Pipelines name it); `install` and `publish` are reserved. Nothing runs a blank line (`could-not-run`, `no-command`, `skipped`).
 - The Pipeline for publishing a branch: a null `pipelineId` is the built-in `PUBLISH_A_BRANCH_PIPELINE`, looked up by that id only (never a user's Pipeline of the same name); none in the library reads as unset.
-- Its ticks store the unticked Stage keys (every other Stage is ticked); a new Pipeline resets them, a Publish Stage is never unticked, and removing a command it runs is refused.
-- The default Pipeline must run there: removing a command it (or a Kind default) runs is refused.
-- Test handling goes by command kind, not key; a condition command runs once, leaving the work as it was.
+- Its ticks store the unticked Stage keys (every other Stage is ticked).
+- Test handling goes by command kind, not key.
 - `CommandRun.output` is filtered, `wholeOutput` the last 64 KB; the 16 MB tail feeds both, don't shrink it.
 - An install record holds where it ran (host or image key); a run environment failure is `could-not-run`, never a host run.
 - An Agent's command runs as given (Pipelines judged it); on the host it runs in the Agents' Bash (`inAgentBash`), never the Project's shell.
@@ -50,11 +51,10 @@
 - An image's bytes never change (new id per upload); keep the content route's headers (they stop an SVG's script).
 - Starting git is slow: never per Project on each list. `ProjectIssueHosts` keeps each remote URL until `Git.trackingMarkOf` changes (a removed folder's too); the CI run and pull request watches read it.
 - `GitProcess.output` decodes UTF-8: read pictures with `bytes`; ask `sizeOf` first (64 MB cap). `ls-tree` by a literal pathspec.
-- Clones are made in a hidden folder, moved when complete; an empty repository gets one "Initial commit" (pushed for a clone).
-- A switched-off feature refuses with `FeatureSwitchedOff` (a `ProjectRefused`); a retired one needs no migration.
-- Test instances (`OFFICE_TEST_INSTANCE`) refuse pushes, pull request opens, merges and closes (`TestInstanceRefused`).
+- Clones are made in a hidden folder, moved when complete.
+- A switched-off feature refuses with `FeatureSwitchedOff` (a `ProjectRefused`).
+- Test instances (`OFFICE_TEST_INSTANCE`) refuse with `TestInstanceRefused`, and never schedule `CiFailureWatch`.
 - Engine level saves hold `EngineReferenceLock`, publishing after release; the own Stand-in list changes one at a time (`useOwnStandIns`, `placeStandIn`, `removeStandIn`), never saved whole. Old engine columns stay unread for a rollback; Proposals and `set_by` keep shapes the release before reads.
-- Workstation command rules read the text only; approval is the guard.
 - `GitStateOperations` rejudges under `exclusively`; Work starts a Task's row; `started` rows end `interrupted` at start.
 - A release before the `reopen` write-back sends a non-comment action as a close.
 - `PostgresProjectRepository.find`/`list` go through platform `readOnce`; writes through `forgettingReads`.
@@ -69,15 +69,16 @@
 
 ## Public entry (`index.ts`)
 
-BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPublicationChoices, BranchPublicationRequest, CommittedFiles, InitiativeBranches, InitiativeBranchMaking, ProjectFeatures, ProjectRecords, ProjectDeviceLines, ProjectDeviceLine, ProjectDeviceLister, ProjectService, ProjectSettingChanges, ProjectSetting, ProjectSettingChange, SettingChangedBy, SettingChangeUser, PullRequestRecords, PullRequest, EngineLevelsChecks, EngineLevelsCheck, EngineLevelsSave, RunEnvironmentSetUpRegistry, RunEnvironmentSetUp, SessionPeople, ProjectSpaceRegistry, ProjectSpaceSource, ProjectSpaceOfProject, ProjectSpaceState, SessionPeopleSource, ActedBy, ActingPerson, ActingUser, RunEnvironmentSwitchRegistry, RunEnvironmentSwitch, DevcontainerServices, DevcontainerServicesReader, TestTargets, InstallTargetLaunchSettings, RunTargetLaunchSettings, TestTargetCommandBefore, TestTargetLaunchSettings, TestTargetsChatThreads, TestTargetsChatThreadSource, TestTargetsChatThreadStart, TestTargetsChatProposal, TestTargetsChatThread, TestTargetsSetUpTasks, TestTargetsSetUpTask, TestTargetsSetUpTaskLookup, TestInstanceCheckouts, WorkstationBuild, WorkstationBuildEnd, PairingDefinitionExports, ExportedDefinition, DEFAULT_PORT_VARIABLE, EditedTestTarget, InstallTestTarget, RunTestTarget, TestTarget, TestTargetField, TestTargetSetter, EntryPoint, ProjectActions, ActionLastRuns, ActionLastRun, ActionLastRunReader, ActionRunCheckouts, ActionRunCommandEnd, ActionRunCommandLine, ActionRunTip, ActionRunVariable, WorkstationActionRun, ActionRunSettings, ActionRunProject, ProjectCommandRunSettings, ActionWorkflows, ActionCiRun, ActionWorkflowStart, CiRunStatus, CommandOutcome, ProjectEnvironment, ProjectVariable, Action, ActionField, ActionFields, ActionKind, ActionSetter, ProjectCommandActionSettings, TestTargetActionSettings, WorkflowActionSettings, ACTION_TIME_LIMIT_MINUTES, ACTION_RESERVED_VARIABLES, ActionsToPropose, ProposedAction, ProposedActions, ProposedTestTarget, ProposedTestTargetFields, ProposedTestTargets, TestTargetsToPropose, ProjectsFromRepositories, STAGE_RUNS_FILE_VARIABLE, TaskRunEnvironments, CommandWait, TaskRunEnvironmentCommand, TaskInRunEnvironment, TaskRunEnvironmentRunner, RunEnvironmentInstall, FinishedCommand, OutputMask, SecretValue, TaskWorktrees, SessionWorktree, BranchCheckout, TaskBases, TaskBaseLookup, IssueTasks, IssueTaskCreator, NewIssueTask, IssueWriteBack, IssueDropReason, IssueUser, TaskBase, GitStates, AHEAD_SUBJECTS_LIMIT, UNCOMMITTED_PATHS_LIMIT, AheadBehind, BranchGitStateRead, BranchState, CheckoutKind, CheckoutPlace, KeptRef, OwnCheckoutState, ProjectGitStateRead, RepositoryRead, RepositoryWorktree, TargetStanding, TaskGitStateRead, UncommittedPaths, WorktreeHead, WorktreeLine, WorktreeState, GitStateOperations, DetachOfficeCloneInput, DiscardChangesInput, FastForwardBranchInput, GitStateOperationAnswer, GitStateOperationRequest, ReleaseWorktreeInput, TaskGitStateOperationRecordStart, DISCARD_PATHS_LIMIT, FORMER_USER, GIT_STATE_OPERATION_KINDS, GIT_STATE_OPERATION_OUTCOME_WORDS, gitStateAuthorOf, GitStateMadeBy, GitStateOperationAuthor, GitStateOperationEnd, GitStateOperationKind, GitStateOperationOutcome, GitStateOperationRecord, GitStateSnapshot, NamedGitStateOperationRecord, TaskGitStateOperationKind, GitStateOperationRecorded, allowedByConsultant, discardApprovalLines, gitStateOperationWords, releaseApprovalLines, PublishingBranchPush, WorkstationCommandFinished, WorkstationCommandRunRecord, WorkstationCommands, WorkstationCommandRequest, EnvironmentCheckFinished, EnvironmentCheckProgressed, EnvironmentCheckStarted, ProjectAdded, ProjectAfterPublishingCommandChanged, ProjectBeforePublishingCommandChanged, ProjectCommandAdded, ProjectCommandChanged, ProjectCommandRemoved, ProjectDefaultPipelineChanged, ProjectEngineChanged, ProjectEnvironmentChanged, ProjectImageChanged, ProjectInstallCommandChanged, ProjectInstallInputsChanged, ProjectLimitChanged, ProjectMarkChanged, ProjectRenamed, ProjectPipelineForPublishingABranchChanged, ProjectPublishingModeChanged, ProjectDeleteMergedBranchesChanged, ProjectRunEnvironmentChanged, ProjectSkillUseChanged, ProjectTestTargetsChanged, ProjectActionsChanged, ProjectUseProjectSkillsChanged, ProjectFeaturesChanged, PUBLISH_A_BRANCH_PIPELINE, NewProject, ProjectCommand, ProjectCommandFields, ProjectCommandKind, ModelEffort, ProjectEngine, ProjectEngineDefault, ProjectEnginePerson, ProjectStandIns, RunEnvironmentAnswer, RunEnvironmentSetting, EnvironmentChecks, AwaitedEnvironmentCheckOptions, EnvironmentCheckOptions, CiRunWatch, CiRun, CiRunList, PullRequestWatch, PullRequestList, EnvironmentCheck, CiRunsChecked, PullRequestClosed, PullRequestsChecked, PullRequestMerged, PullRequestOpened, PullRequestReopened, PullRequestEndedBy, MergeMethod, ProjectNotFound, ProjectRefused, FeatureSwitchedOff, PROJECT_FEATURES, isFeatureOn, switchedOffWords, ProjectFeature, ProjectFeatureStates, ProjectFeatureSwitches, TestInstanceRefused, RefusedInTestInstance, commandEditsProblems, CommandEdit, commandEditsOfProposed, proposedCommands, CommandsToPropose, ProposedCommand, ProposedCommands, ProjectsModule
+BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPublicationChoices, BranchPublicationRequest, CommittedFiles, InitiativeBranches, InitiativeBranchMaking, ProjectFeatures, ProjectRecords, ProjectDeviceLines, ProjectDeviceLine, ProjectDeviceLister, ProjectService, ProjectSettingChanges, ProjectSetting, ProjectSettingChange, SettingChangedBy, SettingChangeUser, PullRequestRecords, PullRequest, EngineLevelsChecks, EngineLevelsCheck, EngineLevelsSave, RunEnvironmentSetUpRegistry, RunEnvironmentSetUp, SessionPeople, ProjectSpaceRegistry, ProjectSpaceSource, ProjectSpaceOfProject, ProjectSpaceState, PersonCard, SessionPeopleSource, ActedBy, ActingPerson, ActingUser, RunEnvironmentSwitchRegistry, RunEnvironmentSwitch, DevcontainerServices, DevcontainerServicesReader, TestTargets, InstallTargetLaunchSettings, RunTargetLaunchSettings, TestTargetCommandBefore, TestTargetLaunchSettings, TestTargetsChatThreads, TestTargetsChatThreadSource, TestTargetsChatThreadStart, TestTargetsChatProposal, TestTargetsChatThread, TestTargetsSetUpTasks, TestTargetsSetUpTask, TestTargetsSetUpTaskLookup, TestInstanceCheckouts, WorkstationBuild, WorkstationBuildEnd, PairingDefinitionExports, ExportedDefinition, DEFAULT_PORT_VARIABLE, EditedTestTarget, InstallTestTarget, RunTestTarget, TestTarget, TestTargetField, TestTargetSetter, EntryPoint, ProjectActions, ActionLastRuns, ActionLastRun, ActionLastRunReader, ActionRunCheckouts, ActionRunCommandEnd, ActionRunCommandLine, ActionRunTip, ActionRunVariable, WorkstationActionRun, ActionRunSettings, ActionRunProject, ProjectCommandRunSettings, ActionWorkflows, ActionCiRun, ActionWorkflowStart, CiRunStatus, CommandOutcome, ProjectEnvironment, ProjectVariable, Action, ActionField, ActionFields, ActionKind, ActionSetter, ProjectCommandActionSettings, TestTargetActionSettings, WorkflowActionSettings, ACTION_TIME_LIMIT_MINUTES, ACTION_RESERVED_VARIABLES, ActionsToPropose, ProposedAction, ProposedActions, ProposedTestTarget, ProposedTestTargetFields, ProposedTestTargets, TestTargetsToPropose, ProjectsFromRepositories, STAGE_RUNS_FILE_VARIABLE, TaskRunEnvironments, CommandWait, TaskRunEnvironmentCommand, TaskInRunEnvironment, TaskRunEnvironmentRunner, RunEnvironmentInstall, FinishedCommand, OutputMask, SecretValue, TaskWorktrees, SessionWorktree, BranchCheckout, TaskBases, TaskBaseLookup, IssueTasks, IssueTaskCreator, NewIssueTask, CiFailureTasks, CiFailureTaskMaker, CiFailureTaskStanding, NewCiFailureTask, CiFailures, CiFailuresOfTask, CiFailureLimitReached, CiFailureNotTheCodes, CiFailuresChanged, CiFailure, NotTheCodes, CI_FAILURE_TASKS_IN_A_ROW, IssueWriteBack, IssueDropReason, IssueUser, TaskBase, GitStates, AHEAD_SUBJECTS_LIMIT, UNCOMMITTED_PATHS_LIMIT, AheadBehind, BranchGitStateRead, BranchState, CheckoutKind, CheckoutPlace, KeptRef, OwnCheckoutState, ProjectGitStateRead, RepositoryRead, RepositoryWorktree, TargetStanding, TaskGitStateRead, UncommittedPaths, WorktreeHead, WorktreeLine, WorktreeState, GitStateOperations, DetachOfficeCloneInput, DiscardChangesInput, FastForwardBranchInput, GitStateOperationAnswer, GitStateOperationRequest, ReleaseWorktreeInput, TaskGitStateOperationRecordStart, DISCARD_PATHS_LIMIT, FORMER_USER, GIT_STATE_OPERATION_KINDS, GIT_STATE_OPERATION_OUTCOME_WORDS, gitStateAuthorOf, GitStateMadeBy, GitStateOperationAuthor, GitStateOperationEnd, GitStateOperationKind, GitStateOperationOutcome, GitStateOperationRecord, GitStateSnapshot, NamedGitStateOperationRecord, TaskGitStateOperationKind, GitStateOperationRecorded, allowedByConsultant, discardApprovalLines, gitStateOperationWords, releaseApprovalLines, PublishingBranchPush, WorkstationCommandFinished, WorkstationCommandRunRecord, WorkstationCommands, WorkstationCommandRequest, EnvironmentCheckFinished, EnvironmentCheckProgressed, EnvironmentCheckStarted, ProjectAdded, ProjectAfterPublishingCommandChanged, ProjectBeforePublishingCommandChanged, ProjectCommandAdded, ProjectCommandChanged, ProjectCommandRemoved, ProjectDefaultPipelineChanged, ProjectEngineChanged, ProjectEnvironmentChanged, ProjectImageChanged, ProjectInstallCommandChanged, ProjectInstallInputsChanged, ProjectLimitChanged, ProjectMarkChanged, ProjectRenamed, ProjectPipelineForPublishingABranchChanged, ProjectPublishingModeChanged, ProjectDeleteMergedBranchesChanged, ProjectRunEnvironmentChanged, ProjectSkillUseChanged, ProjectTestTargetsChanged, ProjectActionsChanged, ProjectUseProjectSkillsChanged, ProjectFeaturesChanged, PUBLISH_A_BRANCH_PIPELINE, NewProject, ProjectCommand, ProjectCommandFields, ProjectCommandKind, ModelEffort, ProjectEngine, ProjectEngineDefault, ProjectEnginePerson, ProjectStandIns, RunEnvironmentAnswer, RunEnvironmentSetting, EnvironmentChecks, AwaitedEnvironmentCheckOptions, EnvironmentCheckOptions, CiRunWatch, CiRun, CiRunList, PullRequestWatch, PullRequestList, EnvironmentCheck, CiRunsChecked, PullRequestClosed, PullRequestsChecked, PullRequestMerged, PullRequestOpened, PullRequestReopened, PullRequestEndedBy, MergeMethod, ProjectNotFound, ProjectRefused, FeatureSwitchedOff, PROJECT_FEATURES, isFeatureOn, switchedOffWords, ProjectFeature, ProjectFeatureStates, ProjectFeatureSwitches, TestInstanceRefused, RefusedInTestInstance, commandEditsProblems, CommandEdit, commandEditsOfProposed, proposedCommands, CommandsToPropose, ProposedCommand, ProposedCommands, ProjectsModule
 
 ## Domain events
 
+- `domain/ci-failure-events.ts`: CiFailuresChanged, CiFailureLimitReached, CiFailureNotTheCodes
 - `domain/ci-run-events.ts`: CiRunsChecked
 - `domain/environment-check-events.ts`: EnvironmentCheckStarted, EnvironmentCheckProgressed, EnvironmentCheckFinished
 - `domain/git-state-operation-events.ts`: GitStateOperationRecorded
 - `domain/issue-link-events.ts`: IssuesImported, IssueLinkChanged
-- `domain/project-events.ts`: ProjectAdded, ProjectInstallCommandChanged, ProjectBeforePublishingCommandChanged, ProjectAfterPublishingCommandChanged, ProjectCommandAdded, ProjectCommandChanged, ProjectCommandRemoved, ProjectInstallInputsChanged, ProjectEnvironmentChanged, ProjectDeleteMergedBranchesChanged, ProjectAskWhenNotReportedMetChanged, ProjectPublishingModeChanged, ProjectRunEnvironmentChanged, ProjectLimitChanged, ProjectRenamed, ProjectMarkChanged, ProjectImageChanged, ProjectDefaultPipelineChanged, ProjectPipelineForPublishingABranchChanged, ProjectKindDefaultPipelineChanged, ProjectIssueSettingsChanged, ProjectFeaturesChanged, ProjectEngineChanged, ProjectUseProjectSkillsChanged, ProjectSkillUseChanged, ProjectTestTargetsChanged, ProjectActionsChanged
+- `domain/project-events.ts`: ProjectAdded, ProjectInstallCommandChanged, ProjectBeforePublishingCommandChanged, ProjectAfterPublishingCommandChanged, ProjectCommandAdded, ProjectCommandChanged, ProjectCommandRemoved, ProjectInstallInputsChanged, ProjectEnvironmentChanged, ProjectDeleteMergedBranchesChanged, ProjectAskWhenNotReportedMetChanged, ProjectPublishingModeChanged, ProjectRunEnvironmentChanged, ProjectLimitChanged, ProjectRenamed, ProjectMarkChanged, ProjectImageChanged, ProjectDefaultPipelineChanged, ProjectPipelineForPublishingABranchChanged, ProjectKindDefaultPipelineChanged, ProjectIssueSettingsChanged, ProjectCiFailureSettingsChanged, ProjectFeaturesChanged, ProjectEngineChanged, ProjectUseProjectSkillsChanged, ProjectSkillUseChanged, ProjectTestTargetsChanged, ProjectActionsChanged
 - `domain/pull-request-events.ts`: PullRequestOpened, PullRequestMerged, PullRequestClosed, PullRequestReopened, PullRequestsChecked, PullRequestBranchPushed
 - `domain/repository-clone-events.ts`: RepositoryCloneStarted, RepositoryCloneProgressed, RepositoryCloneFinished
 - `domain/test-targets-chat-events.ts`: TestTargetsChatAsked
@@ -85,6 +86,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 
 ## HTTP routes (under `/api`)
 
+- `GET /ci-failures`: CiFailuresController.ofTask
 - `GET /ci-runs`: CiRunsController.list
 - `POST /ci-runs/refresh`: CiRunsController.refresh
 - `GET /projects/:projectId/workflows`: CiRunsController.workflows
@@ -132,6 +134,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 ## Tables
 
 - `adapters/postgres/actions.schema.ts`: actions
+- `adapters/postgres/ci-failures.schema.ts`: ci_failures, ci_workflow_standings
 - `adapters/postgres/environment-checks.schema.ts`: environment_checks
 - `adapters/postgres/git-state-operations.schema.ts`: git_state_operations
 - `adapters/postgres/issue-links.schema.ts`: issue_links, issue_write_backs
@@ -175,6 +178,8 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 ### adapters/http/
 
 - `acted-by-responses.ts`: toAuthorResponse
+- `ci-failure-responses.ts`: toCiRunFailureResponse, toTaskCiFailureResponse
+- `ci-failures.controller.ts`: CiFailuresController
 - `ci-runs.controller.ts`: CiRunsController
 - `environment-checks.controller.fixtures.ts`: PASSES, FAILS, NEEDS_GREETING, SLEEPS, GREETING, states, CHECK_TIMEOUT, environmentChecksHttp
 - `environment-checks.controller.ts`: EnvironmentChecksController
@@ -222,10 +227,12 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 ### adapters/postgres/
 
 - `actions.schema.ts`: actions
+- `ci-failures.schema.ts`: ciFailures, ciWorkflowStandings
 - `environment-checks.schema.ts`: environmentChecks
 - `git-state-operations.schema.ts`: gitStateOperations
 - `issue-links.schema.ts`: issueLinks, issueWriteBacks
 - `postgres-action-repository.ts`: PostgresActionRepository
+- `postgres-ci-failure-repository.ts`: PostgresCiFailureRepository
 - `postgres-environment-check-repository.ts`: PostgresEnvironmentCheckRepository
 - `postgres-git-state-operation-repository.ts`: PostgresGitStateOperationRepository
 - `postgres-issue-link-repository.ts`: PostgresIssueLinkRepository
@@ -244,7 +251,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `test-targets-chats.schema.ts`: testTargetsChats
 - `test-targets.schema.ts`: testTargets
 - `workstation-command-runs.schema.ts`: workstationCommandRuns
-- Tests: actions-migration.test.ts, postgres-action-repository.test.ts, postgres-git-state-operation-repository.test.ts, postgres-issue-link-repository.test.ts, postgres-project-repository.full.test.ts, postgres-project-repository.test.ts, postgres-pull-request-repository.test.ts, postgres-test-target-repository.test.ts, postgres-workstation-command-run-repository.test.ts, project-commands-migration.test.ts, project-engine-migration.test.ts, project-features-migration.test.ts, project-image-versions-migration.test.ts, pull-request-merge-method-migration.test.ts, run-environment-migration.test.ts
+- Tests: actions-migration.test.ts, postgres-action-repository.test.ts, postgres-ci-failure-repository.test.ts, postgres-git-state-operation-repository.test.ts, postgres-issue-link-repository.test.ts, postgres-project-repository.full.test.ts, postgres-project-repository.test.ts, postgres-pull-request-repository.test.ts, postgres-test-target-repository.test.ts, postgres-workstation-command-run-repository.test.ts, project-commands-migration.test.ts, project-engine-migration.test.ts, project-features-migration.test.ts, project-image-versions-migration.test.ts, pull-request-merge-method-migration.test.ts, run-environment-migration.test.ts
 
 ### adapters/shell/
 
@@ -271,6 +278,12 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `branch-publication-checks.ts`: BranchPublicationAction, BranchPublicationRequest, PublishableBranchKind, BranchPublicationChoices, BranchPublicationChecks, suggestedMessage
 - `branch-publishing.ts`: BranchPublishing
 - `branch-updates.ts`: UncommittedChangesInWorktree, BranchUpdates
+- `ci-failure-fixes.ts`: CiFailureFixes
+- `ci-failure-openings.ts`: MOST_JOB_LOGS_READ, CiFailureOpenings
+- `ci-failure-tasks.ts`: NewCiFailureTask, CiFailureTaskStanding, CiFailureTaskMaker, CiFailureTasks
+- `ci-failure-watch.fixtures.ts`: SWITCHED_ON_AT, minute, commitOf, aRun, CiRunsForTests, CiHostForTests, CiHostOfEveryProject, HistoryForTests, CiFailureTaskMakerForTests
+- `ci-failure-watch.ts`: CI_FAILURE_WATCH, CI_FAILURE_WATCH_EVERY, CiFailureWatch
+- `ci-failures.ts`: CiFailuresOfTask, CiFailures
 - `ci-run-watch.ts`: CI_RUN_WATCH, CI_RUN_WATCH_EVERY, IDLE_CI_RUNS_EVERY, CI_REFRESH_AT_MOST_EVERY, EXPECTED_RUN_WITHIN, CI_RUNS_LISTED, CiRunProblem, CiRun, CiRunListing, CiRunList, ProjectOnHost, CiRunWatch
 - `code-hosts.ts`: CodeHosts
 - `command-environment.ts`: commandEnvironment
@@ -279,6 +292,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `devcontainer-services.ts`: DevcontainerServicesReader, DevcontainerServices
 - `engine-levels-checks.ts`: EngineLevelsSave, EngineLevelsCheck, EngineLevelsChecks
 - `environment-checks.ts`: EnvironmentCheckOptions, AwaitedEnvironmentCheckOptions, EnvironmentChecks
+- `fetched-commits.ts`: FetchedCommits
 - `first-commits.ts`: FIRST_COMMIT_MESSAGE, FirstCommits
 - `folder-paths.ts`: isInside, realPathOf
 - `git-state-operations.ts`: GitStateOperationRequest, ReleaseWorktreeInput, DiscardChangesInput, DetachOfficeCloneInput, FastForwardBranchInput, TaskGitStateOperationRecordStart, GitStateOperationAnswer, GitStateOperations
@@ -340,7 +354,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `workflow-starts.ts`: WorkflowStarted, WorkflowStarts
 - `workstation-commands.ts`: RUNS_LISTED, WorkstationCommandRequest, WorkstationCommands
 - `worktrees.ts`: BaseBranch, TaskWorktree, BranchCheckout, InstallOptions, TaskInstallOptions, Installation, TaskChanges, ThrowawayWorktree, Worktrees
-- Tests: action-run-checkouts.test.ts, action-run-settings.test.ts, agent-commands.full.test.ts, base-checkouts.full.test.ts, branch-deletions.test.ts, branch-publication.test.ts, branch-updates.full.test.ts, ci-run-watch.full.test.ts, ci-run-watch.test.ts, command-environment.full.test.ts, committed-files.test.ts, environment-checks.test.ts, git-state-operations.test.ts, git-states.full.test.ts, initiative-branches.test.ts, initiative-task-branches.full.test.ts, issues.test.ts, local-repositories.full.test.ts, pairing-definition-exports.test.ts, project-actions.test.ts, project-checks.full.test.ts, project-images.full.test.ts, project-issue-hosts.full.test.ts, project-levels-engine-removal.full.test.ts, project-records.full.test.ts, project-service-commands.test.ts, publishing-auto-mode.test.ts, publishing-branch-only.full.test.ts, publishing-conflict-resolution.full.test.ts, publishing-conflict-resolution.test.ts, publishing-initiative-branch.test.ts, publishing-issue-fixes.test.ts, publishing-merge.full.test.ts, publishing-merge.test.ts, publishing-publish-branch.test.ts, publishing-publishing-task.test.ts, publishing-pull-request.full.test.ts, publishing-pull-request.test.ts, publishing-test-instance.test.ts, pull-request-actions.test.ts, pull-request-watch.full.test.ts, pull-request-watch.test.ts, repositories-by-url.full.test.ts, repository-files.full.test.ts, repository-url.full.test.ts, resolving.full.test.ts, script-commands.full.test.ts, target-branch.test.ts, task-command-runner.test.ts, test-instance-checkouts.test.ts, workstation-commands.test.ts, worktrees.full.test.ts, worktrees.test.ts
+- Tests: action-run-checkouts.test.ts, action-run-settings.test.ts, agent-commands.full.test.ts, base-checkouts.full.test.ts, branch-deletions.test.ts, branch-publication.test.ts, branch-updates.full.test.ts, ci-failure-watch.test.ts, ci-failures.test.ts, ci-run-watch.full.test.ts, ci-run-watch.test.ts, command-environment.full.test.ts, committed-files.test.ts, environment-checks.test.ts, git-state-operations.test.ts, git-states.full.test.ts, initiative-branches.test.ts, initiative-task-branches.full.test.ts, issues.test.ts, local-repositories.full.test.ts, pairing-definition-exports.test.ts, project-actions.test.ts, project-checks.full.test.ts, project-images.full.test.ts, project-issue-hosts.full.test.ts, project-levels-engine-removal.full.test.ts, project-records.full.test.ts, project-service-commands.test.ts, publishing-auto-mode.test.ts, publishing-branch-only.full.test.ts, publishing-conflict-resolution.full.test.ts, publishing-conflict-resolution.test.ts, publishing-initiative-branch.test.ts, publishing-issue-fixes.test.ts, publishing-merge.full.test.ts, publishing-merge.test.ts, publishing-publish-branch.test.ts, publishing-publishing-task.test.ts, publishing-pull-request.full.test.ts, publishing-pull-request.test.ts, publishing-test-instance.test.ts, pull-request-actions.test.ts, pull-request-watch.full.test.ts, pull-request-watch.test.ts, repositories-by-url.full.test.ts, repository-files.full.test.ts, repository-url.full.test.ts, resolving.full.test.ts, script-commands.full.test.ts, target-branch.test.ts, task-command-runner.test.ts, test-instance-checkouts.test.ts, workstation-commands.test.ts, worktrees.full.test.ts, worktrees.test.ts
 
 ### domain/
 
@@ -348,6 +362,13 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `action.ts`: ACTION_KINDS, ActionKind, ACTION_KIND_NAMES, ACTION_NAME_MAX_LENGTH, ACTION_TIME_LIMIT_MINUTES, ACTION_RESERVED_VARIABLES, ACTION_FIELDS, ActionField, ProjectCommandActionSettings, TestTargetActionSettings, WorkflowActionSettings, ActionFields, ActionSetter, ActionSetBy, Action, ActionContext, actionLabel, workflowFileName, trimmedAction, markedAction, editedActions, sameSettings, sameField, changedFields, setByAfter, sameActions, removedKeys, actionProblems, reservedVariableProblems, reservedEnvironmentProblems
 - `branch-deletion.ts`: BranchOwner, BranchCopy, BranchWork, BranchDeletionPreview, BranchDeletionRequest, BranchDeletion, BRANCH_WORK_SUBJECTS, DELETABLE_BRANCH_PREFIXES, sameCopies
 - `branch-update.ts`: ConflictHandling, BranchUpdate
+- `ci-failure-events.ts`: CiFailuresChanged, NotifiedCiRun, CiFailureLimitReached, CiFailureNotTheCodes
+- `ci-failure-record.ts`: CiFailureOutcome, CiWorkflowOnBranch, NotTheCodes, CiFailure, orderOf
+- `ci-failure-settings.ts`: CiFailureSettings, DEFAULT_CI_FAILURE_SETTINGS, CiFailureSettingsChange, changedCiFailureSettings
+- `ci-failure-task.ts`: COMMITS_LISTED_WITHOUT_A_PASS, MOST_COMMITS_LISTED, FailedCiJob, CiFailureCommit, CiFailureFacts, ciFailureTaskTitle, ciFailureDescription, asCode
+- `ci-failure.fixtures.ts`: aCiFailure
+- `ci-failure.ts`: CI_FAILURE_TASKS_IN_A_ROW, CiBranchGroup, CiRunOrder, CiFailureRun, isNewerRun, countedOn, failedSince, CiWorkflowStanding, newerRunOf, NO_CI_WORKFLOW_STANDING, afterPass, LastCiFailureTask, CiFailureDecision, decideCiFailure
+- `ci-log-extract.ts`: CI_LOG_PER_JOB, CI_LOG_PER_TASK, CI_LOG_NOTICE, CiJobLog, ciLogExtract, asCiLogFile
 - `ci-run-events.ts`: CiRunsChecked
 - `ci-run.ts`: CiRunStatus, CiRunJobs, CiRunFacts, ensureRerunnable, isGoing, taskIdOf
 - `command-run.ts`: CommandOutcome, CommandRun, filteredOutput, wholeOutputOf
@@ -368,10 +389,10 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `merge-method.ts`: MERGE_METHODS, MergeMethod, RecommendedMergeMethod, recommendedMergeMethod
 - `output-mask.ts`: SecretValue, MaskedChunks, OutputMask
 - `pipeline-commands.ts`: PipelineCommands, defaultPipelineOwnerProblems, missingPipelineCommandsProblems, publishingPipelineOwnerProblems, namedByPublishingPipelineProblems, namedByDefaultPipelineProblems
-- `project-changes.ts`: ProjectChange, ProjectChanges, asProjectChanges, CommandEdit, removedKeysOf, changeCommandsBy, commandEditsProblems, moveEngineLevels, addProject, changeInstallCommand, changePublishingLine, addCommand, changeCommand, removeCommand, changeInstallInputs, changeEnvironment, changeDeleteMergedBranches, changeAskWhenNotReportedMet, changePublishingMode, changeRunEnvironment, finishRunEnvironmentSetUp, changeProjectLimit, renameProject, changeMark, changeImage, changeDefaultPipeline, changeKindDefaultPipeline, PublishingStage, changePipelineForPublishingABranch, changeIssueSettings, changeFeatures, changeProjectEngine, useOwnStandIns, placeStandIn, removeStandIn, changeUseProjectSkills, changeProjectSkillUse
+- `project-changes.ts`: ProjectChange, ProjectChanges, asProjectChanges, CommandEdit, removedKeysOf, changeCommandsBy, commandEditsProblems, moveEngineLevels, addProject, changeInstallCommand, changePublishingLine, addCommand, changeCommand, removeCommand, changeInstallInputs, changeEnvironment, changeDeleteMergedBranches, changeAskWhenNotReportedMet, changePublishingMode, changeRunEnvironment, finishRunEnvironmentSetUp, changeProjectLimit, renameProject, changeMark, changeImage, changeDefaultPipeline, changeKindDefaultPipeline, PublishingStage, changePipelineForPublishingABranch, changeIssueSettings, changeCiFailureSettings, changeFeatures, changeProjectEngine, useOwnStandIns, placeStandIn, removeStandIn, changeUseProjectSkills, changeProjectSkillUse
 - `project-engine.ts`: ProjectEngineChange, projectEngineProblems, forceOfferedBy, sameProjectEngine, sameStandIns, sameDefault
 - `project-environment.ts`: ProjectVariable, ProjectEnvironment, VariableEdit, ProjectEnvironmentEdit, ShownVariable, ShownEnvironment, UNCHANGED_ENVIRONMENT, SECRET_VALUE_MIN_LENGTH, editedEnvironment, shownEnvironment, trimmedEnvironment, environmentProblems, variableValueProblems, repeatedNameProblems, VARIABLE_NAME, variableNameProblem, sameEnvironment
-- `project-events.ts`: ProjectAdded, ProjectInstallCommandChanged, ProjectBeforePublishingCommandChanged, ProjectAfterPublishingCommandChanged, ProjectCommandAdded, ProjectCommandChanged, ProjectCommandRemoved, ProjectInstallInputsChanged, ProjectEnvironmentChanged, ProjectDeleteMergedBranchesChanged, ProjectAskWhenNotReportedMetChanged, ProjectPublishingModeChanged, ProjectRunEnvironmentChanged, ProjectLimitChanged, ProjectRenamed, ProjectMarkChanged, ProjectImageChanged, ProjectDefaultPipelineChanged, ProjectPipelineForPublishingABranchChanged, ProjectKindDefaultPipelineChanged, ProjectIssueSettingsChanged, ProjectFeaturesChanged, ProjectEngineChanged, ProjectUseProjectSkillsChanged, ProjectSkillUseChanged, ProjectTestTargetsChanged, ProjectActionsChanged
+- `project-events.ts`: ProjectAdded, ProjectInstallCommandChanged, ProjectBeforePublishingCommandChanged, ProjectAfterPublishingCommandChanged, ProjectCommandAdded, ProjectCommandChanged, ProjectCommandRemoved, ProjectInstallInputsChanged, ProjectEnvironmentChanged, ProjectDeleteMergedBranchesChanged, ProjectAskWhenNotReportedMetChanged, ProjectPublishingModeChanged, ProjectRunEnvironmentChanged, ProjectLimitChanged, ProjectRenamed, ProjectMarkChanged, ProjectImageChanged, ProjectDefaultPipelineChanged, ProjectPipelineForPublishingABranchChanged, ProjectKindDefaultPipelineChanged, ProjectIssueSettingsChanged, ProjectCiFailureSettingsChanged, ProjectFeaturesChanged, ProjectEngineChanged, ProjectUseProjectSkillsChanged, ProjectSkillUseChanged, ProjectTestTargetsChanged, ProjectActionsChanged
 - `project-features.ts`: PROJECT_FEATURES, ProjectFeature, ISSUES_FEATURE, ProjectFeatureEntry, PROJECT_FEATURE_REGISTRY, StoredProjectFeature, ProjectFeatureSwitches, ProjectFeatureStates, ProjectFeatureSource, isStoredFeature, featureSwitchesOfStored, isFeatureOn, featureStatesOf, switchedOffWords, FeatureSwitchedOff, changedFeatureSwitches, sameFeatureSwitches
 - `project-image.ts`: PROJECT_IMAGE_KEYS, ProjectImageKey, PROJECT_IMAGE_PALETTES, ProjectImagePalette, ProjectImageMediaType, ProjectImage, ProjectImageVersions, NO_PROJECT_IMAGE, ProjectImageNotFound
 - `project-not-found.ts`: ProjectNotFound
@@ -389,7 +410,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `repository-clone-events.ts`: RepositoryCloneStarted, RepositoryCloneProgressed, RepositoryCloneFinished
 - `repository-clone.ts`: CloneProgress, RepositoryCloneOutcome, RepositoryClone, RepositoryCloneNotFound
 - `resolve.ts`: ResolveStart, ResolveEnd, mergedBase, mergeMessage
-- `setting-change-summaries.ts`: SettingChangeRecording, recordOf, INSTALL_CHANGED, INSTALL_INPUTS_CHANGED, COMMANDS_CHANGED, commandAddedSummary, commandChangedSummary, commandRemovedSummary, runEnvironmentSummary, environmentSummary, testTargetsSummary, actionsSummary, pipelineForPublishingABranchSummary
+- `setting-change-summaries.ts`: SettingChangeRecording, recordOf, INSTALL_CHANGED, INSTALL_INPUTS_CHANGED, COMMANDS_CHANGED, commandAddedSummary, commandChangedSummary, commandRemovedSummary, runEnvironmentSummary, ciFailuresSummary, environmentSummary, testTargetsSummary, actionsSummary, pipelineForPublishingABranchSummary
 - `task-base.ts`: TaskBase, PublishBranchBase, ExistingBranchBase, FreshInitiativeBranch, FreshBase, ExistingBranchKind, ExistingBranchUnusable, InitiativeBranchUnusable, PullRequestBranchUnusable, initiativeBranchGone, initiativeBranchDiverged, initiativeBranchCheckedOut, chosenBranchGone, chosenBranchDiverged, chosenBranchCheckedOut, pullRequestBranchGone, pullRequestBranchDiverged, pullRequestBranchCheckedOut, sourceBranchGone, sourceBranchDiverged, sourceBranchCheckedOut, fastForwardBranchGone, fastForwardBranchDiverged, fastForwardBranchCheckedOut, testInstanceBranchNotFound, testInstanceBranchDiverged, existingBranchUnusable
 - `test-instance-refused.ts`: RefusedInTestInstance, TestInstanceRefused, refuseInTestInstance
 - `test-target.ts`: TEST_TARGET_KINDS, TestTargetKind, TEST_TARGET_KIND_NAMES, TEST_TARGET_NAME_LENGTH, TEST_TARGET_FIELDS, TestTargetField, DEFAULT_PORT_VARIABLE, TEST_TARGET_MEMORY_MEGABYTES, TestTargetSetter, TestTargetSetBy, TestTargetVariable, TestTargetSecret, TestTargetFields, RunTargetFields, InstallTargetFields, TestTarget, RunTestTarget, InstallTestTarget, EditedTestTargetSecret, EditedTestTarget, ShownTestTargetSecret, ShownTestTarget, testTargetLabel, fieldsOfKind, trimmedTestTarget, editedTestTargets, shownTestTargets, secretsWithoutValue, sameField, sameSecret, changedFields, setByAfter, sameTestTargets, testTargetProblems, DeviceForTarget, installTargetProblems
@@ -398,19 +419,21 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `workstation-command-events.ts`: WorkstationCommandFinished
 - `workstation-command-rules.ts`: SYSTEM_PACKAGE_MANAGERS, WorkstationCommandContext, workstationCommandProblems
 - `workstation-command-run.ts`: WorkstationCommandRunRecord
-- Tests: action.test.ts, ci-run.test.ts, command-run.full.test.ts, entry-point.full.test.ts, environment-check-changes.full.test.ts, issue-fixes.test.ts, kind-default-pipeline.test.ts, manual-workflow.test.ts, merge-method.test.ts, output-mask.test.ts, project-changes.full.test.ts, project-changes.test.ts, project-environment.full.test.ts, project-features.test.ts, project.full.test.ts, proposed-commands.full.test.ts, proposed-test-targets.full.test.ts, publication.test.ts, setting-change-summaries.full.test.ts, test-target.full.test.ts, test-targets-chat.test.ts, workstation-command-rules.test.ts
+- Tests: action.test.ts, ci-failure-settings.test.ts, ci-failure-task.test.ts, ci-failure.test.ts, ci-log-extract.test.ts, ci-run.test.ts, command-run.full.test.ts, entry-point.full.test.ts, environment-check-changes.full.test.ts, issue-fixes.test.ts, kind-default-pipeline.test.ts, manual-workflow.test.ts, merge-method.test.ts, output-mask.test.ts, project-changes.full.test.ts, project-changes.test.ts, project-environment.full.test.ts, project-features.test.ts, project.full.test.ts, proposed-commands.full.test.ts, proposed-test-targets.full.test.ts, publication.test.ts, setting-change-summaries.full.test.ts, test-target.full.test.ts, test-targets-chat.test.ts, workstation-command-rules.test.ts
 
 ### ports/
 
 - `action-repository.fixtures.ts`: InMemoryActionRepository
 - `action-repository.ts`: ActionRepository
+- `ci-failure-repository.fixtures.ts`: CiFailureRepositoryForTests
+- `ci-failure-repository.ts`: CiFailureRepository
 - `code-host.fixtures.ts`: IssueForTests, IssueHostForTests
-- `code-host.ts`: PullRequestRequest, OpenedPullRequest, PullRequestOnHost, CiRunOnHost, MergeMethodsOnHost, MergeRequest, MergedOnHost, CodeHostRefused, CodeHostChangedSince, CodeHost, IssueListing, IssueOnHost, IssueStateOnHost, FoundIssueOnHost, RefsOnHost, WorkflowStartRequest, RunsStartedByHandQuery
+- `code-host.ts`: PullRequestRequest, OpenedPullRequest, PullRequestOnHost, CiRunOnHost, FailedJobOnHost, MergeMethodsOnHost, MergeRequest, MergedOnHost, CodeHostRefused, CodeHostChangedSince, CodeHost, IssueListing, IssueOnHost, IssueStateOnHost, FoundIssueOnHost, RefsOnHost, WorkflowStartRequest, RunsStartedByHandQuery
 - `command-runner.ts`: CommandToRun, FinishedCommand, CommandRunner
 - `environment-check-repository.ts`: EnvironmentCheckRepository
 - `git-state-operation-repository.fixtures.ts`: InMemoryGitStateOperationRepository
 - `git-state-operation-repository.ts`: GitStateOperationRepository
-- `git.ts`: FolderInspection, WorktreeCheckout, NewWorktree, Upstream, LocalBranch, WorktreeGit, Head, ChangedFile, BranchChanges, NO_BRANCH_CHANGES, MergeStart, MergeConclusion, GitVariables, RemoteBranches, CLONE_REMOTE, CloneRequest, TreeEntry, TreePathKind, BranchTip, ListedWorktree, NamedRef, CommitsNotIn, GIT_OUTPUT_LIMIT_BYTES, CommitTree, GitCommandFailed, Git
+- `git.ts`: FolderInspection, WorktreeCheckout, NewWorktree, Upstream, LocalBranch, WorktreeGit, Head, ChangedFile, BranchChanges, NO_BRANCH_CHANGES, MergeStart, MergeConclusion, GitVariables, RemoteBranches, CLONE_REMOTE, CloneRequest, TreeEntry, TreePathKind, BranchTip, ListedWorktree, NamedRef, CommitsNotIn, ListedCommit, GIT_OUTPUT_LIMIT_BYTES, CommitTree, GitCommandFailed, Git
 - `issue-link-repository.fixtures.ts`: IssueLinkRepositoryForTests
 - `issue-link-repository.ts`: IssueLinkRepository
 - `known-pipelines.ts`: KnownPipelines
@@ -420,7 +443,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `project-space-source.ts`: ProjectSpaceState, ProjectSpaceOfProject, ProjectSpaceSource
 - `pull-request-repository.fixtures.ts`: PullRequestRepositoryForTests
 - `pull-request-repository.ts`: PullRequestRepository
-- `session-people-source.ts`: SessionPeopleSource
+- `session-people-source.ts`: PersonCard, SessionPeopleSource
 - `test-target-repository.ts`: TestTargetRepository
 - `test-targets-chat-repository.ts`: TestTargetsChatRepository
 - `user-names.fixtures.ts`: UserNamesForTests, UserNamesForTestsModule

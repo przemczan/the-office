@@ -28,6 +28,7 @@ export {
   type OpenIssuesOnGitHub,
 } from "./application/github-issues.js";
 export type { DispatchInput, DispatchInputType } from "./domain/workflow-dispatch.js";
+export type { FailedJobOnGitHub } from "./ports/github-api.js";
 export type { GitHubCiRunStatus } from "./domain/ci-run-status.js";
 export type {
   GitHubChecks,

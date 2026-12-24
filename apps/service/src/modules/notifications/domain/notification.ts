@@ -52,6 +52,16 @@ export type Pointer =
       readonly actionKey: string;
     }
   /**
+   * A failed CI run, by its link on the code host: the Task it opened, when the Notification is
+   * about one, else Work › CI runs.
+   */
+  | {
+      readonly kind: "ci-run";
+      readonly projectId: string;
+      readonly url: string;
+      readonly taskId?: string;
+    }
+  /**
    * A Files space, opened at its root: an Unreachable or full one's (spec §2.17, "Notifications").
    * A release before the one that leaves out unknown pointers can't read it.
    */
@@ -87,6 +97,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   "stand-in-choice": true,
   "test-instance": true,
   "action-run": true,
+  "ci-run": true,
   "files-space": true,
 };
 
@@ -585,6 +596,48 @@ function actionRunOutcome(
   };
 }
 
+/** The failed CI run a Notification is about. */
+export interface CiRunWords {
+  readonly projectId: string;
+  readonly workflow: string;
+  readonly branch: string;
+  readonly runNumber: number;
+  readonly url: string;
+}
+
+/** A Task's failed CI run isn't the code's, so only the user can do something about it. */
+export function ciFailureNotTheCodes(
+  run: CiRunWords,
+  taskId: string,
+  { reason, toDo }: { readonly reason: string; readonly toDo: string },
+): NotificationDraft {
+  return {
+    ...ciFailureOutcome(
+      "outcomes.ci-failure.not-the-codes",
+      `${run.workflow} #${run.runNumber} on ${run.branch} failed, and it isn't the code's: ${reason} What you have to do: ${toDo}`,
+    ),
+    pointsTo: { kind: "ci-run", projectId: run.projectId, url: run.url, taskId },
+  };
+}
+
+/** The Office stopped making Tasks for a Workflow that fails on after `tasksInARow` of them. */
+export function ciFailureLimitReached(run: CiRunWords, tasksInARow: number): NotificationDraft {
+  return {
+    ...ciFailureOutcome(
+      "outcomes.ci-failure.limit-reached",
+      `${run.workflow} #${run.runNumber} on ${run.branch} failed after ${tasksInARow} fix Tasks in a row. No more are opened until a run passes.`,
+    ),
+    pointsTo: { kind: "ci-run", projectId: run.projectId, url: run.url },
+  };
+}
+
+function ciFailureOutcome(
+  kind: NotificationKind,
+  line: string,
+): Omit<NotificationDraft, "pointsTo"> {
+  return { kind, roleKey: undefined, line, shortLine: undefined };
+}
+
 /**
  * Office kinds come from `defaultPerson`, by their Role's key: whoever holds Default person to talk
  * to, or the Caretaker while nobody does (spec §2.7 and its Defaults); in the UI's own voice
@@ -862,6 +915,8 @@ export type Handling =
       readonly projectId: string;
       readonly actionKey: string;
     }
+  /** The user opened Work › CI runs, where each failed run says what came of it. */
+  | { readonly kind: "ci-runs-opened" }
   /** The user opened Now, where the 5-hour window shows. */
   | { readonly kind: "now-opened" }
   | { readonly kind: "window-reset"; readonly engineId: string }
@@ -900,7 +955,10 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
     case "task-left-ready":
       return kind === "outcomes.task-not-started" && pointsAt(pointsTo, handling.taskId);
     case "task-opened":
-      return pointsTo.kind === "task" && pointsTo.taskId === handling.taskId;
+      return (
+        (pointsTo.kind === "task" || pointsTo.kind === "ci-run") &&
+        pointsTo.taskId === handling.taskId
+      );
     case "initiative-opened":
       // A Decision waiting in one of its Threads is handled only by its answer, never by a look.
       return (
@@ -924,6 +982,8 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
         pointsTo.projectId === handling.projectId &&
         pointsTo.actionKey === handling.actionKey
       );
+    case "ci-runs-opened":
+      return pointsTo.kind === "ci-run";
     case "now-opened":
       return levelsOf(kind).includes("office.window");
     case "window-reset":

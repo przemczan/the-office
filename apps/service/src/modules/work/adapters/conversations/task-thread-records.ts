@@ -24,6 +24,7 @@ import { pipelineIn, type Initiative } from "../../domain/initiative.js";
 import { PLANS } from "../../domain/duties.js";
 import {
   planningBrief,
+  isBeforeItsStart,
   planningInstructions,
   plansTheTask,
   type InitiativeBranchStart,
@@ -44,10 +45,12 @@ import {
   WRITE_BUG_DETAILS,
   WRITE_KIND,
 } from "../office-tools/planning-office-tools.js";
+import { REPORT_CI_FAILURE_NOT_THE_CODES } from "../office-tools/ci-failure-office-tools.js";
 import { KnownPipelines } from "../../ports/known-pipelines.js";
 import { KnownProjects, type KnownProject } from "../../ports/known-projects.js";
 import { ProjectWorktrees, type TaskWorktree } from "../../ports/project-worktrees.js";
 import { StageResults } from "../../ports/stage-results.js";
+import { TaskCiFailures } from "../../ports/task-ci-failures.js";
 import { withCallingRule } from "./calling-rule.js";
 import { initiativeBranchReads } from "./initiative-branch-reads.js";
 
@@ -102,6 +105,7 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
     private readonly stageResults: StageResults,
     private readonly people: KnownPeople,
     private readonly promptTemplates: PromptTemplates,
+    private readonly ciFailures: TaskCiFailures,
   ) {}
 
   onModuleInit(): void {
@@ -219,17 +223,29 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
     task: Task,
     project: KnownProject,
   ): Promise<TaskThreadSetup> {
-    const [worktree, made, links, attachments, pipelines, initiative, stateChanges, kindPipeline] =
-      await Promise.all([
-        this.worktrees.find(task.projectId, task.id),
-        this.worktrees.exists(task.projectId, task.id),
-        this.taskRecords.linksOf(task),
-        this.attachments.listOf({ kind: "task", taskId: task.id }),
-        this.pipelines.listFor(task.projectId),
-        task.initiativeId === undefined ? undefined : this.initiatives.record(task.initiativeId),
-        this.tasks.stateChangesOf(task.id),
-        this.projects.defaultPipelineFor(task.projectId, task.kind),
-      ]);
+    const [
+      worktree,
+      made,
+      links,
+      attachments,
+      pipelines,
+      initiative,
+      stateChanges,
+      kindPipeline,
+      ciFailure,
+    ] = await Promise.all([
+      this.worktrees.find(task.projectId, task.id),
+      this.worktrees.exists(task.projectId, task.id),
+      this.taskRecords.linksOf(task),
+      this.attachments.listOf({ kind: "task", taskId: task.id }),
+      this.pipelines.listFor(task.projectId),
+      task.initiativeId === undefined ? undefined : this.initiatives.record(task.initiativeId),
+      this.tasks.stateChangesOf(task.id),
+      this.projects.defaultPipelineFor(task.projectId, task.kind),
+      this.ciFailures.ofTask(task.id),
+    ]);
+    // Until the Task starts or ends: another Thread, such as a Consultation, is set up here too.
+    const failedCiRun = ciFailure !== undefined && isBeforeItsStart(task);
     return {
       projectId: task.projectId,
       initiativeId: task.initiativeId,
@@ -248,7 +264,9 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
       useProjectSkills: project.useProjectSkills,
       projectSkillsOff: project.projectSkillsOff,
       instructions: withCallingRule(planningInstructions(prompts)),
-      officeTools: PLANNING_OFFICE_TOOLS,
+      officeTools: failedCiRun
+        ? [...PLANNING_OFFICE_TOOLS, REPORT_CI_FAILURE_NOT_THE_CODES]
+        : PLANNING_OFFICE_TOOLS,
       brief: planningBrief(prompts, {
         task,
         stateChanges,
@@ -260,6 +278,7 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
         pipelines,
         initiative,
         startsFrom: initiativeBranchStart(task, links.initiative, project, pipelines),
+        failedCiRun,
       }),
       asking: false,
       sessionRefusal: CLOSED_TASK_CONVERSATION_WORDS[task.state],

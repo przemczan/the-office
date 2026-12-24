@@ -11,6 +11,7 @@ import {
   FoundWhileWorkingOnSection,
   GitHubIssueSection,
 } from "./bug-section.tsx";
+import { CiFailureSection } from "./ci-failure-section.tsx";
 import { ConflictResolutionSection } from "./conflict-resolution-parts.tsx";
 import { DependenciesSection, useDependencies } from "./dependencies-block.tsx";
 import { dependenciesSummary } from "./dependency-words.ts";
@@ -26,8 +27,8 @@ import { useFold } from "./record-folds.ts";
 
 /**
  * The user's Description: what they want, in their own words, which the Planner plans from, with
- * a Bug's details, its GitHub issue, the Task's Dependencies, the Bugs it caused and its duplicates,
- * the Task it was found while working on, its Conflict resolution links, its Initiative and its
+ * a Bug's details, its GitHub issue, its CI failure, the Task's Dependencies, the Bugs it caused and
+ * its duplicates, the Task it was found while working on, its Conflict resolution links, its Initiative and its
  * Origin below it. The text stays editable until the Task starts; the block starts open in every
  * state (the user, 2026-11-11).
  */
@@ -89,6 +90,7 @@ export function DescriptionBlock({ task }: { readonly task: Task }): ReactNode {
       )}
       <BugSection task={task} />
       <GitHubIssueSection task={task} />
+      <CiFailureSection taskId={task.id} />
       <DependenciesSection task={task} />
       <CausedBugsSections task={task} />
       <FoundWhileWorkingOnSection task={task} />
