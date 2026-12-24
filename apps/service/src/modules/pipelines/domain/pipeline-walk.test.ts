@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { reportedMet, reportedOutOfReach, unmetStatements } from "./definition-of-done-reports.js";
+import {
+  definitionOfDoneStandings,
+  reportedMet,
+  reportedOutOfReach,
+} from "./definition-of-done-reports.js";
 import { GATE_REACHED } from "./gate.js";
 import {
   gateChecksDefinitionOfDone,
   nextMove,
+  passingUnasked,
   routeCounts,
   routesFollowed,
 } from "./pipeline-walk.js";
@@ -583,6 +588,7 @@ describe("nextMove", () => {
       );
       expect(nextMove(automaticPipeline, published, NO_DEFINITION_OF_DONE)).toEqual({
         move: "complete",
+        leftToCheck: [],
       });
     });
 
@@ -649,7 +655,10 @@ describe("nextMove", () => {
         sentBack: undefined,
       });
       const published = continuedAtTheGate(runs(...resolvedOnce, ["publish", done]), 2);
-      expect(nextMove(pipeline, published, NO_DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(pipeline, published, NO_DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
     });
 
     it("goes back to Resolve when the Test fails, at most twice", () => {
@@ -808,7 +817,10 @@ describe("nextMove", () => {
         [`${RESOLVE_TEST_KEY}-2`, done],
         ["ship", done],
       );
-      expect(nextMove(twoPublishes, shipped, NO_DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(twoPublishes, shipped, NO_DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
       expect(routeCounts(twoPublishes, shipped, "ship", [])).toEqual([]);
       const conflictRoute = asFlow(twoPublishes)
         .find(({ key }) => key === "ship")
@@ -1263,19 +1275,20 @@ describe("nextMove", () => {
     it("completes when the last report has every statement of the Definition of Done met", () => {
       expect(nextMove(stages, allRan(meeting(1, 2)), DEFINITION_OF_DONE)).toEqual({
         move: "complete",
+        leftToCheck: [],
       });
     });
 
     it("asks the user when the last report leaves a statement unmet", () => {
       const ran = allRan(meeting(2));
 
-      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toEqual({
+      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toMatchObject({
         move: "ask",
         run: ran[2],
         question: {
           kind: "definition-of-done",
-          unmet: ["The name shows"],
-          outOfReach: [],
+          stillToMeet: [{ statement: "The name shows" }],
+          yours: [],
           again: stages[2],
           before: undefined,
         },
@@ -1285,13 +1298,19 @@ describe("nextMove", () => {
     it("completes when an earlier report met what the last one leaves out", () => {
       const ran = runs(["write", meeting(1)], ["check", done], ["look", meeting(2)]);
 
-      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
     });
 
     it("completes when the user marks the Task Done anyway", () => {
       const ran = allRan(meeting(2), decided("definition-of-done", { kind: "mark-done" }));
 
-      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
     });
 
     it("runs the last Agent Stage once more with what is left and the user's guidance", () => {
@@ -1311,15 +1330,62 @@ describe("nextMove", () => {
       });
     });
 
-    it("asks with the statements the last report says are out of reach, with why", () => {
+    it("completes without asking when only an Out of reach statement isn't reported met", () => {
       const ran = allRan(outOfReach([2], 1));
 
-      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toMatchObject({
+      expect(nextMove(stages, ran, DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [
+          { number: 1, statement: "The name shows", reason: "out-of-reach", why: "Live." },
+        ],
+      });
+    });
+
+    it('completes without asking about a "You check: " statement nobody reported', () => {
+      const definitionOfDone = ["The name shows", "You check: it reads well on your phone"];
+
+      const yours = {
+        number: 2,
+        statement: "You check: it reads well on your phone",
+        reason: "yours",
+        why: undefined,
+      };
+      expect(nextMove(stages, allRan(meeting(1)), definitionOfDone)).toEqual({
+        move: "complete",
+        leftToCheck: [yours],
+      });
+      // An Agent's word that it is met leaves it the user's.
+      expect(nextMove(stages, allRan(meeting(1, 2)), definitionOfDone)).toEqual({
+        move: "complete",
+        leftToCheck: [yours],
+      });
+    });
+
+    it("asks about what an Agent could still meet, the Out of reach ones named as the user's", () => {
+      expect(nextMove(stages, allRan(outOfReach([], 1)), DEFINITION_OF_DONE)).toMatchObject({
         move: "ask",
         question: {
           kind: "definition-of-done",
-          unmet: ["The name shows"],
-          outOfReach: [{ statement: "The name shows", why: "Live." }],
+          stillToMeet: [{ statement: "The name persists" }],
+          yours: [{ statement: "The name shows", outOfReachWhy: "Live." }],
+        },
+      });
+    });
+
+    it("waits on a Decision opened before about Out of reach statements alone, and replays its round", () => {
+      const open = allRan(outOfReach([2], 1), {
+        ...decided("definition-of-done", { kind: "mark-done" }),
+        answer: undefined,
+      });
+      const answer = { kind: "one-more-round", guidance: undefined } as const;
+      const again = allRan(outOfReach([2], 1), decided("definition-of-done", answer));
+
+      expect(nextMove(stages, open, DEFINITION_OF_DONE)).toMatchObject({ move: "wait" });
+      expect(nextMove(stages, again, DEFINITION_OF_DONE)).toMatchObject({
+        move: "run",
+        stage: stages[2],
+        carriedFailure: {
+          error: "The Definition of Done isn't reported met:\n- The name shows",
         },
       });
     });
@@ -1333,7 +1399,7 @@ describe("nextMove", () => {
         stage: stages[2],
         carriedFailure: {
           error:
-            "The Definition of Done isn't reported met:\n- The name shows\n\nThe user checks these themselves, as you reported you can't verify them where you work:\n- The name persists",
+            "The Definition of Done isn't reported met:\n- The name shows\n\nThe user checks these themselves, so don't work on them:\n- The name persists",
         },
       });
     });
@@ -1353,11 +1419,14 @@ describe("nextMove", () => {
       // Without a loop of its own, the look fails with no retries left at once.
       const lookLast = [agentStage("write"), scriptStage("check"), agentStage("look")];
 
-      expect(nextMove(lookLast, metEarlier, DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(lookLast, metEarlier, DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
       expect(nextMove(lookLast, ran, DEFINITION_OF_DONE)).toMatchObject({
         move: "ask",
         run: { stageKey: "look" },
-        question: { kind: "definition-of-done", unmet: ["The name persists"] },
+        question: { kind: "definition-of-done", stillToMeet: [{ statement: "The name persists" }] },
       });
     });
   });
@@ -1374,16 +1443,76 @@ describe("nextMove", () => {
     it("asks on the last run before the walk enters Publish, offering the last Agent Stage again", () => {
       const ran = runs(...reviewed(meeting()));
 
-      expect(nextMove(publishing, ran, DEFINITION_OF_DONE)).toEqual({
+      expect(nextMove(publishing, ran, DEFINITION_OF_DONE)).toMatchObject({
         move: "ask",
         run: ran[2],
         question: {
           kind: "definition-of-done",
-          unmet: ["The name persists"],
-          outOfReach: [],
+          stillToMeet: [{ statement: "The name persists" }],
+          yours: [],
           again: publishing[2],
           before: publish,
         },
+      });
+    });
+
+    it("runs Publish without asking when all that isn't reported met is the user's", () => {
+      const ran = runs(["write", meeting(1)], ["check", done], ["review", outOfReach([], 2)]);
+      const definitionOfDone = [...DEFINITION_OF_DONE, "You check: it reads well on your phone"];
+
+      expect(nextMove(publishing, ran, definitionOfDone)).toMatchObject({
+        move: "run",
+        stage: publish,
+      });
+    });
+
+    describe("in a Project that doesn't ask", () => {
+      const ran = runs(...reviewed(meeting()));
+
+      /** The runs with the check after the last of them recorded as passed unasked. */
+      function passed(): StageRun[] {
+        const passing = passingUnasked(nextMove(publishing, ran, DEFINITION_OF_DONE), {
+          asks: false,
+        });
+        return ran.map((run) =>
+          run.id === passing?.run.id ? { ...run, passedUnasked: passing.stillToMeet } : run,
+        );
+      }
+
+      it("passes the check only there, and only that question", () => {
+        const asking = nextMove(publishing, ran, DEFINITION_OF_DONE);
+
+        expect(passingUnasked(asking, { asks: false })).toEqual({ run: ran[2], stillToMeet: [2] });
+        expect(passingUnasked(asking, { asks: true })).toBeUndefined();
+        const outOfTries = nextMove(
+          [scriptStage("check")],
+          runs(["check", failed("Red.")]),
+          DEFINITION_OF_DONE,
+        );
+        expect(outOfTries).toMatchObject({ move: "ask" });
+        expect(passingUnasked(outOfTries, { asks: false })).toBeUndefined();
+      });
+
+      it("replays the check as passed, and leaves what it let through to the user", () => {
+        expect(nextMove(publishing, passed(), DEFINITION_OF_DONE)).toMatchObject({
+          move: "run",
+          stage: publish,
+        });
+        const published = [
+          ...passed(),
+          ...runs(...reviewed(meeting()), ["publish", done]).slice(3),
+        ];
+        expect(nextMove(publishing, published, DEFINITION_OF_DONE)).toEqual({
+          move: "complete",
+          leftToCheck: [
+            {
+              number: 2,
+              statement: "The name persists",
+              reason: "not-reported-met",
+              why: undefined,
+            },
+          ],
+        });
       });
     });
 
@@ -1395,7 +1524,10 @@ describe("nextMove", () => {
         stage: publish,
       });
       const published = [...met, ...runs(["publish", done])];
-      expect(nextMove(publishing, published, DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(publishing, published, DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
     });
 
     it("asks again when a later report takes a statement back", () => {
@@ -1403,7 +1535,7 @@ describe("nextMove", () => {
 
       expect(nextMove(publishing, ran, DEFINITION_OF_DONE)).toMatchObject({
         move: "ask",
-        question: { kind: "definition-of-done", unmet: ["The name persists"] },
+        question: { kind: "definition-of-done", stillToMeet: [{ statement: "The name persists" }] },
       });
     });
 
@@ -1416,7 +1548,10 @@ describe("nextMove", () => {
         stage: publish,
       });
       const published = runs(...reviewed(meeting(), calledMet), ["publish", done]);
-      expect(nextMove(publishing, published, DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(publishing, published, DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
     });
 
     it("doesn't ask again when Publish's loop comes back to it after the user called it met", () => {
@@ -1516,7 +1651,11 @@ describe("nextMove", () => {
       expect(nextMove(publishFirst, ran, DEFINITION_OF_DONE)).toMatchObject({
         move: "ask",
         run: ran.at(-1),
-        question: { kind: "definition-of-done", unmet: ["The name persists"], before: undefined },
+        question: {
+          kind: "definition-of-done",
+          stillToMeet: [{ statement: "The name persists" }],
+          before: undefined,
+        },
       });
     });
 
@@ -1560,6 +1699,7 @@ describe("nextMove", () => {
       it("go on past Publish when the check would ask before it now", () => {
         expect(nextMove(publishing, publishedUnchecked(), DEFINITION_OF_DONE)).toEqual({
           move: "complete",
+          leftToCheck: [],
         });
       });
 
@@ -1571,7 +1711,10 @@ describe("nextMove", () => {
         });
 
         const markedDone = publishedUnchecked(decided("definition-of-done", { kind: "mark-done" }));
-        expect(nextMove(publishing, markedDone, DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+        expect(nextMove(publishing, markedDone, DEFINITION_OF_DONE)).toEqual({
+          move: "complete",
+          leftToCheck: [],
+        });
       });
 
       it("replay one more round as answered, passing over Resolve, with every statement when none is unmet now", () => {
@@ -1612,6 +1755,7 @@ describe("nextMove", () => {
     it("passes it by once every statement of the Definition of Done is reported met", () => {
       expect(nextMove(withOptional, runs(["write", meeting(1, 2)]), DEFINITION_OF_DONE)).toEqual({
         move: "complete",
+        leftToCheck: [],
       });
       expect(
         nextMove(optionalBetween, runs(["write", meeting(1, 2)]), DEFINITION_OF_DONE),
@@ -1627,7 +1771,10 @@ describe("nextMove", () => {
     it("replays a Skipped run the previous release recorded, and goes on after it", () => {
       const ran = runs(["write", meeting(1, 2)], ["look", skippedRun]);
 
-      expect(nextMove(withOptional, ran, DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(withOptional, ran, DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
       expect(nextMove(optionalBetween, ran, DEFINITION_OF_DONE)).toMatchObject({
         move: "run",
         stage: { key: "check" },
@@ -1806,7 +1953,11 @@ describe("a Gate before Publish", () => {
     const ran = runs(["write", meeting(1)], ["gate", leftUnticked]);
     expect(nextMove(gateThenPublish, ran, DEFINITION_OF_DONE)).toMatchObject({
       move: "ask",
-      question: { kind: "definition-of-done", unmet: ["The name persists"], before: publish },
+      question: {
+        kind: "definition-of-done",
+        stillToMeet: [{ statement: "The name persists" }],
+        before: publish,
+      },
     });
   });
 
@@ -1816,7 +1967,7 @@ describe("a Gate before Publish", () => {
       stage: publish,
     });
     expect(nextMove(gateThenPublish, continuedThen(["publish", done]), DEFINITION_OF_DONE)).toEqual(
-      { move: "complete" },
+      { move: "complete", leftToCheck: [] },
     );
   });
 
@@ -1836,7 +1987,11 @@ describe("a Gate before Publish", () => {
     expect(nextMove(withReview, ran, DEFINITION_OF_DONE)).toMatchObject({
       move: "ask",
       run: ran[2],
-      question: { kind: "definition-of-done", unmet: ["The name persists"], before: publish },
+      question: {
+        kind: "definition-of-done",
+        stillToMeet: [{ statement: "The name persists" }],
+        before: publish,
+      },
     });
   });
 
@@ -1995,6 +2150,7 @@ describe("nextMove over routes", () => {
     });
     expect(nextMove(branching, [...ran, ...runs(["check", done])], DEFINITION_OF_DONE)).toEqual({
       move: "complete",
+      leftToCheck: [],
     });
   });
 
@@ -2006,6 +2162,7 @@ describe("nextMove over routes", () => {
 
     expect(nextMove(endingEarly, runs(["write", meeting(1, 2)]), DEFINITION_OF_DONE)).toEqual({
       move: "complete",
+      leftToCheck: [],
     });
   });
 
@@ -2077,7 +2234,7 @@ describe("nextMove over routes", () => {
           unrecorded(decided("no-route-holds", { kind: "follow-route", to: null })),
           DEFINITION_OF_DONE,
         ),
-      ).toEqual({ move: "complete" });
+      ).toEqual({ move: "complete", leftToCheck: [] });
       expect(
         nextMove(
           byFiles,
@@ -2096,7 +2253,11 @@ describe("nextMove over routes", () => {
 
       expect(nextMove(byFiles, ran, DEFINITION_OF_DONE)).toMatchObject({
         move: "ask",
-        question: { kind: "definition-of-done", unmet: ["The name persists"], before: undefined },
+        question: {
+          kind: "definition-of-done",
+          stillToMeet: [{ statement: "The name persists" }],
+          before: undefined,
+        },
       });
     });
   });
@@ -2118,6 +2279,7 @@ describe("nextMove over routes", () => {
       });
       expect(nextMove(choosing, wrote(done, null), NO_DEFINITION_OF_DONE)).toEqual({
         move: "complete",
+        leftToCheck: [],
       });
     });
 
@@ -2381,7 +2543,10 @@ describe("nextMove over routes", () => {
         question: { kind: "no-retries-left", atLimit: { route: { to: "write" } } },
       });
       // Continuing with the issues weighs the routes as when the Stage ends done: none carries a failure.
-      expect(nextMove(flow, accepted, NO_DEFINITION_OF_DONE)).toEqual({ move: "complete" });
+      expect(nextMove(flow, accepted, NO_DEFINITION_OF_DONE)).toEqual({
+        move: "complete",
+        leftToCheck: [],
+      });
     });
   });
 
@@ -2411,6 +2576,7 @@ describe("nextMove over routes", () => {
       );
       expect(nextMove(publishingWhenChanged, published, DEFINITION_OF_DONE)).toEqual({
         move: "complete",
+        leftToCheck: [],
       });
     });
 
@@ -2651,13 +2817,38 @@ describe("gateChecksDefinitionOfDone", () => {
   });
 });
 
-describe("unmetStatements", () => {
+function standingsOf(statements: readonly string[], ran: readonly StageRun[]): string[] {
+  return definitionOfDoneStandings(statements, ran).map(({ standing }) => standing);
+}
+
+describe("definitionOfDoneStandings", () => {
   it("counts every report so far, which a Script Stage never gives", () => {
     const ran = runs(["write", meeting(1)], ["look", meeting(2)], ["check", done]);
 
-    expect(unmetStatements(DEFINITION_OF_DONE, ran)).toEqual([]);
-    expect(unmetStatements(DEFINITION_OF_DONE, ran.slice(0, 1))).toEqual(["The name persists"]);
-    expect(unmetStatements(DEFINITION_OF_DONE, [])).toEqual(DEFINITION_OF_DONE);
+    expect(standingsOf(DEFINITION_OF_DONE, ran)).toEqual(["met", "met"]);
+    expect(standingsOf(DEFINITION_OF_DONE, ran.slice(0, 1))).toEqual(["met", "still-to-meet"]);
+    expect(standingsOf(DEFINITION_OF_DONE, [])).toEqual(["still-to-meet", "still-to-meet"]);
+  });
+
+  it('gives the user what is Out of reach, and a "You check: " one even when reported met', () => {
+    const statements = ["The name shows", "You check: it reads well on your phone"];
+
+    expect(definitionOfDoneStandings(statements, runs(["write", outOfReach([2], 1)]))).toEqual([
+      {
+        number: 1,
+        statement: "The name shows",
+        standing: "yours",
+        writtenForTheUser: false,
+        outOfReachWhy: "Live.",
+      },
+      {
+        number: 2,
+        statement: "You check: it reads well on your phone",
+        standing: "yours",
+        writtenForTheUser: true,
+        outOfReachWhy: undefined,
+      },
+    ]);
   });
 });
 
@@ -2699,6 +2890,24 @@ describe("reportedOutOfReach", () => {
     const ran = runs(["write", outOfReach([], 1, 2)], ["look", meeting(1)], ["check", done]);
 
     expect(reportedOutOfReach(ran)).toEqual([{ statement: 2, why: "Live." }]);
+  });
+
+  it("drops a statement a later report lists as no longer met, unless it says so again", () => {
+    const noLongerMet = takingBack([], 1);
+    const saidAgain: StageOutcome = {
+      status: "done",
+      summary: "Done.",
+      definitionOfDoneMet: [],
+      definitionOfDoneNoLongerMet: [1],
+      definitionOfDoneOutOfReach: [{ statement: 1, why: "Live." }],
+    };
+
+    expect(reportedOutOfReach(runs(["write", outOfReach([], 1)], ["look", noLongerMet]))).toEqual(
+      [],
+    );
+    expect(reportedOutOfReach(runs(["write", meeting(1)], ["look", saidAgain]))).toEqual([
+      { statement: 1, why: "Live." },
+    ]);
   });
 
   it("counts only statements not reported met", () => {

@@ -74,6 +74,7 @@ import type {
   StageCommandPurpose,
   StageCommandRun,
 } from "../domain/stage-command-run.js";
+import type { LeftToCheck } from "../domain/definition-of-done-reports.js";
 import type { ConsultationTokens } from "../domain/stage-budget.js";
 import type { StagePermissions } from "../domain/stage-permissions.js";
 import type { Landing, PublishTarget } from "../domain/stage.js";
@@ -380,6 +381,20 @@ export class StartedTasksForTests extends StartedTasks {
     return this.read(taskId);
   }
 
+  /** The test record's, as `TaskRecordsForTests` gives a Task with none of its own. */
+  async definitionOfDoneOf(): Promise<readonly string[]> {
+    return aTaskRecord().definitionOfDone;
+  }
+
+  /** What each Task that completed left on its Check yourself list, by its id. */
+  readonly leftToCheck = new Map<string, readonly LeftToCheck[]>();
+
+  async complete(taskId: string, leftToCheck: readonly LeftToCheck[]): Promise<StartedTask> {
+    const task = await this.changeState(taskId, "done");
+    if (task.state === "done") this.leftToCheck.set(taskId, leftToCheck);
+    return task;
+  }
+
   /** Each hold by The Office, with the reason its record gives, in order. */
   readonly holds: { readonly taskId: string; readonly reason: string }[] = [];
 
@@ -557,6 +572,7 @@ export function aTaskRecord(fields: Partial<TaskRecord> = {}): TaskRecord {
       ],
       useProjectSkills: false,
       projectSkillsOff: [],
+      askWhenNotReportedMet: true,
     },
     worktree: {
       path: "/office/worktrees/admin-panel/task",

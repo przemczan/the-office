@@ -90,6 +90,7 @@ function aProject(id: string, name: string): Project {
     beforePublishingCommand: "",
     afterPublishingCommand: "",
     deleteMergedBranches: false,
+    askWhenNotReportedMet: true,
     environment: { set: [], unset: [], prependPath: [] },
     useProjectSkills: false,
     projectSkillsOff: [],

@@ -66,24 +66,28 @@
   margin-bottom: 0;
 }
 
-/* What Continue at the Definition of Done check publishes over. */
-.gate-unmet {
+/* At the Definition of Done check: what Continue publishes over, and what is the user's own. */
+.gate-statements {
   margin-top: 10px;
 }
 
-.gate-unmet-title {
+.gate-statements-title {
   margin: 0 0 4px;
   font: var(--type-caption);
   font-weight: 600;
+  color: var(--fg-2);
+}
+
+.gate-statements-unmet {
   color: var(--warning-fg);
 }
 
-.gate-unmet-list {
+.gate-statements-list {
   margin: 0;
   padding-left: 18px;
 }
 
-.gate-unmet-why {
+.gate-statements-why {
   display: block;
   font: var(--type-caption);
   color: var(--fg-3);

@@ -1,8 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PASSED_OVER_AS_WORKER } from "../../people/index.domain.js";
+import { definitionOfDoneStandings } from "../domain/definition-of-done-reports.js";
 import { autoModeGateDecision, lastAgentStageBefore } from "../domain/gate-decision.js";
 import type { Stage } from "../domain/stage.js";
 import type { StageRun } from "../domain/stage-run.js";
+import { runsOfLatestStart } from "../domain/start-over.js";
 import { keepDecision } from "../domain/stage-run-changes.js";
 import { walkDecisionId } from "../domain/walk-decisions.js";
 import { KnownPeople } from "../ports/known-people.js";
@@ -48,7 +50,10 @@ export class AutoModeGates {
     );
     const changes = await this.git.changesSoFar(record.project.id, run.taskId);
     const decision = autoModeGateDecision(stages, gate, {
-      definitionOfDone: record.definitionOfDone,
+      definitionOfDone: definitionOfDoneStandings(
+        record.definitionOfDone,
+        runsOfLatestStart(allRuns),
+      ),
       changes,
       worktreePath: record.worktree.path,
       baseBranch: record.targetBranch ?? record.initiativeBranch ?? record.project.baseBranch,

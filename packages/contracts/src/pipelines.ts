@@ -562,8 +562,14 @@ export const taskStagesSchema = z.object({
   /**
    * The Definition of Done statements Reported met, by their numbers from 1: the walk's own rule over
    * all the Task's runs: met once any Agent Stage reported it, until a later report takes it back.
+   * Never one of the user's.
    */
   definitionOfDoneMet: z.array(z.int().positive()),
+  /**
+   * The statements that are the user's own to check, by their numbers from 1 (spec §2.3.3): those
+   * beginning "You check: " and those Out of reach. The rest, not Reported met, are still to meet.
+   */
+  definitionOfDoneYours: z.array(z.int().positive()),
   /**
    * The statements not Reported met that an Agent reported Out of reach, by their numbers from 1,
    * each with its latest why.

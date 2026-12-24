@@ -79,6 +79,7 @@ import {
   TaskRestored,
   TaskDescriptionChanged,
   TaskCommitMessageChanged,
+  TaskCheckYourselfChanged,
   TaskBranchDeleted,
   TaskPullRequestEnded,
   TaskPullRequestReopened,
@@ -420,6 +421,13 @@ export class WorkWebEvents implements OnModuleInit {
       TaskCommitMessageChanged,
       (event): WebEventOf<"task.commit-message-changed"> => ({
         type: "task.commit-message-changed",
+        taskId: event.taskId,
+      }),
+    );
+    this.forwarding.forward(
+      TaskCheckYourselfChanged,
+      (event): WebEventOf<"task.check-yourself-changed"> => ({
+        type: "task.check-yourself-changed",
         taskId: event.taskId,
       }),
     );

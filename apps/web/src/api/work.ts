@@ -5,6 +5,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import {
+  OPEN_BUG_TASK_FROM_STATEMENT_ACTION,
   ADD_DEPENDENCY_ACTION,
   ADD_TO_INITIATIVE_ACTION,
   ADD_WAIT_ACTION,
@@ -39,6 +40,7 @@ import {
   autoModeSettingSchema,
   attachmentListSchema,
   attachmentSchema,
+  checkYourselfListSchema,
   conflictResolutionAnswerSchema,
   ideaListSchema,
   waitsSchema,
@@ -71,6 +73,7 @@ import {
   usageTodaySchema,
   type ArchiveStateFilter,
   type Attachment,
+  type CheckYourselfList,
   type AttachmentOwner,
   type Idea,
   type Initiative,
@@ -462,6 +465,13 @@ export const taskQueries = {
       queryFn: ({ signal }): Promise<History> =>
         getFromApi(`${taskPath(id)}/history`, historySchema, signal),
     }),
+  /** A Done Task's Check yourself list, empty for none; under the Task's key, as its History is. */
+  checkYourself: (id: string) =>
+    queryOptions({
+      queryKey: [...TASKS, id, "check-yourself"],
+      queryFn: ({ signal }) =>
+        getFromApi(`${taskPath(id)}/check-yourself`, checkYourselfListSchema, signal),
+    }),
   /** What the Planner and each Role the Task's Stages name run on for it, and the level it comes from. */
   engineCascade: (id: string) =>
     queryOptions({
@@ -746,6 +756,25 @@ export function createTask(newTask: NewTask): Promise<Task> {
 
 export function changePriority(id: string, priority: Priority): Promise<Task> {
   return callOfficeAction(CHANGE_TASK_PRIORITY_ACTION, { taskId: id, priority });
+}
+
+/** Ticks or unticks a statement of a Done Task's Check yourself list, by its number from 1. */
+export function tickCheckYourself(
+  id: string,
+  number: number,
+  ticked: boolean,
+): Promise<CheckYourselfList> {
+  return sendToApi(
+    "PUT",
+    `${taskPath(id)}/check-yourself/${number}/tick`,
+    { ticked },
+    checkYourselfListSchema,
+  );
+}
+
+/** Opens a Bug Task from a statement of the Check yourself list that turned out wrong. */
+export function openBugTaskFromStatement(id: string, number: number): Promise<Task> {
+  return callOfficeAction(OPEN_BUG_TASK_FROM_STATEMENT_ACTION, { taskId: id, number });
 }
 
 /** The Task's Target branch ("Publishes into"), until the Task starts. */
@@ -1227,6 +1256,7 @@ export const workEventInvalidations: Readonly<
   "task.bug-details-changed": () => [TASKS],
   "task.description-changed": () => [TASKS],
   "task.commit-message-changed": () => [TASKS],
+  "task.check-yourself-changed": () => [TASKS],
   "task.pull-request-end-changed": () => [TASKS],
   "task.tags-changed": () => [TASKS],
   "task.marked-planned": () => [TASKS],

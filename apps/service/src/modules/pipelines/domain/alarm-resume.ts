@@ -1,4 +1,4 @@
-import { nextMove } from "./pipeline-walk.js";
+import { nextMove, passingUnasked } from "./pipeline-walk.js";
 import { type AgentStage, isPublishStage, type Stage } from "./stage.js";
 import type { StageRun } from "./stage-run.js";
 
@@ -55,11 +55,15 @@ export interface SessionAhead {
  */
 const CACHE_READ_SHARE = 0.1;
 
-/** What the walk does first once the Task resumes, from its Stages, as `asFlow` reads them, and runs. */
+/**
+ * What the walk does first once the Task resumes, from its Stages, as `asFlow` reads them, and runs.
+ * `asks` is whether its Project asks when the Definition of Done isn't reported met.
+ */
 export function walkAhead(
   stages: readonly Stage[],
   runs: readonly StageRun[],
   definitionOfDone: readonly string[],
+  asks: boolean,
 ): WalkAhead {
   const last = runs.at(-1);
   if (last && !last.outcome) return { kind: "stopping" };
@@ -68,6 +72,14 @@ export function walkAhead(
     return { kind: "publish-finished", stage: lastStage };
   }
   const move = nextMove(stages, runs, definitionOfDone);
+  const unasked = passingUnasked(move, { asks });
+  if (unasked) {
+    const { run, stillToMeet } = unasked;
+    const passed = runs.map((each) =>
+      each.id === run.id ? { ...each, passedUnasked: stillToMeet } : each,
+    );
+    return walkAhead(stages, passed, definitionOfDone, asks);
+  }
   switch (move.move) {
     case "wait":
     case "ask":

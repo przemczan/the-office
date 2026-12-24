@@ -43,6 +43,7 @@ import { PersonTasksController } from "./adapters/http/person-tasks.controller.j
 import { DaysController } from "./adapters/http/days.controller.js";
 import { UsageEstimatesController } from "./adapters/http/usage-estimates.controller.js";
 import { UsageSettingsController } from "./adapters/http/usage-settings.controller.js";
+import { CheckYourselfController } from "./adapters/http/check-yourself.controller.js";
 import { SearchController } from "./adapters/http/search.controller.js";
 import { FireAlarmForThreads } from "./adapters/conversations/fire-alarm-for-threads.js";
 import { BugTaskProposals } from "./adapters/conversations/bug-task-proposals.js";
@@ -89,6 +90,7 @@ import { PostgresSavedViewRepository } from "./adapters/postgres/postgres-saved-
 import { PostgresRoadmapRepository } from "./adapters/postgres/postgres-roadmap-repository.js";
 import { PostgresWaitRepository } from "./adapters/postgres/postgres-wait-repository.js";
 import { PostgresQueueRepository } from "./adapters/postgres/postgres-queue-repository.js";
+import { PostgresCheckYourselfRepository } from "./adapters/postgres/postgres-check-yourself-repository.js";
 import { PostgresTaskRepository } from "./adapters/postgres/postgres-task-repository.js";
 import { PostgresRecordEdits } from "./adapters/postgres/postgres-record-edits.js";
 import { WorkEarlierRecords } from "./adapters/postgres/work-earlier-records.js";
@@ -159,6 +161,7 @@ import { DroppedInitiativeTasks } from "./application/dropped-initiative-tasks.j
 import { DroppedTaskDecisions } from "./application/dropped-task-decisions.js";
 import { PlanningAfterRestart } from "./application/planning-after-restart.js";
 import { PullRequestOutcomes } from "./application/pull-request-outcomes.js";
+import { CheckYourselfService } from "./application/check-yourself-service.js";
 import { TaskService } from "./application/task-service.js";
 import { PersonTasks } from "./application/person-tasks.js";
 import { DaySummaries } from "./application/day-summary.js";
@@ -207,6 +210,7 @@ import { SessionPeople } from "./ports/session-people.js";
 import { SessionInitiatives } from "./ports/session-initiatives.js";
 import { SessionTasks } from "./ports/session-tasks.js";
 import { QueueRepository } from "./ports/queue-repository.js";
+import { CheckYourselfRepository } from "./ports/check-yourself-repository.js";
 import { TaskRepository } from "./ports/task-repository.js";
 import { RecordEdits } from "./ports/record-edits.js";
 import { TaskDecisions } from "./ports/task-decisions.js";
@@ -324,6 +328,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         IdeasController,
         InitiativesController,
         TasksController,
+        CheckYourselfController,
         BranchDeletionsController,
         TestTargetsSetUpsController,
         QueueController,
@@ -352,6 +357,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         { provide: IdeaRepository, useClass: PostgresIdeaRepository },
         { provide: InitiativeRepository, useClass: PostgresInitiativeRepository },
         { provide: TaskRepository, useClass: PostgresTaskRepository },
+        { provide: CheckYourselfRepository, useClass: PostgresCheckYourselfRepository },
         { provide: RecordEdits, useClass: PostgresRecordEdits },
         { provide: QueueRepository, useClass: PostgresQueueRepository },
         { provide: AttachmentRepository, useClass: PostgresAttachmentRepository },
@@ -405,6 +411,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         InitiativeService,
         InitiativeBranching,
         TaskService,
+        CheckYourselfService,
         TaskWaysBack,
         PersonTasks,
         DaySummaries,

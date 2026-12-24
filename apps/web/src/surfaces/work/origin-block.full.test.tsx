@@ -54,6 +54,7 @@ const ADMIN_PANEL: Project = {
   beforePublishingCommand: "",
   afterPublishingCommand: "",
   deleteMergedBranches: false,
+  askWhenNotReportedMet: true,
   environment: { set: [], unset: [], prependPath: [] },
   useProjectSkills: false,
   projectSkillsOff: [],

@@ -108,6 +108,26 @@ describe("A Gate in Auto mode", () => {
     });
   });
 
+  it("leaves the user's own statements to them when a person continues in their place", async () => {
+    const taskId = await reachGate({ autoMode: true, answerer: REVIEWER });
+    const yours = "You check: it reads well on your phone";
+    const record = aTaskRecord({ autoMode: true });
+    pipelines.records.put(taskId, {
+      ...record,
+      definitionOfDone: [...record.definitionOfDone, yours],
+    });
+    const [asked] = pipelines.decisions.on(taskId);
+
+    await pipelines.app
+      .get(StageInterpreter)
+      .takeAnswer(taskId, asked?.id ?? "", { kind: "option", option: 0, answeredBy: "reviewer" });
+    await walked(taskId);
+
+    expect(pipelines.tasks.leftToCheck.get(taskId)).toEqual([
+      { number: 3, statement: yours, reason: "yours", why: undefined },
+    ]);
+  });
+
   it("sends the work back with the person's comment as feedback", async () => {
     const taskId = await reachGate({ autoMode: true, answerer: REVIEWER });
     const [asked] = pipelines.decisions.on(taskId);

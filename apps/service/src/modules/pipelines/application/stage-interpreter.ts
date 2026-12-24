@@ -32,7 +32,7 @@ import { ConditionCommands, type WeighCommandMove } from "./condition-commands.j
 import { StaffingHolds } from "./staffing-holds.js";
 import { asFlow } from "../domain/flow.js";
 import { gateActionOfAnswer, gateActionProblems, gateEvent } from "../domain/gate.js";
-import { nextMove, type NextMove } from "../domain/pipeline-walk.js";
+import { nextMove, passingUnasked, type NextMove } from "../domain/pipeline-walk.js";
 import { STAGE_KIND_NAMES, type Stage } from "../domain/stage.js";
 import { closingOf, interruptedOutcome } from "../domain/stage-interruption.js";
 import type {
@@ -51,6 +51,7 @@ import {
   keepAnswers,
   keepDecision,
   keepGateAction,
+  passUnasked,
   startStageRun,
 } from "../domain/stage-run-changes.js";
 import { startsAtStageBoundary } from "../domain/stage-boundary.js";
@@ -113,6 +114,8 @@ type WalkStep =
   | { readonly step: "over" }
   /** A condition's command was weighed, its result recorded for the walk to go on from. */
   | { readonly step: "weighed" }
+  /** The Definition of Done check passed without a question, recorded for the walk to go on from. */
+  | { readonly step: "passed-unasked" }
   /** A Stage left unticked ended Skipped at once: its start and end, to be told. */
   | { readonly step: "skipped"; readonly events: readonly DomainEvent[] }
   | StartedStep
@@ -647,7 +650,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
         this.takeNextMove(taskId, stages, record, interruption, task),
       );
       if (step.step === "over") return;
-      if (step.step === "weighed") continue;
+      if (step.step === "weighed" || step.step === "passed-unasked") continue;
       if (step.step === "skipped") {
         // Told once the Task's Stages are free again, as a run's start and end are.
         for (const event of step.events) await this.events.publish(event);
@@ -689,6 +692,9 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       runs,
       task.madeFor === "publish-branch" ? [] : record.definitionOfDone,
     );
+    if (move.move === "ask" && (await this.passedUnasked(taskId, move))) {
+      return { step: "passed-unasked" };
+    }
     if (move.move !== "run" && move.move !== "weigh-command") {
       return { step: "halt", move, stages: staffed, runs };
     }
@@ -748,6 +754,20 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       stages: asFlow(staffed),
       earlierRuns: runs,
     };
+  }
+
+  /**
+   * Whether the move asks about the Definition of Done in a Project that doesn't ask: the check is
+   * then recorded as passed on the run. The setting is read as the walk reaches the check, so a
+   * change while the Task ran counts.
+   */
+  private async passedUnasked(taskId: string, move: AskMove): Promise<boolean> {
+    if (move.question.kind !== "definition-of-done") return false;
+    const { project } = await this.records.read(taskId);
+    const passing = passingUnasked(move, { asks: project.askWhenNotReportedMet });
+    if (!passing) return false;
+    await this.runs.update(passing.run.id, (run) => passUnasked(run, passing.stillToMeet));
+    return true;
   }
 
   /**
@@ -902,7 +922,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
         return;
       case "complete":
         // A Task paused meanwhile stays Paused, and completes once resumed.
-        if ((await this.tasks.changeState(taskId, "done")).state !== "done") return;
+        if ((await this.tasks.complete(taskId, move.leftToCheck)).state !== "done") return;
         await this.events.publish(new PipelineCompleted(taskId));
         return;
       case "drop":
@@ -966,7 +986,8 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       await this.events.publish(new BudgetReached(taskId, run.stageKey, used, budget));
     }
     if (question.kind === "definition-of-done") {
-      await this.events.publish(new DefinitionOfDoneNotMet(taskId, question.unmet));
+      const stillToMeet = question.stillToMeet.map(({ statement }) => statement);
+      await this.events.publish(new DefinitionOfDoneNotMet(taskId, stillToMeet));
     }
   }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { definitionOfDoneStandingsIn } from "./definition-of-done-reports.js";
 import { gateActionOfAnswer } from "./gate.js";
 import { autoModeGateDecision, lastAgentStageBefore } from "./gate-decision.js";
 import type { Stage } from "./stage.js";
@@ -28,7 +29,17 @@ const withFollowingAgent = [agentStage("implement"), script, gate, agentStage("d
 const gateLast = [agentStage("implement"), script, gate];
 
 const record = {
-  definitionOfDone: ["It works"],
+  definitionOfDone: definitionOfDoneStandingsIn(
+    ["It works", "It is fast", "It runs on Windows", "You check: it reads well"],
+    [
+      {
+        status: "done",
+        summary: "Done.",
+        definitionOfDoneMet: [1, 4],
+        definitionOfDoneOutOfReach: [{ statement: 3, why: "No Windows here." }],
+      },
+    ],
+  ),
   changes: "2 files changed",
   worktreePath: "/work/tree",
   baseBranch: "main",
@@ -51,7 +62,12 @@ describe("autoModeGateDecision", () => {
 
   it("gives the Definition of Done, the changes, the diff, the Attachments and the history", () => {
     const { draft } = autoModeGateDecision(withFollowingAgent, gate, record);
-    expect(draft.context).toContain("1. It works");
+    expect(draft.context).toContain(
+      "The Definition of Done:\n1. It works (Reported met)\n2. It is fast (not reported met)\n\n",
+    );
+    expect(draft.context).toContain(
+      "send the work back:\n3. It runs on Windows (Out of reach: No Windows here.)\n4. You check: it reads well\n\n",
+    );
     expect(draft.context).toContain("2 files changed");
     expect(draft.context).toContain("git diff main...HEAD");
     expect(draft.context).toContain("design.png (id a1)");

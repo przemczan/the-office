@@ -60,6 +60,7 @@ export const PROJECT: Project = {
   beforePublishingCommand: "",
   afterPublishingCommand: "",
   deleteMergedBranches: false,
+  askWhenNotReportedMet: true,
   environment: { set: [], unset: [], prependPath: [] },
   useProjectSkills: true,
   projectSkillsOff: [],

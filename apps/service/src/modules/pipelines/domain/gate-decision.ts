@@ -1,3 +1,4 @@
+import { standingAs, type StandingStatement } from "./definition-of-done-reports.js";
 import { agentStageFollowsGate, sendBackTargets } from "./gate.js";
 import type { Stage } from "./stage.js";
 import type { WalkAnswer } from "./stage-run.js";
@@ -5,7 +6,8 @@ import type { WalkDecision } from "./walk-decisions.js";
 
 /** What the person deciding at a Gate reads: the Task's record as it stands as it reaches the Gate. */
 export interface GateDecisionRecord {
-  readonly definitionOfDone: readonly string[];
+  /** Each Definition of Done statement, with where it stands. */
+  readonly definitionOfDone: readonly StandingStatement[];
   /** A few lines of what the Task's commits changed so far; undefined while nothing. */
   readonly changes: string | undefined;
   readonly worktreePath: string;
@@ -66,13 +68,9 @@ export function lastAgentStageBefore(
 }
 
 function gateContext(gate: Stage, record: GateDecisionRecord, notesRead: boolean): string {
-  const done =
-    record.definitionOfDone.length === 0
-      ? "None."
-      : record.definitionOfDone.map((statement, index) => `${index + 1}. ${statement}`).join("\n");
   return [
     `The Task reached the Gate "${gate.name}" in Auto mode, so you decide here in the user's place.`,
-    `The Definition of Done:\n${done}`,
+    definitionOfDoneWords(record.definitionOfDone),
     `What the Task's commits changed so far:\n${record.changes ?? "Nothing yet."}`,
     `Read the whole diff in the Task's worktree, ${record.worktreePath}, with \`git diff ${record.baseBranch}...HEAD\`, and the files as they stand there.`,
     `The Task's Attachments, which you read with read_attachment by their ids:\n${record.attachmentLines.length === 0 ? "None." : record.attachmentLines.join("\n")}`,
@@ -82,4 +80,28 @@ function gateContext(gate: Stage, record: GateDecisionRecord, notesRead: boolean
       : "Continue goes on to the Stages after the Gate; no Agent Stage comes after it, so a comment would be read by nobody.",
     "Send back runs the Stage again with your comment as its feedback, so say what should change. Or answer in your own words: they go as feedback to the last Agent Stage before the Gate.",
   ].join("\n\n");
+}
+
+/** The Definition of Done, the user's own statements apart: nobody but the user can meet those. */
+function definitionOfDoneWords(statements: readonly StandingStatement[]): string {
+  if (statements.length === 0) return "The Definition of Done:\nNone.";
+  const yours = standingAs(statements, "yours");
+  const agents = statements
+    .filter(({ standing }) => standing !== "yours")
+    .map(
+      ({ number, statement, standing }) =>
+        `${number}. ${statement} (${standing === "met" ? "Reported met" : "not reported met"})`,
+    );
+  return [
+    ...(agents.length > 0 ? [`The Definition of Done:\n${agents.join("\n")}`] : []),
+    ...(yours.length > 0
+      ? [
+          `The user checks these statements of the Definition of Done themselves once the Task is Done, so they are no reason to send the work back:\n${yours.map(usersStatementLine).join("\n")}`,
+        ]
+      : []),
+  ].join("\n\n");
+}
+
+function usersStatementLine({ number, statement, outOfReachWhy }: StandingStatement): string {
+  return `${number}. ${statement}${outOfReachWhy === undefined ? "" : ` (Out of reach: ${outOfReachWhy})`}`;
 }

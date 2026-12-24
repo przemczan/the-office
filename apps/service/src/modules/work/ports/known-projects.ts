@@ -21,6 +21,8 @@ export interface KnownProject {
   readonly projectLimit: number;
   /** How a Task's Publish puts its work into the base branch (spec 2.3). */
   readonly publishingMode: KnownPublishingMode;
+  /** Whether a Task's Definition of Done not reported met is asked about (spec 2.3.3). */
+  readonly askWhenNotReportedMet: boolean;
   /**
    * The Pipeline Publish a branch runs and the Stages of it left unticked by default (spec 2.1.1);
    * a null Pipeline, or none given, is the built-in Publish a branch Pipeline with every Stage ticked.

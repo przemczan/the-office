@@ -50,6 +50,8 @@ export const projects = pgTable(
     beforePublishingCommand: text("before_publishing_command").notNull().default(""),
     afterPublishingCommand: text("after_publishing_command").notNull().default(""),
     deleteMergedBranches: boolean("delete_merged_branches").notNull().default(false),
+    /** Ask when the Definition of Done isn't reported met. */
+    askWhenNotReportedMet: boolean("ask_when_not_reported_met").notNull().default(true),
     defaultPipeline: text("default_pipeline").notNull(),
     environment: jsonb("environment")
       .$type<StoredEnvironment>()

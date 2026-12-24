@@ -183,6 +183,9 @@ export const STAGE_BRIEF = promptTemplate({
         number: "The statement's number, from 1, as results report it.",
         statement: "The statement.",
         reportedMet: "Not empty when an earlier Stage reported it met and none took it back.",
+        theUsers:
+          "Not empty when it is the user's to check: written for them, or Out of reach as an earlier Stage reported.",
+        outOfReachWhy: "The latest why it is Out of reach; empty when it isn't.",
       },
     },
     commitMessageWritten: {
@@ -267,7 +270,7 @@ Screenshots go in {{screenshotsFolder}}/ there: git ignores it, and The Office k
 ## The Definition of Done
 
 {{#definitionOfDone}}
-{{number}}. {{statement}}{{#reportedMet}} (Reported met so far){{/reportedMet}}
+{{number}}. {{statement}}{{#reportedMet}} (Reported met so far){{/reportedMet}}{{#theUsers}} (The user's to check{{#outOfReachWhy}}, reported out of reach: {{outOfReachWhy}}{{/outOfReachWhy}}){{/theUsers}}
 {{/definitionOfDone}}
 {{/hasDefinitionOfDone}}
 

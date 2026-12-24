@@ -1,3 +1,4 @@
+import type { LeftToCheck } from "../domain/definition-of-done-reports.js";
 import type { GateDropReason } from "../domain/stage-run.js";
 
 /**
@@ -96,6 +97,9 @@ export abstract class StartedTasks {
   /** The Task, archived ones too, or undefined when The Office has none of that id. */
   abstract find(taskId: string): Promise<StartedTask | undefined>;
 
+  /** The Task's Definition of Done, its statements in order. */
+  abstract definitionOfDoneOf(taskId: string): Promise<readonly string[]>;
+
   /**
    * The Tasks In progress, Waiting on you or Paused: as The Office starts, it looks for runs left
    * running among them.
@@ -116,13 +120,19 @@ export abstract class StartedTasks {
 
   /**
    * The Task as it is after the move. A Paused Task stays Paused: the user holds it, and only
-   * Resume moves it on.
+   * Resume moves it on. Done is `complete`'s.
    */
   abstract changeState(
     taskId: string,
-    state: WalkTaskState,
+    state: Exclude<WalkTaskState, "done">,
     dropReason?: GateDropReason,
   ): Promise<StartedTask>;
+
+  /**
+   * Moves the Task to Done, its Pipeline over, keeping what the user is left to check as its Check
+   * yourself list in the same transaction. A Paused Task stays Paused and keeps no list.
+   */
+  abstract complete(taskId: string, leftToCheck: readonly LeftToCheck[]): Promise<StartedTask>;
 
   /**
    * Holds the Task Paused as the user's Pause does, for a reason the walk can't go on with; its

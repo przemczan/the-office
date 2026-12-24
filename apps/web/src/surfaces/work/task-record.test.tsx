@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../shell/work/use-planner.ts", () => ({ usePlanner: () => undefined }));
+vi.mock("./check-yourself-block.tsx", () => ({ CheckYourselfBlock: () => <i>Check yourself</i> }));
 vi.mock("./commit-message-block.tsx", () => ({ CommitMessageBlock: () => <i>Commit message</i> }));
 vi.mock("./description-block.tsx", () => ({ DescriptionBlock: () => <i>Description</i> }));
 vi.mock("./devices-block.tsx", () => ({ DevicesBlock: () => <i>Devices</i> }));
@@ -27,6 +28,7 @@ describe("TaskRecord", () => {
       "Description",
       "Plan",
       "Definition of Done",
+      "Check yourself",
       "Commit message",
       "Devices",
       "History",

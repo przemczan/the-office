@@ -305,9 +305,10 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ## Gate
 
-- A waiting Gate shows in Needs you as the Gate card ("Gate · <name>"): what it waits for, a line of its facts (files changed, tests, Definition of Done) and the buttons **Continue** (or **Continue and publish anyway** while Definition of Done statements are unmet) and **Show details**.
+- A waiting Gate shows in Needs you as the Gate card ("Gate · <name>"): what it waits for, a line of its facts (files changed, tests, Definition of Done) and the buttons **Continue** (or **Continue and publish anyway** while Definition of Done statements are still to meet) and **Show details**.
+- At the Gate that is the Definition of Done check, the card and the window list the statements still to meet under "Not reported met" and, apart, the user's own under "Yours to check once it is done", an Out of reach one with "Out of reach: <why>".
 - In Auto mode ([2.3.3](../2.3.3-gates-and-checks.md#gates-in-auto-mode)) the Gate card adds lines: "In Auto mode, <Name> decides here in your place"; "<Reviewer> worked a Stage of this Task, so it passed to <Name>" for each person passed over; and "Nobody could decide in your place: <reasons>" when none could, as the Gate then waits on you. Your own Continue or Send back works at any time and closes the Decision. While it is put to a person, Needs you shows no Gate card for it.
-- Show details opens the large Gate window: the four facts (Files changed, Lines, Tests, Definition of Done), unmet statements, the Attachments of this round, and in the bar **Continue**, **Open Changes**, **Continue with notes…** (when an Agent Stage follows), **Send back with notes…** (when targets exist) and **Drop**.
+- Show details opens the large Gate window: the four facts (Files changed, Lines, Tests, Definition of Done), the statements as the card lists them, the Attachments of this round, and in the bar **Continue**, **Open Changes**, **Continue with notes…** (when an Agent Stage follows), **Send back with notes…** (when targets exist) and **Drop**.
 - Continue with notes and Send back (fields "Send back to", "Your feedback") and Drop's confirmation, which holds the same Reason as the Drop window (see Task menu), are steps over the window; their buttons stay disabled until the notes are written ("Write your notes first", "Write your feedback first").
 - On a phone the Gate window is full screen:
   - the bar is **Continue** (widest), **More actions** and **Close**;
@@ -326,9 +327,9 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ## Overview
 
-- Blocks, top to bottom: **Description**, **Plan**, **Definition of Done**, **Commit message**, **Devices**, **History**.
+- Blocks, top to bottom: **Description**, **Plan**, **Definition of Done**, **Check yourself** (a Done Task with a list), **Commit message**, **Devices**, **History**.
 - Each is a fold remembered per Task in this browser; a folded body stays mounted, so an editor keeps what was typed, and **Edit** opens the fold first.
-- Open at the start: Description always; Plan and Definition of Done in Planning; Commit message and History folded.
+- Open at the start: Description always; Plan and Definition of Done in Planning; Check yourself; Commit message and History folded.
 - Each fold's header has an icon, title, a summary line while folded, and its actions.
 - Phone: a fold's header is at least 52px: the title, then its summary under it while folded; side buttons are 44px.
 
@@ -439,10 +440,20 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 - A list of statements, one per line in its editor ("One statement per line: what must be true when the Task is done.").
 - Before Start: **Confirmed** / **Not confirmed** with **Confirm**, and **Edit**; summary "<n> statements · not confirmed yet".
-- From Start on: the badge and summary "<n> of <m> Reported met", read from the Task's Stages, never worked out here.
+- From Start on: the badge "<n> / <m>" or "All Reported met", and the summary "<n> of <m> Reported met", with "· <k> yours to check" when some are; the user's own statements count in neither number. It is read from the Task's Stages, never worked out here.
+- From Start on each of the user's own statements is marked **Yours to check**, an Out of reach one with "Out of reach: <why>" under it; when all are the user's, the badge and the summary read "Yours to check".
 - Empty: "Not written yet." with "<Planner> proposes it while planning, or write it yourself; a Task can't be Ready without one."
   - On a [Publishing Task](../2.1.4-initiatives.md#publishing-tasks): "None: the Initiative's Done Tasks in this Project have none.", summary "None".
 - Refusals: "The Definition of Done wasn't saved", "The Definition of Done wasn't confirmed".
+
+### Check yourself
+
+- Only on a Done Task, archived or not, that has a list; nothing shows without one.
+- Badge, and the summary while folded: "<n> of <m> checked".
+- Each row: a tick box, the statement, **Not reported met** where it applies, "Out of reach: <why>", "Checked by <you|name>, <when>" once ticked, and **Open a Bug Task** (secondary), or the Bug's link once one was opened.
+- Toast once a Bug is opened: "Bug Task opened in Backlog."
+- Refusals: "The Check yourself list wasn't read", "The tick wasn't saved", "The Bug Task wasn't opened".
+- Rules: [2.1.3](../2.1.3-tasks.md#check-yourself).
 
 ### Devices
 

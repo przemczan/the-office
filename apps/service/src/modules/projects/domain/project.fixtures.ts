@@ -49,6 +49,7 @@ export function aProject(fields: Partial<Project> = {}): Project {
     beforePublishingCommand: "",
     afterPublishingCommand: "",
     deleteMergedBranches: false,
+    askWhenNotReportedMet: true,
     environment: UNCHANGED_ENVIRONMENT,
     useProjectSkills: true,
     projectSkillsOff: [],

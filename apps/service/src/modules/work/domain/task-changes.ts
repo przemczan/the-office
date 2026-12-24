@@ -1,5 +1,6 @@
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { userBehind as userBehindAuthor, type Author, type UserRef } from "./author.js";
+import type { CheckYourselfPlace, LeftToCheck } from "./check-yourself.js";
 import { boardOrder, placementBetween, type Neighbours } from "./manual-order.js";
 import { dropReasonProblems, keptDropReason, type DropReason } from "./drop-reason.js";
 import {
@@ -80,6 +81,10 @@ export interface TaskChange<Event extends DomainEvent> {
   readonly stateChange?: StateChange;
   readonly edits?: readonly RecordEdit[];
   readonly autoModeChanges?: readonly AutoModeChange[];
+  /** What a move to Done leaves the user to check, saved as the Task's Check yourself list. */
+  readonly leftToCheck?: readonly LeftToCheck[];
+  /** The Check yourself statement a new Bug Task is opened from, which then names the Bug. */
+  readonly openedFrom?: CheckYourselfPlace;
 }
 
 /**
@@ -118,6 +123,8 @@ export interface NewTaskOrigin {
   readonly createdByTheOffice?: boolean;
   readonly causedBy?: string;
   readonly foundWhileWorkingOn?: string;
+  /** The Check yourself statement a Bug Task is opened from. */
+  readonly openedFrom?: CheckYourselfPlace;
 }
 
 /** What The Office sets on a new Task. */
@@ -197,6 +204,7 @@ export function createTask(
     task,
     event: new TaskCreated(task),
     stateChange: { from: undefined, to: task.state, at: createdAt, by: setting.createdBy },
+    ...(setting.openedFrom && { openedFrom: setting.openedFrom }),
   };
 }
 
@@ -457,6 +465,18 @@ export function changeStartedTaskState(
   }
   if (task.state === "paused" || task.state === "parked") return undefined;
   return changeTaskState(task, to, BY_THE_PIPELINE);
+}
+
+/**
+ * The end of a started Task's Pipeline: Done, with what it leaves the user to check. Undefined, as
+ * `changeStartedTaskState`, while the user holds it.
+ */
+export function completeTask(
+  task: Task,
+  leftToCheck: readonly LeftToCheck[],
+): TaskChange<TaskStateChanged> | undefined {
+  const change = changeStartedTaskState(task, "done");
+  return change && { ...change, leftToCheck };
 }
 
 /**

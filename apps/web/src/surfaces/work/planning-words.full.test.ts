@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DefinitionOfDoneReports } from "../../shell/work/work-words.ts";
 import {
   definitionOfDoneSummary,
   descriptionSummary,
@@ -17,6 +18,12 @@ describe("statementsOf", () => {
   });
 });
 
+function reported(met: number[], yours: number[] = []): DefinitionOfDoneReports {
+  return { definitionOfDoneMet: met, definitionOfDoneYours: yours };
+}
+
+const NOTHING_REPORTED = reported([]);
+
 describe("definitionOfDoneSummary", () => {
   const statements = ["One.", "Two."];
 
@@ -29,7 +36,7 @@ describe("definitionOfDoneSummary", () => {
           definitionOfDone: [],
           definitionOfDoneConfirmed: false,
         },
-        [],
+        NOTHING_REPORTED,
       ),
     ).toBe("Not written yet");
   });
@@ -43,7 +50,7 @@ describe("definitionOfDoneSummary", () => {
           definitionOfDone: [],
           definitionOfDoneConfirmed: true,
         },
-        [],
+        NOTHING_REPORTED,
       ),
     ).toBe("None");
   });
@@ -51,12 +58,12 @@ describe("definitionOfDoneSummary", () => {
   it("before Start counts the statements and says if they wait for the user", () => {
     const planned = { state: "planning", madeFor: null, definitionOfDone: statements } as const;
 
-    expect(definitionOfDoneSummary({ ...planned, definitionOfDoneConfirmed: false }, [])).toBe(
-      "2 statements · not confirmed yet",
-    );
-    expect(definitionOfDoneSummary({ ...planned, definitionOfDoneConfirmed: true }, [])).toBe(
-      "2 statements",
-    );
+    expect(
+      definitionOfDoneSummary({ ...planned, definitionOfDoneConfirmed: false }, NOTHING_REPORTED),
+    ).toBe("2 statements · not confirmed yet");
+    expect(
+      definitionOfDoneSummary({ ...planned, definitionOfDoneConfirmed: true }, NOTHING_REPORTED),
+    ).toBe("2 statements");
   });
 
   it("from Start says how many are Reported met", () => {
@@ -70,8 +77,12 @@ describe("definitionOfDoneSummary", () => {
       commitMessagePublishedAt: null,
     } as const;
 
-    expect(definitionOfDoneSummary(running, [1, 2])).toBe("2 of 2 Reported met");
-    expect(definitionOfDoneSummary(running, [2])).toBe("1 of 2 Reported met");
+    expect(definitionOfDoneSummary(running, reported([1, 2]))).toBe("2 of 2 Reported met");
+    expect(definitionOfDoneSummary(running, reported([2]))).toBe("1 of 2 Reported met");
+    expect(definitionOfDoneSummary(running, reported([2], [1]))).toBe(
+      "1 of 1 Reported met · 1 yours to check",
+    );
+    expect(definitionOfDoneSummary(running, reported([], [1, 2]))).toBe("Yours to check");
   });
 });
 

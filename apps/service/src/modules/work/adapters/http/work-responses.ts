@@ -3,6 +3,7 @@ import type {
   ArchivedInitiativesPage as ArchivedInitiativesPageResponse,
   Attachment as AttachmentResponse,
   AttachmentOwner as AttachmentOwnerResponse,
+  CheckYourselfList as CheckYourselfListResponse,
   Author as AuthorResponse,
   EngineUsageEstimate as EngineUsageEstimateResponse,
   FireAlarm as FireAlarmResponse,
@@ -29,6 +30,7 @@ import { toFilesSpaceLinkStateResponse } from "./files-space-link-responses.js";
 import type { AttachmentOwner } from "../../domain/attachment.js";
 import type { ListedAttachment } from "../../domain/listed-attachments.js";
 import type { Author } from "../../domain/author.js";
+import type { CheckYourselfStatement } from "../../domain/check-yourself.js";
 import type { FireAlarm } from "../../domain/fire-alarm.js";
 import type { Idea } from "../../domain/idea.js";
 import {
@@ -412,6 +414,22 @@ export function toUsageSettingsResponse({ measures, caps }: UsageSettings): Usag
       dailyTokens: dailyTokens ?? null,
       dailyDollars: dailyDollars ?? null,
     })),
+  };
+}
+
+export function toCheckYourselfListResponse(
+  statements: readonly CheckYourselfStatement[],
+): CheckYourselfListResponse {
+  return {
+    statements: statements.map(({ number, statement, reason, why, ticked, bugTask }) => ({
+      number,
+      statement,
+      reason,
+      why: why ?? null,
+      ticked: ticked ? { by: ticked.by ?? null, at: ticked.at.toISOString() } : null,
+      bugTask: bugTask ? { id: bugTask.id, title: bugTask.title } : null,
+    })),
+    checked: statements.filter(({ ticked }) => ticked).length,
   };
 }
 

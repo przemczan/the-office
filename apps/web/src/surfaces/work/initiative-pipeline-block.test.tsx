@@ -149,6 +149,7 @@ function stagesOf(stages: readonly TaskStage[]): TaskStages {
   return {
     stages: [...stages],
     definitionOfDoneMet: [],
+    definitionOfDoneYours: [],
     definitionOfDoneOutOfReach: [],
     gatesCheckingDefinitionOfDone: [],
     editedForTask: false,

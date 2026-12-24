@@ -10,7 +10,7 @@ import type {
 } from "@the-office/contracts";
 import { attachmentsOfGateRun } from "../attachments/attachment-rounds.ts";
 import { continueLabel, type WaitingGate } from "./gate-words.ts";
-import { reportedMetCount } from "./work-words.ts";
+import { reportedMetCount, YOURS_TO_CHECK, type DefinitionOfDoneReports } from "./work-words.ts";
 
 /** What the Gate asks of the user, as the card and its slim bar say it. */
 export function gateQuestion({ next }: Pick<WaitingGate, "next">): string {
@@ -57,47 +57,64 @@ export function testsFact(results: readonly TestResult[]): string {
   return allPassed ? "Passed" : "Not run";
 }
 
-/** The Reported met count, from the service's numbers. */
+/** The Reported met count, from the service's numbers; with nothing to report on, why. */
 export function definitionOfDoneFact(
   { definitionOfDone }: Pick<Task, "definitionOfDone">,
-  met: readonly number[],
+  reports: DefinitionOfDoneReports,
 ): string {
-  return `${reportedMetCount(definitionOfDone, met)} of ${definitionOfDone.length}`;
+  if (definitionOfDone.length === 0) return "None";
+  const { met, total } = reportedMetCount(definitionOfDone, reports);
+  return total === 0 ? YOURS_TO_CHECK : `${met} of ${total}`;
 }
 
-/** A Definition of Done statement not Reported met, with the latest why when it is Out of reach. */
-export interface UnmetStatement {
+/** A Definition of Done statement of the user's own, with the latest why when it is Out of reach. */
+export interface YourStatement {
   readonly statement: string;
   readonly outOfReachWhy: string | undefined;
 }
 
+/** The statements the Gate that is the Definition of Done check lists. */
+export interface StatementsAtTheCheck {
+  /** Still to meet, which Continue publishes over. */
+  readonly unmet: readonly string[];
+  /** The user's own, checked once the Task is Done: they hold nothing up. */
+  readonly yours: readonly YourStatement[];
+}
+
 /**
- * The statements not Reported met when the Gate is the Definition of Done check for the Publish
- * after it (spec §2.3), which its Continue calls met; none at any other Gate.
+ * The statements still to meet, and the user's own, when the Gate is the Definition of Done check
+ * for the Publish after it (spec §2.3); none at any other Gate.
  */
-export function unmetAtTheCheck(
+export function statementsAtTheCheck(
   { definitionOfDone }: Pick<Task, "definitionOfDone">,
   taskStages: Pick<
     TaskStages,
-    "definitionOfDoneMet" | "definitionOfDoneOutOfReach" | "gatesCheckingDefinitionOfDone"
+    | "definitionOfDoneMet"
+    | "definitionOfDoneYours"
+    | "definitionOfDoneOutOfReach"
+    | "gatesCheckingDefinitionOfDone"
   >,
   { gate }: Pick<WaitingGate, "gate">,
-): UnmetStatement[] {
-  if (!taskStages.gatesCheckingDefinitionOfDone.includes(gate.key)) return [];
+): StatementsAtTheCheck {
+  if (!taskStages.gatesCheckingDefinitionOfDone.includes(gate.key)) return { unmet: [], yours: [] };
   const outOfReach = new Map(
     taskStages.definitionOfDoneOutOfReach.map(({ statement, why }) => [statement, why]),
   );
-  return definitionOfDone.flatMap((statement, index) =>
-    taskStages.definitionOfDoneMet.includes(index + 1)
-      ? []
-      : [{ statement, outOfReachWhy: outOfReach.get(index + 1) }],
-  );
+  const { definitionOfDoneMet: met, definitionOfDoneYours: yours } = taskStages;
+  return {
+    unmet: definitionOfDone.filter(
+      (_, index) => !met.includes(index + 1) && !yours.includes(index + 1),
+    ),
+    yours: definitionOfDone.flatMap((statement, index) =>
+      yours.includes(index + 1) ? [{ statement, outOfReachWhy: outOfReach.get(index + 1) }] : [],
+    ),
+  };
 }
 
-/** Continue's label, which says so when Continue publishes over unmet statements. */
+/** Continue's label, which says so when Continue publishes over statements still to meet. */
 export function continueAtGateLabel(
   waiting: WaitingGate,
-  unmet: readonly UnmetStatement[],
+  { unmet }: Pick<StatementsAtTheCheck, "unmet">,
 ): string {
   return unmet.length > 0 ? "Continue and publish anyway" : continueLabel(waiting);
 }
@@ -112,7 +129,11 @@ export function gateFactsLine(
     filesChanged === undefined
       ? []
       : [`${filesChanged} ${filesChanged === 1 ? "file" : "files"} changed`];
-  return [...files, testsWords(checks), `Definition of Done ${definitionOfDone}`].join(" · ");
+  return [
+    ...files,
+    testsWords(checks),
+    `Definition of Done ${definitionOfDone.toLowerCase()}`,
+  ].join(" · ");
 }
 
 function testsWords(checks: readonly TestResult[]): string {

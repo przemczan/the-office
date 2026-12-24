@@ -1,5 +1,6 @@
 import type { ProviderOverride } from "../../../../test/test-application.js";
 import { TaskService } from "../../work/index.js";
+import type { LeftToCheck } from "../domain/definition-of-done-reports.js";
 import type { GateDropReason } from "../domain/stage-run.js";
 import {
   StartedTasks,
@@ -59,12 +60,20 @@ export class OwnProjectsStartedTasks extends StartedTasks {
     return this.tasks.find(taskId);
   }
 
+  definitionOfDoneOf(taskId: string): Promise<readonly string[]> {
+    return this.tasks.definitionOfDoneOf(taskId);
+  }
+
   changeState(
     taskId: string,
-    state: WalkTaskState,
+    state: Exclude<WalkTaskState, "done">,
     dropReason?: GateDropReason,
   ): Promise<StartedTask> {
     return this.tasks.changeState(taskId, state, dropReason);
+  }
+
+  complete(taskId: string, leftToCheck: readonly LeftToCheck[]): Promise<StartedTask> {
+    return this.tasks.complete(taskId, leftToCheck);
   }
 
   hold(taskId: string, reason: string): Promise<StartedTask> {

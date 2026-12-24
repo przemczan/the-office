@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 import {
-  addressableStatements,
   RESTARTS_ASKED_AT,
   type RouteAtLimit,
   statementList,
-  type UnmetOutOfReach,
   type WalkQuestion,
 } from "./pipeline-walk.js";
+import type { StandingStatement } from "./definition-of-done-reports.js";
 import { routesWords } from "./proposed-routes.js";
 import type { Route } from "./route.js";
 import { isPublishStage, type Stage } from "./stage.js";
@@ -538,41 +537,33 @@ function conflictWithNobodyToResolve(stage: Stage, error: string): WalkDecision 
 }
 
 /**
- * The Definition of Done not reported met, before Publish or at the end of a Pipeline without one:
- * the statements `again` can address apart from those Out of reach, which the user checks. With
- * none to address, another round can't meet them, so calling it met (or Done) is recommended.
+ * Statements an Agent could meet not reported met, before Publish or at the end of a Pipeline
+ * without one: one more round of `again` on them is recommended, the user's own named apart.
  */
 function definitionOfDoneNotMet({
-  unmet,
-  outOfReach,
+  stillToMeet,
+  yours,
   again,
   before,
 }: Extract<WalkQuestion, { kind: "definition-of-done" }>): WalkDecision {
-  const addressable = addressableStatements(unmet, outOfReach);
-  const markDone = before ? CALL_IT_MET : MARK_DONE;
-  const context = notMetContext(unmet, addressable, outOfReach, again);
-  const recommendation =
-    addressable.length > 0
-      ? {
-          option: 0,
-          reason:
-            outOfReach.length === 0
-              ? "What is left goes into its Brief, so the Agent can finish it."
-              : "What it can address goes into its Brief, so the Agent can finish it; the rest is yours to check.",
-        }
-      : {
-          option: 1,
-          reason: `Another round of "${again.name}" can't meet them: check those statements yourself first, then ${before ? "call it met" : "mark it done"}.`,
-        };
+  const lists = [`Not reported met:\n${statementList(stillToMeet)}`];
+  if (yours.length > 0) {
+    lists.push(
+      `Yours to check yourself, so they hold nothing up:\n${yours.map(yoursLine).join("\n")}`,
+    );
+  }
   return {
     kind: "definition-of-done",
     draft: {
       question: before
         ? `The Stages before ${before.name} ended, but the Definition of Done isn't reported met. What now?`
         : "The Pipeline ended, but the Definition of Done isn't reported met. What now?",
-      context: `${context}\n\n${GUIDANCE_HINT}`,
-      options: [`Run "${again.name}" once more`, markDone, DROP_THE_TASK],
-      recommendation,
+      context: [...lists, GUIDANCE_HINT].join("\n\n"),
+      options: [`Run "${again.name}" once more`, before ? CALL_IT_MET : MARK_DONE, DROP_THE_TASK],
+      recommendation: {
+        option: 0,
+        reason: "What is not reported met goes into its Brief, so the Agent can finish it.",
+      },
     },
     options: [
       { kind: "one-more-round", guidance: undefined },
@@ -582,18 +573,9 @@ function definitionOfDoneNotMet({
   };
 }
 
-/** The unmet statements as one list, or apart: what `again` can address and what the user checks. */
-function notMetContext(
-  unmet: readonly string[],
-  addressable: readonly string[],
-  outOfReach: readonly UnmetOutOfReach[],
-  again: Stage,
-): string {
-  if (outOfReach.length === 0) return `Not reported met:\n${statementList(unmet)}`;
-  const unreachable = outOfReach.map(({ statement, why }) => `- ${statement} (${why})`).join("\n");
-  const userChecks = `"${again.name}" can't verify these, so check them yourself:\n${unreachable}`;
-  if (addressable.length === 0) return userChecks;
-  return `"${again.name}" can address:\n${statementList(addressable)}\n\n${userChecks}`;
+/** A statement of the user's, with why an Agent couldn't verify it when one said so. */
+function yoursLine({ statement, outOfReachWhy }: StandingStatement): string {
+  return outOfReachWhy === undefined ? `- ${statement}` : `- ${statement} (${outOfReachWhy})`;
 }
 
 /** A failure the user chose to continue with, which later commit messages name. */

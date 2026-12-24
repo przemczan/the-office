@@ -9,6 +9,7 @@ import type {
   TaskCreator,
   TaskHolder,
   TaskKind,
+  TaskStages,
   TaskState,
   TaskSummary,
 } from "@the-office/contracts";
@@ -199,10 +200,28 @@ export function creatorName(
   return creator.kind === "office" ? "The Office" : authorName(creator, roles, signedInUserId);
 }
 
-/** How many of the statements are among the numbers Reported met, counted from 1. */
-export function reportedMetCount(statements: readonly string[], met: readonly number[]): number {
-  return statements.filter((_, index) => met.includes(index + 1)).length;
+/** Which statements are Reported met and which are the user's own, as the service numbers them. */
+export type DefinitionOfDoneReports = Pick<
+  TaskStages,
+  "definitionOfDoneMet" | "definitionOfDoneYours"
+>;
+
+/** How many statements are Reported met, of those an Agent reports on: never the user's own. */
+export function reportedMetCount(
+  statements: readonly string[],
+  { definitionOfDoneMet, definitionOfDoneYours }: DefinitionOfDoneReports,
+): { readonly met: number; readonly total: number } {
+  const reportedOn = statements
+    .map((_, index) => index + 1)
+    .filter((number) => !definitionOfDoneYours.includes(number));
+  return {
+    met: reportedOn.filter((number) => definitionOfDoneMet.includes(number)).length,
+    total: reportedOn.length,
+  };
 }
+
+/** What marks a statement that is the user's own, which no Agent reports on. */
+export const YOURS_TO_CHECK = "Yours to check";
 
 /** The Projects an Idea is in, for the Project filter: none when it is Office-wide. */
 export function projectIdsOfIdea(idea: Pick<Idea, "projectId">): string[] {

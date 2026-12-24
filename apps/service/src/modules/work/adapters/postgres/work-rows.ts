@@ -31,10 +31,12 @@ import type {
   RecordEdit,
 } from "../../domain/record-edits.js";
 import type { StateChange, StateChangeCause, Starter } from "../../domain/state-change.js";
+import { bugTaskAlreadyOpenedWords, notOnTheListWords } from "../../domain/check-yourself.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChange, DependencyChanges } from "../../domain/task-dependencies.js";
 import type { TaskCreated } from "../../domain/task-events.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
+import { TaskRefused } from "../../domain/task-refused.js";
 import { NOT_STARTED_STATES } from "../../domain/task-states.js";
 import type { TaskUpdate } from "../../ports/task-repository.js";
 import {
@@ -45,6 +47,7 @@ import {
   recordEdits,
   attachmentRemovals,
   autoModeChanges,
+  checkYourselfStatements,
   tasks,
   taskStateChanges,
   type AuthorRow,
@@ -241,6 +244,7 @@ export async function saveTask<Event extends DomainEvent>(
   if (!changed) return { task, event: undefined };
   await transaction.update(tasks).set(taskRowUpdate(changed.task)).where(eq(tasks.id, task.id));
   await keepStateChange(transaction, changed);
+  await keepLeftToCheck(transaction, changed);
   await keepTaskMentions(transaction, task, changed);
   return changed;
 }
@@ -252,7 +256,62 @@ export async function insertTask(
 ): Promise<void> {
   await transaction.insert(tasks).values(toTaskRow(created.task));
   await keepStateChange(transaction, created);
+  await keepOpenedFrom(transaction, created);
   await keepNewTaskMentions(transaction, created.task);
+}
+
+/** Saves what the Task's move to Done leaves the user to check as its Check yourself list. */
+async function keepLeftToCheck(
+  transaction: Transaction,
+  { task, leftToCheck }: TaskChange<DomainEvent>,
+): Promise<void> {
+  if (!leftToCheck || leftToCheck.length === 0) return;
+  await transaction.insert(checkYourselfStatements).values(
+    leftToCheck.map(({ number, statement, reason, why }) => ({
+      taskId: task.id,
+      number,
+      statement,
+      reason,
+      why: why ?? null,
+    })),
+  );
+}
+
+/**
+ * Names the new Bug Task on the Check yourself statement it is opened from; refused, and nothing
+ * created, when another call opened one from it first.
+ */
+async function keepOpenedFrom(
+  transaction: Transaction,
+  { task, openedFrom }: TaskChange<TaskCreated>,
+): Promise<void> {
+  if (!openedFrom) return;
+  const named = await transaction
+    .update(checkYourselfStatements)
+    .set({ bugTaskId: task.id })
+    .where(
+      and(
+        eq(checkYourselfStatements.taskId, openedFrom.taskId),
+        eq(checkYourselfStatements.number, openedFrom.number),
+        isNull(checkYourselfStatements.bugTaskId),
+      ),
+    )
+    .returning({ number: checkYourselfStatements.number });
+  if (named.length === 0) {
+    const [opened] = await transaction
+      .select({ id: tasks.id, title: tasks.title })
+      .from(checkYourselfStatements)
+      .innerJoin(tasks, eq(tasks.id, checkYourselfStatements.bugTaskId))
+      .where(
+        and(
+          eq(checkYourselfStatements.taskId, openedFrom.taskId),
+          eq(checkYourselfStatements.number, openedFrom.number),
+        ),
+      );
+    throw new TaskRefused([
+      opened ? bugTaskAlreadyOpenedWords(opened) : notOnTheListWords(openedFrom.number),
+    ]);
+  }
 }
 
 /** Keeps the change's move between states and its edits with the Task, when it makes them. */

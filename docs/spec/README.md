@@ -71,6 +71,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Figures sheet**, the phone's status strip: [Shell › Figures sheet](screens/shell.md#figures-sheet)
 - **A surface's sections, section sheet**: [Shell › Rail](screens/shell.md#rail); [Shell › A surface's sections](screens/shell.md#a-surfaces-sections); [Shell › Section sheet](screens/shell.md#section-sheet)
 - **Chat drawer**: [4.1 The chat drawer](4.1-ui-rules.md#the-chat-drawer); screen: [Shell › The chat drawer](screens/shell.md#the-chat-drawer)
+- **Check yourself, a statement's tick, `open_bug_task_from_statement`**: [2.1.3 Check yourself](2.1.3-tasks.md#check-yourself); screen: [Task page › Check yourself](screens/task-page.md#check-yourself)
 - **Checks**: [2.3.3 Gates](2.3.3-gates-and-checks.md#gates); [2.3.4 Publish](2.3.4-publish.md#publish); screen: [Pull requests › Table](screens/pull-requests.md#table)
 - **Choice, Choice of several, Question, Open question, Comment, General comment, Submit**: [2.4.2 The Decision form](2.4.2-decisions.md#the-decision-form); screen: [Decision card › Submit](screens/decision-card.md#submit)
 - **Command kind, Project command**: [2.1.1 Project commands](2.1.1-projects.md#project-commands); screen: [Project page › Commands](screens/project-page.md#commands)
@@ -90,6 +91,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 - **Daily cap, Window cap, Usage window**: [2.1.5 A pause by the usage window](2.1.5-planning-and-start.md#a-pause-by-the-usage-window); [5.4.6 Checking the usage windows](5.4.6-stand-in-engines-and-usage-windows.md#checking-the-usage-windows)
 - **Decision**: [2.4.2 The Decision form](2.4.2-decisions.md#the-decision-form); screen: [Decision card](screens/decision-card.md#decision-card)
+- **"You check: ", the user's own statements, still to meet, Ask when the Definition of Done isn't reported met**: [2.1.5 What a Definition of Done holds](2.1.5-planning-and-start.md#what-a-definition-of-done-holds); [2.3.3 The user's own statements](2.3.3-gates-and-checks.md#the-users-own-statements); [2.3.3 Not asking when it isn't reported met](2.3.3-gates-and-checks.md#not-asking-when-it-isnt-reported-met); screen: [Project page › Commands](screens/project-page.md#commands)
 - **Definition of Done, Plan**: [2.1.5 Plan and Definition of Done](2.1.5-planning-and-start.md#plan-and-definition-of-done); screen: [Task page › Definition of Done](screens/task-page.md#definition-of-done)
 - **Deleting merged branches, Delete branches once merged, Delete branch…**: [5.5 Deleting merged branches](5.5-git-and-isolation.md#deleting-merged-branches); screens: [Project page › Commands](screens/project-page.md#commands), [Task page › Delete branch window](screens/task-page.md#delete-branch-window)
 - **Destructive operation, the destructive cap (the rows settable only to Ask me or Never)**: [6 The destructive cap](6-permissions-and-safety.md#the-destructive-cap); [5.5 Safety rules](5.5-git-and-isolation.md#safety-rules); screen: [People › Role card tab](screens/people.md#role-card-tab)
@@ -592,7 +594,9 @@ Where each default lives, by page:
   - [A refused turn is no failure](2.3.2-flows.md#a-refused-turn-is-no-failure)
   - [A Stage's position](2.3.2-flows.md#a-stages-position): a Stage without one, End without one, the bounds
 - 2.3.3 Gates and checks
+  - [The user's own statements](2.3.3-gates-and-checks.md#the-users-own-statements)
   - [Statements Out of reach](2.3.3-gates-and-checks.md#statements-out-of-reach)
+  - [Not asking when it isn't reported met](2.3.3-gates-and-checks.md#not-asking-when-it-isnt-reported-met): asking is On
   - [Reports count across Stages, and the check runs before Publish](2.3.3-gates-and-checks.md#reports-count-across-stages-and-the-check-runs-before-publish)
   - [A Gate just before Publish is the check](2.3.3-gates-and-checks.md#a-gate-just-before-publish-is-the-check)
 - 2.3.4 Publish

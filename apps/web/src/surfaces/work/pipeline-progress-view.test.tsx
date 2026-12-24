@@ -119,6 +119,7 @@ async function rendered(content: ReactNode): Promise<HTMLElement> {
   const stages: TaskStages = {
     stages: LOOPED,
     definitionOfDoneMet: [],
+    definitionOfDoneYours: [],
     definitionOfDoneOutOfReach: [],
     gatesCheckingDefinitionOfDone: [],
     editedForTask: true,

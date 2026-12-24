@@ -153,6 +153,7 @@ describe("Worktrees.prepare, by the Project's Run environment setting", REAL_GIT
           timeoutMs: 30 * 60_000,
           signal,
           wait,
+          appendOutput: false,
         },
       },
     ]);

@@ -28,6 +28,7 @@ import {
   ProjectMarkChanged,
   ProjectRenamed,
   ProjectPublishingModeChanged,
+  ProjectAskWhenNotReportedMetChanged,
   ProjectDeleteMergedBranchesChanged,
   ProjectEngineChanged,
   ProjectRunEnvironmentChanged,
@@ -145,6 +146,13 @@ export class ProjectWebEvents implements OnModuleInit {
       ProjectDeleteMergedBranchesChanged,
       (event): WebEventOf<"project.delete-merged-branches-changed"> => ({
         type: "project.delete-merged-branches-changed",
+        projectId: event.projectId,
+      }),
+    );
+    this.forwarding.forward(
+      ProjectAskWhenNotReportedMetChanged,
+      (event): WebEventOf<"project.ask-when-not-reported-met-changed"> => ({
+        type: "project.ask-when-not-reported-met-changed",
         projectId: event.projectId,
       }),
     );

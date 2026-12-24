@@ -141,7 +141,7 @@ describe("Restart from… in the walk", () => {
 
     expect(nextMove(stages, ran, ["The name shows"])).toMatchObject({
       move: "ask",
-      question: { kind: "definition-of-done", unmet: ["The name shows"] },
+      question: { kind: "definition-of-done", stillToMeet: [{ statement: "The name shows" }] },
     });
     expect(nextMove(stages, ran, [])).toMatchObject({ move: "run", stage: { key: "publish" } });
   });

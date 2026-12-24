@@ -32,8 +32,22 @@ describe("taskStateWords", () => {
 });
 
 describe("reportedMetCount", () => {
-  it("counts only the numbers that are statements", () => {
-    expect(reportedMetCount(["One.", "Two."], [2, 5])).toBe(1);
+  it("counts the statements Reported met by their numbers, and no number past them", () => {
+    expect(
+      reportedMetCount(["One.", "Two."], {
+        definitionOfDoneMet: [2, 5],
+        definitionOfDoneYours: [],
+      }),
+    ).toEqual({ met: 1, total: 2 });
+  });
+
+  it("leaves the user's own out of both numbers", () => {
+    expect(
+      reportedMetCount(["One.", "Two.", "Three."], {
+        definitionOfDoneMet: [2],
+        definitionOfDoneYours: [3],
+      }),
+    ).toEqual({ met: 1, total: 2 });
   });
 });
 

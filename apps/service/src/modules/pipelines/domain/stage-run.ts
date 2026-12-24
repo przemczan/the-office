@@ -599,6 +599,13 @@ export interface StageRun {
    * Undefined while the Gate waits, and for every other kind's run.
    */
   readonly gateAction: GateAction | undefined;
+  /**
+   * The numbers of the Definition of Done statements still to meet as the check after this run
+   * passed without a question, its Project not asking then (spec §2.3.3): the walk replays it from
+   * here, never from the setting. Undefined for every other run; optional, as runs made before it
+   * carry none.
+   */
+  readonly passedUnasked?: readonly number[] | undefined;
   /** Undefined while the Stage runs. */
   readonly outcome: StageOutcome | undefined;
   /**

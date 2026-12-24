@@ -12,10 +12,10 @@ import {
   gateFactsLine,
   gateHeading,
   gateQuestion,
+  statementsAtTheCheck,
   testsBeforeGate,
-  unmetAtTheCheck,
 } from "./gate-card-words.ts";
-import { GateUnmetStatements } from "./gate-unmet-statements.tsx";
+import { GateStatements } from "./gate-statements.tsx";
 import { GateWindow } from "./gate-window.tsx";
 import type { WaitingGate } from "./gate-words.ts";
 import "./gate.css";
@@ -43,7 +43,7 @@ export function GateCard({
   const reachedAt = stages
     .find(({ stage }) => stage.key === waiting.gate.key)
     ?.runs.at(-1)?.startedAt;
-  const unmet = unmetAtTheCheck(task, taskStages, waiting);
+  const statements = statementsAtTheCheck(task, taskStages, waiting);
   const autoModeLines = autoModeGateLines(
     stages.find(({ stage }) => stage.key === waiting.gate.key)?.runs.at(-1)?.gateDecision,
     roles,
@@ -60,7 +60,7 @@ export function GateCard({
         {gateFactsLine(
           changes?.files.length,
           testsBeforeGate(taskStages.testResults, stages, waiting),
-          definitionOfDoneFact(task, taskStages.definitionOfDoneMet),
+          definitionOfDoneFact(task, taskStages),
         )}
       </p>
       {autoModeLines.map((line) => (
@@ -68,7 +68,7 @@ export function GateCard({
           {line}
         </p>
       ))}
-      <GateUnmetStatements unmet={unmet} />
+      <GateStatements {...statements} />
       <div className="gate-actions">
         <Button
           variant="accent"
@@ -76,7 +76,7 @@ export function GateCard({
           disabled={continuing.isPending}
           onClick={() => continuing.mutate()}
         >
-          {continueAtGateLabel(waiting, unmet)}
+          {continueAtGateLabel(waiting, statements)}
         </Button>
         <Button variant="secondary" onClick={() => setDetailsOpen(true)}>
           Show details

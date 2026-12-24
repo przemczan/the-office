@@ -19,9 +19,9 @@ import {
   gateHeading,
   gateQuestion,
   linesChanged,
+  statementsAtTheCheck,
   testsBeforeGate,
   testsFact,
-  unmetAtTheCheck,
 } from "./gate-card-words.ts";
 import type { WaitingGate } from "./gate-words.ts";
 
@@ -147,40 +147,73 @@ describe("linesChanged", () => {
 });
 
 describe("definitionOfDoneFact", () => {
-  it("counts the statements Reported met out of all of them", () => {
-    const definitionOfDone = ["It exports.", "It keeps the dates.", "The tests pass."];
-    expect(definitionOfDoneFact({ definitionOfDone }, [1, 3])).toBe("2 of 3");
-    expect(definitionOfDoneFact({ definitionOfDone }, [])).toBe("0 of 3");
+  const definitionOfDone = ["It exports.", "It keeps the dates.", "The tests pass."];
+
+  it("counts the statements Reported met", () => {
+    const none = { definitionOfDoneMet: [], definitionOfDoneYours: [] };
+    expect(
+      definitionOfDoneFact({ definitionOfDone }, { ...none, definitionOfDoneMet: [1, 3] }),
+    ).toBe("2 of 3");
+    expect(definitionOfDoneFact({ definitionOfDone }, none)).toBe("0 of 3");
+    expect(definitionOfDoneFact({ definitionOfDone: [] }, none)).toBe("None");
+  });
+
+  it("leaves the user's own out of both numbers, and says so when every one is", () => {
+    expect(
+      definitionOfDoneFact(
+        { definitionOfDone },
+        { definitionOfDoneMet: [1], definitionOfDoneYours: [2] },
+      ),
+    ).toBe("1 of 2");
+    const allYours = definitionOfDoneFact(
+      { definitionOfDone },
+      { definitionOfDoneMet: [], definitionOfDoneYours: [1, 2, 3] },
+    );
+    expect(allYours).toBe("Yours to check");
+    expect(gateFactsLine(undefined, [], allYours)).toBe(
+      "tests not run · Definition of Done yours to check",
+    );
   });
 });
 
-describe("unmetAtTheCheck", () => {
+describe("statementsAtTheCheck", () => {
   const gate: Stage = { kind: "gate", key: "look", name: "Look", optional: false };
-  const definitionOfDone = ["It exports.", "It keeps the dates.", "It runs on Windows."];
+  const definitionOfDone = [
+    "It exports.",
+    "It keeps the dates.",
+    "It runs on Windows.",
+    "The invoice reads well.",
+  ];
   const reports = {
     definitionOfDoneMet: [1],
+    definitionOfDoneYours: [3, 4],
     definitionOfDoneOutOfReach: [{ statement: 3, why: "Needs a Windows machine." }],
   };
 
-  it("lists the statements not Reported met, an Out of reach one with its why, at the Gate that is the check", () => {
+  it("lists the statements still to meet apart from the user's own, an Out of reach one with its why", () => {
     const taskStages = { ...reports, gatesCheckingDefinitionOfDone: ["look"] };
 
-    expect(unmetAtTheCheck({ definitionOfDone }, taskStages, { gate })).toEqual([
-      { statement: "It keeps the dates.", outOfReachWhy: undefined },
-      { statement: "It runs on Windows.", outOfReachWhy: "Needs a Windows machine." },
-    ]);
+    expect(statementsAtTheCheck({ definitionOfDone }, taskStages, { gate })).toEqual({
+      unmet: ["It keeps the dates."],
+      yours: [
+        { statement: "It runs on Windows.", outOfReachWhy: "Needs a Windows machine." },
+        { statement: "The invoice reads well.", outOfReachWhy: undefined },
+      ],
+    });
   });
 
   it("lists none at a Gate that isn't the check, or with every statement met", () => {
     const elsewhere = { ...reports, gatesCheckingDefinitionOfDone: ["another"] };
-    expect(unmetAtTheCheck({ definitionOfDone }, elsewhere, { gate })).toEqual([]);
+    const nothing = { unmet: [], yours: [] };
+    expect(statementsAtTheCheck({ definitionOfDone }, elsewhere, { gate })).toEqual(nothing);
 
     const allMet = {
-      definitionOfDoneMet: [1, 2, 3],
+      definitionOfDoneMet: [1, 2, 3, 4],
+      definitionOfDoneYours: [],
       definitionOfDoneOutOfReach: [],
       gatesCheckingDefinitionOfDone: ["look"],
     };
-    expect(unmetAtTheCheck({ definitionOfDone }, allMet, { gate })).toEqual([]);
+    expect(statementsAtTheCheck({ definitionOfDone }, allMet, { gate })).toEqual(nothing);
   });
 });
 
@@ -190,13 +223,14 @@ describe("continueAtGateLabel", () => {
     next: { kind: "publish", key: "publish", name: "Publish", optional: false },
   } as WaitingGate;
 
-  it("says Continue publishes anyway over unmet statements", () => {
-    const unmet = [{ statement: "It keeps the dates.", outOfReachWhy: undefined }];
-    expect(continueAtGateLabel(waiting, unmet)).toBe("Continue and publish anyway");
+  it("says Continue publishes anyway over statements still to meet", () => {
+    expect(continueAtGateLabel(waiting, { unmet: ["It keeps the dates."] })).toBe(
+      "Continue and publish anyway",
+    );
   });
 
-  it("names the next Stage with nothing unmet", () => {
-    expect(continueAtGateLabel(waiting, [])).toBe("Continue to Publish");
+  it("names the next Stage with nothing still to meet", () => {
+    expect(continueAtGateLabel(waiting, { unmet: [] })).toBe("Continue to Publish");
   });
 });
 

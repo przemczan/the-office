@@ -44,6 +44,7 @@ const PROJECT: Project = {
   beforePublishingCommand: "",
   afterPublishingCommand: "",
   deleteMergedBranches: false,
+  askWhenNotReportedMet: true,
   environment: { set: [], unset: [], prependPath: [] },
   useProjectSkills: true,
   projectSkillsOff: [],
@@ -178,15 +179,22 @@ function lineRow(page: HTMLElement, label: string): HTMLElement {
   return row;
 }
 
-/** The Delete branches once merged switch in the block's Publish group. */
-function deleteMergedBranchesSwitch(page: HTMLElement): HTMLElement {
+/** The switch with this label in the block's Publish group. */
+function publishSwitch(page: HTMLElement, label: string): HTMLElement {
   const publish = page.querySelector<HTMLElement>('[role="group"][aria-label="Publish"]');
   const found = [...(publish?.querySelectorAll<HTMLElement>('[role="switch"]') ?? [])].find(
-    (control) =>
-      control.closest("label, div")?.textContent?.includes("Delete branches once merged"),
+    (control) => control.closest("label, div")?.textContent?.includes(label),
   );
-  if (!found) throw new Error("There is no Delete branches once merged switch.");
+  if (!found) throw new Error(`There is no ${label} switch.`);
   return found;
+}
+
+function deleteMergedBranchesSwitch(page: HTMLElement): HTMLElement {
+  return publishSwitch(page, "Delete branches once merged");
+}
+
+function askWhenNotReportedMetSwitch(page: HTMLElement): HTMLElement {
+  return publishSwitch(page, "Ask when the Definition of Done isn't reported met");
 }
 
 describe("the Project page's Commands block", () => {
@@ -408,6 +416,43 @@ describe("the Project page's Commands block", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(fetched.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ on: false }));
     expect(document.body.textContent).toContain("Branches of Admin panel are kept after merge.");
+  });
+
+  it("turns Ask when the Definition of Done isn't reported met off and on at once, saying what off does", async () => {
+    const fetched = answering(() => Response.json({ ...PROJECT, askWhenNotReportedMet: false }));
+    const { page, queryClient } = blockOf(PROJECT);
+    expect(askWhenNotReportedMetSwitch(page).getAttribute("aria-checked")).toBe("true");
+    expect(page.textContent).toContain(
+      "Off, a Task publishes without asking, and what wasn't reported met goes on its Check yourself list. Gates and failed Stages still stop it.",
+    );
+
+    await settled(queryClient, () => askWhenNotReportedMetSwitch(page).click());
+
+    const [url, request] = fetched.mock.calls[0] ?? [];
+    expect(url).toBe("/api/projects/admin-panel/ask-when-not-reported-met");
+    expect(request?.method).toBe("PUT");
+    expect(request?.body).toBe(JSON.stringify({ on: false }));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.textContent).toContain(
+      "Tasks of Admin panel publish without asking about the Definition of Done.",
+    );
+
+    const off = blockOf({ ...PROJECT, askWhenNotReportedMet: false });
+    await settled(off.queryClient, () => askWhenNotReportedMetSwitch(off.page).click());
+    expect(fetched.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ on: true }));
+  });
+
+  it("says why when Ask when the Definition of Done isn't reported met isn't saved", async () => {
+    const refusal = "The Project was removed.";
+    answering(() =>
+      Response.json({ statusCode: 422, message: refusal, reasons: [refusal] }, { status: 422 }),
+    );
+    const { page, queryClient } = blockOf(PROJECT);
+
+    await settled(queryClient, () => askWhenNotReportedMetSwitch(page).click());
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toBe(refusal);
+    expect(askWhenNotReportedMetSwitch(page).getAttribute("aria-checked")).toBe("true");
   });
 
   it("shows None for a publishing line not set, with what each line is for", () => {

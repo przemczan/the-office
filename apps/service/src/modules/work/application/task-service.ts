@@ -10,6 +10,7 @@ import { TaskLocks } from "./task-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { EngineModels, EngineReferenceLock, type EngineId } from "../../engine/index.js";
 import type { Author, UserRef } from "../domain/author.js";
+import type { LeftToCheck } from "../domain/check-yourself.js";
 import { boardOrder, orderAfter } from "../domain/manual-order.js";
 import { BY_THE_PIPELINE, type PersonAuthor, type StateChange } from "../domain/state-change.js";
 import {
@@ -36,6 +37,7 @@ import {
   changeKind,
   changePriority,
   changeStartedTaskState,
+  completeTask,
   createTask,
   dropTask,
   dropTaskAsAnswered,
@@ -895,6 +897,18 @@ export class TaskService {
     });
     await this.markReasonUsed(changed, dropReason);
     return changed;
+  }
+
+  async definitionOfDoneOf(id: string): Promise<readonly string[]> {
+    return (await this.read(id)).definitionOfDone;
+  }
+
+  /**
+   * The Task's Pipeline is over: Done, its Check yourself list saved in the same transaction, so a
+   * restart can't leave it without one. A Task held meanwhile stays as it is and keeps no list.
+   */
+  async complete(id: string, leftToCheck: readonly LeftToCheck[]): Promise<Task> {
+    return this.update(id, (task) => completeTask(task, leftToCheck));
   }
 
   /** Refuses a link to a Task there is none of. */

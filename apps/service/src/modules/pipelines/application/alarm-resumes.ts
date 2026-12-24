@@ -32,8 +32,8 @@ export class AlarmResumes {
     if (!own) return taskResumeOf({ kind: "goes-on", stage: undefined }, undefined);
     const runs = runsOfLatestStart(await this.runs.list(taskId));
     const stages = asFlow(await this.roleFillings.staffed(own.stages, runs));
-    const { definitionOfDone } = await this.records.read(taskId);
-    const ahead = walkAhead(stages, runs, definitionOfDone);
+    const { definitionOfDone, project } = await this.records.read(taskId);
+    const ahead = walkAhead(stages, runs, definitionOfDone, project.askWhenNotReportedMet);
     const session =
       ahead.kind === "agent"
         ? await this.agents.sessionAhead(taskId, {

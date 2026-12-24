@@ -390,6 +390,11 @@ export function changeDeleteMergedBranches(id: string, on: boolean): Promise<Pro
   return sendToApi("PUT", `${projectPath(id)}/delete-merged-branches`, { on }, projectSchema);
 }
 
+/** Turns Ask when the Definition of Done isn't reported met on or off. */
+export function changeAskWhenNotReportedMet(id: string, on: boolean): Promise<Project> {
+  return sendToApi("PUT", `${projectPath(id)}/ask-when-not-reported-met`, { on }, projectSchema);
+}
+
 export function changeRunEnvironment(
   id: string,
   runEnvironment: RunEnvironmentChange["runEnvironment"],
@@ -639,6 +644,7 @@ export const projectEventInvalidations: Readonly<
   "project.install-inputs-changed": () => [PROJECTS],
   "project.publishing-mode-changed": () => [PROJECTS],
   "project.delete-merged-branches-changed": () => [PROJECTS],
+  "project.ask-when-not-reported-met-changed": () => [PROJECTS],
   "project.run-environment-changed": () => [PROJECTS, RUN_ENVIRONMENTS],
   "project.project-limit-changed": () => [PROJECTS],
   "project.renamed": () => [PROJECTS],

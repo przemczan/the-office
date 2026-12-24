@@ -107,6 +107,16 @@ export class ProjectDeleteMergedBranchesChanged extends DomainEvent {
   }
 }
 
+/** Ask when the Definition of Done isn't reported met turned On or Off. */
+export class ProjectAskWhenNotReportedMetChanged extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly on: boolean,
+  ) {
+    super();
+  }
+}
+
 export class ProjectPublishingModeChanged extends DomainEvent {
   constructor(
     readonly projectId: string,

@@ -1,5 +1,10 @@
 import type { Task } from "@the-office/contracts";
-import { NOT_STARTED, reportedMetCount } from "../../shell/work/work-words.ts";
+import {
+  NOT_STARTED,
+  reportedMetCount,
+  YOURS_TO_CHECK,
+  type DefinitionOfDoneReports,
+} from "../../shell/work/work-words.ts";
 import { isPublishingTask } from "./initiative-words.ts";
 import { firstLine, withoutMarkdownMarks } from "./stage-words.ts";
 
@@ -27,12 +32,15 @@ export function leavesReadyWords(
 /** The Definition of Done's folded line: where it stands before Start, Reported met from then on. */
 export function definitionOfDoneSummary(
   task: Pick<Task, "state" | "madeFor" | "definitionOfDone" | "definitionOfDoneConfirmed">,
-  met: readonly number[],
+  reports: DefinitionOfDoneReports,
 ): string {
   const statements = task.definitionOfDone;
   if (statements.length === 0) return isPublishingTask(task) ? "None" : "Not written yet";
   if (!NOT_STARTED.includes(task.state)) {
-    return `${reportedMetCount(statements, met)} of ${statements.length} Reported met`;
+    const { met, total } = reportedMetCount(statements, reports);
+    if (total === 0) return YOURS_TO_CHECK;
+    const yours = statements.length - total;
+    return `${met} of ${total} Reported met${yours > 0 ? ` · ${yours} yours to check` : ""}`;
   }
   const count = `${statements.length} ${statements.length === 1 ? "statement" : "statements"}`;
   return task.definitionOfDoneConfirmed ? count : `${count} · not confirmed yet`;

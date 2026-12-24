@@ -31,6 +31,7 @@ function aProject(fields: Partial<Project> = {}): Project {
     beforePublishingCommand: "",
     afterPublishingCommand: "",
     deleteMergedBranches: false,
+    askWhenNotReportedMet: true,
     environment: { set: [], unset: [], prependPath: [] },
     useProjectSkills: false,
     projectSkillsOff: [],

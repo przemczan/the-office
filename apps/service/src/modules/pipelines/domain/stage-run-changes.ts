@@ -189,6 +189,18 @@ export function keepGateAction(run: StageRun, gateAction: GateAction): StageRunC
 }
 
 /**
+ * Records that the Definition of Done check after the run passed without a question, and which
+ * statements were still to meet; nothing once the run records one.
+ */
+export function passUnasked(
+  run: StageRun,
+  stillToMeet: readonly number[],
+): StageRunChange | undefined {
+  if (run.passedUnasked) return undefined;
+  return { run: { ...run, passedUnasked: stillToMeet } };
+}
+
+/**
  * Keeps the user's Restart from… on the held run; nothing while it hasn't ended, or once it keeps
  * one, as each held run takes one.
  */

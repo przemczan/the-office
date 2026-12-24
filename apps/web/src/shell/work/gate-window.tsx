@@ -39,11 +39,11 @@ import {
   gateHeading,
   gateQuestion,
   linesChanged,
+  statementsAtTheCheck,
   testsBeforeGate,
   testsFact,
-  unmetAtTheCheck,
 } from "./gate-card-words.ts";
-import { GateUnmetStatements } from "./gate-unmet-statements.tsx";
+import { GateStatements } from "./gate-statements.tsx";
 import { CONTINUE_WITH_NOTES, SEND_BACK_WITH_NOTES, type WaitingGate } from "./gate-words.ts";
 import { RECORD_ELEMENT_ID } from "./record-tab.ts";
 
@@ -84,8 +84,8 @@ export function GateWindow({
     waiting,
   );
   const busy = continuing.isPending;
-  const unmet = unmetAtTheCheck(task, taskStages, waiting);
-  const continueWords = continueAtGateLabel(waiting, unmet);
+  const statements = statementsAtTheCheck(task, taskStages, waiting);
+  const continueWords = continueAtGateLabel(waiting, statements);
   const cancelStep = (): void => setStep(undefined);
   const phone = usePhone();
   const openChanges = useOpeningChanges(task.id, onClose);
@@ -179,7 +179,7 @@ export function GateWindow({
         {continuing.error && <ContinueRefused error={continuing.error} />}
         <div className="gate-question">{gateQuestion(waiting)}</div>
         <GateFacts task={task} taskStages={taskStages} waiting={waiting} />
-        <GateUnmetStatements unmet={unmet} />
+        <GateStatements {...statements} />
         {attachments.length > 0 && (
           <section aria-label="Attachments">
             <AttachmentGallery rounds={oneRound(attachments)} />
@@ -247,9 +247,7 @@ function GateFacts({
       <GateFact label="Tests" failed={checks.some(({ state }) => state === "failed")}>
         {testsFact(checks)}
       </GateFact>
-      <GateFact label="Definition of Done">
-        {definitionOfDoneFact(task, taskStages.definitionOfDoneMet)}
-      </GateFact>
+      <GateFact label="Definition of Done">{definitionOfDoneFact(task, taskStages)}</GateFact>
     </dl>
   );
 }

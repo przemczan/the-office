@@ -66,6 +66,7 @@ import {
   ProjectRenamed,
   ProjectPipelineForPublishingABranchChanged,
   ProjectPublishingModeChanged,
+  ProjectAskWhenNotReportedMetChanged,
   ProjectDeleteMergedBranchesChanged,
   ProjectEngineChanged,
   ProjectRunEnvironmentChanged,
@@ -264,6 +265,7 @@ export function addProject(
     beforePublishingCommand: "",
     afterPublishingCommand: "",
     deleteMergedBranches: false,
+    askWhenNotReportedMet: true,
     environment: UNCHANGED_ENVIRONMENT,
     useProjectSkills: true,
     projectSkillsOff: [],
@@ -415,6 +417,18 @@ export function changeDeleteMergedBranches(
   return {
     project: { ...project, deleteMergedBranches: on },
     event: new ProjectDeleteMergedBranchesChanged(project.id, on),
+  };
+}
+
+/** Undefined when the setting is already so. */
+export function changeAskWhenNotReportedMet(
+  project: Project,
+  on: boolean,
+): ProjectChange<ProjectAskWhenNotReportedMetChanged> | undefined {
+  if (project.askWhenNotReportedMet === on) return undefined;
+  return {
+    project: { ...project, askWhenNotReportedMet: on },
+    event: new ProjectAskWhenNotReportedMetChanged(project.id, on),
   };
 }
 

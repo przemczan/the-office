@@ -266,7 +266,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `condition-command-results.ts`: recordedCommandResults
 - `conditions.ts`: Weight, CommandTest, CommandResults, Weighing, RouteChoice, GroupWeight, weighRoutes, weighGroup
 - `conflict-handling.ts`: takesPublishResult, isConflictRoute, conflictOnlyStages
-- `definition-of-done-reports.ts`: reportedMet, reportedMetIn, reportedOutOfReach, unmetStatements
+- `definition-of-done-reports.ts`: StatementStanding, StandingStatement, reportedMet, reportedOutOfReach, definitionOfDoneStandings, definitionOfDoneStandingsIn, standingAs, LeftToCheckReason, LeftToCheck, leftToCheck
 - `flow.ts`: FlowStage, GridStage, straightLineFlow, asFlow, GivenStage, withGivenLimits, isRouteBack, namedFlow, withPlacesForThePreviousRelease, withoutLayout, withProposedPositions, proposedEndPosition, isStraightLine, reachableFrom
 - `followed-hard-switches.ts`: FollowedHardSwitchValue, FollowedHardSwitches, HARD_SWITCHES, hardSwitchesSection
 - `gate-decision.ts`: GateDecisionRecord, autoModeGateDecision, lastAgentStageBefore
@@ -277,7 +277,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `pipeline-library-events.ts`: PipelineAdded, PipelineSaved, PipelineRemoved
 - `pipeline-library-refusals.ts`: PipelineRemovalRefused, UnknownPipeline, UnknownProjectPipeline, UnknownStageTemplate
 - `pipeline-names.ts`: TakenName, pipelineNameProblems, comparableName
-- `pipeline-walk.ts`: UnmetOutOfReach, RouteCount, FollowedRoute, RouteAtLimit, WalkQuestion, NextMove, RESTARTS_ASKED_AT, nextMove, routesFollowed, routeCounts, addressableStatements, statementList, gateChecksDefinitionOfDone
+- `pipeline-walk.ts`: RouteCount, FollowedRoute, RouteAtLimit, WalkQuestion, NextMove, RESTARTS_ASKED_AT, nextMove, routesFollowed, routeCounts, passingUnasked, statementList, gateChecksDefinitionOfDone
 - `pipeline.ts`: Pipeline, StageProblemAt, StageProblemLevel, StageProblem, pipelineProblem, asWarnings, stageProblems, stageWarnings, problemOnStage, singleStageProblems
 - `pipelines-prompt-templates.ts`: PIPELINES_PROMPT_TEMPLATES
 - `positions.ts`: CARD_WIDTH, STAGE_GAP, COLUMN_PITCH, ROW_GAP, GRID_STEP, estimatedCardHeight, positionsFromPlaces, withFilledPositions
@@ -304,7 +304,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-permissions.ts`: HardSwitchOnCard, StagePermissions
 - `stage-progress.ts`: StageState, WentBack, StageProgress, TaskProgress, stagesProgress
 - `stage-result.ts`: STAGE_RESULT_SCHEMA, StageResultReading, readStageResult, screenshotsRefused, correctionMessage, RESULT_CORRECTION
-- `stage-run-changes.ts`: StageRunChange, NewStageRun, startStageRun, heldRunChoice, endStageRun, holdStageRun, keepDecision, keepAnswers, keepGateAction, keepRestart, keepStartedOver, NamedEngine, engineSwitched
+- `stage-run-changes.ts`: StageRunChange, NewStageRun, startStageRun, heldRunChoice, endStageRun, holdStageRun, keepDecision, keepAnswers, keepGateAction, passUnasked, keepRestart, keepStartedOver, NamedEngine, engineSwitched
 - `stage-run-events.ts`: StageRunStarted, StageRunThreadOpened, StageRunWaiting, StageRunEngineSwitched, StageAwaitsStandInChoice, StandInChoicesChanged, StageRunEnded, StopHeldAsPause, BudgetReached, WentBackToStage, NoRetriesLeft, RouteLimitReached, DefinitionOfDoneNotMet, GateReached, GateContinued, SentBackFromGate, GateDropped, PipelineCompleted
 - `stage-run.fixtures.ts`: aStageRun
 - `stage-run.ts`: StageRecommendation, StageDecision, OutOfReachStatement, StageOutcome, RefusedTurn, StandInChoice, EngineSwitch, StageInterruption, AskedInterruption, PublishedWork, BaseMoved, BudgetReached, StageSessionMove, StageTokens, NO_STAGE_TOKENS, StageRunContext, addTokens, StageOutcomeStatus, HoldingUser, CarriedFailure, GateDropReason, GatePerson, GateAction, SentBack, TaskRestart, Restarted, StartedOver, StageDecisionKind, WalkAnswer, StageRunDecision, StageRunStandIn, AgentRunDecision, GateDecisionRouting, WalkRunDecision, WalkDecisionKind, ChosenRoute, StageRun

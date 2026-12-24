@@ -19,7 +19,12 @@ import {
   type Stage,
   type StageWorkers,
 } from "../domain/stage.js";
-import { reportedMet, reportedOutOfReach } from "../domain/definition-of-done-reports.js";
+import {
+  definitionOfDoneStandings,
+  reportedOutOfReach,
+  standingAs,
+  type StandingStatement,
+} from "../domain/definition-of-done-reports.js";
 import { gateChecksDefinitionOfDone } from "../domain/pipeline-walk.js";
 import { stagesProgress, type TaskProgress } from "../domain/stage-progress.js";
 import type { StageRun } from "../domain/stage-run.js";
@@ -117,10 +122,16 @@ export class TaskStagesService implements OnModuleInit {
   /** Where each of the Task's own Stages stands; undefined while the Task follows its Pipeline. */
   async progress(taskId: string): Promise<TaskProgress | undefined> {
     const own = await this.find(taskId);
-    return (
-      own &&
-      progressOf(own, await this.runs.list(taskId), await this.roleFillings.holders(own.stages))
-    );
+    if (!own) return undefined;
+    return this.progressOf(own, await this.runs.list(taskId));
+  }
+
+  private async progressOf(own: TaskStages, runs: readonly StageRun[]): Promise<TaskProgress> {
+    const [holders, definitionOfDone] = await Promise.all([
+      this.roleFillings.holders(own.stages),
+      this.tasks.definitionOfDoneOf(own.taskId),
+    ]);
+    return progressOf(own, runs, holders, definitionOfDone);
   }
 
   /** What each command of the Task's run printed, in its order; undefined for no such run. */
@@ -162,7 +173,7 @@ export class TaskStagesService implements OnModuleInit {
       const { taskStages, event } = editTaskStages(own, edited, endPosition);
       await this.repository.save(taskStages);
       await this.events.publish(event);
-      return progressOf(taskStages, allRuns, await this.roleFillings.holders(taskStages.stages));
+      return this.progressOf(taskStages, allRuns);
     });
   }
 
@@ -394,20 +405,27 @@ interface ReviewedEdit {
   readonly problems: readonly StageProblem[];
 }
 
+function numbersOf(statements: readonly StandingStatement[]): number[] {
+  return statements.map(({ number }) => number);
+}
+
 /** Where the Task's Stages stand, from its runs since its latest Start over (spec §2.4.5). */
 function progressOf(
   own: TaskStages,
   allRuns: readonly StageRun[],
   holders: ReadonlyMap<DutyKey, string>,
+  definitionOfDone: readonly string[],
 ): TaskProgress {
   const stages = asFlow(own.stages);
   const runs = runsOfLatestStart(allRuns);
+  const standings = definitionOfDoneStandings(definitionOfDone, runs);
   return {
     stages: stagesProgress(stages, allRuns, holders),
     ...(own.endPosition && { endPosition: own.endPosition }),
     editedForTask: own.editedForTask,
     lockedStages: lockedStageCount(stages, runs),
-    definitionOfDoneMet: reportedMet(runs),
+    definitionOfDoneMet: numbersOf(standingAs(standings, "met")),
+    definitionOfDoneYours: numbersOf(standingAs(standings, "yours")),
     definitionOfDoneOutOfReach: reportedOutOfReach(runs),
     gatesCheckingDefinitionOfDone: stages
       .filter((_stage, index) => gateChecksDefinitionOfDone(stages, index))

@@ -1,4 +1,4 @@
-import { unmetStatements } from "./definition-of-done-reports.js";
+import { definitionOfDoneStandings, standingAs } from "./definition-of-done-reports.js";
 import {
   type ConditionGroup,
   type ConditionTest,
@@ -200,12 +200,13 @@ function endedByItself({ outcome }: StageRun): boolean {
   return outcome.status === "done";
 }
 
-/** An Out of reach statement isn't Reported met, so it counts as not met. */
+/** Only a statement still to meet counts as not met: the user's own are left out (spec §2.3.3). */
 function weighDefinitionOfDoneTest(
   test: DefinitionOfDoneTest,
   { definitionOfDone, runs }: Weighing,
 ): Weight {
-  const allMet = unmetStatements(definitionOfDone, runs).length === 0;
+  const standings = definitionOfDoneStandings(definitionOfDone, runs);
+  const allMet = standingAs(standings, "still-to-meet").length === 0;
   return weightOf(test.is === "all-met" ? allMet : !allMet);
 }
 

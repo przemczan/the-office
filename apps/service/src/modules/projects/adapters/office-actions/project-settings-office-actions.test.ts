@@ -5,6 +5,7 @@ import {
   CHANGE_AFTER_PUBLISHING_COMMAND_ACTION,
   CHANGE_BEFORE_PUBLISHING_COMMAND_ACTION,
   CHANGE_DEFAULT_PIPELINE_ACTION,
+  CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
   CHANGE_DELETE_MERGED_BRANCHES_ACTION,
   CHANGE_ISSUE_SETTINGS_ACTION,
   CHANGE_PUBLISHING_MODE_ACTION,
@@ -323,6 +324,16 @@ describe("the settings and upkeep actions on the Projects module", () => {
       expected: true,
     },
     {
+      action: CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
+      method: "PUT",
+      path: "ask-when-not-reported-met",
+      body: { on: false },
+      words: ({ name }) =>
+        `"${name}" publishes without asking when the Definition of Done isn't reported met now.`,
+      changed: ({ askWhenNotReportedMet }) => askWhenNotReportedMet,
+      expected: false,
+    },
+    {
       action: CHANGE_ISSUE_SETTINGS_ACTION,
       asPerson: true,
       method: "PUT",
@@ -405,6 +416,7 @@ describe("the settings and upkeep actions on the Projects module", () => {
     CHANGE_BEFORE_PUBLISHING_COMMAND_ACTION,
     CHANGE_AFTER_PUBLISHING_COMMAND_ACTION,
     CHANGE_DELETE_MERGED_BRANCHES_ACTION,
+    CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
     CHANGE_ISSUE_SETTINGS_ACTION,
   ])("holds $name to the cap of Publishing settings", (action) => {
     expect(toolOf(action).authority?.group).toBe("publishingSettings");

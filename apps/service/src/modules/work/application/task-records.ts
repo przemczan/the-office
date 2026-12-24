@@ -10,6 +10,7 @@ import { commitMessageOf } from "../domain/task-commit-message.js";
 import { descriptionSection } from "../domain/task-description.js";
 import { taskWhoAskedSection } from "../domain/who-asked.js";
 import { TASK_WHO_ASKED } from "../domain/work-prompt-templates.js";
+import { CheckYourselfRepository } from "../ports/check-yourself-repository.js";
 import { KnownProjects, type KnownProject } from "../ports/known-projects.js";
 import { ProjectWorktrees, type TaskWorktree } from "../ports/project-worktrees.js";
 import { StageResults } from "../ports/stage-results.js";
@@ -54,6 +55,7 @@ export interface TaskRecord extends Pick<
     | "useProjectSkills"
     | "projectSkillsOff"
     | "publishingMode"
+    | "askWhenNotReportedMet"
   >;
   readonly worktree: TaskWorktree;
   /**
@@ -87,6 +89,7 @@ export class TaskRecords {
     private readonly connectedDevices: TaskConnectedDevices,
     private readonly engineModels: EngineModels,
     private readonly autoModes: AutoModes,
+    private readonly checkYourself: CheckYourselfRepository,
   ) {}
 
   /**
@@ -131,6 +134,7 @@ export class TaskRecords {
         useProjectSkills: project.useProjectSkills,
         projectSkillsOff: project.projectSkillsOff,
         publishingMode: project.publishingMode,
+        askWhenNotReportedMet: project.askWhenNotReportedMet,
       },
       worktree,
       initiativeBranch:
@@ -164,6 +168,7 @@ export class TaskRecords {
       decisionsWaiting,
       connectedDeviceLines,
       project,
+      checkYourself,
     ] = await Promise.all([
       this.attachments.listOf({ kind: "task", taskId }),
       this.linksOf(task),
@@ -178,6 +183,7 @@ export class TaskRecords {
       this.decisions.waitingOnTheUserOn(taskId),
       this.connectedDevices.linesOf(taskId),
       this.projects.find(task.projectId),
+      this.checkYourself.of(taskId),
     ]);
     const namesEngine = task.engineOverride !== null || links.initiative?.engineOverride;
     return taskRecordText(task, {
@@ -194,6 +200,7 @@ export class TaskRecords {
       decisionsWaiting,
       connectedDeviceLines,
       project,
+      checkYourself,
       engineNames: namesEngine ? await engineNamesOf(this.engineModels) : new Map(),
     });
   }

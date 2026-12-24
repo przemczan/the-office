@@ -175,6 +175,7 @@ export class KnownProjectsForTests extends KnownProjects {
       projectSkillsOff: [],
       projectLimit: 12,
       publishingMode: this.publishingModes.get(id) ?? "merge",
+      askWhenNotReportedMet: true,
       pipelineForPublishingABranch: this.publishingPipelines.get(id) ?? {
         pipelineId: null,
         untickedStages: [],

@@ -45,6 +45,9 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     specHeading: THE_USERS_ALONE,
   },
 
+  // A tick on a Done Task's Check yourself list is the user's word that they checked it.
+  { route: "PUT /tasks/:taskId/check-yourself/:number/tick", specHeading: THE_USERS_ALONE },
+
   // Attachments: only the user who added one removes it.
   { route: "POST /attachments/remove", specHeading: THE_USERS_ALONE },
 

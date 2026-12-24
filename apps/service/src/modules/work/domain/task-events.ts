@@ -152,6 +152,13 @@ export class TaskCommitMessageChanged extends DomainEvent {
   }
 }
 
+/** A statement of a Done Task's Check yourself list was ticked or unticked, or got its Bug Task. */
+export class TaskCheckYourselfChanged extends DomainEvent {
+  constructor(readonly taskId: string) {
+    super();
+  }
+}
+
 /** Publish merged the Task in Auto mode, which its History keeps as made by Auto mode. */
 export class TaskAutoModeMerged extends DomainEvent {
   constructor(

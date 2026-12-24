@@ -120,6 +120,11 @@ export interface Project {
    * a Done, published Initiative's are deleted here and on the remote. Off by default.
    */
   readonly deleteMergedBranches: boolean;
+  /**
+   * Ask when the Definition of Done isn't reported met (spec §2.3.3): off, the check before Publish
+   * passes without a question. On by default.
+   */
+  readonly askWhenNotReportedMet: boolean;
   /** The id of the Pipeline a new Task starts from. */
   readonly defaultPipeline: string;
   readonly environment: ProjectEnvironment;

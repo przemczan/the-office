@@ -60,6 +60,8 @@ export interface TaskRecord {
     readonly projectSkillsOff: readonly string[];
     /** How Publish puts work into the base branch; undefined in records made before it was kept. */
     readonly publishingMode?: PublishingMode;
+    /** Whether the walk asks the user when the Definition of Done isn't reported met. */
+    readonly askWhenNotReportedMet: boolean;
   };
   /**
    * The Initiative's branch the Task starts from and publishes into, its Initiative having a

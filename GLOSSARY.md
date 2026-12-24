@@ -852,8 +852,12 @@ _Avoid_: Run log, Stage details
 A Definition of Done statement that an Agent Stage reported met; it stays met when later reports leave it out, until one lists it as no longer met. An Agent's word, which nobody verified.
 _Avoid_: Checked, verified, done
 
+**Check yourself**:
+A Done Task's list of the Definition of Done statements left to the user: those beginning "You check: ", those Out of reach, and those let through as not reported met in a Project that doesn't ask. The user ticks each off, or opens a Bug Task from it. See [2.1.3](docs/spec/2.1.3-tasks.md#check-yourself).
+_Avoid_: Manual checks, to-do list, follow-ups
+
 **Out of reach**:
-A Definition of Done statement an Agent Stage reported it can't verify where it works, with why, such as a live check on the user's workstation, and no later report met; the user checks it, as another round of the Stage can't.
+A Definition of Done statement an Agent Stage reported it can't verify where it works, with why, such as a live check on the user's workstation, and no later report met or took back. It is the user's to check and holds nothing up: it goes on the Done Task's Check yourself list.
 _Avoid_: Unverifiable, manual check, skipped
 
 **Before Ready**:

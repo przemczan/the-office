@@ -124,6 +124,7 @@ export function toTaskStagesResponse(progress: TaskProgress | undefined): TaskSt
       lockedStages: 0,
       testResults: [],
       definitionOfDoneMet: [],
+      definitionOfDoneYours: [],
       definitionOfDoneOutOfReach: [],
       gatesCheckingDefinitionOfDone: [],
     };
@@ -134,6 +135,7 @@ export function toTaskStagesResponse(progress: TaskProgress | undefined): TaskSt
     editedForTask,
     lockedStages,
     definitionOfDoneMet,
+    definitionOfDoneYours,
     definitionOfDoneOutOfReach,
     gatesCheckingDefinitionOfDone,
   } = progress;
@@ -150,6 +152,7 @@ export function toTaskStagesResponse(progress: TaskProgress | undefined): TaskSt
     lockedStages,
     testResults: testResults.map((result) => ({ ...result, detail: result.detail ?? null })),
     definitionOfDoneMet: [...definitionOfDoneMet],
+    definitionOfDoneYours: [...definitionOfDoneYours],
     definitionOfDoneOutOfReach: definitionOfDoneOutOfReach.map(({ statement, why }) => ({
       statement,
       why,

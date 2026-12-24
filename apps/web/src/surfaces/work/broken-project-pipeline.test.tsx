@@ -71,6 +71,7 @@ function stagesOfItsOwn(editedForTask: boolean): TaskStages {
   return {
     stages: null,
     definitionOfDoneMet: [],
+    definitionOfDoneYours: [],
     definitionOfDoneOutOfReach: [],
     gatesCheckingDefinitionOfDone: [],
     editedForTask,

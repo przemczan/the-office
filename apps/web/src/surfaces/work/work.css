@@ -2665,9 +2665,76 @@
 }
 
 .task-dod-met {
+  display: inline-block;
   margin-right: 6px;
   color: var(--success-fg);
   vertical-align: -1px;
+}
+
+.task-dod-why {
+  display: block;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+/* ---- a Done Task's Check yourself list: each statement, its notes and its Bug */
+
+.check-yourself {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-yourself > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.check-yourself-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+  padding: 10px 0;
+}
+
+.check-yourself-statement {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 72ch;
+  overflow-wrap: anywhere;
+}
+
+.check-yourself-words {
+  font: 400 var(--text-body) / 20px var(--font-sans);
+}
+
+.check-yourself-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.check-yourself-bug {
+  flex: 0 1 auto;
+  max-width: 240px;
+  margin-left: auto;
+}
+
+.check-yourself-link {
+  display: flex;
+  gap: 6px;
+  font: 500 13px/1.3 var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--fg-1);
+}
+
+.check-yourself-link:hover {
+  text-decoration: underline;
+}
+
+.check-yourself-row > [role="status"] {
+  flex-basis: 100%;
 }
 
 .task-checklist {
@@ -5942,6 +6009,33 @@ button.initiative-track-body:hover .stage-mark {
   .task-plan-text,
   .task-commit-message {
     overflow-wrap: anywhere;
+  }
+}
+
+/* The Check yourself list on a phone: each statement and its Bug are 44px targets, the Bug under
+   its statement. */
+@media (max-width: 600px) {
+  .check-yourself-statement {
+    flex-basis: 100%;
+  }
+
+  .check-yourself-statement > label {
+    min-height: 44px;
+    padding-top: 10px;
+  }
+
+  .check-yourself-bug {
+    max-width: 100%;
+    margin-left: 24px;
+  }
+
+  .check-yourself-bug button {
+    min-height: 44px !important;
+  }
+
+  .check-yourself-link {
+    align-items: center;
+    min-height: 44px;
   }
 }
 

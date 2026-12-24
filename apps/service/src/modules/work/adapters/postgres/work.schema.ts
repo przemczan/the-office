@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -15,7 +16,8 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AttachmentKind, CopyOrigin } from "../../domain/attachment.js";
-import type { ArchivedBy, Author } from "../../domain/author.js";
+import type { ArchivedBy, Author, UserRef } from "../../domain/author.js";
+import type { CheckYourselfReason } from "../../domain/check-yourself.js";
 import type { DropReasonKind } from "../../domain/drop-reason.js";
 import type { IdeaState } from "../../domain/idea.js";
 import type { InitiativeState } from "../../domain/initiative.js";
@@ -432,6 +434,28 @@ export const tasks = pgTable(
         sql`${table.madeFor} = 'publish-branch' AND ${table.state} NOT IN ('done', 'dropped')`,
       ),
   ],
+);
+
+/**
+ * A Done Task's Check yourself list (spec §2.1.3), saved with its move to Done: the statements'
+ * words are copied, so the list stands by itself.
+ */
+export const checkYourselfStatements = pgTable(
+  "check_yourself_statements",
+  {
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    /** The statement's number in the Definition of Done, from 1, which orders the list. */
+    number: integer("number").notNull(),
+    statement: text("statement").notNull(),
+    reason: text("reason").$type<CheckYourselfReason>().notNull(),
+    why: text("why"),
+    tickedAt: timestamp("ticked_at", { withTimezone: true }),
+    tickedBy: jsonb("ticked_by").$type<UserRef>(),
+    bugTaskId: uuid("bug_task_id").references(() => tasks.id),
+  },
+  (table) => [primaryKey({ columns: [table.taskId, table.number] })],
 );
 
 /**

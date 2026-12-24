@@ -89,6 +89,7 @@ function aProject(id: string, name: string, defaultPipeline = "full"): Project {
     beforePublishingCommand: "",
     afterPublishingCommand: "",
     deleteMergedBranches: false,
+    askWhenNotReportedMet: true,
     environment: { set: [], unset: [], prependPath: [] },
     useProjectSkills: false,
     projectSkillsOff: [],

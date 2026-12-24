@@ -405,6 +405,7 @@ test("a tool call opened at the end of a Stage's Thread comes into view, the pag
     lockedStages: 1,
     testResults: [],
     definitionOfDoneMet: [],
+    definitionOfDoneYours: [],
     definitionOfDoneOutOfReach: [],
     gatesCheckingDefinitionOfDone: [],
   };
@@ -3627,6 +3628,7 @@ test(
       lockedStages: 3,
       testResults: [],
       definitionOfDoneMet: [],
+      definitionOfDoneYours: [],
       definitionOfDoneOutOfReach: [],
       gatesCheckingDefinitionOfDone: [],
     };
@@ -3900,6 +3902,7 @@ test(
       lockedStages: 2,
       testResults: [],
       definitionOfDoneMet: [],
+      definitionOfDoneYours: [],
       definitionOfDoneOutOfReach: [],
       gatesCheckingDefinitionOfDone: [],
     });
@@ -3959,6 +3962,7 @@ test(
             "The usage exports as a file.",
             "The file keeps the dates.",
             "The export runs on Windows.",
+            "You check: the file opens in a spreadsheet.",
           ],
         },
       },
@@ -4009,6 +4013,7 @@ test(
       lockedStages: 2,
       testResults: [],
       definitionOfDoneMet: [1],
+      definitionOfDoneYours: [3, 4],
       definitionOfDoneOutOfReach: [{ statement: 3, why: "It needs a Windows machine." }],
       gatesCheckingDefinitionOfDone: ["look"],
     };
@@ -4017,9 +4022,11 @@ test(
 
     const gate = page.getByRole("region", { name: "Gate · Review" });
     const unmet = gate.getByRole("region", { name: "Definition of Done not reported met" });
-    await expect(unmet.getByRole("listitem")).toHaveText([
-      "The file keeps the dates.",
+    await expect(unmet.getByRole("listitem")).toHaveText(["The file keeps the dates."]);
+    const yours = gate.getByRole("region", { name: "Definition of Done yours to check" });
+    await expect(yours.getByRole("listitem")).toHaveText([
       "The export runs on Windows.Out of reach: It needs a Windows machine.",
+      "You check: the file opens in a spreadsheet.",
     ]);
     await expect(gate.getByRole("button", { name: "Continue and publish anyway" })).toBeVisible();
     await gate.screenshot({
@@ -4031,6 +4038,11 @@ test(
     await expect(
       details
         .getByRole("region", { name: "Definition of Done not reported met" })
+        .getByRole("listitem"),
+    ).toHaveCount(1);
+    await expect(
+      details
+        .getByRole("region", { name: "Definition of Done yours to check" })
         .getByRole("listitem"),
     ).toHaveCount(2);
     await expect(
@@ -4109,6 +4121,7 @@ test("a Task's images show by round, the Gate shows the current one, and the vie
     lockedStages: 2,
     testResults: [],
     definitionOfDoneMet: [],
+    definitionOfDoneYours: [],
     definitionOfDoneOutOfReach: [],
     gatesCheckingDefinitionOfDone: [],
   };
@@ -4766,9 +4779,10 @@ test("the user deletes a Done Task's branch, here and on origin, from the Task m
     // The Project page's Publish group turns Delete branches once merged On and Off.
     await page.goto(`/projects/${project.id}/commands`);
     const publish = page.getByRole("group", { name: "Publish", exact: true });
-    // The group's one switch, beside its label (the design system's Switch carries no name).
-    await expect(publish.getByText("Delete branches once merged", { exact: true })).toBeVisible();
-    const setting = publish.getByRole("switch");
+    // The switch beside its label (the design system's Switch carries no name).
+    const setting = publish
+      .locator("label", { hasText: "Delete branches once merged" })
+      .getByRole("switch");
     await expect(setting).not.toBeChecked();
     await publish.screenshot({
       path: path.join(OFFICE_SCREENSHOTS, "project-delete-merged-branches.png"),

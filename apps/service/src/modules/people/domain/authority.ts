@@ -284,7 +284,7 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       }),
       row("publishingSettings", "Publishing settings", {
         description:
-          "How a Project publishes: the Publishing mode, Before and After publishing, Delete branches once merged, GitHub issues write-back and Actions that leave the workstation.",
+          "How a Project publishes: the Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met, GitHub issues write-back and Actions that leave the workstation.",
         cap: "users-alone",
       }),
       row("projectSettings", "Project settings", {

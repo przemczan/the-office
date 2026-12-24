@@ -50,6 +50,7 @@ export function toProjectResponse(
     beforePublishingCommand: project.beforePublishingCommand,
     afterPublishingCommand: project.afterPublishingCommand,
     deleteMergedBranches: project.deleteMergedBranches,
+    askWhenNotReportedMet: project.askWhenNotReportedMet,
     defaultPipeline: project.defaultPipeline,
     environment: toEnvironmentResponse(project.environment),
     useProjectSkills: project.useProjectSkills,

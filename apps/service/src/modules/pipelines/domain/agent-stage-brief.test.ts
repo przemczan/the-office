@@ -121,6 +121,38 @@ describe("an Agent Stage's Brief says which user asked", () => {
     );
   });
 
+  it("marks the statements that are the user's to check, one Out of reach with why", () => {
+    const definitionOfDone = ["The name shows", "It runs live", "You check: it reads well"];
+    const record = agentStageRecord(prompts, {
+      task: { ...task, definitionOfDone },
+      earlier: [
+        {
+          stageName: "Implement",
+          kind: "agent",
+          outcome: {
+            status: "done",
+            summary: "Built.",
+            definitionOfDoneMet: [1, 3],
+            definitionOfDoneOutOfReach: [{ statement: 2, why: "No server here." }],
+          },
+        },
+      ],
+      diffSummary: undefined,
+      commands: allowedCommands(prompts, "read-only-git", [], undefined, ["status"]),
+      hardSwitches: {
+        runInstalls: { kind: "consult", person: "Devops" },
+        publishOutsideThePipeline: { kind: "never" },
+      },
+    });
+
+    expect(record).toContain(
+      "1. The name shows (Reported met so far)\n2. It runs live (The user's to check, reported out of reach: No server here.)\n3. You check: it reads well (The user's to check)\n",
+    );
+    expect(AGENT_STAGE_INSTRUCTIONS).toContain(
+      'Don\'t work on one beginning "You check: " and never report it, as met or as out of reach',
+    );
+  });
+
   it("tells the Agent a statement reported met stays met unless it lists it as no longer met", () => {
     expect(AGENT_STAGE_INSTRUCTIONS).toContain(
       "A statement reported met, by you or an earlier Stage, stays met: the Brief marks those Reported met so far. One your work no longer meets, such as a regression you found, you list as no longer met, which takes it back.",

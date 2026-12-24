@@ -3,6 +3,7 @@ import {
   CHANGE_AFTER_PUBLISHING_COMMAND_ACTION,
   CHANGE_BEFORE_PUBLISHING_COMMAND_ACTION,
   CHANGE_DEFAULT_PIPELINE_ACTION,
+  CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
   CHANGE_DELETE_MERGED_BRANCHES_ACTION,
   CHANGE_ISSUE_SETTINGS_ACTION,
   CHANGE_PUBLISHING_MODE_ACTION,
@@ -128,6 +129,7 @@ export class ProjectOfficeActions implements OnModuleInit {
         this.changeBeforePublishingCommand(),
         this.changeAfterPublishingCommand(),
         this.changeDeleteMergedBranches(),
+        this.changeAskWhenNotReportedMet(),
         this.changeIssueSettings(),
         this.fetchBaseBranch(),
         this.importIssues(),
@@ -509,6 +511,18 @@ export class ProjectOfficeActions implements OnModuleInit {
     });
   }
 
+  private changeAskWhenNotReportedMet(): AnyProjectActionHandler {
+    return handler({
+      action: CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
+      handle: ({ projectId, on }) => this.projectService.changeAskWhenNotReportedMet(projectId, on),
+      response: (project: Project) => this.respond(project),
+      words: (project) =>
+        project.askWhenNotReportedMet
+          ? `"${project.name}" asks when the Definition of Done isn't reported met now.`
+          : `"${project.name}" publishes without asking when the Definition of Done isn't reported met now.`,
+    });
+  }
+
   private changeIssueSettings(): AnyProjectActionHandler {
     return handler({
       action: CHANGE_ISSUE_SETTINGS_ACTION,
@@ -649,6 +663,8 @@ function valuesOf(action: OfficeAction, project: Project): Record<string, unknow
       return { commandLine: project.afterPublishingCommand };
     case CHANGE_DELETE_MERGED_BRANCHES_ACTION.name:
       return { on: project.deleteMergedBranches };
+    case CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION.name:
+      return { on: project.askWhenNotReportedMet };
     case CHANGE_ISSUE_SETTINGS_ACTION.name: {
       const { autoImportLabel, closeOnDone, commentOnStartAndDone, closeOnDrop } =
         project.issueSettings;

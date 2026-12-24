@@ -1383,6 +1383,58 @@ export const START_TASK_OVER_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
+/** Why a statement is left to the user: theirs from the start, Out of reach, or let through unmet. */
+export const checkYourselfReasonSchema = z.enum(["yours", "out-of-reach", "not-reported-met"]);
+export type CheckYourselfReason = z.infer<typeof checkYourselfReasonSchema>;
+
+/** A statement of a Done Task's Check yourself list (spec §2.1.3). */
+export const checkYourselfStatementSchema = z.object({
+  /** Its number in the Definition of Done, from 1. */
+  number: z.int().positive(),
+  statement: z.string(),
+  reason: checkYourselfReasonSchema,
+  /** Why an Agent couldn't check it, when one said. */
+  why: z.string().nullable(),
+  /** Who ticked it and when; null while unticked. */
+  ticked: z.object({ by: userRefSchema.nullable(), at: z.iso.datetime() }).nullable(),
+  /** The Bug Task opened from it; null for none. */
+  bugTask: z.object({ id: z.uuid(), title: z.string() }).nullable(),
+});
+export type CheckYourselfStatement = z.infer<typeof checkYourselfStatementSchema>;
+
+/** GET /tasks/:taskId/check-yourself: in the Definition of Done's order; empty for no list. */
+export const checkYourselfListSchema = z.object({
+  statements: z.array(checkYourselfStatementSchema),
+  /** How many are ticked. */
+  checked: z.int().nonnegative(),
+});
+export type CheckYourselfList = z.infer<typeof checkYourselfListSchema>;
+
+/** PUT /tasks/:taskId/check-yourself/:number/tick, the user's alone: ticks or unticks a statement. */
+export const checkYourselfTickSchema = z.object({ ticked: z.boolean() });
+export type CheckYourselfTick = z.infer<typeof checkYourselfTickSchema>;
+
+/** Office action: Open a Bug Task from a statement of a Done Task's Check yourself list. */
+export const OPEN_BUG_TASK_FROM_STATEMENT_ACTION = officeAction({
+  name: "open_bug_task_from_statement",
+  title: "Open a Bug Task from a Check yourself statement",
+  description:
+    "Opens one Backlog Bug Task from a statement of a Done Task's Check yourself list that turned out wrong, in the same Project, holding the statement and its why, found while working on and caused by that Task. Refused when the statement has one already.",
+  input: z.object({
+    taskId: taskIdInput,
+    number: z.coerce
+      .number()
+      .int()
+      .positive()
+      .describe("The statement's number, as read_task lists it."),
+  }),
+  answer: taskSchema,
+  route: { method: "POST", path: "/tasks/:taskId/check-yourself/:number/bug-task" },
+  area: "work",
+  group: "taskRecords",
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
 /** Office action: Reopen a Dropped Task to Backlog or Ready. */
 export const REOPEN_TASK_ACTION = officeAction({
   name: "reopen_task",
@@ -2503,6 +2555,8 @@ export const workWebEventSchema = z.discriminatedUnion("type", [
   webEventSchema.extend({ type: z.literal("task.bug-details-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.description-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.commit-message-changed"), taskId: z.uuid() }),
+  /** A statement of its Check yourself list was ticked or unticked, or a Bug Task opened from it. */
+  webEventSchema.extend({ type: z.literal("task.check-yourself-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.pull-request-end-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.tags-changed"), taskId: z.uuid() }),
   webEventSchema.extend({ type: z.literal("task.marked-planned"), taskId: z.uuid() }),
@@ -3283,6 +3337,7 @@ export const WORK_OFFICE_ACTIONS = [
   CHANGE_TASK_TITLE_ACTION,
   CHANGE_TASK_DESCRIPTION_ACTION,
   CHANGE_TASK_KIND_ACTION,
+  OPEN_BUG_TASK_FROM_STATEMENT_ACTION,
   CHANGE_TASK_PRIORITY_ACTION,
   CHOOSE_TARGET_BRANCH_ACTION,
   CHANGE_TASK_PLAN_ACTION,

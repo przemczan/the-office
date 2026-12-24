@@ -159,6 +159,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Applying or declining a Proposal:** a Proposal is a person's call put to the user, so it stays the user's own click on its card; `answer_decision` never answers one ([A person's Office tools](#a-persons-office-tools)).
 - **Sharing a tab with a Thread, and stopping it:** a share shows a person the user's own page, so it starts only with the user's click in the tab, and an Agent never starts or stops one ([Page bridge](#page-bridge), [2.16](2.16-page-bridge.md#starting-and-stopping)).
 - **Connecting a device to a Task, adding a Project device and pairing one:** over USB the browser's own device picker asks the user, and over wireless debugging the user types the pairing code from the phone, which never goes into a record or a log ([Connected devices](#connected-devices)); an Agent lends a Project device instead ([2.13](2.13-connected-devices.md#lent-to-a-task)).
+- **Ticking a statement on a Done Task's Check yourself list:** a tick is the user's word that they checked what no Agent could, so an Agent's would say nothing ([2.1.3](2.1.3-tasks.md#check-yourself)).
 - **Not the user's alone:** these are in Authority, each with a preset default ([Authority by role](#authority-by-role)):
   - Reopen a Dropped Task, Restart from a Stage (Skip a Stage among it) and Start over: Work › Gates and runs;
   - a Gate's Continue on others' work, and Send back and Drop at a Gate: Work › Gates and runs;
@@ -168,7 +169,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - scheduling or cancelling an Office update or restart: Operations › Updates and restarts;
   - closing a pull request: Projects and settings › Project upkeep;
   - saved views: Work › Moving work;
-  - the Publishing mode, Before and After publishing, Delete branches once merged, GitHub issues write-back and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed;
+  - the Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met, GitHub issues write-back and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed;
   - a Project's other settings: Projects and settings › Project settings, which holds the Project limit, the mark, the feature switches, Use this Project's skills and a skill's use, Icon and Logo from the repository (and removing one), the Engine, the Default Pipeline (and per Kind), Project Pipelines (create, change, delete), Server values that aren't secret, Onboard again and Set up run environment;
   - looking after a Project: Projects and settings › Project upkeep, which holds fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow;
   - releasing a Task's worktree, fast-forwarding a branch and detaching The Office's own clone: Work › Branches and worktrees;
@@ -251,7 +252,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Who gets it:** every Thread the user talks to the person in, a chat included, and their Agent Stages, unless the setting is Never ([2.2](2.2-people.md#setting-a-project-up)); a Stage's list never adds a tool the person's Authority doesn't give.
 - In a Consultation, a held call is put as [A Consultation's permissions](#a-consultations-permissions) says.
 - **Settings outside the group, each an Office action sharing its route's handler:**
-  - Publishing settings: `change_publishing_mode`, `change_before_publishing_command`, `change_after_publishing_command`, `change_delete_merged_branches` and `change_issue_settings`, capped ([The user's alone](#the-users-alone));
+  - Publishing settings: `change_publishing_mode`, `change_before_publishing_command`, `change_after_publishing_command`, `change_delete_merged_branches`, `change_ask_when_not_reported_met` and `change_issue_settings`, capped ([The user's alone](#the-users-alone));
   - Secret values: `change_server_values` given a secret value, besides the group of its own ([the trust anchor](#the-trust-anchor));
   - Project settings: the other settings ([The user's alone](#the-users-alone), "Not the user's alone").
 - `propose_project_commands`, `propose_test_targets` and `propose_actions` are retired: their sections of `change_project_settings` draft the same changes as one Proposal wherever its group rules Proposal; Proposals of their kinds that are open still apply ([5.4.1](5.4.1-engine-kinds.md#office-actions)).

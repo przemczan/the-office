@@ -42,6 +42,7 @@ import {
   changeProjectLimit,
   changePublishingLine,
   changePublishingMode,
+  changeAskWhenNotReportedMet,
   changeDeleteMergedBranches,
   changeRunEnvironment,
   changeProjectSkillUse,
@@ -369,6 +370,10 @@ export class ProjectService {
 
   async changeDeleteMergedBranches(id: string, on: boolean): Promise<Project> {
     return this.update(id, (project) => changeDeleteMergedBranches(project, on));
+  }
+
+  async changeAskWhenNotReportedMet(id: string, on: boolean): Promise<Project> {
+    return this.update(id, (project) => changeAskWhenNotReportedMet(project, on));
   }
 
   async changePublishingMode(id: string, publishingMode: PublishingMode): Promise<Project> {

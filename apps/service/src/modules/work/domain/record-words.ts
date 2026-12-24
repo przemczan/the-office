@@ -4,6 +4,7 @@ import { branchDeletionWords } from "./branch-deletion.js";
 import { attachmentLines } from "./attachment.js";
 import type { ListedAttachment } from "./listed-attachments.js";
 import { archivedByWords, authorWords, type ArchivedBy, type Author } from "./author.js";
+import { checkYourselfLines, type CheckYourselfStatement } from "./check-yourself.js";
 import type { TaskGitStateOperation } from "./git-state-operation-words.js";
 import type { Idea } from "./idea.js";
 import { initiativeProjectIds, pipelineIn, type Initiative } from "./initiative.js";
@@ -97,6 +98,8 @@ export interface TaskRecordParts {
   /** Its Agents' changes in the Files spaces, oldest first; none when left out. */
   readonly filesSpaceChanges?: readonly KeptFilesSpaceChanges[];
   readonly decisionsWaiting: readonly DecisionWaitingOnTheUser[];
+  /** Its Check yourself list, once Done; none when left out. */
+  readonly checkYourself?: readonly CheckYourselfStatement[];
   /** One line per Connected device that isn't Disconnected; none when it has none. */
   readonly connectedDeviceLines: readonly string[];
   /** The engines' names its engine override is named by; by its id when left out. */
@@ -114,7 +117,7 @@ function pipelineWords({ pipelineId }: Task): string {
 
 /**
  * A Task's record as an Agent reads it, through `read_task` or mentioned in a chat: its state,
- * Kind, priority, Tags and Pipeline, the version a Bug was found in, its Plan, Definition of Done and Attachments, its Moves to another
+ * Kind, priority, Tags and Pipeline, the version a Bug was found in, its Plan, Definition of Done, Check yourself list and Attachments, its Moves to another
  * Project, its Connected devices that aren't Disconnected, its linked records (one line each, never their own links), its Decisions waiting on the
  * user with their numbered options, its Stage results with every Handover note, and its History:
  * its kept state changes and edits, oldest first, with who or what made each.
@@ -133,6 +136,7 @@ export function taskRecordText(
     gitStateOperations = [],
     filesSpaceChanges = [],
     decisionsWaiting,
+    checkYourself = [],
     connectedDeviceLines,
     engineNames = new Map(),
     project,
@@ -177,6 +181,7 @@ export function taskRecordText(
       ? ["Not written yet."]
       : task.definitionOfDone.map((statement) => `- ${statement}`)),
     "",
+    ...(checkYourself.length === 0 ? [] : [...checkYourselfLines(checkYourself), ""]),
     ...commitMessageLines(task),
     "",
     "Linked records:",

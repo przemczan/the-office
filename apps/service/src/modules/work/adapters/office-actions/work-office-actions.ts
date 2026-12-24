@@ -63,6 +63,7 @@ import {
   CHANGE_TASK_DEFINITION_OF_DONE_ACTION,
   CHANGE_TASK_DESCRIPTION_ACTION,
   CHANGE_TASK_KIND_ACTION,
+  OPEN_BUG_TASK_FROM_STATEMENT_ACTION,
   CHANGE_TASK_PLAN_ACTION,
   CHANGE_TASK_PRIORITY_ACTION,
   CHOOSE_TARGET_BRANCH_ACTION,
@@ -116,6 +117,7 @@ import { SavedViewService } from "../../application/saved-view-service.js";
 import { ParkService } from "../../application/park-service.js";
 import { StartService } from "../../application/start-service.js";
 import { TargetBranches } from "../../application/target-branches.js";
+import { CheckYourselfService } from "../../application/check-yourself-service.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskWaysBack } from "../../application/task-ways-back.js";
 import { RoadmapService } from "../../application/roadmap-service.js";
@@ -207,6 +209,7 @@ export class WorkOfficeActions implements OnModuleInit {
     private readonly filesSpaceLinks: FilesSpaceLinkService,
     private readonly waits: WaitService,
     private readonly roadmaps: RoadmapService,
+    private readonly checkYourself: CheckYourselfService,
   ) {
     this.handlers = new Map(
       [
@@ -223,6 +226,7 @@ export class WorkOfficeActions implements OnModuleInit {
         this.changeTaskTitle(),
         this.changeTaskDescription(),
         this.changeTaskKind(),
+        this.openBugTaskFromStatement(),
         this.changeTaskPriority(),
         this.chooseTargetBranch(),
         this.changeTaskPlan(),
@@ -953,6 +957,16 @@ export class WorkOfficeActions implements OnModuleInit {
       handle: ({ taskId, kind }, by) => this.tasks.changeKind(taskId, kind, by),
       response: (task: Task) => this.responses.task(task),
       words: async (task) => `"${task.title}" is a ${TASK_KIND_NAMES[task.kind]} now.`,
+    });
+  }
+
+  private openBugTaskFromStatement(): AnyWorkActionHandler {
+    return handler({
+      action: OPEN_BUG_TASK_FROM_STATEMENT_ACTION,
+      handle: (place, by) => this.checkYourself.openBugTask(place, by),
+      response: (bug: Task) => this.responses.task(bug),
+      words: async (bug, { number }) =>
+        `Opened the Bug Task "${bug.title}" (Task ${bug.id}) in Backlog from statement ${number}.`,
     });
   }
 

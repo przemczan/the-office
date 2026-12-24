@@ -20,7 +20,11 @@ import { tokensShort } from "../../shell/conversation/context-words.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { MarkdownText } from "../../shell/markdown-text.tsx";
 import { NOT_STARTED } from "../../shell/work/work-words.ts";
-import { DefinitionOfDoneStatements, ReportedMetBadge } from "./definition-of-done-statements.tsx";
+import {
+  DefinitionOfDoneStatements,
+  ReportedMetBadge,
+  type StatementReports,
+} from "./definition-of-done-statements.tsx";
 import { PartEditor } from "./part-editor.tsx";
 import {
   definitionOfDoneSummary,
@@ -47,6 +51,13 @@ interface PartProps {
   readonly planner: string;
 }
 
+/** Until the Task's Stages are read. */
+const NOTHING_REPORTED: StatementReports = {
+  definitionOfDoneMet: [],
+  definitionOfDoneYours: [],
+  definitionOfDoneOutOfReach: [],
+};
+
 export function DefinitionOfDoneBlock({ task, planner }: PartProps): ReactNode {
   const saving = useRecordChange(task, (statements: readonly string[]) =>
     saveDefinitionOfDone(task.id, statements),
@@ -54,7 +65,7 @@ export function DefinitionOfDoneBlock({ task, planner }: PartProps): ReactNode {
   const confirming = useRecordChange<void>(task, () => confirmDefinitionOfDone(task.id));
   const [editing, setEditing] = useState(false);
   const fold = usePartFold(task, "definition-of-done");
-  const reportedMet = useQuery(pipelineQueries.taskStages(task.id)).data?.definitionOfDoneMet ?? [];
+  const reports = useQuery(pipelineQueries.taskStages(task.id)).data ?? NOTHING_REPORTED;
   const started = !NOT_STARTED.includes(task.state);
   const written = task.definitionOfDone.length > 0;
   return (
@@ -63,10 +74,10 @@ export function DefinitionOfDoneBlock({ task, planner }: PartProps): ReactNode {
       fold={fold}
       icon="check"
       title="Definition of Done"
-      summary={definitionOfDoneSummary(task, reportedMet)}
+      summary={definitionOfDoneSummary(task, reports)}
       side={
         started && written ? (
-          <ReportedMetBadge statements={task.definitionOfDone} met={reportedMet} />
+          <ReportedMetBadge statements={task.definitionOfDone} reports={reports} />
         ) : (
           !editing && (
             <PartActions
@@ -105,7 +116,7 @@ export function DefinitionOfDoneBlock({ task, planner }: PartProps): ReactNode {
       ) : written ? (
         <DefinitionOfDoneStatements
           statements={task.definitionOfDone}
-          met={started ? reportedMet : undefined}
+          reports={started ? reports : undefined}
         />
       ) : (
         <p className="task-quiet">{noDefinitionOfDoneWords(task, planner)}</p>

@@ -67,6 +67,7 @@ function stagesWith(definitionOfDoneMet: readonly number[]): TaskStages {
   return {
     stages: [],
     definitionOfDoneMet: [...definitionOfDoneMet],
+    definitionOfDoneYours: [],
     definitionOfDoneOutOfReach: [],
     gatesCheckingDefinitionOfDone: [],
     editedForTask: false,
@@ -106,6 +107,33 @@ describe("the Definition of Done on a started Task", () => {
     expect(page.textContent).toContain("1 / 3");
     expect(page.textContent).not.toContain("All Reported met");
     expect(marked()).toBe(1);
+  });
+
+  it("marks the user's own, an Out of reach one with its why, and counts neither", () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    queryClient.setQueryData(pipelineQueries.taskStages(RUNNING_TASK.id).queryKey, {
+      ...stagesWith([1]),
+      definitionOfDoneYours: [2, 3],
+      definitionOfDoneOutOfReach: [{ statement: 3, why: "It needs a Windows machine." }],
+    });
+    const page = document.createElement("div");
+    act(() =>
+      createRoot(page).render(
+        <QueryClientProvider client={queryClient}>
+          <DefinitionOfDoneBlock task={RUNNING_TASK} planner="Jan" />
+        </QueryClientProvider>,
+      ),
+    );
+
+    expect(page.textContent).toContain("1 of 1 Reported met · 2 yours to check");
+    expect(page.textContent).toContain("All Reported met");
+    expect([...page.querySelectorAll(".task-dod > li")].map((item) => item.textContent)).toEqual([
+      "Sign-in returns.",
+      "The query string stays. Yours to check",
+      "The tests pass. Yours to checkOut of reach: It needs a Windows machine.",
+    ]);
   });
 });
 

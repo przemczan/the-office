@@ -90,6 +90,11 @@ export const stageRuns = pgTable(
     heldByUser: jsonb("held_by_user").$type<HoldingUser>(),
     /** What the user did at a Gate's run. */
     gateAction: jsonb("gate_action").$type<GateAction>(),
+    /**
+     * The numbers of the Definition of Done statements still to meet as the check after the run
+     * passed without a question; null for every other run.
+     */
+    passedUnasked: jsonb("passed_unasked").$type<readonly number[]>(),
     outcome: jsonb("outcome").$type<StageOutcome>(),
     /** What a Publish run shipped, kept before its after publishing line runs. */
     published: jsonb("published").$type<PublishedWork>(),

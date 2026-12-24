@@ -96,6 +96,7 @@ const STARTED_OVER: TaskStages = {
     { stage: TESTS, state: "pending", tokens: NO_TOKENS, wentBack: null, runs: [aRun(2, true)] },
   ],
   definitionOfDoneMet: [],
+  definitionOfDoneYours: [],
   definitionOfDoneOutOfReach: [],
   gatesCheckingDefinitionOfDone: [],
   editedForTask: false,

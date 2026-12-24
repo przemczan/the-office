@@ -140,6 +140,7 @@ const PROJECT_PIPELINES = [
 const NO_STAGES_OF_ITS_OWN: TaskStages = {
   stages: null,
   definitionOfDoneMet: [],
+  definitionOfDoneYours: [],
   definitionOfDoneOutOfReach: [],
   gatesCheckingDefinitionOfDone: [],
   editedForTask: false,

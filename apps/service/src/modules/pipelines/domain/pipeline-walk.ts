@@ -1,6 +1,12 @@
 import { recordedCommandResults } from "./condition-command-results.js";
 import { type RouteChoice, weighRoutes } from "./conditions.js";
-import { reportedOutOfReach, unmetStatements } from "./definition-of-done-reports.js";
+import {
+  definitionOfDoneStandings,
+  leftToCheck,
+  standingAs,
+  type LeftToCheck,
+  type StandingStatement,
+} from "./definition-of-done-reports.js";
 import { conflictOnlyStages, isConflictRoute, takesPublishResult } from "./conflict-handling.js";
 import { asFlow, type FlowStage } from "./flow.js";
 import { publishResultOf } from "./publish-result.js";
@@ -20,12 +26,6 @@ import type {
   WalkAnswer,
   WalkDecisionKind,
 } from "./stage-run.js";
-
-/** An unmet Definition of Done statement Out of reach, in its words, with why. */
-export interface UnmetOutOfReach {
-  readonly statement: string;
-  readonly why: string;
-}
 
 /**
  * How often the walk followed a route (spec §2.3, "A route's limit"), and how often it may: the
@@ -96,16 +96,15 @@ export type WalkQuestion =
   /** Publish shipped the work, but its after publishing line failed, and none of its routes takes it. */
   | { readonly kind: "after-publishing-failed"; readonly stage: Stage; readonly error: string }
   /**
-   * The Definition of Done isn't reported met as the walk reaches `before`, the Publish Stage it
-   * checks ahead of, or, undefined, as it follows a route to End. One more round would run
-   * `again`, the last Agent Stage the walk ran outside conflict handling (or the Stage it just left
-   * when there is none). `outOfReach` are those of `unmet` the reports say they can't verify, which
-   * another round can't address.
+   * Statements an Agent could meet aren't reported met (`stillToMeet`) as the walk reaches `before`,
+   * the Publish Stage it checks ahead of, or, undefined, as it follows a route to End. One more
+   * round would run `again`, the last Agent Stage the walk ran outside conflict handling (or the
+   * Stage it just left when there is none). `yours` are the user's own, which raise no question.
    */
   | {
       readonly kind: "definition-of-done";
-      readonly unmet: readonly string[];
-      readonly outOfReach: readonly UnmetOutOfReach[];
+      readonly stillToMeet: readonly StandingStatement[];
+      readonly yours: readonly StandingStatement[];
       readonly again: Stage;
       readonly before: Stage | undefined;
     }
@@ -144,8 +143,11 @@ export type NextMove =
   | { readonly move: "wait"; readonly run: StageRun }
   /** Ask the user, with a Decision opened on the last run. */
   | { readonly move: "ask"; readonly run: StageRun; readonly question: WalkQuestion }
-  /** The walk followed a route to End, with the Definition of Done reported met or called Done. */
-  | { readonly move: "complete" }
+  /**
+   * The walk followed a route to End, with nothing the user is still to be asked about; what is
+   * left goes on the Done Task's Check yourself list.
+   */
+  | { readonly move: "complete"; readonly leftToCheck: readonly LeftToCheck[] }
   /** The user dropped the Task in a Decision or at a Gate, with the reason given at a Gate, if any. */
   | { readonly move: "drop"; readonly reason?: GateDropReason }
   /**
@@ -217,6 +219,11 @@ interface Walk {
    * met", or continued at the Gate that is the check (`gateChecksDefinitionOfDone`).
    */
   calledMet: boolean;
+  /**
+   * The numbers of the statements still to meet as the check passed without asking, the Project not
+   * asking (`StageRun.passedUnasked`); none once the user calls the Definition of Done met.
+   */
+  letThrough: ReadonlySet<number>;
   /**
    * Whether the walk entered a Publish Stage that isn't first in the order, where the Definition of
    * Done is checked, so End doesn't check it again.
@@ -329,6 +336,7 @@ function walkOver(
     // Runs before the latest Start over are history only (spec §2.4.5).
     runs: withOlderChainRunsMoved(flow, runsOfLatestStart(runs)),
     calledMet: false,
+    letThrough: new Set(),
     enteredPublish: false,
     conflictHandling: false,
     conflictRuns: new Set(),
@@ -411,7 +419,7 @@ function replayAll(walk: Walk): NextMove {
     );
   }
   const { key, carriedFailure, sentBack, restarted } = walk.position;
-  if (key === null) return { move: "complete" };
+  if (key === null) return completed(walk);
   return {
     move: "run",
     stage: stageOf(walk, key),
@@ -421,43 +429,48 @@ function replayAll(walk: Walk): NextMove {
   };
 }
 
-/** The unmet statements Out of reach, in the words of the Definition of Done, with why. */
-function outOfReachStatements(
-  definitionOfDone: readonly string[],
-  runs: readonly StageRun[],
-): UnmetOutOfReach[] {
-  return reportedOutOfReach(runs).flatMap(({ statement, why }) => {
-    const words = definitionOfDone[statement - 1];
-    return words === undefined ? [] : [{ statement: words, why }];
-  });
+/** The Task is over: what the user is left to check comes from where each statement stands now. */
+function completed(walk: Walk): StoppingMove {
+  const standings = definitionOfDoneStandings(walk.definitionOfDone, walk.replayed);
+  return { move: "complete", leftToCheck: leftToCheck(standings, walk.letThrough) };
 }
 
-/** The unmet statements another round of `again` can address: those not Out of reach. */
-export function addressableStatements(
-  unmet: readonly string[],
-  outOfReach: readonly UnmetOutOfReach[],
-): string[] {
-  const unreachable = new Set(outOfReach.map(({ statement }) => statement));
-  return unmet.filter((statement) => !unreachable.has(statement));
-}
-
-/** Definition of Done statements as a list, one line each. */
-export function statementList(statements: readonly string[]): string {
-  return statements.map((statement) => `- ${statement}`).join("\n");
+/** The user called the Definition of Done met, what an earlier check let through included. */
+function callMet(walk: Walk): void {
+  walk.calledMet = true;
+  walk.letThrough = new Set();
 }
 
 /**
- * The failure one more round carries: the statements it can address, the others left to the user.
- * With none to address, the user still chose the round, so it carries every unmet statement.
+ * The Definition of Done question of `move` in a Project that doesn't ask it (spec §2.3.3): the run
+ * to record the check as passed unasked on (`passUnasked`), with the numbers of the statements
+ * still to meet. Undefined for any other move, and in a Project that asks.
  */
-function definitionOfDoneCarried(
-  unmet: readonly string[],
-  outOfReach: readonly UnmetOutOfReach[],
-): string {
-  const addressable = addressableStatements(unmet, outOfReach);
-  const notMet = `The Definition of Done isn't reported met:\n${statementList(addressable.length > 0 ? addressable : unmet)}`;
-  if (addressable.length === 0 || outOfReach.length === 0) return notMet;
-  return `${notMet}\n\nThe user checks these themselves, as you reported you can't verify them where you work:\n${statementList(outOfReach.map(({ statement }) => statement))}`;
+export function passingUnasked(
+  move: NextMove,
+  { asks }: { readonly asks: boolean },
+): { readonly run: StageRun; readonly stillToMeet: readonly number[] } | undefined {
+  if (asks || move.move !== "ask" || move.question.kind !== "definition-of-done") return undefined;
+  return { run: move.run, stillToMeet: move.question.stillToMeet.map(({ number }) => number) };
+}
+
+/** Definition of Done statements as a list, one line each. */
+export function statementList(statements: readonly StandingStatement[]): string {
+  return statements.map(({ statement }) => `- ${statement}`).join("\n");
+}
+
+/**
+ * The failure one more round carries: the statements still to meet, the user's own named apart. A
+ * round answered on a Decision asked before the user's own raised none may find nothing still to
+ * meet: the user still chose it, so it carries the user's own, else every statement.
+ */
+function definitionOfDoneCarried(standings: readonly StandingStatement[]): string {
+  const stillToMeet = standingAs(standings, "still-to-meet");
+  const yours = standingAs(standings, "yours");
+  const carried = [stillToMeet, yours].find((each) => each.length > 0) ?? standings;
+  const notMet = `The Definition of Done isn't reported met:\n${statementList(carried)}`;
+  if (stillToMeet.length === 0 || yours.length === 0) return notMet;
+  return `${notMet}\n\nThe user checks these themselves, so don't work on them:\n${statementList(yours)}`;
 }
 
 /** Moves the walk past the run; a move that stops it is returned. */
@@ -506,7 +519,7 @@ function afterGate(walk: Walk, run: StageRun, gate: Stage): StoppingMove | undef
   const gateIndex = walk.stages.findIndex(({ key }) => key === gate.key);
   switch (action.kind) {
     case "continue":
-      if (gateChecksDefinitionOfDone(walk.stages, gateIndex)) walk.calledMet = true;
+      if (gateChecksDefinitionOfDone(walk.stages, gateIndex)) callMet(walk);
       return advance(walk, run, gate);
     case "drop":
       return action.reason ? { move: "drop", reason: action.reason } : { move: "drop" };
@@ -550,7 +563,7 @@ function restartFrom(
   const checksHere = checksBefore(walk, target);
   if (checksHere) walk.enteredPublish = true;
   // Replayed where it was asked, as `goTo` does.
-  if (decisionOf(run, "definition-of-done")) return checkDefinitionOfDone(walk, run);
+  if (definitionOfDoneCheckedOn(run)) return checkDefinitionOfDone(walk, run);
   if (!checksHere || walk.calledMet || run !== walk.runs.at(-1)) return undefined;
   return checkDefinitionOfDone(walk, run);
 }
@@ -1267,9 +1280,9 @@ function goTo(
   if (isPublishStage(next)) walk.conflictHandling = false;
   const checksHere = next ? checksBefore(walk, next) : !walk.enteredPublish;
   if (next && checksHere) walk.enteredPublish = true;
-  // A Decision recorded where the walk checked before (on a Publish run, at End) is replayed where
-  // it is, whatever the check would find now.
-  if (decisionOf(run, "definition-of-done")) return checkDefinitionOfDone(walk, run);
+  // A Decision recorded where the walk checked before (on a Publish run, at End), or a check passed
+  // unasked, is replayed where it is, whatever the check would find now.
+  if (definitionOfDoneCheckedOn(run)) return checkDefinitionOfDone(walk, run);
   if (!checksHere) return undefined;
   if (next) {
     // Conflict handling goes back to a Publish the check already let through.
@@ -1308,38 +1321,45 @@ function checksBefore(walk: Walk, stage: Stage): boolean {
   return isPublishStage(stage) && walk.firstKey !== stage.key;
 }
 
+/** Whether the run records what became of the Definition of Done check: asked, or passed unasked. */
+function definitionOfDoneCheckedOn(run: StageRun): boolean {
+  return decisionOf(run, "definition-of-done") !== undefined || run.passedUnasked !== undefined;
+}
+
 /**
- * The Definition of Done check at the walk's position, a Publish Stage or End: with every statement
- * reported met it goes on; otherwise the user is asked on the run, and their answer replayed.
+ * The Definition of Done check at the walk's position, a Publish Stage or End: with nothing still to
+ * meet it goes on, the user's own statements left to them; otherwise the user is asked on the run,
+ * and their answer replayed. A check the run records as passed unasked stays passed, whatever the
+ * Project's setting says now.
  */
 function checkDefinitionOfDone(walk: Walk, run: StageRun): StoppingMove | undefined {
+  if (run.passedUnasked && !decisionOf(run, "definition-of-done")) {
+    walk.letThrough = new Set([...walk.letThrough, ...run.passedUnasked]);
+    return undefined;
+  }
   const { key } = walk.position;
   const before = key === null ? undefined : stageOf(walk, key);
-  const unmet = unmetStatements(walk.definitionOfDone, walk.replayed);
-  // A Decision already on the run, open or answered, is kept even when nothing is unmet now.
-  if (unmet.length === 0 && !decisionOf(run, "definition-of-done")) return undefined;
+  const standings = definitionOfDoneStandings(walk.definitionOfDone, walk.replayed);
+  const stillToMeet = standingAs(standings, "still-to-meet");
+  // A Decision already on the run, open or answered, is kept even when nothing is still to meet now.
+  if (stillToMeet.length === 0 && !decisionOf(run, "definition-of-done")) return undefined;
   const again = againStage(walk, run);
-  const outOfReach = outOfReachStatements(walk.definitionOfDone, walk.replayed);
-  const question = { kind: "definition-of-done", unmet, outOfReach, again, before } as const;
+  const yours = standingAs(standings, "yours");
+  const question = { kind: "definition-of-done", stillToMeet, yours, again, before } as const;
   const waiting = waitingOn(run, "definition-of-done", question);
   if (waiting) return waiting;
   const answer = answerOf(run, "definition-of-done");
   switch (answer.kind) {
     case "mark-done":
-      if (before) {
-        walk.calledMet = true;
-        return undefined;
-      }
-      return { move: "complete" };
+      callMet(walk);
+      return before ? undefined : completed(walk);
     case "drop":
       return { move: "drop" };
     case "one-more-round": {
       // No route: it uses none of a route's times (spec §2.3, "A route's limit").
       const round = walk.definitionOfDoneRounds + 1;
       walk.definitionOfDoneRounds = round;
-      // A round answered before reports counted across Stages may find nothing unmet now.
-      const carried = unmet.length > 0 ? unmet : walk.definitionOfDone;
-      const error = definitionOfDoneCarried(carried, outOfReach);
+      const error = definitionOfDoneCarried(standings);
       walk.position = {
         key: again.key,
         carriedFailure: {

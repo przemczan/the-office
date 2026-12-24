@@ -72,8 +72,13 @@ export interface TaskProgress {
   readonly editedForTask: boolean;
   /** How many Stages, from the first, have started and are locked (`lockedStageCount`). */
   readonly lockedStages: number;
-  /** The Definition of Done statements Reported met, by their numbers (`reportedMet`). */
+  /**
+   * The Definition of Done statements that stand as met, by their numbers
+   * (`definitionOfDoneStandings`): never one of the user's.
+   */
   readonly definitionOfDoneMet: readonly number[];
+  /** The statements that are the user's own to check, by their numbers. */
+  readonly definitionOfDoneYours: readonly number[];
   /** The statements Out of reach, with the latest why (`reportedOutOfReach`). */
   readonly definitionOfDoneOutOfReach: readonly OutOfReachStatement[];
   /** The keys of the Gates that are the Definition of Done check (`gateChecksDefinitionOfDone`). */

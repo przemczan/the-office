@@ -245,6 +245,14 @@ const reporting = (met: number[], outOfReach: number[] = []): StageRun =>
     definitionOfDoneOutOfReach: outOfReach.map((statement) => ({ statement, why: "Live." })),
   });
 
+/** Weighs the test on a statement an Agent could meet, numbered 1, and one of the user's own, 2. */
+function weighedWithTheUsers(is: "all-met" | "some-not-met", met: number[]): string {
+  return weighGroup(all({ kind: "definitionOfDone", is }), {
+    ...weighing([reporting(met)]),
+    definitionOfDone: ["The name shows", "You check: it reads well on your phone"],
+  }).kind;
+}
+
 describe("weighing a Definition of Done test", () => {
   it("holds all met once every statement is Reported met, and some not met otherwise", () => {
     const allMet: ConditionTest = { kind: "definitionOfDone", is: "all-met" };
@@ -256,10 +264,17 @@ describe("weighing a Definition of Done test", () => {
     expect(holds(someNotMet, [reporting([1])])).toBe("holds");
   });
 
-  it("counts an Out of reach statement as not met", () => {
-    expect(holds({ kind: "definitionOfDone", is: "some-not-met" }, [reporting([1], [2])])).toBe(
-      "holds",
-    );
+  it("leaves out an Out of reach statement, which is the user's", () => {
+    const ran = [reporting([1], [2])];
+
+    expect(holds({ kind: "definitionOfDone", is: "all-met" }, ran)).toBe("holds");
+    expect(holds({ kind: "definitionOfDone", is: "some-not-met" }, ran)).toBe("does-not-hold");
+  });
+
+  it('leaves out a "You check: " statement, which is the user\'s', () => {
+    expect(weighedWithTheUsers("all-met", [1])).toBe("holds");
+    expect(weighedWithTheUsers("some-not-met", [1])).toBe("does-not-hold");
+    expect(weighedWithTheUsers("some-not-met", [2])).toBe("holds");
   });
 });
 

@@ -86,6 +86,7 @@ describe("TaskRecords", () => {
         useProjectSkills: true,
         projectSkillsOff: [],
         publishingMode: "merge",
+        askWhenNotReportedMet: true,
       },
       worktree: {
         path: join("/worktrees", projectId, taskId),

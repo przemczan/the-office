@@ -332,6 +332,7 @@ async function stubbedGate(page: Page, task: Task) {
     lockedStages: 2,
     testResults: [],
     definitionOfDoneMet: [],
+    definitionOfDoneYours: [],
     definitionOfDoneOutOfReach: [],
     gatesCheckingDefinitionOfDone: [],
   };

@@ -470,6 +470,11 @@ export const projectSchema = newProjectSchema.extend({
    * a Done, published Initiative's are deleted here and on the remote. Off by default.
    */
   deleteMergedBranches: z.boolean(),
+  /**
+   * Ask when the Definition of Done isn't reported met (spec §2.3.3): off, the check before Publish
+   * passes without a question. On by default.
+   */
+  askWhenNotReportedMet: z.boolean(),
   environment: projectEnvironmentSchema,
   useProjectSkills: z.boolean(),
   /** The keys of the repository's skills and commands turned off, each by itself; any other is on. */
@@ -551,6 +556,10 @@ export type PublishingModeChange = z.infer<typeof publishingModeChangeSchema>;
 /** PUT /projects/:id/delete-merged-branches */
 export const deleteMergedBranchesChangeSchema = z.object({ on: z.boolean() });
 export type DeleteMergedBranchesChange = z.infer<typeof deleteMergedBranchesChangeSchema>;
+
+/** PUT /projects/:id/ask-when-not-reported-met */
+export const askWhenNotReportedMetChangeSchema = z.object({ on: z.boolean() });
+export type AskWhenNotReportedMetChange = z.infer<typeof askWhenNotReportedMetChangeSchema>;
 
 /** One copy of a branch a deletion takes: the local branch, or the remote's (`origin/<branch>`). */
 export const branchCopySchema = z.object({
@@ -897,6 +906,10 @@ export const projectWebEventSchema = z.discriminatedUnion("type", [
   }),
   webEventSchema.extend({
     type: z.literal("project.install-inputs-changed"),
+    projectId: z.string(),
+  }),
+  webEventSchema.extend({
+    type: z.literal("project.ask-when-not-reported-met-changed"),
     projectId: z.string(),
   }),
   webEventSchema.extend({
@@ -1448,6 +1461,18 @@ export const CHANGE_DELETE_MERGED_BRANCHES_ACTION = officeAction({
   ...publishingSettingsAction,
 });
 
+/** Office action: Ask when the Definition of Done isn't reported met. */
+export const CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION = officeAction({
+  name: "change_ask_when_not_reported_met",
+  title: "Change a Project's Ask when the Definition of Done isn't reported met",
+  description:
+    "Turns on or off asking the user, before a Task's Publish or as it ends, about Definition of Done statements an Agent could meet that aren't reported met. Off, the Task goes on and they go on its Check yourself list.",
+  input: askWhenNotReportedMetChangeSchema.extend({ projectId: projectIdInput }),
+  answer: projectSchema,
+  route: { method: "PUT", path: "/projects/:projectId/ask-when-not-reported-met" },
+  ...publishingSettingsAction,
+});
+
 /** Office action: the GitHub issue switches, the auto-import label included. */
 export const CHANGE_ISSUE_SETTINGS_ACTION = officeAction({
   name: "change_issue_settings",
@@ -1481,6 +1506,7 @@ export const PROJECT_SETTINGS_OFFICE_ACTIONS = [
   CHANGE_BEFORE_PUBLISHING_COMMAND_ACTION,
   CHANGE_AFTER_PUBLISHING_COMMAND_ACTION,
   CHANGE_DELETE_MERGED_BRANCHES_ACTION,
+  CHANGE_ASK_WHEN_NOT_REPORTED_MET_ACTION,
   CHANGE_ISSUE_SETTINGS_ACTION,
   FETCH_BASE_BRANCH_ACTION,
   IMPORT_ISSUES_ACTION,

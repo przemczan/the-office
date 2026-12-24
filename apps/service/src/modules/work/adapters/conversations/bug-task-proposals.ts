@@ -7,7 +7,8 @@ import {
 } from "../../../conversations/index.js";
 import { TaskService } from "../../application/task-service.js";
 import type { UserRef } from "../../domain/author.js";
-import { newTaskProblems, type NewTask } from "../../domain/task.js";
+import { newBugTask } from "../../domain/bug-task.js";
+import { newTaskProblems } from "../../domain/task.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
 import { TaskRefused } from "../../domain/task-refused.js";
 import { KnownProjects } from "../../ports/known-projects.js";
@@ -73,8 +74,4 @@ export class BugTaskProposals implements OnModuleInit {
       throw error;
     }
   }
-}
-
-function newBugTask({ title, description, projectId }: BugTaskFields): NewTask {
-  return { title, description, projectId, priority: "normal", kind: "bug" };
 }

@@ -11,6 +11,7 @@ import { useId, useState, type ReactNode } from "react";
 import {
   addCommand,
   changeAfterPublishingCommand,
+  changeAskWhenNotReportedMet,
   changeBeforePublishingCommand,
   changeCommand,
   changeDeleteMergedBranches,
@@ -129,6 +130,7 @@ export function CommandsBlock({ project }: { readonly project: Project }): React
       <div className="commands" role="group" aria-label="Publish">
         <PublishingModeRow project={project} />
         <DeleteMergedBranchesRow project={project} />
+        <AskWhenNotReportedMetRow project={project} />
         {publishLineRowsOf(project).map((row) =>
           editing === row.id ? (
             <LineEditor key={row.id} row={row} onDone={done} />
@@ -308,6 +310,7 @@ function DeleteMergedBranchesRow({ project }: { readonly project: Project }): Re
           if (on) setConfirming(true);
           else switching.mutate(false);
         }}
+        style={{ flex: 1 }}
         label="Delete branches once merged"
         description="Deletes a Task's branch here and on the remote once it is merged, and an Initiative's once it is Done and published. A branch holding work the base lacks is never deleted."
       />
@@ -343,6 +346,40 @@ function DeleteMergedBranchesRow({ project }: { readonly project: Project }): Re
             <p className="dialog-text">A branch holding work the base lacks is kept.</p>
           </div>
         </Dialog>
+      )}
+    </div>
+  );
+}
+
+/** Ask when the Definition of Done isn't reported met: on or off at once, as neither loses work. */
+function AskWhenNotReportedMetRow({ project }: { readonly project: Project }): ReactNode {
+  const keep = useSavedProject();
+  const showToast = useToast();
+  const switching = useMutation({
+    mutationFn: (on: boolean) => changeAskWhenNotReportedMet(project.id, on),
+    onSuccess: (saved) => {
+      keep(saved);
+      showToast(
+        saved.askWhenNotReportedMet
+          ? `Tasks of ${saved.name} ask when the Definition of Done isn't reported met.`
+          : `Tasks of ${saved.name} publish without asking about the Definition of Done.`,
+      );
+    },
+  });
+  return (
+    <div className="command-row">
+      <Switch
+        checked={project.askWhenNotReportedMet}
+        disabled={switching.isPending}
+        onChange={(on) => switching.mutate(on)}
+        style={{ flex: 1 }}
+        label="Ask when the Definition of Done isn't reported met"
+        description="Off, a Task publishes without asking, and what wasn't reported met goes on its Check yourself list. Gates and failed Stages still stop it."
+      />
+      {switching.error && (
+        <p className="command-error" role="alert">
+          {switching.error.message}
+        </p>
       )}
     </div>
   );
