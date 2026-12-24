@@ -4,7 +4,7 @@
 
 - Settings (`settings-page.tsx`, the shell's `SectionLayout`): Pipelines and Stage templates (`pipelines/`), Skills (`skills/`), MCP servers (`mcp-servers/`), Engines (`engines/`: Defaults, Stand-in Engines, each kind's fields, accounts, models, Window starts, removal), Office limits (`office-limits/`: tabs At once, Usage, Context policy, Services, Keeping, in `?tab=`).
 - Files spaces (`files-spaces/`): the list, a Files space's head and state, its Storage card per kind, the change-storage window, the copy card, Project spaces here, Remove.
-- Servers (`servers/`): the list, a Server's head and state, its Connection card, the two host key cards, Remove. "Installed apps here" shows only its empty text: no Installed app is built yet.
+- Servers (`servers/`): the list, a Server's head and state, its Connection card, the two host key cards, "Installed apps here" (every Project's apps on it), Remove, held while an app is on it.
 - Also: Duties (`duties/`), Office instructions (`office-instructions/`), Prompt templates (`prompt-templates/`), Drop reasons (`drop-reasons/`), Office identity (`office-identity/`), Users (`users/`), Signing in (`signing-in/`), Telemetry (`telemetry/`), Updates (`updates/`), and First-run setup (`first-run-setup/`, drawn outside the shell at `/setup`).
 
 ## Talks to
@@ -176,12 +176,13 @@
 
 - `connection-card.tsx`: ConnectionCard
 - `host-key-cards.tsx`: ConfirmHostKeyCard, HostKeyChangedCard, useConfirmedWords
+- `installed-apps-here-card.tsx`: useAppsOnServer, InstalledAppsHereCard
 - `new-server-form.tsx`: NewServerForm
 - `remove-server-dialog.tsx`: RemoveServerDialog
 - `server-detail.tsx`: ServerDetail
 - `server-draft.ts`: ServerDraft, NEW_SERVER_DRAFT, draftOf, draftChanged, givenOf
 - `server-fields.tsx`: ServerFields
-- `server-words.ts`: ADD_A_SERVER, NO_SERVER_YET, NO_INSTALLED_APP_HERE, CONNECTING, SERVER_STATE_BADGES, testedWords
+- `server-words.ts`: ADD_A_SERVER, NO_SERVER_YET, NO_INSTALLED_APP_HERE, CONNECTING, appsOnItWords
 - `servers-section.tsx`: ServersSection
 - Tests: server-draft.test.ts, servers-section.test.tsx
 

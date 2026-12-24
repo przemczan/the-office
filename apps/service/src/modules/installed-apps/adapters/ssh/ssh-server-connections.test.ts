@@ -1,8 +1,11 @@
 import { createServer, type AddressInfo, type Server, type Socket } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
+import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { ED25519_KEY, RSA_KEY } from "../../domain/server.fixtures.js";
 import { hostKeysIn, SshServerConnections } from "./ssh-server-connections.js";
 
+/** Asking for host keys reads no key of an Installed app. */
+const OFFICE_DATA = new OfficeDataDirectory("/nowhere");
 const LOCALHOST = "127.0.0.1";
 let listening: Server | undefined;
 
@@ -25,7 +28,10 @@ async function portAnswering(greet: (socket: Socket) => void): Promise<number> {
 
 describe("SshServerConnections", () => {
   it("says the name has no address", async () => {
-    const answer = await new SshServerConnections().hostKeys({ address: "nas.invalid", port: 22 });
+    const answer = await new SshServerConnections(OFFICE_DATA).hostKeys({
+      address: "nas.invalid",
+      port: 22,
+    });
 
     expect(answer).toEqual({
       kind: "unreachable",
@@ -38,7 +44,10 @@ describe("SshServerConnections", () => {
     await new Promise((resolve) => listening?.close(resolve));
     listening = undefined;
 
-    const answer = await new SshServerConnections().hostKeys({ address: LOCALHOST, port });
+    const answer = await new SshServerConnections(OFFICE_DATA).hostKeys({
+      address: LOCALHOST,
+      port,
+    });
 
     expect(answer).toEqual({
       kind: "unreachable",
@@ -49,7 +58,10 @@ describe("SshServerConnections", () => {
   it("says what answered is no ssh server", async () => {
     const port = await portAnswering((socket) => socket.end("220 mail.example.com ESMTP\r\n"));
 
-    const answer = await new SshServerConnections().hostKeys({ address: LOCALHOST, port });
+    const answer = await new SshServerConnections(OFFICE_DATA).hostKeys({
+      address: LOCALHOST,
+      port,
+    });
 
     expect(answer).toEqual({
       kind: "unreachable",
@@ -60,7 +72,10 @@ describe("SshServerConnections", () => {
   it("says an ssh server gave no host key, whatever it wrote before its name", async () => {
     const port = await portAnswering((socket) => socket.end("Welcome\r\nSSH-2.0-stand-in\r\n"));
 
-    const answer = await new SshServerConnections().hostKeys({ address: LOCALHOST, port });
+    const answer = await new SshServerConnections(OFFICE_DATA).hostKeys({
+      address: LOCALHOST,
+      port,
+    });
 
     expect(answer).toEqual({
       kind: "unreachable",

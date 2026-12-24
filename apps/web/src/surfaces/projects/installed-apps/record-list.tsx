@@ -1,0 +1,211 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import type { OperationEntry, RecordEntry, RecordShows, SettingEntry } from "@the-office/contracts";
+import { Badge, FoldButton, Icon, SegmentedControl, TextButton } from "@the-office/ui";
+import { useState, type ReactNode } from "react";
+import { installedAppQueries } from "../../../api/installed-apps.ts";
+import { rowsOf } from "../../../api/pages.ts";
+import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
+import { ShowMore } from "../../../shell/show-more.tsx";
+import { momentWords } from "../../../shell/time.ts";
+import { useUserName } from "../../../shell/use-user-name.ts";
+import { tookWords } from "./installed-app-words.ts";
+import { byWords, RECORD_SHOWS, recordLinesOf, resultBadge, runTitle } from "./record-words.ts";
+
+/** Which entries of a record show. */
+export function RecordNarrowing({
+  show,
+  change,
+}: {
+  readonly show: RecordShows;
+  readonly change: (show: RecordShows) => void;
+}): ReactNode {
+  return (
+    <div className="installed-app-record-shows" role="group" aria-label="Which entries">
+      <SegmentedControl
+        size="sm"
+        options={RECORD_SHOWS.map(({ value, label }) => ({ value, label }))}
+        value={show}
+        onChange={(value) => {
+          const picked = RECORD_SHOWS.find((option) => option.value === value);
+          if (picked) change(picked.value);
+        }}
+      />
+    </div>
+  );
+}
+
+/** An Installed app's record, newest first, a page at a time; a run's row opens it. */
+export function RecordList({
+  appId,
+  show,
+  onOpenRun,
+}: {
+  readonly appId: string;
+  readonly show: RecordShows;
+  readonly onOpenRun: (runId: string) => void;
+}): ReactNode {
+  const record = useInfiniteQuery(installedAppQueries.record(appId, show));
+  if (record.error) return <RefusalAlert title="The record can't be read" error={record.error} />;
+  if (!record.data) return null;
+  const lines = recordLinesOf(rowsOf(record.data));
+  if (lines.length === 0) {
+    return (
+      <p className="installed-app-record-empty">
+        {show === "changes"
+          ? "No Restart, Back up or Update ran here yet."
+          : show === "status-and-logs"
+            ? "Status and Logs weren't read yet."
+            : "Nothing here yet."}
+      </p>
+    );
+  }
+  return (
+    <>
+      <ul className="installed-app-record">
+        {lines.map((line) =>
+          line.kind === "readings" ? (
+            <Readings
+              // Its oldest entry: newer readings join it at its top.
+              key={line.entries.at(-1)?.id}
+              entries={line.entries}
+              onOpenRun={onOpenRun}
+            />
+          ) : (
+            <li key={line.entry.id}>
+              <Entry entry={line.entry} onOpenRun={onOpenRun} />
+            </li>
+          ),
+        )}
+      </ul>
+      <ShowMore list={record} />
+    </>
+  );
+}
+
+function Entry({
+  entry,
+  onOpenRun,
+}: {
+  readonly entry: RecordEntry;
+  readonly onOpenRun: (runId: string) => void;
+}): ReactNode {
+  return entry.kind === "setting" ? (
+    <SettingLine entry={entry} />
+  ) : (
+    <RunLine entry={entry} onOpen={() => onOpenRun(entry.id)} />
+  );
+}
+
+function RunLine({
+  entry,
+  onOpen,
+}: {
+  readonly entry: OperationEntry;
+  readonly onOpen: () => void;
+}): ReactNode {
+  const userName = useUserName();
+  const { tone, label } = resultBadge(entry.ending);
+  return (
+    <button type="button" className="installed-app-record-line is-run" onClick={onOpen}>
+      <Badge size="sm" tone={tone}>
+        {label}
+      </Badge>
+      <span className="installed-app-record-words">
+        <b>{runTitle(entry)}</b>
+        <small>{byWords(entry, userName)}</small>
+        {entry.reason !== null && <small>{entry.reason}</small>}
+      </span>
+      <span className="installed-app-record-when">
+        {momentWords(entry.at)}
+        {entry.endedAt !== null && (
+          <small>{tookWords(Date.parse(entry.endedAt) - Date.parse(entry.at))}</small>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** The page's own readings of Status, folded: how many, then each once unfolded. */
+function Readings({
+  entries,
+  onOpenRun,
+}: {
+  readonly entries: readonly OperationEntry[];
+  readonly onOpenRun: (runId: string) => void;
+}): ReactNode {
+  const [unfolded, setUnfolded] = useState(false);
+  const newest = entries[0];
+  if (newest === undefined) return null;
+  return (
+    <li>
+      <FoldButton
+        className="installed-app-record-line"
+        unfolded={unfolded}
+        onClick={() => setUnfolded(!unfolded)}
+      >
+        <span className="installed-app-record-words">
+          <b>Status, {entries.length} times</b>
+          <small>The Office, as the page was open</small>
+        </span>
+        <span className="installed-app-record-when">{momentWords(newest.at)}</span>
+      </FoldButton>
+      {unfolded && (
+        <ul className="installed-app-record is-inner">
+          {entries.map((entry) => (
+            <li key={entry.id}>
+              <RunLine entry={entry} onOpen={() => onOpenRun(entry.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/** A longer value, or one of several lines, shows its start on one line: Notes are values too. */
+const VALUE_SHOWN = 160;
+
+function SettingLine({ entry }: { readonly entry: SettingEntry }): ReactNode {
+  const userName = useUserName();
+  const [whole, setWhole] = useState(false);
+  const long = [entry.from, entry.to].some(isLong);
+  return (
+    <div className="installed-app-record-line">
+      <Badge size="sm" tone="neutral">
+        Setting
+      </Badge>
+      <span className="installed-app-record-words">
+        <b>{entry.what}</b>
+        <span className="installed-app-record-change">
+          <SettingValue value={entry.from} whole={whole} />
+          <Icon name="arrow-right" size={12} />
+          <SettingValue value={entry.to} whole={whole} />
+        </span>
+        {long && (
+          <TextButton onClick={() => setWhole(!whole)}>
+            {whole ? "Show less" : "Show it whole"}
+          </TextButton>
+        )}
+        <small>{byWords(entry, userName)}</small>
+      </span>
+      <span className="installed-app-record-when">{momentWords(entry.at)}</span>
+    </div>
+  );
+}
+
+function SettingValue({
+  value,
+  whole,
+}: {
+  readonly value: string | null;
+  readonly whole: boolean;
+}): ReactNode {
+  if (value === null) return <small>None</small>;
+  if (whole || !isLong(value)) return <code>{value}</code>;
+  const start = value.replaceAll(/\s+/g, " ");
+  return <code>{start.length > VALUE_SHOWN ? `${start.slice(0, VALUE_SHOWN)}…` : start}</code>;
+}
+
+function isLong(value: string | null): boolean {
+  return value !== null && (value.length > VALUE_SHOWN || value.includes("\n"));
+}

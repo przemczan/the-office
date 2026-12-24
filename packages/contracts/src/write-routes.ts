@@ -160,6 +160,15 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   { route: "POST /servers/:id/host-key-confirmation", specHeading: SERVERS },
   { route: "POST /servers/:id/connection-test", specHeading: SERVERS },
   { route: "POST /servers/connection-tests", specHeading: SERVERS },
+  // Installed apps: what runs on a Server, and the key and setup that let The Office in.
+  { route: "POST /projects/:projectId/installed-apps", specHeading: SERVERS },
+  { route: "PUT /installed-apps/:id", specHeading: SERVERS },
+  { route: "DELETE /installed-apps/:id", specHeading: SERVERS },
+  { route: "PUT /installed-apps/:id/commands/:operation", specHeading: SERVERS },
+  { route: "POST /installed-apps/:id/texts-to-hide", specHeading: SERVERS },
+  { route: "DELETE /installed-apps/:id/texts-to-hide/:textId", specHeading: SERVERS },
+  { route: "POST /installed-apps/:id/key", specHeading: SERVERS },
+  { route: "POST /installed-apps/:id/setup-check", specHeading: SERVERS },
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [
@@ -175,6 +184,10 @@ const NO_ACTION: readonly NoActionRoute[] = [
   {
     route: "POST /mcp-servers/pasted-config",
     reason: "Reads a pasted MCP config into the add form; changes nothing.",
+  },
+  {
+    route: "POST /installed-apps/:id/status-field-trials",
+    reason: "Reads the last status by other Status fields; changes nothing.",
   },
 
   // The browser's own: "seen", activity, refreshes and uploaded bytes.
@@ -205,6 +218,11 @@ const NO_ACTION: readonly NoActionRoute[] = [
   {
     route: "POST /projects/:id/test-targets/chat",
     reason: "Opens the onboarding holder's chat, which drafts with change_project_settings.",
+  },
+  {
+    route: "POST /installed-apps/:id/commands-chat",
+    reason:
+      "Opens the onboarding holder's chat, the user's word that it may use propose_installed_app_commands for this app.",
   },
 
   // Written by hand, one tool for the call: the route is the user's, the tool the person's.
@@ -269,6 +287,15 @@ const NO_ACTION: readonly NoActionRoute[] = [
     route: "PUT /projects/:id/run-environment",
     reason:
       "One section of change_project_settings, one held call through the route's own Projects method.",
+  },
+
+  {
+    route: "PUT /installed-apps/:id/notes",
+    reason: "The user writes the Notes; no Agent may act on an Installed app yet.",
+  },
+  {
+    route: "POST /installed-apps/:id/readings/:operation",
+    reason: "Status and Logs for the user; no Agent may act on an Installed app yet.",
   },
 
   // Sign-in plumbing and the session's hook.

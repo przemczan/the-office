@@ -2,10 +2,14 @@ import { execFile } from "node:child_process";
 import { lookup } from "node:dns/promises";
 import { connect } from "node:net";
 import { Injectable } from "@nestjs/common";
+import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import { hostKeyOf } from "../../../office-identity/index.domain.js";
+import type { GuardExchange } from "../../domain/guard-answers.js";
 import type { HostKey, ServerAnswer, ServerPlace } from "../../domain/server.js";
-import { ServerConnections } from "../../ports/server-connections.js";
+import { ServerConnections, type GuardTarget } from "../../ports/server-connections.js";
+import { askGuard } from "./guard-connection.js";
+import { serverKeyFiles } from "./server-key-files.js";
 
 /** Connecting to a Server (spec §2.18, "Operation time limits"). */
 const CONNECT_TIMEOUT_MS = 10_000;
@@ -23,11 +27,22 @@ class StepFailed extends Error {}
 
 /**
  * Reaches Servers with node's own sockets and OpenSSH's `ssh-keyscan`, step by step, so a failure
- * says which step it was. It reads none of the user's ssh settings and offers no key.
+ * says which step it was. It reads none of the user's ssh settings, and signs in only to ask an
+ * Installed app's guard, with that app's own key.
  */
 @Injectable()
 export class SshServerConnections extends ServerConnections {
   private readonly keyscan = currentOperatingSystem().sshPrograms.keyscan;
+  private readonly ssh = currentOperatingSystem().sshPrograms.ssh;
+
+  constructor(private readonly officeData: OfficeDataDirectory) {
+    super();
+  }
+
+  ask(target: GuardTarget, request: string, timeLimitSeconds: number): Promise<GuardExchange> {
+    const files = serverKeyFiles(this.officeData, target.installedAppId);
+    return askGuard(this.ssh, target, files, request, timeLimitSeconds);
+  }
 
   async hostKeys({ address, port }: ServerPlace): Promise<ServerAnswer> {
     try {

@@ -76,6 +76,14 @@ import {
   firstRunSetupStepOf,
   type FirstRunSetupStep,
 } from "./surfaces/settings/first-run-setup/first-run-setup-steps.ts";
+import { InstalledAppCommandsTab } from "./surfaces/projects/installed-apps/commands-tab.tsx";
+import { InstalledAppPage } from "./surfaces/projects/installed-apps/installed-app-page.tsx";
+import { ProjectInstalledAppsSection } from "./surfaces/projects/installed-apps/installed-apps-section.tsx";
+import { InstalledAppLogsTab } from "./surfaces/projects/installed-apps/logs-tab.tsx";
+import { InstalledAppNotesTab } from "./surfaces/projects/installed-apps/notes-tab.tsx";
+import { InstalledAppOverviewTab } from "./surfaces/projects/installed-apps/overview-tab.tsx";
+import { InstalledAppRecordTab } from "./surfaces/projects/installed-apps/record-tab.tsx";
+import { InstalledAppServerSetupTab } from "./surfaces/projects/installed-apps/server-setup-tab.tsx";
 import { McpServersSection } from "./surfaces/settings/mcp-servers/mcp-servers-section.tsx";
 import { OfficeIdentitySection } from "./surfaces/settings/office-identity/office-identity-section.tsx";
 import { UpdatesSection } from "./surfaces/settings/updates/updates-section.tsx";
@@ -417,6 +425,15 @@ export interface ActionRunSearch {
 }
 
 function actionRunSearchOf(search: Record<string, unknown>): ActionRunSearch {
+  return typeof search["run"] === "string" ? { run: search["run"] } : {};
+}
+
+/** What an open Installed app's address may add: the run its window shows. */
+export interface InstalledAppSearch {
+  readonly run?: string;
+}
+
+function installedAppSearchOf(search: Record<string, unknown>): InstalledAppSearch {
   return typeof search["run"] === "string" ? { run: search["run"] } : {};
 }
 
@@ -778,6 +795,65 @@ const projectActionRoute = createRoute({
   path: "actions/$actionKey",
   component: ProjectActionsSection,
   validateSearch: actionRunSearchOf,
+  staticData: { title: "Projects" },
+});
+
+// The Project's Installed apps; an open one stands alone, its tabs addresses of their own.
+const projectInstalledAppsRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "installed-apps",
+  component: ProjectInstalledAppsSection,
+  staticData: { title: "Projects" },
+});
+
+// `?run=<id>` opens a run of the app over any of its tabs.
+const projectInstalledAppRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "installed-apps/$installedAppId",
+  component: InstalledAppPage,
+  validateSearch: installedAppSearchOf,
+  staticData: { title: "Projects" },
+});
+
+const installedAppOverviewRoute = createRoute({
+  getParentRoute: () => projectInstalledAppRoute,
+  path: "/",
+  component: InstalledAppOverviewTab,
+  staticData: { title: "Projects" },
+});
+
+const installedAppLogsRoute = createRoute({
+  getParentRoute: () => projectInstalledAppRoute,
+  path: "logs",
+  component: InstalledAppLogsTab,
+  staticData: { title: "Projects" },
+});
+
+const installedAppRecordRoute = createRoute({
+  getParentRoute: () => projectInstalledAppRoute,
+  path: "record",
+  component: InstalledAppRecordTab,
+  staticData: { title: "Projects" },
+});
+
+const installedAppCommandsRoute = createRoute({
+  getParentRoute: () => projectInstalledAppRoute,
+  path: "commands",
+  component: InstalledAppCommandsTab,
+  staticData: { title: "Projects" },
+});
+
+const installedAppNotesRoute = createRoute({
+  getParentRoute: () => projectInstalledAppRoute,
+  path: "notes",
+  component: InstalledAppNotesTab,
+  staticData: { title: "Projects" },
+});
+
+const installedAppServerSetupRoute = createRoute({
+  getParentRoute: () => projectInstalledAppRoute,
+  path: "server-setup",
+  component: InstalledAppServerSetupTab,
   staticData: { title: "Projects" },
 });
 
@@ -1145,6 +1221,15 @@ export const router = createRouter({
         projectTestTargetsRoute,
         projectActionsRoute,
         projectActionRoute,
+        projectInstalledAppsRoute,
+        projectInstalledAppRoute.addChildren([
+          installedAppOverviewRoute,
+          installedAppLogsRoute,
+          installedAppRecordRoute,
+          installedAppCommandsRoute,
+          installedAppNotesRoute,
+          installedAppServerSetupRoute,
+        ]),
         projectEngineRoute,
         projectSkillsRoute,
         projectServerValuesRoute,

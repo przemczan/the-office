@@ -1,0 +1,150 @@
+import { Link } from "@tanstack/react-router";
+import type { InstalledApp } from "@the-office/contracts";
+import { Alert, Button, Icon } from "@the-office/ui";
+import type { ReactNode } from "react";
+import { InstalledAppHealthNow } from "../../../shell/installed-apps/installed-app-parts.tsx";
+import { MarkdownText } from "../../../shell/markdown-text.tsx";
+import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
+import { momentWords } from "../../../shell/time.ts";
+import { ProjectBlock } from "../project-block.tsx";
+import { GetItRunning } from "./get-it-running.tsx";
+import { useOpenInstalledApp } from "./installed-app-context.ts";
+import { isNew, READ_AGAIN } from "./installed-app-words.ts";
+import { MaskedOutput, type OutputMark } from "./masked-output.tsx";
+import { useNewestReading } from "./use-readings.ts";
+
+/** An open app's Overview: its status, what Agents may do and its Notes, or a new app's first steps. */
+export function InstalledAppOverviewTab(): ReactNode {
+  const app = useOpenInstalledApp();
+  if (isNew(app)) return <GetItRunning app={app} />;
+  return (
+    <div className="installed-app-columns">
+      <StatusCard app={app} />
+      <div className="installed-app-column">
+        <ProjectBlock icon="shield" title="What Agents may do">
+          <p className="project-block-text">
+            <b>Nothing.</b> Agents don&apos;t see this app: not its name, its Server or its Notes.
+          </p>
+        </ProjectBlock>
+        <NotesCard app={app} />
+      </div>
+    </div>
+  );
+}
+
+function StatusCard({ app }: { readonly app: InstalledApp }): ReactNode {
+  const { run, error, notRead, readAgain, held, reading } = useNewestReading(app, "status");
+  const { server, status, statusFields } = app;
+  if (status === null) return null;
+  const healthIsNow = server.state === "reachable";
+  return (
+    <ProjectBlock
+      icon="activity"
+      title="Status"
+      actions={
+        <>
+          <span className="installed-app-read-at">Read {momentWords(status.readAt)}</span>
+          <Button
+            size="sm"
+            variant="ghost"
+            iconLeft={<Icon name="refresh-cw" size={14} />}
+            loading={reading}
+            disabled={held !== undefined}
+            title={held}
+            onClick={readAgain}
+          >
+            {READ_AGAIN}
+          </Button>
+        </>
+      }
+    >
+      <div className="installed-app-stack">
+        {error && <RefusalAlert title="The status wasn't read" error={error} />}
+        {notRead !== undefined && (
+          <Alert tone="warning" title="The newest status wasn't read">
+            {notRead} What shows here is older.
+          </Alert>
+        )}
+        <dl className="installed-app-readings">
+          <div>
+            <dt>Version</dt>
+            <dd>
+              <strong>{status.version ?? "Not known"}</strong>
+              <small>
+                {status.versionLine === null ? (
+                  statusFields.versionFollows === "" ? (
+                    "No text says where the version is."
+                  ) : (
+                    <>
+                      No version after <code>{statusFields.versionFollows}</code>
+                    </>
+                  )
+                ) : (
+                  <>
+                    After <code>{statusFields.versionFollows}</code>, line {status.versionLine + 1}
+                  </>
+                )}
+              </small>
+            </dd>
+          </div>
+          <div>
+            <dt>Health</dt>
+            <dd>
+              <InstalledAppHealthNow app={app} />
+              {healthIsNow && (
+                <small>
+                  {status.healthReason}
+                  {status.healthLine !== null && ` Line ${status.healthLine + 1}.`}
+                </small>
+              )}
+            </dd>
+          </div>
+        </dl>
+        {run && <MaskedOutput run={run} label="Status output" marks={marksOf(app)} />}
+      </div>
+    </ProjectBlock>
+  );
+}
+
+/** The texts version and health were read from, as the service read them. */
+function marksOf({ server, status, statusFields }: InstalledApp): OutputMark[] {
+  if (status === null) return [];
+  const { version, versionLine, health, healthLine } = status;
+  const marks: OutputMark[] = [];
+  if (version !== null && versionLine !== null) {
+    marks.push({ line: versionLine, text: version, tone: "read" });
+  }
+  // While its Server can't be talked to, the output is of a health that may have gone since.
+  if (healthLine !== null && server.state === "reachable") {
+    const bad = health === "unhealthy";
+    const texts = bad ? statusFields.unhealthyTexts : statusFields.healthyTexts;
+    marks.push(...texts.map((text) => ({ text, tone: bad ? "bad" : "good" }) as const));
+  }
+  return marks;
+}
+
+function NotesCard({ app }: { readonly app: InstalledApp }): ReactNode {
+  const toNotes = (words: string): ReactNode => (
+    <Link
+      className="project-block-link"
+      to="/projects/$projectId/installed-apps/$installedAppId/notes"
+      params={{ projectId: app.projectId, installedAppId: app.id }}
+    >
+      {words}
+    </Link>
+  );
+  const { text } = app.notes;
+  return (
+    <ProjectBlock icon="notebook-text" title="Notes" actions={text !== "" && toNotes("All Notes")}>
+      {text === "" ? (
+        <p className="project-block-text">
+          None yet. {toNotes("Write the paths, useful commands and quirks of this app")}
+        </p>
+      ) : (
+        <div className="installed-app-notes-start">
+          <MarkdownText text={text} />
+        </div>
+      )}
+    </ProjectBlock>
+  );
+}

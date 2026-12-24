@@ -65,6 +65,7 @@ export {
   type TestTargetsChatThreadSource,
   type TestTargetsChatThreadStart,
 } from "./application/test-targets-chat-threads.js";
+export { NOBODY_ONBOARDS_PROJECTS } from "./domain/test-targets-chat.js";
 export type { TestTargetsChatProposal, TestTargetsChatThread } from "./domain/test-targets-chat.js";
 export {
   TestTargetsSetUpTasks,

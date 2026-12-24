@@ -5,8 +5,7 @@ import type { Server, ServerChange } from "../../domain/server.js";
 import { nameTaken } from "../../domain/server-refused.js";
 import { ServerRepository } from "../../ports/server-repository.js";
 import { servers } from "./installed-apps.schema.js";
-
-const UNIQUE_VIOLATION = "23505";
+import { isUniqueViolation } from "./postgres-errors.js";
 
 type Row = typeof servers.$inferSelect;
 
@@ -71,11 +70,6 @@ async function refusingNameTaken(name: string, write: () => Promise<unknown>): P
     if (isUniqueViolation(error)) throw nameTaken(name);
     throw error;
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  const cause = error instanceof Error ? error.cause : undefined;
-  return cause instanceof Error && "code" in cause && cause.code === UNIQUE_VIOLATION;
 }
 
 function columnsOf(server: Server): Omit<typeof servers.$inferInsert, "id"> {

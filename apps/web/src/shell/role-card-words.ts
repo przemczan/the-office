@@ -166,6 +166,7 @@ export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   operateThePage: "Operate the page",
   readFiles: "Read files",
   writeFiles: "Write files",
+  proposeCommandsAndNotes: "Propose commands and Notes",
   fireAlarm: "Fire alarm",
   checks: "Checks",
   updatesAndRestarts: "Updates and restarts",

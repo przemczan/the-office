@@ -1,0 +1,821 @@
+/* A Project's Installed apps (docs/design/installed-apps.html): the list, then an open app alone
+   in the section. They lay out by the Project's pane (projects.css). Colours are aliases only. */
+
+.installed-apps,
+.installed-app,
+.installed-app-stack,
+.installed-app-column,
+.installed-app-run {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.installed-app {
+  gap: 16px;
+}
+
+.installed-app-column {
+  gap: 16px;
+}
+
+.installed-app-stack,
+.installed-app-run {
+  gap: 12px;
+}
+
+.card-body > .installed-app-stack {
+  margin-top: 10px;
+}
+
+.installed-app-quiet {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.installed-app-read-at {
+  font: var(--type-caption);
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
+.installed-app-prose {
+  max-width: 72ch;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.installed-app-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- the list */
+.installed-apps-count {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.installed-apps-rows,
+.installed-app-steps,
+.installed-app-commands,
+.installed-app-record,
+.installed-app-chips,
+.removed-installed-apps ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.installed-apps-rows > li + li,
+.installed-app-steps > li + li,
+.installed-app-commands > li + li,
+.installed-app-record > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.installed-apps-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: var(--pad-row);
+  color: var(--fg-1);
+  text-decoration: none;
+}
+
+.installed-apps-row:hover {
+  background: var(--surface-hover);
+}
+
+.installed-apps-row > svg {
+  color: var(--fg-3);
+}
+
+.installed-apps-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  font: var(--type-body-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.installed-apps-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.installed-apps-cell small,
+.installed-app small {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.installed-apps-cell small.is-bad {
+  color: var(--danger-fg);
+}
+
+.installed-apps-empty,
+.installed-app-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 20px;
+  text-align: center;
+}
+
+.installed-apps-empty p,
+.installed-app-none p {
+  max-width: 56ch;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.removed-installed-apps > ul > li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.removed-installed-apps > ul > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.removed-installed-apps .fold-button {
+  padding-left: 0;
+}
+
+/* ---- adding and changing one: these windows sit on the body */
+.installed-app-bar-note {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.installed-app-server-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font: var(--type-caption);
+}
+
+.installed-app-server-field > :first-child {
+  width: 100%;
+}
+
+.installed-app-mark-field,
+.installed-app-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.installed-app-label {
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+.installed-app-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.installed-app-choice small {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+/* ---- an open app's head and tabs */
+.installed-app-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  font: var(--type-label);
+  color: var(--fg-2);
+  text-decoration: none;
+}
+
+.installed-app-back:hover {
+  color: var(--fg-1);
+}
+
+.installed-app-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.installed-app-head-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.installed-app-head-title,
+.installed-app-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.installed-app-head-title {
+  gap: 4px 8px;
+}
+
+.installed-app-head h3 {
+  min-width: 0;
+  margin: 0;
+  font: var(--type-section-title);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.installed-app-facts {
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.installed-app-facts b {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.installed-app-head-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.installed-app-tabs {
+  min-width: 0;
+}
+
+.installed-app-tab-marked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.installed-app-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.installed-app-note-action {
+  margin-top: 8px;
+}
+
+/* ---- Overview */
+.installed-app-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.installed-app-readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.installed-app-readings > div {
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.installed-app-readings dt {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.installed-app-readings dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.installed-app-readings strong {
+  font: var(--type-card-title);
+  color: var(--fg-1);
+}
+
+.installed-app-notes-start {
+  position: relative;
+  max-height: 160px;
+  margin-top: 10px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+
+.installed-app-notes {
+  max-width: 72ch;
+}
+
+/* ---- a new app's first steps */
+.installed-app-steps > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: var(--pad-row);
+}
+
+.installed-app-step-mark {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font: 600 var(--text-xs) / 1 var(--font-sans);
+  color: var(--fg-2);
+  place-items: center;
+}
+
+.installed-app-steps .is-done .installed-app-step-mark {
+  border-color: var(--success-border);
+  background: var(--success-subtle);
+  color: var(--success-fg);
+}
+
+.installed-app-step-words {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  font: var(--type-body-sm);
+}
+
+/* ---- what a command prints, and a command to run on the Server, whole */
+.installed-app-command-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.installed-app-output {
+  max-height: 460px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font: var(--type-mono);
+  font-size: 12px;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* A command to copy is long, and its buttons stay near. */
+.installed-app-command-box > .installed-app-output {
+  max-height: 340px;
+}
+
+.installed-app-output mark {
+  border-radius: 3px;
+  background: var(--info-subtle);
+  color: var(--info-fg);
+}
+
+.installed-app-output mark.is-good {
+  background: var(--success-subtle);
+  color: var(--success-fg);
+}
+
+.installed-app-output mark.is-bad {
+  background: var(--danger-subtle);
+  color: var(--danger-fg);
+}
+
+.installed-app-output-quiet,
+.installed-app-masked {
+  color: var(--fg-3);
+}
+
+.installed-app-line {
+  font: var(--type-mono);
+  font-size: 12px;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.installed-app-run > .installed-app-line {
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+/* ---- the record */
+.installed-app-record-shows {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.installed-app-record-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px 12px;
+  width: 100%;
+  padding: var(--pad-row);
+  font: var(--type-body-sm);
+  text-align: left;
+  color: var(--fg-1);
+}
+
+button.installed-app-record-line {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+button.installed-app-record-line:hover {
+  background: var(--surface-hover);
+}
+
+/* One width for the results, so the words after them line up. */
+.installed-app-record-line > :first-child:not(svg) {
+  justify-content: center;
+  min-width: 88px;
+  margin-top: 1px;
+}
+
+.installed-app-record-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.installed-app-record-words b {
+  font-weight: 600;
+}
+
+.installed-app-record-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  max-width: 100%;
+}
+
+.installed-app-record-change > svg {
+  flex: none;
+}
+
+.installed-app-record-change code {
+  font: var(--type-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.installed-app-record-when {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.installed-app-record.is-inner {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+}
+
+.installed-app-record-empty {
+  margin: 0;
+  padding: var(--pad-row);
+  font: var(--type-body-sm);
+  color: var(--fg-3);
+}
+
+.installed-app-record small,
+.removed-installed-apps small {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+/* ---- the commands */
+.installed-app .card-actions:empty {
+  display: none;
+}
+
+.installed-app-commands-notes:has(> *) {
+  padding: var(--pad-row);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.installed-app-commands > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px 12px;
+  padding: var(--pad-row);
+}
+
+.installed-app-command-name {
+  display: inline-flex;
+  flex: 0 0 110px;
+  align-items: center;
+  gap: 8px;
+  padding-top: 3px;
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+.installed-app-command-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.installed-app-command-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.installed-app-command-facts code {
+  font-family: var(--font-mono);
+  color: var(--fg-2);
+}
+
+.installed-app-command-facts .is-root {
+  color: var(--warning-fg);
+}
+
+.installed-app-command-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* The whole line shows, however long. */
+.installed-app-command-editor textarea {
+  min-height: 56px;
+  font: var(--type-mono) !important;
+  field-sizing: content;
+}
+
+/* The design system's segments stretch to their column. */
+.installed-app-run-as {
+  align-self: flex-start;
+}
+
+.installed-app-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.installed-app-time {
+  display: grid;
+  grid-template-columns: 90px 120px;
+  gap: 8px;
+}
+
+.installed-app-problem {
+  font: var(--type-caption);
+  color: var(--danger-fg);
+}
+
+.installed-app-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.installed-app-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-badge);
+  background: var(--surface-sunken);
+  font: var(--type-caption);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.installed-app-chip code {
+  font-family: var(--font-mono);
+}
+
+.installed-app-chip button {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--fg-3);
+  cursor: pointer;
+  place-items: center;
+}
+
+.installed-app-chip button:hover {
+  background: var(--surface-hover);
+  color: var(--fg-1);
+}
+
+/* ---- Server setup */
+.installed-app-key {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font: var(--type-caption);
+}
+
+.installed-app-key dt {
+  color: var(--fg-3);
+}
+
+.installed-app-key dd {
+  margin: 0;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.installed-app-key code {
+  font: var(--type-mono);
+  font-size: 12px;
+}
+
+@container page (max-width: 860px) {
+  .installed-app-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container page (max-width: 664px) {
+  .installed-apps-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .installed-apps-row > :not(svg) {
+    grid-column: 1;
+  }
+
+  .installed-apps-row > svg {
+    grid-row: 1 / span 4;
+    grid-column: 2;
+  }
+
+  .installed-app .card-head,
+  .installed-apps .card-head {
+    flex-wrap: wrap;
+  }
+
+  .installed-app .card-head-text,
+  .installed-apps .card-head-text {
+    flex: 1 1 auto;
+  }
+
+  .installed-app .card-actions,
+  .installed-apps .card-actions {
+    flex-wrap: wrap;
+    margin: 0;
+  }
+
+  .installed-app-commands > li {
+    flex-wrap: wrap;
+  }
+
+  .installed-app-command-name {
+    flex: 1 1 100%;
+  }
+
+  .installed-app-command-editor {
+    flex: 1 1 100%;
+  }
+
+  .installed-app-fields,
+  .installed-app-readings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A phone: the top bar's Back stands in for the link back, and what is pressed is 44px high. */
+@media (max-width: 600px) {
+  .installed-app-back {
+    display: none;
+  }
+
+  /* Button sets its own height and flex inline. */
+  .installed-app-buttons > button {
+    flex: 1 1 auto !important;
+    min-height: 44px;
+  }
+
+  .installed-app-head-tools button,
+  .installed-app-commands > li > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .installed-app-chip button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .installed-app textarea,
+  .installed-app input {
+    font-size: 16px !important;
+  }
+
+  .installed-app-steps .link-button {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .installed-app-tabs [role="tablist"] {
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  /* Tabs and SegmentedControl set their own height inline. */
+  .installed-app-tabs [role="tab"] {
+    flex: none;
+    height: 44px !important;
+  }
+
+  .installed-app-record-shows [role="tablist"],
+  .installed-app-run-as [role="tablist"] {
+    height: 44px !important;
+  }
+
+  .installed-app .card-actions > button,
+  .installed-apps .card-actions > button {
+    min-height: 44px;
+  }
+
+  .installed-app-record-line {
+    flex-wrap: wrap;
+  }
+
+  .installed-app-record-line > :first-child:not(svg) {
+    min-width: 0;
+  }
+
+  .installed-app-record-words {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .installed-app-record-when {
+    flex: 1;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}

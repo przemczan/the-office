@@ -1,0 +1,30 @@
+/* An Installed app's marks, wherever one is listed. Colours are aliases only. */
+
+.installed-app-mark {
+  display: inline-flex;
+}
+
+/* Badge sets its colours inline. */
+.installed-app-mark.is-production > * {
+  border-color: var(--fg-1) !important;
+  background: var(--fg-1) !important;
+  color: var(--surface) !important;
+}
+
+.installed-app-health {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: var(--type-body-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--fg-2);
+}
+
+.installed-app-health.is-healthy {
+  color: var(--success-fg);
+}
+
+.installed-app-health.is-unhealthy {
+  color: var(--danger-fg);
+}

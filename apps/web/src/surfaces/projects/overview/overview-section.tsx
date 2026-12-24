@@ -8,6 +8,7 @@ import { RunWindow } from "../actions/run-window.tsx";
 import { ActionsTile } from "./actions-tile.tsx";
 import { CiTile, PullRequestsTile, RemoteSignInTile } from "./code-host-tiles.tsx";
 import { EnvironmentTile, TestInstancesTile } from "./environment-tiles.tsx";
+import { InstalledAppsTile } from "./installed-apps-tile.tsx";
 import {
   OVERVIEW_LANES,
   useLaneCount,
@@ -44,6 +45,7 @@ const TILES: Readonly<Record<OverviewTileKey, Tile>> = {
   ci: { Tile: CiTile },
   "pull-requests": { Tile: PullRequestsTile },
   "test-instances": { Tile: TestInstancesTile, feature: "test-targets" },
+  "installed-apps": { Tile: InstalledAppsTile },
   environment: { Tile: EnvironmentTile },
   "remote-sign-in": { Tile: RemoteSignInTile },
   "recent-activity": { Tile: RecentActivityTile },

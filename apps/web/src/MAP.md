@@ -7,8 +7,8 @@
 - Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button, the console and network collectors (`main.tsx`) and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent.
 - Files spaces: the picker (`shell/files-space-picker/`, a step taking its Dialog's window with `step.takesWindow`), link chips (`shell/attachments/`), file Mentions, search's Files group.
-- One document window and HTML preview (`document-window.tsx`, `HtmlPreviewWindow`) for any text or HTML file.
-- Also shared: Files space uploads, Branch picker, conversation views and cards, `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown.
+- One document window and HTML preview (`document-window.tsx`, `HtmlPreviewWindow`).
+- Also shared: Files space uploads, Branch picker, conversation views and cards, `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown, Installed app marks.
 - A surface's sections (`WORK_SECTIONS`, `PEOPLE_SECTIONS`, `STATS_SECTIONS`; Work's counts in `shell/work/`): one list each for the rail, the section sheet and the pages.
 - Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
@@ -76,7 +76,7 @@
 
 - `app.tsx`: App
 - `main.tsx`
-- `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, TaskSearch, HireSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
+- `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, InstalledAppSearch, TaskSearch, HireSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
 - `signed-out.ts`: officeQueryClient, sendToSignIn
 - `zod-without-eval.ts`
 - Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx
@@ -101,6 +101,7 @@
 - `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, writeFile, deleteForGood, emptyBin, rescan, tryConnectionAgain, addFilesSpace, renameFilesSpace, changeFilesSpaceStorage, cancelFilesSpaceCopy, removeFilesSpace, setFilesSpaceSettings, setProjectSpace, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient
+- `installed-apps.ts`: INSTALLED_APPS, installedAppQueries, addInstalledApp, changeInstalledApp, removeInstalledApp, changeInstalledAppCommand, changeInstalledAppNotes, addTextToHide, removeTextToHide, replaceInstalledAppKey, checkInstalledAppSetup, readInstalledApp, askForInstalledAppCommands, useTakeAnsweredInstalledApp, installedAppEventInvalidations
 - `linked-identities.ts`: LINKED_IDENTITIES, linkedIdentityQueries, continueWith, startLinking, unlinkIdentity
 - `live-view.ts`: liveViewQueries, liveViewEventCacheUpdates
 - `mcp-servers.ts`: mcpServerQueries, addMcpServer, readPastedConfig, changeMcpServer, changeMcpServerState, assignMcpServer, removeMcpServer, mcpServerEventInvalidations
@@ -203,6 +204,7 @@
 - `secret-value.ts`: SecretOnSave, secretOnSave, SECRET_ON_SAVE_WORDS
 - `section-layout.tsx`: MenuSection, MenuGroup, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection, SectionMenuItem
 - `section-sheet.tsx`: SectionSheetControls, useSectionSheet, SectionPage, useSectionPage, SectionSheet
+- `server-words.ts`: SERVER_STATE_BADGES, testedWords
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `showing-page.ts`: useShowingPage
@@ -437,6 +439,11 @@
 - `fire-alarm-review.tsx`: FireAlarmReview, FireAlarmReviewProvider, useFireAlarmReview
 - `fire-alarm-words.ts`: AllClearChoice, ALL_CLEAR_CHOICES, ResumePill, ResumeWords, resumeWords, allClearSummary, FireAlarmWayWords, FIRE_ALARM_WAYS, stricterWays, alarmHoldsChats, soundedWords, soundRefusedWords, alarmStateWords, alarmFigureWords, GOING_ON_BADGES, PAUSED_BY_THE_ALARM
 - Tests: alarm-button.test.tsx
+
+### shell/installed-apps/
+
+- `installed-app-parts.tsx`: InstalledAppMarkBadge, InstalledAppHealthMark, InstalledAppHealthNow
+- `installed-app-words.ts`: MARK_WORDS, HEALTH_WORDS, readingWords
 
 ### shell/issues/
 

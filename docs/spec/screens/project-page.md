@@ -212,7 +212,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ### Installed apps tile
 
 - Card **Installed apps** (server icon) with the link **All Installed apps** at its end, to the [Installed apps](#installed-apps) section.
-- One row per app: its name, linked, its Production or Test mark and its Full access mark, its health, and under it its version and when it was read.
+- One row per app: its name, linked, its Production or Test mark and its Full access mark, its health (its Server's state instead, unless Reachable), and under it its version and when it was read.
 - It shows the last reading and reads nothing itself, so opening a Project never signs in to a Server.
 - With none: "No Installed app yet." with a link "Add one under Installed apps".
 - Rules: [2.18](../2.18-installed-apps.md#what-an-installed-app-shows).
@@ -666,7 +666,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - One row per app in the order added, the whole row opening it:
   - its name, with its marks: **Production** (a solid badge) or **Test** (neutral), and **Full access** (danger, open lock);
   - its Server's name, and under it the [Server's state](../2.18-installed-apps.md#server-states), in danger unless Reachable;
-  - its health (**Healthy**, **Unhealthy** or **Not known**, each a mark and its word), and under it its version and when it was read;
+  - its health (**Healthy**, **Unhealthy** or **Not known**, each a mark and its word; Not known unless the Server is Reachable), and under it its version and when it was read, and in danger why a newer reading gave none, while the Server is Reachable;
   - "Agents: <level>", and under it what matters most: what is asked first, "Agents don't see it", "Reaches the whole Server", or "Held until you confirm the key".
 - At a pane width of 664px and under, a row's parts stack.
 - With none: "No Installed app yet. Add the Server <Project> runs on to see its version, health and logs here, and to restart, back up and update it." with **Add an Installed app**.
@@ -687,6 +687,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - A head card: its name and marks, **Setup out of date** (warning) when it is; "On <Server>" linked to [Settings › Servers](settings.md#servers), the Server's state, the version, the health, and when they were read; then **Back up**, **Restart** and **Update**, a pencil ("Change <app>": its name, Production or Test) and a trash ("Remove <app>").
 - None of the three is primary: The Office doesn't know whether a newer version exists.
 - One that can't run is disabled, saying why: "No command yet", "Run the setup on the Server first.", "<Server> can't be reached.", "Update is running, started by you 2 min ago.", "The Server still has the earlier command. Run the setup again.", "The fire alarm is on."
+- **Read again** and **Check the setup** are disabled the same way while the fire alarm is on, the Server's host key waits, or the operation has no command.
 - On a phone the three fill a row, 40px high, with the pencil and trash beside the name.
 - Under the head, one note at most, the first that holds:
   - the fire alarm (danger), saying that a change already running on the Server goes on;
@@ -708,7 +709,8 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ### An Installed app's commands and Notes
 
 - **Commands**: a row per operation, always all five: its command line (monospace), who it runs as (root in the warning colour), its time limit, and "On the Server" or **Not on the Server yet** (warning); a pencil opens it for editing in its place. One with no command says "No command yet" with **Set it**.
-- Editing: **Command** (hint "One line of bash. It runs exactly as written, without a terminal, so it can't answer a question. Put no secret in it."), **Run as** (**The app's account** or **root**, hint "root gets this whole line, and nothing else."), **Time limit**; Status adds **Version follows**, **Healthy when it shows** and **Unhealthy when it shows**, tried on the last status as they are typed; **Save** and **Discard**.
+- Editing: **Command** (hint "One line of bash. It runs exactly as written, without a terminal, so it can't answer a question. Put no secret in it."), **Run as** (**The app's account** or **root**, hint "root gets this whole line, and nothing else."), **Time limit**; Status adds **Version follows**, **Healthy when it shows** and **Unhealthy when it shows**, tried on the last status as they are typed; **Save** and **Discard**. Several can be open at once.
+- While a command or the Notes are edited and someone else saves them, the editor says so (warning): saving replaces theirs, **Discard** keeps it.
 - **Ask <name> to propose commands** at the head opens a chat with whoever holds Onboards and repairs Projects, naming the app; its open Proposal shows above the rows ([decision-card.md](decision-card.md)).
 - Card **Texts to hide** under them: each text by its name alone, with a cross to remove it, and **Add a text** (**Name** and **Value**, the value never shown again).
 - **Notes**: the text, rendered, with **Edit**, who changed it last and when; the note "Agents read these before they look for anything on this app. Notes never allow anything: only Permissions do."

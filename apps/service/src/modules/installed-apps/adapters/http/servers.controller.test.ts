@@ -10,9 +10,11 @@ import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module
 import { OfficeTestInstanceModule } from "../../../../platform/test-instance/office-test-instance.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
 import { ANOTHER_ED25519_KEY, ED25519_KEY } from "../../domain/server.fixtures.js";
+import type { GuardExchange } from "../../domain/guard-answers.js";
 import type { ServerAnswer, ServerPlace } from "../../domain/server.js";
 import { InstalledAppsModule } from "../../installed-apps.module.js";
 import { ServerConnections } from "../../ports/server-connections.js";
+import { installedAppStandIns } from "../../installed-apps.fixtures.js";
 import { servers } from "../postgres/installed-apps.schema.js";
 
 class AnsweringConnections extends ServerConnections {
@@ -22,6 +24,10 @@ class AnsweringConnections extends ServerConnections {
   hostKeys(place: ServerPlace): Promise<ServerAnswer> {
     this.asked.push(place);
     return Promise.resolve(this.answer);
+  }
+
+  ask(): Promise<GuardExchange> {
+    throw new Error("The Servers' routes sign in to no Server.");
   }
 }
 
@@ -42,9 +48,9 @@ async function start(testInstance: boolean): Promise<void> {
       EventStreamModule,
       TelemetryModule,
       OfficeTestInstanceModule.forRoot(testInstance),
-      InstalledAppsModule,
+      InstalledAppsModule.register({ imports: [] }),
     ],
-    overrides: [{ provide: ServerConnections, useValue: connections }],
+    overrides: [{ provide: ServerConnections, useValue: connections }, ...installedAppStandIns()],
   });
   app = started.app;
   url = `${started.url}/api/servers`;

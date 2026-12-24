@@ -1,0 +1,80 @@
+import type { ProviderOverride } from "../../../test/test-application.js";
+import { ANOTHER_ED25519_KEY, ED25519_KEY } from "./domain/server.fixtures.js";
+import type { HostKey } from "./domain/server.js";
+import { InstalledAppOfficeTools } from "./adapters/office-tools/installed-app-office-tools.js";
+import { InstalledAppRefused } from "./domain/installed-app-refused.js";
+import { CommandChatThreads } from "./ports/command-chats.js";
+import { InstalledAppProjects } from "./ports/installed-app-projects.js";
+import { OfficeFireAlarm } from "./ports/office-fire-alarm.js";
+import { ServerKeys } from "./ports/server-keys.js";
+
+/** One Project, "the-office", whose Secret variable's value is "project-secret-value". */
+export class OneProject extends InstalledAppProjects {
+  nameOf(projectId: string): Promise<string | undefined> {
+    return Promise.resolve(projectId === "the-office" ? "The Office" : undefined);
+  }
+
+  maskOf(): Promise<(output: string) => string> {
+    return Promise.resolve((output) => output.replaceAll("project-secret-value", "[secret TOKEN]"));
+  }
+}
+
+export class SwitchedAlarm extends OfficeFireAlarm {
+  on = false;
+
+  isOn(): Promise<boolean> {
+    return Promise.resolve(this.on);
+  }
+}
+
+/** Keeps the ids of the apps that have a key; a second key of an app is another one. */
+export class KeysInMemory extends ServerKeys {
+  readonly held = new Map<string, HostKey>();
+
+  make(installedAppId: string): Promise<HostKey> {
+    const key = this.held.has(installedAppId) ? ANOTHER_ED25519_KEY : ED25519_KEY;
+    this.held.set(installedAppId, key);
+    return Promise.resolve(key);
+  }
+
+  remove(installedAppId: string): Promise<void> {
+    this.held.delete(installedAppId);
+    return Promise.resolve();
+  }
+}
+
+/** Chats with "devops", while they are here; a session's id is its Thread's. */
+export class ChatsWithDevops extends CommandChatThreads {
+  refusal: string | undefined;
+  readonly titles: string[] = [];
+
+  start(title: string): Promise<{ readonly threadId: string; readonly roleKey: string }> {
+    if (this.refusal !== undefined) return Promise.reject(new InstalledAppRefused([this.refusal]));
+    this.titles.push(title);
+    return Promise.resolve({ threadId: `thread-${this.titles.length}`, roleKey: "devops" });
+  }
+
+  threadInSession(sessionId: string): Promise<string | undefined> {
+    return Promise.resolve(sessionId);
+  }
+}
+
+/** What stands in for the other modules and the key files in a test of this module alone. */
+export function installedAppStandIns({
+  alarm = new SwitchedAlarm(),
+  keys = new KeysInMemory(),
+  chats = new ChatsWithDevops(),
+}: {
+  readonly alarm?: SwitchedAlarm;
+  readonly keys?: KeysInMemory;
+  readonly chats?: ChatsWithDevops;
+} = {}): ProviderOverride[] {
+  return [
+    { provide: InstalledAppProjects, useValue: new OneProject() },
+    { provide: OfficeFireAlarm, useValue: alarm },
+    { provide: ServerKeys, useValue: keys },
+    { provide: CommandChatThreads, useValue: chats },
+    // Its own test registers it, with the Engine's registry.
+    { provide: InstalledAppOfficeTools, useValue: {} },
+  ];
+}

@@ -250,18 +250,40 @@ describe("authorityProblems", () => {
   });
 });
 
+/** The one row that only drafts: the Caretaker's stands at Proposal, like anyone's. */
+const ONLY_DRAFTS = "proposeCommandsAndNotes";
+const RUNNING_GROUPS = AUTHORITY_GROUPS.filter((group) => group !== ONLY_DRAFTS);
+
+describe("Propose commands and Notes", () => {
+  // Spec §6 › Installed apps by Agents: Proposal or Never, so no Agent ever sets a command itself.
+  it.each([DEVOPS, CARETAKER])("takes Proposal or Never alone on the card of %s", (roleKey) => {
+    expect(valuesTakenBy(roleKey, ONLY_DRAFTS)).toEqual(["proposal", "never"]);
+    expect(authorityInEffect(roleKey, {})[ONLY_DRAFTS]).toEqual(PROPOSAL);
+    expect(authorityProblems(roleKey, { [ONLY_DRAFTS]: ALLOWED }, CONSULTABLE)).toEqual([
+      "Propose commands and Notes takes Proposal or Never only.",
+    ]);
+  });
+
+  it.each([DEVOPS, CARETAKER])("reads any other value on the card of %s as Proposal", (roleKey) => {
+    for (const value of [ALLOWED, consult("cto"), ASK_ME, PROPOSAL]) {
+      expect(heldToCap(roleKey, ONLY_DRAFTS, value)).toEqual(PROPOSAL);
+    }
+    expect(heldToCap(roleKey, ONLY_DRAFTS, NEVER)).toEqual(NEVER);
+  });
+});
+
 describe("the Caretaker's Authority", () => {
   // Spec §2.2 › Caretaker: Allowed on every row until the user changes one, past every cap.
-  it("is Allowed on every row by default", () => {
-    for (const group of AUTHORITY_GROUPS) {
+  it("is Allowed by default on every row but the one that only drafts", () => {
+    for (const group of RUNNING_GROUPS) {
       expect(authorityInEffect(CARETAKER, {})[group]).toEqual(
         group === "writeFiles" ? placesAndElsewhere(ALLOWED, ALLOWED) : ALLOWED,
       );
     }
   });
 
-  it("takes Allowed on every row, and holds none to a cap", () => {
-    for (const group of AUTHORITY_GROUPS) {
+  it("takes Allowed on each of those rows, and holds none to a cap", () => {
+    for (const group of RUNNING_GROUPS) {
       const setting = group === "writeFiles" ? placesAndElsewhere(ALLOWED, ALLOWED) : ALLOWED;
       expect(authorityProblems(CARETAKER, { [group]: setting }, CONSULTABLE)).toEqual([]);
       expect(valuesTakenBy(CARETAKER, group)).toContain("allowed");

@@ -6,6 +6,7 @@
 - Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`, `files-space.ts` (local-disk Files spaces under the Office's `files/`, their folders and files, made through the API).
 - Domains (`domains.ts`: every `*.e2e.ts` file in exactly one, which `playwright.config.ts` refuses to run without) and the launcher `run-e2e.ts`.
 - Projects: `setup` (`sign-in.setup.ts`, first), `hires` (`@hires` tests of a domain run without `people.e2e.ts`), `chromium` (ignores `*.phone.e2e.ts`), `phone` (Desktop Chrome at 390x844, `hasTouch`, `isMobile`; runs `*.phone.e2e.ts`), then `queue` and `updates` alone; one config, `playwright.config.ts`, `officeRun(domain, level)`.
+- `installed-apps.ts`: Installed apps made through the API; how a Server's address starts says how it answers ("set-up", "unreachable", any other has no setup).
 - Also: review screenshots (`task-screenshots.ts`); screenshots (`screenshots/`, `npm run screenshots`: "Dunder Mifflin" into `docs/screenshots/`).
 
 ## Talks to
@@ -16,7 +17,7 @@
 
 - people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`, `chat.phone.e2e.ts` (phone project; catches the message send with `page.route`, opens no session).
 - work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `publish-a-branch.e2e.ts`, `days.e2e.ts`, `roadmaps.e2e.ts`, `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
-- projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`.
+- projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`, `installed-apps.e2e.ts`.
 - settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`, `servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
@@ -93,6 +94,8 @@
 - `files-spaces.phone.e2e.ts`
 - `git-host.ts`: E2E_GIT_HOST, E2E_GIT_HOST_FOLDER, gitHostVariables, serveRepository, branchOnHost
 - `initiative.phone.e2e.ts`
+- `installed-apps.e2e.ts`
+- `installed-apps.ts`: LONG_COMMAND, addInstalledApp, addInstalledAppRead
 - `live-view.e2e.ts`
 - `mcp-servers.e2e.ts`
 - `no-sideways-scroll.phone.e2e.ts`

@@ -140,3 +140,5 @@ export {
   RUN_ENVIRONMENT_CHECK_TOOL,
 } from "./domain/session-instructions.js";
 export { ProposalRefused } from "./domain/proposal-refused.js";
+export { ChatNotFound } from "./domain/chat-not-found.js";
+export { ThreadRefused } from "./domain/thread-refused.js";

@@ -17,6 +17,7 @@ export * from "./git-state-operations.js";
 export * from "./github.js";
 export * from "./health.js";
 export * from "./images.js";
+export * from "./installed-apps.js";
 export * from "./live-view.js";
 export * from "./mcp-servers.js";
 export * from "./message-images.js";

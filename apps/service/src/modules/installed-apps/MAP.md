@@ -2,13 +2,18 @@
 
 ## Owns
 
-- The Servers (`Servers` on `servers`): the Office-wide list, each one's confirmed host key, the host key that waits for the user, and its connection test. The Installed apps on them are not built yet.
+- The Servers (`Servers` on `servers`): the Office-wide list, each one's confirmed host key, the host key that waits for the user, and its connection test.
 - `domain/server.ts` judges every answer: the state is derived (`serverState`), never stored.
+- The Installed apps (`InstalledApps`): settings, Notes, Texts to hide, key and record; `InstalledAppReadings` runs the setup check, Status and Logs. Restart, Back up and Update, permissions and Full access are later Tasks.
+- What goes on a Server: `domain/server-setup.ts` writes the setup and removal commands, `domain/setup-scripts/` the guard and what runs a command there.
+- The chats that propose an app's commands (`CommandChats` on `installed_app_command_chats`) and the Office tool `propose_installed_app_commands`.
 
 ## Talks to
 
-- `ServerConnections`, the one port that touches a Server; `SshServerConnections` alone connects (name, port, ssh greeting, then `ssh-keyscan`), signing in nowhere.
+- `ServerConnections`, the one port that touches a Server; `SshServerConnections` alone connects: a connection test signs in nowhere, and `ask` signs in as an app's account to its guard.
 - From Office-identity only `hostKeyOf` and its type, of the domain entry: never its keys, folder, port or known hosts.
+- Projects (a Project's name, its Secret variables' mask) and Work (the fire alarm).
+- Conversations (the chat Thread, which Thread a session is in), People (who onboards Projects, a person's name) and the Engine's `OfficeToolRegistry`.
 
 ## Traps
 
@@ -18,6 +23,10 @@
 - Agents see a Server's name only: `servers` is one of `query_database`'s excluded tables (Conversations' `database-reading-rules.ts`), as a table of the Installed apps holding more than that must be.
 - With `OFFICE_TEST_INSTANCE` on, every test answers Unreachable with the refusal's words, and nothing connects.
 - `CONNECTION_TEST_AGE_MS` is the 5 minutes of 2.18 › When status is read.
+- Of `propose_installed_app_commands` only `check` sees the session (`draft` and `applyFor` don't), so every Thread but the app's own chat is refused there. Its Authority row takes Proposal or Never alone, so the call never runs.
+
+- The fingerprint is worked out twice, by `fingerprintOf` and by the guard from its files: change one with the other, and raise `SETUP_VERSION` whenever a script on the Server changes.
+- An output is masked whole before it is cut or kept; a look cut off never replaces the last that ended.
 
 ## Spec
 
@@ -27,14 +36,33 @@
 
 ## Public entry (`index.ts`)
 
-InstalledAppsModule, ServerConnections
+InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerConnections
 
 ## Domain events
 
+- `domain/installed-app-events.ts`: InstalledAppChanged
 - `domain/server-events.ts`: ServerAdded, ServerChanged, ServerRemoved
 
 ## HTTP routes (under `/api`)
 
+- `GET /installed-apps`: InstalledAppsController.listEverywhere
+- `GET /projects/:projectId/installed-apps`: InstalledAppsController.list
+- `POST /projects/:projectId/installed-apps`: InstalledAppsController.add
+- `GET /installed-apps/:id`: InstalledAppsController.read
+- `PUT /installed-apps/:id`: InstalledAppsController.change
+- `DELETE /installed-apps/:id`: InstalledAppsController.remove
+- `PUT /installed-apps/:id/commands/:operation`: InstalledAppsController.changeCommand
+- `POST /installed-apps/:id/commands-chat`: InstalledAppsController.openCommandsChat
+- `POST /installed-apps/:id/status-field-trials`: InstalledAppsController.tryStatusFields
+- `PUT /installed-apps/:id/notes`: InstalledAppsController.changeNotes
+- `POST /installed-apps/:id/texts-to-hide`: InstalledAppsController.addTextToHide
+- `DELETE /installed-apps/:id/texts-to-hide/:textId`: InstalledAppsController.removeTextToHide
+- `POST /installed-apps/:id/key`: InstalledAppsController.replaceKey
+- `POST /installed-apps/:id/setup-check`: InstalledAppsController.checkSetup
+- `GET /installed-apps/:id/readings/:operation`: InstalledAppsController.newestReading
+- `POST /installed-apps/:id/readings/:operation`: InstalledAppsController.readOnServer
+- `GET /installed-apps/:id/record`: InstalledAppsController.record
+- `GET /installed-apps/:id/record/:entryId`: InstalledAppsController.run
 - `GET /servers`: ServersController.list
 - `POST /servers/connection-tests`: ServersController.testStale
 - `POST /servers`: ServersController.add
@@ -45,48 +73,105 @@ InstalledAppsModule, ServerConnections
 
 ## Tables
 
-- `adapters/postgres/installed-apps.schema.ts`: servers
+- `adapters/postgres/installed-apps.schema.ts`: servers, installed_apps, installed_app_record_entries, installed_app_command_chats
 
 ## Files
 
 ### ./
 
-- `installed-apps.module.ts`: InstalledAppsModule
+- `installed-apps.fixtures.ts`: OneProject, SwitchedAlarm, KeysInMemory, ChatsWithDevops, installedAppStandIns
+- `installed-apps.module.ts`: InstalledAppsModuleOptions, InstalledAppsModule
+
+### adapters/conversations/
+
+- `conversations-command-chat-threads.ts`: ConversationsCommandChatThreads
 
 ### adapters/http/
 
+- `installed-app-refusals.filter.ts`: InstalledAppRefusalsFilter
+- `installed-app-responses.ts`: toInstalledAppSummary, toInstalledApp, toRemovedInstalledApp, toStatusReading, toRecordEntry, toRunWithOutput, toNewestReading
+- `installed-apps.controller.ts`: InstalledAppsController
 - `server-refusals.filter.ts`: ServerRefusalsFilter
 - `server-responses.ts`: toServerResponse
 - `servers.controller.ts`: ServersController
-- Tests: servers.controller.test.ts
+- Tests: installed-apps.controller.test.ts, servers.controller.test.ts
+
+### adapters/office-tools/
+
+- `installed-app-office-tools.ts`: InstalledAppOfficeTools
+- Tests: installed-app-office-tools.test.ts
 
 ### adapters/postgres/
 
-- `installed-apps.schema.ts`: StoredConfirmedHostKey, servers
+- `installed-apps.schema.ts`: StoredConfirmedHostKey, servers, StoredKey, StoredSetupCheck, StoredStatus, StoredStatusFailure, installedApps, installedAppRecordEntries, installedAppCommandChats
+- `postgres-command-chat-repository.ts`: PostgresCommandChatRepository
+- `postgres-errors.ts`: isUniqueViolation
+- `postgres-installed-app-repository.ts`: PostgresInstalledAppRepository
 - `postgres-server-repository.ts`: PostgresServerRepository
+
+### adapters/projects/
+
+- `projects-installed-app-projects.ts`: ProjectsInstalledAppProjects
 
 ### adapters/ssh/
 
+- `guard-connection.ts`: sshArguments, askGuard, GuardAnswer, failureIn
+- `scripted-server-connections.ts`: ScriptedServerConnections
+- `server-key-files.ts`: ServerKeyFiles, serverKeyFiles
+- `ssh-keygen-server-keys.ts`: SshKeygenServerKeys
 - `ssh-server-connections.ts`: SshServerConnections, hostKeysIn
-- Tests: ssh-server-connections.test.ts
+- Tests: guard-connection.test.ts, ssh-keygen-server-keys.test.ts, ssh-server-connections.test.ts
 
 ### adapters/websocket/
 
+- `installed-app-web-events.ts`: InstalledAppWebEvents
 - `server-web-events.ts`: ServerWebEvents
+
+### adapters/work/
+
+- `work-fire-alarm.ts`: WorkFireAlarm
 
 ### application/
 
-- `servers.ts`: Servers
+- `command-chats.ts`: CommandsChat, CommandChats
+- `installed-app-readings.ts`: InstalledAppReadings
+- `installed-apps.ts`: AppOnServer, NotesHeld, InstalledApps
+- `servers.ts`: TEST_INSTANCE_CONNECTS_NOWHERE, Servers
 
 ### domain/
 
+- `commands-chat.ts`: PROPOSE_COMMANDS_TOOL, commandsChatTitle, commandsChatDraft
+- `guard-answers.ts`: GuardExchange, GUARD_WORD, SetupAnswer, setupAnswerIn, RunAnswer, runAnswerIn
+- `installed-app-events.ts`: InstalledAppChanged
+- `installed-app-refused.ts`: InstalledAppRefused, InstalledAppNotFound, ProjectNotFound, appNameTaken
+- `installed-app.ts`: InstalledAppMark, MARK_LABELS, AppKey, SetupCheck, Notes, InstalledApp, RemovedInstalledApp, SetupState, InstalledAppChange, ChangeMade, CommandChanges, NewInstalledApp, addInstalledApp, renameOrMark, changeCommands, commandSettings, commandSettingLabel, changeNotes, addTextToHide, removeTextToHide, replaceKey, removalEntries, withSetupCheck, setupStateOf, isOnServer, Setting
+- `look.ts`: LookResult, Look, KeptLook, DID_NOT_FINISH, setupCheckIn, exchangeFailure, setupFailure, didNotStart, lookResultOf, keepLook
+- `operations.ts`: OPERATIONS, Operation, LookOperation, OPERATION_LABELS, RunAs, OperationCommand, Commands, fingerprintOf, sameCommand, commandWords, timeLimitWords
+- `output-masking.ts`: TextToHide, OUTPUT_KEPT_BYTES, printable, hideTexts, hideSecretLookalikes, lineWithSecret, newestPart
+- `proposed-commands.ts`: ProposedCommand, ProposedCommands, ProposedSetting, changesOf, proposedSettings, replacedBy
+- `record.ts`: RecordAuthor, RunEnding, OperationEntry, SettingEntry, RecordEntry, NewestReading, RecordShows, ListedEntry, LOOKS_KEPT_MS, OUTPUT_KEPT_MS, questionHintFor
 - `server-events.ts`: ServerAdded, ServerChanged, ServerRemoved
-- `server-refused.ts`: ServerRefused, ServerNotFound, nameTaken
+- `server-refused.ts`: ServerRefused, ServerNotFound, nameTaken, appsOnServer
+- `server-setup.ts`: accountFor, setupCommandFor, removalCommandFor, SETUP_VERSION, ServerSetup
 - `server.fixtures.ts`: ED25519_KEY, ANOTHER_ED25519_KEY, RSA_KEY
 - `server.ts`: UserMention, ServerPlace, ConfirmedHostKey, Server, ServerGiven, ServerState, ServerAnswer, TestedServer, ServerChange, serverState, isAt, nameKey, addServer, changeServer, testServer, confirmHostKey, removeServer, HostKey
-- Tests: server.test.ts
+- `status-reading.ts`: StatusFields, FIRST_STATUS_FIELDS, Health, StatusReading, readStatus
+- Tests: guard-answers.test.ts, output-masking.test.ts, server-setup.test.ts, server.test.ts, status-reading.test.ts
+
+### domain/setup-scripts/
+
+- `fake-server.fixtures.ts`: Ran, Answered, Connection, scriptOf, FakeServer
+- `guard-scripts.ts`: SETUP_VERSION, guardScript, runScript, operationScript
+- `removal-block.ts`: removalBlock
+- `setup-block.ts`: ServerSetup, setupBlock
+- `shell-text.ts`: quoted, nameInComment, pasteableBlock, ServerPlaces, SERVER_PLACES, placesOf, ACCOUNT_COMMENT, openingLines
 
 ### ports/
 
-- `server-connections.ts`: ServerConnections
+- `command-chats.ts`: CommandChatRepository, CommandChatThreads
+- `installed-app-projects.ts`: InstalledAppProjects
+- `installed-app-repository.ts`: InstalledAppRemoval, InstalledAppRepository
+- `office-fire-alarm.ts`: OfficeFireAlarm
+- `server-connections.ts`: GuardTarget, ServerConnections
+- `server-keys.ts`: ServerKeys
 - `server-repository.ts`: ServerRepository

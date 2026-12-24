@@ -341,6 +341,11 @@ export class AppModule {
       attachmentContents: AttachmentContentsOfWork,
       roleAuthorities: RoleCards,
     });
+    // The Installed apps: Projects' names and Secret variables' masks, Work's fire alarm, and the
+    // chats that propose their commands, with who onboards Projects.
+    const installedApps = InstalledAppsModule.register({
+      imports: [projects, work, conversations, PeopleModule, EngineModule],
+    });
     return {
       module: AppModule,
       imports: [
@@ -373,7 +378,7 @@ export class AppModule {
         KnowledgeBaseModule,
         GitHubUserTokenModule.register({ imports: [github], gitHubUserToken: GitHubAccess }),
         HealthModule,
-        InstalledAppsModule,
+        installedApps,
         McpServersModule,
         McpServerOfficeActionsModule,
         OfficeDataModule.forRoot(config.officeDataDirectory),

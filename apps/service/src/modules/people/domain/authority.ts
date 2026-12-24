@@ -53,6 +53,7 @@ export const AUTHORITY_GROUPS = [
   "operateThePage",
   "readFiles",
   "writeFiles",
+  "proposeCommandsAndNotes",
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
@@ -156,7 +157,8 @@ export interface AuthorityRow {
   /**
    * The only values a row takes when it isn't the whole set: Allowed or Never for a single tool that
    * runs at once; every value but Proposal for a row whose tools act on state that moves, so no
-   * Proposal applied later acts on what is there then; null for every other row.
+   * Proposal applied later acts on what is there then; Proposal or Never for a row whose tools only
+   * draft; null for every other row.
    */
   readonly onlyValues: readonly AuthorityValueKind[] | null;
 }
@@ -202,6 +204,9 @@ const ALLOWED_OR_NEVER: readonly AuthorityValueKind[] = ["allowed", "never"];
 
 /** A row whose tools act on state that moves: every value but Proposal. */
 const NO_PROPOSAL: readonly AuthorityValueKind[] = ["allowed", "consult", "ask-me", "never"];
+
+/** A row whose tools only draft what the user applies, on every card, the Caretaker's included. */
+const PROPOSAL_OR_NEVER: readonly AuthorityValueKind[] = ["proposal", "never"];
 
 /** The Role card's Authority section (spec §6 › Tool areas), in its order. */
 export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
@@ -401,6 +406,17 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
     ],
   },
   {
+    label: "Installed apps",
+    description: "The Projects' apps on the user's Servers.",
+    rows: [
+      row("proposeCommandsAndNotes", "Propose commands and Notes", {
+        description:
+          "Drafting an Installed app's commands, which you apply, in a chat you opened for that app (propose_installed_app_commands).",
+        onlyValues: PROPOSAL_OR_NEVER,
+      }),
+    ],
+  },
+  {
     label: "Operations",
     description: "The fire alarm, checks, and updates and restarts of The Office.",
     rows: [
@@ -463,7 +479,8 @@ export function authorityRow(group: AuthorityGroup): AuthorityRow {
  * What a row's value is held to, so a card edited by hand past the Role card's own checks still
  * holds the call: on a capped row (the trust anchor, Users alone) Allowed and Consult read as Ask
  * me, and on the destructive one Proposal too; on a row whose values have no Proposal, a Proposal
- * reads as Ask me, so none is ever drafted. No cap holds the Caretaker, whose Discard uncommitted
+ * reads as Ask me, so none is ever drafted, and on a row that only drafts every value but Never reads
+ * as Proposal. No cap holds the Caretaker, whose Discard uncommitted
  * changes still takes no Proposal.
  */
 export function heldToCap(
@@ -473,6 +490,7 @@ export function heldToCap(
 ): AuthorityValue {
   const { cap, onlyValues } = authorityRow(group);
   if (value.kind === "proposal" && onlyValues && !onlyValues.includes("proposal")) return ASK_ME;
+  if (onlyValues === PROPOSAL_OR_NEVER) return value.kind === "never" ? NEVER : PROPOSAL;
   if (cap === null) return value;
   if (roleKey === CARETAKER) {
     return cap === "destructive" && value.kind === "proposal" ? ASK_ME : value;
@@ -529,6 +547,7 @@ export const FROM_SCRATCH_AUTHORITY: AuthorityInEffect = {
     AUTHORITY_GROUPS.map((group) => [group, authorityRow(group).cap ? NEVER : ASK_ME]),
   ) as Record<AuthorityGroup, AuthoritySetting>),
   skills: PROPOSAL,
+  proposeCommandsAndNotes: PROPOSAL,
   captureIdea: ALLOWED,
   // The single tools that take no Ask me are Never until the card sets them.
   postLinkCard: NEVER,
@@ -579,6 +598,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
     writeFiles: WRITES_ITS_WORKS_PLACES,
+    proposeCommandsAndNotes: PROPOSAL,
     runInstalls: consult(DEVOPS),
     publishOutsideThePipeline: consult(CTO),
   }),
@@ -603,6 +623,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     testInstances: ALLOWED,
     readFiles: ALLOWED,
     writeFiles: WRITES_ITS_WORKS_PLACES,
+    proposeCommandsAndNotes: PROPOSAL,
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     runInstalls: consult(DEVOPS),
@@ -622,6 +643,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
     writeFiles: WRITES_ITS_WORKS_PLACES,
+    proposeCommandsAndNotes: PROPOSAL,
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     updatesAndRestarts: ASK_ME,
@@ -650,8 +672,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
 };
 
 /**
- * The Caretaker's defaults (spec §2.2 › Caretaker): Allowed on every row, which no cap holds. In
- * some areas a row at its default offers only the Caretaker's usual tools, so a row the user sets
+ * The Caretaker's defaults (spec §2.2 › Caretaker): Allowed on every row, which no cap holds,
+ * but Proposal on the row that only drafts. In some areas a row at its default offers only the Caretaker's usual tools, so a row the user sets
  * to Allowed isn't the same as one left at its default, and is kept as set.
  */
 export const CARETAKER_AUTHORITY: AuthorityInEffect = {
@@ -660,6 +682,7 @@ export const CARETAKER_AUTHORITY: AuthorityInEffect = {
     AuthoritySetting
   >),
   writeFiles: placesAndElsewhere(ALLOWED, ALLOWED),
+  proposeCommandsAndNotes: PROPOSAL,
 };
 
 /** Where the Role's rows stand at its preset's default; a Role no preset has is from scratch's. */

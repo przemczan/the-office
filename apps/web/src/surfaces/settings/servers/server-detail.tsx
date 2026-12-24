@@ -4,13 +4,14 @@ import { Alert, Badge, Button, Card, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { testServerConnection, useTakeAnsweredServer } from "../../../api/servers.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
+import { SERVER_STATE_BADGES, testedWords } from "../../../shell/server-words.ts";
 import { momentWords } from "../../../shell/time.ts";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
 import { ConnectionCard } from "./connection-card.tsx";
 import { ConfirmHostKeyCard, HostKeyChangedCard } from "./host-key-cards.tsx";
+import { InstalledAppsHereCard, useAppsOnServer } from "./installed-apps-here-card.tsx";
 import { RemoveServerDialog } from "./remove-server-dialog.tsx";
-import { NO_INSTALLED_APP_HERE, SERVER_STATE_BADGES, testedWords } from "./server-words.ts";
+import { appsOnItWords } from "./server-words.ts";
 
 /** An open Server in Settings (spec screens/settings.md, "Servers"). */
 export function ServerDetail({ server }: { readonly server: Server }): ReactNode {
@@ -24,9 +25,7 @@ export function ServerDetail({ server }: { readonly server: Server }): ReactNode
         </Alert>
       )}
       <ServerConnection server={server} />
-      <Card title={<SettingsCardTitle icon="layout-grid">Installed apps here</SettingsCardTitle>}>
-        <p className="settings-note">{NO_INSTALLED_APP_HERE}</p>
-      </Card>
+      <InstalledAppsHereCard server={server} />
       {removing && <RemoveServerDialog server={server} onClose={() => setRemoving(false)} />}
     </>
   );
@@ -48,6 +47,8 @@ function ServerHead({
       showToast(testedWords(tested));
     },
   });
+  const apps = useAppsOnServer(server.id) ?? [];
+  const appsOnIt = appsOnItWords(apps.map(({ projectName }) => projectName));
   const { tone, label } = SERVER_STATE_BADGES[server.state];
   return (
     <Card>
@@ -78,6 +79,8 @@ function ServerHead({
           <Button
             variant="danger-ghost"
             iconLeft={<Icon name="trash-2" size={15} />}
+            disabled={appsOnIt !== undefined}
+            title={appsOnIt}
             onClick={remove}
           >
             Remove

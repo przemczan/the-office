@@ -1,0 +1,41 @@
+import { openingLines, pasteableBlock, type ServerPlaces } from "./shell-text.js";
+
+/** Takes away all that `setupBlock` makes, and nothing of the app's (spec §2.18, "Removing the setup"). */
+export function removalBlock(account: string, places: ServerPlaces): string {
+  return pasteableBlock("THE_OFFICE_REMOVAL", [
+    `# Takes The Office's account ${account} off this Server, with its key, its files and its`,
+    "# right to run commands as root. It touches nothing of the app's, and can run twice.",
+    ...openingLines(account, places),
+    "take_away() {",
+    "  set -eu",
+    "  stop_without id getent pkill userdel rm rmdir",
+    "  stop_unless_ours",
+    "",
+    "  # First what lets it in or makes it root, then what it still runs.",
+    `  rm -f -- "$sudoers" "$sudoers.new"`,
+    "  if [[ -n $entry ]]; then",
+    `    rm -rf -- "$home" "$home.new" "$home.old"`,
+    `    pkill -KILL -u "$account" || :`,
+    "  fi",
+    `  rm -rf -- "$folder" "$folder.new" "$folder.old"`,
+    "  # The other Installed apps' files stay.",
+    `  rmdir -- "\${folder%/*}" 2>/dev/null || :`,
+    `  if [[ -n $entry ]]; then delete_account; fi`,
+    `  printf '%s\\n' "$account is gone from this Server."`,
+    "}",
+    "",
+    "# A process just killed may take a moment to go, and the account can't before it.",
+    "delete_account() {",
+    "  local try",
+    "  for try in 1 2 3 4 5; do",
+    `    if userdel "$account"; then return 0; fi`,
+    `    sleep "$try"`,
+    "  done",
+    `  printf '%s\\n' "$account could not be deleted. Its key and files are gone; run this again." >&2`,
+    "  return 1",
+    "}",
+    "",
+    "# Nothing above runs until this last line, so a block pasted in part does nothing.",
+    "take_away",
+  ]);
+}

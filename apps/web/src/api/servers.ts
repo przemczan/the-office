@@ -9,6 +9,7 @@ import {
 } from "@the-office/contracts";
 import { deleteFromApi, getFromApi, sendToApi } from "./api-client.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
+import { INSTALLED_APPS } from "./installed-apps.ts";
 
 const SERVERS = ["servers"] as const;
 
@@ -54,23 +55,27 @@ export function testStaleServerConnections(): Promise<ServerList> {
   return sendToApi("POST", "/servers/connection-tests", {}, serverListSchema);
 }
 
-/** Shows a Server as the service just answered it, then reads the list again. */
+/** Shows a Server as the service just answered it, then reads the list and the apps on it again. */
 export function useTakeAnsweredServer(): (answered: Server) => Promise<void> {
   const queryClient = useQueryClient();
   return async (answered) => {
     queryClient.setQueryData(serverQueries.list().queryKey, (servers) =>
       servers?.map((server) => (server.id === answered.id ? answered : server)),
     );
-    await queryClient.invalidateQueries({ queryKey: SERVERS });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: SERVERS }),
+      queryClient.invalidateQueries({ queryKey: INSTALLED_APPS }),
+    ]);
   };
 }
 
+/** An Installed app shows its Server's name and state, so a Server's events reach the apps too. */
 export const serverEventInvalidations: Readonly<
   Record<ServerWebEvent["type"], EventInvalidations[string]>
 > = {
-  "server.added": () => [SERVERS],
-  "server.changed": () => [SERVERS],
-  "server.removed": () => [SERVERS],
+  "server.added": () => [SERVERS, INSTALLED_APPS],
+  "server.changed": () => [SERVERS, INSTALLED_APPS],
+  "server.removed": () => [SERVERS, INSTALLED_APPS],
 };
 
 function serverPath(id: string): `/${string}` {

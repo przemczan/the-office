@@ -38,6 +38,7 @@ export const authorityGroupSchema = z.enum([
   "operateThePage",
   "readFiles",
   "writeFiles",
+  "proposeCommandsAndNotes",
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
@@ -49,7 +50,7 @@ export const authorityGroupSchema = z.enum([
 export type AuthorityGroup = z.infer<typeof authorityGroupSchema>;
 
 /**
- * Spec §6 › Tool areas: the eleven areas a session loads together and the Role card's Authority shows,
+ * Spec §6 › Tool areas: the areas a session loads together and the Role card's Authority shows,
  * each with the groups and single tools inside it. A group in no area (the followed groups and
  * Approve held calls and apply Proposals) holds no Office action.
  */
@@ -78,6 +79,7 @@ export const AUTHORITY_AREA_GROUPS = {
   testInstancesAndDevices: ["testInstances", "projectDevices"],
   pageBridge: ["readThePage", "operateThePage"],
   filesSpace: ["readFiles", "writeFiles"],
+  installedApps: ["proposeCommandsAndNotes"],
   operations: ["fireAlarm", "checks", "updatesAndRestarts", "workstationCommands"],
 } as const satisfies Record<string, readonly AuthorityGroup[]>;
 

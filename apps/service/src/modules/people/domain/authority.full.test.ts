@@ -56,6 +56,7 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   readFiles: ["A", "A", "A", "A", "A", "A", "Q"],
   // In the work's places | elsewhere.
   writeFiles: ["N|N", "A|Q", "N|N", "A|Q", "A|Q", "Q|Q", "Q|Q"],
+  proposeCommandsAndNotes: ["N", "P", "N", "P", "P", "N", "P"],
   fireAlarm: ["N", "N", "N", "A", "A", "A", "Q"],
   checks: ["N", "N", "N", "A", "A", "A", "Q"],
   updatesAndRestarts: ["N", "N", "N", "N", "Q", "Q", "Q"],
@@ -98,7 +99,7 @@ describe("the presets' Authority", () => {
     },
   );
 
-  it("gives a Role hired from scratch Ask me, the capped rows and Branches and worktrees Never, Skills Proposal and capture_idea Allowed", () => {
+  it("gives a Role hired from scratch Ask me, the capped rows and Branches and worktrees Never, Skills and Propose commands and Notes Proposal and capture_idea Allowed", () => {
     expect(FROM_SCRATCH_AUTHORITY).toEqual(column(6));
     expect(presetAuthority("release-manager")).toEqual(column(6));
   });

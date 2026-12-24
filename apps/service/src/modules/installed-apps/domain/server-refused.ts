@@ -16,3 +16,12 @@ export class ServerNotFound extends Error {
 export function nameTaken(name: string): ServerRefused {
   return new ServerRefused([`There is a Server named ${name} already.`]);
 }
+
+export function appsOnServer(names: readonly string[]): ServerRefused {
+  const last = names.at(-1) ?? "";
+  return new ServerRefused([
+    names.length === 1
+      ? `1 Installed app is on it: ${last}. Remove it first.`
+      : `${names.length} Installed apps are on it: ${names.slice(0, -1).join(", ")} and ${last}. Remove them first.`,
+  ]);
+}

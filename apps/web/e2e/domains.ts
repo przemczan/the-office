@@ -19,7 +19,12 @@ export const E2E_DOMAINS = {
     "task.phone.e2e.ts",
     "initiative.phone.e2e.ts",
   ],
-  projects: ["projects.e2e.ts", "project-engine.e2e.ts", "test-instances.e2e.ts"],
+  projects: [
+    "projects.e2e.ts",
+    "project-engine.e2e.ts",
+    "test-instances.e2e.ts",
+    "installed-apps.e2e.ts",
+  ],
   settings: [
     "settings.e2e.ts",
     "settings.phone.e2e.ts",

@@ -1,6 +1,22 @@
 import { sql } from "drizzle-orm";
-import { integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { InstalledAppMark, SetupCheck } from "../../domain/installed-app.js";
+import type { Commands, Operation, RunAs } from "../../domain/operations.js";
+import type { TextToHide } from "../../domain/output-masking.js";
+import type { RecordAuthor, RunEnding } from "../../domain/record.js";
 import type { ConfirmedHostKey, HostKey, UserMention } from "../../domain/server.js";
+import type { StatusFields, StatusReading } from "../../domain/status-reading.js";
 
 /** `confirmedAt` as JSON keeps it. */
 export type StoredConfirmedHostKey = Omit<ConfirmedHostKey, "confirmedAt"> & {
@@ -24,3 +40,109 @@ export const servers = pgTable(
   },
   (table) => [uniqueIndex("servers_name").on(sql`lower(${table.name})`)],
 );
+
+/** Dates inside the JSON columns are ISO texts, as JSON keeps them. */
+export interface StoredKey {
+  readonly publicKey: HostKey;
+  readonly madeAt: string;
+  readonly madeBy: UserMention;
+}
+export type StoredSetupCheck = Omit<SetupCheck, "checkedAt"> & { readonly checkedAt: string };
+export type StoredStatus = StatusReading & { readonly readAt: string };
+export interface StoredStatusFailure {
+  readonly at: string;
+  readonly reason: string;
+}
+
+/**
+ * The Installed apps (spec §2.18, "Installed app"), one removed kept for its record: it is on no
+ * Server then, and its commands, Notes and Texts to hide are cleared. A key's private half is a
+ * file, never here.
+ */
+export const installedApps = pgTable(
+  "installed_apps",
+  {
+    id: uuid("id").primaryKey(),
+    projectId: text("project_id").notNull(),
+    serverId: uuid("server_id").references(() => servers.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    mark: text("mark").$type<InstalledAppMark>().notNull(),
+    commands: jsonb("commands").$type<Commands>().notNull(),
+    statusFields: jsonb("status_fields").$type<StatusFields>().notNull(),
+    notes: text("notes").notNull(),
+    notesChangedAt: timestamp("notes_changed_at", { withTimezone: true }),
+    notesChangedBy: jsonb("notes_changed_by").$type<UserMention>(),
+    /** With their values, which nothing sends back. */
+    textsToHide: jsonb("texts_to_hide").$type<readonly TextToHide[]>().notNull(),
+    account: text("account").notNull(),
+    key: jsonb("key").$type<StoredKey>().notNull(),
+    setupCheck: jsonb("setup_check").$type<StoredSetupCheck>(),
+    status: jsonb("status").$type<StoredStatus>(),
+    statusFailure: jsonb("status_failure").$type<StoredStatusFailure>(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull(),
+    addedBy: jsonb("added_by").$type<UserMention>().notNull(),
+    /** The Server's name as the app was removed from it. */
+    serverName: text("server_name"),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: jsonb("removed_by").$type<UserMention>(),
+  },
+  (table) => [
+    uniqueIndex("installed_apps_name")
+      .on(table.projectId, sql`lower(${table.name})`)
+      .where(sql`${table.removedAt} is null`),
+    index("installed_apps_server").on(table.serverId),
+    check(
+      "installed_apps_on_a_server_until_removed",
+      sql`(${table.serverId} is null) = (${table.removedAt} is not null)`,
+    ),
+  ],
+);
+
+/** The records (spec §2.18, "The record"): nobody edits or deletes an entry. */
+export const installedAppRecordEntries = pgTable(
+  "installed_app_record_entries",
+  {
+    id: uuid("id").primaryKey(),
+    installedAppId: uuid("installed_app_id")
+      .notNull()
+      .references(() => installedApps.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"operation" | "setting">().notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    by: jsonb("by").$type<RecordAuthor>().notNull(),
+    // A run's.
+    operation: text("operation").$type<Operation>(),
+    commandLine: text("command_line"),
+    runAs: text("run_as").$type<RunAs>(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    ending: text("ending").$type<RunEnding>(),
+    reason: text("reason"),
+    exitCode: integer("exit_code"),
+    approvedBy: jsonb("approved_by").$type<UserMention>(),
+    backupSkippedBy: jsonb("backup_skipped_by").$type<UserMention>(),
+    versionBefore: text("version_before"),
+    versionAfter: text("version_after"),
+    /** Masked before it came here. */
+    output: text("output"),
+    cutBytes: bigint("cut_bytes", { mode: "number" }).notNull().default(0),
+    // A setting's.
+    what: text("what"),
+    from: text("from_value"),
+    to: text("to_value"),
+    proposedBy: text("proposed_by"),
+  },
+  (table) => [
+    index("installed_app_record_entries_newest").on(
+      table.installedAppId,
+      table.at.desc(),
+      table.id.desc(),
+    ),
+  ],
+);
+
+/** The chats opened to propose an app's commands: each may propose for that one app (spec §2.18). */
+export const installedAppCommandChats = pgTable("installed_app_command_chats", {
+  threadId: text("thread_id").primaryKey(),
+  installedAppId: uuid("installed_app_id")
+    .notNull()
+    .references(() => installedApps.id, { onDelete: "cascade" }),
+});

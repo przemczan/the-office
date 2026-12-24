@@ -16,14 +16,15 @@ import {
   type TestedServer,
   type UserMention,
 } from "../domain/server.js";
-import { nameTaken, ServerNotFound } from "../domain/server-refused.js";
+import { appsOnServer, nameTaken, ServerNotFound } from "../domain/server-refused.js";
+import { InstalledAppRepository } from "../ports/installed-app-repository.js";
 import { ServerConnections } from "../ports/server-connections.js";
 import { ServerRepository } from "../ports/server-repository.js";
 
 /** How old a connection test may be before opening the Servers list runs it again (spec §2.18). */
 const CONNECTION_TEST_AGE_MS = 5 * 60_000;
 
-const TEST_INSTANCE_CONNECTS_NOWHERE =
+export const TEST_INSTANCE_CONNECTS_NOWHERE =
   "A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't connect to Servers.";
 
 /** The Servers (spec §2.18, "Server"): the Office-wide list, each one's host key and its connection test. */
@@ -34,6 +35,7 @@ export class Servers {
 
   constructor(
     private readonly repository: ServerRepository,
+    private readonly apps: InstalledAppRepository,
     private readonly connections: ServerConnections,
     private readonly events: EventBus,
     @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
@@ -92,8 +94,11 @@ export class Servers {
     return this.list();
   }
 
+  /** Refused while an Installed app is on it, which would be left with nowhere to run. */
   async remove(id: string): Promise<void> {
     const server = await this.get(id);
+    const apps = (await this.apps.list()).filter(({ serverId }) => serverId === id);
+    if (apps.length > 0) throw appsOnServer(apps.map(({ name }) => name));
     if (await this.repository.remove(id)) await this.events.publish(removeServer(server));
   }
 

@@ -258,6 +258,7 @@ describe("GET /api/role-card-options", () => {
       "Test instances and devices",
       "Page bridge",
       "Files space",
+      "Installed apps",
       "Operations",
       null,
     ]);

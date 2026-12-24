@@ -83,7 +83,7 @@ const APPEARANCE_BLOCKS = ["How it looks", "Mark", "Images"];
 /** The Overview's tiles lane by lane, as the 1600px page's pane has three. */
 const OVERVIEW_LANES = [
   ["Work", "Initiatives", "Ideas"],
-  ["Actions", "Test instances", "CI", "Pull requests"],
+  ["Actions", "Installed apps", "Test instances", "CI", "Pull requests"],
   ["Onboarding", "Environment", "Remote sign-in", "Recent activity"],
 ];
 
@@ -92,6 +92,7 @@ const OVERVIEW_ONE_LANE = [
   "Onboarding",
   "Work",
   "Actions",
+  "Installed apps",
   "Initiatives",
   "Ideas",
   "Test instances",
@@ -122,6 +123,7 @@ const SECTIONS = [
   { name: "Devices", address: "/devices", blocks: ["Devices"] },
   { name: "Test targets", address: "/test-targets", blocks: ["Test targets", "Test instances"] },
   { name: "Actions", address: "/actions", blocks: [] },
+  { name: "Installed apps", address: "/installed-apps", blocks: [/'s Installed apps$/] },
   { name: "Engine", address: "/engine", blocks: ["Engine"] },
   { name: "Skills", address: "/skills", blocks: [/^Skills in the repository/] },
   { name: "Server values", address: "/server-values", blocks: ["Server values"] },
@@ -131,7 +133,7 @@ const SECTIONS = [
 ];
 
 const ANY_BLOCK =
-  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Failed CI runs|Run environment|Devices|Test targets|Test instances|Engine|Skills in the repository.*|Server values|Project space|Features|How it looks|Mark|Images)$/;
+  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Failed CI runs|Run environment|Devices|Test targets|Test instances|(?:.*'s )?Installed apps|Engine|Skills in the repository.*|Server values|Project space|Features|How it looks|Mark|Images)$/;
 
 let repository: TemporaryRepository;
 

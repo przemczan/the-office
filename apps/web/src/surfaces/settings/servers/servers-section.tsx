@@ -5,11 +5,12 @@ import { Badge, Card, Icon, PickList, PickListItem } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
 import { serverQueries, testStaleServerConnections } from "../../../api/servers.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
+import { SERVER_STATE_BADGES } from "../../../shell/server-words.ts";
 import { sshHostName } from "../../../shell/ssh-host-name.ts";
 import { SettingsProblem } from "../settings-card-parts.tsx";
 import { NewServerForm } from "./new-server-form.tsx";
 import { ServerDetail } from "./server-detail.tsx";
-import { ADD_A_SERVER, NO_SERVER_YET, SERVER_STATE_BADGES } from "./server-words.ts";
+import { ADD_A_SERVER, NO_SERVER_YET } from "./server-words.ts";
 import "./servers.css";
 
 /**

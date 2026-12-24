@@ -25,6 +25,7 @@ import {
   uuid,
 } from "./overview.fixtures.ts";
 import { CHOICES } from "../../../shell/work/publish-a-branch.fixtures.ts";
+import { APP, summaryOf } from "../installed-apps/installed-apps.fixtures.tsx";
 import { OVERVIEW_LANES } from "./overview-lanes.ts";
 import { lanesOf, ProjectOverview } from "./overview-section.tsx";
 
@@ -42,6 +43,7 @@ const TILE_TITLES = [
   "Onboarding",
   "Work",
   "Actions",
+  "Installed apps",
   "Initiatives",
   "Ideas",
   "Test instances",
@@ -54,6 +56,7 @@ const TILE_TITLES = [
 
 const KEYS = [
   "actions",
+  "installed-apps",
   "onboarding",
   "work",
   "initiatives",
@@ -140,6 +143,7 @@ function withData(more: Answers = {}): Answers {
         },
       ],
     }),
+    "GET /api/projects/shop/installed-apps": ok({ apps: [summaryOf(APP)], removed: [] }),
     "GET /api/onboardings": ok([]),
     "GET /api/tasks": ok([
       aTask(PLANNED, { initiativeId: LAUNCH, state: "done", endedAt: hoursAgo(2) }),
@@ -503,7 +507,12 @@ describe("a Project's Overview", () => {
   it("leaves a switched-off tile out of its lane, the tiles under it moving up", () => {
     const off = { ...PROJECT, features: { ...PROJECT.features, actions: false } };
 
-    expect(lanesOf(off, OVERVIEW_LANES[3])[1]).toEqual(["test-instances", "ci", "pull-requests"]);
+    expect(lanesOf(off, OVERVIEW_LANES[3])[1]).toEqual([
+      "installed-apps",
+      "test-instances",
+      "ci",
+      "pull-requests",
+    ]);
   });
 
   it("opens the Publish a branch window from the Pull requests tile with the Project fixed", async () => {

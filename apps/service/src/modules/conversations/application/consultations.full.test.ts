@@ -598,7 +598,10 @@ describe("a call from a chat during the fire alarm", () => {
 
 describe("a consult of a hired Consultant", () => {
   it("does not wait on the user while the Consultant has it", async () => {
-    await startWith(started(...consults("CTO")), started());
+    await startWith(started(...consults("CTO")), [
+      { step: "start", brief: { id: "brief", text: "" } },
+      { step: "end" },
+    ]);
     const asker = await developerOnATask();
 
     await consultationOn(asker);

@@ -1828,6 +1828,13 @@
       "when": 1798131830174,
       "tag": "0260_servers",
       "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1798134096760,
+      "tag": "0261_installed_apps",
+      "breakpoints": true
     }
   ]
 }

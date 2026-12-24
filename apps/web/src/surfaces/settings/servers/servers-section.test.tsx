@@ -170,4 +170,38 @@ describe("Settings › Servers", () => {
       }),
     );
   });
+
+  it("lists the Installed apps on it, which hold its Remove", async () => {
+    const { page } = await shown([REACHABLE], {
+      "GET /api/installed-apps": () => ({
+        status: 200,
+        body: [
+          {
+            id: "7b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b13",
+            projectId: "shop",
+            projectName: "Shop",
+            name: "home",
+            mark: "test",
+            server: {
+              id: ID,
+              name: "home-server",
+              state: "reachable",
+              unreachableReason: null,
+            },
+            setup: { state: "not-set-up", outOfDate: [], earlierVersion: false, checkedAt: null },
+            status: null,
+            statusFailure: null,
+            operationsWithCommand: [],
+          },
+        ],
+      }),
+    });
+
+    await until(() =>
+      expect(page.querySelector(".server-apps")?.textContent).toContain("Shop, home"),
+    );
+    const remove = buttonNamed(page, "Remove");
+    expect(remove?.disabled).toBe(true);
+    expect(remove?.title).toBe("1 Installed app is on it: Shop. Remove it first.");
+  });
 });

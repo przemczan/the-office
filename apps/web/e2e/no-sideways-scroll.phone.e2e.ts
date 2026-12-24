@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { addLocalDiskFilesSpace, deleteIntoBin, makeFolderIn, writeFileIn } from "./files-space.ts";
 import { addedProjectPipeline } from "./project-pipelines.ts";
+import { addInstalledAppRead } from "./installed-apps.ts";
 import { seedInitiative } from "./seeded-initiative.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
@@ -38,6 +39,7 @@ interface Seeded {
   readonly initiativeId: string;
   readonly roadmapId: string;
   readonly projectPipelineId: string;
+  readonly installedAppId: string;
   readonly pipelineId: string;
   readonly stageTemplateId: string;
   readonly filesSpaceId: string;
@@ -129,6 +131,16 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   { path: ({ projectId }) => `/projects/${projectId}/devices` },
   { path: ({ projectId }) => `/projects/${projectId}/test-targets` },
   { path: ({ projectId }) => `/projects/${projectId}/actions` },
+  {
+    path: ({ projectId }) => `/projects/${projectId}/installed-apps`,
+    ready: (page) => page.locator(".installed-apps-row"),
+  },
+  installedAppRoute("", ".installed-app-output"),
+  installedAppRoute("/logs", ".installed-app-output"),
+  installedAppRoute("/record", ".installed-app-record-line"),
+  installedAppRoute("/commands", ".installed-app-commands"),
+  installedAppRoute("/notes", ".installed-app-notes"),
+  installedAppRoute("/server-setup", ".installed-app-output"),
   { path: ({ projectId }) => `/projects/${projectId}/engine` },
   { path: ({ projectId }) => `/projects/${projectId}/skills` },
   { path: ({ projectId }) => `/projects/${projectId}/server-values` },
@@ -307,6 +319,7 @@ test.beforeAll(async ({ request }) => {
     initiativeId,
     roadmapId: roadmap.id,
     projectPipelineId: projectPipeline.id,
+    installedAppId: await addInstalledAppRead(request, project.id, `phone-sweep-${suffix}`),
     pipelineId: library.id,
     stageTemplateId: templates[0]?.id ?? failed("The Office has no Stage template."),
   };
@@ -315,6 +328,15 @@ test.beforeAll(async ({ request }) => {
 test.afterAll(async () => {
   await repository.remove();
 });
+
+/** A tab of the seeded Installed app, ready once `filled` shows. */
+function installedAppRoute(tab: string, filled: string): PhoneRoute {
+  return {
+    path: ({ projectId, installedAppId }) =>
+      `/projects/${projectId}/installed-apps/${installedAppId}${tab}`,
+    ready: (page) => page.locator(filled).first(),
+  };
+}
 
 function failed(message: string): never {
   throw new Error(message);
@@ -442,6 +464,7 @@ for (const size of SIZES) {
         initiativeId: ":initiative",
         roadmapId: ":roadmap",
         projectPipelineId: ":project-pipeline",
+        installedAppId: ":installed-app",
         pipelineId: ":pipeline",
         stageTemplateId: ":stage-template",
         filesSpaceId: ":files-space",

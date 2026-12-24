@@ -328,7 +328,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - **Look at apps:** `list_installed_apps`, `read_installed_app`, `read_installed_app_status`, `read_installed_app_logs`;
   - **Operate apps:** `restart_installed_app`, `back_up_installed_app`, `update_installed_app`;
   - **Any command:** `run_command_on_server`, for an app with Full access alone;
-  - **Propose commands and Notes:** `propose_installed_app_commands`, `propose_installed_app_notes`; Proposal or Never.
+  - **Propose commands and Notes:** `propose_installed_app_commands`, `propose_installed_app_notes`; Proposal or Never, on the Caretaker's card too; any other value a card holds reads as Proposal.
 - The first three take Allowed, Consult _person_, Ask me or Never; no Proposal, as the tools run.
 - `list_installed_apps` and `read_installed_app` are in this area, not in Core, and leave out every app at Nothing.
 - **Domain rules, the floor no value lifts:** an app's permission at Off refuses; skipping the backup before a Production update always asks the user; an operation without a command, or whose command the Server doesn't have yet, doesn't run.
@@ -393,7 +393,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - calls someone (`consult`) when the user asks, or their Authority holds a call on that person's approval ([2.2](2.2-people.md#calls)).
 - `answer_decision`, in [Core](#tool-areas), answers a Decision waiting on the user for them when the user asks, in a Thread the user talks in, never a Proposal, and an approval of a held call only as [the trust anchor](#the-trust-anchor) says ([2.4.2](2.4.2-decisions.md)).
 - The holder of Default person to talk to points to whoever plans rather than creating a Task, and redirects with a Link card ([2.2](2.2-people.md#office-manager)).
-- The Caretaker's Authority starts at Allowed on every row ([2.2](2.2-people.md#caretaker)).
+- The Caretaker's Authority starts at Allowed on every row but Propose commands and Notes, at Proposal ([2.2](2.2-people.md#caretaker)).
 - None of these changes a file: a record and a Proposal aren't file changes, so a read-only Thread stays read-only with them.
 - The one tool that changes the workstation is `run_workstation_command`: The Office runs the command and records it, never the Thread's own shell ([Workstation commands](#workstation-commands)).
 - No Thread gains file edits or changing commands from them; the Caretaker's [Allow changes](#the-caretaker-with-allow-changes-on) stays the one exception.
@@ -656,7 +656,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Installed apps** start wide for whoever looks after apps, as each app starts at Nothing and its own permissions hold them ([Installed apps by Agents](#installed-apps-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
-- **The Caretaker** starts at Allowed on every row, past the caps ([2.2](2.2-people.md#caretaker)).
+- **The Caretaker** starts at Allowed on every row, past the caps, but Installed apps › Propose commands and Notes at Proposal ([2.2](2.2-people.md#caretaker)).
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.
 - The Office Manager's Change Roles is Proposal, equal in reach to Ask me ([Authority](#authority)), and it keeps "never alone" on starting, stopping and moving work as Ask me.
 - Devops keeps CI re-runs and Workflow starts (Project upkeep, Allowed) and its Pipeline Proposals; its commands, test targets and Actions are sections of `change_project_settings`, which its card has Allowed.

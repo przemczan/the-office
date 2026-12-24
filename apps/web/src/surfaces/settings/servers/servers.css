@@ -160,6 +160,44 @@
   overflow-wrap: anywhere;
 }
 
+/* ---- the Installed apps on it */
+.server-apps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.server-apps > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 0;
+}
+
+.server-apps > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.server-app-name {
+  display: flex;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  font: var(--type-body-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.server-apps small {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
 /* A phone: the list's rows are 48px high, fields and fingerprints stack, inputs are 16px so the
    page doesn't zoom, and the head's buttons are full width. */
 @media (max-width: 600px) {
