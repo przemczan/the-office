@@ -1,0 +1,189 @@
+/* Settings › Servers (spec screens/settings.md, "Servers"): the list (packages/ui's PickList)
+   beside the open Server's head and cards. Colours are aliases only. */
+
+.server-add {
+  height: var(--control-h);
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* ---- the open Server's head */
+.server-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+
+.server-head-words {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.server-head-title,
+.server-head-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.server-head-name {
+  margin: 0;
+  min-width: 0;
+  font: var(--type-section-title);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.server-head-facts {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.server-head-facts code {
+  font: var(--type-mono);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+.server-head-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- the cards */
+.server-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.server-card-body p {
+  margin: 0;
+}
+
+.server-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.server-port {
+  max-width: 120px;
+}
+
+.server-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.server-host-key {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  font: var(--type-caption);
+}
+
+.server-host-key dt {
+  color: var(--fg-3);
+}
+
+.server-host-key dd {
+  margin: 0;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.server-host-key code {
+  font: var(--type-mono);
+}
+
+/* ---- a host key to compare */
+.server-fingerprints {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.server-fingerprint {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-sunken);
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.server-fingerprint code {
+  font: var(--type-mono);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.server-command {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.server-command-label {
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+.server-command-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+}
+
+.server-command-line code {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-mono);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+/* A phone: the list's rows are 48px high, fields and fingerprints stack, inputs are 16px so the
+   page doesn't zoom, and the head's buttons are full width. */
+@media (max-width: 600px) {
+  .servers-settings .pick-list-item {
+    min-height: 48px;
+  }
+
+  .server-fields,
+  .server-fingerprints {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .server-fields input {
+    font-size: 16px !important;
+  }
+
+  .server-head-actions {
+    width: 100%;
+  }
+
+  /* Button sets its own flex inline. */
+  .server-head-actions > button,
+  .server-buttons > button {
+    flex: 1 1 auto !important;
+    min-height: 44px;
+  }
+}

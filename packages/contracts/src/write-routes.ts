@@ -33,6 +33,7 @@ export interface WriteRouteRegister {
 }
 
 const THE_USERS_ALONE = "6-permissions-and-safety.md#the-users-alone";
+const SERVERS = "2.18-installed-apps.md#who-may-do-what";
 
 const USERS_ALONE: readonly UsersAloneRoute[] = [
   // Work: Tasks.
@@ -152,6 +153,13 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     route: "POST /files-spaces/:id/bin/deletions",
     specHeading: "2.17-files-space.md#who-may-do-what",
   },
+  // Servers: the machines The Office reaches over ssh, and the host keys it trusts.
+  { route: "POST /servers", specHeading: SERVERS },
+  { route: "PUT /servers/:id", specHeading: SERVERS },
+  { route: "DELETE /servers/:id", specHeading: SERVERS },
+  { route: "POST /servers/:id/host-key-confirmation", specHeading: SERVERS },
+  { route: "POST /servers/:id/connection-test", specHeading: SERVERS },
+  { route: "POST /servers/connection-tests", specHeading: SERVERS },
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [

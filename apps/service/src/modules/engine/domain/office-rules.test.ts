@@ -81,6 +81,7 @@ function rulesOn(
       ...platform.system.secretPaths,
       paths.join(platform.dataDirectory, "engines"),
       paths.join(platform.dataDirectory, "identity"),
+      paths.join(platform.dataDirectory, "server-keys"),
       platform.officeEnvFile,
     ],
     readableInSecrets: [
@@ -699,6 +700,7 @@ describe.each([LINUX])("OfficeRules of the Caretaker on $name paths", (platform)
         ["the engine's folder as a whole", engineFolder],
         ["the engines folder as a whole", join(platform.dataDirectory, "engines")],
         ["the Office identity", join(platform.dataDirectory, "identity", "office_ssh_key")],
+        ["the Server keys", join(platform.dataDirectory, "server-keys", "an-installed-app")],
         ["the .env", platform.officeEnvFile],
         ["the rest of the data directory", join(platform.dataDirectory, "sessions", "s-2")],
         ["another Task's worktree", platform.otherWorktree],

@@ -80,6 +80,7 @@ import {
   PullRequestRecords,
   TaskWorktrees,
 } from "./modules/projects/index.js";
+import { InstalledAppsModule } from "./modules/installed-apps/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
 import { ConnectedDevices, DevicesModule } from "./modules/devices/index.js";
 import { PageBridgeModule, SharedTabs } from "./modules/page-bridge/index.js";
@@ -372,6 +373,7 @@ export class AppModule {
         KnowledgeBaseModule,
         GitHubUserTokenModule.register({ imports: [github], gitHubUserToken: GitHubAccess }),
         HealthModule,
+        InstalledAppsModule,
         McpServersModule,
         McpServerOfficeActionsModule,
         OfficeDataModule.forRoot(config.officeDataDirectory),

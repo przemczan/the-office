@@ -190,6 +190,7 @@ await launch(
     const { Schedule } = await import("./platform/schedule/schedule.js");
     const { TimerSchedule } = await import("./platform/schedule/timer-schedule.js");
     const { HostKeyScanner, hostKeyOf } = await import("./modules/office-identity/index.js");
+    const { ServerConnections } = await import("./modules/installed-apps/index.js");
     const { OfficeLogger } = await import("./platform/telemetry/office-logger.js");
     const { BundledGrafana } =
       await import("./platform/telemetry/bundled-grafana/bundled-grafana.js");
@@ -201,6 +202,15 @@ await launch(
     if (!scannedKey) throw new Error(`OFFICE_E2E_HOST_KEY is no ssh public key: ${hostKey}`);
     const scanner: InstanceType<typeof HostKeyScanner> = {
       scan: () => Promise.resolve([scannedKey]),
+    };
+    // Every Server answers with that key too, but one whose address says it doesn't.
+    const serverConnections: InstanceType<typeof ServerConnections> = {
+      hostKeys: ({ address, port }) =>
+        Promise.resolve(
+          address.startsWith("unreachable")
+            ? { kind: "unreachable", reason: `Nothing answers on port ${port}.` }
+            : { kind: "answered", hostKeys: [scannedKey] },
+        ),
     };
     const engine = new ScriptedEngine(await readRecording(scripts));
     // No end-to-end session runs on the OpenAI-compatible API, Codex, the Copilot CLI or the Gemini
@@ -271,6 +281,8 @@ await launch(
       .useFactory({ factory: () => new TimerSchedule(E2E_DAY_MS) })
       .overrideProvider(HostKeyScanner)
       .useValue(scanner)
+      .overrideProvider(ServerConnections)
+      .useValue(serverConnections)
       // No end-to-end test starts or stops a real Grafana container.
       .overrideProvider(BundledGrafana)
       .useValue(new ScriptedBundledGrafana())

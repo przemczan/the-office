@@ -184,6 +184,8 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
     path: ({ filesSpaceId }) => `/settings/files-spaces/${filesSpaceId}`,
     ready: (page) => page.getByRole("textbox", { name: "Absolute path" }),
   },
+  { path: () => "/settings/servers" },
+  { path: () => "/settings/servers/new" },
   { path: () => "/settings/office-identity" },
   { path: () => "/settings/office-limits" },
   { path: () => "/settings/office-instructions" },

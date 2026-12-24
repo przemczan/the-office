@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 describe("OwnerOnlyOfficeData", () => {
-  it("makes the engines' and sessions' folders owner-only, made when missing", async () => {
+  it("makes the engines', sessions' and Server keys' folders owner-only, made when missing", async () => {
     const officeData = new OfficeDataDirectory(root);
     await mkdir(officeData.folder("engines"), { mode: 0o755 });
 
@@ -25,6 +25,7 @@ describe("OwnerOnlyOfficeData", () => {
 
     expect(await isOwnerOnly(officeData.folder("engines"))).toBe(true);
     expect(await isOwnerOnly(officeData.folder("sessions"))).toBe(true);
+    expect(await isOwnerOnly(officeData.folder("server-keys"))).toBe(true);
   });
 
   it("restricts the telemetry setting an earlier start saved, again on every start", async () => {

@@ -80,6 +80,7 @@ import { McpServersSection } from "./surfaces/settings/mcp-servers/mcp-servers-s
 import { OfficeIdentitySection } from "./surfaces/settings/office-identity/office-identity-section.tsx";
 import { UpdatesSection } from "./surfaces/settings/updates/updates-section.tsx";
 import { DutiesSection } from "./surfaces/settings/duties/duties-section.tsx";
+import { ServersSection } from "./surfaces/settings/servers/servers-section.tsx";
 import { SigningInSection } from "./surfaces/settings/signing-in/signing-in-section.tsx";
 import { TelemetrySection } from "./surfaces/settings/telemetry/telemetry-section.tsx";
 import { UsersSection } from "./surfaces/settings/users/users-section.tsx";
@@ -927,6 +928,29 @@ const settingsFilesSpaceRoute = createRoute({
   staticData: { title: "Settings" },
 });
 
+// Opens at its first Server, or at the new form while there is none.
+const settingsServersRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "servers",
+  component: () => <ServersSection />,
+  staticData: { title: "Settings" },
+});
+
+// Its own static segment, so "new" never reads as a Server's id.
+const settingsNewServerRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "servers/new",
+  component: () => <ServersSection making />,
+  staticData: { title: "Settings" },
+});
+
+const settingsServerRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "servers/$serverId",
+  component: () => <ServersSection />,
+  staticData: { title: "Settings" },
+});
+
 /** Where GitHub's return lands Settings › Office identity, with why registering or signing in failed. */
 export interface OfficeIdentitySearch {
   readonly [GITHUB_APP_REGISTRATION_FAILED_PARAMETER]?: string;
@@ -1156,6 +1180,9 @@ export const router = createRouter({
       settingsFilesSpacesRoute,
       settingsNewFilesSpaceRoute,
       settingsFilesSpaceRoute,
+      settingsServersRoute,
+      settingsNewServerRoute,
+      settingsServerRoute,
       settingsOfficeIdentityRoute,
       settingsOfficeLimitsRoute,
       settingsOfficeInstructionsRoute,

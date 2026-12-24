@@ -33,6 +33,7 @@ const SETTINGS_SECTIONS = [
   "mcp-servers",
   "engines",
   "files-spaces",
+  "servers",
   "users",
   "signing-in",
   "office-identity",

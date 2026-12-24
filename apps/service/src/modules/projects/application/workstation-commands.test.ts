@@ -170,6 +170,9 @@ describe("WorkstationCommands", () => {
     expect(await commands.problemsOf("admin-panel", `cat ${OFFICE_DATA}/engines/x`)).not.toEqual(
       [],
     );
+    expect(
+      await commands.problemsOf("admin-panel", `cat ${OFFICE_DATA}/server-keys/x`),
+    ).not.toEqual([]);
     expect(await commands.problemsOf("admin-panel", "uv tool install ruff")).toEqual([]);
     await expect(commands.problemsOf("missing", "ls")).rejects.toThrow(ProjectNotFound);
   });

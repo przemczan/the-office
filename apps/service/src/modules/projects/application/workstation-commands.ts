@@ -118,11 +118,13 @@ export class WorkstationCommands {
   private contextOf(projectFolders: readonly string[]): WorkstationCommandContext {
     return {
       homeFolder: homedir(),
-      // The user's secrets, and The Office's: the engines' account folders, the identity's ssh key.
+      // The user's secrets, and The Office's: the engines' account folders, the identity's ssh key,
+      // the keys that sign in to Servers.
       secretPaths: [
         ...this.operatingSystem.secretPaths,
         this.officeData.folder("engines"),
         this.officeData.folder("identity"),
+        this.officeData.folder("server-keys"),
       ],
       officeDataFolder: this.officeData.path,
       officeEnvFile: OFFICE_ENV_FILE,

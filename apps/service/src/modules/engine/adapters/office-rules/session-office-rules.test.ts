@@ -230,3 +230,16 @@ describe("a local-disk Files space's root folder", () => {
     ).resolves.toEqual({ allowed: true });
   });
 });
+
+describe("the Server keys", () => {
+  it.each([false, true])(
+    "are refused to a session, the workstation's included (%s)",
+    async (workstation) => {
+      const key = join(officeData.folder("server-keys"), "an-installed-app");
+
+      const read = await decide(READ_ONLY, undefined, "Read", { file_path: key }, { workstation });
+
+      expect(read).toMatchObject({ allowed: false });
+    },
+  );
+});

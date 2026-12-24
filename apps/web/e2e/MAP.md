@@ -17,7 +17,7 @@
 - people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`, `chat.phone.e2e.ts` (phone project; catches the message send with `page.route`, opens no session).
 - work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `publish-a-branch.e2e.ts`, `days.e2e.ts`, `roadmaps.e2e.ts`, `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
 - projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `test-instances.e2e.ts`.
-- settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
+- settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`, `servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
 - files: `files-spaces.e2e.ts`, `files-space-links.e2e.ts`, `files-space-editing.e2e.ts`, `files-spaces.phone.e2e.ts` (phone project); hires none.
@@ -115,6 +115,7 @@
 - `run-e2e.ts`
 - `seeded-initiative.ts`: seedInitiative
 - `serve-office.ts`
+- `servers.e2e.ts`
 - `settings.e2e.ts`
 - `settings.phone.e2e.ts`
 - `shell.e2e.ts`

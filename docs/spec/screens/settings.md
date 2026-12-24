@@ -127,15 +127,18 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - The machines The Office can reach over ssh, as [2.18 Server](../2.18-installed-apps.md#server) says; an app on one is set up on its Project's page ([Installed apps](project-page.md#installed-apps)).
 - Routes: `/settings/servers`, the first Server open; `/settings/servers/$serverId`; `/settings/servers/new`, the new form.
 - A `PickList` "Servers" with its count and **Add a Server** in its head, beside the open Server ([4.1 List and details](../4.1-ui-rules.md#list-and-details)).
-- Each row: a server icon, its name, and its address under it, with the port when it isn't 22; a badge for **Unreachable**, **Host key not confirmed**, **Host key changed** or **Full access** (an app there has it).
+- Each row: a server icon, its name, and its address under it, with the port when it isn't 22; a badge for **Unreachable**, **Not confirmed** (its host key), **Host key changed** or **Full access** (an app there has it).
 - Under 1224px, the list or the open Server shows, with "‹ All Servers" to go back; on a phone the list shows alone as rows 48px high.
 - The open Server's head: its name, its [state](../2.18-installed-apps.md#server-states) as a badge, its address and port, when it was tested, **Test the connection**, and **Remove** last, disabled while an Installed app is on it, naming them: "2 Installed apps are on it: NotHomeAlone and NotUnreachable. Remove them first."
 - A card **Connection**: **Name** (hint "How The Office and Agents call it."), **Address** (hint "A host name or an IP address. Agents never see it."), **Port**, the confirmed host key's fingerprint, when it was confirmed and by whom; **Save** and **Discard**; foot: "A new address or port asks you to confirm the host key again."
 - A card **Installed apps here**: a row per app, with its Project's mark, a link to it, its Production or Test mark, its health and version; empty: "No Installed app is on it. Add one on its Project's page."
 - **Add a Server** opens the form in the item's place: Name, Address, Port, and **Add and read its host key**; foot: "Adding a Server lets nothing in: The Office signs in only as an Installed app, once you run its setup."
 - **Host key not confirmed** shows a card "Is this your Server?" in Connection's place: the fingerprint it answered with, the command that prints it on the Server, **They are the same** and **They differ**; foot: "Nothing signs in to it until you confirm."
-- **Host key changed** shows a card "Its host key changed": the confirmed and the new fingerprint side by side, the same command, **Confirm the new host key** (red outline) and "Not sure? Leave it: every app on it stays held."
-- **Unreachable** shows an alert with which step failed and why, in plain words.
+  - **They differ** confirms nothing: it shows the alert "Don't confirm this host key", with **Compare again**, over the **Connection** card, whose address or port may be the mistake.
+- **Host key changed** shows a card "Its host key changed": the confirmed and the new fingerprint side by side, the same command, **Confirm the new host key** (red outline) and "Not sure? Leave it: every app on it stays held.", above the **Connection** card.
+- **Unreachable** shows an alert with which step failed and why, in plain words, above the cards; a host key that still waits keeps its card.
+- **Remove** opens a small window "Remove <Server>?": "The Office forgets its address and its host key. Nothing changes on the machine itself.", **Remove** (red) and **Close**.
+- Adding, saving and testing wait for the [connection test](../2.18-installed-apps.md#connection-test) to end, the form saying "Connecting to it…".
 - With no Server yet, the list reads "No Server yet. Add a machine The Office can reach over ssh, then add it to a Project." and the form is open.
 - All of it is the users' alone, never an Office action ([2.18 Who may do what](../2.18-installed-apps.md#who-may-do-what)).
 

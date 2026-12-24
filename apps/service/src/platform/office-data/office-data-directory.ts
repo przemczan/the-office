@@ -11,6 +11,7 @@ export type OfficeDataFolder =
   | "project-images"
   | "avatars"
   | "identity"
+  | "server-keys"
   | "repositories"
   | "engines"
   | "run-environments"

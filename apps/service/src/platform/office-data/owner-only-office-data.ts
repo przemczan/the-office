@@ -5,10 +5,11 @@ import { OfficeDataDirectory } from "./office-data-directory.js";
 
 /**
  * The folders of the Office data directory whose files are all owner-only (spec §6, "Owner-only
- * files"): the engines' accounts and sign-ins, and the sessions' MCP configs, channels and
- * conversations. The identity folder restricts itself as it is first used.
+ * files"): the engines' accounts and sign-ins, the sessions' MCP configs, channels and
+ * conversations, and the keys that sign in to Servers. The identity folder restricts itself as it
+ * is first used.
  */
-const OWNER_ONLY_FOLDERS = ["engines", "sessions"] as const;
+const OWNER_ONLY_FOLDERS = ["engines", "sessions", "server-keys"] as const;
 
 /**
  * Makes the data directory's secrets owner-only as the service starts, those an earlier release

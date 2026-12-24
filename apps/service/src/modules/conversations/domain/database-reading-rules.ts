@@ -8,7 +8,8 @@
 /**
  * The tables never read, whole: those holding a secret or a credential (a password's hash, a
  * sign-in's token, an OAuth client's secret, a key, a Secret variable's or a Server value's value),
- * and the Projects' and their checks' records whose environment keeps Secret variables' values.
+ * the Projects' and their checks' records whose environment keeps Secret variables' values, and the
+ * Servers, whose address, port and host key no Agent sees (spec §2.18, "Office tools").
  * `postgres-database-reading.test.ts` fails on a new column that looks like one of these outside them.
  */
 export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
@@ -32,6 +33,7 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "projects",
   "environment_checks",
   "test_targets",
+  "servers",
 ]);
 
 /** The schema whose tables are read: The Office's own; never pg_catalog or another's. */

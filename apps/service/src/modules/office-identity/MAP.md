@@ -45,7 +45,7 @@ GitHubUserTokenModule, GitIdentityModule, GitHubUserTokenOptions, OfficeIdentity
 
 ### ./
 
-- `index.domain.ts`: GITHUB_ED25519
+- `index.domain.ts`: GITHUB_ED25519, hostKeyOf, HostKey
 - `index.fixtures.ts`: startFakeGitHubMeta, NoHostKeyScanner, officeIdentityForTests, userCredentials, UserCredentials
 - `office-identity-http.module.ts`: OfficeIdentityHttpModule
 - `office-identity.module.ts`: GitIdentityModule, GitHubUserTokenOptions, GitHubUserTokenModule

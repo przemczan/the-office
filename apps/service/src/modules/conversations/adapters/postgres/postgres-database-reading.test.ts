@@ -118,7 +118,8 @@ const HARMLESS_LOOKALIKES: Readonly<Record<string, readonly string[]>> = {
 
 /**
  * The columns that hold secrets though their names don't say so, by table: Secret variables'
- * values in a Project's environment and its test targets, Server values, an engine's key.
+ * values in a Project's environment and its test targets, Server values, an engine's key; and what
+ * no Agent sees of a Server.
  */
 const SECRETS_BY_TABLE: Readonly<Record<string, readonly string[]>> = {
   projects: ["environment"],
@@ -127,6 +128,7 @@ const SECRETS_BY_TABLE: Readonly<Record<string, readonly string[]>> = {
   mcp_servers: ["server_values"],
   project_server_values: ["value"],
   engines: ["key"],
+  servers: ["address", "port", "confirmed_host_key", "host_key_to_confirm"],
 };
 
 const LOOKS_SECRET =

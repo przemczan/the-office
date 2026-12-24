@@ -63,9 +63,14 @@ const ENGINE_TRANSCRIPTS = "projects";
 
 /**
  * The Office's secrets: each Claude Code engine's account folder, which holds its credentials, but
- * for its transcripts, the Office identity's folder, which holds its ssh key, and the `.env`
- * holding the database credentials.
+ * for its transcripts, the Office identity's folder, which holds its ssh key, the Server keys'
+ * folder, whose keys sign in to Servers, and the `.env` holding the database credentials.
  */
 function officeSecrets(officeData: OfficeDataDirectory): string[] {
-  return [officeData.folder("engines"), officeData.folder("identity"), OFFICE_ENV_FILE];
+  return [
+    officeData.folder("engines"),
+    officeData.folder("identity"),
+    officeData.folder("server-keys"),
+    OFFICE_ENV_FILE,
+  ];
 }
