@@ -7,7 +7,11 @@ import { currentOperatingSystem } from "../../../../platform/os/current-operatin
 import { hostKeyOf } from "../../../office-identity/index.domain.js";
 import type { GuardExchange } from "../../domain/guard-answers.js";
 import type { HostKey, ServerAnswer, ServerPlace } from "../../domain/server.js";
-import { ServerConnections, type GuardTarget } from "../../ports/server-connections.js";
+import {
+  ServerConnections,
+  type AskOptions,
+  type GuardTarget,
+} from "../../ports/server-connections.js";
 import { askGuard } from "./guard-connection.js";
 import { serverKeyFiles } from "./server-key-files.js";
 
@@ -39,9 +43,14 @@ export class SshServerConnections extends ServerConnections {
     super();
   }
 
-  ask(target: GuardTarget, request: string, timeLimitSeconds: number): Promise<GuardExchange> {
+  ask(
+    target: GuardTarget,
+    request: string,
+    timeLimitSeconds: number,
+    options?: AskOptions,
+  ): Promise<GuardExchange> {
     const files = serverKeyFiles(this.officeData, target.installedAppId);
-    return askGuard(this.ssh, target, files, request, timeLimitSeconds);
+    return askGuard(this.ssh, target, files, request, timeLimitSeconds, options);
   }
 
   async hostKeys({ address, port }: ServerPlace): Promise<ServerAnswer> {

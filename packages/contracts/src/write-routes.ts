@@ -297,6 +297,10 @@ const NO_ACTION: readonly NoActionRoute[] = [
     route: "POST /installed-apps/:id/readings/:operation",
     reason: "Status and Logs for the user; no Agent may act on an Installed app yet.",
   },
+  {
+    route: "POST /installed-apps/:id/changes/:operation",
+    reason: "Restart, Back up and Update for the user; no Agent may act on an Installed app yet.",
+  },
 
   // Sign-in plumbing and the session's hook.
   {

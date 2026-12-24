@@ -1,25 +1,37 @@
 import { GUARD_WORD } from "../guard-answers.js";
-import { OPERATIONS, type LookOperation, type Operation } from "../operations.js";
+import {
+  CHANGE_OPERATIONS,
+  OPERATIONS,
+  type LookOperation,
+  type Operation,
+} from "../operations.js";
 import { placesOf, type ServerPlaces } from "./shell-text.js";
 
 /** The version of the setup this release writes; the guard answers its own. */
-export const SETUP_VERSION = 1;
+export const SETUP_VERSION = 2;
 
 /** The operations the guard starts inside the connection. */
 const LOOKS: readonly LookOperation[] = ["status", "logs"];
+const CHANGES = CHANGE_OPERATIONS.join("|");
+const FINGERPRINT = "[0-9a-f]{64}";
+/** A run's id, which names its files: no dot and no slash, so it leads nowhere else. */
+const RUN_ID = "[0-9a-f-]{36}";
+/** What `change` exits with when another change of the app holds the lock. */
+const BUSY = 75;
 
 /**
  * What the account's key runs, whatever is asked over ssh. `-p` keeps bash from reading functions
  * and start-up files out of the environment.
  */
 export function guardScript(account: string, places: ServerPlaces): string[] {
-  const { folder } = placesOf(account, places);
+  const { folder, runs } = placesOf(account, places);
   return [
     "#!/bin/bash -p",
     `# The Office's guard: the only thing the key of ${account} can run here, whatever is asked.`,
     "# It answers which commands are set up, and runs one only when it is still the one asked for.",
     `export LC_ALL=C PATH="${places.searchPath}"`,
     `folder="${folder}"`,
+    `runs="${runs}"`,
     `request="\${SSH_ORIGINAL_COMMAND-}"`,
     "cd / || exit 1",
     "",
@@ -54,32 +66,90 @@ export function guardScript(account: string, places: ServerPlaces): string[] {
     "  exit 0",
     "}",
     "",
-    "run() {",
-    "  local operation=$1 asked=$2 fingerprint run_as sudo=()",
+    "# Sets `sudo` to what the operation's command is run by, once it is the one asked for.",
+    "allow() {",
+    "  local operation=$1 asked=$2 fingerprint run_as",
+    "  sudo=()",
     `  fingerprint=$(fingerprint_of "$operation") || refuse no-command`,
     `  [[ "$fingerprint" == "$asked" ]] || refuse other-command`,
     `  IFS= read -r run_as <"$folder/$operation.run-as"`,
     `  [[ "$run_as" == root ]] && sudo=(sudo -n --)`,
     `  note "$operation"`,
+    "}",
+    "",
+    "run() {",
+    "  local operation=$1 sudo",
+    `  allow "$operation" "$2"`,
     `  printf "%s\\n" "${GUARD_WORD} ${SETUP_VERSION} started"`,
     `  env -i PATH="$PATH" "\${sudo[@]}" "$folder/$operation" 2>&1`,
     `  printf "\\n%s\\n" "${GUARD_WORD} ended $?"`,
     "  exit 0",
     "}",
     "",
-    `look="^(${LOOKS.join("|")}) ([0-9a-f]{64})$"`,
+    "# Starts a change apart from this connection. Its id goes by the input, as sudo lets the file",
+    "# run with no argument alone.",
+    "change() {",
+    "  local operation=$1 id=$3 sudo",
+    `  allow "$operation" "$2"`,
+    `  env -i PATH="$PATH" "\${sudo[@]}" "$folder/$operation" <<<"$id" >/dev/null 2>&1`,
+    "  case $? in",
+    `    0) follow "$operation" "$id" ;;`,
+    `    ${BUSY}) refuse busy ;;`,
+    "    *) refuse not-started ;;",
+    "  esac",
+    "}",
+    "",
+    "# Prints what a change printed from its start, and goes on until it ends or this connection does.",
+    "follow() {",
+    `  local at="$runs/$1/$2" sent=0 size free code`,
+    `  [[ -f "$at.output" ]] || refuse no-run`,
+    `  note "follow $1"`,
+    `  printf "%s\\n" "${GUARD_WORD} ${SETUP_VERSION} started"`,
+    "  while :; do",
+    "    # Asked in this order, so nothing printed before the end is missed: whether the lock is free,",
+    "    # whether it ended, then the output.",
+    `    free="" code=""`,
+    `    flock -n -s "$runs/lock" true && free=1`,
+    `    [[ -f "$at.exit" ]] && IFS= read -r code <"$at.exit"`,
+    `    size=$(stat -c %s "$at.output" 2>/dev/null) || size=$sent`,
+    "    if ((size > sent)); then",
+    `      tail -c "+$((sent + 1))" "$at.output" | head -c "$((size - sent))"`,
+    "      sent=$size",
+    "    fi",
+    `    if [[ -n "$code" ]]; then`,
+    `      printf "\\n%s\\n" "${GUARD_WORD} ended $code"`,
+    "      exit 0",
+    "    fi",
+    "    # Nothing runs it any more, and it left no ending: it was killed, or this Server restarted.",
+    `    if [[ -n "$free" ]]; then`,
+    `      printf "\\n%s\\n" "${GUARD_WORD} gone"`,
+    "      exit 0",
+    "    fi",
+    "    # A second's wait that the connection's end cuts short.",
+    "    read -r -N 1 -t 1 _",
+    "    (($? > 128)) || exit 0",
+    "  done",
+    "}",
+    "",
+    `look="^(${LOOKS.join("|")}) (${FINGERPRINT})$"`,
+    `change="^(${CHANGES}) (${FINGERPRINT}) (${RUN_ID})$"`,
+    `follow="^follow (${CHANGES}) (${RUN_ID})$"`,
     `if [[ "$request" == check ]]; then`,
     "  check",
     `elif [[ "$request" =~ $look ]]; then`,
     `  run "\${BASH_REMATCH[1]}" "\${BASH_REMATCH[2]}"`,
+    `elif [[ "$request" =~ $change ]]; then`,
+    `  change "\${BASH_REMATCH[1]}" "\${BASH_REMATCH[2]}" "\${BASH_REMATCH[3]}"`,
+    `elif [[ "$request" =~ $follow ]]; then`,
+    `  follow "\${BASH_REMATCH[1]}" "\${BASH_REMATCH[2]}"`,
     "fi",
     "refuse unknown-request",
   ];
 }
 
 /**
- * Runs one operation's line, and ends all of it once the connection closes. For a command run as
- * root this runs as root too, or it couldn't end it.
+ * Runs the line of Status or Logs, and ends all of it once the connection closes. For a command
+ * run as root this runs as root too, or it couldn't end it.
  */
 export function runScript(account: string, places: ServerPlaces): string[] {
   const { folder } = placesOf(account, places);
@@ -90,9 +160,8 @@ export function runScript(account: string, places: ServerPlaces): string[] {
     `export LC_ALL=C PATH="${places.searchPath}"`,
     "umask 022",
     "cd / || exit 1",
-    `[[ $# == 1 && "$1" =~ ^(${OPERATIONS.join("|")})$ ]] || exit 2`,
-    `IFS= read -r line <"${folder}/$1.command" || exit 2`,
-    `IFS=: read -r user _ _ _ _ home _ < <(getent passwd "$EUID")`,
+    `[[ $# == 1 && "$1" =~ ^(${LOOKS.join("|")})$ ]] || exit 2`,
+    ...readCommand(folder),
     "",
     "command=",
     `end_all() { kill -s "$1" -- "-$command" 2>/dev/null; }`,
@@ -100,10 +169,8 @@ export function runScript(account: string, places: ServerPlaces): string[] {
     "",
     "# Its input is the connection, kept from the command and watched below.",
     "exec 3<&0 </dev/null",
-    "setsid env -i \\",
-    `  PATH="$PATH" HOME="\${home:-/}" USER="$user" LOGNAME="$user" SHELL=/bin/bash \\`,
-    "  LANG=C.UTF-8 TERM=dumb NO_COLOR=1 PAGER=cat GIT_PAGER=cat SYSTEMD_PAGER=cat SYSTEMD_COLORS=0 \\",
-    `  /bin/bash -o pipefail -c -- "$line" 3<&- &`,
+    ...COMMAND_IN_BASH,
+    "  3<&- &",
     "command=$!",
     "# From here on only the command holds the output.",
     "exec >/dev/null 2>&1",
@@ -127,11 +194,94 @@ export function runScript(account: string, places: ServerPlaces): string[] {
   ];
 }
 
+/** Reads `$line` to run, and whose name and home it runs with. */
+function readCommand(folder: string): string[] {
+  return [
+    `IFS= read -r line <"${folder}/$1.command" || exit 2`,
+    `IFS=: read -r user _ _ _ _ home _ < <(getent passwd "$EUID")`,
+  ];
+}
+
+/** `$line` in a bash and a process group of its own; what follows says where its files go. */
+const COMMAND_IN_BASH = [
+  "setsid env -i \\",
+  `  PATH="$PATH" HOME="\${home:-/}" USER="$user" LOGNAME="$user" SHELL=/bin/bash \\`,
+  "  LANG=C.UTF-8 TERM=dumb NO_COLOR=1 PAGER=cat GIT_PAGER=cat SYSTEMD_PAGER=cat SYSTEMD_COLORS=0 \\",
+  `  /bin/bash -o pipefail -c -- "$line" \\`,
+];
+
+/**
+ * Starts a change apart from the connection, and ends once it runs. As root it is a unit of its
+ * own where systemd runs, so no end of a session takes it along.
+ */
+export function changeScript(account: string, places: ServerPlaces): string[] {
+  const { folder, runs } = placesOf(account, places);
+  return [
+    "#!/bin/bash -p",
+    `# Starts a restart, a backup or an update of ${account}, which goes on by itself: a lost`,
+    "# connection never cuts one in half. Its input holds the run's id, and nothing more is read.",
+    `export LC_ALL=C PATH="${places.searchPath}"`,
+    "umask 022",
+    "cd / || exit 1",
+    `[[ $# == 1 && "$1" =~ ^(${CHANGES})$ ]] || exit 2`,
+    "IFS= read -r -t 10 id || exit 2",
+    `[[ "$id" =~ ^${RUN_ID}$ ]] || exit 2`,
+    `at="${runs}/$1/$id"`,
+    "# Asked for twice, it still runs once.",
+    `[[ -e "$at.output" ]] && exit 0`,
+    "exec </dev/null >/dev/null 2>&1",
+    "",
+    "in_a_unit() {",
+    "  [[ $EUID == 0 && -d /run/systemd/system ]] &&",
+    `    systemd-run --unit="the-office-$1-$id" --property=KillMode=process "${folder}/keep" "$1" "$id"`,
+    "}",
+    `in_a_unit "$1" || setsid "${folder}/keep" "$1" "$id" &`,
+    "",
+    "for ((try = 0; try < 300; try++)); do",
+    `  [[ -e "$at.output" ]] && exit 0`,
+    `  [[ -e "$at.busy" ]] && { rm -f -- "$at.busy"; exit ${BUSY}; }`,
+    "  sleep 0.1",
+    "done",
+    "# It may yet start: whoever follows it sees whether it did.",
+    "exit 0",
+  ];
+}
+
+/** Runs a change's line whatever becomes of the connection, and keeps its output and its end. */
+export function keepScript(account: string, places: ServerPlaces): string[] {
+  const { folder, runs } = placesOf(account, places);
+  return [
+    "#!/bin/bash -p",
+    `# Runs the command of a restart, a backup or an update of ${account}, exactly as its file`,
+    "# holds it, one at a time, and leaves what it printed and its exit code beside each other.",
+    `export LC_ALL=C PATH="${places.searchPath}"`,
+    "umask 022",
+    "cd / || exit 1",
+    `[[ $# == 2 && "$1" =~ ^(${CHANGES})$ && "$2" =~ ^${RUN_ID}$ ]] || exit 2`,
+    ...readCommand(folder),
+    `at="${runs}/$1"`,
+    `exec 9<"${runs}/lock" || exit 2`,
+    "# Following a run holds the lock for a moment, so it is waited for a little.",
+    `flock -w 3 9 || { : >"$at/$2.busy"; exit 0; }`,
+    "",
+    "# The newest run of each operation is kept.",
+    `rm -f -- "$at"/*`,
+    `exec </dev/null >"$at/$2.output" 2>&1`,
+    "# Without the lock, so nothing the command leaves running holds it.",
+    ...COMMAND_IN_BASH,
+    "  9<&- &",
+    `wait "$!"`,
+    `printf "%s\\n" "$?" >"$at/$2.ending"`,
+    `mv -- "$at/$2.ending" "$at/$2.exit"`,
+  ];
+}
+
 /** The one file sudo lets the account run as root for an operation; it takes no argument. */
 export function operationScript(
   operation: Operation,
   account: string,
   places: ServerPlaces,
 ): string[] {
-  return ["#!/bin/bash -p", `exec "${placesOf(account, places).folder}/run" ${operation}`];
+  const program = LOOKS.some((look) => look === operation) ? "run" : "change";
+  return ["#!/bin/bash -p", `exec "${placesOf(account, places).folder}/${program}" ${operation}`];
 }

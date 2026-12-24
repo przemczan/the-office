@@ -101,7 +101,7 @@
 - `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, writeFile, deleteForGood, emptyBin, rescan, tryConnectionAgain, addFilesSpace, renameFilesSpace, changeFilesSpaceStorage, cancelFilesSpaceCopy, removeFilesSpace, setFilesSpaceSettings, setProjectSpace, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient
-- `installed-apps.ts`: INSTALLED_APPS, installedAppQueries, addInstalledApp, changeInstalledApp, removeInstalledApp, changeInstalledAppCommand, changeInstalledAppNotes, addTextToHide, removeTextToHide, replaceInstalledAppKey, checkInstalledAppSetup, readInstalledApp, askForInstalledAppCommands, useTakeAnsweredInstalledApp, installedAppEventInvalidations
+- `installed-apps.ts`: INSTALLED_APPS, installedAppQueries, addInstalledApp, changeInstalledApp, removeInstalledApp, changeInstalledAppCommand, changeInstalledAppNotes, addTextToHide, removeTextToHide, replaceInstalledAppKey, checkInstalledAppSetup, readInstalledApp, startInstalledAppChange, askForInstalledAppCommands, useTakeAnsweredInstalledApp, installedAppEventInvalidations
 - `linked-identities.ts`: LINKED_IDENTITIES, linkedIdentityQueries, continueWith, startLinking, unlinkIdentity
 - `live-view.ts`: liveViewQueries, liveViewEventCacheUpdates
 - `mcp-servers.ts`: mcpServerQueries, addMcpServer, readPastedConfig, changeMcpServer, changeMcpServerState, assignMcpServer, removeMcpServer, mcpServerEventInvalidations
@@ -218,7 +218,7 @@
 - `ssh-host-name.ts`: sshHostName
 - `stand-in-engine-rows.tsx`: StandInEngineRow, StandInEngineChoice, withStandInMoved, StandInEngineRows, AddStandIn
 - `status-strip.tsx`: StatusStrip
-- `streamed-log-view.tsx`: LogFollowing, useLogFollowing, StreamingTools, StreamedLogBody
+- `streamed-log-view.tsx`: LogFollowing, useLogFollowing, useFollowedEnd, StreamingTools, StreamedLogBody
 - `strip-figure.tsx`: StripFigureAction, StripFigure, StripLabel
 - `surfaces.ts`: Section, Surface, WORK_SECTIONS, WorkSectionKey, PEOPLE_SECTIONS, STATS_SECTIONS, SURFACES, SETTINGS, ACCOUNT_PATH, sectionsName, isOnSurface, sectionShown, sectionPageShown
 - `tab-bar.tsx`: TabBar

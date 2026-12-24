@@ -1,4 +1,4 @@
-import { runAnswerIn, setupAnswerIn, type GuardExchange, type RunAnswer } from "./guard-answers.js";
+import { runAnswerIn, setupAnswerIn, type GuardExchange } from "./guard-answers.js";
 import {
   isOnServer,
   type InstalledApp,
@@ -6,29 +6,16 @@ import {
   type SetupCheck,
 } from "./installed-app.js";
 import {
+  isChange,
   sameCommand,
   timeLimitWords,
   type LookOperation,
+  type Operation,
   type OperationCommand,
 } from "./operations.js";
-import { hideSecretLookalikes, hideTexts, newestPart, printable } from "./output-masking.js";
-import {
-  questionHintFor,
-  type OperationEntry,
-  type RecordAuthor,
-  type RunEnding,
-} from "./record.js";
+import type { OperationEntry, RecordAuthor } from "./record.js";
+import { didNotStart, endedWith, keptOutput, type RunResult } from "./run-result.js";
 import { readStatus } from "./status-reading.js";
-
-/** How one Status or Logs ended, its output still as the Server printed it. */
-export interface LookResult {
-  readonly ending: RunEnding;
-  readonly reason: string | null;
-  readonly exitCode: number | null;
-  readonly output: string | null;
-  /** What the connection already left out of the output's start. */
-  readonly cutBytes: number;
-}
 
 /** One Status or Logs, from its asking to its end. */
 export interface Look {
@@ -38,7 +25,7 @@ export interface Look {
   readonly by: RecordAuthor;
   readonly startedAt: Date;
   readonly endedAt: Date;
-  readonly result: LookResult;
+  readonly result: RunResult;
 }
 
 /** The app after a Status or Logs, with the entry that records it. */
@@ -48,6 +35,8 @@ export interface KeptLook extends InstalledAppChange {
 
 /** What a reading that gave nothing says when its entry has no reason of its own. */
 export const DID_NOT_FINISH = "It didn't finish.";
+/** The setup whose guard keeps a change running apart from its connection. */
+const FIRST_VERSION_WITH_CHANGES = 2;
 const SETUP_MISSING = "Run the setup on the Server first.";
 
 /** What `check` said of the setup; undefined when the Server didn't get to say. */
@@ -75,18 +64,17 @@ export function exchangeFailure(
 /** Why the operation can't run with the setup the Server has; undefined when it can. */
 export function setupFailure(
   app: InstalledApp,
-  operation: LookOperation,
+  operation: Operation,
   { answer }: SetupCheck,
 ): string | undefined {
   if (answer.kind === "no-setup") return SETUP_MISSING;
+  if (isChange(operation) && answer.version < FIRST_VERSION_WITH_CHANGES) {
+    return "The setup on the Server is from an earlier version of The Office. Run the setup again.";
+  }
   if (isOnServer(app, operation, answer)) return undefined;
   return answer.fingerprints[operation] === undefined
     ? "The Server doesn't have this command yet. Run the setup again."
     : "The Server still has the earlier command. Run the setup again.";
-}
-
-export function didNotStart(reason: string): LookResult {
-  return { ending: "did-not-start", reason, exitCode: null, output: null, cutBytes: 0 };
 }
 
 /** What the exchange that ran the command came to. */
@@ -94,7 +82,7 @@ export function lookResultOf(
   exchange: GuardExchange,
   command: OperationCommand,
   serverName: string,
-): LookResult {
+): RunResult {
   if (exchange.kind !== "answered") return didNotStart(exchangeFailure(exchange, serverName));
   const { cutBytes } = exchange;
   const answer = runAnswerIn(exchange);
@@ -102,27 +90,20 @@ export function lookResultOf(
     case "refused":
       return didNotStart("The Server refused it. Run the setup again.");
     case "ended":
-      return { ...endedWith(answer), cutBytes };
+      return endedWith(answer, cutBytes);
     case "timed-out":
       return cutOff(
         `It ran past its time limit of ${timeLimitWords(command.timeLimitSeconds)}.`,
         answer.output,
         cutBytes,
       );
+    case "gone":
     case "lost":
       return cutOff("The connection was lost before it ended.", answer.output, cutBytes);
   }
 }
 
-function endedWith({
-  exitCode,
-  output,
-}: Extract<RunAnswer, { kind: "ended" }>): Omit<LookResult, "cutBytes"> {
-  if (exitCode === 0) return { ending: "succeeded", reason: null, exitCode, output };
-  return { ending: "failed", reason: questionHintFor(output) ?? null, exitCode, output };
-}
-
-function cutOff(reason: string, output: string, cutBytes: number): LookResult {
+function cutOff(reason: string, output: string, cutBytes: number): RunResult {
   return { ending: "did-not-finish", reason, exitCode: null, output, cutBytes };
 }
 
@@ -137,7 +118,7 @@ export function keepLook(
   hideProjectSecrets: (output: string) => string,
 ): KeptLook {
   const { result, operation, command, endedAt } = look;
-  const kept = result.output === null ? null : maskedPart(app, result.output, hideProjectSecrets);
+  const kept = keptOutput(app, result, hideProjectSecrets);
   const entry: OperationEntry = {
     kind: "operation",
     id: look.id,
@@ -155,8 +136,9 @@ export function keepLook(
     backupSkippedBy: null,
     versionBefore: null,
     versionAfter: null,
-    output: kept && kept.output,
-    cutBytes: result.cutBytes + (kept?.cutBytes ?? 0),
+    backupRunId: null,
+    updateRunId: null,
+    ...kept,
   };
   const isOfCommandNow = operation === "status" && sameCommand(app.commands.status, command);
   return {
@@ -177,13 +159,4 @@ function withStatus(
   // Read from the part kept, so the lines it names are lines of the output the page shows.
   const reading = readStatus(output, exitCode, app.statusFields);
   return { ...app, status: { ...reading, readAt }, statusFailure: null };
-}
-
-function maskedPart(
-  app: InstalledApp,
-  output: string,
-  hideProjectSecrets: (output: string) => string,
-): { readonly output: string; readonly cutBytes: number } {
-  const masked = hideTexts(hideProjectSecrets(printable(output)), app.textsToHide);
-  return newestPart(hideSecretLookalikes(masked));
 }

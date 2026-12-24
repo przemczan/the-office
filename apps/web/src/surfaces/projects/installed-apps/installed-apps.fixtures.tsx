@@ -49,6 +49,7 @@ export const APP: InstalledApp = {
     readAt: "2026-12-20T14:31:00.000Z",
   },
   statusFailure: null,
+  runningChange: null,
   operationsWithCommand: ["status"],
   addedAt: "2026-12-20T14:00:00.000Z",
   addedBy: ADA,
@@ -70,7 +71,7 @@ export const APP: InstalledApp = {
 
 export function summaryOf(app: InstalledApp): InstalledAppSummary {
   const { id, projectId, name, mark, server, setup, status, statusFailure } = app;
-  const { operationsWithCommand } = app;
+  const { operationsWithCommand, runningChange } = app;
   return {
     id,
     projectId,
@@ -80,6 +81,7 @@ export function summaryOf(app: InstalledApp): InstalledAppSummary {
     setup,
     status,
     statusFailure,
+    runningChange,
     operationsWithCommand,
   };
 }
@@ -102,6 +104,8 @@ export function aStatusRun(minute: number, fields: Partial<OperationEntry> = {})
     backupSkippedBy: null,
     versionBefore: null,
     versionAfter: null,
+    backupRunId: null,
+    updateRunId: null,
     hasOutput: true,
     ...fields,
   };

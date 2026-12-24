@@ -12,6 +12,7 @@ import {
 } from "./operations.js";
 import { hideTexts, type TextToHide } from "./output-masking.js";
 import type { RecordAuthor, RecordEntry, SettingEntry } from "./record.js";
+import type { RunningChange } from "./running-change.js";
 import { serverState, type Server, type UserMention } from "./server.js";
 import { SETUP_VERSION } from "./server-setup.js";
 import { FIRST_STATUS_FIELDS, type StatusFields, type StatusReading } from "./status-reading.js";
@@ -63,6 +64,8 @@ export interface InstalledApp {
   readonly status: (StatusReading & { readonly readAt: Date }) | null;
   /** Why the newest status didn't run or finish; null once one did. */
   readonly statusFailure: { readonly at: Date; readonly reason: string } | null;
+  /** The change running now, one at a time; null for none. */
+  readonly runningChange: RunningChange | null;
   readonly addedAt: Date;
   readonly addedBy: UserMention;
 }
@@ -129,6 +132,7 @@ export function addInstalledApp(
     setupCheck: null,
     status: null,
     statusFailure: null,
+    runningChange: null,
     addedAt: made.at,
     addedBy: made.user,
   };

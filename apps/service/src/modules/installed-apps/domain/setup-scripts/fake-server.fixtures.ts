@@ -48,6 +48,7 @@ export class FakeServer {
   readonly places: ServerPlaces = {
     homes: join(this.root, "home"),
     programs: join(this.root, "usr/local/lib/the-office"),
+    runs: join(this.root, "var/lib/the-office-guard"),
     sudoersFile: join(this.root, "etc/sudoers"),
     sudoersFolder: join(this.root, "etc/sudoers.d"),
     searchPath: `${this.stubs}:${PROCESS_PATH}`,
@@ -151,6 +152,8 @@ echo "$account:x:64999:64999:$comment:$home:/bin/sh" >'${passwd}'`,
       "getent",
       `if [[ $2 =~ ^[0-9]+$ ]]; then echo "runner:x:$2:$2::/home/runner:/bin/sh"; else grep "^$2:" '${passwd}'; fi`,
     );
+    // Only root asks it for a unit; without one a change goes on in a session of its own.
+    this.stub("systemd-run", "exit 1");
     // Root's scripts and the guard's calls, their options left out.
     this.stub(
       "sudo",

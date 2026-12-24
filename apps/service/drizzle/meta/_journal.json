@@ -1835,6 +1835,13 @@
       "when": 1798134096760,
       "tag": "0261_installed_apps",
       "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1798138148037,
+      "tag": "0262_installed_app_changes",
+      "breakpoints": true
     }
   ]
 }

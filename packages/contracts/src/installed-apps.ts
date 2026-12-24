@@ -28,6 +28,10 @@ export type InstalledAppOperation = z.infer<typeof installedAppOperationSchema>;
 export const lookOperationSchema = installedAppOperationSchema.extract(["status", "logs"]);
 export type LookOperation = z.infer<typeof lookOperationSchema>;
 
+/** The operations that change the app, one at a time. */
+export const changeOperationSchema = installedAppOperationSchema.exclude(["status", "logs"]);
+export type ChangeOperation = z.infer<typeof changeOperationSchema>;
+
 /** Each operation's time limit until its command sets its own, in seconds. */
 export const DEFAULT_TIME_LIMIT_SECONDS: Readonly<Record<InstalledAppOperation, number>> = {
   status: 30,
@@ -105,6 +109,37 @@ const serverOfAppSchema = z.object({
   unreachableReason: z.string().min(1).nullable(),
 });
 
+/** Who did what an entry says: a user, a person (their Agent), or The Office's own reading. */
+export const recordAuthorSchema = z.discriminatedUnion("kind", [
+  userMentionSchema.extend({ kind: z.literal("user") }),
+  z.object({
+    kind: z.literal("person"),
+    roleKey: z.string().min(1),
+    name: z.string().min(1),
+    threadId: z.string().min(1).nullable(),
+    taskId: z.string().min(1).nullable(),
+    askedBy: userMentionSchema.nullable(),
+  }),
+  z.object({ kind: z.literal("office") }),
+]);
+export type RecordAuthor = z.infer<typeof recordAuthorSchema>;
+
+/** The Restart, Back up or Update running now (spec §2.18, "Changing an app"). */
+export const runningChangeSchema = z.object({
+  /** Its entry in the record. */
+  runId: z.uuid(),
+  operation: changeOperationSchema,
+  by: recordAuthorSchema,
+  startedAt: z.iso.datetime(),
+  /** When The Office stops following it. */
+  followedUntil: z.iso.datetime(),
+  /** Since when The Office can't follow it, and when it last tried; null while it can. */
+  connectionLost: z.object({ since: z.iso.datetime(), triedAt: z.iso.datetime() }).nullable(),
+  /** The update that starts once this backup succeeded; null for any other run. */
+  updateRunId: z.uuid().nullable(),
+});
+export type RunningChange = z.infer<typeof runningChangeSchema>;
+
 /** One Project's app on one Server (spec §2.18, "Installed app"), as a list shows it. */
 export const installedAppSummarySchema = z.object({
   id: z.uuid(),
@@ -119,6 +154,7 @@ export const installedAppSummarySchema = z.object({
   statusFailure: z.object({ at: z.iso.datetime(), reason: z.string().min(1) }).nullable(),
   /** The operations that have a command; the others are off. */
   operationsWithCommand: z.array(installedAppOperationSchema),
+  runningChange: runningChangeSchema.nullable(),
 });
 export type InstalledAppSummary = z.infer<typeof installedAppSummarySchema>;
 
@@ -243,20 +279,20 @@ export const lookOperationOfSchema = installedAppIdSchema.extend({
 });
 export type LookOperationOf = z.infer<typeof lookOperationOfSchema>;
 
-/** Who did what an entry says: a user, a person (their Agent), or The Office's own reading. */
-export const recordAuthorSchema = z.discriminatedUnion("kind", [
-  userMentionSchema.extend({ kind: z.literal("user") }),
-  z.object({
-    kind: z.literal("person"),
-    roleKey: z.string().min(1),
-    name: z.string().min(1),
-    threadId: z.string().min(1).nullable(),
-    taskId: z.string().min(1).nullable(),
-    askedBy: userMentionSchema.nullable(),
-  }),
-  z.object({ kind: z.literal("office") }),
-]);
-export type RecordAuthor = z.infer<typeof recordAuthorSchema>;
+export const changeOperationOfSchema = installedAppIdSchema.extend({
+  operation: changeOperationSchema,
+});
+export type ChangeOperationOf = z.infer<typeof changeOperationOfSchema>;
+
+/**
+ * `POST …/changes/:operation`: runs Restart, Back up or Update. The rest is for Update alone: on
+ * Production it backs up first unless `skipBackup`, on Test only with `backUpFirst`.
+ */
+export const changeRequestSchema = z.object({
+  skipBackup: z.boolean().default(false),
+  backUpFirst: z.boolean().default(false),
+});
+export type ChangeRequest = z.infer<typeof changeRequestSchema>;
 
 /** How a run ended (spec §2.18, "Changing an app"); a look cut off did not finish. */
 export const runEndingSchema = z.enum([
@@ -290,6 +326,9 @@ export const operationEntrySchema = recordEntryBase.extend({
   backupSkippedBy: userMentionSchema.nullable(),
   versionBefore: z.string().min(1).nullable(),
   versionAfter: z.string().min(1).nullable(),
+  /** An update's backup before it, and a backup's update after it; the update comes as it ends. */
+  backupRunId: z.uuid().nullable(),
+  updateRunId: z.uuid().nullable(),
   /** Whether its output is still kept. */
   hasOutput: z.boolean(),
 });

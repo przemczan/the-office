@@ -25,6 +25,7 @@ import {
   ChangeInstalledAppDialog,
   RemoveInstalledAppDialog,
 } from "./change-installed-app-dialogs.tsx";
+import { ChangeButtons } from "./change-buttons.tsx";
 import { InstalledAppNote } from "./installed-app-note.tsx";
 import { OpenInstalledAppContext } from "./installed-app-context.ts";
 import { RunWindow } from "./run-window.tsx";
@@ -157,6 +158,7 @@ function InstalledAppHead({
             )}
           </div>
         </div>
+        <ChangeButtons app={app} />
         <div className="installed-app-head-tools">
           <IconButton
             icon={<Icon name="pencil" size={15} />}
@@ -226,8 +228,9 @@ function OpenRun({ app }: { readonly app: InstalledApp }): ReactNode {
   if (run === undefined) return null;
   return (
     <RunWindow
-      appId={app.id}
-      appName={app.name}
+      // Another run opened over this one, such as the update without a backup, starts afresh.
+      key={run}
+      app={app}
       runId={run}
       onClose={() => void navigate({ to: ".", search: {}, replace: true })}
     />

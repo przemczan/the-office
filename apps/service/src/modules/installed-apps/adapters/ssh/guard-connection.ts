@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { rename, writeFile } from "node:fs/promises";
-import type { GuardExchange } from "../../domain/guard-answers.js";
-import type { GuardTarget } from "../../ports/server-connections.js";
+import type { Answered, GuardExchange } from "../../domain/guard-answers.js";
+import type { AskOptions, GuardTarget } from "../../ports/server-connections.js";
 import type { ServerKeyFiles } from "./server-key-files.js";
 
 /** Connecting to a Server (spec §2.18, "Operation time limits"). */
@@ -59,7 +59,7 @@ export function sshArguments(
 
 /**
  * Sends the guard one request over a connection of its own. Its input stays open until the end: the
- * guard ends the command once that closes, so ending ssh leaves nothing running on the Server.
+ * guard ends a Status or Logs once that closes, so ending ssh leaves neither running on the Server.
  */
 export async function askGuard(
   ssh: string,
@@ -67,6 +67,7 @@ export async function askGuard(
   files: ServerKeyFiles,
   request: string,
   timeLimitSeconds: number,
+  { signal, onOutput }: AskOptions = {},
 ): Promise<GuardExchange> {
   await writeKnownHost(target, files);
   return new Promise((resolve, reject) => {
@@ -83,18 +84,30 @@ export async function askGuard(
       },
       (CONNECT_TIMEOUT_SECONDS + timeLimitSeconds) * 1000,
     );
+    const stop = (): void => {
+      child.kill();
+    };
+    signal?.addEventListener("abort", stop);
+    if (signal?.aborted) stop();
+    const settle = (): void => {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", stop);
+    };
     child.stdin.on("error", () => undefined);
-    child.stdout.on("data", (bytes: Buffer) => answer.take(bytes));
+    child.stdout.on("data", (bytes: Buffer) => {
+      answer.take(bytes);
+      onOutput?.(() => answer.exchange(false));
+    });
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (text: string) => {
       errors = (errors + text).slice(-ERRORS_READ_BYTES);
     });
     child.on("error", (error) => {
-      clearTimeout(timeout);
+      settle();
       reject(new Error(`ssh could not run: ${error.message}`, { cause: error }));
     });
     child.on("close", (code) => {
-      clearTimeout(timeout);
+      settle();
       // Ended without a word, but by the Server: something other than the guard answers there.
       const cameThrough = answer.hasBegun || (!timedOut && code !== SSH_FAILED);
       resolve(cameThrough ? answer.exchange(timedOut) : failureIn(errors, target.port));
@@ -137,7 +150,7 @@ export class GuardAnswer {
     this.takeRest(bytes.subarray(lineEnd + 1));
   }
 
-  exchange(timedOut: boolean): GuardExchange {
+  exchange(timedOut: boolean): Answered {
     const read = Buffer.concat(this.parts);
     const excess = Math.max(0, read.length - OUTPUT_READ_BYTES);
     return {

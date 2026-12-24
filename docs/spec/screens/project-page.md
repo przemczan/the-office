@@ -686,7 +686,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - **‹ <Project>'s Installed apps** above it; on a phone the top bar's back.
 - A head card: its name and marks, **Setup out of date** (warning) when it is; "On <Server>" linked to [Settings › Servers](settings.md#servers), the Server's state, the version, the health, and when they were read; then **Back up**, **Restart** and **Update**, a pencil ("Change <app>": its name, Production or Test) and a trash ("Remove <app>").
 - None of the three is primary: The Office doesn't know whether a newer version exists.
-- One that can't run is disabled, saying why: "No command yet", "Run the setup on the Server first.", "<Server> can't be reached.", "Update is running, started by you 2 min ago.", "The Server still has the earlier command. Run the setup again.", "The fire alarm is on."
+- One that can't run is disabled, saying why: "No command yet", "Run the setup on the Server first.", "<Server> can't be reached.", "Update is running, started by you 2 min ago.", "The Server still has the earlier command. Run the setup again.", "The setup on the Server is from an earlier version of The Office. Run the setup again.", "The fire alarm is on."
 - **Read again** and **Check the setup** are disabled the same way while the fire alarm is on, the Server's host key waits, or the operation has no command.
 - On a phone the three fill a row, 40px high, with the pencil and trash beside the name.
 - Under the head, one note at most, the first that holds:

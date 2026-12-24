@@ -1,6 +1,18 @@
 import type { HostKey } from "../../../office-identity/index.domain.js";
-import { OPERATIONS, type Commands, type Operation, type OperationCommand } from "../operations.js";
-import { guardScript, operationScript, runScript } from "./guard-scripts.js";
+import {
+  CHANGE_OPERATIONS,
+  OPERATIONS,
+  type Commands,
+  type Operation,
+  type OperationCommand,
+} from "../operations.js";
+import {
+  changeScript,
+  guardScript,
+  keepScript,
+  operationScript,
+  runScript,
+} from "./guard-scripts.js";
 import {
   ACCOUNT_COMMENT,
   nameInComment,
@@ -25,7 +37,7 @@ const KEY_TYPE = /^[a-z0-9@.-]+$/;
 const KEY = /^[A-Za-z0-9+/]+={0,3}$/;
 
 const PROGRAMS_NEEDED =
-  "/bin/bash useradd usermod getent setsid sha256sum logger env id grep stat mkdir chown chmod mv rm".split(
+  "/bin/bash useradd usermod getent setsid sha256sum logger env id grep stat mkdir chown chmod mv rm flock tail head sleep".split(
     " ",
   );
 const PROGRAMS_NEEDED_FOR_ROOT = ["sudo", "visudo"];
@@ -52,6 +64,7 @@ export function setupBlock(setup: ServerSetup, places: ServerPlaces): string {
       places,
     ),
     ...accountFunctions(setup, places),
+    ...runsFunction(commands),
     ...SSH_SERVER_FUNCTIONS,
     ...setUpFunction(programs, asRoot[0]?.operation),
     "# Nothing above runs until this last line, so a block pasted in part does nothing.",
@@ -132,6 +145,8 @@ function programsFunction(account: string, places: ServerPlaces): string[] {
     `  make_folder "$folder.new"`,
     ...writeScript("guard", guardScript(account, places)),
     ...writeScript("run", runScript(account, places)),
+    ...writeScript("change", changeScript(account, places)),
+    ...writeScript("keep", keepScript(account, places)),
     "}",
     "",
   ];
@@ -183,7 +198,7 @@ function accountFunctions({ account, publicKey }: ServerSetup, places: ServerPla
     "# A password of * matches none, but unlike a locked account it lets the key in.",
     "make_account() {",
     "  if [[ -z $entry ]]; then",
-    '    useradd --system --no-create-home --home-dir "$home" --shell /bin/sh \\',
+    '    useradd --system --user-group --no-create-home --home-dir "$home" --shell /bin/sh \\',
     `      --comment ${quoted(ACCOUNT_COMMENT)} "$account"`,
     "  fi",
     `  usermod --shell /bin/sh --password '*' "$account"`,
@@ -195,6 +210,43 @@ function accountFunctions({ account, publicKey }: ServerSetup, places: ServerPla
     `  make_folder "$home.new/.ssh"`,
     `  write_file "$home.new/.ssh/authorized_keys" 644 \\`,
     `    ${quoted(keyLine)}`,
+    "}",
+    "",
+  ];
+}
+
+/**
+ * Root writes only in folders of root's: in one the account could write to, a link would have root
+ * write anywhere. What a change printed is for the account's group alone to read.
+ */
+function runsFunction(commands: Commands): string[] {
+  const folders = CHANGE_OPERATIONS.flatMap((operation) => {
+    const command = commands[operation];
+    if (command === undefined) return [];
+    return [`  make_runs_folder ${operation} ${command.runAs === "root" ? "root" : '"$account"'}`];
+  });
+  return [
+    "# One operation's folder, made anew once it changes hands.",
+    "make_runs_folder() {",
+    `  local path="$runs/$1" owner=$2`,
+    `  if [[ -e $path && $(stat -c %U "$path") != "$owner" ]]; then rm -rf -- "$path"; fi`,
+    `  if [[ ! -e $path ]]; then mkdir "$path"; fi`,
+    `  chown "$owner:root" "$path"`,
+    `  chmod 00755 "$path"`,
+    "}",
+    "",
+    "# Where a restart, a backup and an update leave what they printed and how they ended, for The",
+    "# Office to follow. One still running is left as it is.",
+    "make_runs() {",
+    "  local group",
+    `  group=$(id -gn "$account")`,
+    `  mkdir -p "$runs"`,
+    `  chown "root:$group" "$runs"`,
+    `  chmod 00750 "$runs"`,
+    `  : >>"$runs/lock"`,
+    `  chown root:root "$runs/lock"`,
+    `  chmod 644 "$runs/lock"`,
+    ...folders,
     "}",
     "",
   ];
@@ -279,6 +331,7 @@ function setUpFunction(programs: readonly string[], anyAsRoot: Operation | undef
     "  write_sudoers",
     "  make_account",
     "  write_home",
+    "  make_runs",
     "",
     "  # What ran as root before stops doing so before any command changes.",
     `  rm -f -- "$sudoers"`,

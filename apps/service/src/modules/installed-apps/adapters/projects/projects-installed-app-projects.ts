@@ -17,4 +17,9 @@ export class ProjectsInstalledAppProjects extends InstalledAppProjects {
     const mask = await this.projects.outputMaskOf(projectId);
     return (output) => mask.mask(output);
   }
+
+  async maskSoFarOf(projectId: string): Promise<(output: string) => string> {
+    const mask = await this.projects.outputMaskOf(projectId);
+    return (output) => Buffer.from(mask.chunks().next(Buffer.from(output))).toString();
+  }
 }

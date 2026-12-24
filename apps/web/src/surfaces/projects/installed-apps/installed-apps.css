@@ -265,6 +265,12 @@
   gap: 4px;
 }
 
+.installed-app-changes {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
 .installed-app-tabs {
   min-width: 0;
 }
@@ -415,6 +421,96 @@
 .installed-app-output mark.is-bad {
   background: var(--danger-subtle);
   color: var(--danger-fg);
+}
+
+/* In its window a run's output takes the height left. */
+.installed-app-run {
+  height: 100%;
+}
+
+.installed-app-run > .installed-app-run {
+  flex: 1;
+  height: auto;
+}
+
+.installed-app-run > .installed-app-output {
+  flex: 1;
+  min-height: 200px;
+  max-height: none;
+}
+
+.installed-app-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+
+.installed-app-phases {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.installed-app-phase {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: var(--type-label);
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+.installed-app-phase[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+  color: var(--fg-1);
+}
+
+.installed-app-phase:disabled {
+  color: var(--fg-3);
+  cursor: default;
+}
+
+.installed-app-phase-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+}
+
+.installed-app-phase-mark.is-success {
+  color: var(--success-fg);
+}
+
+.installed-app-phase-mark.is-danger {
+  color: var(--danger-fg);
+}
+
+.installed-app-phase-mark.is-warning {
+  color: var(--warning-fg);
+}
+
+/* What a change is about to run, in the window that asks. */
+.installed-app-what {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.installed-app-runs-as {
+  display: block;
+  margin-top: 2px;
+  font: var(--type-caption);
+  color: var(--fg-3);
 }
 
 .installed-app-output-quiet,
@@ -697,6 +793,29 @@ button.installed-app-record-line:hover {
 }
 
 @container page (max-width: 664px) {
+  /* The three changes fill a row of their own under the name. */
+  .installed-app-head {
+    flex-wrap: wrap;
+  }
+
+  .installed-app-head-tools {
+    order: 1;
+  }
+
+  .installed-app-head-words {
+    flex-basis: 60%;
+  }
+
+  .installed-app-changes {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .installed-app-changes > *,
+  .installed-app-changes button {
+    flex: 1 1 0 !important;
+  }
+
   .installed-apps-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -754,6 +873,14 @@ button.installed-app-record-line:hover {
   .installed-app-buttons > button {
     flex: 1 1 auto !important;
     min-height: 44px;
+  }
+
+  .installed-app-changes button {
+    height: 40px !important;
+  }
+
+  .installed-app-phase {
+    height: 44px;
   }
 
   .installed-app-head-tools button,

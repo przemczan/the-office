@@ -10,6 +10,8 @@ import {
   runWithOutputSchema,
   serverInstalledAppListSchema,
   statusFieldTrialSchema,
+  type ChangeOperation,
+  type ChangeRequest,
   type CommandsChat,
   type InstalledApp,
   type InstalledAppChange,
@@ -27,6 +29,9 @@ import {
 import { deleteFromApi, deleteFromApiReturning, getFromApi, sendToApi } from "./api-client.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
 import { pagedQueryOptions } from "./pages.ts";
+
+/** How often a run's output is read while it runs: nothing says when it printed more. */
+const RUNNING_OUTPUT_EVERY_MS = 1000;
 
 /** Every Installed app read; a Server's changes make it stale too, as its state shows in them. */
 export const INSTALLED_APPS = ["installed-apps"] as const;
@@ -75,6 +80,8 @@ export const installedAppQueries = {
           runWithOutputSchema,
           signal,
         ),
+      refetchInterval: ({ state }) =>
+        state.data?.ending === null ? RUNNING_OUTPUT_EVERY_MS : false,
     }),
   /** What these Status fields read from the last status, before they are saved. */
   statusFieldTrial: (id: string, fields: StatusFields) =>
@@ -152,6 +159,15 @@ export function readInstalledApp(
     { onlyIfOld },
     newestReadingSchema,
   );
+}
+
+/** Starts Restart, Back up or Update on the Server; the app answered names the run. */
+export function startInstalledAppChange(
+  id: string,
+  operation: ChangeOperation,
+  given: ChangeRequest,
+): Promise<InstalledApp> {
+  return sendToApi("POST", `${appPath(id)}/changes/${operation}`, given, installedAppSchema);
 }
 
 /** Opens a chat with whoever onboards Projects, for them to propose the app's commands. */

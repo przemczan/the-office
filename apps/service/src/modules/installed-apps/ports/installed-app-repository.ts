@@ -12,7 +12,8 @@ export interface InstalledAppRemoval {
   readonly serverName: string;
   readonly removedAt: Date;
   readonly removedBy: UserMention;
-  readonly entries: readonly RecordEntry[];
+  /** From the app as it is removed, held for the transaction. */
+  readonly entriesOf: (app: InstalledApp) => readonly RecordEntry[];
 }
 
 /**
@@ -39,6 +40,9 @@ export abstract class InstalledAppRepository {
     id: string,
     change: (app: InstalledApp) => InstalledAppChange,
   ): Promise<InstalledApp | undefined>;
+
+  /** Gives a run that ended the version read after it. */
+  abstract setVersionAfter(id: string, runId: string, version: string): Promise<void>;
 
   /** Whether it was there to remove. Clears its commands, Notes and Texts to hide. */
   abstract remove(id: string, removal: InstalledAppRemoval): Promise<boolean>;

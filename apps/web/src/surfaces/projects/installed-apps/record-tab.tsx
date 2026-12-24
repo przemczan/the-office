@@ -29,6 +29,7 @@ export function InstalledAppRecordTab(): ReactNode {
         <RecordList
           appId={app.id}
           show={show}
+          runningChange={app.runningChange}
           onOpenRun={(run) => void navigate({ to: ".", search: { run } })}
         />
       </Card>

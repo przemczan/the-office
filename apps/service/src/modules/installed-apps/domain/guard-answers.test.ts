@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runAnswerIn, setupAnswerIn } from "./guard-answers.js";
+import { hasStarted, runAnswerIn, setupAnswerIn } from "./guard-answers.js";
 
 const answered = (firstLine: string, rest: string, timedOut = false) =>
   ({ kind: "answered", firstLine, rest, cutBytes: 0, timedOut }) as const;
@@ -26,11 +26,22 @@ describe("what the guard answers", () => {
       output: "",
       exitCode: 0,
     });
-    expect(runAnswerIn(answered("the-office-guard 1 refused command-changed", "")).kind).toBe(
-      "refused",
-    );
+    expect(runAnswerIn(answered("the-office-guard 1 refused command-changed", ""))).toEqual({
+      kind: "refused",
+      why: "command-changed",
+    });
+    expect(runAnswerIn(answered(started, "one\nthe-office-guard gone\n"))).toEqual({
+      kind: "gone",
+      output: "one",
+    });
     expect(runAnswerIn(answered(started, "half")).kind).toBe("lost");
     expect(runAnswerIn(answered(started, "half", true)).kind).toBe("timed-out");
+  });
+
+  it("says whether the command runs", () => {
+    expect(hasStarted(answered("the-office-guard 2 started", ""))).toBe(true);
+    expect(hasStarted(answered("the-office-guard 2 refused busy", ""))).toBe(false);
+    expect(hasStarted(answered("", ""))).toBe(false);
   });
 
   it("takes only the last line as the guard's own end", () => {

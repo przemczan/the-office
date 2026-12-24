@@ -2,12 +2,23 @@ import { describe, expect, it } from "vitest";
 import {
   hideSecretLookalikes,
   hideTexts,
+  withoutStartOfText,
   lineWithSecret,
   newestPart,
   printable,
 } from "./output-masking.js";
 
 describe("masking a Server's output", () => {
+  it("leaves out an end that may be the start of a text of several lines", () => {
+    const texts = [
+      { id: "1", name: "certificate", value: "one\r\ntwo\r\nthree" },
+      { id: "2", name: "word", value: "ready" },
+    ];
+    expect(withoutStartOfText("Reading it: one\ntwo\n", texts)).toBe("Reading it: ");
+    expect(withoutStartOfText("one\ntwo\nfour\n", texts)).toBe("one\ntwo\nfour\n");
+    expect(withoutStartOfText("rea", texts)).toBe("rea");
+  });
+
   it.each([
     ["DB_PASSWORD=hunter22 next", "DB_PASSWORD=[hidden] next"],
     ['{"api_key": "a b\\"c", "port": 1}', '{"api_key": [hidden], "port": 1}'],

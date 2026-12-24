@@ -5,4 +5,7 @@ export abstract class InstalledAppProjects {
 
   /** Hides the values of the Project's Secret variables, as they are now. */
   abstract maskOf(projectId: string): Promise<(output: string) => string>;
+
+  /** The same for an output still coming: leaves out an end that may be the start of a value. */
+  abstract maskSoFarOf(projectId: string): Promise<(output: string) => string>;
 }

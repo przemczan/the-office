@@ -7,6 +7,14 @@ export type Operation = (typeof OPERATIONS)[number];
 /** The operations that look and change nothing. */
 export type LookOperation = Extract<Operation, "status" | "logs">;
 
+/** The operations that change the app, one at a time. */
+export const CHANGE_OPERATIONS = ["restart", "back-up", "update"] as const satisfies Operation[];
+export type ChangeOperation = (typeof CHANGE_OPERATIONS)[number];
+
+export function isChange(operation: Operation): operation is ChangeOperation {
+  return CHANGE_OPERATIONS.some((change) => change === operation);
+}
+
 export const OPERATION_LABELS: Readonly<Record<Operation, string>> = {
   status: "Status",
   logs: "Logs",

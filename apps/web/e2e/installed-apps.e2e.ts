@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { projectSchema, type Project } from "@the-office/contracts";
-import { addInstalledApp } from "./installed-apps.ts";
+import { addInstalledApp, addInstalledAppRead, setChangeCommands } from "./installed-apps.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
 // A Project's Installed apps (docs/spec/screens/project-page.md, "Installed apps"). No Server is
@@ -170,4 +170,73 @@ test("a command, a Text to hide and the Notes are changed, a line like a secret 
   await expect(page.getByText("Line 3 looks like a secret")).toBeVisible();
   await button(page, "Save it all the same").click();
   await expect(page.getByRole("heading", { name: "Quirks" })).toBeVisible();
+});
+
+test(
+  "an update of a Production app backs up first, and one whose backup fails starts only without it",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const project = await addProject(page.request);
+    const name = newName("home");
+    const id = await addInstalledAppRead(page.request, project.id, name);
+    await page.goto(`/projects/${project.id}/installed-apps/${id}`);
+    await expect(button(page, "Update")).toBeDisabled();
+
+    await setChangeCommands(page.request, id, { "back-up": "shop back-up", update: "shop update" });
+    await button(page, "Update").click();
+    const asking = page.getByRole("dialog", { name: `Update ${name}?` });
+    await expect(asking.getByRole("checkbox")).toBeChecked();
+    await asking.getByRole("button", { name: "Back up and update", exact: true }).click();
+
+    const run = page.getByRole("dialog", { name: `Update on ${name}` });
+    const phase = (label: string): Locator =>
+      run.getByRole("group", { name: "Phases" }).getByRole("button", { name: label });
+    await expect(run.getByRole("group", { name: "Output" })).toContainText("Checking it");
+    await expect(phase("Back up")).toHaveAccessibleName(/Succeeded/);
+    await expect(phase("Update")).toHaveAccessibleName(/Succeeded/);
+    await run.getByRole("button", { name: "Close", exact: true }).last().click();
+
+    await setChangeCommands(page.request, id, { "back-up": "shop back-up --fail" });
+    await button(page, "Update").click();
+    await asking.getByRole("button", { name: "Back up and update", exact: true }).click();
+    await expect(run.getByText("The update didn't start")).toBeVisible();
+    await expect(phase("Back up")).toHaveAccessibleName(/Failed/);
+    await run.getByRole("button", { name: "Update without a backup", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Update without a backup?" })
+      .getByRole("button", { name: "Update without a backup", exact: true })
+      .click();
+    await expect(run.getByText(/backup skipped by you/)).toBeVisible();
+    await expect(run.getByText("Succeeded", { exact: true })).toBeVisible();
+  },
+);
+
+test("a change whose connection is lost says so, holds the others, and is followed to its end", async ({
+  page,
+}) => {
+  const project = await addProject(page.request);
+  const name = newName("home");
+  const id = await addInstalledAppRead(page.request, project.id, name);
+  await setChangeCommands(page.request, id, {
+    restart: "shop restart --drop",
+    "back-up": "shop back-up",
+  });
+  await page.goto(`/projects/${project.id}/installed-apps/${id}`);
+  await button(page, "Restart").click();
+  await page
+    .getByRole("dialog", { name: `Restart ${name}?` })
+    .getByRole("button", { name: "Restart", exact: true })
+    .click();
+
+  const run = page.getByRole("dialog", { name: `Restart on ${name}` });
+  await expect(run.getByText("Connection lost", { exact: true })).toBeVisible();
+  await expect(run.getByText("The command goes on, on the Server.")).toBeVisible();
+  await run.getByRole("button", { name: "Close", exact: true }).last().click();
+  await expect(page.getByText("Connection lost while Restart runs")).toBeVisible();
+  await expect(button(page, "Back up")).toBeDisabled();
+
+  // The Office tries again every 10 seconds.
+  await page.getByRole("link", { name: "Follow it" }).click();
+  await expect(run.getByText("Succeeded", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(run.getByRole("group", { name: "Output" })).toContainText("Checking it");
 });

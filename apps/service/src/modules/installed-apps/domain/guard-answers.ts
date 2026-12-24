@@ -19,13 +19,13 @@ export type GuardExchange =
       readonly timedOut: boolean;
     };
 
-type Answered = Extract<GuardExchange, { kind: "answered" }>;
+export type Answered = Extract<GuardExchange, { kind: "answered" }>;
 
 /** The word each line of the guard's own starts with. */
 export const GUARD_WORD = "the-office-guard";
 
 const FIRST_LINE = new RegExp(`^${GUARD_WORD} (\\d+) (check|started|refused)(?: ([a-z-]+))?$`);
-const LAST_LINE = new RegExp(`(?:^|\\n)${GUARD_WORD} ended (\\d+)\\n?$`);
+const LAST_LINE = new RegExp(`(?:^|\\n)${GUARD_WORD} (?:ended (\\d+)|gone)\\n?$`);
 
 export type SetupAnswer =
   | {
@@ -50,18 +50,29 @@ export function setupAnswerIn({ firstLine, rest }: Answered): SetupAnswer {
 
 export type RunAnswer =
   | { readonly kind: "ended"; readonly output: string; readonly exitCode: number }
-  | { readonly kind: "refused" }
+  /** Why is the guard's own word for it, such as "busy". */
+  | { readonly kind: "refused"; readonly why: string }
+  /** Nothing runs it any more on the Server, and it left no ending. */
+  | { readonly kind: "gone"; readonly output: string }
   | { readonly kind: "timed-out"; readonly output: string }
   | { readonly kind: "lost"; readonly output: string };
 
 /** What a run came to, its output without the guard's own lines. */
 export function runAnswerIn({ firstLine, rest, timedOut }: Answered): RunAnswer {
-  const [, , word] = FIRST_LINE.exec(firstLine) ?? [];
-  if (word === "refused") return { kind: "refused" };
+  const [, , word, why = ""] = FIRST_LINE.exec(firstLine) ?? [];
+  if (word === "refused") return { kind: "refused", why };
   if (word !== "started") return { kind: "lost", output: "" };
   const end = LAST_LINE.exec(rest);
   if (end !== null) {
-    return { kind: "ended", output: rest.slice(0, end.index), exitCode: Number(end[1]) };
+    const output = rest.slice(0, end.index);
+    return end[1] === undefined
+      ? { kind: "gone", output }
+      : { kind: "ended", output, exitCode: Number(end[1]) };
   }
   return { kind: timedOut ? "timed-out" : "lost", output: rest };
+}
+
+/** Whether the guard said that the command runs: what follows is the command's own output. */
+export function hasStarted({ firstLine }: Answered): boolean {
+  return FIRST_LINE.exec(firstLine)?.[2] === "started";
 }

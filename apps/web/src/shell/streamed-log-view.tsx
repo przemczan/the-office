@@ -1,5 +1,12 @@
 import { Switch } from "@the-office/ui";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+  type UIEvent,
+} from "react";
 import { logLinesOf } from "./test-instances/test-instance-words.ts";
 import "./test-instances/test-instances.css";
 
@@ -16,6 +23,29 @@ export interface LogFollowing {
 export function useLogFollowing(): LogFollowing {
   const [follow, setFollow] = useState(true);
   return { follow, setFollow };
+}
+
+/** Keeps a scrolling box at the end of its growing text while followed; scrolling up stops that. */
+export function useFollowedEnd<Box extends HTMLElement>(
+  { follow, setFollow }: LogFollowing,
+  text: string,
+): {
+  readonly ref: RefObject<Box | null>;
+  readonly onScroll: (event: UIEvent<Box>) => void;
+} {
+  const ref = useRef<Box>(null);
+  useLayoutEffect(() => {
+    // Read on whenever the text grows; nothing to follow while it is empty.
+    if (follow && ref.current && text !== "") ref.current.scrollTop = ref.current.scrollHeight;
+  }, [follow, text]);
+  return {
+    ref,
+    onScroll: ({ currentTarget }) => {
+      const fromTheEnd =
+        currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight;
+      if (follow && fromTheEnd > AT_THE_END_PX) setFollow(false);
+    },
+  };
 }
 
 /** The live dot and the Follow switch of a log that is still being written. */
@@ -48,24 +78,10 @@ export function StreamedLogBody({
   readonly children?: ReactNode;
 }): ReactNode {
   const lines = logLinesOf(text);
-  const body = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    // Read on whenever the log grows; nothing to follow while it is empty.
-    if (following.follow && body.current && text !== "")
-      body.current.scrollTop = body.current.scrollHeight;
-  }, [following.follow, text]);
+  const { ref, onScroll } = useFollowedEnd<HTMLDivElement>(following, text);
 
   return (
-    <div
-      ref={body}
-      className="test-instance-log-body"
-      onScroll={({ currentTarget }) => {
-        const fromTheEnd =
-          currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight;
-        if (following.follow && fromTheEnd > AT_THE_END_PX) following.setFollow(false);
-      }}
-    >
+    <div ref={ref} className="test-instance-log-body" onScroll={onScroll}>
       <div className="test-instance-log-lines" role="log" aria-label={label}>
         {lines.length === 0 && read && <p className="task-quiet">Nothing written yet.</p>}
         {lines.map((line, index) => (

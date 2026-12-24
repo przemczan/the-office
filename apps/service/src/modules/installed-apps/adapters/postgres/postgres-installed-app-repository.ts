@@ -31,11 +31,16 @@ import type {
   RecordShows,
   RunEnding,
 } from "../../domain/record.js";
+import type { RunningChange } from "../../domain/running-change.js";
 import {
   InstalledAppRepository,
   type InstalledAppRemoval,
 } from "../../ports/installed-app-repository.js";
-import { installedAppRecordEntries, installedApps } from "./installed-apps.schema.js";
+import {
+  installedAppRecordEntries,
+  installedApps,
+  type StoredRunningChange,
+} from "./installed-apps.schema.js";
 import { isUniqueViolation } from "./postgres-errors.js";
 
 type AppRow = typeof installedApps.$inferSelect;
@@ -121,12 +126,26 @@ export class PostgresInstalledAppRepository extends InstalledAppRepository {
     );
   }
 
+  async setVersionAfter(id: string, runId: string, versionAfter: string): Promise<void> {
+    const { installedAppId, id: entryId } = installedAppRecordEntries;
+    await this.database
+      .update(installedAppRecordEntries)
+      .set({ versionAfter })
+      .where(and(eq(installedAppId, id), eq(entryId, runId)));
+  }
+
   async remove(
     id: string,
-    { serverName, removedAt, removedBy, entries }: InstalledAppRemoval,
+    { serverName, removedAt, removedBy, entriesOf }: InstalledAppRemoval,
   ): Promise<boolean> {
     return this.database.transaction(async (transaction) => {
-      const rows = await transaction
+      const [row] = await transaction
+        .select()
+        .from(installedApps)
+        .where(stillThere(id))
+        .for("update");
+      if (row === undefined) return false;
+      await transaction
         .update(installedApps)
         .set({
           serverId: null,
@@ -136,11 +155,10 @@ export class PostgresInstalledAppRepository extends InstalledAppRepository {
           commands: {},
           notes: "",
           textsToHide: [],
+          runningChange: null,
         })
-        .where(stillThere(id))
-        .returning({ id: installedApps.id });
-      if (rows.length === 0) return false;
-      await addEntries(transaction, entries);
+        .where(eq(installedApps.id, id));
+      await addEntries(transaction, entriesOf(appOf(row)));
       return true;
     });
   }
@@ -272,11 +290,32 @@ async function addEntries(
   transaction: Transaction,
   entries: readonly RecordEntry[],
 ): Promise<void> {
-  if (entries.length === 0) return;
   for (const entry of entries) {
-    if (entry.kind === "operation") await forgetEarlierOutputs(transaction, entry);
+    if (entry.kind === "operation") await addRun(transaction, entry);
+    else await transaction.insert(installedAppRecordEntries).values(entry);
   }
-  await transaction.insert(installedAppRecordEntries).values(entries.map(entryRowOf));
+}
+
+/** Adds a run, or goes on with its entry while it hasn't ended; an ended one never changes here. */
+async function addRun(transaction: Transaction, run: OperationEntry): Promise<void> {
+  await forgetEarlierOutputs(transaction, run);
+  const { endedAt, ending, reason, exitCode, versionBefore, output, cutBytes } = run;
+  await transaction
+    .insert(installedAppRecordEntries)
+    .values(run)
+    .onConflictDoUpdate({
+      target: installedAppRecordEntries.id,
+      set: {
+        endedAt,
+        ending,
+        reason,
+        exitCode,
+        versionBefore,
+        // What was printed before stays when the end came without an output.
+        ...(output !== null && { output, cutBytes }),
+      },
+      setWhere: isNull(installedAppRecordEntries.ending),
+    });
 }
 
 /**
@@ -347,7 +386,7 @@ function shown(installedAppId: string, shows: RecordShows): SQL | undefined {
 }
 
 function columnsOf(app: InstalledApp): Omit<typeof installedApps.$inferInsert, "id"> {
-  const { id: _id, notes, key, setupCheck, status, statusFailure, ...columns } = app;
+  const { id: _id, notes, key, setupCheck, status, statusFailure, runningChange, ...columns } = app;
   return {
     ...columns,
     notes: notes.text,
@@ -357,11 +396,12 @@ function columnsOf(app: InstalledApp): Omit<typeof installedApps.$inferInsert, "
     setupCheck: setupCheck && { ...setupCheck, checkedAt: setupCheck.checkedAt.toISOString() },
     status: status && { ...status, readAt: status.readAt.toISOString() },
     statusFailure: statusFailure && { ...statusFailure, at: statusFailure.at.toISOString() },
+    runningChange: runningChange && storedChangeOf(runningChange),
   };
 }
 
 function appOf(row: AppRow): InstalledApp {
-  const { key, setupCheck, status, statusFailure } = row;
+  const { key, setupCheck, status, statusFailure, runningChange } = row;
   return {
     id: row.id,
     projectId: row.projectId,
@@ -377,8 +417,35 @@ function appOf(row: AppRow): InstalledApp {
     setupCheck: setupCheck && { ...setupCheck, checkedAt: new Date(setupCheck.checkedAt) },
     status: status && { ...status, readAt: new Date(status.readAt) },
     statusFailure: statusFailure && { ...statusFailure, at: new Date(statusFailure.at) },
+    runningChange: runningChange && changeOf(runningChange),
     addedAt: row.addedAt,
     addedBy: row.addedBy,
+  };
+}
+
+function storedChangeOf(change: RunningChange): StoredRunningChange {
+  const { startedAt, askedAt, connectionLost } = change;
+  return {
+    ...change,
+    startedAt: startedAt.toISOString(),
+    askedAt: askedAt && askedAt.toISOString(),
+    connectionLost: connectionLost && {
+      since: connectionLost.since.toISOString(),
+      triedAt: connectionLost.triedAt.toISOString(),
+    },
+  };
+}
+
+function changeOf(stored: StoredRunningChange): RunningChange {
+  const { startedAt, askedAt, connectionLost } = stored;
+  return {
+    ...stored,
+    startedAt: new Date(startedAt),
+    askedAt: askedAt === null ? null : new Date(askedAt),
+    connectionLost: connectionLost && {
+      since: new Date(connectionLost.since),
+      triedAt: new Date(connectionLost.triedAt),
+    },
   };
 }
 
@@ -392,10 +459,6 @@ function removedAppOf(row: AppRow): RemovedInstalledApp {
     removedAt: required(row.removedAt, "removed_at"),
     removedBy: required(row.removedBy, "removed_by"),
   };
-}
-
-function entryRowOf(entry: RecordEntry): typeof installedAppRecordEntries.$inferInsert {
-  return { ...entry };
 }
 
 function entryOf(row: EntryRow): RecordEntry {
@@ -419,6 +482,8 @@ function entryOf(row: EntryRow): RecordEntry {
     backupSkippedBy: row.backupSkippedBy,
     versionBefore: row.versionBefore,
     versionAfter: row.versionAfter,
+    backupRunId: row.backupRunId,
+    updateRunId: row.updateRunId,
     output: row.output,
     cutBytes: row.cutBytes,
   };

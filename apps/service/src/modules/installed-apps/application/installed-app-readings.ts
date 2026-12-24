@@ -1,42 +1,23 @@
 import { randomUUID } from "node:crypto";
-import { Injectable, Optional } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { Schedule } from "../../../platform/schedule/schedule.js";
-import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
-import type { GuardExchange } from "../domain/guard-answers.js";
 import { InstalledAppRefused } from "../domain/installed-app-refused.js";
-import { setupStateOf, withSetupCheck, type SetupCheck } from "../domain/installed-app.js";
-import {
-  didNotStart,
-  exchangeFailure,
-  keepLook,
-  lookResultOf,
-  setupCheckIn,
-  setupFailure,
-  type LookResult,
-} from "../domain/look.js";
+import { setupStateOf } from "../domain/installed-app.js";
+import { keepLook, lookResultOf, setupFailure } from "../domain/look.js";
 import { fingerprintOf, type LookOperation, type OperationCommand } from "../domain/operations.js";
 import type { NewestReading, OperationEntry, RecordAuthor } from "../domain/record.js";
-import { serverState, type HostKey, type Server, type UserMention } from "../domain/server.js";
+import { didNotStart, type RunResult } from "../domain/run-result.js";
+import type { UserMention } from "../domain/server.js";
 import { InstalledAppProjects } from "../ports/installed-app-projects.js";
 import { InstalledAppRepository } from "../ports/installed-app-repository.js";
 import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
-import { ServerConnections } from "../ports/server-connections.js";
 import { InstalledApps, type AppOnServer } from "./installed-apps.js";
-import { Servers, TEST_INSTANCE_CONNECTS_NOWHERE } from "./servers.js";
+import { ServerQuestions, type TrustedApp } from "./server-questions.js";
 
 /** How old a reading may be before opening the app reads it again (spec §2.18, "When status is read"). */
 const READING_AGE_MS = 5 * 60_000;
-/** The guard's `check` runs nothing, so it answers at once or not at all. */
-const CHECK_TIME_LIMIT_SECONDS = 20;
 
 const THE_OFFICE: RecordAuthor = { kind: "office" };
-
-/** An app on a Server whose host key the user confirmed, so it may be talked to. */
-interface TrustedApp extends AppOnServer {
-  readonly hostKey: HostKey;
-}
-
-type SetupChecked = { readonly check: SetupCheck } | { readonly failure: string };
 
 /** Reads the Installed apps on their Servers: the setup check, Status and Logs (spec §2.18). */
 @Injectable()
@@ -47,12 +28,10 @@ export class InstalledAppReadings {
   constructor(
     private readonly apps: InstalledApps,
     private readonly repository: InstalledAppRepository,
-    private readonly servers: Servers,
-    private readonly connections: ServerConnections,
+    private readonly questions: ServerQuestions,
     private readonly projects: InstalledAppProjects,
     private readonly alarm: OfficeFireAlarm,
     private readonly schedule: Schedule,
-    @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
   ) {}
 
   /** Runs Status or Logs for the user who asked; answers the newest, and why this one gave none. */
@@ -60,7 +39,10 @@ export class InstalledAppReadings {
     const found = await this.apps.get(id);
     const command = found.app.commands[operation];
     if (command === undefined) throw new InstalledAppRefused(["No command yet."]);
-    await this.shared(await this.trusted(found), operation, command, { kind: "user", ...user });
+    await this.shared(await this.questions.trusted(found), operation, command, {
+      kind: "user",
+      ...user,
+    });
     return this.apps.newestReading(id, operation);
   }
 
@@ -72,14 +54,31 @@ export class InstalledAppReadings {
     const found = await this.apps.get(id);
     const command = found.app.commands[operation];
     if (command !== undefined && (await this.isDue(found, operation))) {
-      await this.shared(await this.trusted(found), operation, command, THE_OFFICE);
+      await this.shared(await this.questions.trusted(found), operation, command, THE_OFFICE);
     }
     return this.apps.newestReading(id, operation);
   }
 
+  /** Reads Status for The Office around a change; the version it gave, null when it gave none. */
+  async versionNow(id: string, signal: AbortSignal): Promise<string | null> {
+    const found = await this.apps.get(id);
+    const command = found.app.commands.status;
+    if (command === undefined || (await this.alarm.isOn())) return null;
+    const { confirmedHostKey, hostKeyToConfirm } = found.server;
+    if (confirmedHostKey === null || hostKeyToConfirm !== null) return null;
+    const trusted = await this.questions.trusted(found);
+    // One already running may have begun before the change, so it says nothing of now.
+    await this.running.get(runningKey(found.app.id, "status", command));
+    await this.shared(trusted, "status", command, THE_OFFICE, signal);
+    const { status, statusFailure } = (await this.apps.get(id)).app;
+    return statusFailure === null ? (status?.version ?? null) : null;
+  }
+
   /** Check the setup: asks the Server what it has, running nothing of the app. */
   async checkSetup(id: string): Promise<AppOnServer> {
-    const checked = await this.checked(await this.trusted(await this.apps.get(id)));
+    const checked = await this.questions.checkSetup(
+      await this.questions.trusted(await this.apps.get(id)),
+    );
     if ("failure" in checked) throw new InstalledAppRefused([checked.failure]);
     return this.apps.get(id);
   }
@@ -93,32 +92,17 @@ export class InstalledAppReadings {
     return asked === undefined || asked.at.getTime() < oldest;
   }
 
-  /** Refuses what may not connect at all: the fire alarm on, or a host key that waits. */
-  private async trusted({ app, server }: AppOnServer): Promise<TrustedApp> {
-    if (await this.alarm.isOn()) throw new InstalledAppRefused(["The fire alarm is on."]);
-    if (server.confirmedHostKey === null) {
-      throw new InstalledAppRefused([
-        `Confirm the host key of ${server.name} first, under Settings › Servers.`,
-      ]);
-    }
-    if (server.hostKeyToConfirm !== null) {
-      throw new InstalledAppRefused([
-        `${server.name} answers with another host key than the confirmed one. Look at it under Settings › Servers.`,
-      ]);
-    }
-    return { app, server, hostKey: server.confirmedHostKey };
-  }
-
   private shared(
     trusted: TrustedApp,
     operation: LookOperation,
     command: OperationCommand,
     by: RecordAuthor,
+    signal?: AbortSignal,
   ): Promise<OperationEntry> {
-    const key = `${trusted.app.id} ${operation} ${fingerprintOf(command)}`;
+    const key = runningKey(trusted.app.id, operation, command);
     const running = this.running.get(key);
     if (running !== undefined) return running;
-    const reading = this.look(trusted, operation, command, by).finally(() =>
+    const reading = this.look(trusted, operation, command, by, signal).finally(() =>
       this.running.delete(key),
     );
     this.running.set(key, reading);
@@ -130,11 +114,12 @@ export class InstalledAppReadings {
     operation: LookOperation,
     command: OperationCommand,
     by: RecordAuthor,
+    signal?: AbortSignal,
   ): Promise<OperationEntry> {
     const { app } = trusted;
     const id = randomUUID();
     const startedAt = this.schedule.now();
-    const result = await this.resultOf(trusted, operation, command);
+    const result = await this.resultOf(trusted, operation, command, signal);
     const endedAt = this.schedule.now();
     const hideProjectSecrets = await this.projects.maskOf(app.projectId);
     let entry: OperationEntry | undefined;
@@ -152,56 +137,20 @@ export class InstalledAppReadings {
     trusted: TrustedApp,
     operation: LookOperation,
     command: OperationCommand,
-  ): Promise<LookResult> {
-    const checked = await this.checked(trusted);
+    signal: AbortSignal | undefined,
+  ): Promise<RunResult> {
+    const checked = await this.questions.checkSetup(trusted, signal);
     if ("failure" in checked) return didNotStart(checked.failure);
     const failure = setupFailure(trusted.app, operation, checked.check);
     if (failure !== undefined) return didNotStart(failure);
     const request = `${operation} ${fingerprintOf(command)}`;
-    const exchange = await this.ask(trusted, request, command.timeLimitSeconds);
+    const exchange = await this.questions.ask(trusted, request, command.timeLimitSeconds, {
+      signal,
+    });
     return lookResultOf(exchange, command, trusted.server.name);
   }
+}
 
-  /** Asks the guard what the Server has, and keeps the answer with the app. */
-  private async checked(trusted: TrustedApp): Promise<SetupChecked> {
-    const { app, server } = trusted;
-    const exchange = await this.ask(trusted, "check", CHECK_TIME_LIMIT_SECONDS);
-    const check = setupCheckIn(exchange, this.schedule.now());
-    if (check === undefined) {
-      // Only an exchange without an answer leaves no check.
-      return {
-        failure:
-          exchange.kind === "answered"
-            ? "The Server gave no answer."
-            : exchangeFailure(exchange, server.name),
-      };
-    }
-    await this.apps.changed(app.id, (held) => ({
-      app: withSetupCheck(held, check, app.key.publicKey),
-      entries: [],
-    }));
-    return { check };
-  }
-
-  private async ask(
-    { app, server, hostKey }: TrustedApp,
-    request: string,
-    timeLimitSeconds: number,
-  ): Promise<GuardExchange> {
-    if (this.testInstance.on) {
-      return { kind: "unreachable", reason: TEST_INSTANCE_CONNECTS_NOWHERE };
-    }
-    const { id: installedAppId, account } = app;
-    const { address, port } = server;
-    const target = { installedAppId, account, address, port, hostKey };
-    const exchange = await this.connections.ask(target, request, timeLimitSeconds);
-    await this.tellServer(server, exchange);
-    return exchange;
-  }
-
-  /** What an exchange shows of the Server itself is found by its own connection test. */
-  private async tellServer(server: Server, { kind }: GuardExchange): Promise<void> {
-    const failed = kind === "unreachable" || kind === "host-key-changed";
-    if (failed || serverState(server) === "unreachable") await this.servers.test(server.id);
-  }
+function runningKey(id: string, operation: LookOperation, command: OperationCommand): string {
+  return `${id} ${operation} ${fingerprintOf(command)}`;
 }

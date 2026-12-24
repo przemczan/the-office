@@ -4,7 +4,7 @@
 
 - The Servers (`Servers` on `servers`): the Office-wide list, each one's confirmed host key, the host key that waits for the user, and its connection test.
 - `domain/server.ts` judges every answer: the state is derived (`serverState`), never stored.
-- The Installed apps (`InstalledApps`): settings, Notes, Texts to hide, key and record; `InstalledAppReadings` runs the setup check, Status and Logs. Restart, Back up and Update, permissions and Full access are later Tasks.
+- The Installed apps (`InstalledApps`): settings, Notes, Texts to hide, key and record; `InstalledAppReadings` runs the setup check, Status and Logs; `InstalledAppChanges` runs Restart, Back up and Update. Permissions and Full access are later Tasks.
 - What goes on a Server: `domain/server-setup.ts` writes the setup and removal commands, `domain/setup-scripts/` the guard and what runs a command there.
 - The chats that propose an app's commands (`CommandChats` on `installed_app_command_chats`) and the Office tool `propose_installed_app_commands`.
 
@@ -26,6 +26,9 @@
 - Of `propose_installed_app_commands` only `check` sees the session (`draft` and `applyFor` don't), so every Thread but the app's own chat is refused there. Its Authority row takes Proposal or Never alone, so the call never runs.
 
 - The fingerprint is worked out twice, by `fingerprintOf` and by the guard from its files: change one with the other, and raise `SETUP_VERSION` whenever a script on the Server changes.
+- A change's run on the Server is found by its id (`<runs>/<operation>/<id>.output`, then `.exit`). Root writes only in folders of root's there; keep it so, or the account could have root write through a link.
+- The change running now is kept with the app (`running_change`), its entry in the record from the click on. One loop per app follows it (`goOn`): only the start sends the operation, every later try sends `follow`, and only `startOnServer` before `askedAt` may say nothing ran.
+- An entry is written over only while its `ending` is null. While a change runs only whole lines of its output are kept, and no event tells of them: the page polls the open run.
 - An output is masked whole before it is cut or kept; a look cut off never replaces the last that ended.
 
 ## Spec
@@ -61,6 +64,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `POST /installed-apps/:id/setup-check`: InstalledAppsController.checkSetup
 - `GET /installed-apps/:id/readings/:operation`: InstalledAppsController.newestReading
 - `POST /installed-apps/:id/readings/:operation`: InstalledAppsController.readOnServer
+- `POST /installed-apps/:id/changes/:operation`: InstalledAppsController.startChange
 - `GET /installed-apps/:id/record`: InstalledAppsController.record
 - `GET /installed-apps/:id/record/:entryId`: InstalledAppsController.run
 - `GET /servers`: ServersController.list
@@ -94,7 +98,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `server-refusals.filter.ts`: ServerRefusalsFilter
 - `server-responses.ts`: toServerResponse
 - `servers.controller.ts`: ServersController
-- Tests: installed-apps.controller.test.ts, servers.controller.test.ts
+- Tests: installed-app-changes.test.ts, installed-apps.controller.test.ts, servers.controller.test.ts
 
 ### adapters/office-tools/
 
@@ -103,7 +107,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 
 ### adapters/postgres/
 
-- `installed-apps.schema.ts`: StoredConfirmedHostKey, servers, StoredKey, StoredSetupCheck, StoredStatus, StoredStatusFailure, installedApps, installedAppRecordEntries, installedAppCommandChats
+- `installed-apps.schema.ts`: StoredConfirmedHostKey, servers, StoredKey, StoredSetupCheck, StoredStatus, StoredStatusFailure, StoredRunningChange, installedApps, installedAppRecordEntries, installedAppCommandChats
 - `postgres-command-chat-repository.ts`: PostgresCommandChatRepository
 - `postgres-errors.ts`: isUniqueViolation
 - `postgres-installed-app-repository.ts`: PostgresInstalledAppRepository
@@ -134,22 +138,27 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 ### application/
 
 - `command-chats.ts`: CommandsChat, CommandChats
+- `installed-app-changes.ts`: InstalledAppChanges
 - `installed-app-readings.ts`: InstalledAppReadings
 - `installed-apps.ts`: AppOnServer, NotesHeld, InstalledApps
+- `latest-at-most.ts`: LatestAtMost
+- `server-questions.ts`: TrustedApp, SetupChecked, ServerQuestions
 - `servers.ts`: TEST_INSTANCE_CONNECTS_NOWHERE, Servers
 
 ### domain/
 
 - `commands-chat.ts`: PROPOSE_COMMANDS_TOOL, commandsChatTitle, commandsChatDraft
-- `guard-answers.ts`: GuardExchange, GUARD_WORD, SetupAnswer, setupAnswerIn, RunAnswer, runAnswerIn
+- `guard-answers.ts`: GuardExchange, Answered, GUARD_WORD, SetupAnswer, setupAnswerIn, RunAnswer, runAnswerIn, hasStarted
 - `installed-app-events.ts`: InstalledAppChanged
 - `installed-app-refused.ts`: InstalledAppRefused, InstalledAppNotFound, ProjectNotFound, appNameTaken
 - `installed-app.ts`: InstalledAppMark, MARK_LABELS, AppKey, SetupCheck, Notes, InstalledApp, RemovedInstalledApp, SetupState, InstalledAppChange, ChangeMade, CommandChanges, NewInstalledApp, addInstalledApp, renameOrMark, changeCommands, commandSettings, commandSettingLabel, changeNotes, addTextToHide, removeTextToHide, replaceKey, removalEntries, withSetupCheck, setupStateOf, isOnServer, Setting
-- `look.ts`: LookResult, Look, KeptLook, DID_NOT_FINISH, setupCheckIn, exchangeFailure, setupFailure, didNotStart, lookResultOf, keepLook
-- `operations.ts`: OPERATIONS, Operation, LookOperation, OPERATION_LABELS, RunAs, OperationCommand, Commands, fingerprintOf, sameCommand, commandWords, timeLimitWords
-- `output-masking.ts`: TextToHide, OUTPUT_KEPT_BYTES, printable, hideTexts, hideSecretLookalikes, lineWithSecret, newestPart
+- `look.ts`: Look, KeptLook, DID_NOT_FINISH, setupCheckIn, exchangeFailure, setupFailure, lookResultOf, keepLook
+- `operations.ts`: OPERATIONS, Operation, LookOperation, CHANGE_OPERATIONS, ChangeOperation, isChange, OPERATION_LABELS, RunAs, OperationCommand, Commands, fingerprintOf, sameCommand, commandWords, timeLimitWords
+- `output-masking.ts`: TextToHide, OUTPUT_KEPT_BYTES, printable, hideTexts, withoutStartOfText, hideSecretLookalikes, lineWithSecret, newestPart
 - `proposed-commands.ts`: ProposedCommand, ProposedCommands, ProposedSetting, changesOf, proposedSettings, replacedBy
 - `record.ts`: RecordAuthor, RunEnding, OperationEntry, SettingEntry, RecordEntry, NewestReading, RecordShows, ListedEntry, LOOKS_KEPT_MS, OUTPUT_KEPT_MS, questionHintFor
+- `run-result.ts`: RunResult, KeptOutput, didNotStart, endedWith, keptOutput, keptOutputSoFar
+- `running-change.ts`: RunningChange, ConnectionLost, UpdateAfter, ChangeAsked, startChange, busyWords, followedUntil, askingServer, withOutputSoFar, withConnectionLost, ChangeOutcome, outcomeOfStart, outcomeOfFollowing, lostForGood, endChange, endOnRemoval
 - `server-events.ts`: ServerAdded, ServerChanged, ServerRemoved
 - `server-refused.ts`: ServerRefused, ServerNotFound, nameTaken, appsOnServer
 - `server-setup.ts`: accountFor, setupCommandFor, removalCommandFor, SETUP_VERSION, ServerSetup
@@ -161,7 +170,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 ### domain/setup-scripts/
 
 - `fake-server.fixtures.ts`: Ran, Answered, Connection, scriptOf, FakeServer
-- `guard-scripts.ts`: SETUP_VERSION, guardScript, runScript, operationScript
+- `guard-scripts.ts`: SETUP_VERSION, guardScript, runScript, changeScript, keepScript, operationScript
 - `removal-block.ts`: removalBlock
 - `setup-block.ts`: ServerSetup, setupBlock
 - `shell-text.ts`: quoted, nameInComment, pasteableBlock, ServerPlaces, SERVER_PLACES, placesOf, ACCOUNT_COMMENT, openingLines
@@ -172,6 +181,6 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `installed-app-projects.ts`: InstalledAppProjects
 - `installed-app-repository.ts`: InstalledAppRemoval, InstalledAppRepository
 - `office-fire-alarm.ts`: OfficeFireAlarm
-- `server-connections.ts`: GuardTarget, ServerConnections
+- `server-connections.ts`: GuardTarget, AskOptions, ServerConnections
 - `server-keys.ts`: ServerKeys
 - `server-repository.ts`: ServerRepository

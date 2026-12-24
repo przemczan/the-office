@@ -39,6 +39,9 @@ export interface OperationEntry extends EntryBase {
   readonly backupSkippedBy: UserMention | null;
   readonly versionBefore: string | null;
   readonly versionAfter: string | null;
+  /** An update's backup before it, and a backup's update after it. */
+  readonly backupRunId: string | null;
+  readonly updateRunId: string | null;
   /** Masked before it came here; null once no longer kept, or when nothing ran. */
   readonly output: string | null;
   readonly cutBytes: number;

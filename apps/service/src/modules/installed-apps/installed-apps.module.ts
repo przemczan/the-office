@@ -14,8 +14,10 @@ import { InstalledAppWebEvents } from "./adapters/websocket/installed-app-web-ev
 import { ServerWebEvents } from "./adapters/websocket/server-web-events.js";
 import { WorkFireAlarm } from "./adapters/work/work-fire-alarm.js";
 import { CommandChats } from "./application/command-chats.js";
+import { InstalledAppChanges } from "./application/installed-app-changes.js";
 import { InstalledAppReadings } from "./application/installed-app-readings.js";
 import { InstalledApps } from "./application/installed-apps.js";
+import { ServerQuestions } from "./application/server-questions.js";
 import { Servers } from "./application/servers.js";
 import { CommandChatRepository, CommandChatThreads } from "./ports/command-chats.js";
 import { InstalledAppProjects } from "./ports/installed-app-projects.js";
@@ -51,9 +53,11 @@ export class InstalledAppsModule {
         { provide: CommandChatThreads, useClass: ConversationsCommandChatThreads },
         CommandChats,
         InstalledAppOfficeTools,
+        InstalledAppChanges,
         InstalledAppReadings,
         InstalledApps,
         InstalledAppWebEvents,
+        ServerQuestions,
         Servers,
         ServerWebEvents,
       ],

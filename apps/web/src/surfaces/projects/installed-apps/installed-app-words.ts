@@ -27,9 +27,14 @@ export const OPERATIONS: readonly {
 ];
 
 const LABELS = new Map(OPERATIONS.map(({ key, label }) => [key, label]));
+const ICONS = new Map(OPERATIONS.map(({ key, icon }) => [key, icon]));
 
 export function operationLabel(operation: InstalledAppOperation): string {
   return LABELS.get(operation) ?? operation;
+}
+
+export function operationIcon(operation: InstalledAppOperation): string {
+  return ICONS.get(operation) ?? "terminal";
 }
 
 export const RUN_AS_WORDS: Readonly<Record<RunAs, string>> = {

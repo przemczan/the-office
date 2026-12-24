@@ -30,6 +30,8 @@ import { ANOTHER_ED25519_KEY, ED25519_KEY } from "./server.fixtures.js";
 import { FakeServer, scriptOf } from "./setup-scripts/fake-server.fixtures.js";
 
 const ACCOUNT = "office-shop-a1b2";
+const RUN = "0f0e0d0c-0b0a-4908-8706-050403020100";
+const ANOTHER_RUN = "1f0e0d0c-0b0a-4908-8706-050403020100";
 const NO_COMMAND_FINGERPRINT = "0".repeat(64);
 
 /** What would run part of itself, or end the block, were it not embedded as plain text. */
@@ -54,6 +56,11 @@ function setupOf(commands: Commands, others: Partial<ServerSetup> = {}): ServerS
     commands,
     ...others,
   };
+}
+
+/** What The Office asks the guard to start a change with. */
+function start(operation: "restart" | "update", given: OperationCommand, runId = RUN): string {
+  return `${operation} ${fingerprintOf(given)} ${runId}`;
 }
 
 /** An interactive shell replaces `!word` as it is pasted; `! `, `!=` and one ending a line it doesn't. */
@@ -134,7 +141,7 @@ describe("the server setup", () => {
       const commands = { status: command("true"), update: command("true", "root") };
       setUp(commands);
 
-      for (const name of ["guard", "run", "status"]) {
+      for (const name of ["guard", "run", "change", "keep", "status", "update"]) {
         expect(shellcheck(readFileSync(join(folder(), name), "utf8"))).toBe("");
       }
       expect(shellcheck(scriptOf(setupCommandFor(setupOf(commands))))).toBe("");
@@ -172,7 +179,9 @@ describe("the server setup", () => {
       setUp({ logs }, { publicKey: ANOTHER_ED25519_KEY });
 
       expect(readdirSync(folder()).toSorted()).toEqual([
+        "change",
         "guard",
+        "keep",
         "logs",
         "logs.command",
         "logs.run-as",
@@ -242,6 +251,7 @@ describe("the server setup", () => {
       }
       expect(readdirSync(server.places.homes)).toEqual([]);
       expect(readdirSync(server.places.sudoersFolder)).toEqual([]);
+      expect(existsSync(server.places.runs)).toBe(false);
       expect(readdirSync(server.places.programs)).toEqual(["office-other-c3d4"]);
       expect(server.calls()).toContain(`pkill -KILL -u ${ACCOUNT}`);
       expect(server.calls().filter((call) => call.startsWith("userdel"))).toHaveLength(1);
@@ -285,6 +295,11 @@ describe("the server setup", () => {
         `${right};id`,
         ` ${right}`,
         right.toUpperCase(),
+        `restart ${fingerprintOf(restart)} ../../../../../../../../../../../etc/a`,
+        `status ${fingerprintOf(status)} ${RUN}`,
+        `restart ${NO_COMMAND_FINGERPRINT} ${RUN}`,
+        `follow status ${RUN}`,
+        `follow restart ${RUN}`,
         "check\n",
         "check;id",
         "check $(id)",
@@ -294,7 +309,7 @@ describe("the server setup", () => {
       const answers = await Promise.all(requests.map((request) => server.ask(ACCOUNT, request)));
 
       expect(answers.map((answer) => runAnswerIn(answer))).toEqual(
-        requests.map(() => ({ kind: "refused" })),
+        requests.map(() => ({ kind: "refused", why: expect.any(String) })),
       );
       expect(answers.every(({ rest }) => rest === "")).toBe(true);
       expect(existsSync(ran)).toBe(false);
@@ -376,6 +391,87 @@ describe("the server setup", () => {
         await connection.answer;
       },
     );
+  });
+
+  describe("a change", () => {
+    it.each(["account", "root"] as const)(
+      "run as %s has the environment every command has, and says how it ended",
+      async (runAs) => {
+        const update = command(
+          'echo "$HOME ${LEAKED-none} $PAGER"; ls /proc/self/fd | wc -l; echo oops >&2; exit 3',
+          runAs,
+        );
+        setUp({ update });
+
+        expect(runAnswerIn(await server.ask(ACCOUNT, start("update", update)))).toEqual({
+          kind: "ended",
+          output: "/home/runner none cat\n4\noops\n",
+          exitCode: 3,
+        });
+      },
+    );
+
+    it("goes on without its connection, and is followed again from its start", async () => {
+      const go = join(server.root, "go");
+      const update = command(
+        `echo first; until [[ -e '${go}' ]]; do sleep 0.05; done; echo second; printf last`,
+      );
+      setUp({ update });
+      const connection = server.connect(ACCOUNT, start("update", update));
+      const output = join(server.places.runs, ACCOUNT, "update", `${RUN}.output`);
+      await expect
+        .poll(() => existsSync(output) && readFileSync(output, "utf8"), { timeout: 5_000 })
+        .toBe("first\n");
+      connection.close();
+      expect(runAnswerIn(await connection.answer)).toMatchObject({ kind: "lost" });
+
+      const following = server.ask(ACCOUNT, `follow update ${RUN}`);
+      writeFileSync(go, "");
+
+      const ended = { kind: "ended", output: "first\nsecond\nlast", exitCode: 0 };
+      expect(runAnswerIn(await following)).toEqual(ended);
+      expect(runAnswerIn(await server.ask(ACCOUNT, `follow update ${RUN}`))).toEqual(ended);
+    });
+
+    it("runs one at a time, once each, and keeps the newest of its operation", async () => {
+      const go = join(server.root, "go");
+      const ran = join(server.root, "ran");
+      const update = command(
+        `echo x >>'${ran}'; until [[ -e '${go}' ]]; do sleep 0.05; done; echo updated`,
+      );
+      const restart = command("echo restarted");
+      setUp({ update, restart });
+      const updating = server.ask(ACCOUNT, start("update", update));
+      await expect.poll(() => existsSync(ran), { timeout: 5_000 }).toBe(true);
+
+      const refused = await server.ask(ACCOUNT, start("restart", restart, ANOTHER_RUN));
+      const again = server.ask(ACCOUNT, start("update", update));
+      expect(runAnswerIn(refused)).toEqual({ kind: "refused", why: "busy" });
+      writeFileSync(go, "");
+      for (const answer of [await updating, await again]) {
+        expect(runAnswerIn(answer)).toMatchObject({ kind: "ended", output: "updated\n" });
+      }
+      expect(readFileSync(ran, "utf8")).toBe("x\n");
+
+      await server.ask(ACCOUNT, start("restart", restart));
+      await server.ask(ACCOUNT, start("restart", restart, ANOTHER_RUN));
+      const kept = readdirSync(join(server.places.runs, ACCOUNT, "restart")).toSorted();
+      expect(kept).toEqual([`${ANOTHER_RUN}.exit`, `${ANOTHER_RUN}.output`]);
+      expect(runAnswerIn(await server.ask(ACCOUNT, `follow restart ${RUN}`))).toEqual({
+        kind: "refused",
+        why: "no-run",
+      });
+    });
+
+    it("says when what ran it is gone with no ending, as after a restart of the Server", async () => {
+      const update = command("echo half; kill -KILL $PPID");
+      setUp({ update });
+
+      expect(runAnswerIn(await server.ask(ACCOUNT, start("update", update)))).toEqual({
+        kind: "gone",
+        output: "half\n",
+      });
+    });
   });
 });
 

@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { InstalledApp } from "@the-office/contracts";
-import { Alert, Button, Icon } from "@the-office/ui";
+import { Alert, Button, Card, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { InstalledAppHealthNow } from "../../../shell/installed-apps/installed-app-parts.tsx";
 import { MarkdownText } from "../../../shell/markdown-text.tsx";
@@ -11,15 +11,21 @@ import { GetItRunning } from "./get-it-running.tsx";
 import { useOpenInstalledApp } from "./installed-app-context.ts";
 import { isNew, READ_AGAIN } from "./installed-app-words.ts";
 import { MaskedOutput, type OutputMark } from "./masked-output.tsx";
+import { RecordList } from "./record-list.tsx";
 import { useNewestReading } from "./use-readings.ts";
 
-/** An open app's Overview: its status, what Agents may do and its Notes, or a new app's first steps. */
+const LAST_RUNS = 3;
+
+/** An open app's Overview: its status and last runs, what Agents may do and its Notes, or a new app's first steps. */
 export function InstalledAppOverviewTab(): ReactNode {
   const app = useOpenInstalledApp();
   if (isNew(app)) return <GetItRunning app={app} />;
   return (
     <div className="installed-app-columns">
-      <StatusCard app={app} />
+      <div className="installed-app-column">
+        <StatusCard app={app} />
+        <LastRunsCard app={app} />
+      </div>
       <div className="installed-app-column">
         <ProjectBlock icon="shield" title="What Agents may do">
           <p className="project-block-text">
@@ -103,6 +109,41 @@ function StatusCard({ app }: { readonly app: InstalledApp }): ReactNode {
         {run && <MaskedOutput run={run} label="Status output" marks={marksOf(app)} />}
       </div>
     </ProjectBlock>
+  );
+}
+
+/** The newest changes, each opening its run. */
+function LastRunsCard({ app }: { readonly app: InstalledApp }): ReactNode {
+  const navigate = useNavigate();
+  return (
+    <div className="installed-app-record-card">
+      <Card
+        padding="none"
+        title={
+          <span className="project-block-title">
+            <Icon name="history" size={15} strokeWidth={1.6} />
+            Last runs
+          </span>
+        }
+        actions={
+          <Link
+            className="project-block-link"
+            to="/projects/$projectId/installed-apps/$installedAppId/record"
+            params={{ projectId: app.projectId, installedAppId: app.id }}
+          >
+            The whole record
+          </Link>
+        }
+      >
+        <RecordList
+          appId={app.id}
+          show="changes"
+          runningChange={app.runningChange}
+          newest={LAST_RUNS}
+          onOpenRun={(run) => void navigate({ to: ".", search: { run } })}
+        />
+      </Card>
+    </div>
   );
 }
 

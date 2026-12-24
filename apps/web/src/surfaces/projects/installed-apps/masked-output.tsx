@@ -1,6 +1,7 @@
 import type { RunWithOutput } from "@the-office/contracts";
-import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { sizeWords } from "../../../shell/files-spaces/files-space-words.ts";
+import { useFollowedEnd, type LogFollowing } from "../../../shell/streamed-log-view.tsx";
 
 /** What a text of the output was read as, marked where a line shows it. */
 export interface OutputMark {
@@ -16,25 +17,26 @@ const MASKED = /(\[hidden\]|\[secret [^\]\n]+\])/;
 /**
  * What a command printed, as the service masked it: what is hidden drawn as such, the texts version
  * and health were read from marked, and how much of its start was left out. `newestLast` opens it
- * at its end, as a log is read.
+ * at its end, as a log is read; `following` is for one still being printed.
  */
 export function MaskedOutput({
   run,
   label,
   marks = [],
   newestLast = false,
+  following,
 }: {
   readonly run: Pick<RunWithOutput, "output" | "cutBytes" | "exitCode">;
   readonly label: string;
   readonly marks?: readonly OutputMark[];
   readonly newestLast?: boolean;
+  readonly following?: LogFollowing;
 }): ReactNode {
-  const box = useRef<HTMLPreElement>(null);
   const { output, cutBytes, exitCode } = run;
-  useLayoutEffect(() => {
-    if (newestLast && output !== null && box.current)
-      box.current.scrollTop = box.current.scrollHeight;
-  }, [newestLast, output]);
+  const { ref, onScroll } = useFollowedEnd<HTMLPreElement>(
+    following ?? { follow: newestLast, setFollow: () => undefined },
+    output ?? "",
+  );
   if (output === null) return <p className="installed-app-quiet">Its output isn&apos;t kept.</p>;
   return (
     <>
@@ -43,9 +45,18 @@ export function MaskedOutput({
           Its newest part: {sizeWords(cutBytes)} before it was left out.
         </p>
       )}
-      <pre ref={box} className="installed-app-output" tabIndex={0} role="group" aria-label={label}>
+      <pre
+        ref={ref}
+        className="installed-app-output"
+        tabIndex={0}
+        role="group"
+        aria-label={label}
+        onScroll={onScroll}
+      >
         {output === "" ? (
-          <span className="installed-app-output-quiet">It printed nothing.</span>
+          <span className="installed-app-output-quiet">
+            {following ? "Nothing printed yet." : "It printed nothing."}
+          </span>
         ) : marks.length === 0 ? (
           <Masked text={output} />
         ) : (

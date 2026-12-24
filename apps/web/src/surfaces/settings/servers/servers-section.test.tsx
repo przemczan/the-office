@@ -191,6 +191,7 @@ describe("Settings › Servers", () => {
             setup: { state: "not-set-up", outOfDate: [], earlierVersion: false, checkedAt: null },
             status: null,
             statusFailure: null,
+            runningChange: null,
             operationsWithCommand: [],
           },
         ],

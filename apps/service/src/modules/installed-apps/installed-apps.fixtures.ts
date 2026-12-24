@@ -17,6 +17,11 @@ export class OneProject extends InstalledAppProjects {
   maskOf(): Promise<(output: string) => string> {
     return Promise.resolve((output) => output.replaceAll("project-secret-value", "[secret TOKEN]"));
   }
+
+  /** Its secret is of one line, so whole lines hold no part of it. */
+  maskSoFarOf(): Promise<(output: string) => string> {
+    return this.maskOf();
+  }
 }
 
 export class SwitchedAlarm extends OfficeFireAlarm {

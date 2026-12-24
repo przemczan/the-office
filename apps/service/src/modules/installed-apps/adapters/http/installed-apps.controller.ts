@@ -14,6 +14,8 @@ import {
   UseFilters,
 } from "@nestjs/common";
 import {
+  changeOperationOfSchema,
+  changeRequestSchema,
   installedAppChangeSchema,
   installedAppCommandChangeSchema,
   installedAppIdSchema,
@@ -28,6 +30,8 @@ import {
   recordQuerySchema,
   statusFieldsSchema,
   textToHideOfSchema,
+  type ChangeOperationOf,
+  type ChangeRequest,
   type CommandsChat,
   type InstalledApp,
   type InstalledAppChange,
@@ -56,6 +60,7 @@ import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { pageRequested, toPageResponse } from "../../../../platform/http/page-cursors.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { CommandChats } from "../../application/command-chats.js";
+import { InstalledAppChanges } from "../../application/installed-app-changes.js";
 import { InstalledAppReadings } from "../../application/installed-app-readings.js";
 import { InstalledApps } from "../../application/installed-apps.js";
 import { InstalledAppRefusalsFilter } from "./installed-app-refusals.filter.js";
@@ -76,6 +81,7 @@ export class InstalledAppsController {
   constructor(
     private readonly apps: InstalledApps,
     private readonly readings: InstalledAppReadings,
+    private readonly changes: InstalledAppChanges,
     private readonly commandChats: CommandChats,
   ) {}
 
@@ -241,6 +247,19 @@ export class InstalledAppsController {
       onlyIfOld
         ? await this.readings.readIfOld(id, operation)
         : await this.readings.read(id, operation, userOf(signedIn)),
+    );
+  }
+
+  /** Starts Restart, Back up or Update; what it prints comes in its entry of the record. */
+  @Post("installed-apps/:id/changes/:operation")
+  @HttpCode(HttpStatus.ACCEPTED)
+  async startChange(
+    @Param(new ContractPipe(changeOperationOfSchema)) { id, operation }: ChangeOperationOf,
+    @Body(new ContractPipe(changeRequestSchema)) request: ChangeRequest,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<InstalledApp> {
+    return toInstalledApp(
+      await this.changes.start(id, { operation, ...request }, userOf(signedIn)),
     );
   }
 

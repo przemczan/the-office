@@ -4,6 +4,7 @@ import type {
   NewestReading,
   RecordEntry,
   RemovedInstalledApp,
+  RunningChange,
   RunWithOutput,
   StatusReading,
 } from "@the-office/contracts";
@@ -19,6 +20,10 @@ import type {
   NewestReading as NewestReadingRecord,
   OperationEntry,
 } from "../../domain/record.js";
+import {
+  followedUntil,
+  type RunningChange as RunningChangeRecord,
+} from "../../domain/running-change.js";
 import { serverState } from "../../domain/server.js";
 import { removalCommandFor, setupCommandFor } from "../../domain/server-setup.js";
 import type { StatusReading as StatusReadingRecord } from "../../domain/status-reading.js";
@@ -45,6 +50,7 @@ export function toInstalledAppSummary({ app, server }: AppOnServer): InstalledAp
     },
     status: status && { ...toStatusReading(status), readAt: status.readAt.toISOString() },
     statusFailure: statusFailure && { ...statusFailure, at: statusFailure.at.toISOString() },
+    runningChange: app.runningChange && toRunningChange(app.runningChange),
     operationsWithCommand: OPERATIONS.filter((operation) => commands[operation] !== undefined),
   };
 }
@@ -135,7 +141,25 @@ function toOperationEntry(
     backupSkippedBy: entry.backupSkippedBy,
     versionBefore: entry.versionBefore,
     versionAfter: entry.versionAfter,
+    backupRunId: entry.backupRunId,
+    updateRunId: entry.updateRunId,
     hasOutput: entry.hasOutput,
+  };
+}
+
+function toRunningChange(change: RunningChangeRecord): RunningChange {
+  const { runId, operation, by, startedAt, connectionLost, updateAfter } = change;
+  return {
+    runId,
+    operation,
+    by,
+    startedAt: startedAt.toISOString(),
+    followedUntil: followedUntil(change).toISOString(),
+    connectionLost: connectionLost && {
+      since: connectionLost.since.toISOString(),
+      triedAt: connectionLost.triedAt.toISOString(),
+    },
+    updateRunId: updateAfter?.runId ?? null,
   };
 }
 

@@ -95,7 +95,7 @@
 - `git-host.ts`: E2E_GIT_HOST, E2E_GIT_HOST_FOLDER, gitHostVariables, serveRepository, branchOnHost
 - `initiative.phone.e2e.ts`
 - `installed-apps.e2e.ts`
-- `installed-apps.ts`: LONG_COMMAND, addInstalledApp, addInstalledAppRead
+- `installed-apps.ts`: LONG_COMMAND, addInstalledApp, setChangeCommands, addInstalledAppRead
 - `live-view.e2e.ts`
 - `mcp-servers.e2e.ts`
 - `no-sideways-scroll.phone.e2e.ts`

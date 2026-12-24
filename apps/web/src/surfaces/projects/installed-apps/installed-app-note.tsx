@@ -1,20 +1,24 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { InstalledApp } from "@the-office/contracts";
+import type { InstalledApp, RunningChange } from "@the-office/contracts";
 import { Alert, Button, Icon, type AlertProps } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { nowQueries } from "../../../api/notifications.ts";
 import { testServerConnection, useTakeAnsweredServer } from "../../../api/servers.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { testedWords } from "../../../shell/server-words.ts";
-import { momentWords } from "../../../shell/time.ts";
+import { durationWords, momentWords } from "../../../shell/time.ts";
 import { useToast } from "../../../shell/toasts.tsx";
+import { useClock } from "../../../shell/use-clock.ts";
+import { useUserName } from "../../../shell/use-user-name.ts";
 import {
   FIRE_ALARM_ON,
   isNew,
+  operationLabel,
   outOfDateWords,
   SHOW_THE_SETUP_COMMAND,
 } from "./installed-app-words.ts";
+import { starterWords } from "./record-words.ts";
 
 /** An alert whose action stands under its words, which it would squeeze beside them on a phone. */
 function Note({ tone, title, action, children }: AlertProps): ReactNode {
@@ -62,6 +66,7 @@ export function InstalledAppNote({ app }: { readonly app: InstalledApp }): React
       </Note>
     );
   }
+  if (app.runningChange !== null) return <RunningNote change={app.runningChange} />;
   const toSetup = (
     <Link
       className="link-button"
@@ -113,6 +118,30 @@ export function InstalledAppNote({ app }: { readonly app: InstalledApp }): React
     );
   }
   return null;
+}
+
+function RunningNote({ change }: { readonly change: RunningChange }): ReactNode {
+  const userName = useUserName();
+  const now = useClock();
+  const { operation, by, startedAt, connectionLost, followedUntil, updateRunId } = change;
+  const label = operationLabel(operation);
+  const what = updateRunId === null ? label : `${label}, before the update,`;
+  return (
+    <Note
+      tone={connectionLost === null ? "info" : "warning"}
+      title={connectionLost === null ? `${what} is running` : `Connection lost while ${what} runs`}
+      action={
+        <Link className="link-button" to="." search={{ run: change.runId }}>
+          Follow it
+        </Link>
+      }
+    >
+      Started by {starterWords(by, userName)} {durationWords(now.getTime() - Date.parse(startedAt))}{" "}
+      ago.
+      {connectionLost !== null &&
+        ` It goes on, on the Server. The Office tries again until ${momentWords(followedUntil)}.`}
+    </Note>
+  );
 }
 
 function UnreachableNote({ app }: { readonly app: InstalledApp }): ReactNode {

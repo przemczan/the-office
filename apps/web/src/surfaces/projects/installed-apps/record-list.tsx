@@ -1,5 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import type { OperationEntry, RecordEntry, RecordShows, SettingEntry } from "@the-office/contracts";
+import type {
+  OperationEntry,
+  RecordEntry,
+  RecordShows,
+  RunningChange,
+  SettingEntry,
+} from "@the-office/contracts";
 import { Badge, FoldButton, Icon, SegmentedControl, TextButton } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { installedAppQueries } from "../../../api/installed-apps.ts";
@@ -34,30 +40,38 @@ export function RecordNarrowing({
   );
 }
 
-/** An Installed app's record, newest first, a page at a time; a run's row opens it. */
+/** `show` narrowed to nothing. */
+const NOTHING_SHOWN: Readonly<Record<RecordShows, string>> = {
+  all: "Nothing here yet.",
+  changes: "No Restart, Back up or Update ran here yet.",
+  "status-and-logs": "Status and Logs weren't read yet.",
+  settings: "Nothing here yet.",
+};
+
+/**
+ * An Installed app's record, newest first, a page at a time, or its `newest` few alone; a run's row
+ * opens it.
+ */
 export function RecordList({
   appId,
   show,
+  runningChange = null,
+  newest,
   onOpenRun,
 }: {
   readonly appId: string;
   readonly show: RecordShows;
+  /** The app's, null once it is removed. */
+  readonly runningChange?: RunningChange | null;
+  readonly newest?: number;
   readonly onOpenRun: (runId: string) => void;
 }): ReactNode {
   const record = useInfiniteQuery(installedAppQueries.record(appId, show));
   if (record.error) return <RefusalAlert title="The record can't be read" error={record.error} />;
   if (!record.data) return null;
-  const lines = recordLinesOf(rowsOf(record.data));
+  const lines = recordLinesOf(rowsOf(record.data).slice(0, newest));
   if (lines.length === 0) {
-    return (
-      <p className="installed-app-record-empty">
-        {show === "changes"
-          ? "No Restart, Back up or Update ran here yet."
-          : show === "status-and-logs"
-            ? "Status and Logs weren't read yet."
-            : "Nothing here yet."}
-      </p>
-    );
+    return <p className="installed-app-record-empty">{NOTHING_SHOWN[show]}</p>;
   }
   return (
     <>
@@ -72,39 +86,43 @@ export function RecordList({
             />
           ) : (
             <li key={line.entry.id}>
-              <Entry entry={line.entry} onOpenRun={onOpenRun} />
+              <Entry entry={line.entry} runningChange={runningChange} onOpenRun={onOpenRun} />
             </li>
           ),
         )}
       </ul>
-      <ShowMore list={record} />
+      {newest === undefined && <ShowMore list={record} />}
     </>
   );
 }
 
 function Entry({
   entry,
+  runningChange,
   onOpenRun,
 }: {
   readonly entry: RecordEntry;
+  readonly runningChange: RunningChange | null;
   readonly onOpenRun: (runId: string) => void;
 }): ReactNode {
   return entry.kind === "setting" ? (
     <SettingLine entry={entry} />
   ) : (
-    <RunLine entry={entry} onOpen={() => onOpenRun(entry.id)} />
+    <RunLine entry={entry} runningChange={runningChange} onOpen={() => onOpenRun(entry.id)} />
   );
 }
 
 function RunLine({
   entry,
+  runningChange = null,
   onOpen,
 }: {
   readonly entry: OperationEntry;
+  readonly runningChange?: RunningChange | null;
   readonly onOpen: () => void;
 }): ReactNode {
   const userName = useUserName();
-  const { tone, label } = resultBadge(entry.ending);
+  const { tone, label } = resultBadge(entry, runningChange);
   return (
     <button type="button" className="installed-app-record-line is-run" onClick={onOpen}>
       <Badge size="sm" tone={tone}>
@@ -117,7 +135,7 @@ function RunLine({
       </span>
       <span className="installed-app-record-when">
         {momentWords(entry.at)}
-        {entry.endedAt !== null && (
+        {entry.endedAt !== null && entry.ending !== "did-not-start" && (
           <small>{tookWords(Date.parse(entry.endedAt) - Date.parse(entry.at))}</small>
         )}
       </span>

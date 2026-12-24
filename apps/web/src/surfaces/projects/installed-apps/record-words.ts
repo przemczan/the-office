@@ -4,8 +4,9 @@ import type {
   RecordEntry,
   RecordShows,
   RunEnding,
+  RunningChange,
 } from "@the-office/contracts";
-import type { BadgeProps } from "@the-office/ui";
+import type { AlertProps } from "@the-office/ui";
 import type { UserNamer } from "../../../shell/use-user-name.ts";
 import { operationLabel } from "./installed-app-words.ts";
 
@@ -17,7 +18,7 @@ export const RECORD_SHOWS: readonly { readonly value: RecordShows; readonly labe
 ];
 
 interface ResultBadge {
-  readonly tone: NonNullable<BadgeProps["tone"]>;
+  readonly tone: NonNullable<AlertProps["tone"]>;
   readonly label: string;
 }
 
@@ -30,8 +31,17 @@ const ENDING_BADGES: Readonly<Record<RunEnding, ResultBadge>> = {
   refused: { tone: "neutral", label: "Refused" },
 };
 
-export function resultBadge(ending: RunEnding | null): ResultBadge {
-  return ending === null ? { tone: "info", label: "Running" } : ENDING_BADGES[ending];
+const CONNECTION_LOST: ResultBadge = { tone: "warning", label: "Connection lost" };
+
+/** How a run stands; `runningChange` is its app's, which knows whether The Office can follow it. */
+export function resultBadge(
+  { id, ending }: Pick<OperationEntry, "id" | "ending">,
+  runningChange: RunningChange | null = null,
+): ResultBadge {
+  if (ending !== null) return ENDING_BADGES[ending];
+  return runningChange?.runId === id && runningChange.connectionLost !== null
+    ? CONNECTION_LOST
+    : { tone: "info", label: "Running" };
 }
 
 /** A line of the record: one entry, or The Office's own Status readings in a row. */
@@ -83,6 +93,12 @@ export function authorWords(by: RecordAuthor, userName: UserNamer): string {
   }
 }
 
+/** Who started a run, within a sentence: "you", "Ann Lee", "Dwight". */
+export function starterWords(by: RecordAuthor, userName: UserNamer): string {
+  if (by.kind === "user") return userName(by, "you");
+  return by.kind === "office" ? "The Office" : by.name;
+}
+
 /** Who did it, who approved it and who skipped its backup. */
 export function byWords(entry: RecordEntry, userName: UserNamer): string {
   const parts = [authorWords(entry.by, userName)];
@@ -97,14 +113,27 @@ export function byWords(entry: RecordEntry, userName: UserNamer): string {
   return parts.join(" · ");
 }
 
-/** "Update · 1.14.1 → 1.14.2", "Status · exit code 1". */
+/** "1.14.1 → 1.14.2", or "still 1.14.2"; undefined until both are read. */
+export function versionChangeWords({
+  versionBefore,
+  versionAfter,
+}: Pick<OperationEntry, "versionBefore" | "versionAfter">): string | undefined {
+  if (versionBefore === null || versionAfter === null) return undefined;
+  return versionBefore === versionAfter
+    ? `still ${versionAfter}`
+    : `${versionBefore} → ${versionAfter}`;
+}
+
+/** "Update · 1.14.1 → 1.14.2", "Back up, before the update · exit code 1". */
 export function runTitle(entry: OperationEntry): string {
-  const title = operationLabel(entry.operation);
-  const { versionBefore, versionAfter, exitCode } = entry;
-  if (versionBefore !== null && versionAfter !== null) {
-    return versionBefore === versionAfter
-      ? `${title} · still ${versionAfter}`
-      : `${title} · ${versionBefore} → ${versionAfter}`;
-  }
-  return exitCode === null || exitCode === 0 ? title : `${title} · exit code ${exitCode}`;
+  const { exitCode } = entry;
+  return [
+    entry.updateRunId === null
+      ? operationLabel(entry.operation)
+      : `${operationLabel(entry.operation)}, before the update`,
+    versionChangeWords(entry),
+    exitCode === null || exitCode === 0 ? undefined : `exit code ${exitCode}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join(" · ");
 }

@@ -1,4 +1,4 @@
-import type { GuardExchange } from "../domain/guard-answers.js";
+import type { Answered, GuardExchange } from "../domain/guard-answers.js";
 import type { HostKey, ServerAnswer, ServerPlace } from "../domain/server.js";
 
 /** Whom The Office signs in as on a Server: one Installed app, by its own account and key. */
@@ -7,6 +7,13 @@ export interface GuardTarget extends ServerPlace {
   readonly account: string;
   /** The Server's confirmed host key; another one is never talked to. */
   readonly hostKey: HostKey;
+}
+
+export interface AskOptions {
+  /** Ends the connection; what runs apart from it on the Server goes on. */
+  readonly signal?: AbortSignal | undefined;
+  /** Told as something comes, with what came so far for whoever wants to read it. */
+  readonly onOutput?: ((soFar: () => Answered) => void) | undefined;
 }
 
 /**
@@ -22,5 +29,6 @@ export abstract class ServerConnections {
     target: GuardTarget,
     request: string,
     timeLimitSeconds: number,
+    options?: AskOptions,
   ): Promise<GuardExchange>;
 }

@@ -1,5 +1,10 @@
 import { expect, type APIRequestContext } from "@playwright/test";
-import { installedAppSchema, serverSchema, type InstalledApp } from "@the-office/contracts";
+import {
+  installedAppSchema,
+  serverSchema,
+  type ChangeOperation,
+  type InstalledApp,
+} from "@the-office/contracts";
 
 // Installed apps made through the API. A Server whose address starts "set-up" has the setup of the
 // app's commands as they are, one starting "unreachable" never answers, and any other has no setup
@@ -30,6 +35,27 @@ export async function addInstalledApp(
   });
   expect(app.ok(), await app.text()).toBe(true);
   return installedAppSchema.parse(await app.json());
+}
+
+/**
+ * Sets the commands of an app on a "set-up" Server and checks its setup, so they can run. A change
+ * whose line holds "fail" exits with 1; one that holds "drop" loses the connection as it runs, and
+ * ends well once The Office follows it again.
+ */
+export async function setChangeCommands(
+  request: APIRequestContext,
+  id: string,
+  lines: Partial<Record<ChangeOperation, string>>,
+): Promise<void> {
+  const app = `/api/installed-apps/${id}`;
+  for (const [operation, line] of Object.entries(lines)) {
+    const saved = await request.put(`${app}/commands/${operation}`, {
+      data: { command: { line, runAs: "root", timeLimitSeconds: 600 } },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+  }
+  const checked = await request.post(`${app}/setup-check`, { data: {} });
+  expect(checked.ok(), await checked.text()).toBe(true);
 }
 
 /** An app that is set up, with Status and Logs read and Notes written; answers its id. */

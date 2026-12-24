@@ -15,6 +15,7 @@ import type { InstalledAppMark, SetupCheck } from "../../domain/installed-app.js
 import type { Commands, Operation, RunAs } from "../../domain/operations.js";
 import type { TextToHide } from "../../domain/output-masking.js";
 import type { RecordAuthor, RunEnding } from "../../domain/record.js";
+import type { RunningChange } from "../../domain/running-change.js";
 import type { ConfirmedHostKey, HostKey, UserMention } from "../../domain/server.js";
 import type { StatusFields, StatusReading } from "../../domain/status-reading.js";
 
@@ -54,6 +55,15 @@ export interface StoredStatusFailure {
   readonly reason: string;
 }
 
+export type StoredRunningChange = Omit<
+  RunningChange,
+  "startedAt" | "askedAt" | "connectionLost"
+> & {
+  readonly startedAt: string;
+  readonly askedAt: string | null;
+  readonly connectionLost: { readonly since: string; readonly triedAt: string } | null;
+};
+
 /**
  * The Installed apps (spec §2.18, "Installed app"), one removed kept for its record: it is on no
  * Server then, and its commands, Notes and Texts to hide are cleared. A key's private half is a
@@ -79,6 +89,7 @@ export const installedApps = pgTable(
     setupCheck: jsonb("setup_check").$type<StoredSetupCheck>(),
     status: jsonb("status").$type<StoredStatus>(),
     statusFailure: jsonb("status_failure").$type<StoredStatusFailure>(),
+    runningChange: jsonb("running_change").$type<StoredRunningChange>(),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull(),
     addedBy: jsonb("added_by").$type<UserMention>().notNull(),
     /** The Server's name as the app was removed from it. */
@@ -121,6 +132,8 @@ export const installedAppRecordEntries = pgTable(
     backupSkippedBy: jsonb("backup_skipped_by").$type<UserMention>(),
     versionBefore: text("version_before"),
     versionAfter: text("version_after"),
+    backupRunId: uuid("backup_run_id"),
+    updateRunId: uuid("update_run_id"),
     /** Masked before it came here. */
     output: text("output"),
     cutBytes: bigint("cut_bytes", { mode: "number" }).notNull().default(0),

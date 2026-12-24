@@ -31,6 +31,8 @@ export function pasteableBlock(delimiter: string, lines: readonly string[]): str
 export interface ServerPlaces {
   readonly homes: string;
   readonly programs: string;
+  /** Where each account's folder of its changes' outputs and endings is. */
+  readonly runs: string;
   readonly sudoersFile: string;
   readonly sudoersFolder: string;
   readonly searchPath: string;
@@ -39,6 +41,8 @@ export interface ServerPlaces {
 export const SERVER_PLACES: ServerPlaces = {
   homes: "/home",
   programs: "/usr/local/lib/the-office",
+  // Never /var/lib/the-office: there an install of The Office keeps its data, and owns the folder.
+  runs: "/var/lib/the-office-guard",
   sudoersFile: "/etc/sudoers",
   sudoersFolder: "/etc/sudoers.d",
   searchPath: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin",
@@ -56,6 +60,7 @@ export function placesOf(account: string, places: ServerPlaces) {
   return {
     home: `${places.homes}/${account}`,
     folder: `${places.programs}/${account}`,
+    runs: `${places.runs}/${account}`,
     sudoers: `${places.sudoersFolder}/${account}`,
   };
 }
@@ -68,11 +73,12 @@ export const ACCOUNT_COMMENT = "The Office Installed app";
  * `stop_unless_ours` answers whether the account exists, in `$entry`.
  */
 export function openingLines(account: string, places: ServerPlaces): string[] {
-  const { home, folder, sudoers } = placesOf(account, places);
+  const { home, folder, runs, sudoers } = placesOf(account, places);
   return [
     `account=${quoted(account)}`,
     `home=${quoted(home)}`,
     `folder=${quoted(folder)}`,
+    `runs=${quoted(runs)}`,
     `sudoers=${quoted(sudoers)}`,
     `PATH=${quoted(places.searchPath)}`,
     "export PATH LC_ALL=C",

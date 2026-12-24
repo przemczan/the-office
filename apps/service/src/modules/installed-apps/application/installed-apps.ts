@@ -36,6 +36,7 @@ import {
   type OperationEntry,
   type RecordShows,
 } from "../domain/record.js";
+import { endOnRemoval } from "../domain/running-change.js";
 import { nameKey, type Server, type UserMention } from "../domain/server.js";
 import { accountFor } from "../domain/server-setup.js";
 import { readStatus, type StatusFields, type StatusReading } from "../domain/status-reading.js";
@@ -170,7 +171,10 @@ export class InstalledApps implements OnApplicationBootstrap {
       serverName: server.name,
       removedAt: made.at,
       removedBy: user,
-      entries: removalEntries(app, server.name, made),
+      entriesOf: (held) => [
+        ...endOnRemoval(held, made.at),
+        ...removalEntries(held, server.name, made),
+      ],
     });
     await this.keys.remove(id);
     if (removed) await this.publishChanged(app);
@@ -237,6 +241,12 @@ export class InstalledApps implements OnApplicationBootstrap {
     if (app === undefined) throw new InstalledAppNotFound(id);
     await this.publishChanged(app);
     return this.onServer(app);
+  }
+
+  /** Tells who watches the app of a change that isn't in the app itself, such as its record's. */
+  async tellChanged(id: string): Promise<void> {
+    const app = await this.repository.get(id);
+    if (app !== undefined) await this.publishChanged(app);
   }
 
   /** The record of an app, one removed since among them. */

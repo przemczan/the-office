@@ -62,11 +62,25 @@ export function printable(output: string): string {
 export function hideTexts(output: string, texts: readonly TextToHide[]): string {
   return texts
     .toSorted((one, other) => other.value.length - one.value.length)
-    .reduce(
-      // A user pastes line breaks as their browser has them; the output has the Server's.
-      (masked, { value }) => masked.replaceAll(value.replaceAll("\r\n", "\n"), HIDDEN),
-      output,
-    );
+    .reduce((masked, { value }) => masked.replaceAll(asPrinted(value), HIDDEN), output);
+}
+
+/** Leaves out an end that may be the start of a Text to hide whose other lines are still to come. */
+export function withoutStartOfText(output: string, texts: readonly TextToHide[]): string {
+  const started = texts
+    .map(({ value }) => asPrinted(value))
+    .filter((value) => value.includes("\n"))
+    .map((value) => {
+      let length = Math.min(value.length - 1, output.length);
+      while (!output.endsWith(value.slice(0, length))) length -= 1;
+      return length;
+    });
+  return output.slice(0, output.length - Math.max(0, ...started));
+}
+
+/** A user pastes line breaks as their browser has them; the output has the Server's. */
+function asPrinted(value: string): string {
+  return value.replaceAll("\r\n", "\n");
 }
 
 export function hideSecretLookalikes(output: string): string {
