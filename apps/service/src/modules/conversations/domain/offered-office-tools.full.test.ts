@@ -38,7 +38,7 @@ function chatOf(roleKey: string, authority: AuthorityInEffect, setRows: Authorit
     authority,
     roleKey === CARETAKER ? caretakerChatOfficeTools() : chatOfficeTools(),
     ACTION_TOOLS,
-    { stageThread: false, setRows },
+    { stageThread: false, consultation: false, setRows },
   );
 }
 
@@ -49,7 +49,7 @@ function stageTools(set: Authority): string[] {
     authorityInEffect("devops", set),
     STAGE_AUTHORITY_OFFICE_TOOLS,
     ACTION_TOOLS,
-    { stageThread: true, setRows: set },
+    { stageThread: true, consultation: false, setRows: set },
   );
 }
 

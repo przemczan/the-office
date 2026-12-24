@@ -178,7 +178,8 @@ export class HeldCalls implements OnModuleInit {
     const proceed: HeldCallOutcome = { kind: "proceed", roleKey: thread.roleKey };
     if (ruling.kind === "proceed") return proceed;
     if (ruling.kind === "refuse") return refused(ruling.reason);
-    const spent = await this.spentApprovalIn(thread.id, request.call);
+    const usersAlone = request.card?.usersAlone === true;
+    const spent = await this.spentApprovalIn(thread.id, request.call, usersAlone);
     if (spent) {
       return {
         ...proceed,
@@ -208,10 +209,15 @@ export class HeldCalls implements OnModuleInit {
     }
   }
 
-  /** Uses up the first approval of this call that was granted and not used yet, if there is one. */
+  /**
+   * Uses up the first approval of this call that was granted and not used yet, if there is one. For
+   * a call that is the user's alone (`HeldCallCard.usersAlone`) only their own click on its own card
+   * counts, never an approval the Agent worded itself with `consult`, which anybody may answer.
+   */
   private async spentApprovalIn(
     threadId: string,
     call: string,
+    usersAlone: boolean,
   ): Promise<SpentApproval | undefined> {
     const question = approvalQuestion(call);
     for (const decision of await this.threads.decisionsIn(threadId)) {
@@ -220,8 +226,9 @@ export class HeldCalls implements OnModuleInit {
       const chosen = given?.kind === "option" ? choice?.options[given.option] : undefined;
       const asksForCall = choice?.heldCall
         ? choice.heldCall.key === call
-        : choice?.question === question;
-      if (isApproval(decision) && asksForCall && chosen === APPROVAL_OPTIONS[0]) {
+        : !usersAlone && choice?.question === question;
+      const mayAllow = !usersAlone || !isAnsweredByAPerson(decision);
+      if (isApproval(decision) && asksForCall && mayAllow && chosen === APPROVAL_OPTIONS[0]) {
         if (await this.threads.spendApproval(decision.id)) {
           return {
             allowedBy: userWhoAllowed(decision),
@@ -261,6 +268,11 @@ interface SpentApproval {
 /** The user who gave an approval: themselves, or by a person they asked; none for a Consultant. */
 function userWhoAllowed({ answer }: Decision): UserRef | undefined {
   return answer?.user ?? answer?.atUsersRequest?.user ?? undefined;
+}
+
+/** Whether a person gave the answer: as its Consultant, or for a user who asked them to. */
+function isAnsweredByAPerson({ answer }: Decision): boolean {
+  return Boolean(answer?.answeredBy ?? answer?.atUsersRequest);
 }
 
 /** What the Agent reads of a held call's outcome: nothing when it runs now. */

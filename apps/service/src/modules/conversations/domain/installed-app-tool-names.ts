@@ -30,3 +30,6 @@ export const INSTALLED_APP_TOOL_GROUPS: Readonly<Record<string, AuthorityGroup>>
  * command runs only from a Thread the user talks in.
  */
 export const INSTALLED_APP_STAGE_TOOLS: readonly string[] = Object.keys(INSTALLED_APP_TOOL_GROUPS);
+
+/** Any command on a Server: only from a Thread the user talks in, so never in a Consultation. */
+export const RUN_COMMAND_ON_SERVER_TOOL = "run_command_on_server";

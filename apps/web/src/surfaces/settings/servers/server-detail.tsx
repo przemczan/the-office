@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Card, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { testServerConnection, useTakeAnsweredServer } from "../../../api/servers.ts";
 import { FullAccessBadge } from "../../../shell/installed-apps/installed-app-parts.tsx";
+import { appOfProjectWords } from "../../../shell/installed-apps/installed-app-words.ts";
 import {
   useAppsOnServer,
   useHasFullAccess,
@@ -54,7 +55,7 @@ function ServerHead({
   });
   const apps = useAppsOnServer(server.id) ?? [];
   const hasFullAccess = useHasFullAccess(server.id);
-  const appsOnIt = appsOnItWords(apps.map(({ projectName }) => projectName));
+  const appsOnIt = appsOnItWords(apps.map(appOfProjectWords));
   const { tone, label } = SERVER_STATE_BADGES[server.state];
   return (
     <Card>
@@ -108,38 +109,39 @@ function ServerConnection({ server }: { readonly server: Server }): ReactNode {
   // What was compared, so another address or another host key is asked about afresh.
   const compared = `${server.address} ${server.port} ${hostKey?.fingerprint}`;
   const [foundToDiffer, setFoundToDiffer] = useState<string>();
-  if (hostKey === null) return <ConnectionCard server={server} />;
-  if (confirmed !== null) {
-    return (
-      <>
-        <HostKeyChangedCard server={server} confirmed={confirmed} hostKey={hostKey} />
-        <ConnectionCard server={server} />
-      </>
-    );
-  }
-  if (foundToDiffer !== compared) {
-    return (
-      <ConfirmHostKeyCard
-        server={server}
-        hostKey={hostKey}
-        theyDiffer={() => setFoundToDiffer(compared)}
-      />
-    );
-  }
+  const firstHostKey = confirmed === null ? hostKey : null;
+  const differs = foundToDiffer === compared;
   return (
     <>
-      <Alert
-        tone="warning"
-        title="Don't confirm this host key"
-        action={
-          <Button variant="secondary" size="sm" onClick={() => setFoundToDiffer(undefined)}>
-            Compare again
-          </Button>
-        }
-      >
-        Another machine answered in your Server's place. Check the address and the port below.
-      </Alert>
-      <ConnectionCard server={server} />
+      {confirmed && hostKey && (
+        <HostKeyChangedCard server={server} confirmed={confirmed} hostKey={hostKey} />
+      )}
+      {firstHostKey && !differs && (
+        <ConfirmHostKeyCard
+          server={server}
+          hostKey={firstHostKey}
+          theyDiffer={() => setFoundToDiffer(compared)}
+        />
+      )}
+      {firstHostKey && differs && (
+        <Alert
+          tone="warning"
+          title="Don't confirm this host key"
+          action={
+            <Button
+              className="server-compare-again"
+              variant="secondary"
+              size="sm"
+              onClick={() => setFoundToDiffer(undefined)}
+            >
+              Compare again
+            </Button>
+          }
+        >
+          Another machine answered in your Server's place. Check the address and the port below.
+        </Alert>
+      )}
+      <ConnectionCard server={server} shown={firstHostKey === null || differs} />
     </>
   );
 }

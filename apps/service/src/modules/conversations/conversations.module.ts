@@ -131,6 +131,7 @@ import { ProjectBases } from "./ports/project-bases.js";
 import { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
 import { BriefInstalledAppRegistry } from "./application/brief-installed-app-registry.js";
 import { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
+import { DatabaseAnswerMaskRegistry } from "./application/database-answer-mask-registry.js";
 import { FilesSpaceOutputMaskRegistry } from "./application/files-space-output-mask-registry.js";
 import { ThreadLinkedFrom } from "./application/thread-linked-from.js";
 import { PostgresThreadFilesSpaceMentions } from "./adapters/postgres/postgres-thread-files-space-mentions.js";
@@ -188,6 +189,7 @@ export class ConversationsModule implements NestModule {
         { provide: ThreadRepository, useClass: PostgresThreadRepository },
         { provide: ThreadFilesSpaceMentions, useClass: PostgresThreadFilesSpaceMentions },
         FilesSpaceMentionRegistry,
+        DatabaseAnswerMaskRegistry,
         FilesSpaceOutputMaskRegistry,
         ThreadLinkedFrom,
         { provide: ProjectBases, useExisting: projectBases },
@@ -292,6 +294,7 @@ export class ConversationsModule implements NestModule {
         BriefFilesSpaceRegistry,
         BriefInstalledAppRegistry,
         FilesSpaceMentionRegistry,
+        DatabaseAnswerMaskRegistry,
         FilesSpaceOutputMaskRegistry,
         ThreadLinkedFrom,
         ContextPolicySettingsService,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RUN_EVERY_CALL, anOfficeToolCall } from "../../../engine/index.fixtures.js";
 import { OfficeToolRegistry } from "../../../engine/index.js";
+import { DatabaseAnswerMaskRegistry } from "../../application/database-answer-mask-registry.js";
 import { QUERY_DATABASE_TOOL } from "../../domain/session-instructions.js";
 import {
   DatabaseReading,
@@ -33,7 +34,11 @@ class ReadingForTests extends DatabaseReading {
 function setup(outcome: DatabaseQueryOutcome = { kind: "failed", message: "unused" }) {
   const registry = new OfficeToolRegistry();
   const database = new ReadingForTests(outcome);
-  new DatabaseQueryOfficeTools(registry, database).onModuleInit();
+  const masks = new DatabaseAnswerMaskRegistry();
+  masks.register(() =>
+    Promise.resolve({ mask: (text) => text.replaceAll('nas "attic"', "[hidden]") }),
+  );
+  new DatabaseQueryOfficeTools(registry, database, masks).onModuleInit();
   const [tool] = registry.named([QUERY_DATABASE_TOOL], RUN_EVERY_CALL);
   if (!tool) throw new Error("query_database is not registered.");
   const call = (input: { table?: string; sql?: string }) =>
@@ -48,6 +53,27 @@ describe("the query_database tool", () => {
     expect((await call({})).text).toContain("tasks, threads");
     expect(await call({ table: "tasks" })).toEqual({ text: "tasks:\n- id text", isError: false });
     expect(await call({ table: "users" })).toMatchObject({ isError: true });
+  });
+
+  it("hides in the rows, at any depth, what its mask knows", async () => {
+    const { call } = setup({
+      kind: "rows",
+      columns: ["questions", "note"],
+      rows: [[[{ facts: [{ value: 'ping nas "attic"' }] }], 'nas "attic" is down']],
+      more: false,
+    });
+
+    const { text } = await call({ sql: "SELECT questions, note FROM decisions" });
+
+    expect(text).toContain('[{"facts":[{"value":"ping [hidden]"}]}] | [hidden] is down');
+  });
+
+  it("hides it in why a query failed", async () => {
+    const { call } = setup({ kind: "failed", message: 'invalid integer: nas "attic"' });
+
+    expect((await call({ sql: "SELECT 1" })).text).toBe(
+      "The query failed: invalid integer: [hidden]",
+    );
   });
 
   it("answers the rows under their columns, values as text, and says when there are more", async () => {

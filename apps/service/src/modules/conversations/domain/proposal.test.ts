@@ -101,6 +101,15 @@ describe("what a Proposal changes", () => {
     expect(proposalTargets(officeAction)).toEqual(["office-action:task:task-1"]);
   });
 
+  it("is an Installed app's commands or its Notes, so neither makes the other stale", () => {
+    const subject = { kind: "installed-app", id: "app-1", title: "Shop" };
+    const [commands] = proposalTargets({ ...officeAction, action: "commands", subject });
+    const [notes] = proposalTargets({ ...officeAction, action: "notes", subject });
+
+    expect(commands).toBe("office-action:installed-app:app-1:commands");
+    expect(notes).not.toBe(commands);
+  });
+
   it("is nothing for a kind this release doesn't know", () => {
     expect(proposalTargets({ kind: "from-a-newer-release" } as never)).toEqual([]);
   });

@@ -218,6 +218,12 @@
     width: 100%;
   }
 
+  .server-command-line button,
+  .server-compare-again {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   /* Button sets its own flex inline. */
   .server-head-actions > button,
   .server-buttons > button {

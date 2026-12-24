@@ -714,6 +714,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - **Ask <name> to propose commands** at the head opens a chat with whoever holds Onboards and repairs Projects, naming the app; its open Proposal shows above the rows ([decision-card.md](decision-card.md)).
 - Card **Texts to hide** under them: each text by its name alone, with a cross to remove it, and **Add a text** (**Name** and **Value**, the value never shown again).
 - **Notes**: the text, rendered, with **Edit**, who changed it last and when; the note "Agents read these before they look for anything on this app. Notes never allow anything: only Permissions do."
+- The open Proposals of the Notes show above them, as the commands' do.
 - Editing Notes: a large field with the warning "Don't put passwords, tokens or keys here. Agents read these Notes, and they go to the Agent's engine."; a line that looks like a secret holds the save once: "Line <n> looks like a secret", with **Go back to it** and **Save it all the same**.
 - Rules: [2.18](../2.18-installed-apps.md#operations-and-commands), [Notes](../2.18-installed-apps.md#notes).
 
@@ -740,10 +741,11 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 - **Restart** and **Back up** ask once in a small window naming the app, its Server, Production or Test, the exact command and who it runs as.
 - **Update** asks in a window with the same, the version now, **Back up first** (ticked on Production) and "It can't be stopped from here"; its button is **Back up and update** or **Update**.
+- While the operation can't run, as while another change runs, each of these buttons is disabled, saying why.
 - On Production, unticking Back up first, or a backup that failed, leads to "Update without a backup?", whose button is red.
 - A run's large window is [an Action run's log](#a-runs-log) without Stop: its state, who started it, how long of how much at most, "Closing this window stops nothing", and the masked output with **Follow**.
 - An update shows **Back up** and **Update** as two phases, each with its mark, over the output of the chosen one.
-- **Connection lost** (warning) says the command goes on, until when The Office tries again and when it last tried; **Didn't start** (neutral) says why; **Not known** (warning) says the command may still be running there and what Status read since, with **Read again**.
+- **Connection lost** (warning) says the command goes on, until when The Office tries again and when it last tried; **Didn't start** (neutral) says why; **Not known** (warning) says the command may still be running there and what Status read since, or why it wasn't read, with **Read again**.
 - **Refused** (neutral) says why.
 - A command run with Full access also shows why the Agent ran it, and its output once it ends.
 - A run by a person links to where they called it: **Open the Task**, **Open the chat** or **Open the Thread**.

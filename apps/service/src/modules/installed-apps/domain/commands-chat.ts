@@ -1,5 +1,7 @@
+import { textForAgents } from "./agents-text.js";
 import { MARK_LABELS, type InstalledApp } from "./installed-app.js";
 import { commandWords, OPERATION_LABELS, OPERATIONS } from "./operations.js";
+import type { Server } from "./server.js";
 
 export const PROPOSE_COMMANDS_TOOL = "propose_installed_app_commands";
 
@@ -15,15 +17,12 @@ export function commandsChatTitle(appName: string): string {
  * The message the user reviews and sends to ask for an app's commands (spec §2.18, "Setting
  * commands"). It goes to an Agent, so it names the Server and nothing else of it.
  */
-export function commandsChatDraft(
-  app: InstalledApp,
-  names: { readonly project: string; readonly server: string },
-): string {
+export function commandsChatDraft(app: InstalledApp, server: Server, projectName: string): string {
   const commands = OPERATIONS.map((operation) => {
     const command = app.commands[operation];
-    return `- ${OPERATION_LABELS[operation]}: ${command ? commandWords(command) : "no command yet"}`;
+    return `- ${OPERATION_LABELS[operation]}: ${command ? textForAgents(commandWords(command), app, server) : "no command yet"}`;
   });
-  return `Propose the commands of the Installed app ${app.name} (id ${app.id}): the Project ${names.project} (id ${app.projectId}) on the Server ${names.server}, ${MARK_LABELS[app.mark]}.
+  return `Propose the commands of the Installed app ${app.name} (id ${app.id}): the Project ${projectName} (id ${app.projectId}) on the Server ${server.name}, ${MARK_LABELS[app.mark]}.
 
 Its commands now:
 ${commands.join("\n")}

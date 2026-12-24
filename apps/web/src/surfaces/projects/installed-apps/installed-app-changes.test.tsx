@@ -1,4 +1,4 @@
-import type { InstalledApp, OperationEntry, RunningChange } from "@the-office/contracts";
+import type { InstalledApp, Now, OperationEntry, RunningChange } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -9,6 +9,7 @@ import {
   type Answers,
 } from "../../../shell/page.fixtures.tsx";
 import { ChangeButtons } from "./change-buttons.tsx";
+import { ChangeDialog } from "./change-dialogs.tsx";
 import { InstalledAppNote } from "./installed-app-note.tsx";
 import {
   ADA,
@@ -82,12 +83,37 @@ function aRun(fields: Partial<OperationEntry> & { readonly output?: string | nul
 }
 
 const runAt = (id: string): string => `GET ${APP_PATH}/record/${id}`;
+const FIRE_ALARM_NOW: Now = {
+  needsYou: [],
+  waitingForYou: [],
+  running: [],
+  queue: [],
+  shaping: [],
+  tokensToday: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
+  desks: { inUse: 0, limit: 4 },
+  usageWindows: [],
+  fireAlarm: {
+    since: "2026-12-20T14:40:00.000Z",
+    way: "asap",
+    stopping: false,
+    paused: [],
+    goingOn: [],
+    resumeTokens: 0,
+  },
+};
+const fireAlarmOn: Answers = { "GET /api/now": ok(FIRE_ALARM_NOW) };
 const updateRequest = `POST ${APP_PATH}/changes/update`;
 const updating = ok({ ...READY, runningChange: aChange({ updateRunId: UPDATE_ID }) });
 
 const dialogText = (): string => document.querySelector('[role="dialog"]')?.textContent ?? "";
 const openButtons = (app: InstalledApp, answers: Answers = {}) =>
   openTab(() => <ChangeButtons app={app} />, app, answers);
+const openUpdate = (app: InstalledApp, answers: Answers = {}) =>
+  openTab(
+    () => <ChangeDialog app={app} operation="update" onClose={() => undefined} />,
+    app,
+    answers,
+  );
 const openRun = (app: InstalledApp, runId: string, answers: Answers) =>
   openTab(() => <RunWindow app={app} runId={runId} onClose={() => undefined} />, app, answers);
 
@@ -187,6 +213,40 @@ describe("Back up, Restart and Update in an Installed app's head", () => {
   });
 });
 
+describe("The window that asks before an update", () => {
+  it.each<[string, InstalledApp, Answers, string]>([
+    [
+      "another change runs",
+      { ...READY, runningChange: aChange({ operation: "restart" }) },
+      {},
+      "Restart is running, started by Ada",
+    ],
+    [
+      "its Server can't be reached",
+      { ...READY, server: { ...APP.server, state: "unreachable" } },
+      {},
+      "home-server can't be reached.",
+    ],
+    ["the fire alarm is on", READY, fireAlarmOn, "The fire alarm is on."],
+  ])("waits while %s, never offering to skip the backup", async (_, app, answers, reason) => {
+    await openUpdate(app, answers);
+
+    await until(() => expect(buttonNamed(document, "Back up and update")?.title).toContain(reason));
+    expect(buttonNamed(document, "Back up and update")?.disabled).toBe(true);
+    expect(dialogText()).not.toContain("Nothing backs it up first");
+  });
+
+  it("offers it without a backup while the Server lacks the Back up command", async () => {
+    const setup = { ...APP.setup, state: "out-of-date" as const, outOfDate: ["back-up" as const] };
+    await openUpdate({ ...READY, setup });
+
+    expect(dialogText()).toContain("Nothing backs it up first");
+    expect(buttonNamed(document, "Update")?.disabled).toBe(false);
+    press(document, "Update");
+    expect(buttonNamed(document, "Update without a backup")?.disabled).toBe(false);
+  });
+});
+
 describe("The window of a change", () => {
   it("shows the backup going on, with its update not started yet", async () => {
     const app = { ...READY, runningChange: aChange({ updateRunId: UPDATE_ID }) };
@@ -269,6 +329,47 @@ describe("The window of a change", () => {
     expect(dialogText()).toContain("Status read since: 1.5.0, Healthy.");
     press(document, "Read again");
     await bodySent(sent, reading);
+  });
+});
+
+describe("The window of a change that ended", () => {
+  it("says why Status wasn't read since", async () => {
+    const reason = "It ran past its time limit of 30 seconds.";
+    const reading = { run: null, failure: { at: "2026-12-20T14:50:00.000Z", reason } };
+    await openRun(READY, BACKUP_ID, {
+      [runAt(BACKUP_ID)]: ok(aRun({ ending: "not-known", exitCode: null })),
+      [`GET ${APP_PATH}/readings/status`]: ok(reading),
+    });
+
+    await until(() => expect(dialogText()).toContain("Status wasn't read since."));
+    await until(() => expect(dialogText()).toContain(reason));
+  });
+
+  it("leaves the output where its reader scrolled to while it ran", async () => {
+    let run = aRun({ ending: null, endedAt: null, exitCode: null });
+    await openRun({ ...READY, runningChange: aChange() }, BACKUP_ID, {
+      [runAt(BACKUP_ID)]: () => ({ status: 200, body: run }),
+    });
+    await until(() => expect(dialogText()).toContain("Copying the data"));
+    const output = document.querySelector(".installed-app-output");
+    if (output === null) throw new Error("There is no output.");
+    Object.defineProperties(output, {
+      scrollHeight: { value: 500 },
+      clientHeight: { value: 100 },
+    });
+    act(() => {
+      output.scrollTop = 40;
+      output.dispatchEvent(new Event("scroll", { bubbles: true }));
+    });
+
+    run = aRun({ output: "Copying the data\nDone" });
+    // The window shown again reads the run again, sooner than its next read.
+    act(() => void window.dispatchEvent(new Event("visibilitychange")));
+
+    await until(() => expect(dialogText()).toContain("Done"));
+    expect(dialogText()).toContain("Succeeded");
+    expect(document.querySelector(".installed-app-output")).toBe(output);
+    expect(output.scrollTop).toBe(40);
   });
 });
 

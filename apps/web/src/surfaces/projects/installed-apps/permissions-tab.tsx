@@ -116,10 +116,12 @@ function PermissionsCard({
   const saving = useMutation({
     mutationFn: (fullAccessConfirmation?: FullAccessConfirmation) =>
       changeInstalledAppPermissions(app.id, { permissions, fullAccessConfirmation }),
-    onSuccess: async (saved, confirmation) => {
+    // As the save is sent: the event it causes can show the app turned off before it is answered.
+    onMutate: () => ({ wasOff: app.fullAccess === "off" }),
+    onSuccess: async (saved, confirmation, { wasOff }) => {
       setConfirming(false);
       showToast("Permissions saved.");
-      const turnedOff = app.fullAccess !== "off" && saved.fullAccess === "off";
+      const turnedOff = !wasOff && saved.fullAccess === "off";
       if (turnedOff && saved.fullAccessRemovalCommand !== null) {
         onFullAccessOff(saved.fullAccessRemovalCommand);
       }

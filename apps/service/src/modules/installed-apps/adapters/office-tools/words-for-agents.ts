@@ -35,6 +35,9 @@ export const NOTES_ALLOW_NOTHING =
 export const FULL_ACCESS_WAITS =
   "Full access waits for the Server. Nothing runs until the user turns it on there too.";
 
+/** No Stage and no Consultation has the tool, so neither takes the app's setting for its own. */
+export const ANY_COMMAND_PLACE = "only in a Thread the user talks in";
+
 /** The user reads the value whole; a consulted person's Agent, as Agents may read it. */
 export function commandFact(
   label: string,
@@ -73,7 +76,7 @@ export function commandsWords({ app, server }: AppOnServer): string {
   if (permissionFor(app.permissions, "any-command") === "off") return operations.join("\n");
   const anyCommand =
     fullAccessStateOf(app) === "on"
-      ? "with run_command_on_server, as root on the whole Server"
+      ? `with run_command_on_server, as root on the whole Server; ${ANY_COMMAND_PLACE}`
       : FULL_ACCESS_WAITS;
   return [...operations, `- ${RUN_LABELS["any-command"]}: ${anyCommand}`].join("\n");
 }

@@ -12,6 +12,7 @@ import { InstalledAppCommandsTab } from "./commands-tab.tsx";
 import { InstalledAppNote } from "./installed-app-note.tsx";
 import { APP, APP_PATH, aStatusRun, openTab, summaryOf } from "./installed-apps.fixtures.tsx";
 import { InstalledAppLogsTab } from "./logs-tab.tsx";
+import { InstalledAppNotesTab } from "./notes-tab.tsx";
 import { InstalledAppOverviewTab } from "./overview-tab.tsx";
 
 vi.mock("../project-page.tsx", async () => {
@@ -126,15 +127,20 @@ describe("An Installed app's Logs", () => {
   });
 });
 
-const proposalFor = (id: string, appId: string) => ({
+const COMMANDS_PROPOSAL = "00000000-0000-4000-8000-000000000011";
+const NOTES_PROPOSAL = "00000000-0000-4000-8000-000000000012";
+const PROPOSE_COMMANDS = "propose_installed_app_commands";
+const PROPOSE_NOTES = "propose_installed_app_notes";
+
+const proposalFor = (id: string, action: string, appId: string) => ({
   id,
   threadId: "00000000-0000-4000-8000-000000000001",
   draftedBy: "devops",
   draftedAt: "2026-12-20T14:00:00.000Z",
   change: {
     kind: "office-action",
-    action: "propose_installed_app_commands",
-    title: "Set an Installed app's commands",
+    action,
+    title: "Change an Installed app",
     subject: { kind: "installed-app", id: appId, title: "home-server" },
     fields: [],
     fingerprint: "f",
@@ -143,13 +149,17 @@ const proposalFor = (id: string, appId: string) => ({
   status: { kind: "open" },
 });
 
-describe("The open Proposals of an Installed app's commands", () => {
-  it("shows the ones for this app alone, above its commands", async () => {
-    const mine = "00000000-0000-4000-8000-000000000011";
-    const { page } = await openTab(InstalledAppCommandsTab, APP, {
+describe("The open Proposals of an Installed app", () => {
+  it.each([
+    ["commands", InstalledAppCommandsTab, COMMANDS_PROPOSAL],
+    ["Notes", InstalledAppNotesTab, NOTES_PROPOSAL],
+  ])("show on the tab of its %s, for this app alone", async (_, Tab, mine) => {
+    const { page } = await openTab(Tab, APP, {
       "GET /api/proposals/open": ok([
-        proposalFor(mine, APP.id),
-        proposalFor("00000000-0000-4000-8000-000000000012", "another"),
+        proposalFor(COMMANDS_PROPOSAL, PROPOSE_COMMANDS, APP.id),
+        proposalFor(NOTES_PROPOSAL, PROPOSE_NOTES, APP.id),
+        proposalFor("00000000-0000-4000-8000-000000000013", PROPOSE_COMMANDS, "another"),
+        proposalFor("00000000-0000-4000-8000-000000000014", PROPOSE_NOTES, "another"),
       ]),
     });
 

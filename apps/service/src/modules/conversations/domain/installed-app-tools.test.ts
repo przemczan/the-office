@@ -7,6 +7,7 @@ import { narrowedStageTools, offeredToPerson } from "./hand-written-tool-groups.
 import {
   INSTALLED_APP_STAGE_TOOLS,
   INSTALLED_APP_TOOL_GROUPS,
+  RUN_COMMAND_ON_SERVER_TOOL,
 } from "./installed-app-tool-names.js";
 
 const NEVER = { kind: "never" } as const;
@@ -54,10 +55,25 @@ describe("a person's Installed app tools in a Thread the user talks in", () => {
       authorityInEffect("developer", { operateApps: NEVER }),
       ["read_task"],
       registered,
-      { stageThread: false, setRows: {} },
+      { stageThread: false, consultation: false, setRows: {} },
     );
 
     expect(offered).toEqual(["read_task", ...LOOKING, NOTES]);
+  });
+
+  it.each([
+    [false, ["read_task", RUN_COMMAND_ON_SERVER_TOOL]],
+    [true, ["read_task"]],
+  ])("run any command there, and not in a Consultation (%s)", (consultation, offered) => {
+    expect(
+      offeredToPerson(
+        "developer",
+        authorityInEffect("developer", {}),
+        ["read_task"],
+        [{ name: RUN_COMMAND_ON_SERVER_TOOL, group: "anyCommand" }],
+        { stageThread: false, consultation, setRows: {} },
+      ),
+    ).toEqual(offered);
   });
 });
 

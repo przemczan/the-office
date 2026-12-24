@@ -18,11 +18,13 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+export interface Answer {
+  readonly status: number;
+  readonly body?: unknown;
+}
+
 /** What the service answers, by method and path, given the request's JSON body. */
-export type Answers = Record<
-  string,
-  (body: unknown) => { readonly status: number; readonly body?: unknown }
->;
+export type Answers = Record<string, (body: unknown) => Answer | Promise<Answer>>;
 
 /** A request the page sent, by method and path, with its JSON body. */
 export interface Sent {
@@ -46,7 +48,7 @@ export function stubService(answers: Answers): Sent[] {
       sent.push({ request, body });
       const answer = answers[request];
       if (answer === undefined) return Response.json({ message: "Not here." }, { status: 404 });
-      const { status, body: answered } = answer(body);
+      const { status, body: answered } = await answer(body);
       return answered === undefined
         ? new Response(null, { status })
         : Response.json(answered, { status });

@@ -10,10 +10,13 @@ import {
   APP_PATH,
   aStatusRun,
   bodySent,
+  heldAnswer,
+  openChangingTab,
   openTab,
   press,
   recordOf,
   summaryOf,
+  THE_APP_CHANGES,
 } from "./installed-apps.fixtures.tsx";
 import { InstalledAppPermissionsTab } from "./permissions-tab.tsx";
 import { RunDetails } from "./run-window.tsx";
@@ -139,6 +142,23 @@ describe("Turning Full access on", () => {
     });
     await until(() => expect(dialog().textContent).toContain("Full access is off"));
     expect(dialog().textContent).toContain("sudo bash full-access-removal");
+  });
+});
+
+describe("Turning Full access off", () => {
+  it("shows its removal command though the app shows it off before the save is answered", async () => {
+    const { answer, give } = heldAnswer();
+    const { page, sent } = await openChangingTab(InstalledAppPermissionsTab, ON, TURNED_OFF, {
+      [PERMISSIONS]: answer,
+    });
+    pickAnyCommand(page, "Off");
+    press(page, "Save");
+    await bodySent(sent, PERMISSIONS);
+
+    press(page, THE_APP_CHANGES);
+    give({ status: 200, body: TURNED_OFF });
+
+    await until(() => expect(dialog().textContent).toContain("sudo bash full-access-removal"));
   });
 });
 

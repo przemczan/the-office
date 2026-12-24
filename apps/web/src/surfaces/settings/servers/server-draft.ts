@@ -7,10 +7,22 @@ export interface ServerDraft {
   readonly port: string;
 }
 
+/** The fields the user has written over a saved Server's, as typed. */
+export type ServerEdits = Partial<ServerDraft>;
+
 export const NEW_SERVER_DRAFT: ServerDraft = { name: "", address: "", port: String(SSH_PORT) };
 
 export function draftOf({ name, address, port }: Server): ServerDraft {
   return { name, address, port: String(port) };
+}
+
+export function editsOf(draft: ServerDraft, server: Server): ServerEdits {
+  const saved = draftOf(server);
+  return {
+    ...(draft.name !== saved.name && { name: draft.name }),
+    ...(draft.address !== saved.address && { address: draft.address }),
+    ...(draft.port !== saved.port && { port: draft.port }),
+  };
 }
 
 export function draftChanged(draft: ServerDraft, server: Server): boolean {

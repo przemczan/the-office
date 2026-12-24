@@ -24,6 +24,7 @@
 - Every 422 of a Files space's storage shows as "The storage didn't pass the check" with the service's reasons. A rename saves first, then the storage, stopping at a refusal.
 - Adding, saving and testing a Server answer only once its connection test ends (10 s or more): each shows busy. A change of address or port comes back with a host key to confirm.
 - An Unreachable Server can still have a `hostKeyToConfirm`: what shows follows the host keys, not only `state`.
+- The Connection card stays mounted while a first host key takes its place (`shown`), and holds only the fields the user changed, so its draft outlives every state and Save never sends back an old value.
 - Opening Servers posts `/servers/connection-tests`; the service tests only those whose last test is too old.
 - Engines are edited as one draft; Save sends only what changed, one request per engine or setting (`saveStepsOf`, stopping at a refusal), and every re-read rebases the draft (`rebasedDraft`), so the user's changes stay and another person's show. `engine.window-start-changed` and `engine.account-changed` re-read exactly.
 - A saved default model no longer listed stays as "<model> · No longer offered".
@@ -180,7 +181,7 @@
 - `new-server-form.tsx`: NewServerForm
 - `remove-server-dialog.tsx`: RemoveServerDialog
 - `server-detail.tsx`: ServerDetail
-- `server-draft.ts`: ServerDraft, NEW_SERVER_DRAFT, draftOf, draftChanged, givenOf
+- `server-draft.ts`: ServerDraft, ServerEdits, NEW_SERVER_DRAFT, draftOf, editsOf, draftChanged, givenOf
 - `server-fields.tsx`: ServerFields
 - `server-words.ts`: ADD_A_SERVER, NO_SERVER_YET, NO_INSTALLED_APP_HERE, CONNECTING, appsOnItWords
 - `servers-section.tsx`: ServersSection

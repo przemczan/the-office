@@ -1,4 +1,4 @@
-import type { Server } from "@the-office/contracts";
+import type { Server, ServerInstalledApp } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -49,6 +49,32 @@ const CHANGED: Server = {
   hostKeyToConfirm: { ...FIRST_KEY, fingerprint: "SHA256:second" },
 };
 
+const HOME_APP: ServerInstalledApp = {
+  id: "7b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b13",
+  projectId: "shop",
+  projectName: "Shop",
+  name: "home",
+  mark: "test",
+  server: { id: ID, name: "home-server", state: "reachable", unreachableReason: null },
+  setup: { state: "not-set-up", outOfDate: [], earlierVersion: false, checkedAt: null },
+  status: null,
+  statusFailure: null,
+  runningChange: null,
+  operationsWithCommand: [],
+  permissions: {
+    status: "off",
+    logs: "off",
+    restart: "off",
+    "back-up": "off",
+    update: "off",
+    "any-command": "off",
+  },
+  fullAccess: "off",
+  reachedWithFullAccessBy: [],
+};
+
+const CHANGE = `PUT /api/servers/${ID}`;
+const CONNECTION_TEST = `POST /api/servers/${ID}/connection-test`;
 const CONFIRMATION = `POST /api/servers/${ID}/host-key-confirmation`;
 
 function Section(): ReactNode {
@@ -75,6 +101,13 @@ async function shown(
 
 function press(page: HTMLElement, name: string): void {
   act(() => buttonNamed(page, name)?.click());
+}
+
+function fieldValue(page: HTMLElement, label: string): string | undefined {
+  const labelled = [...page.querySelectorAll("label")].find(
+    ({ textContent }) => textContent?.trim() === label,
+  );
+  return page.querySelector<HTMLInputElement>(`[id="${labelled?.htmlFor}"]`)?.value;
 }
 
 describe("Settings › Servers", () => {
@@ -153,9 +186,8 @@ describe("Settings › Servers", () => {
   });
 
   it("saves a new port whole", async () => {
-    const change = `PUT /api/servers/${ID}`;
     const { page, sent } = await shown([REACHABLE], {
-      [change]: () => ({ status: 200, body: { ...REACHABLE, port: 2222 } }),
+      [CHANGE]: () => ({ status: 200, body: { ...REACHABLE, port: 2222 } }),
     });
     expect(buttonNamed(page, "Save")?.disabled).toBe(true);
 
@@ -163,7 +195,7 @@ describe("Settings › Servers", () => {
     press(page, "Save");
 
     await until(() =>
-      expect(sent.find(({ request }) => request === change)?.body).toEqual({
+      expect(sent.find(({ request }) => request === CHANGE)?.body).toEqual({
         name: "home-server",
         address: "home-server.lan",
         port: 2222,
@@ -171,39 +203,80 @@ describe("Settings › Servers", () => {
     );
   });
 
+  it("saves a new port with the address another user gave meanwhile", async () => {
+    let server = REACHABLE;
+    const { page, sent } = await shown([], {
+      "GET /api/servers": () => ({ status: 200, body: [server] }),
+      [CONNECTION_TEST]: () => {
+        server = { ...REACHABLE, address: "moved.lan" };
+        return { status: 200, body: server };
+      },
+      [CHANGE]: () => ({ status: 200, body: server }),
+    });
+
+    typed(page, "Port", "2222");
+    press(page, "Test the connection");
+    await until(() => expect(fieldValue(page, "Address")).toBe("moved.lan"));
+    expect(fieldValue(page, "Port")).toBe("2222");
+    press(page, "Save");
+
+    await until(() =>
+      expect(sent.find(({ request }) => request === CHANGE)?.body).toEqual({
+        name: "home-server",
+        address: "moved.lan",
+        port: 2222,
+      }),
+    );
+  });
+
+  it("keeps the Connection draft through every host key state", async () => {
+    let server = REACHABLE;
+    const { page } = await shown([], {
+      "GET /api/servers": () => ({ status: 200, body: [server] }),
+      [CONNECTION_TEST]: () => {
+        server = server === REACHABLE ? CHANGED : NOT_CONFIRMED;
+        return { status: 200, body: server };
+      },
+    });
+
+    typed(page, "Port", "2222");
+    press(page, "Test the connection");
+    await until(() => expect(page.textContent).toContain("Its host key changed"));
+    expect(fieldValue(page, "Port")).toBe("2222");
+    await until(() => expect(buttonNamed(page, "Test the connection")?.disabled).toBe(false));
+    press(page, "Test the connection");
+    await until(() => expect(page.textContent).toContain("Is this your Server?"));
+    press(page, "They differ");
+
+    expect(fieldValue(page, "Port")).toBe("2222");
+  });
+
+  it("keeps the first Server open when its new name sorts it last", async () => {
+    const nas: Server = { ...REACHABLE, id: "5b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b12", name: "nas" };
+    const renamed: Server = { ...REACHABLE, name: "workshop" };
+    let servers = [REACHABLE, nas];
+    const { page } = await shown([], {
+      "GET /api/servers": () => ({ status: 200, body: servers }),
+      [CHANGE]: () => {
+        servers = [nas, renamed];
+        return { status: 200, body: renamed };
+      },
+    });
+
+    typed(page, "Name", "workshop");
+    press(page, "Save");
+
+    await until(() => expect(page.querySelector(".pick-list-item")?.textContent).toContain("nas"));
+    expect(page.querySelector(".server-head-name")?.textContent).toBe("workshop");
+  });
+
   it("lists the Installed apps on it, which hold its Remove", async () => {
     const { page } = await shown([REACHABLE], {
       "GET /api/installed-apps": () => ({
         status: 200,
         body: [
-          {
-            id: "7b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b13",
-            projectId: "shop",
-            projectName: "Shop",
-            name: "home",
-            mark: "test",
-            server: {
-              id: ID,
-              name: "home-server",
-              state: "reachable",
-              unreachableReason: null,
-            },
-            setup: { state: "not-set-up", outOfDate: [], earlierVersion: false, checkedAt: null },
-            status: null,
-            statusFailure: null,
-            runningChange: null,
-            operationsWithCommand: [],
-            permissions: {
-              status: "off",
-              logs: "off",
-              restart: "off",
-              "back-up": "off",
-              update: "off",
-              "any-command": "off",
-            },
-            fullAccess: "off",
-            reachedWithFullAccessBy: [],
-          },
+          HOME_APP,
+          { ...HOME_APP, id: "7b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b14", name: "test-bench" },
         ],
       }),
     });
@@ -213,6 +286,8 @@ describe("Settings › Servers", () => {
     );
     const remove = buttonNamed(page, "Remove");
     expect(remove?.disabled).toBe(true);
-    expect(remove?.title).toBe("1 Installed app is on it: Shop. Remove it first.");
+    expect(remove?.title).toBe(
+      "2 Installed apps are on it: Shop, home; Shop, test-bench. Remove them first.",
+    );
   });
 });

@@ -16,7 +16,10 @@ import {
   READ_FILES_TOOL_NAMES,
   SAVE_TO_FILES_SPACE_TOOL,
 } from "./files-space-tool-names.js";
-import { INSTALLED_APP_TOOL_GROUPS } from "./installed-app-tool-names.js";
+import {
+  INSTALLED_APP_TOOL_GROUPS,
+  RUN_COMMAND_ON_SERVER_TOOL,
+} from "./installed-app-tool-names.js";
 import { offeredTools } from "./office-tool-ruling.js";
 
 /**
@@ -126,20 +129,28 @@ export interface ActionTool {
   readonly alsoRuledBy?: readonly string[];
 }
 
+/** The Thread the tools are offered in, and the rows its person's card sets. */
+export interface OfferedIn {
+  readonly stageThread: boolean;
+  readonly consultation: boolean;
+  readonly setRows: Authority;
+}
+
 /**
  * The Office tools a person's session is offered (spec 6 › Tool areas): its home's, and for a
  * Thread the user talks in every Office action's tool beside them, all but those their Authority
  * leaves Never, whether an Office action's tool or a hand-written one (`HAND_WRITTEN_TOOL_GROUPS`),
  * and for the Caretaker without those its rows leave out at their default
  * (`withoutLeftOutAtDefault`; `setRows` are the rows the card sets). A Stage's fixed list
- * (`stageThread`) is narrowed the same way, never widened (spec 2.3.1).
+ * (`stageThread`) is narrowed the same way, never widened (spec 2.3.1). A `consultation` has the
+ * tools of its Consultant but `run_command_on_server`.
  */
 export function offeredToPerson(
   roleKey: string,
   authority: AuthorityInEffect,
   homeTools: readonly string[],
   actionTools: readonly ActionTool[],
-  { stageThread, setRows }: { readonly stageThread: boolean; readonly setRows: Authority },
+  { stageThread, consultation, setRows }: OfferedIn,
 ): string[] {
   const groupOf = new Map(
     actionTools.flatMap(({ name, group }) =>
@@ -155,7 +166,9 @@ export function offeredToPerson(
   }
   const named = stageThread
     ? [...homeTools]
-    : [...new Set([...homeTools, ...actionTools.map(({ name }) => name)])];
+    : [...new Set([...homeTools, ...actionTools.map(({ name }) => name)])].filter(
+        (name) => !consultation || name !== RUN_COMMAND_ON_SERVER_TOOL,
+      );
   // A tool with a row of its own on own work, or ruled by the record a call acts on, is offered
   // while one of those rows isn't Never.
   const otherGroupsOf = new Map(

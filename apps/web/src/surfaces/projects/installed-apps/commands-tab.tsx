@@ -1,17 +1,16 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import type { InstalledApp, InstalledAppOperation } from "@the-office/contracts";
 import { Badge, Button, Card, Icon, IconButton } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { proposalQueries } from "../../../api/conversations.ts";
 import { askForInstalledAppCommands } from "../../../api/installed-apps.ts";
 import { useDevops } from "../../../shell/ask-devops.tsx";
 import { useOpenWithDraft } from "../../../shell/chat/ask-in-chat.tsx";
-import { ProposalCard } from "../../../shell/conversation/proposal-card.tsx";
 import { DutyUnheldNote } from "../../../shell/duty-unheld-note.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { CommandEditor } from "./command-editor.tsx";
 import { useOpenInstalledApp } from "./installed-app-context.ts";
 import { OPERATIONS, timeLimitWords } from "./installed-app-words.ts";
+import { OpenProposals } from "./open-proposals.tsx";
 import { TextsToHideCard } from "./texts-to-hide-card.tsx";
 
 /** The app's five operations and their commands, each edited in its place, and its Texts to hide. */
@@ -19,7 +18,7 @@ export function InstalledAppCommandsTab(): ReactNode {
   const app = useOpenInstalledApp();
   return (
     <>
-      <OpenProposals app={app} />
+      <OpenProposals app={app} action="propose_installed_app_commands" />
       <Card
         padding="none"
         title={
@@ -67,19 +66,6 @@ function OperationCommand({
   ) : (
     <CommandRow app={app} operation={operation} label={label} onChange={() => setEditing(true)} />
   );
-}
-
-/** The open Proposals of this app's commands, each as its card in the chat. */
-function OpenProposals({ app }: { readonly app: InstalledApp }): ReactNode {
-  const open = useQuery(proposalQueries.open()).data ?? [];
-  return open
-    .filter(
-      ({ change }) =>
-        change.kind === "office-action" &&
-        change.subject.kind === "installed-app" &&
-        change.subject.id === app.id,
-    )
-    .map((proposal) => <ProposalCard key={proposal.id} proposal={proposal} />);
 }
 
 /** Asks whoever onboards Projects, in a new chat that names the app; nothing while nobody does. */

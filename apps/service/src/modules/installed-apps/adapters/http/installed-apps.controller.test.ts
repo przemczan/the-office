@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import type { INestApplication } from "@nestjs/common";
 import {
   commandsChatSchema,
@@ -22,9 +23,11 @@ import { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.
 import { Schedule } from "../../../../platform/schedule/schedule.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
+import { DatabaseAnswerMaskRegistry } from "../../../conversations/index.js";
+import { InstalledApps } from "../../application/installed-apps.js";
 import type { GuardExchange } from "../../domain/guard-answers.js";
 import { fingerprintOf } from "../../domain/operations.js";
-import { ED25519_KEY } from "../../domain/server.fixtures.js";
+import { ANOTHER_ED25519_KEY, ED25519_KEY } from "../../domain/server.fixtures.js";
 import type { ServerAnswer } from "../../domain/server.js";
 import { SETUP_VERSION } from "../../domain/server-setup.js";
 import {
@@ -35,6 +38,7 @@ import {
 } from "../../installed-apps.fixtures.js";
 import { InstalledAppsModule } from "../../installed-apps.module.js";
 import { ServerConnections, type GuardTarget } from "../../ports/server-connections.js";
+import { InstalledAppDatabaseAnswerMask } from "../conversations/installed-app-database-answer-mask.js";
 
 const NOW = new Date("2026-12-24T10:00:00.000Z");
 const MINUTE_MS = 60_000;
@@ -494,6 +498,42 @@ describe("the Installed apps' routes", { timeout: 30_000 }, () => {
     expect(replaced.setup.state).toBe("not-set-up");
   });
 
+  it("leaves no key behind when it is removed while a new one is made", async () => {
+    const { id } = await add();
+    let finishKey: (() => void) | undefined;
+    const making = vi.spyOn(keys, "make").mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (finishKey = resolve));
+      keys.held.set(id, ANOTHER_ED25519_KEY);
+      return ANOTHER_ED25519_KEY;
+    });
+
+    const replacing = send("POST", `/installed-apps/${id}/key`);
+    await vi.waitFor(() => expect(making).toHaveBeenCalled());
+    const removing = send("DELETE", `/installed-apps/${id}`);
+    // Long enough for a removal that doesn't wait for the key to be over.
+    await Promise.race([removing, sleep(200)]);
+    finishKey?.();
+    await Promise.all([replacing, removing]);
+
+    expect(keys.held.has(id)).toBe(false);
+  });
+
+  it("hides in the database's answers its Server's address, its accounts and its Texts to hide", async () => {
+    const { id, account } = await add();
+    await send("POST", `/installed-apps/${id}/texts-to-hide`, { name: "PIN", value: "493-771" });
+    const masks = new DatabaseAnswerMaskRegistry();
+    new InstalledAppDatabaseAnswerMask(
+      masks,
+      app.get(InstalledApps, { strict: false }),
+    ).onModuleInit();
+
+    const { mask } = await masks.current();
+
+    expect(mask(`ssh ${account}@home-server.lan --pin 493-771 on home-server`)).toBe(
+      "ssh [hidden]@[hidden] --pin [hidden] on home-server",
+    );
+  });
+
   it("changes its name and mark, and refuses Status fields on another operation", async () => {
     const { id } = await add();
 
@@ -511,6 +551,7 @@ describe("the Installed apps' routes", { timeout: 30_000 }, () => {
   it("opens a chat to propose its commands, its message naming the Server and nothing else of it", async () => {
     const { id, account, key } = await add();
     await setCommand(id, COMMAND.line);
+    await setCommand(id, "ping home-server.lan", "logs");
 
     const opened = await send("POST", `/installed-apps/${id}/commands-chat`);
 

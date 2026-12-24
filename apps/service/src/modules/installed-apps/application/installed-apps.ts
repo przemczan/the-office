@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { Injectable, type OnApplicationBootstrap } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { pageOf, type Page, type PageRequest } from "../../../platform/paging/page.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { refusedCall, type RefusedCall } from "../domain/agent-calls.js";
@@ -78,6 +79,9 @@ export interface NotesHeld {
 /** The Installed apps (spec §2.18, "Installed app"): their settings and their records. */
 @Injectable()
 export class InstalledApps implements OnApplicationBootstrap {
+  /** By app: its key's file and the public half kept with it change together. */
+  private readonly keyLocks = new KeyedLocks();
+
   constructor(
     private readonly repository: InstalledAppRepository,
     private readonly servers: Servers,
@@ -192,7 +196,11 @@ export class InstalledApps implements OnApplicationBootstrap {
   }
 
   /** Deletes its key, so The Office can't sign in as it again, and keeps its record. */
-  async remove(id: string, user: UserMention): Promise<void> {
+  remove(id: string, user: UserMention): Promise<void> {
+    return this.keyLocks.run(id, () => this.removeWithKey(id, user));
+  }
+
+  private async removeWithKey(id: string, user: UserMention): Promise<void> {
     const { app, server } = await this.get(id);
     const made = this.madeBy(user);
     const removed = await this.repository.remove(id, {
@@ -287,10 +295,13 @@ export class InstalledApps implements OnApplicationBootstrap {
   }
 
   /** Make a new key: the old one is deleted at once. */
-  async replaceKey(id: string, user: UserMention): Promise<AppOnServer> {
-    await this.get(id);
-    const publicKey = await this.keys.make(id);
-    return this.changed(id, (app) => replaceKey(app, publicKey, this.madeBy(user)));
+  replaceKey(id: string, user: UserMention): Promise<AppOnServer> {
+    return this.keyLocks.run(id, async () => {
+      // Read under the lock, so no key is made for an app removed just before.
+      await this.get(id);
+      const publicKey = await this.keys.make(id);
+      return this.changed(id, (app) => replaceKey(app, publicKey, this.madeBy(user)));
+    });
   }
 
   /** Changes the app with what `change` adds to its record, and tells who watches it. */

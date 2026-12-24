@@ -4,6 +4,7 @@ import {
   INSTALLED_APP_NAME_LIMIT,
   type InstalledApp,
   type InstalledAppChange,
+  type InstalledAppMark,
   type Project,
 } from "@the-office/contracts";
 import { Button, Dialog, Input } from "@the-office/ui";
@@ -28,8 +29,11 @@ export function ChangeInstalledAppDialog({
   readonly app: InstalledApp;
   readonly onClose: () => void;
 }): ReactNode {
-  const [name, setName] = useState(app.name);
-  const [mark, setMark] = useState(app.mark);
+  // Left untouched, a field follows the app, so a save keeps what someone else saved meanwhile.
+  const [typedName, setTypedName] = useState<string>();
+  const [pickedMark, setPickedMark] = useState<InstalledAppMark>();
+  const name = typedName ?? app.name;
+  const mark = pickedMark ?? app.mark;
   const takeAnswered = useTakeAnsweredInstalledApp();
   const showToast = useToast();
   const saving = useMutation({
@@ -63,9 +67,9 @@ export function ChangeInstalledAppDialog({
           label="Name"
           maxLength={INSTALLED_APP_NAME_LIMIT}
           value={name}
-          onChange={({ target }) => setName(target.value)}
+          onChange={({ target }) => setTypedName(target.value)}
         />
-        <MarkField mark={mark} change={setMark} />
+        <MarkField mark={mark} change={setPickedMark} />
       </div>
     </Dialog>
   );

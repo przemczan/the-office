@@ -13,7 +13,7 @@ import { officeToolCallWords } from "../domain/office-tool-ruling.js";
 import type { ThreadSession } from "../domain/thread.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import { anApproval, heldCallsWith, SESSION, type Setup } from "./held-calls.fixtures.js";
-import { officeToolRulingsOver } from "./office-tool-rulings.fixtures.js";
+import { answeredApproval, officeToolRulingsOver } from "./office-tool-rulings.fixtures.js";
 import { SessionPlaces } from "./session-places.js";
 
 const ALLOWED = { kind: "allowed" } as const;
@@ -282,6 +282,36 @@ describe("the ruling of a call its record's own permissions rule too", () => {
     expect(same.calls.map(({ ruledOn }) => ruledOn)).toEqual(["restart now"]);
     expect(changed.ran).toHaveLength(0);
     expect(changed.opened).toHaveLength(1);
+  });
+
+  it("takes no approval the Agent worded itself with consult for a call that is the user's alone", async () => {
+    const answered = [anApproval(0, `${officeToolCallWords(TOOL_NAME, input)}\nrestart now`)];
+    const { callWith, ran, opened } = rulingsWith({
+      setting: ASK_ME,
+      answered,
+      hooks: ruledByItsRecord({ usersAlone: true }),
+    });
+
+    await callWith(input);
+
+    expect(ran).toHaveLength(0);
+    expect(opened).toHaveLength(1);
+  });
+
+  it.each([
+    { by: "the user", givenBy: { user: { userId: "u-1", name: "Ada" } }, runs: 1 },
+    { by: "a Consultant", givenBy: { answeredBy: "cto" }, runs: 0 },
+  ])("counts the user's own click alone on its card: by $by", async ({ givenBy, runs }) => {
+    const setup = { setting: ASK_ME, hooks: ruledByItsRecord({ usersAlone: true }) };
+    const asked = rulingsWith(setup);
+    await asked.callWith(input);
+    const [draft] = asked.opened;
+    if (draft === undefined) throw new Error("No approval was opened.");
+    const repeated = rulingsWith({ ...setup, answered: [answeredApproval(draft, 0, givenBy)] });
+
+    await repeated.callWith(input);
+
+    expect(repeated.ran).toHaveLength(runs);
   });
 
   it("is refused at Never in the tool's own words", async () => {

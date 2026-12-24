@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import type { Server } from "@the-office/contracts";
 import { Badge, Card, Icon, PickList, PickListItem } from "@the-office/ui";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { serverQueries, testStaleServerConnections } from "../../../api/servers.ts";
 import { FullAccessBadge } from "../../../shell/installed-apps/installed-app-parts.tsx";
 import { useHasFullAccess } from "../../../shell/installed-apps/use-apps-on-server.ts";
@@ -24,10 +24,11 @@ export function ServersSection({ making = false }: { readonly making?: boolean }
   usePageHeading({ title: "Settings", crumb: "Servers" });
   const { serverId } = useParams({ strict: false });
   const list = useQuery(serverQueries.list());
+  const firstOpened = useFirstOpened(list.data);
   useStaleConnectionsTested();
   if (!list.data) return <SettingsProblem title="The Servers can't be read" error={list.error} />;
   const servers = list.data;
-  const open = serverId === undefined ? servers[0] : servers.find(({ id }) => id === serverId);
+  const open = serverId === undefined ? firstOpened : servers.find(({ id }) => id === serverId);
   const listed = servers.length > 0;
   // With none listed the list and the new form show together, one under the other.
   const showingDetail = listed && (making || serverId !== undefined);
@@ -58,6 +59,14 @@ export function ServersSection({ making = false }: { readonly making?: boolean }
       </div>
     </div>
   );
+}
+
+/** The first Server, which stays the one open when a rename or an added Server changes the order. */
+function useFirstOpened(servers: readonly Server[] = []): Server | undefined {
+  const [openedId, setOpenedId] = useState<string>();
+  const opened = servers.find(({ id }) => id === openedId) ?? servers[0];
+  if (opened?.id !== openedId) setOpenedId(opened?.id);
+  return opened;
 }
 
 /** Opening the list tests again the Servers whose last connection test is too old (spec §2.18). */

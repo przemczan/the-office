@@ -1030,6 +1030,12 @@ button.installed-app-record-line:hover {
     font-size: 16px !important;
   }
 
+  .installed-app-note-action > button,
+  .installed-app-note-action > .link-button,
+  .installed-app-none .link-button {
+    min-height: 44px;
+  }
+
   .installed-app-steps .link-button {
     flex: 1 1 100%;
     justify-content: center;

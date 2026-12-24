@@ -611,7 +611,7 @@ export function proposalTargets(change: ProposedChange): readonly string[] {
     case "skill-update":
       return [`skill-update:${change.name}`];
     case "office-action":
-      return [`office-action:${change.subject.kind}:${change.subject.id}`];
+      return [officeActionTarget(change)];
     case "hire":
     case "hire-from-preset":
     case "office-setup":
@@ -625,6 +625,12 @@ export function proposalTargets(change: ProposedChange): readonly string[] {
     default:
       return [];
   }
+}
+
+/** An Installed app's commands and its Notes are proposed apart, and neither makes the other stale. */
+function officeActionTarget({ subject, action }: ProposedOfficeAction): string {
+  const record = `office-action:${subject.kind}:${subject.id}`;
+  return subject.kind === "installed-app" ? `${record}:${action}` : record;
 }
 
 /** Each of the Project's fields and commands a Proposal of its commands changes. */

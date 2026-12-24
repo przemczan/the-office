@@ -6,6 +6,7 @@ import { fullAccessStateOf } from "../../domain/full-access.js";
 import { MARK_LABELS, type InstalledApp } from "../../domain/installed-app.js";
 import { isChange, RUN_KINDS, RUN_LABELS, type RunKind } from "../../domain/operations.js";
 import { isSeenByAgents, permissionFor } from "../../domain/permissions.js";
+import { ANY_COMMAND_PLACE } from "./words-for-agents.js";
 
 /** An Installed app an Agent may see, with its Project's name. */
 export interface SeenApp extends AppOnServer {
@@ -88,15 +89,16 @@ function mayDoWords(
     // What is Off is never told of.
     if (permission === "off") return [];
     const outcome = outcomeWords(permission, roleKey, authority, kind, names);
-    return [`${RUN_LABELS[kind]}: ${outcome}${missingWords(app, kind)}`];
+    return [`${RUN_LABELS[kind]}: ${outcome}${limitWords(app, kind)}`];
   });
   return words.join("; ");
 }
 
-/** What the user still has to do before it can run at all; empty when nothing. */
-function missingWords(app: InstalledApp, kind: RunKind): string {
+/** Where any command runs, and what the user still has to do before it can run at all. */
+function limitWords(app: InstalledApp, kind: RunKind): string {
   if (kind === "any-command") {
-    return fullAccessStateOf(app) === "on" ? "" : ", but Full access waits for the Server";
+    const waits = fullAccessStateOf(app) === "on" ? "" : ", but Full access waits for the Server";
+    return `, ${ANY_COMMAND_PLACE}${waits}`;
   }
   return app.commands[kind] === undefined ? ", but it has no command yet" : "";
 }

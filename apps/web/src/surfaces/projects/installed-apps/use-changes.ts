@@ -14,6 +14,18 @@ import { useHeldConnection } from "./use-readings.ts";
 
 export const NO_COMMAND_YET = "No command yet.";
 
+/** Why an operation can't run until its command is set or put on the Server, whatever else holds it. */
+export function heldByItsCommand(
+  { commands, setup }: InstalledApp,
+  operation: ChangeOperation,
+): string | undefined {
+  if (commands[operation] === null) return NO_COMMAND_YET;
+  if (setup.outOfDate.includes(operation)) {
+    return "The Server still has the earlier command. Run the setup again.";
+  }
+  return undefined;
+}
+
 /** Why Restart, Back up or Update can't run now, by operation; undefined for one that can. */
 export function useHeldChanges(
   app: InstalledApp,
@@ -35,10 +47,7 @@ export function useHeldChanges(
     if (setup.earlierVersion) {
       return "The setup on the Server is from an earlier version of The Office. Run the setup again.";
     }
-    if (setup.outOfDate.includes(operation)) {
-      return "The Server still has the earlier command. Run the setup again.";
-    }
-    return undefined;
+    return heldByItsCommand(app, operation);
   };
 }
 

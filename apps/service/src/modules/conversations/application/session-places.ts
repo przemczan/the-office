@@ -310,6 +310,7 @@ export class SessionPlaces {
     if (!card) return [...homeTools];
     return offeredToPerson(thread.roleKey, card.authority, homeTools, this.tools.actionTools(), {
       stageThread: thread.stageThread,
+      consultation: thread.consultation !== undefined,
       setRows: card.card.authority,
     });
   }

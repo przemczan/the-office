@@ -40,7 +40,13 @@ const SECRET_LOOKALIKES: readonly (readonly [RegExp, string])[] = [
     ),
     `$1${HIDDEN}`,
   ],
-  [/(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:/@]{0,200}:)(?!\[)[^\s/]{1,500}@/gi, `$1${HIDDEN}@`],
+  [
+    new RegExp(
+      String.raw`(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:/@]{0,200}:)${NOT_HIDDEN}[^\s/]{1,500}@`,
+      "gi",
+    ),
+    `$1${HIDDEN}@`,
+  ],
   [
     new RegExp(
       String.raw`((?:password|secret|token|api[_-]?key)${KEY_QUOTE}[ \t]*[=:][ \t]*)${NOT_HIDDEN}${SECRET_VALUE}`,

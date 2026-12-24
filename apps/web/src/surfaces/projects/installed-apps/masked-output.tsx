@@ -16,8 +16,8 @@ const MASKED = /(\[hidden\]|\[secret [^\]\n]+\])/;
 
 /**
  * What a command printed, as the service masked it: what is hidden drawn as such, the texts version
- * and health were read from marked, and how much of its start was left out. `newestLast` opens it
- * at its end, as a log is read; `following` is for one still being printed.
+ * and health were read from marked, and how much of its start was left out. `newestLast` keeps it at
+ * its end, as a log is read; `following` does until its reader scrolls up.
  */
 export function MaskedOutput({
   run,
@@ -26,13 +26,13 @@ export function MaskedOutput({
   newestLast = false,
   following,
 }: {
-  readonly run: Pick<RunWithOutput, "output" | "cutBytes" | "exitCode">;
+  readonly run: Pick<RunWithOutput, "output" | "cutBytes" | "exitCode" | "ending">;
   readonly label: string;
   readonly marks?: readonly OutputMark[];
   readonly newestLast?: boolean;
   readonly following?: LogFollowing;
 }): ReactNode {
-  const { output, cutBytes, exitCode } = run;
+  const { output, cutBytes, exitCode, ending } = run;
   const { ref, onScroll } = useFollowedEnd<HTMLPreElement>(
     following ?? { follow: newestLast, setFollow: () => undefined },
     output ?? "",
@@ -55,7 +55,7 @@ export function MaskedOutput({
       >
         {output === "" ? (
           <span className="installed-app-output-quiet">
-            {following ? "Nothing printed yet." : "It printed nothing."}
+            {ending === null ? "Nothing printed yet." : "It printed nothing."}
           </span>
         ) : marks.length === 0 ? (
           <Masked text={output} />

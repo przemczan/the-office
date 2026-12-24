@@ -53,8 +53,9 @@ export function CommandEditor({
   const saving = useMutation({
     mutationFn: (change: InstalledAppCommandChange) =>
       changeInstalledAppCommand(app.id, operation, change),
-    onSuccess: async (saved, { command }) => {
-      const before = app.commands[operation];
+    // As the save is sent: the event it causes can show the app saved before it is answered.
+    onMutate: () => ({ before: app.commands[operation] }),
+    onSuccess: async (saved, { command }, { before }) => {
       const held = before?.line !== command?.line || before?.runAs !== command?.runAs;
       onDone();
       showToast(

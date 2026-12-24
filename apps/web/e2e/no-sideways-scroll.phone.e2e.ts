@@ -3,9 +3,11 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import {
+  installedAppSchema,
   pipelineSchema,
   projectSchema,
   roadmapSchema,
+  serverSchema,
   stageTemplateListSchema,
   taskSchema,
   type CiRunList,
@@ -40,6 +42,9 @@ interface Seeded {
   readonly roadmapId: string;
   readonly projectPipelineId: string;
   readonly installedAppId: string;
+  readonly serverId: string;
+  /** A Server whose first host key waits for the user. */
+  readonly unconfirmedServerId: string;
   readonly pipelineId: string;
   readonly stageTemplateId: string;
   readonly filesSpaceId: string;
@@ -199,6 +204,14 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   },
   { path: () => "/settings/servers" },
   { path: () => "/settings/servers/new" },
+  {
+    path: ({ serverId }) => `/settings/servers/${serverId}`,
+    ready: (page) => page.locator(".server-apps"),
+  },
+  {
+    path: ({ unconfirmedServerId }) => `/settings/servers/${unconfirmedServerId}`,
+    ready: (page) => page.locator(".server-command-line"),
+  },
   { path: () => "/settings/office-identity" },
   { path: () => "/settings/office-limits" },
   { path: () => "/settings/office-instructions" },
@@ -311,6 +324,18 @@ test.beforeAll(async ({ request }) => {
   );
   const binned = await writeFileIn(request, filesSpace.id, FILES_BINNED_NAME, "Binned\n");
   await deleteIntoBin(request, filesSpace.id, binned.id);
+  const installedAppId = await addInstalledAppRead(request, project.id, `phone-sweep-${suffix}`);
+  const installedApp = installedAppSchema.parse(
+    await (await request.get(`/api/installed-apps/${installedAppId}`)).json(),
+  );
+  const unconfirmed = await request.post("/api/servers", {
+    data: {
+      name: `A Server whose name is long enough to wrap on a phone ${suffix}`,
+      address: "a-host-name-long-enough-to-wrap-on-a-phone.home.example.test",
+      port: 2222,
+    },
+  });
+  expect(unconfirmed.ok(), await unconfirmed.text()).toBe(true);
   seeded = {
     filesSpaceId: filesSpace.id,
     filesFolderId: filesFolder.id,
@@ -320,7 +345,9 @@ test.beforeAll(async ({ request }) => {
     initiativeId,
     roadmapId: roadmap.id,
     projectPipelineId: projectPipeline.id,
-    installedAppId: await addInstalledAppRead(request, project.id, `phone-sweep-${suffix}`),
+    installedAppId,
+    serverId: installedApp.server.id,
+    unconfirmedServerId: serverSchema.parse(await unconfirmed.json()).id,
     pipelineId: library.id,
     stageTemplateId: templates[0]?.id ?? failed("The Office has no Stage template."),
   };
@@ -466,6 +493,8 @@ for (const size of SIZES) {
         roadmapId: ":roadmap",
         projectPipelineId: ":project-pipeline",
         installedAppId: ":installed-app",
+        serverId: ":server",
+        unconfirmedServerId: ":unconfirmed-server",
         pipelineId: ":pipeline",
         stageTemplateId: ":stage-template",
         filesSpaceId: ":files-space",

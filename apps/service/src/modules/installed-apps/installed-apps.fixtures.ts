@@ -1,6 +1,7 @@
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ANOTHER_ED25519_KEY, ED25519_KEY } from "./domain/server.fixtures.js";
 import type { HostKey } from "./domain/server.js";
+import { InstalledAppDatabaseAnswerMask } from "./adapters/conversations/installed-app-database-answer-mask.js";
 import { AppsForAgents } from "./adapters/office-tools/apps-for-agents.js";
 import { CommandOnServerTool } from "./adapters/office-tools/command-on-server-tool.js";
 import { InstalledAppNotesTool } from "./adapters/office-tools/installed-app-notes-tool.js";
@@ -137,10 +138,11 @@ export function installedAppStandIns({
     { provide: ServerKeys, useValue: keys },
     { provide: CommandChatThreads, useValue: chats },
     { provide: AgentSessions, useValue: new DwightsSessions() },
-    // Their own tests make them, with the Engine's registry and People's cards.
+    // Their own tests make them, with the Engine's and Conversations' registries and People's cards.
     ...[
       AppsForAgents,
       CommandOnServerTool,
+      InstalledAppDatabaseAnswerMask,
       InstalledAppNotesTool,
       InstalledAppOfficeTools,
       InstalledAppOperationTools,

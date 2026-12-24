@@ -183,7 +183,7 @@
 - `on-screen-keyboard.ts`: KEYBOARD_ATTRIBUTE, useOnScreenKeyboard, useKeptInViewOnFocus, hideKeyboardOnPress
 - `open-page-chip.tsx`: OpenPageChip
 - `page-heading.tsx`: PageHeading, PageBack, usePageHeadingState, PageHeadingProvider, usePageHeading
-- `page.fixtures.tsx`: Answers, Sent, stubService, openPage, closePage, until, typed, buttonNamed, shownText
+- `page.fixtures.tsx`: Answer, Answers, Sent, stubService, openPage, closePage, until, typed, buttonNamed, shownText
 - `passkey-words.ts`: passkeysUnavailableWords, elsewhereWords, elsewhereHref, passkeyAtWords
 - `person-avatar.tsx`: PersonAvatar
 - `person-name.ts`: personName, roleName, roleFirstName

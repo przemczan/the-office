@@ -31,7 +31,7 @@ export class CommandChats {
     if (project === undefined) throw new ProjectNotFound(app.projectId);
     const { threadId, roleKey } = await this.threads.start(commandsChatTitle(app.name));
     await this.chats.add({ threadId, installedAppId });
-    return { threadId, roleKey, draft: commandsChatDraft(app, { project, server: server.name }) };
+    return { threadId, roleKey, draft: commandsChatDraft(app, server, project) };
   }
 
   /** Whether the session's Thread was opened to propose this app's commands. */

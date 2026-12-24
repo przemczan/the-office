@@ -308,7 +308,7 @@ function Run({
         />
       ) : (
         (run.output !== null || run.ending === "succeeded" || run.ending === "failed") && (
-          <MaskedOutput run={run} label="Output" newestLast />
+          <MaskedOutput run={run} label="Output" following={following} />
         )
       )}
     </div>
@@ -430,7 +430,7 @@ function StatusSince({
   readonly app: InstalledApp;
   readonly run: RunWithOutput;
 }): ReactNode {
-  const { held, reading, readAgain, error } = useNewestReading(app, "status");
+  const { held, reading, readAgain, error, notRead } = useNewestReading(app, "status");
   const { status } = app;
   const readSince =
     status !== null && run.endedAt !== null && Date.parse(status.readAt) >= Date.parse(run.endedAt);
@@ -441,6 +441,11 @@ function StatusSince({
         ? `Status read since: ${status.version ?? "version not known"}, ${HEALTH_WORDS[status.health].label}.`
         : "Status wasn't read since."}
       {error && <RefusalAlert title="The status wasn't read" error={error} />}
+      {notRead !== undefined && (
+        <Alert tone="warning" title="The newest status wasn't read">
+          {notRead}
+        </Alert>
+      )}
       <div className="installed-app-note-action">
         <Button
           size="sm"

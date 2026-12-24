@@ -4,7 +4,7 @@ import type {
   OperationEntry,
   RecordEntry,
 } from "@the-office/contracts";
-import { act, type ReactNode } from "react";
+import { act, useState, type ReactNode } from "react";
 import { expect } from "vitest";
 import { PageHeadingProvider } from "../../../shell/page-heading.tsx";
 import {
@@ -12,6 +12,7 @@ import {
   openPage,
   stubService,
   until,
+  type Answer,
   type Answers,
   type Sent,
 } from "../../../shell/page.fixtures.tsx";
@@ -150,6 +151,39 @@ export async function openTab(
     ),
   });
   return { page, sent };
+}
+
+export const THE_APP_CHANGES = "The app changes";
+
+/** Opens a tab of `app` that shows it as `next` once "The app changes" is pressed, as an event does. */
+export function openChangingTab(
+  Tab: () => ReactNode,
+  app: InstalledApp,
+  next: InstalledApp,
+  answers: Answers = {},
+): ReturnType<typeof openTab> {
+  function Changing(): ReactNode {
+    const [shown, setShown] = useState(app);
+    return (
+      <OpenInstalledAppContext value={shown}>
+        <Tab />
+        <button onClick={() => setShown(next)}>{THE_APP_CHANGES}</button>
+      </OpenInstalledAppContext>
+    );
+  }
+  return openTab(Changing, app, answers);
+}
+
+/** An answer the service gives only once `give` is called. */
+export function heldAnswer(): {
+  readonly answer: () => Promise<Answer>;
+  readonly give: (answered: Answer) => void;
+} {
+  let give!: (answered: Answer) => void;
+  const held = new Promise<Answer>((resolve) => {
+    give = resolve;
+  });
+  return { answer: () => held, give };
 }
 
 export function press(scope: ParentNode, name: string): void {

@@ -15,7 +15,7 @@
 - Skills (session skills, `SkillCommands`), MCP servers (`SessionMcpServers`), Prompt templates (`PromptTemplates.textsOf`), Busy work (`BusyWork` for background Sub-agents).
 - Projects: `ProjectBases`→`BaseCheckouts`, `ProjectRecordSource`→`ProjectRecords`, `ProjectOutputMasks`→`ProjectService`, `EnvironmentChecks.check`, `RunEnvironmentSwitchRegistry` (filled by Run environments); fills `TestTargetsChatThreads`.
 - Work fills `TaskThreadSetups`, `InitiativeThreadSetups`, `WorkRecords`, `FireAlarmInThreads`, `MessageImages` and Bug-task/Initiative/Project appliers; Work and Pipelines reach Conversations through ports bound to `StageThreads`, `StageDecisions`, `ThreadRunner`, `WorkThreads`, `SessionThreads`, `DecisionService`.
-- From `src/*-registration.ts`, Files fills `FilesSpaceOutputMaskRegistry`, `BriefFilesSpaceRegistry` and `FilesSpaceMentionRegistry`; Installed apps `BriefInstalledAppRegistry`; `ThreadLinkedFrom` fills Files' Linked from.
+- By `src/*-registration.ts`, Files fills `FilesSpaceOutputMaskRegistry`, `BriefFilesSpaceRegistry` and `FilesSpaceMentionRegistry`; Installed apps `BriefInstalledAppRegistry`, `DatabaseAnswerMaskRegistry`; `ThreadLinkedFrom` fills Files' Linked from.
 - `SessionThreads` is the one service for "which Thread is this session in" (Work, Pipelines, Devices, Test instances); People, Projects and Skills get it through `SessionPeopleForModules`. `ThreadService` serves only the Threads page; bind no other port to it.
 - Notifications: `WaitingInConversations`→`WaitingOnTheUser`; Activity: `ActivitySessions`→`ActivitySessions`; Telemetry: `ThreadsAtWork.sessionsWorking()`; Pipelines: `ConsultationsOnTasks`→`TaskConsultations`, `StageThreadMessages`.
 
@@ -24,14 +24,14 @@
 - `MessagesLogged.threadChanged`: a change altering the Thread with its log passes the stored Thread as `before` to `logMessages`, or the web only reads the log on.
 - `conversations-prompts.golden.ts` is never edited; parts render first as text (`renderedPart`, `flagField`, `optionLines`). Test apps providing `SessionPlaces`, `Briefs`, `StageThreads` or `ThreadRunner` import `ConversationsPromptTemplatesForTests`.
 - Those test apps also provide `MessageImages`, `ThreadImages`, `MessageImageRules`, `skillCommandsProvider()`, `OfficeInstructions` over `OfficeInstructionsRepositoryForTests`, bind `ConversationsSettingsForTests` (the shared row only ever holds the default), and import `ScheduleModule`.
-- `MessageImages` throws while nothing is registered: tests with images provide `MessageImagesInMemory`. Images are typed by their bytes (`pictureMediaTypeOf`).
+- `MessageImages` throws while nothing is registered: tests with some provide `MessageImagesInMemory`. Images are typed by their bytes (`pictureMediaTypeOf`).
 - A session never resumes on another engine (`engine-changed` starts fresh), but a stand-in counts as its own; under `Continuation.forced` no stand-in list applies.
 - Moving a Stage session to a stand-in is only `StageThread.switchTo`/`carrySessionToEngine`, in order: end, copy, persist the move, resume; a failed resume moves it back (`moveSessionBack`).
 - `LiveSessions` owns every session life; `end` waits for `settle`: never call it inside an opening's own chain (use `endSession`). An opening checks `SessionOpening.check` after each await.
 - `StageThreads` reads a session with one reader for life; `endSession` waits for it. Stage sessions run `subAgentsInForeground`.
 - A session on an Initiative works in `ProjectBases.folder` though it reads the Initiative's branch: Claude Code keys transcripts by folder. Its Brief is read before `ready()`: `listOnInitiative` must not fetch.
 - An Agent Stage's session starts and resumes in `StageThreads`, never through `SessionPlaces`: what a Task's session reads (the bases as a readable folder) is set in both. A Stage session never awaits `ProjectBases.refresh` (an O(Projects) git sweep): it refreshes meanwhile.
-- Never hand a session a missing folder: a Task with no worktree reads checkouts (`checkoutsPlace`).
+- Never hand a session a missing folder: a Task without one reads checkouts (`checkoutsPlace`).
 - Process output is masked by whole lines (`WholeLines`, `HELD_LINE_MS`); a Task session's text is masked in `sessionLogLines` before it is stored or sent; sessions without a Project use `NO_MASK`.
 - A running session can't change its Office tools: `ThreadRunner.answer` resumes one whose tools changed; changed duties start fresh (`duties-changed`), as does an Allow changes switch (`changes-switched`); a queued one applies in `ThreadRunner.change`/`opening` behind a sync `hasAllowChanges`.
 - Tools offered follow the Authority alone (`offeredToPerson`); instructions follow held duties (`HeldDuties`). The Caretaker's unset rows are narrowed by `CARETAKER_LEFT_OUT_AT_DEFAULT`/`CARETAKER_ONLY_AT_DEFAULT`.
@@ -50,9 +50,9 @@
 - The generic `office-action` Proposal's fingerprint is rechecked at apply (`ProposalOutOfDate`); it isn't one transaction with the handler.
 - A message counts as answered unless its kind is in `USERS_OWN_MESSAGE_KINDS`: a new user-made kind goes there.
 - A list row (`ThreadSummary`) reads once per page, never a Brief or log; tests count queries.
-- Only the controller reads a skill command (`messageCommand`).
+- The controller alone reads a skill command (`messageCommand`).
 - `LiveView` reads again only when a Thread's busy state flips.
-- Metric attributes never carry ids (spec §5.2); ids go on spans and the call record.
+- Metric attributes carry no ids (spec §5.2); spans and the call record do.
 - `sizeThreshold` goes through `readOnce`; writes through `forgettingReads`.
 - The proposal-service test boots the real People module.
 - Deleting a chat Thread has the engine remove its files (`forgetSession`) before its skills folder goes; Stats and `test_targets_chats` keep rows.
@@ -70,7 +70,7 @@
 
 ## Public entry (`index.ts`)
 
-ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaitingOnTheUser, ConsultationsOnTasks, ConsultationOnTask, InitiativeThreadSetups, InitiativeThreadRequest, InitiativeThreadSetup, InitiativeThreadSource, InitiativeBranchReads, FireAlarmInThreads, ThreadsFireAlarm, InterruptedAnswers, SubAgentsAndProcesses, ProposalAppliers, BugTaskApplier, CreatedBugTask, ProposalApplier, SettingProposalApplier, BugTaskFields, StageDecisions, StageDecisionRequest, stageAnswerOf, StageAnswer, decisionSummary, StageThreads, StageSessionSettings, StageThread, StageThreadRequest, StageTurn, SwitchFailed, StageThreadMessages, StageRunWindow, TaskTokens, TaskThreadSetups, TaskThreadRequest, TaskThreadSetup, TaskThreadSource, ThreadRunner, SessionStops, SessionThreads, BriefFilesSpaceRegistry, FilesSpaceMentionRegistry, FilesSpaceOutputMaskRegistry, FilesSpaceOutputMasks, ThreadLinkedFrom, FilesSpaceMentionSource, MentionReader, FilesSpaceEntryAddress, MentionedEntryState, MentionedFolderEntry, MentionedFolderReading, ThreadLinkPlace, FILES_SPACE_STAGE_TOOLS, BriefFilesSpace, BriefFilesSpaceSource, BriefFilesSpaces, BriefWorkPlace, BriefInstalledAppRegistry, BriefInstalledAppSource, BriefWork, INSTALLED_APP_STAGE_TOOLS, ShareableThreads, ShareableThread, ThreadCards, ActivitySessions, ActiveSession, ActiveSessionSubject, ActiveSessionWaitingOn, ThreadsAtWork, ThreadService, WaitingOnTheUser, InitiativeReply, WorkThreads, InitiativeThreadOpening, TaskThreadStarting, WorkRecords, ProjectWork, TaskSubject, WorkRecordSource, MessageImageOwner, MessageImages, MessageImageSource, NewMessageImage, StoredMessageImage, ConversationsModule, PlanningThreadElsewhere, APPROVAL_OPTIONS, DecisionAnswered, DecisionClosed, DecisionOpened, DecisionReopened, DeliveryMarked, MessagesLogged, ProposalApplied, ProposalDeclined, ProposalDrafted, ThreadSeen, ThreadSessionMovedToEngine, ThreadStarted, TokensCounted, TurnEnded, ProposalService, PipelineStage, ProjectPipelineFields, ProposedInitiativeChange, ProposedPipelineChange, ProposedFeatureSwitches, ProposedProject, ProposedProjectPipelineChange, ProposedSettingChange, ProposedStageTemplateChange, CALLING_RULE, CHANGE_PROJECT_SETTINGS_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, PROPOSE_PROJECT_TOOL, PERSON_READING_OFFICE_TOOLS, READ_REPOSITORY_TOOL, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, READING_OFFICE_TOOLS, RUN_ENVIRONMENT_CHECK_TOOL, ProposalRefused, ChatNotFound, ThreadRefused
+ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaitingOnTheUser, ConsultationsOnTasks, ConsultationOnTask, InitiativeThreadSetups, InitiativeThreadRequest, InitiativeThreadSetup, InitiativeThreadSource, InitiativeBranchReads, FireAlarmInThreads, ThreadsFireAlarm, InterruptedAnswers, SubAgentsAndProcesses, ProposalAppliers, BugTaskApplier, CreatedBugTask, ProposalApplier, SettingProposalApplier, BugTaskFields, StageDecisions, StageDecisionRequest, stageAnswerOf, StageAnswer, decisionSummary, StageThreads, StageSessionSettings, StageThread, StageThreadRequest, StageTurn, SwitchFailed, StageThreadMessages, StageRunWindow, TaskTokens, TaskThreadSetups, TaskThreadRequest, TaskThreadSetup, TaskThreadSource, ThreadRunner, SessionStops, SessionThreads, BriefFilesSpaceRegistry, FilesSpaceMentionRegistry, DatabaseAnswerMaskRegistry, FilesSpaceOutputMaskRegistry, FilesSpaceOutputMasks, ThreadLinkedFrom, FilesSpaceMentionSource, MentionReader, FilesSpaceEntryAddress, MentionedEntryState, MentionedFolderEntry, MentionedFolderReading, ThreadLinkPlace, FILES_SPACE_STAGE_TOOLS, BriefFilesSpace, BriefFilesSpaceSource, BriefFilesSpaces, BriefWorkPlace, BriefInstalledAppRegistry, BriefInstalledAppSource, BriefWork, INSTALLED_APP_STAGE_TOOLS, ShareableThreads, ShareableThread, ThreadCards, ActivitySessions, ActiveSession, ActiveSessionSubject, ActiveSessionWaitingOn, ThreadsAtWork, ThreadService, WaitingOnTheUser, InitiativeReply, WorkThreads, InitiativeThreadOpening, TaskThreadStarting, WorkRecords, ProjectWork, TaskSubject, WorkRecordSource, MessageImageOwner, MessageImages, MessageImageSource, NewMessageImage, StoredMessageImage, ConversationsModule, PlanningThreadElsewhere, APPROVAL_OPTIONS, DecisionAnswered, DecisionClosed, DecisionOpened, DecisionReopened, DeliveryMarked, MessagesLogged, ProposalApplied, ProposalDeclined, ProposalDrafted, ThreadSeen, ThreadSessionMovedToEngine, ThreadStarted, TokensCounted, TurnEnded, ProposalService, PipelineStage, ProjectPipelineFields, ProposedInitiativeChange, ProposedPipelineChange, ProposedFeatureSwitches, ProposedProject, ProposedProjectPipelineChange, ProposedSettingChange, ProposedStageTemplateChange, CALLING_RULE, CHANGE_PROJECT_SETTINGS_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, PROPOSE_PROJECT_TOOL, PERSON_READING_OFFICE_TOOLS, READ_REPOSITORY_TOOL, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, READING_OFFICE_TOOLS, RUN_ENVIRONMENT_CHECK_TOOL, ProposalRefused, ChatNotFound, ThreadRefused
 
 ## Domain events
 
@@ -258,6 +258,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `consultations-on-tasks.ts`: ConsultationOnTask, ConsultationsOnTasks
 - `consultations.ts`: STOPPED_BY_THE_FIRE_ALARM, Consultations
 - `context-policy-settings.ts`: ContextPolicySettingsService
+- `database-answer-mask-registry.ts`: DatabaseAnswerMaskRegistry
 - `decision-service.ts`: DecisionWaitingOnTheUser, AutoModeRecord, OpenedDecision, DecisionService
 - `duties.fixtures.ts`: DutiesStandIn, dutiesProvider
 - `files-space-mention-registry.ts`: FilesSpaceMentionRegistry
@@ -346,9 +347,9 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `deletion-lock.ts`: DeletionLock, deletionLockOf, deletionLockWords
 - `files-space-mention.ts`: FilesSpaceEntryKind, FilesSpaceEntryAddress, FilesSpaceMention, MentionedEntryState, MentionedFolderEntry, MentionedFolderReading, FOLDER_LINK_LISTING, MentionedFilesSpaceEntry, mentioningTextOf, eachMentionOnce, briefWithMentionedFilesSpaceEntries, withMentionedFilesSpaceEntries, MentionAuthor, mentionAuthorOf, mentionAuthorWords, ThreadMentionRecord, ThreadLinkPlace, UNTITLED_THREAD, threadLinkPlaces
 - `files-space-tool-names.ts`: LIST_FILES_SPACES_TOOL, COPY_TO_WORKTREE_TOOL, SAVE_TO_FILES_SPACE_TOOL, READ_FILES_TOOL_NAMES, FILES_SPACE_ACTION_TOOL_NAMES, FILES_SPACE_TOOL_GROUPS, FILES_SPACE_STAGE_TOOLS, withWorktreeTools
-- `hand-written-tool-groups.ts`: HAND_WRITTEN_TOOL_GROUPS, CORE_TOOLS_LEFT_OUT_BY_GROUP, handWrittenGroupOf, CARETAKER_LEFT_OUT_AT_DEFAULT, CARETAKER_ONLY_AT_DEFAULT, ActionTool, offeredToPerson, narrowedStageTools
+- `hand-written-tool-groups.ts`: HAND_WRITTEN_TOOL_GROUPS, CORE_TOOLS_LEFT_OUT_BY_GROUP, handWrittenGroupOf, CARETAKER_LEFT_OUT_AT_DEFAULT, CARETAKER_ONLY_AT_DEFAULT, ActionTool, OfferedIn, offeredToPerson, narrowedStageTools
 - `held-call.ts`: HeldCallRuling, heldCallRuling
-- `installed-app-tool-names.ts`: LIST_INSTALLED_APPS_TOOL, INSTALLED_APP_TOOL_GROUPS, INSTALLED_APP_STAGE_TOOLS
+- `installed-app-tool-names.ts`: LIST_INSTALLED_APPS_TOOL, INSTALLED_APP_TOOL_GROUPS, INSTALLED_APP_STAGE_TOOLS, RUN_COMMAND_ON_SERVER_TOOL
 - `link-card.ts`: LinkedTask, linkCardNote
 - `live-view.ts`: HiredPerson, LiveViewState, LiveAgent, LiveAgentEngine, LiveConsulting, LiveWaitingOnYou, LivePerson, LiveView, LiveViewRecords, liveViewOf
 - `mcp-tool-call.ts`: mcpToolCallWords
@@ -397,6 +398,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `chat-activity-repository.ts`: SeenMark, ChatActivityRepository
 - `conversations-settings.fixtures.ts`: ConversationsSettingsForTests
 - `conversations-settings.ts`: ConversationsSettings
+- `database-answer-mask.ts`: DatabaseAnswerMask
 - `database-reading.ts`: ReadableColumn, ReadableTable, DatabaseRows, DatabaseQueryRefused, DatabaseQueryFailed, DatabaseQueryOutcome, ROWS_READ, DatabaseReading
 - `files-space-mentions.ts`: MentionReader, FilesSpaceMentionSource, ThreadFilesSpaceMentions
 - `files-space-output-masks.ts`: FilesSpaceOutputMasks

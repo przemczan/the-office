@@ -1,4 +1,5 @@
-import { act, useState, type ReactNode } from "react";
+import type { InstalledApp } from "@the-office/contracts";
+import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buttonNamed,
@@ -8,18 +9,22 @@ import {
   typed,
   until,
 } from "../../../shell/page.fixtures.tsx";
+import { ChangeInstalledAppDialog } from "./change-installed-app-dialogs.tsx";
 import { InstalledAppCommandsTab } from "./commands-tab.tsx";
-import { OpenInstalledAppContext } from "./installed-app-context.ts";
+import { useOpenInstalledApp } from "./installed-app-context.ts";
 import {
   APP,
   APP_PATH,
   areaIn,
   aStatusRun,
   bodySent,
+  heldAnswer,
+  openChangingTab,
   openTab,
   press,
   recordOf,
   summaryOf,
+  THE_APP_CHANGES,
   typedInto,
 } from "./installed-apps.fixtures.tsx";
 import { ProjectInstalledAppsSection } from "./installed-apps-section.tsx";
@@ -76,6 +81,26 @@ describe("A Project's Installed apps", () => {
     // The answer reads the list again, which must not ask a second time.
     await until(() => expect(sent.filter(({ request }) => request === LIST)).toHaveLength(2));
     expect(sent.filter(({ request }) => request === reading)).toHaveLength(1);
+  });
+});
+
+function ChangeOpenApp(): ReactNode {
+  return <ChangeInstalledAppDialog app={useOpenInstalledApp()} onClose={() => undefined} />;
+}
+
+describe("Changing an Installed app", () => {
+  it("saves a new name with the mark someone else saved meanwhile", async () => {
+    const change = `PUT ${APP_PATH}`;
+    const markedTest = { ...APP, mark: "test" as const };
+    const { page, sent } = await openChangingTab(ChangeOpenApp, APP, markedTest, {
+      [change]: ok(markedTest),
+    });
+    typed(document.body, "Name", "attic");
+
+    press(page, THE_APP_CHANGES);
+    press(document, "Save");
+
+    expect(await bodySent(sent, change)).toEqual({ name: "attic", mark: "test" });
   });
 });
 
@@ -147,6 +172,31 @@ describe("An Installed app's commands", () => {
 });
 
 describe("An Installed app's commands being edited", () => {
+  it("says to run the setup again though the app shows the save before it is answered", async () => {
+    const change = `PUT ${APP_PATH}/commands/logs`;
+    const line = "journalctl -u shop";
+    const saved: InstalledApp = {
+      ...APP,
+      commands: { ...APP.commands, logs: { line, runAs: "account", timeLimitSeconds: 30 } },
+      setup: { ...APP.setup, state: "out-of-date", outOfDate: ["logs"] },
+    };
+    const { answer, give } = heldAnswer();
+    const { page, sent } = await openChangingTab(InstalledAppCommandsTab, APP, saved, {
+      [change]: answer,
+    });
+    press(page, "Set Logs");
+    typedInto(areaIn(page), line);
+    press(page, "Save");
+    await bodySent(sent, change);
+
+    press(page, THE_APP_CHANGES);
+    give({ status: 200, body: saved });
+
+    await until(() =>
+      expect(document.body.textContent).toContain("Logs saved. Run the setup on the Server again."),
+    );
+  });
+
   it("keeps one open as another is opened", async () => {
     const { page } = await openTab(InstalledAppCommandsTab, APP);
 
@@ -159,25 +209,20 @@ describe("An Installed app's commands being edited", () => {
   });
 });
 
-/** The Notes tab, with someone else who saves them. */
-function NotesSavedMeanwhile(): ReactNode {
-  const [text, setText] = useState("Paths");
-  return (
-    <OpenInstalledAppContext value={{ ...APP, notes: { ...APP.notes, text } }}>
-      <InstalledAppNotesTab />
-      <button onClick={() => setText("Useful commands")}>Someone else saves</button>
-    </OpenInstalledAppContext>
-  );
-}
+const withNotes = (text: string): InstalledApp => ({ ...APP, notes: { ...APP.notes, text } });
 
 describe("An Installed app's Notes", () => {
   it("says so when someone else saves them while they are edited", async () => {
-    const { page } = await openTab(NotesSavedMeanwhile, APP);
+    const { page } = await openChangingTab(
+      InstalledAppNotesTab,
+      withNotes("Paths"),
+      withNotes("Useful commands"),
+    );
     press(page, "Edit");
     typedInto(areaIn(page), "Paths and quirks");
     expect(page.textContent).not.toContain("changed while you were editing");
 
-    press(page, "Someone else saves");
+    press(page, THE_APP_CHANGES);
 
     expect(page.textContent).toContain("Notes changed while you were editing");
     expect(areaIn(page).value).toBe("Paths and quirks");

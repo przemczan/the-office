@@ -145,10 +145,11 @@
 - `installed-app-page.tsx`: InstalledAppPage
 - `installed-app-words.ts`: ADD_AN_INSTALLED_APP, READ_AGAIN, SHOW_THE_SETUP_COMMAND, FIRE_ALARM_ON, OPERATIONS, RUN_KINDS, operationLabel, operationIcon, RUN_AS_WORDS, installedAppsOf, timeLimitWords, tookWords, outOfDateWords, inWords, setupBadge, needsSetup, isNew, runTheSetupWords
 - `installed-apps-section.tsx`: ProjectInstalledAppsSection
-- `installed-apps.fixtures.tsx`: APP_ID, APP_PATH, ADA, APP, summaryOf, aStatusRun, recordOf, openTab, press, typedInto, areaIn, bodySent
+- `installed-apps.fixtures.tsx`: APP_ID, APP_PATH, ADA, APP, summaryOf, aStatusRun, recordOf, openTab, THE_APP_CHANGES, openChangingTab, heldAnswer, press, typedInto, areaIn, bodySent
 - `logs-tab.tsx`: InstalledAppLogsTab
 - `masked-output.tsx`: OutputMark, MaskedOutput
 - `notes-tab.tsx`: InstalledAppNotesTab
+- `open-proposals.tsx`: OpenProposals
 - `overview-tab.tsx`: InstalledAppOverviewTab
 - `permission-words.ts`: levelName, samePermissions, isSeenByAgents, mattersMostWords, agentsReachWords, comesToWords, CallOutcomeShown, callOutcomeOf
 - `permissions-tab.tsx`: InstalledAppPermissionsTab
@@ -160,7 +161,7 @@
 - `saved-meanwhile-note.tsx`: SavedMeanwhileNote
 - `server-setup-tab.tsx`: InstalledAppServerSetupTab
 - `texts-to-hide-card.tsx`: TextsToHideCard
-- `use-changes.ts`: NO_COMMAND_YET, useHeldChanges, ChangeToStart, useStartChange
+- `use-changes.ts`: NO_COMMAND_YET, heldByItsCommand, useHeldChanges, ChangeToStart, useStartChange
 - `use-readings.ts`: useReadIfOld, useHeldByFireAlarm, useHeldConnection, NewestReadingShown, useNewestReading
 - Tests: installed-app-changes.test.tsx, installed-app-full-access.test.tsx, installed-app-overview.full.test.tsx, installed-app-permissions.test.tsx, installed-apps.test.tsx
 

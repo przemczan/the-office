@@ -18,7 +18,7 @@ import {
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useOpenProject } from "../project-page.tsx";
 import { operationIcon, operationLabel } from "./installed-app-words.ts";
-import { NO_COMMAND_YET, useHeldChanges, useStartChange } from "./use-changes.ts";
+import { heldByItsCommand, NO_COMMAND_YET, useHeldChanges, useStartChange } from "./use-changes.ts";
 
 const WITHOUT_A_BACKUP = "Update without a backup";
 
@@ -50,6 +50,7 @@ function SmallChangeDialog({
 }): ReactNode {
   const project = useOpenProject();
   const starting = useStartChange(app, onClose);
+  const held = useHeldChanges(app)(operation);
   const label = operationLabel(operation);
   return (
     <Dialog
@@ -60,6 +61,8 @@ function SmallChangeDialog({
         <Button
           iconLeft={<Icon name={operationIcon(operation)} size={14} />}
           loading={starting.isPending}
+          disabled={held !== undefined}
+          title={held}
           onClick={() => starting.mutate({ operation })}
         >
           {label}
@@ -87,7 +90,9 @@ function UpdateDialog({
   readonly onClose: () => void;
 }): ReactNode {
   const isProduction = app.mark === "production";
-  const heldBackup = useHeldChanges(app)("back-up");
+  const held = useHeldChanges(app)("update");
+  // What else holds Back up passes, and holds Update too: no reason to go without a backup.
+  const heldBackup = heldByItsCommand(app, "back-up");
   const [wanted, setWanted] = useState(isProduction);
   const [skipping, setSkipping] = useState(false);
   const starting = useStartChange(app, onClose);
@@ -104,6 +109,8 @@ function UpdateDialog({
         <Button
           iconLeft={<Icon name={operationIcon("update")} size={14} />}
           loading={starting.isPending}
+          disabled={held !== undefined}
+          title={held}
           onClick={() => {
             if (isProduction && !backsUpFirst) setSkipping(true);
             else starting.mutate({ operation: "update", backup: { backUpFirst: backsUpFirst } });
@@ -166,6 +173,7 @@ export function useWithoutBackupStep(
   onCancel: () => void,
 ): DialogStep {
   const starting = useStartChange(app, onStarted);
+  const held = useHeldChanges(app)("update");
   return {
     takesWindow: { title: `${WITHOUT_A_BACKUP}?` },
     onCancel,
@@ -183,6 +191,8 @@ export function useWithoutBackupStep(
       <Button
         variant="danger"
         loading={starting.isPending}
+        disabled={held !== undefined}
+        title={held}
         onClick={() => starting.mutate({ operation: "update", backup: { skipBackup: true } })}
       >
         {WITHOUT_A_BACKUP}

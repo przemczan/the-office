@@ -13,6 +13,7 @@ import { useToast } from "../../../shell/toasts.tsx";
 import { useUserName } from "../../../shell/use-user-name.ts";
 import { ProjectBlock } from "../project-block.tsx";
 import { useOpenInstalledApp } from "./installed-app-context.ts";
+import { OpenProposals } from "./open-proposals.tsx";
 import { SavedMeanwhileNote } from "./saved-meanwhile-note.tsx";
 
 /** What Agents read before they look for anything on the app, rendered until it is edited. */
@@ -22,43 +23,46 @@ export function InstalledAppNotesTab(): ReactNode {
   const userName = useUserName();
   const { text, changedAt, changedBy } = app.notes;
   return (
-    <ProjectBlock
-      icon="notebook-text"
-      title="Notes"
-      actions={
-        !editing && (
-          <Button
-            size="sm"
-            variant="ghost"
-            iconLeft={<Icon name="pencil" size={14} />}
-            onClick={() => setEditing(true)}
-          >
-            Edit
-          </Button>
-        )
-      }
-      note="Agents read these before they look for anything on this app. Notes never allow anything: only Permissions do."
-    >
-      <div className="installed-app-stack">
-        {editing ? (
-          <NotesEditor app={app} onDone={() => setEditing(false)} />
-        ) : text === "" ? (
-          <p className="installed-app-quiet">
-            No Notes yet. Edit them to write the paths, useful commands and quirks of this app.
-          </p>
-        ) : (
-          <div className="installed-app-notes">
-            <MarkdownDocument text={text} />
-          </div>
-        )}
-        {changedAt !== null && (
-          <p className="installed-app-quiet">
-            Last changed {changedBy && `by ${userName(changedBy, "you")}, `}
-            {momentWords(changedAt)}
-          </p>
-        )}
-      </div>
-    </ProjectBlock>
+    <>
+      <OpenProposals app={app} action="propose_installed_app_notes" />
+      <ProjectBlock
+        icon="notebook-text"
+        title="Notes"
+        actions={
+          !editing && (
+            <Button
+              size="sm"
+              variant="ghost"
+              iconLeft={<Icon name="pencil" size={14} />}
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+          )
+        }
+        note="Agents read these before they look for anything on this app. Notes never allow anything: only Permissions do."
+      >
+        <div className="installed-app-stack">
+          {editing ? (
+            <NotesEditor app={app} onDone={() => setEditing(false)} />
+          ) : text === "" ? (
+            <p className="installed-app-quiet">
+              No Notes yet. Edit them to write the paths, useful commands and quirks of this app.
+            </p>
+          ) : (
+            <div className="installed-app-notes">
+              <MarkdownDocument text={text} />
+            </div>
+          )}
+          {changedAt !== null && (
+            <p className="installed-app-quiet">
+              Last changed {changedBy && `by ${userName(changedBy, "you")}, `}
+              {momentWords(changedAt)}
+            </p>
+          )}
+        </div>
+      </ProjectBlock>
+    </>
   );
 }
 

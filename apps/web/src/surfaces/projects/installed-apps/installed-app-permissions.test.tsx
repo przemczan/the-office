@@ -1,10 +1,18 @@
 import type { InstalledApp, InstalledAppPermissions, Role } from "@the-office/contracts";
-import { act, useState, type ReactNode } from "react";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NEVER_EVERYWHERE } from "../../../shell/authority.fixtures.ts";
 import { buttonNamed, closePage, until } from "../../../shell/page.fixtures.tsx";
-import { OpenInstalledAppContext } from "./installed-app-context.ts";
-import { APP, APP_PATH, aStatusRun, bodySent, openTab, press } from "./installed-apps.fixtures.tsx";
+import {
+  APP,
+  APP_PATH,
+  aStatusRun,
+  bodySent,
+  openChangingTab,
+  openTab,
+  press,
+  THE_APP_CHANGES,
+} from "./installed-apps.fixtures.tsx";
 import { InstalledAppOverviewTab } from "./overview-tab.tsx";
 import { mattersMostWords } from "./permission-words.ts";
 import { InstalledAppPermissionsTab } from "./permissions-tab.tsx";
@@ -110,11 +118,14 @@ describe("An Installed app's permissions", () => {
   });
 
   it("says so when someone else saves them meanwhile, and follows theirs once discarded", async () => {
-    const { page } = await openTab(SavedMeanwhile, APP);
+    const { page } = await openChangingTab(InstalledAppPermissionsTab, APP, {
+      ...APP,
+      permissions: LOOK_AND_APPROVED,
+    });
     pick(page, "Status", "Allowed");
     expect(page.textContent).not.toContain("changed while you were editing");
 
-    press(page, "Someone else saves");
+    press(page, THE_APP_CHANGES);
     expect(page.textContent).toContain("Permissions changed while you were editing");
     expect(levelPicked(page)).toBeUndefined();
 
@@ -123,17 +134,6 @@ describe("An Installed app's permissions", () => {
     expect(page.textContent).not.toContain("changed while you were editing");
   });
 });
-
-/** The Permissions tab, with someone else who saves them. */
-function SavedMeanwhile(): ReactNode {
-  const [permissions, setPermissions] = useState(APP.permissions);
-  return (
-    <OpenInstalledAppContext value={{ ...APP, permissions }}>
-      <InstalledAppPermissionsTab />
-      <button onClick={() => setPermissions(LOOK_AND_APPROVED)}>Someone else saves</button>
-    </OpenInstalledAppContext>
-  );
-}
 
 function aPerson(
   key: string,

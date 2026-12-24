@@ -7,34 +7,35 @@ import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
 import { SettingsCardTitle } from "../settings-card-parts.tsx";
 import { useConfirmedWords } from "./host-key-cards.tsx";
-import { draftChanged, draftOf, givenOf } from "./server-draft.ts";
+import { draftChanged, draftOf, editsOf, givenOf, type ServerEdits } from "./server-draft.ts";
 import { ServerFields } from "./server-fields.tsx";
 import { CONNECTING } from "./server-words.ts";
 
 /**
- * The Connection card of a saved Server: its draft, which follows each read while the user hasn't
- * changed it, and its confirmed host key.
+ * The Connection card of a saved Server: its draft, whose fields follow each read until the user
+ * changes them, and its confirmed host key. Not `shown`, it draws nothing and keeps its draft.
  */
-export function ConnectionCard({ server }: { readonly server: Server }): ReactNode {
-  const [form, setForm] = useState(() => ({ base: server, draft: draftOf(server) }));
-  if (form.base !== server) {
-    setForm({
-      base: server,
-      draft: draftChanged(form.draft, form.base) ? form.draft : draftOf(server),
-    });
-  }
-  const { draft } = form;
+export function ConnectionCard({
+  server,
+  shown,
+}: {
+  readonly server: Server;
+  readonly shown: boolean;
+}): ReactNode {
+  const [edits, setEdits] = useState<ServerEdits>({});
+  const draft = { ...draftOf(server), ...edits };
   const takeAnswered = useTakeAnsweredServer();
   const showToast = useToast();
   const confirmedWords = useConfirmedWords();
   const saving = useMutation({
     mutationFn: (given: ServerGiven) => changeServer(server.id, given),
     onSuccess: async (saved) => {
-      setForm({ base: saved, draft: draftOf(saved) });
       await takeAnswered(saved);
+      setEdits({});
       showToast(`${saved.name} was saved.`);
     },
   });
+  if (!shown) return null;
   const changed = draftChanged(draft, server);
   const checked = givenOf(draft);
   const problem = "problem" in checked ? checked.problem : undefined;
@@ -47,7 +48,7 @@ export function ConnectionCard({ server }: { readonly server: Server }): ReactNo
       <div className="server-card-body">
         <ServerFields
           draft={draft}
-          change={(next) => setForm({ base: server, draft: next })}
+          change={(next) => setEdits(editsOf(next, server))}
           disabled={saving.isPending}
         />
         {confirmedHostKey && (
@@ -72,7 +73,7 @@ export function ConnectionCard({ server }: { readonly server: Server }): ReactNo
             disabled={!changed || saving.isPending}
             title={changed ? undefined : "No changes to discard"}
             onClick={() => {
-              setForm({ base: server, draft: draftOf(server) });
+              setEdits({});
               saving.reset();
             }}
           >

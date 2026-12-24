@@ -29,7 +29,7 @@ export const runKindSchema = z.enum([...installedAppOperationSchema.options, "an
 export type RunKind = z.infer<typeof runKindSchema>;
 
 /** The time limit of a command with Full access, as its call asks, in seconds. */
-export const ANY_COMMAND_TIME_LIMIT_SECONDS = { min: 10, max: 60 * 60, first: 10 * 60 } as const;
+export const ANY_COMMAND_TIME_LIMIT_SECONDS = { max: 60 * 60, first: 10 * 60 } as const;
 
 /** What Agents may do with one operation, or with any command (spec §2.18, "Permissions"). */
 export const agentPermissionSchema = z.enum(["off", "asked-first", "allowed"]);

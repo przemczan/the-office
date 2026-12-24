@@ -22,12 +22,12 @@
 - A connection test runs before the Server is saved, so a Server always has one; its answer is kept only while the Server is still at the place tested (`testServer`).
 - An Unreachable Server keeps the host key that waits: silence proves nothing. Whatever connects later must refuse while `hostKeyToConfirm` is set or none is confirmed, not only by `serverState`.
 - A Server has no key of its own. The Installed apps' keys go to `<office-data>/server-keys/`, already refused to sessions (`session-office-rules.ts`) and workstation commands and made owner-only as the service starts (`OwnerOnlyOfficeData`).
-- Agents see a Server's name only: `servers` is one of `query_database`'s excluded tables (Conversations' `database-reading-rules.ts`), as a table of the Installed apps holding more than that must be.
+- Agents see a Server's name only: `servers` is one of `query_database`'s excluded tables (Conversations' `database-reading-rules.ts`), as a table of the Installed apps holding more than that must be. Decisions and Proposals keep commands whole, so `InstalledAppDatabaseAnswerMask` hides them in its answers.
 - With `OFFICE_TEST_INSTANCE` on, every test answers Unreachable with the refusal's words, and nothing connects.
 - `CONNECTION_TEST_AGE_MS` is the 5 minutes of 2.18 › When status is read.
 - Of `propose_installed_app_commands` only `check` sees the session (`draft` and `applyFor` don't), so every Thread but the app's own chat is refused there. Its Authority row takes Proposal or Never alone, so the call never runs.
 - An Agent's call is ruled in Conversations' `OfficeToolRulings`: `check` refuses what is Off, `approvalOf` says when the app itself asks the user, and the run refuses a call whose `ruledOn` changed since (`refuseIfRuledOtherwise`).
-- Every text an Agent reads goes through `textForAgents`, and every reason of a failure through `reasonForAgents`; approval cards alone show a command as it is.
+- Every text an Agent reads goes through `textForAgents`, and every reason of a failure through `reasonForAgents`; approval cards and Proposals alone show a command as it is, to the user.
 - `NotesRead` and the waits of `runToItsEnd` are in memory: after a restart a session is shown the Notes again.
 - The fingerprint is worked out twice, by `fingerprintOf` and by the guard from its files: change one with the other, and raise `SETUP_VERSION` whenever a script on the Server changes.
 - A change's run on the Server is found by its id (`<runs>/<operation>/<id>.output`, then `.exit`). Root writes only in folders of root's there; keep it so, or the account could have root write through a link.
@@ -99,6 +99,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `conversations-agent-sessions.ts`: ConversationsAgentSessions
 - `conversations-command-chat-threads.ts`: ConversationsCommandChatThreads
 - `denied-calls.ts`: DeniedCalls
+- `installed-app-database-answer-mask.ts`: InstalledAppDatabaseAnswerMask
 
 ### adapters/http/
 
@@ -120,7 +121,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `installed-app-operation-tools.ts`: operationOfTool, InstalledAppOperationTools
 - `installed-app-reading-tools.ts`: InstalledAppReadingTools
 - `tool-answers.ts`: answer, refusal, isRefusal, wordsOfRefusal
-- `words-for-agents.ts`: NOTES_ALLOW_NOTHING, FULL_ACCESS_WAITS, commandFact, placeWords, statusWords, commandsWords, notesWords, entryWords, runWords
+- `words-for-agents.ts`: NOTES_ALLOW_NOTHING, FULL_ACCESS_WAITS, ANY_COMMAND_PLACE, commandFact, placeWords, statusWords, commandsWords, notesWords, entryWords, runWords
 - Tests: command-on-server-tool.test.ts, installed-app-office-tools.test.ts, installed-app-operation-tools.test.ts
 
 ### adapters/postgres/

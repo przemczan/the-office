@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { z } from "zod";
 import { OfficeToolRegistry, type OfficeToolResult } from "../../../engine/index.js";
+import { DatabaseAnswerMaskRegistry } from "../../application/database-answer-mask-registry.js";
 import { QUERY_DATABASE_TOOL } from "../../domain/session-instructions.js";
 import {
   DatabaseReading,
@@ -8,9 +9,10 @@ import {
   type DatabaseRows,
   type ReadableTable,
 } from "../../ports/database-reading.js";
+import type { TextMask } from "../../ports/project-output-masks.js";
 import { refusal } from "./command-output-words.js";
 
-const DESCRIPTION = `Reads The Office's own database with one SQL query, read-only, to diagnose The Office or answer a question about its records (how long Tasks took, what a Stage run used, how many Threads a Project had). It changes nothing, so it works whether changes are allowed or not. With no argument it lists the tables you may read; with table, that table's columns and their types; with sql, it runs that one query and answers its rows, at most ${ROWS_READ}, each long value cut. Only a query runs (SELECT, WITH, VALUES or TABLE), in a read-only transaction that is always rolled back, with a 10-second limit. A query that writes or locks rows, reads a table outside The Office's own or one holding secrets or credentials (users and their sign-ins, keys, engines, MCP servers, Projects and their environment checks and test targets), or calls a function that acts beyond reading (advisory locks, settings, files, sleeping, running SQL) is refused with why. Prefer the reading tools (read_task, read_stage_history and the like) for one record; use this for what spans many.`;
+const DESCRIPTION = `Reads The Office's own database with one SQL query, read-only, to diagnose The Office or answer a question about its records (how long Tasks took, what a Stage run used, how many Threads a Project had). It changes nothing, so it works whether changes are allowed or not. With no argument it lists the tables you may read; with table, that table's columns and their types; with sql, it runs that one query and answers its rows, at most ${ROWS_READ}, each long value cut. Only a query runs (SELECT, WITH, VALUES or TABLE), in a read-only transaction that is always rolled back, with a 10-second limit. A query that writes or locks rows, reads a table outside The Office's own or one holding secrets or credentials (users and their sign-ins, keys, engines, MCP servers, Projects and their environment checks and test targets, Servers and Installed apps), or calls a function that acts beyond reading (advisory locks, settings, files, sleeping, running SQL) is refused with why. Prefer the reading tools (read_task, read_stage_history and the like) for one record; use this for what spans many.`;
 
 const input = z.object({
   table: z.string().optional().describe("A table's name, to list its columns and their types."),
@@ -35,6 +37,7 @@ export class DatabaseQueryOfficeTools implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly database: DatabaseReading,
+    private readonly masks: DatabaseAnswerMaskRegistry,
   ) {}
 
   onModuleInit(): void {
@@ -64,15 +67,16 @@ export class DatabaseQueryOfficeTools implements OnModuleInit {
 
   private async query(sql: string): Promise<OfficeToolResult> {
     const outcome = await this.database.query(sql);
+    const mask = await this.masks.current();
     switch (outcome.kind) {
       case "rows":
-        return { text: rowsText(outcome), isError: false };
+        return { text: rowsText(outcome, mask), isError: false };
       case "refused":
         return refusal(
           `The Office doesn't run this query:\n${outcome.reasons.map((reason) => `- ${reason}`).join("\n")}`,
         );
       case "failed":
-        return refusal(`The query failed: ${outcome.message}`);
+        return refusal(`The query failed: ${mask.mask(outcome.message)}`);
     }
   }
 }
@@ -86,12 +90,12 @@ function columnList({ name, columns }: ReadableTable): string {
 }
 
 /** The rows as lines of values split by " | ", under their columns' names. */
-function rowsText({ columns, rows, more }: DatabaseRows): string {
+function rowsText({ columns, rows, more }: DatabaseRows, mask: TextMask): string {
   if (rows.length === 0) return `No rows.\n${columns.join(" | ")}`;
   const lines = [columns.join(" | ")];
   let characters = 0;
   for (const row of rows) {
-    const line = row.map(valueText).join(" | ");
+    const line = row.map((value) => valueText(masked(value, mask))).join(" | ");
     characters += line.length;
     if (characters > ROWS_CHARACTERS) {
       lines.push(`… the rows from row ${lines.length} on are cut: narrow the query.`);
@@ -103,6 +107,15 @@ function rowsText({ columns, rows, more }: DatabaseRows): string {
     ? `The first ${ROWS_READ} rows; the query has more: narrow it or add LIMIT and OFFSET.`
     : `${rows.length} ${rows.length === 1 ? "row" : "rows"}.`;
   return [count, ...lines].join("\n");
+}
+
+/** Each text in the value masked before it is written as JSON, whose escapes would break a match. */
+function masked(value: unknown, mask: TextMask): unknown {
+  if (typeof value === "string") return mask.mask(value);
+  if (Array.isArray(value)) return value.map((item) => masked(item, mask));
+  if (typeof value !== "object" || value === null) return value;
+  if (value instanceof Date || Buffer.isBuffer(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, masked(item, mask)]));
 }
 
 function valueText(value: unknown): string {

@@ -31,6 +31,8 @@ describe("masking a Server's output", () => {
     ["Authorization: Bearer abc.def", "Authorization: [hidden]"],
     ["Set-Cookie: session=abc; Path=/", "Set-Cookie: [hidden]"],
     ["postgres://app:p@ss@db:5432/app", "postgres://app:[hidden]@db:5432/app"],
+    ["postgres://app:[p]ss@db:5432/app", "postgres://app:[hidden]@db:5432/app"],
+    ["postgres://app:[secret DB]@db:5432/app", "postgres://app:[secret DB]@db:5432/app"],
     [
       "a\n-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----\nb",
       "a\n[hidden]\nb",
