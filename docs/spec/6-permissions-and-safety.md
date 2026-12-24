@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, CI logs, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, Installed apps by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, CI logs, build rules, Authority by role.
 
 ## Threat model
 
@@ -155,6 +155,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Stopping a person's answer in a Thread:** an Agent stopping the user's own conversation isn't its call ([2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Deleting a chat Thread:** deleting the user's own conversation, for good, isn't an Agent's call ([2.4.1](2.4.1-threads.md#deleting-a-chat-thread)).
 - **Files spaces: adding and removing one, changing its storage or root folder, setting a storage's credentials, emptying a bin and deleting from it for good:** each loses files for good, decides where they are kept, or touches a secret; credentials are set in Settings › Files spaces alone, and no Agent sets them by Proposal either ([2.17](2.17-files-space.md#who-may-do-what), [Secrets](#secrets)).
+- **Servers and Installed apps: adding, changing and removing one, confirming a host key, its commands, Texts to hide and keys, Production or Test, and its permissions, Full access among them:** each decides what The Office and Agents reach on a machine outside it; an Agent proposes commands and Notes, never permissions ([2.18](2.18-installed-apps.md#who-may-do-what), [Installed apps by Agents](#installed-apps-by-agents)).
+- **An approval an Installed app's own permissions ask for:** the user's click on its card, which `answer_decision` never gives, the Caretaker's included ([2.18](2.18-installed-apps.md#approvals)).
 - **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
@@ -180,7 +182,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Tool areas
 
 - A tool area is the Office tools of one part of The Office: what a session loads together, and a section of the Role card's Authority.
-- The eleven areas and the groups and single tools each shows:
+- The twelve areas and the groups and single tools each shows:
 
   | Area | Groups and single tools inside it |
   |---|---|
@@ -194,6 +196,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Test instances and devices | Test instances; Project devices |
   | Page bridge | Read the page; Operate the page |
   | Files space | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
+  | Installed apps | Look at apps; Operate apps; Any command; Propose commands and Notes ([Installed apps by Agents](#installed-apps-by-agents)) |
   | Operations | Fire alarm; Checks; Updates and restarts; Workstation commands |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -316,6 +319,22 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - So every change to a Files space goes through its bin, its index, the name rule and Authority.
   - The default root folders are under The Office's data already; a named one is added to the refused paths as it is saved.
 - No Files space is mounted into a run environment or a test instance, and no storage credential reaches a session ([Secrets](#secrets), [2.17 Reaching a Files space from a worktree](2.17-files-space.md#reaching-a-files-space-from-a-worktree)).
+- The defaults are in [Authority by role](#authority-by-role).
+
+## Installed apps by Agents
+
+- What an Agent does on an Installed app ([2.18](2.18-installed-apps.md)) is ruled twice: by the app's own permissions, which the user sets on the app, and by the person's Authority; the stricter wins, by the table in [2.18 With Authority](2.18-installed-apps.md#with-authority).
+- The Installed apps area holds four groups:
+  - **Look at apps:** `list_installed_apps`, `read_installed_app`, `read_installed_app_status`, `read_installed_app_logs`;
+  - **Operate apps:** `restart_installed_app`, `back_up_installed_app`, `update_installed_app`;
+  - **Any command:** `run_command_on_server`, for an app with Full access alone;
+  - **Propose commands and Notes:** `propose_installed_app_commands`, `propose_installed_app_notes`; Proposal or Never.
+- The first three take Allowed, Consult _person_, Ask me or Never; no Proposal, as the tools run.
+- `list_installed_apps` and `read_installed_app` are in this area, not in Core, and leave out every app at Nothing.
+- **Domain rules, the floor no value lifts:** an app's permission at Off refuses; skipping the backup before a Production update always asks the user; an operation without a command, or whose command the Server doesn't have yet, doesn't run.
+- **The app's permissions bind everyone,** the Caretaker with Allow changes on included, and no Authority setting widens them.
+- The Server refuses what The Office should never ask, as a second check ([2.18 On the Server](2.18-installed-apps.md#on-the-server)).
+- What a Server prints is untrusted input, given to an Agent as data, masked ([2.18 Masking](2.18-installed-apps.md#masking)).
 - The defaults are in [Authority by role](#authority-by-role).
 
 ## No bypass
@@ -455,13 +474,14 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Storage credentials:** a Files space's S3 secret access key or SMB password is kept in the database, never in a file, an environment or a command line, so the hook has no path to refuse and the boundary that closes the database to sessions keeps it ([No bypass](#no-bypass)).
   - Only the storage adapter in the service reads it; no Office tool sets or returns it, and an Agent reads a Files space's record with each credential as set or not set ([2.17 Storage credentials](2.17-files-space.md#storage-credentials)).
   - Wherever it could show, in kept and shown output, Thread messages, logs, telemetry and a storage's error, it shows as `[secret <Files space name> <field>]`, as a Secret variable does ([Secret variables](#secret-variables)).
+- **Server keys:** the private keys that sign in to Servers are in `<office-data>/server-keys/`, refused to every session as the Office identity's folder is; no Office tool returns one ([2.18 Keys](2.18-installed-apps.md#keys)).
 
 ## Owner-only files
 
 - An owner-only file or folder is readable and writable by the user The Office runs as alone; it keeps the secrets from the computer's other users, not from that user's own programs, which the hook's refusals are for ([Secrets](#secrets)).
 - It is a file's mode: `0600` for a file, `0700` for a folder.
 - A file is restricted while still empty, before its secret is written; one written beside and renamed into place keeps the restriction.
-- Owner-only are the Office identity's folder and its key, each engine's folder (`<office-data>/engines/<id>/`, its account, sign-in, API key and transcripts), the Gemini CLI's session homes and their settings, the sessions' folders (`<office-data>/sessions/`: MCP configs, channel files, conversations), the link key of Build to install and the telemetry setting.
+- Owner-only are the Office identity's folder and its key, the Server keys' folder and its keys, each engine's folder (`<office-data>/engines/<id>/`, its account, sign-in, API key and transcripts), the Gemini CLI's session homes and their settings, the sessions' folders (`<office-data>/sessions/`: MCP configs, channel files, conversations), the link key of Build to install and the telemetry setting.
 - The rest of the Office data directory keeps the access list it inherits: worktrees and what run environments mount are read by Docker Desktop, which runs as the user and reads an owner-only folder as well.
 - Each start makes the engines' and the sessions' folders owner-only, made when missing, and the telemetry setting, so what an earlier release left to the data directory's access list is restricted too; a folder already owner-only is left as it is.
 
@@ -482,6 +502,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - opening, merging and closing a pull request, in Projects where each is asked of the code host;
   - starting or resuming an engine session, and reading an engine's usage windows, in Engine, so no session runs, no model is called and no account is reached;
   - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office));
+  - connecting to a Server, in Installed apps ([2.18](2.18-installed-apps.md#who-may-do-what));
   - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
   - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check; the Files space with `FilesSpaceRefused`, answered `422` beside the local folder's other reasons.
@@ -617,6 +638,10 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Page bridge › Operate the page | Never | Never | Never | Never | Never | Never | Never |
 | **Files space** › Read files | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Ask me |
 | Files space › Write files (in the work's places · elsewhere) | Never | Allowed · Ask me | Never | Allowed · Ask me | Allowed · Ask me | Ask me · Ask me | Ask me |
+| **Installed apps** › Look at apps | Allowed | Allowed | Allowed | Allowed | Allowed | Never | Ask me |
+| Installed apps › Operate apps | Never | Ask me | Never | Ask me | Allowed | Never | Ask me |
+| Installed apps › Any command | Never | Ask me | Never | Never | Allowed | Never | Ask me |
+| Installed apps › Propose commands and Notes | Never | Proposal | Never | Proposal | Proposal | Never | Proposal |
 | **Operations** › Fire alarm | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Checks | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Updates and restarts | Never | Never | Never | Never | Ask me | Ask me | Ask me |
@@ -629,12 +654,13 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
 - **Initiatives › Roadmaps** has Initiative records' preset values, as a row of its own a card sets apart: the CTO and the Office Manager, who shape and route plans with the user, change their own Roadmaps and ask before changing others'; the other presets, who don't shape plans, have it Never.
 - **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
+- **Installed apps** start wide for whoever looks after apps, as each app starts at Nothing and its own permissions hold them ([Installed apps by Agents](#installed-apps-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** starts at Allowed on every row, past the caps ([2.2](2.2-people.md#caretaker)).
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.
 - The Office Manager's Change Roles is Proposal, equal in reach to Ask me ([Authority](#authority)), and it keeps "never alone" on starting, stopping and moving work as Ask me.
 - Devops keeps CI re-runs and Workflow starts (Project upkeep, Allowed) and its Pipeline Proposals; its commands, test targets and Actions are sections of `change_project_settings`, which its card has Allowed.
-- A Role hired from scratch starts every group at Ask me, except Library › Skills at Proposal and `capture_idea` at Allowed, and every capped row and every single tool that has no Ask me (`post_link_card`, `show_office_status`) at Never, and the Page bridge groups at Never as on every preset, and Branches and worktrees at Never, as git state changes only once a card grants it; "From scratch" is The Office's default, which a set value overrides.
+- A Role hired from scratch starts every group at Ask me, except Library › Skills and Installed apps › Propose commands and Notes at Proposal and `capture_idea` at Allowed, and every capped row and every single tool that has no Ask me (`post_link_card`, `show_office_status`) at Never, and the Page bridge groups at Never as on every preset, and Branches and worktrees at Never, as git state changes only once a card grants it; "From scratch" is The Office's default, which a set value overrides.
 
 ### Reading the database
 

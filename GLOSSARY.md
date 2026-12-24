@@ -816,6 +816,50 @@ _Avoid_: magic link, share link, preview link
 The amber "Test instance" banner every page of a test instance of The Office (`OFFICE_TEST_INSTANCE=true`) shows above the rail and the top bar, Sign in included, so it is never taken for the real Office.
 _Avoid_: staging banner, sandbox warning
 
+**Server**:
+A machine The Office can reach over ssh, in one Office-wide list, Settings › Servers, with its address, its port and the host key the user confirmed. It has no account and no key of its own: The Office signs in to it only as an Installed app. Never an MCP server. See [2.18](docs/spec/2.18-installed-apps.md#server).
+_Avoid_: host, node, remote machine, Server for an MCP server
+
+**Installed app**:
+One Project's app on one Server, marked Production (the default) or Test, with its own commands, Notes, permissions, account, key and record. A Server may hold several, of one Project or of several. Not a Test instance, which The Office launches and stops itself. See [2.18](docs/spec/2.18-installed-apps.md#installed-app).
+_Avoid_: deployment, instance (alone), environment, installation
+
+**Production**:
+The mark of an Installed app that people rely on, the default: its Update backs up first, and skipping that backup needs the user when an Agent asks. Its other mark is **Test**. See [2.18](docs/spec/2.18-installed-apps.md#update).
+_Avoid_: live, prod, staging (for Test)
+
+**Operation**:
+One of the five things done on an Installed app: Status, Logs, Restart, Back up and Update, each by its own command, and off while it has none. Not an Action, which the user names in a Project's settings, nor an Office action. See [2.18](docs/spec/2.18-installed-apps.md#operations-and-commands).
+_Avoid_: Action, job, task
+
+**Notes**:
+An Installed app's one free-text field (paths, useful commands, quirks), which an Agent reads before it looks for anything on the app. The user writes them or applies a person's Proposal of them; they never allow anything and hold no secrets. See [2.18](docs/spec/2.18-installed-apps.md#notes).
+_Avoid_: instructions, documentation, memory (a person's own)
+
+**Texts to hide**:
+Values the user adds to an Installed app, each with a name, that show as `[hidden]` in everything its Server prints, as The Office can't know them. Kept as Secret variables are, and never shown again. See [2.18](docs/spec/2.18-installed-apps.md#masking).
+_Avoid_: secrets, masks, filters
+
+**Level**:
+A named set of an Installed app's permission settings (Off, Asked first or Allowed, per operation and for any command) that the user picks in one go: Nothing (the default), Look only, Look and approved operations, or Full access. Only the settings are stored and checked; settings that fit no level show as Custom. See [2.18](docs/spec/2.18-installed-apps.md#levels).
+_Avoid_: role, access tier, permission group
+
+**Full access**:
+The level that lets Agents run **any command** on an Installed app's Server, as root, and so reaches every other app on it. It works only while the user has it on in The Office and on the Server both. See [2.18](docs/spec/2.18-installed-apps.md#full-access).
+_Avoid_: admin mode, root access, unrestricted
+
+**Setup command**:
+The block an Installed app shows for the user to run on its Server themselves: it makes the app's restricted account, puts its key and commands in place, and is run again when a command changes. The **removal command** takes all of it away. See [2.18](docs/spec/2.18-installed-apps.md#the-setup).
+_Avoid_: install script, agent, bootstrap
+
+**Guard**:
+The program the setup command puts on the Server, the only one an Installed app's key can start: it runs that app's own commands as the user set them up there, and refuses everything else. See [2.18](docs/spec/2.18-installed-apps.md#the-guard).
+_Avoid_: gate (a Gate is a Stage), agent, wrapper
+
+**Record**:
+An Installed app's list of all that was done on it and changed about it, newest first: what ran, who asked and approved, how it ended and what it printed, masked. Nobody edits it. See [2.18](docs/spec/2.18-installed-apps.md#the-record).
+_Avoid_: audit log, history, Logs (what the app itself prints)
+
 **Stage**:
 One node of a Pipeline's flow, with its routes out, each with its condition and its route limit; of one of four kinds: an Agent Stage (work by an Agent in a Role, or in the Role holding a duty), a Script Stage (a Project command run without an Agent), a Gate, or a Publish Stage.
 _Avoid_: Phase, step (as a noun for the record)
@@ -1071,7 +1115,7 @@ The release of its Source an installed Skill is held at: the Source's newest tag
 _Avoid_: Latest, tracked version
 
 **Update**:
-A newer pinned version than an installed Skill's, found by The Office's daily check of its Source and shown as "Update available". The holder of Onboards and repairs Projects drafts it as a Proposal; applying it saves the Skill's next version, as an edit or an upload does, and pins it there. Not an Office update.
+A newer pinned version than an installed Skill's, found by The Office's daily check of its Source and shown as "Update available". The holder of Onboards and repairs Projects drafts it as a Proposal; applying it saves the Skill's next version, as an edit or an upload does, and pins it there. Not an Office update, nor an Installed app's Update operation.
 _Avoid_: Upgrade, new release
 
 **MCP server**:
@@ -1083,7 +1127,7 @@ A program installed on the workstation that answers the LSP tool for the files o
 _Avoid_: LSP server, code intelligence
 
 **Server value**:
-A named value an MCP server needs (an environment variable or a header), plain or secret, set Office-wide and overridden on a Project's page.
+A named value an MCP server needs (an environment variable or a header), plain or secret, set Office-wide and overridden on a Project's page. Never a value of a [Server](docs/spec/2.18-installed-apps.md#server), the machine Installed apps run on.
 _Avoid_: Variable, parameter, credential, config
 
 **Secret variable**:

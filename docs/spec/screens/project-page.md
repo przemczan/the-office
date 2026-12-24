@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions tile, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions and Installed apps tiles, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Installed apps (the Overview tile, the list, adding and removing, an open app with its Overview, Logs, Record, Commands, Notes, Permissions and Server setup, a run's window), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -20,6 +20,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Devices**: `/projects/$projectId/devices`.
   - **Test targets**: `/projects/$projectId/test-targets`, with Test instances in the same section.
   - **Actions**: `/projects/$projectId/actions`, an open Action's History at `/projects/$projectId/actions/$actionKey`, and a run's log opened over it with `?run=<id>`; its tab hidden while the Project's `actions` feature switch is off ([Actions](#actions)).
+  - **Installed apps**: `/projects/$projectId/installed-apps`, and an open one at `/projects/$projectId/installed-apps/$installedAppId`, with its tabs under it ([Installed apps](#installed-apps)).
   - **Engine**: `/projects/$projectId/engine`.
   - **Skills**: `/projects/$projectId/skills`.
   - **Server values**: `/projects/$projectId/server-values`.
@@ -59,17 +60,17 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ## Overview
 
 - The Project's dashboard: how it stands, each tile linking to where its details live.
-- Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
+- Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Installed apps ([Installed apps tile](#installed-apps-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
 - The tiles stand in lanes: equally wide columns, each a stack of its own, so a tall tile moves down only the tiles under it.
 - Every tile is one lane wide; the Overview is 1440px at most wide, from the pane's left.
 - At a pane width of 1080px and over, three lanes:
   - Work, Initiatives, Ideas;
-  - Actions, Test instances, CI, Pull requests;
+  - Actions, Installed apps, Test instances, CI, Pull requests;
   - Onboarding, Environment, Remote sign-in, Recent activity.
 - From 665px to 1079px, two lanes:
   - Work, Initiatives, Ideas, Recent activity;
-  - Onboarding, Actions, Test instances, CI, Pull requests, Environment, Remote sign-in.
-- At 664px and under, one lane: Onboarding, Work, Actions, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
+  - Onboarding, Actions, Installed apps, Test instances, CI, Pull requests, Environment, Remote sign-in.
+- At 664px and under, one lane: Onboarding, Work, Actions, Installed apps, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
 - A tile gone with its feature switch leaves no gap: the tiles under it in its lane move up.
 - Each tile is a card with its icon and title, and its link at the title's end.
 - While a tile's reads load it shows a skeleton; a failed read shows its error in that tile only, the others as they are.
@@ -207,6 +208,14 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - It follows `action-run.changed`.
 - Gone while the `actions` feature switch is off.
 - Rules: [2.15](../2.15-actions.md#who-starts-an-action).
+
+### Installed apps tile
+
+- Card **Installed apps** (server icon) with the link **All Installed apps** at its end, to the [Installed apps](#installed-apps) section.
+- One row per app: its name, linked, its Production or Test mark and its Full access mark, its health, and under it its version and when it was read.
+- It shows the last reading and reads nothing itself, so opening a Project never signs in to a Server.
+- With none: "No Installed app yet." with a link "Add one under Installed apps".
+- Rules: [2.18](../2.18-installed-apps.md#what-an-installed-app-shows).
 
 ## Files
 
@@ -642,6 +651,97 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - A Workflow run's log is its start, its inputs and the CI run's link; **Open the CI run** in the bar opens its page on the code host in a new tab, and it has no Stop.
 - Its bar: **Stop** (danger) while a Project command or Test target run is running, asking nothing (toast "<Action> stopped."), then **Close**.
 - Rules: [2.15](../2.15-actions.md#log), [2.15](../2.15-actions.md#when-a-run-stops).
+
+## Installed apps
+
+- Where the Project's app runs: a list, and an open Installed app alone in the section, since its logs, commands and record need the width a list beside it would take.
+- An app's tabs are addresses: **Overview** (`/projects/$projectId/installed-apps/$installedAppId`), **Logs** (`/logs`), **Record** (`/record`), **Commands** (`/commands`), **Notes** (`/notes`), **Permissions** (`/permissions`), **Server setup** (`/server-setup`); a run opens over any of them with `?run=<id>`.
+- On a narrow pane the tabs scroll sideways, the chosen one in view.
+- An id the Project lacks: "<Project> has no such Installed app."
+- Rules: [2.18](../2.18-installed-apps.md).
+
+### The Installed apps list
+
+- A card "<Project>'s Installed apps" with a count, **Read again** (reads every app's status) and **Add an Installed app** at its head; note: "Where <Project> runs. Each app has its own commands, Notes and permissions."
+- One row per app in the order added, the whole row opening it:
+  - its name, with its marks: **Production** (a solid badge) or **Test** (neutral), and **Full access** (danger, open lock);
+  - its Server's name, and under it the [Server's state](../2.18-installed-apps.md#server-states), in danger unless Reachable;
+  - its health (**Healthy**, **Unhealthy** or **Not known**, each a mark and its word), and under it its version and when it was read;
+  - "Agents: <level>", and under it what matters most: what is asked first, "Agents don't see it", "Reaches the whole Server", or "Held until you confirm the key".
+- At a pane width of 664px and under, a row's parts stack.
+- With none: "No Installed app yet. Add the Server <Project> runs on to see its version, health and logs here, and to restart, back up and update it." with **Add an Installed app**.
+- Foot, once an app was removed: "<n> removed app(s)", a link that lists each with when and by whom, its record and its removal command.
+
+### Adding and removing an Installed app
+
+- **Add an Installed app** opens a window: **Server**, a select of the Servers with a link "Add a Server" to [Settings › Servers](settings.md#servers); **Name** (hint "At first the Server's name. Unique in <Project>."); **It is**, radios:
+  - **Production**: "People rely on it. An update backs up first.";
+  - **Test**: "Nobody does. An update backs up only when you ask."
+- In its bar: "Agents may do Nothing on it until you say so.", **Close** and **Add it**, which opens the new app on its [first steps](#an-installed-app).
+- A Server where an app has Full access shows a warning: "<Project>, <app> has Full access to this Server. Its Agents will reach this app too, whatever its own permissions say."
+- The trash opens "Remove <app>?": "The Office forgets its commands, Notes and permissions, and deletes its key at once. <Project> itself keeps running on the Server. The record stays.", the [removal command](../2.18-installed-apps.md#removing-the-setup) with **Copy the removal command**, **Close** and **Remove** (red).
+
+### An Installed app
+
+- **‹ <Project>'s Installed apps** above it; on a phone the top bar's back.
+- A head card: its name and marks, **Setup out of date** (warning) when it is; "On <Server>" linked to [Settings › Servers](settings.md#servers), the Server's state, the version, the health, and when they were read; then **Back up**, **Restart** and **Update**, a pencil ("Change <app>": its name, Production or Test) and a trash ("Remove <app>").
+- None of the three is primary: The Office doesn't know whether a newer version exists.
+- One that can't run is disabled, saying why: "No command yet", "Run the setup on the Server first.", "<Server> can't be reached.", "Update is running, started by you 2 min ago.", "The Server still has the earlier command. Run the setup again.", "The fire alarm is on."
+- On a phone the three fill a row, 40px high, with the pencil and trash beside the name.
+- Under the head, one note at most, the first that holds:
+  - the fire alarm (danger), saying that a change already running on the Server goes on;
+  - the Server Unreachable (danger) with **Test the connection**, or its host key waiting, with a link to the Server;
+  - a change running (info) with **Follow it**;
+  - "The setup is out of date: <operations>" (warning) with **Show the setup command**;
+  - Unhealthy (danger), with why and **Read the logs**;
+  - "<Project>, <app> has Full access to this Server" (warning) on every other app there.
+- **Overview**, two columns, one at a pane width of 860px and under:
+  - **Status**: the version and the health, each with the line it was read from, over the masked output with those texts marked and the exit code; when it was read and **Read again**;
+  - **Last runs**: the newest three changes, with **The whole record**;
+  - **What Agents may do**: the level and what it comes to, with **Permissions**;
+  - **Notes**: their first lines, with **All Notes**.
+- **A new app** shows **Get it running** in its place: Set its commands, Run the setup on the Server, Choose what Agents may do, Write Notes for Agents (optional), each done or with its button; it goes once the setup is checked and the first status is read.
+- **Logs**: the masked output, newest last, with when it was read, **Copy** and **Read again**; foot: "What the Logs command prints, newest last. Known secrets and what looks like one are hidden; Texts to hide adds more."
+- **Record**: every entry, newest first, narrowed by **All**, **Changes**, **Status and logs**, **Settings**; each its result badge, what it was, who did it and who approved it, when and how long; a run opens [its window](#a-run-of-an-installed-app). Foot: how long entries are kept, and "Nobody can edit or delete an entry."
+- Rules: [2.18](../2.18-installed-apps.md#what-an-installed-app-shows), [The record](../2.18-installed-apps.md#the-record).
+
+### An Installed app's commands and Notes
+
+- **Commands**: a row per operation, always all five: its command line (monospace), who it runs as (root in the warning colour), its time limit, and "On the Server" or **Not on the Server yet** (warning); a pencil opens it for editing in its place. One with no command says "No command yet" with **Set it**.
+- Editing: **Command** (hint "One line of bash. It runs exactly as written, without a terminal, so it can't answer a question. Put no secret in it."), **Run as** (**The app's account** or **root**, hint "root gets this whole line, and nothing else."), **Time limit**; Status adds **Version follows**, **Healthy when it shows** and **Unhealthy when it shows**, tried on the last status as they are typed; **Save** and **Discard**.
+- **Ask <name> to propose commands** at the head opens a chat with whoever holds Onboards and repairs Projects, naming the app; its open Proposal shows above the rows ([decision-card.md](decision-card.md)).
+- Card **Texts to hide** under them: each text by its name alone, with a cross to remove it, and **Add a text** (**Name** and **Value**, the value never shown again).
+- **Notes**: the text, rendered, with **Edit**, who changed it last and when; the note "Agents read these before they look for anything on this app. Notes never allow anything: only Permissions do."
+- Editing Notes: a large field with the warning "Don't put passwords, tokens or keys here. Agents read these Notes, and they go to the Agent's engine."; a line that looks like a secret holds the save once: "Line <n> looks like a secret", with **Go back to it** and **Save it all the same**.
+- Rules: [2.18](../2.18-installed-apps.md#operations-and-commands), [Notes](../2.18-installed-apps.md#notes).
+
+### An Installed app's permissions
+
+- Card "What Agents may do on <app>": the levels as radio tiles, each its name and line, then a row per setting (Status, Logs, Restart, Back up, Update, Any command) with **Off**, **Asked first** and **Allowed**; **Save** and **Discard**.
+- Picking a level sets the rows; changing a row moves the level to the one it fits, or shows **Custom**: "These settings fit no level. They hold all the same."
+- Logs says "They can hold personal data, and go to the Agent's engine"; Any command says "Anything on the whole Server, as root. Also turned on on the Server".
+- Beside the buttons: "Only you can change these. No Agent can, or propose to."
+- Card **What each person ends up with**: a table of the people by the six settings, each **Runs**, **Asks you**, **Asks <person>** or **Refused**: the stricter of the app's setting and the person's Authority on their Role card, following the rows as they are changed. On a phone it scrolls sideways, its first column held in place.
+- Saving Any command other than Off opens "Turn on Full access to <Server>?": what it means, every other app on that Server with its Project and level, that it also needs the Server's own command; **Type the Server's name** when a Production app is there; **Turn on Full access** (red).
+- Rules: [2.18](../2.18-installed-apps.md#permissions), [Full access](../2.18-installed-apps.md#full-access).
+
+### Server setup
+
+- Card "The setup on <Server>": its state (**Not set up**, **Set up**, **Out of date: <operations>**, **Not known**) and when it was checked, what it does, the whole setup command, **Copy the setup command** and **Check the setup**. The tab carries a dot while the setup is missing or out of date.
+- Card **Key**: the account, the key's fingerprint, when it was made and by whom, **Make a new key**, which asks once.
+- Card **Full access**: off, with a link to Permissions; "Full access waits for the Server" (warning) with its command, **Copy the command**, **Check it** and **Turn it off**; or "On, here and on the Server" (danger) with **Turn it off** and the last commands run. Turned off, a window shows the command that removes its account from the Server.
+- Rules: [2.18](../2.18-installed-apps.md#on-the-server).
+
+### A run of an Installed app
+
+- **Restart** and **Back up** ask once in a small window naming the app, its Server, Production or Test, the exact command and who it runs as.
+- **Update** asks in a window with the same, the version now, **Back up first** (ticked on Production) and "It can't be stopped from here"; its button is **Back up and update** or **Update**.
+- On Production, unticking Back up first, or a backup that failed, leads to "Update without a backup?", whose button is red.
+- A run's large window is [an Action run's log](#a-runs-log) without Stop: its state, who started it, how long of how much at most, "Closing this window stops nothing", and the masked output with **Follow**.
+- An update shows **Back up** and **Update** as two phases, each with its mark, over the output of the chosen one.
+- **Connection lost** (warning) says the command goes on, until when The Office tries again and when it last tried; **Didn't start** (neutral) says why; **Not known** (warning) says the command may still be running there and what Status read since, with **Read again**.
+- The same window opens later from the record.
+- Rules: [2.18](../2.18-installed-apps.md#changing-an-app).
 
 ## Engine
 

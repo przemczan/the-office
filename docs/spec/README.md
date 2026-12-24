@@ -164,6 +164,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Initiative's branch**: [5.5 The Initiative's branch](5.5-git-and-isolation.md#the-initiatives-branch); [2.3.4 Publishing into an Initiative's branch](2.3.4-publish.md#publishing-into-an-initiatives-branch)
 - **Initiative's Pipeline**: [2.1.4 An Initiative's Pipeline](2.1.4-initiatives.md#an-initiatives-pipeline); screen: [Initiative page › Pipelines block](screens/initiative-page.md#pipelines-block)
 - **Install inputs**: [5.5 Install inputs](5.5-git-and-isolation.md#install-inputs)
+- **Installed app, Production, Test, its operations (Status, Logs, Restart, Back up, Update) and their commands, Run as, Notes, version and health, Texts to hide, Connection lost**: [2.18 Installed app](2.18-installed-apps.md#installed-app); [2.18 Operations and commands](2.18-installed-apps.md#operations-and-commands); [2.18 Version and health](2.18-installed-apps.md#version-and-health); [2.18 Logs](2.18-installed-apps.md#logs); [2.18 Notes](2.18-installed-apps.md#notes); [2.18 Changing an app](2.18-installed-apps.md#changing-an-app); [2.18 Examples](2.18-installed-apps.md#examples); screen: [Project page › Installed apps](screens/project-page.md#installed-apps)
+- **An Installed app's permissions (Off, Asked first, Allowed), levels (Nothing, Look only, Look and approved operations, Full access, Custom), approvals, its record, Installed apps by Agents**: [2.18 Permissions](2.18-installed-apps.md#permissions); [2.18 With Authority](2.18-installed-apps.md#with-authority); [2.18 Full access](2.18-installed-apps.md#full-access); [2.18 The record](2.18-installed-apps.md#the-record); [6 Installed apps by Agents](6-permissions-and-safety.md#installed-apps-by-agents); screen: [Project page › An Installed app's permissions](screens/project-page.md#an-installed-apps-permissions)
 - **Install on a device, Installing, Installed, Install time**: [2.12 Install on a device](2.12-test-instances.md#install-on-a-device); [2.12 Install time](2.12-test-instances.md#install-time); [2.13 One environment at a time](2.13-connected-devices.md#one-environment-at-a-time); screen: [Project page › Test targets](screens/project-page.md#test-targets)
 
 ### J
@@ -295,6 +297,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 - **Saved view**: [2.1.6 Saved views and the Project filter](2.1.6-board-and-search.md#saved-views-and-the-project-filter); screen: [Work board › Saved views](screens/work-board.md#saved-views)
 - **Secret variable, Server value**: [5.5 Secret variables](5.5-git-and-isolation.md#secret-variables); [6 Secret variables](6-permissions-and-safety.md#secret-variables); screen: [Project page › Server values](screens/project-page.md#server-values)
+- **Server, its host key and states, the setup command, the guard, the restricted account, Server keys** (never an MCP server's Server values): [2.18 Server](2.18-installed-apps.md#server); [2.18 On the Server](2.18-installed-apps.md#on-the-server); [2.18 Keys](2.18-installed-apps.md#keys); screen: [Settings › Servers](screens/settings.md#servers); [Project page › Server setup](screens/project-page.md#server-setup)
 - **Setting a Project up (who does it, in a Stage, a Consultation or a chat)**: [2.2 Setting a Project up](2.2-people.md#setting-a-project-up); [2.3.1 Stage kinds](2.3.1-stages.md#stage-kinds)
 - **Setup token**: [2.10 The setup token](2.10-users-and-signing-in.md#the-setup-token)
 - **Shaping**: [2.1.4 Shaping without a CTO](2.1.4-initiatives.md#shaping-without-a-cto); [2.1.4 Initiative states](2.1.4-initiatives.md#initiative-states); screen: [Initiatives section › Shaping card](screens/initiatives-tab.md#shaping-card)
@@ -457,6 +460,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.15 Actions](2.15-actions.md): Action and its kinds, Leaves the workstation, what it runs from, Action runs, where they run, what The Office sets, their states, log and history, when a run stops, limits, who starts and who defines Actions, the feature switch.
 - [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
 - [2.17 Files space](2.17-files-space.md): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, names, uploads and downloads, a name already there, moving and copying, files written outside The Office, who may do what, the bin, removing a Files space, archived work, storage on the local disk, S3-compatible providers and SMB, the storage port, the index, the connection check, storage credentials, Agents in the Files space, the work's places, the Files space's Office tools, reaching a Files space from a worktree, two writers on one file, Threads that write, linking files and folders, where they are linked, what a link shows, folder links, Agents and links, a full storage, versions, search, preview, editing a text file, a Files space's History, changes on the work's History, notifications, System health, what the first release leaves out, and its Defaults; the decisions behind it, every group settled, are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
+- [2.18 Servers and Installed apps](2.18-installed-apps.md): Server and its host key, Installed app, operations and their commands, version and health, logs and masking, Notes, updating with a backup first, permissions and levels, the setup on the Server, keys, Full access, the record, example commands for three apps.
 
 ### 4. UX
 
@@ -769,6 +773,14 @@ Where each default lives, by page:
   - [Editable text size](2.17-files-space.md#editable-text-size)
   - [History kept](2.17-files-space.md#history-kept)
   - [Storage readings in System health](2.17-files-space.md#storage-readings-in-system-health)
+- 2.18 Servers and Installed apps
+  - [A new Installed app](2.18-installed-apps.md#a-new-installed-app)
+  - [When status is read](2.18-installed-apps.md#when-status-is-read)
+  - [Operation time limits](2.18-installed-apps.md#operation-time-limits)
+  - [Output kept and shown](2.18-installed-apps.md#output-kept-and-shown)
+  - [How long the record is kept](2.18-installed-apps.md#how-long-the-record-is-kept)
+  - [Authority on Installed apps](2.18-installed-apps.md#authority-on-installed-apps)
+  - [Not in the first release](2.18-installed-apps.md#not-in-the-first-release)
 - 4 UX direction
   - [Palette](4-ux-direction.md#palette)
   - [Density](4-ux-direction.md#density)
