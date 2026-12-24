@@ -1,8 +1,4 @@
-/** A Thread's work, as the Brief's Files spaces part reads it: its Task or its Initiative. */
-export interface BriefWork {
-  readonly kind: "task" | "initiative";
-  readonly id: string;
-}
+import type { BriefWork } from "./brief-work.js";
 
 /** A Files space as the Brief names it. */
 export interface BriefFilesSpace {

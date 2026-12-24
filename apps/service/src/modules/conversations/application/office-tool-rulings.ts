@@ -2,6 +2,7 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import {
   OfficeToolRegistry,
   type OfficeTool,
+  type OfficeToolApproval,
   type OfficeToolCall,
   type OfficeToolRuled,
   type OfficeToolRuling,
@@ -40,7 +41,7 @@ import { WorkRecords } from "./work-records.js";
  * Never refuses it as an unknown tool. The setting is the person's Authority as it is at
  * the call, on the call's subject, own work or others'. A call the tool's own check refuses is
  * refused before it runs, is held or is drafted, and a held call's card lists the tool's approval
- * lines.
+ * lines. A call its record's own permissions hold (`approvalOf`) waits on the user even at Allowed.
  */
 @Injectable()
 export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
@@ -133,17 +134,26 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     }
     const strictest = strictestValue(touchedValues.map(({ value: each }) => each));
     const ruling = toolRuling(strictest);
-    if (ruling.kind === "never") return { kind: "never" };
+    if (ruling.kind === "never") {
+      return authority.whenNever ? hold(await authority.whenNever(input, call)) : { kind: "never" };
+    }
     // Asked at every outcome but Never, so a repeat after Allow once meets the state of its own time.
     const refused = await authority.check?.(input, call);
     if (refused !== undefined) return hold(refused);
-    if (ruling.kind === "run") return { kind: "run" };
+    const approval = await authority.approvalOf?.(input, call);
+    // The record's own permissions ask the user, whatever the card says; one approval covers both.
+    if (approval?.usersAlone) {
+      return this.holdForApproval(call, tool, authority, input, ASK_ME, approval);
+    }
+    if (ruling.kind === "run") {
+      return { kind: "run", ...(approval && { ruledOn: approval.boundTo }) };
+    }
     if (ruling.kind === "propose") {
       const proposed = await this.propose(sessionId, authority.title, name, input);
       // A tool with no draft can't be proposed: it is held as Ask me.
-      return proposed ?? this.holdForApproval(call, tool, authority, input, ASK_ME);
+      return proposed ?? this.holdForApproval(call, tool, authority, input, ASK_ME, approval);
     }
-    return this.holdForApproval(call, tool, authority, input, ruling.setting);
+    return this.holdForApproval(call, tool, authority, input, ruling.setting, approval);
   }
 
   /** Whether every subject the call changes is the person's own work. */
@@ -205,25 +215,32 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     authority: NonNullable<Parameters<OfficeToolRuling["rule"]>[1]["authority"]>,
     input: unknown,
     setting: HardSwitchValue,
+    approval: OfficeToolApproval | undefined,
   ): Promise<OfficeToolRuled> {
     const { sessionId } = call;
     const drafted = await this.registry.draft(name, input).catch(() => undefined);
     const lines = (await authority.approvalLines?.(input, call)) ?? [];
     const redacted = await this.registry.redact(name, input);
-    return this.heldCalls.holdToolCall(sessionId, name, setting, {
+    const words = officeToolCallWords(name, input, redacted.hasSecret ? redacted : undefined);
+    const subject = approval?.subject ?? drafted?.subject;
+    const ruled = await this.heldCalls.holdToolCall(sessionId, name, setting, {
       sessionId,
-      call: officeToolCallWords(name, input, redacted.hasSecret ? redacted : undefined),
-      context: approvalContext(name, lines),
+      // An approval of what the call was ruled on then is none of what it is ruled on now.
+      call: approval ? `${words}\n${approval.boundTo}` : words,
+      context: approval?.why ?? approvalContext(name, lines),
       why: `${name} needs approval for each call.`,
       ...(drafted && { fields: drafted.fields }),
       card: {
-        action: authority.title,
+        action: approval?.action ?? authority.title,
         description,
-        ...(drafted && { subject: drafted.subject }),
+        ...(subject && { subject }),
         input: redacted.shown,
         callAsSent: { action: name, input: redacted.shown },
+        ...(approval && { usersAlone: approval.usersAlone, facts: approval.facts }),
+        ...(approval?.warning !== undefined && { warning: approval.warning }),
       },
     });
+    return ruled.kind === "run" && approval ? { ...ruled, ruledOn: approval.boundTo } : ruled;
   }
 }
 

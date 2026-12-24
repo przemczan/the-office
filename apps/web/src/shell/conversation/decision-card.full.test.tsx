@@ -334,6 +334,8 @@ describe("an approval of a held call", () => {
       subject: { kind: "task", id: TASK.id, title: TASK.title },
       input: { taskId: TASK.id, note: "Go ahead.", token: "" },
       callAsSent: { action: "start_task", input: { taskId: TASK.id, note: "Go ahead." } },
+      facts: [],
+      warning: null,
     },
   });
 
@@ -369,6 +371,75 @@ describe("an approval of a held call", () => {
     expect(answerDecision).toHaveBeenCalledWith(DECISION_ID, {
       kind: "submitted",
       answers: [{ kind: "option", option: 0 }],
+    });
+  });
+});
+
+const optionButtons = (root: HTMLElement): HTMLButtonElement[] => [
+  ...root.querySelectorAll<HTMLButtonElement>('[aria-label="Options"] button'),
+];
+const isPrimary = (button: HTMLButtonElement): boolean =>
+  button.getAttribute("style")?.includes("var(--primary)") === true;
+
+describe("an approval of an Installed app's operation", () => {
+  const COMMAND = "/usr/local/bin/shop update --yes";
+  const updateApproval = (warning: string | null): Decision =>
+    aDecision({
+      kind: "approval",
+      questions: [
+        {
+          kind: "choice",
+          question: "Allow Jan to update Shop on home-server?",
+          options: ["Allow once", "Deny"],
+          recommendation: { option: 0, reason: "The release passed its checks." },
+        },
+      ],
+      heldCall: {
+        action: "Update an Installed app",
+        description: null,
+        subject: null,
+        input: {},
+        callAsSent: { action: "update_installed_app", input: {} },
+        facts: [
+          { label: "Production or Test", value: "Production" },
+          { label: "Command", value: COMMAND },
+          { label: "Runs as", value: "root" },
+        ],
+        warning,
+      },
+    });
+  it("lists what runs, the command as code, and keeps the recommended option primary", async () => {
+    const root = await rendered(card(updateApproval(null)));
+
+    const facts = [...root.querySelectorAll(".held-call-facts > div")];
+    expect(facts.map(({ textContent }) => textContent)).toEqual([
+      "Production or TestProduction",
+      `Command${COMMAND}`,
+      "Runs asroot",
+    ]);
+    expect([...root.querySelectorAll(".held-call-facts code")].map((e) => e.textContent)).toEqual([
+      COMMAND,
+    ]);
+    expect(optionButtons(root)).toEqual(
+      ["Allow once", "Deny", "Dismiss"].map((name) => buttonNamed(name)),
+    );
+    expect(optionButtons(root).map(isPrimary)).toEqual([true, false, false]);
+  });
+
+  it("warns of what could be lost, Deny first and primary, and answers the option pressed", async () => {
+    const root = await rendered(card(updateApproval("No backup before this Production update")));
+
+    expect(root.textContent).toContain("No backup before this Production update");
+    expect(optionButtons(root)).toEqual(
+      ["Deny", "Allow once", "Dismiss"].map((name) => buttonNamed(name)),
+    );
+    expect(optionButtons(root).map(isPrimary)).toEqual([true, false, false]);
+
+    await click(buttonNamed("Deny"));
+    await settle();
+    expect(answerDecision).toHaveBeenCalledWith(DECISION_ID, {
+      kind: "submitted",
+      answers: [{ kind: "option", option: 1 }],
     });
   });
 });

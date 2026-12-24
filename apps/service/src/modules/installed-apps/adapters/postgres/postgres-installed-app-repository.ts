@@ -154,6 +154,7 @@ export class PostgresInstalledAppRepository extends InstalledAppRepository {
           removedBy,
           commands: {},
           notes: "",
+          permissions: {},
           textsToHide: [],
           runningChange: null,
         })
@@ -411,6 +412,7 @@ function appOf(row: AppRow): InstalledApp {
     commands: row.commands,
     statusFields: row.statusFields,
     notes: { text: row.notes, changedAt: row.notesChangedAt, changedBy: row.notesChangedBy },
+    permissions: row.permissions,
     textsToHide: row.textsToHide,
     account: row.account,
     key: { ...key, madeAt: new Date(key.madeAt) },
@@ -440,6 +442,8 @@ function changeOf(stored: StoredRunningChange): RunningChange {
   const { startedAt, askedAt, connectionLost } = stored;
   return {
     ...stored,
+    // One that ran as The Office was updated may have been kept before approvals were.
+    approvedBy: stored.approvedBy ?? null,
     startedAt: new Date(startedAt),
     askedAt: askedAt === null ? null : new Date(askedAt),
     connectionLost: connectionLost && {

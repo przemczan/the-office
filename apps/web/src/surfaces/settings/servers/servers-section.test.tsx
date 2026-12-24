@@ -193,6 +193,13 @@ describe("Settings › Servers", () => {
             statusFailure: null,
             runningChange: null,
             operationsWithCommand: [],
+            permissions: {
+              status: "off",
+              logs: "off",
+              restart: "off",
+              "back-up": "off",
+              update: "off",
+            },
           },
         ],
       }),

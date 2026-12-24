@@ -1,4 +1,4 @@
-import { Button, Icon } from "@the-office/ui";
+import { Alert, Button, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { MarkdownText } from "../markdown-text.tsx";
 import { ChangedFields } from "./changed-fields.tsx";
@@ -17,6 +17,10 @@ import {
   useAnswering,
   type DecisionAnsweringProps,
 } from "./decision-parts.tsx";
+
+function isDeny({ option }: { readonly option: string }): boolean {
+  return option === "Deny";
+}
 
 /**
  * The approval of a call past a Hard switch (spec §2.4): a card of its own, never a question of a
@@ -38,11 +42,20 @@ export function ApprovalCard({
   const question = decision.questions[0];
   if (question?.kind !== "choice") return null;
   const recommended = question.recommendation.option;
+  const warning = decision.heldCall?.warning ?? null;
+  const options = question.options.map((option, index) => ({ option, index }));
+  // A call that could lose something puts Deny first, whatever its person recommends.
+  if (warning !== null) options.sort((one, other) => Number(isDeny(other)) - Number(isDeny(one)));
   return (
     <>
       <div className="message-text decision-question">
         <MarkdownText text={question.question} />
       </div>
+      {warning !== null && (
+        <div className="decision-warning">
+          <Alert tone="danger" title={warning} />
+        </div>
+      )}
       {decision.heldCall && <HeldCallCard heldCall={decision.heldCall} />}
       {decision.fields && <ChangedFields fields={decision.fields} />}
       <DecisionDetail decision={decision} />
@@ -52,10 +65,12 @@ export function ApprovalCard({
         <MarkdownText text={question.recommendation.reason} inline />
       </p>
       <div className="decision-actions" role="group" aria-label="Options">
-        {question.options.map((option, index) => (
+        {options.map(({ option, index }, place) => (
           <Button
             key={option}
-            variant={index === recommended ? "primary" : "secondary"}
+            variant={
+              (warning === null ? index === recommended : place === 0) ? "primary" : "secondary"
+            }
             disabled={answering || locked || sending.isPending}
             title={waitHint}
             onClick={() =>

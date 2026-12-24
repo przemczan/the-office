@@ -81,6 +81,7 @@ import { InstalledAppPage } from "./surfaces/projects/installed-apps/installed-a
 import { ProjectInstalledAppsSection } from "./surfaces/projects/installed-apps/installed-apps-section.tsx";
 import { InstalledAppLogsTab } from "./surfaces/projects/installed-apps/logs-tab.tsx";
 import { InstalledAppNotesTab } from "./surfaces/projects/installed-apps/notes-tab.tsx";
+import { InstalledAppPermissionsTab } from "./surfaces/projects/installed-apps/permissions-tab.tsx";
 import { InstalledAppOverviewTab } from "./surfaces/projects/installed-apps/overview-tab.tsx";
 import { InstalledAppRecordTab } from "./surfaces/projects/installed-apps/record-tab.tsx";
 import { InstalledAppServerSetupTab } from "./surfaces/projects/installed-apps/server-setup-tab.tsx";
@@ -850,6 +851,13 @@ const installedAppNotesRoute = createRoute({
   staticData: { title: "Projects" },
 });
 
+const installedAppPermissionsRoute = createRoute({
+  getParentRoute: () => projectInstalledAppRoute,
+  path: "permissions",
+  component: InstalledAppPermissionsTab,
+  staticData: { title: "Projects" },
+});
+
 const installedAppServerSetupRoute = createRoute({
   getParentRoute: () => projectInstalledAppRoute,
   path: "server-setup",
@@ -1228,6 +1236,7 @@ export const router = createRouter({
           installedAppRecordRoute,
           installedAppCommandsRoute,
           installedAppNotesRoute,
+          installedAppPermissionsRoute,
           installedAppServerSetupRoute,
         ]),
         projectEngineRoute,

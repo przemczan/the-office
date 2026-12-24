@@ -14,6 +14,11 @@ export type RecordAuthor =
     }
   | { readonly kind: "office" };
 
+/** Who approved an Agent's call: a user, or a person their Role card says to consult. */
+export type Approver =
+  | ({ readonly kind: "user" } & UserMention)
+  | { readonly kind: "person"; readonly roleKey: string; readonly name: string };
+
 /** How a run ended (spec §2.18, "Changing an app"); a look cut off did not finish. */
 export type RunEnding =
   "succeeded" | "failed" | "did-not-start" | "did-not-finish" | "not-known" | "refused";
@@ -35,7 +40,7 @@ export interface OperationEntry extends EntryBase {
   readonly ending: RunEnding | null;
   readonly reason: string | null;
   readonly exitCode: number | null;
-  readonly approvedBy: UserMention | null;
+  readonly approvedBy: Approver | null;
   readonly backupSkippedBy: UserMention | null;
   readonly versionBefore: string | null;
   readonly versionAfter: string | null;

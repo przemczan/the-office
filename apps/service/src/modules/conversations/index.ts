@@ -64,9 +64,12 @@ export type {
   BriefFilesSpace,
   BriefFilesSpaceSource,
   BriefFilesSpaces,
-  BriefWork,
   BriefWorkPlace,
 } from "./ports/brief-files-spaces.js";
+export { BriefInstalledAppRegistry } from "./application/brief-installed-app-registry.js";
+export type { BriefInstalledAppSource } from "./ports/brief-installed-apps.js";
+export type { BriefWork } from "./ports/brief-work.js";
+export { INSTALLED_APP_STAGE_TOOLS } from "./domain/installed-app-tool-names.js";
 export { ShareableThreads, type ShareableThread } from "./application/shareable-threads.js";
 export { ThreadCards } from "./application/thread-cards.js";
 export { ActivitySessions } from "./application/activity-sessions.js";
@@ -98,6 +101,7 @@ export {
 } from "./application/message-images.js";
 export { ConversationsModule } from "./conversations.module.js";
 export type { PlanningThreadElsewhere } from "./domain/conversation-tabs.js";
+export { APPROVAL_OPTIONS } from "./domain/consult.js";
 export {
   DecisionAnswered,
   DecisionClosed,

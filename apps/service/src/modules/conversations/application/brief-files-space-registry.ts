@@ -1,9 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import type {
-  BriefFilesSpaceSource,
-  BriefFilesSpaces,
-  BriefWork,
-} from "../ports/brief-files-spaces.js";
+import type { BriefFilesSpaceSource, BriefFilesSpaces } from "../ports/brief-files-spaces.js";
+import type { BriefWork } from "../ports/brief-work.js";
 
 /**
  * The Brief's Files spaces part, given by Files as The Office starts through the composition root:

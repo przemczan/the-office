@@ -84,7 +84,7 @@ function RemovedRecordWindow({
           <RecordList appId={app.id} show={show} onOpenRun={setRunId} />
         </div>
       ) : (
-        <RunDetails appId={app.id} runId={runId} />
+        <RunDetails appId={app.id} runId={runId} onClose={onClose} />
       )}
     </Dialog>
   );

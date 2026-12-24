@@ -15,6 +15,7 @@ import {
   type RemovedInstalledApp as RemovedRecord,
 } from "../../domain/installed-app.js";
 import { OPERATIONS } from "../../domain/operations.js";
+import { permissionFor } from "../../domain/permissions.js";
 import type {
   ListedEntry,
   NewestReading as NewestReadingRecord,
@@ -52,6 +53,7 @@ export function toInstalledAppSummary({ app, server }: AppOnServer): InstalledAp
     statusFailure: statusFailure && { ...statusFailure, at: statusFailure.at.toISOString() },
     runningChange: app.runningChange && toRunningChange(app.runningChange),
     operationsWithCommand: OPERATIONS.filter((operation) => commands[operation] !== undefined),
+    permissions: toPermissions(app),
   };
 }
 
@@ -160,6 +162,16 @@ function toRunningChange(change: RunningChangeRecord): RunningChange {
       triedAt: connectionLost.triedAt.toISOString(),
     },
     updateRunId: updateAfter?.runId ?? null,
+  };
+}
+
+function toPermissions({ permissions }: InstalledAppRecord): InstalledAppSummary["permissions"] {
+  return {
+    status: permissionFor(permissions, "status"),
+    logs: permissionFor(permissions, "logs"),
+    restart: permissionFor(permissions, "restart"),
+    "back-up": permissionFor(permissions, "back-up"),
+    update: permissionFor(permissions, "update"),
   };
 }
 

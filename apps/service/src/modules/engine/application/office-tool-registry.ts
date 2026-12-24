@@ -124,19 +124,10 @@ function ruled(tool: OfficeTool, ruling: OfficeToolRuling): OfficeTool {
     async run(input, call) {
       const answer = await ruling.rule(call, tool, input);
       switch (answer.kind) {
-        case "run":
-          return tool.run(
-            input,
-            answer.allowedBy || answer.allowedByConsultant !== undefined
-              ? {
-                  ...call,
-                  ...(answer.allowedBy && { allowedBy: answer.allowedBy }),
-                  ...(answer.allowedByConsultant !== undefined && {
-                    allowedByConsultant: answer.allowedByConsultant,
-                  }),
-                }
-              : call,
-          );
+        case "run": {
+          const { kind: _kind, ...ruledWith } = answer;
+          return tool.run(input, { ...call, ...ruledWith });
+        }
         case "hold":
           return { text: answer.words, isError: true };
         case "answered":

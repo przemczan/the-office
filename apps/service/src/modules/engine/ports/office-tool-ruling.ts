@@ -13,6 +13,8 @@ export type OfficeToolRuled =
       readonly allowedBy?: OfficeToolUser;
       /** The Consultant, by their Role's key, whose Allow once let the call run. */
       readonly allowedByConsultant?: string;
+      /** What the call was ruled on, when its tool says (`OfficeToolApproval.boundTo`). */
+      readonly ruledOn?: string;
     }
   | { readonly kind: "hold"; readonly words: string }
   | { readonly kind: "answered"; readonly words: string }

@@ -165,6 +165,7 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   { route: "PUT /installed-apps/:id", specHeading: SERVERS },
   { route: "DELETE /installed-apps/:id", specHeading: SERVERS },
   { route: "PUT /installed-apps/:id/commands/:operation", specHeading: SERVERS },
+  { route: "PUT /installed-apps/:id/permissions", specHeading: SERVERS },
   { route: "POST /installed-apps/:id/texts-to-hide", specHeading: SERVERS },
   { route: "DELETE /installed-apps/:id/texts-to-hide/:textId", specHeading: SERVERS },
   { route: "POST /installed-apps/:id/key", specHeading: SERVERS },
@@ -291,15 +292,17 @@ const NO_ACTION: readonly NoActionRoute[] = [
 
   {
     route: "PUT /installed-apps/:id/notes",
-    reason: "The user writes the Notes; no Agent may act on an Installed app yet.",
+    reason: "The user writes the Notes; an Agent proposes them with propose_installed_app_notes.",
   },
   {
     route: "POST /installed-apps/:id/readings/:operation",
-    reason: "Status and Logs for the user; no Agent may act on an Installed app yet.",
+    reason:
+      "Status and Logs for the user; an Agent runs them with read_installed_app_status and _logs.",
   },
   {
     route: "POST /installed-apps/:id/changes/:operation",
-    reason: "Restart, Back up and Update for the user; no Agent may act on an Installed app yet.",
+    reason:
+      "For the user; an Agent has restart_, back_up_ and update_installed_app, ruled by the app too.",
   },
 
   // Sign-in plumbing and the session's hook.

@@ -441,7 +441,17 @@ describe("the whole app, signed out", () => {
         "search_files_spaces",
       ],
       initiatives: ["create_initiative"],
-      installedApps: ["propose_installed_app_commands"],
+      installedApps: [
+        "back_up_installed_app",
+        "list_installed_apps",
+        "propose_installed_app_commands",
+        "propose_installed_app_notes",
+        "read_installed_app",
+        "read_installed_app_logs",
+        "read_installed_app_status",
+        "restart_installed_app",
+        "update_installed_app",
+      ],
       officeSettings: ["post_link_card", "propose_office_setup", "show_office_status"],
       operations: ["run_environment_check", "run_workstation_command"],
       pageBridge: [

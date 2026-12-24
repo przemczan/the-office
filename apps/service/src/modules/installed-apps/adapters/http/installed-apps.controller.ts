@@ -20,6 +20,7 @@ import {
   installedAppCommandChangeSchema,
   installedAppIdSchema,
   installedAppOperationOfSchema,
+  installedAppPermissionsSchema,
   installedAppProjectSchema,
   lookOperationOfSchema,
   newInstalledAppSchema,
@@ -38,6 +39,7 @@ import {
   type InstalledAppCommandChange,
   type InstalledAppId,
   type InstalledAppOperationOf,
+  type InstalledAppPermissions,
   type InstalledAppProject,
   type LookOperationOf,
   type NewestReading,
@@ -63,6 +65,7 @@ import { CommandChats } from "../../application/command-chats.js";
 import { InstalledAppChanges } from "../../application/installed-app-changes.js";
 import { InstalledAppReadings } from "../../application/installed-app-readings.js";
 import { InstalledApps } from "../../application/installed-apps.js";
+import { askedByUser } from "../../domain/agent-calls.js";
 import { InstalledAppRefusalsFilter } from "./installed-app-refusals.filter.js";
 import {
   toInstalledApp,
@@ -191,6 +194,15 @@ export class InstalledAppsController {
       : { saved: true, app: toInstalledApp(answer) };
   }
 
+  @Put("installed-apps/:id/permissions")
+  async changePermissions(
+    @Param(new ContractPipe(installedAppIdSchema)) { id }: InstalledAppId,
+    @Body(new ContractPipe(installedAppPermissionsSchema)) permissions: InstalledAppPermissions,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<InstalledApp> {
+    return toInstalledApp(await this.apps.changePermissions(id, permissions, userOf(signedIn)));
+  }
+
   @Post("installed-apps/:id/texts-to-hide")
   @HttpCode(HttpStatus.CREATED)
   async addTextToHide(
@@ -259,7 +271,7 @@ export class InstalledAppsController {
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
     return toInstalledApp(
-      await this.changes.start(id, { operation, ...request }, userOf(signedIn)),
+      await this.changes.start(id, { operation, ...request }, askedByUser(userOf(signedIn))),
     );
   }
 

@@ -4,7 +4,7 @@ import { authorityInEffect, type AuthorityInEffect } from "../../people/index.js
 import type { Brief } from "../domain/brief.js";
 import { CONVERSATIONS_PROMPT_TEMPLATES } from "../domain/conversations-prompt-templates.js";
 import { aThread } from "../domain/thread.fixtures.js";
-import type { BriefWork } from "../ports/brief-files-spaces.js";
+import type { BriefWork } from "../ports/brief-work.js";
 import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
 import { SessionPlaces } from "./session-places.js";
 import { StageThreads } from "./stage-threads.js";

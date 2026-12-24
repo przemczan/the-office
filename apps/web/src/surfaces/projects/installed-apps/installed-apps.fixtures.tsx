@@ -51,6 +51,13 @@ export const APP: InstalledApp = {
   statusFailure: null,
   runningChange: null,
   operationsWithCommand: ["status"],
+  permissions: {
+    status: "off",
+    logs: "off",
+    restart: "off",
+    "back-up": "off",
+    update: "off",
+  },
   addedAt: "2026-12-20T14:00:00.000Z",
   addedBy: ADA,
   commands: {
@@ -71,7 +78,7 @@ export const APP: InstalledApp = {
 
 export function summaryOf(app: InstalledApp): InstalledAppSummary {
   const { id, projectId, name, mark, server, setup, status, statusFailure } = app;
-  const { operationsWithCommand, runningChange } = app;
+  const { operationsWithCommand, permissions, runningChange } = app;
   return {
     id,
     projectId,
@@ -83,6 +90,7 @@ export function summaryOf(app: InstalledApp): InstalledAppSummary {
     statusFailure,
     runningChange,
     operationsWithCommand,
+    permissions,
   };
 }
 

@@ -39,6 +39,7 @@ const TABS = [
   { to: "/projects/$projectId/installed-apps/$installedAppId/record", label: "Record" },
   { to: "/projects/$projectId/installed-apps/$installedAppId/commands", label: "Commands" },
   { to: "/projects/$projectId/installed-apps/$installedAppId/notes", label: "Notes" },
+  { to: "/projects/$projectId/installed-apps/$installedAppId/permissions", label: "Permissions" },
   { to: "/projects/$projectId/installed-apps/$installedAppId/server-setup", label: "Server setup" },
 ] as const;
 

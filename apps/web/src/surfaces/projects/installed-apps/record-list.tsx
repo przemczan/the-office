@@ -15,7 +15,14 @@ import { ShowMore } from "../../../shell/show-more.tsx";
 import { momentWords } from "../../../shell/time.ts";
 import { useUserName } from "../../../shell/use-user-name.ts";
 import { tookWords } from "./installed-app-words.ts";
-import { byWords, RECORD_SHOWS, recordLinesOf, resultBadge, runTitle } from "./record-words.ts";
+import {
+  byWords,
+  neverRan,
+  RECORD_SHOWS,
+  recordLinesOf,
+  resultBadge,
+  runTitle,
+} from "./record-words.ts";
 
 /** Which entries of a record show. */
 export function RecordNarrowing({
@@ -135,7 +142,7 @@ function RunLine({
       </span>
       <span className="installed-app-record-when">
         {momentWords(entry.at)}
-        {entry.endedAt !== null && entry.ending !== "did-not-start" && (
+        {entry.endedAt !== null && !neverRan(entry) && (
           <small>{tookWords(Date.parse(entry.endedAt) - Date.parse(entry.at))}</small>
         )}
       </span>

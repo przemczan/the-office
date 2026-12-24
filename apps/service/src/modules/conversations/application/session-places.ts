@@ -11,16 +11,22 @@ import { CARETAKER, Duties, EngineCascade, RoleCards } from "../../people/index.
 import { PromptTemplates, type PromptTexts } from "../../prompt-templates/index.js";
 import {
   withFilesSpaces,
+  withInstalledApps,
   withOfficeToolAreas,
   type Brief,
   type BriefToolArea,
 } from "../domain/brief.js";
-import { BRIEF_FILES_SPACES, BRIEF_OFFICE_TOOLS } from "../domain/brief-templates.js";
+import {
+  BRIEF_FILES_SPACES,
+  BRIEF_INSTALLED_APPS,
+  BRIEF_OFFICE_TOOLS,
+} from "../domain/brief-templates.js";
 import {
   COPY_TO_WORKTREE_TOOL,
   LIST_FILES_SPACES_TOOL,
   withWorktreeTools,
 } from "../domain/files-space-tool-names.js";
+import { LIST_INSTALLED_APPS_TOOL } from "../domain/installed-app-tool-names.js";
 import { canCall } from "../domain/consult.js";
 import { offeredToPerson } from "../domain/hand-written-tool-groups.js";
 import {
@@ -48,8 +54,9 @@ import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js
 import { ProjectBases, type InitiativeBranchReads } from "../ports/project-bases.js";
 import { combinedMask, ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
 import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
-import type { BriefWork } from "../ports/brief-files-spaces.js";
+import type { BriefWork } from "../ports/brief-work.js";
 import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
+import { BriefInstalledAppRegistry } from "./brief-installed-app-registry.js";
 import { Briefs } from "./briefs.js";
 import { CallChains } from "./call-chains.js";
 import { InitiativeThreadSetups } from "./initiative-thread-setups.js";
@@ -172,8 +179,9 @@ export class SessionPlaces {
     private readonly roleCards: RoleCards,
     private readonly engineCascade: EngineCascade,
     private readonly engineSessions: EngineSessions,
-    // Left out by test apps that don't give the Brief its Files spaces part.
+    // Left out by test apps that don't give the Brief its Files spaces and Installed apps parts.
     @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
+    @Optional() private readonly installedApps?: BriefInstalledAppRegistry,
   ) {}
 
   /**
@@ -195,10 +203,14 @@ export class SessionPlaces {
       taskWorktree: home.taskWorktree === true,
       edits: false,
     });
-    const brief = await this.briefWithToolAreas(thread, home, officeTools);
+    const brief = await this.briefWithFilesSpaces(
+      thread,
+      await this.briefWithToolAreas(thread, home, officeTools),
+      officeTools,
+    );
     return {
       ...home,
-      brief: await this.briefWithFilesSpaces(thread, brief, officeTools),
+      brief: await this.briefWithInstalledApps(thread, brief, officeTools),
       readableFolders: [...this.knowledgeBase.readableFolders, ...home.readableFolders],
       officeTools,
       heldDuties: held,
@@ -253,6 +265,25 @@ export class SessionPlaces {
       onWork: work !== undefined,
       copiesToWorktree: officeTools.includes(COPY_TO_WORKTREE_TOOL),
     });
+  }
+
+  /**
+   * `brief` followed by the Installed apps the person may see (spec 2.5 › The Brief), where their
+   * Look at apps isn't Never, which leaves `list_installed_apps` offered.
+   */
+  private async briefWithInstalledApps(
+    thread: Thread,
+    brief: Brief,
+    officeTools: readonly string[],
+  ): Promise<Brief> {
+    if (!officeTools.includes(LIST_INSTALLED_APPS_TOOL) || this.installedApps === undefined) {
+      return brief;
+    }
+    return withInstalledApps(
+      await this.promptTemplates.textsOf([BRIEF_INSTALLED_APPS]),
+      brief,
+      await this.installedApps.forPerson(thread.roleKey, briefWorkOf(thread)),
+    );
   }
 
   /** The offered tools outside Core and `homeAreas`, by area in the order the registry has them. */
@@ -576,7 +607,7 @@ export class SessionPlaces {
   }
 }
 
-/** A Thread's work, as the Brief's Files spaces part reads it: none for a chat's. */
+/** A Thread's work, as the Brief's Files spaces and Installed apps parts read it: none for a chat's. */
 function briefWorkOf({ home }: Thread): BriefWork | undefined {
   switch (home.kind) {
     case "chat":

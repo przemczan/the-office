@@ -399,6 +399,31 @@ describe("the Installed apps' routes", { timeout: 30_000 }, () => {
     expect((await read(id)).notes).toMatchObject({ text, changedBy: { name: "Ann Lee" } });
   });
 
+  it("lets Agents do nothing until the user sets it, each setting changed an entry", async () => {
+    const { id, permissions } = await add();
+    const nothing = {
+      status: "off",
+      logs: "off",
+      restart: "off",
+      "back-up": "off",
+      update: "off",
+    };
+    expect(permissions).toEqual(nothing);
+
+    const set = { ...nothing, status: "allowed", restart: "asked-first" };
+    await send("PUT", `/installed-apps/${id}/permissions`, set);
+
+    expect((await read(id)).permissions).toEqual(set);
+    const entries = await record(id, "?show=settings");
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ what: "Status · Agents", from: "Off", to: "Allowed" }),
+        expect.objectContaining({ what: "Restart · Agents", from: "Off", to: "Asked first" }),
+      ]),
+    );
+    expect(entries).toHaveLength(3);
+  });
+
   it("makes a new key, which the Server needs the setup for again", async () => {
     const { id, key } = await add();
     server.setUp = {};

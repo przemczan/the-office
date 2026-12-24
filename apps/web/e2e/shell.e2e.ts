@@ -822,11 +822,15 @@ test.describe("the Workstation figure", () => {
 
     test("the panel fits the page and nothing in it scrolls sideways", async ({ page }) => {
       await page.goto("/now");
-      const figure = page
+      // A phone's strip keeps the figure in its sheet of every figure.
+      await page
         .getByRole("status", { name: "Status strip" })
-        .getByRole("button", { name: /^Workstation: \d+% CPU/ });
-
-      await figure.click();
+        .getByRole("button", { name: "Every figure and the Office Notifications" })
+        .click();
+      await page
+        .getByRole("dialog", { name: "Status strip" })
+        .getByRole("button", { name: /^Workstation \d+%/ })
+        .click();
       const panel = page.getByRole("dialog", { name: "Workstation" });
       await expect(panel.getByRole("list", { name: "Use per core" })).toBeVisible();
       await expect(panel).toBeInViewport({ ratio: 1 });

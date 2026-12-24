@@ -13,7 +13,7 @@ import {
   type Operation,
   type OperationCommand,
 } from "./operations.js";
-import type { OperationEntry, RecordAuthor } from "./record.js";
+import type { Approver, OperationEntry, RecordAuthor } from "./record.js";
 import { didNotStart, endedWith, keptOutput, type RunResult } from "./run-result.js";
 import { readStatus } from "./status-reading.js";
 
@@ -23,6 +23,7 @@ export interface Look {
   readonly operation: LookOperation;
   readonly command: OperationCommand;
   readonly by: RecordAuthor;
+  readonly approvedBy: Approver | null;
   readonly startedAt: Date;
   readonly endedAt: Date;
   readonly result: RunResult;
@@ -132,7 +133,7 @@ export function keepLook(
     ending: result.ending,
     reason: result.reason,
     exitCode: result.exitCode,
-    approvedBy: null,
+    approvedBy: look.approvedBy,
     backupSkippedBy: null,
     versionBefore: null,
     versionAfter: null,

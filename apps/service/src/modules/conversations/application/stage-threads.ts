@@ -26,7 +26,12 @@ import {
 } from "../../people/index.js";
 import { ApprovalHolds } from "./approval-holds.js";
 import { SessionSkills } from "../../skills/index.js";
-import { taskThreadBrief, withFilesSpaces, type Brief } from "../domain/brief.js";
+import {
+  taskThreadBrief,
+  withFilesSpaces,
+  withInstalledApps,
+  type Brief,
+} from "../domain/brief.js";
 import { COPY_TO_WORKTREE_TOOL, withWorktreeTools } from "../domain/files-space-tool-names.js";
 import { BRIEF_TEMPLATES } from "../domain/brief-templates.js";
 import {
@@ -47,9 +52,10 @@ import type {
   MessageDraft,
   StageWorkClosing,
 } from "../domain/message.js";
-import { handWrittenGroupOf, offeredFilesSpaceTools } from "../domain/hand-written-tool-groups.js";
+import { handWrittenGroupOf, narrowedStageTools } from "../domain/hand-written-tool-groups.js";
 import { isOffered, offeredTools } from "../domain/office-tool-ruling.js";
 import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
+import { BriefInstalledAppRegistry } from "./brief-installed-app-registry.js";
 import { SessionMemory } from "./session-memory.js";
 import {
   openingMessage,
@@ -345,9 +351,26 @@ export class StageThreads {
     private readonly promptTemplates: PromptTemplates,
     private readonly lives: LiveSessions,
     private readonly bases: ProjectBases,
-    // Left out by test apps that don't give the Brief its Files spaces part.
+    // Left out by test apps that don't give the Brief its Files spaces and Installed apps parts.
     @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
+    @Optional() private readonly installedApps?: BriefInstalledAppRegistry,
   ) {}
+
+  /** The Stage's Brief followed by the parts other modules give, in the order a Thread's has them. */
+  private async withFilesSpacesAndApps(
+    prompts: PromptTexts,
+    brief: Brief,
+    request: Pick<StageThreadRequest, "taskId" | "roleKey"> &
+      Partial<Pick<StageThreadRequest, "session">>,
+    authority: AuthorityInEffect,
+  ): Promise<Brief> {
+    return this.withInstalledApps(
+      prompts,
+      await this.withFilesSpaces(prompts, brief, request, authority),
+      request,
+      authority,
+    );
+  }
 
   /**
    * The Stage's Brief followed by the Files spaces and the Task's places (spec 2.5 › The Brief),
@@ -368,6 +391,21 @@ export class StageThreads {
       onWork: true,
       copiesToWorktree: tools.includes(COPY_TO_WORKTREE_TOOL),
     });
+  }
+
+  /**
+   * `brief` followed by the Installed apps of the Task's Projects the person may see (spec 2.5 › The
+   * Brief), where their Look at apps isn't Never.
+   */
+  private async withInstalledApps(
+    prompts: PromptTexts,
+    brief: Brief,
+    { taskId, roleKey }: Pick<StageThreadRequest, "taskId" | "roleKey">,
+    authority: AuthorityInEffect,
+  ): Promise<Brief> {
+    if (!isOffered(authority.lookAtApps) || this.installedApps === undefined) return brief;
+    const apps = await this.installedApps.forPerson(roleKey, { kind: "task", id: taskId });
+    return withInstalledApps(prompts, brief, apps);
   }
 
   /** The Projects the Stage's session reads at their base branch: every one but the Task's own. */
@@ -490,7 +528,7 @@ export class StageThreads {
       ...BRIEF_TEMPLATES,
       ...SESSION_INSTRUCTION_TEMPLATES,
     ]);
-    const brief = await this.withFilesSpaces(
+    const brief = await this.withFilesSpacesAndApps(
       prompts,
       taskThreadBrief(prompts, {
         record: request.record,
@@ -1294,7 +1332,7 @@ export class StageThreads {
       const role = await this.roleCards.forNewSession(roleKey);
       // Briefed as the Stage's first session is, with the Memory and answered Decisions as they are now.
       const brief = (
-        await this.withFilesSpaces(
+        await this.withFilesSpacesAndApps(
           prompts,
           taskThreadBrief(prompts, {
             record: fresh.record,
@@ -1728,15 +1766,15 @@ function messageOf(error: unknown): string {
 }
 
 /**
- * The Stage's list as its session is offered it: its Files space tools narrowed by the person's
- * Authority (spec 2.3.1 › An Agent Stage's Office tools), and copy_to_worktree only where the
+ * The Stage's list as its session is offered it: its Files space and Installed app tools
+ * narrowed by the person's Authority (spec 2.3.1 › An Agent Stage's Office tools), and copy_to_worktree only where the
  * Stage's profile edits, as a copy writes a worktree file (spec 2.17 › Threads that write).
  */
 function stageListTools(
   { officeTools, profile }: Pick<StageSessionSettings, "officeTools" | "profile">,
   authority: AuthorityInEffect,
 ): string[] {
-  return withWorktreeTools(offeredFilesSpaceTools(officeTools, authority), {
+  return withWorktreeTools(narrowedStageTools(officeTools, authority), {
     taskWorktree: true,
     edits: profile.edit,
   });

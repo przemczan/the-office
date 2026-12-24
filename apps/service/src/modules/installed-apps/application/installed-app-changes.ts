@@ -6,11 +6,13 @@ import {
   type OnApplicationBootstrap,
 } from "@nestjs/common";
 import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
+import type { RunAsked } from "../domain/agent-calls.js";
 import type { Answered } from "../domain/guard-answers.js";
 import { InstalledAppNotFound, InstalledAppRefused } from "../domain/installed-app-refused.js";
 import type { InstalledApp, InstalledAppChange } from "../domain/installed-app.js";
 import { setupFailure } from "../domain/look.js";
 import { fingerprintOf, type ChangeOperation } from "../domain/operations.js";
+import type { OperationEntry } from "../domain/record.js";
 import { didNotStart, type RunResult } from "../domain/run-result.js";
 import {
   askingServer,
@@ -26,7 +28,6 @@ import {
   type ChangeOutcome,
   type RunningChange,
 } from "../domain/running-change.js";
-import type { UserMention } from "../domain/server.js";
 import { InstalledAppProjects } from "../ports/installed-app-projects.js";
 import { InstalledAppRepository } from "../ports/installed-app-repository.js";
 import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
@@ -47,6 +48,16 @@ interface FollowedApp extends AppOnServer {
   readonly change: RunningChange;
 }
 
+/** What is asked of a change, besides who asks. */
+type AskedOfChange = Pick<ChangeAsked, "operation" | "skipBackup" | "backUpFirst">;
+
+/** An Agent's call that waits for the end of its change. */
+interface ChangeWait {
+  /** The update's, when a backup runs first. */
+  readonly runId: string;
+  readonly over: () => void;
+}
+
 /**
  * Runs the operations that change an Installed app (spec §2.18, "Changing an app"). The app keeps
  * the change running now, so The Office goes on following it after a lost connection or a restart.
@@ -55,8 +66,11 @@ interface FollowedApp extends AppOnServer {
 export class InstalledAppChanges implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger(InstalledAppChanges.name);
   private readonly shutdown = new AbortController();
-  private readonly following = new Set<Promise<void>>();
+  /** What the shutdown waits for, while the database still answers. */
+  private readonly following = new Set<Promise<unknown>>();
   private readonly retries = new Map<string, Wait>();
+  /** The waits, by app. */
+  private readonly waits = new Map<string, readonly ChangeWait[]>();
 
   constructor(
     private readonly apps: InstalledApps,
@@ -90,22 +104,59 @@ export class InstalledAppChanges implements OnApplicationBootstrap, BeforeApplic
     this.shutdown.abort();
     for (const retry of this.retries.values()) retry.cancel();
     this.retries.clear();
+    for (const id of this.waits.keys()) this.endWaits(id);
     await Promise.all(this.following);
   }
 
-  /** Starts Restart, Back up or Update for the user; it then runs on by itself. */
-  async start(
-    id: string,
-    asked: Pick<ChangeAsked, "operation" | "skipBackup" | "backUpFirst">,
-    user: UserMention,
-  ): Promise<AppOnServer> {
-    await this.questions.trusted(await this.apps.get(id));
-    const at = this.schedule.now();
-    const started = await this.apps.changed(id, (app) =>
-      startChange(app, { ...asked, user, at, newId: randomUUID }),
-    );
+  /** Starts Restart, Back up or Update; it then runs on by itself. */
+  async start(id: string, asked: AskedOfChange, askedBy: RunAsked): Promise<AppOnServer> {
+    const started = await this.started(id, asked, askedBy);
     this.inBackground(id, () => this.goOn(id));
     return started;
+  }
+
+  /**
+   * Starts a change and waits for its end, and for the Status read after it: an update's entry when
+   * a backup ran first. Its entry has no ending when The Office stopped meanwhile.
+   */
+  async runToItsEnd(
+    id: string,
+    asked: AskedOfChange,
+    askedBy: RunAsked,
+  ): Promise<OperationEntry | undefined> {
+    const change = (await this.started(id, asked, askedBy)).app.runningChange;
+    if (change === null) throw new Error(`The change of the Installed app ${id} didn't start.`);
+    const runId = change.updateAfter?.runId ?? change.runId;
+    const isOver = new Promise<void>((over) => {
+      this.waits.set(id, [...(this.waits.get(id) ?? []), { runId, over }]);
+    });
+    const read = isOver.then(() => this.apps.run(id, runId));
+    const settled: Promise<unknown> = read
+      .catch(() => undefined)
+      .finally(() => this.following.delete(settled));
+    this.following.add(settled);
+    if (this.isStopping) this.endWaits(id);
+    else this.inBackground(id, () => this.goOn(id));
+    return read;
+  }
+
+  private async started(id: string, asked: AskedOfChange, askedBy: RunAsked): Promise<AppOnServer> {
+    await this.questions.trusted(await this.apps.get(id));
+    const at = this.schedule.now();
+    return this.apps.changed(id, (app) =>
+      startChange(app, { ...asked, ...askedBy, at, newId: randomUUID }),
+    );
+  }
+
+  /** Ends the waits for the change, or every wait on the app when none is named. */
+  private endWaits(id: string, change?: RunningChange): void {
+    const waits = this.waits.get(id) ?? [];
+    const isOver = ({ runId }: ChangeWait): boolean =>
+      change === undefined || runId === change.runId || runId === change.updateAfter?.runId;
+    const left = waits.filter((wait) => !isOver(wait));
+    if (left.length === 0) this.waits.delete(id);
+    else this.waits.set(id, left);
+    for (const wait of waits.filter(isOver)) wait.over();
   }
 
   private inBackground(id: string, follow: () => Promise<void>): void {
@@ -117,7 +168,7 @@ export class InstalledAppChanges implements OnApplicationBootstrap, BeforeApplic
     const followed = follow()
       .catch((error: unknown) => {
         // Removed meanwhile, which ended the run in its record.
-        if (error instanceof InstalledAppNotFound) return;
+        if (error instanceof InstalledAppNotFound) return this.endWaits(id);
         this.logger.error(`Following the change of the Installed app ${id} failed.`, error);
         this.tryAgainLater(id);
       })
@@ -131,7 +182,8 @@ export class InstalledAppChanges implements OnApplicationBootstrap, BeforeApplic
     for (;;) {
       const { app, server } = await this.apps.get(id);
       const change = app.runningChange;
-      if (change === null || this.isStopping) return;
+      if (change === null) return this.endWaits(id);
+      if (this.isStopping) return;
       const followed = { app, server, change };
       const outcome =
         change.askedAt === null
@@ -140,9 +192,9 @@ export class InstalledAppChanges implements OnApplicationBootstrap, BeforeApplic
       // Ended by the shutdown, not by the Server: the next start goes on with it.
       if (this.isStopping && outcome.kind === "lost") return;
       if (outcome.kind === "ended") {
-        if (!(await this.end(id, change, outcome.result))) return;
+        if (!(await this.end(id, change, outcome.result))) return this.endWaits(id, change);
       } else if (this.schedule.now() >= followedUntil(await this.asKept(id, change))) {
-        if (!(await this.end(id, change, lostForGood()))) return;
+        if (!(await this.end(id, change, lostForGood()))) return this.endWaits(id, change);
       } else {
         await this.keep(id, change.runId, (held, now) =>
           withConnectionLost(held, now, this.schedule.now()),

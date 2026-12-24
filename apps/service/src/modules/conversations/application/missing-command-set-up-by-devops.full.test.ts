@@ -465,6 +465,7 @@ function roleCardsOf(developer: string): Partial<RoleCards> {
     forNewSession: (key) => Promise.resolve(roleOf(key)),
     forResumedSession: (key) => Promise.resolve(roleOf(key)),
     hiredKeys: () => Promise.resolve(hired),
+    hiredPeople: () => Promise.resolve([]),
     // No card names an engine of its own: each runs on the Office's.
     personEngines: () => Promise.resolve(new Map()),
     holderOf: (duty) => Promise.resolve(holderOf(duty)),

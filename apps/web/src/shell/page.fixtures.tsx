@@ -133,7 +133,10 @@ export function buttonNamed(scope: ParentNode, name: string): HTMLButtonElement 
 
 /** An element's text as shown, leaving out the styles the design system's controls carry. */
 export function shownText(element: Element): string {
-  const shown = element.cloneNode(true) as Element;
-  for (const style of shown.querySelectorAll("style")) style.remove();
-  return shown.textContent?.trim() ?? "";
+  // Read in place: jsdom can't clone every style the design system sets, such as a segment's.
+  let shown = element.textContent ?? "";
+  for (const style of element.querySelectorAll("style")) {
+    shown = shown.replace(style.textContent ?? "", "");
+  }
+  return shown.trim();
 }

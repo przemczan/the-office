@@ -1,8 +1,13 @@
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ANOTHER_ED25519_KEY, ED25519_KEY } from "./domain/server.fixtures.js";
 import type { HostKey } from "./domain/server.js";
+import { AppsForAgents } from "./adapters/office-tools/apps-for-agents.js";
+import { InstalledAppNotesTool } from "./adapters/office-tools/installed-app-notes-tool.js";
 import { InstalledAppOfficeTools } from "./adapters/office-tools/installed-app-office-tools.js";
+import { InstalledAppOperationTools } from "./adapters/office-tools/installed-app-operation-tools.js";
+import { InstalledAppReadingTools } from "./adapters/office-tools/installed-app-reading-tools.js";
 import { InstalledAppRefused } from "./domain/installed-app-refused.js";
+import { AgentSessions, type PersonAuthor } from "./ports/agent-sessions.js";
 import { CommandChatThreads } from "./ports/command-chats.js";
 import { InstalledAppProjects } from "./ports/installed-app-projects.js";
 import { OfficeFireAlarm } from "./ports/office-fire-alarm.js";
@@ -64,6 +69,24 @@ export class ChatsWithDevops extends CommandChatThreads {
   }
 }
 
+/** Every session is Dwight's, of the Role "devops", on Ann's word; a session's id is its Thread's. */
+export class DwightsSessions extends AgentSessions {
+  authorIn(sessionId: string): Promise<PersonAuthor | undefined> {
+    return Promise.resolve({
+      kind: "person",
+      roleKey: "devops",
+      name: "Dwight",
+      threadId: sessionId,
+      taskId: null,
+      askedBy: { userId: "user-ann", name: "Ann Lee" },
+    });
+  }
+
+  nameOf(roleKey: string): Promise<string> {
+    return Promise.resolve(roleKey === "devops" ? "Dwight" : roleKey);
+  }
+}
+
 /** What stands in for the other modules and the key files in a test of this module alone. */
 export function installedAppStandIns({
   alarm = new SwitchedAlarm(),
@@ -79,7 +102,14 @@ export function installedAppStandIns({
     { provide: OfficeFireAlarm, useValue: alarm },
     { provide: ServerKeys, useValue: keys },
     { provide: CommandChatThreads, useValue: chats },
-    // Its own test registers it, with the Engine's registry.
-    { provide: InstalledAppOfficeTools, useValue: {} },
+    { provide: AgentSessions, useValue: new DwightsSessions() },
+    // Their own tests make them, with the Engine's registry and People's cards.
+    ...[
+      AppsForAgents,
+      InstalledAppNotesTool,
+      InstalledAppOfficeTools,
+      InstalledAppOperationTools,
+      InstalledAppReadingTools,
+    ].map((provide) => ({ provide, useValue: {} })),
   ];
 }

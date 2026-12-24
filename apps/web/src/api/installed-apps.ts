@@ -17,6 +17,7 @@ import {
   type InstalledAppChange,
   type InstalledAppCommandChange,
   type InstalledAppOperation,
+  type InstalledAppPermissions,
   type InstalledAppWebEvent,
   type LookOperation,
   type NewestReading,
@@ -110,6 +111,14 @@ export function changeInstalledAppCommand(
   given: InstalledAppCommandChange,
 ): Promise<InstalledApp> {
   return sendToApi("PUT", `${appPath(id)}/commands/${operation}`, given, installedAppSchema);
+}
+
+/** What Agents may do on the app, every operation's setting at once. */
+export function changeInstalledAppPermissions(
+  id: string,
+  permissions: InstalledAppPermissions,
+): Promise<InstalledApp> {
+  return sendToApi("PUT", `${appPath(id)}/permissions`, permissions, installedAppSchema);
 }
 
 /** Saves the Notes, or holds them once, naming the line that looks like a secret. */

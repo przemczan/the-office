@@ -28,6 +28,8 @@ export type {
   OfficeToolCall,
   OfficeToolApplication,
   OfficeToolAuthority,
+  OfficeToolApproval,
+  OfficeToolApprovalFact,
   OfficeToolChangedField,
   OfficeToolDraft,
   OfficeToolRedactedInput,

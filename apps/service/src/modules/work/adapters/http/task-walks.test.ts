@@ -390,6 +390,7 @@ function roleCardsOf(developerKey: string, taskLimit: number): Partial<RoleCards
     forNewSession: (key) => Promise.resolve(roleOf(key)),
     forResumedSession: (key) => Promise.resolve(roleOf(key)),
     hiredKeys: () => Promise.resolve(hired),
+    hiredPeople: () => Promise.resolve([]),
     personEngines: () => Promise.resolve(new Map()),
     holderOf: (duty) => Promise.resolve(duty === "plans" ? PLANNER : undefined),
     dutyHolders: () => Promise.resolve(new Map([["plans", PLANNER]])),

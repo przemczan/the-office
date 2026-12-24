@@ -18,6 +18,7 @@ import { SERVER_STATE_BADGES } from "../../../shell/server-words.ts";
 import { useOpenProject } from "../project-page.tsx";
 import { AddInstalledAppDialog } from "./add-installed-app-dialog.tsx";
 import { ADD_AN_INSTALLED_APP, installedAppsOf, READ_AGAIN } from "./installed-app-words.ts";
+import { levelName, mattersMostWords } from "./permission-words.ts";
 import { RemovedInstalledApps } from "./removed-installed-apps.tsx";
 import { useHeldByFireAlarm, useReadIfOld } from "./use-readings.ts";
 import "./installed-apps.css";
@@ -178,8 +179,10 @@ function InstalledAppRow({
           )}
         </span>
         <span className="installed-apps-cell">
-          Agents: Nothing
-          <small>{keyWaits ? "Held until you confirm the key" : "Agents don't see it"}</small>
+          Agents: {levelName(app.permissions)}
+          <small>
+            {keyWaits ? "Held until you confirm the key" : mattersMostWords(app.permissions)}
+          </small>
         </span>
         <Icon name="chevron-right" size={16} />
       </Link>

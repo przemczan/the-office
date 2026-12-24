@@ -28,6 +28,11 @@ export interface OfficeToolCall {
    * answered the held call instead of a user.
    */
   readonly allowedByConsultant?: string;
+  /**
+   * What the ruling step ruled this call on (`OfficeToolApproval.boundTo`): the tool works it out
+   * again as it starts, and doesn't run when it isn't the same any more.
+   */
+  readonly ruledOn?: string;
 }
 
 /** A user as an Office tool's change records them: their id and their name as it was then. */
@@ -89,9 +94,20 @@ export interface OfficeToolAuthority {
   /**
    * The tool's own refusal of a call, in the words the Agent reads, or undefined when it may go on.
    * The ruling step asks it before it runs or holds a call, so no approval is spent on a call refused
-   * up front, and again on the repeat after Allow once. It only reads what the refusal needs.
+   * up front, and again on the repeat after Allow once. It only reads what the refusal needs, and
+   * writes at most a record of its own refusal.
    */
   check?(input: unknown, call: OfficeToolCall): Promise<string | undefined>;
+  /**
+   * The refusal, in words, of a call whose setting on the Role card is Never, for a tool that says
+   * so and records it. Left out, the Agent is told no such tool exists. It writes as `check` may.
+   */
+  whenNever?(input: unknown, call: OfficeToolCall): Promise<string>;
+  /**
+   * What an approval of this call covers, for a tool whose record has permissions of its own beside
+   * the person's Authority (spec §2.18 › Approvals). Asked after `check`. It only reads.
+   */
+  approvalOf?(input: unknown, call: OfficeToolCall): Promise<OfficeToolApproval>;
   /**
    * Every Authority group the call touches, when more than `group` (a call that changes sections
    * ruled apart): the call is ruled by the strictest of them, Never, Proposal, Ask me, Consult,
@@ -110,6 +126,37 @@ export interface OfficeToolAuthority {
    * shown instead when the tool has none. It only reads, and names Secret variables by name only.
    */
   approvalLines?(input: unknown, call: OfficeToolCall): Promise<readonly string[]>;
+}
+
+/** What approving one call means, as the tool itself says it. */
+export interface OfficeToolApproval {
+  /**
+   * Whether the call needs the user's own approval, whatever the Role card says: no other person
+   * gives it, in a Consultation or for the user.
+   */
+  readonly usersAlone: boolean;
+  /**
+   * What the call is ruled on, besides its input, such as the exact command and its permission, in
+   * canonical form: an approval counts only while it stays the same.
+   */
+  readonly boundTo: string;
+  /** What the call does, completing "Allow Ada to …?". */
+  readonly action: string;
+  readonly subject: OfficeToolSubject & { readonly title: string };
+  /** Why it is asked, in a sentence. */
+  readonly why: string;
+  /** What the approver sees of the call, a short line each. */
+  readonly facts: readonly OfficeToolApprovalFact[];
+  /** What could be lost by allowing it; the card then puts Deny first. */
+  readonly warning?: string;
+}
+
+export interface OfficeToolApprovalFact {
+  readonly label: string;
+  /** As the user reads it on the card. */
+  readonly value: string;
+  /** As a person consulted on the call reads it, when Agents may not read all of `value`. */
+  readonly valueForAgents?: string;
 }
 
 /** The group and the subject one call of a tool is ruled by (`OfficeToolAuthority.ruledAs`). */

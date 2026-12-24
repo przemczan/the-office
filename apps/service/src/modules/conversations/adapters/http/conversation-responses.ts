@@ -756,7 +756,7 @@ export function toDecisionResponse({
 /** The held call a choice question carries, without its key, which only the service reads. */
 function heldCallOf(question: DecisionQuestion): HeldCallResponse[] {
   if (question.kind !== "choice" || !question.heldCall) return [];
-  const { action, description, subject, input, callAsSent } = question.heldCall;
+  const { action, description, subject, input, callAsSent, facts, warning } = question.heldCall;
   return [
     {
       action,
@@ -764,6 +764,8 @@ function heldCallOf(question: DecisionQuestion): HeldCallResponse[] {
       subject: subject ? { ...subject } : null,
       input,
       callAsSent,
+      facts: (facts ?? []).map(({ label, value }) => ({ label, value })),
+      warning: warning ?? null,
     },
   ];
 }

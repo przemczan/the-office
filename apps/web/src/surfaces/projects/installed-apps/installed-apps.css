@@ -762,6 +762,98 @@ button.installed-app-record-line:hover {
   color: var(--fg-1);
 }
 
+/* ---- what Agents may do */
+.installed-app-permissions {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.installed-app-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--pad-card);
+}
+
+.installed-app-levels > .radio-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.installed-app-levels .radio-list-item {
+  align-items: flex-start;
+}
+
+.installed-app-levels .radio-list-item input {
+  margin-top: 3px;
+}
+
+.installed-app-choice b {
+  font-weight: 600;
+}
+
+.installed-app-settings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.installed-app-settings > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: var(--pad-row);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.installed-app-setting-name {
+  display: flex;
+  flex: 1 1 240px;
+  gap: 8px;
+  min-width: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-1);
+}
+
+.installed-app-setting-name > svg {
+  margin-top: 2px;
+}
+
+.installed-app-permissions-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--pad-row);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.installed-app-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.installed-app-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.installed-app-outcome.is-runs {
+  color: var(--success-fg);
+}
+
+.installed-app-outcome.is-asks {
+  color: var(--warning-fg);
+}
+
+.installed-app-outcome.is-refused {
+  color: var(--fg-3);
+}
+
 /* ---- Server setup */
 .installed-app-key {
   display: grid;
@@ -858,7 +950,8 @@ button.installed-app-record-line:hover {
   }
 
   .installed-app-fields,
-  .installed-app-readings {
+  .installed-app-readings,
+  .installed-app-levels > .radio-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -917,8 +1010,22 @@ button.installed-app-record-line:hover {
   }
 
   .installed-app-record-shows [role="tablist"],
-  .installed-app-run-as [role="tablist"] {
+  .installed-app-run-as [role="tablist"],
+  .installed-app-setting [role="tablist"] {
     height: 44px !important;
+  }
+
+  .installed-app-setting {
+    flex: 1 1 100%;
+  }
+
+  .installed-app-setting [role="tablist"] {
+    width: 100%;
+  }
+
+  .installed-app-setting [role="tab"] {
+    flex: 1;
+    justify-content: center;
   }
 
   .installed-app .card-actions > button,

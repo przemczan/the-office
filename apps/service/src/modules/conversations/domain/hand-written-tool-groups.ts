@@ -16,6 +16,7 @@ import {
   READ_FILES_TOOL_NAMES,
   SAVE_TO_FILES_SPACE_TOOL,
 } from "./files-space-tool-names.js";
+import { INSTALLED_APP_TOOL_GROUPS } from "./installed-app-tool-names.js";
 import { offeredTools } from "./office-tool-ruling.js";
 
 /**
@@ -169,15 +170,20 @@ export function offeredToPerson(
   return roleKey === CARETAKER ? withoutLeftOutAtDefault(offered, groupOf, setRows) : offered;
 }
 
+/** The groups of the tools of other modules an Agent Stage's list is narrowed by. */
+const NARROWED_STAGE_TOOL_GROUPS: ReadonlyMap<string, AuthorityGroup> = new Map(
+  Object.entries({ ...FILES_SPACE_TOOL_GROUPS, ...INSTALLED_APP_TOOL_GROUPS }),
+);
+
 /**
- * `tools` with its Files space tools narrowed by `authority`: each at Never left out, as an Agent
- * Stage's list is (spec 2.3.1 › An Agent Stage's Office tools); its other tools as they are.
+ * An Agent Stage's list with its Files space and Installed app tools narrowed by `authority`: each
+ * at Never left out (spec 2.3.1 › An Agent Stage's Office tools); its other tools as they are.
  */
-export function offeredFilesSpaceTools(
+export function narrowedStageTools(
   tools: readonly string[],
   authority: AuthorityInEffect,
 ): string[] {
-  const groupOf = new Map(Object.entries(FILES_SPACE_TOOL_GROUPS));
+  const groupOf = NARROWED_STAGE_TOOL_GROUPS;
   const offered = new Set(
     offeredTools(
       tools.filter((name) => groupOf.has(name)),

@@ -509,6 +509,10 @@ export const heldCallSchema = z.object({
   subject: officeActionSubjectSchema.nullable(),
   input: z.unknown(),
   callAsSent: z.unknown(),
+  /** What the approver sees of the call beside its input, such as the exact command it runs. */
+  facts: z.array(z.object({ label: z.string(), value: z.string() })),
+  /** What could be lost by allowing it; the card then puts Deny first. Null for none. */
+  warning: z.string().nullable(),
 });
 export type HeldCall = z.infer<typeof heldCallSchema>;
 

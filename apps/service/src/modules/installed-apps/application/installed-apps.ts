@@ -3,6 +3,7 @@ import { Injectable, type OnApplicationBootstrap } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { pageOf, type Page, type PageRequest } from "../../../platform/paging/page.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
+import { refusedCall } from "../domain/agent-calls.js";
 import { InstalledAppChanged } from "../domain/installed-app-events.js";
 import {
   appNameTaken,
@@ -14,6 +15,7 @@ import {
   addTextToHide,
   changeCommands,
   changeNotes,
+  changePermissions,
   removalEntries,
   removeTextToHide,
   renameOrMark,
@@ -26,14 +28,16 @@ import {
   type RemovedInstalledApp,
 } from "../domain/installed-app.js";
 import { DID_NOT_FINISH } from "../domain/look.js";
-import type { LookOperation } from "../domain/operations.js";
+import type { LookOperation, Operation } from "../domain/operations.js";
 import { lineWithSecret } from "../domain/output-masking.js";
+import type { Permissions } from "../domain/permissions.js";
 import {
   LOOKS_KEPT_MS,
   OUTPUT_KEPT_MS,
   type ListedEntry,
   type NewestReading,
   type OperationEntry,
+  type RecordAuthor,
   type RecordShows,
 } from "../domain/record.js";
 import { endOnRemoval } from "../domain/running-change.js";
@@ -200,15 +204,24 @@ export class InstalledApps implements OnApplicationBootstrap {
     return (await this.lastStatusReader(id))?.(fields);
   }
 
-  /** Saves the Notes, or holds them once when a line looks like a secret. */
+  /**
+   * Saves the Notes, or holds them once when a line looks like a secret; `proposedBy` names whose
+   * Proposal it was.
+   */
   async changeNotes(
     id: string,
     { text, evenWithSecret }: { readonly text: string; readonly evenWithSecret: boolean },
     user: UserMention,
+    proposedBy: string | null = null,
   ): Promise<AppOnServer | NotesHeld> {
     const secretOnLine = evenWithSecret ? undefined : lineWithSecret(text);
     if (secretOnLine !== undefined) return { secretOnLine };
-    return this.changed(id, (app) => changeNotes(app, text, this.madeBy(user)));
+    return this.changed(id, (app) => changeNotes(app, text, this.madeBy(user), proposedBy));
+  }
+
+  /** Sets what Agents may do on the app: the user's alone, so no Office tool calls it. */
+  changePermissions(id: string, permissions: Permissions, user: UserMention): Promise<AppOnServer> {
+    return this.changed(id, (app) => changePermissions(app, permissions, this.madeBy(user)));
   }
 
   /** Hides a value from now on, in the outputs kept from before as well. */
@@ -247,6 +260,17 @@ export class InstalledApps implements OnApplicationBootstrap {
   async tellChanged(id: string): Promise<void> {
     const app = await this.repository.get(id);
     if (app !== undefined) await this.publishChanged(app);
+  }
+
+  /** Keeps an Agent's call that was refused before anything ran, with why. */
+  async recordRefused(
+    id: string,
+    operation: Operation,
+    by: RecordAuthor,
+    reason: string,
+  ): Promise<void> {
+    const refused = { id: randomUUID(), by, at: this.schedule.now(), reason };
+    await this.changed(id, (app) => ({ app, entries: [refusedCall(app, operation, refused)] }));
   }
 
   /** The record of an app, one removed since among them. */

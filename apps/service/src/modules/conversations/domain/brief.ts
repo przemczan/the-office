@@ -2,6 +2,7 @@ import { flagField, renderedPart, type PromptTexts } from "../../prompt-template
 import {
   BRIEF_ANSWERED_DECISIONS,
   BRIEF_FILES_SPACES,
+  BRIEF_INSTALLED_APPS,
   BRIEF_LATEST_EXCHANGES,
   BRIEF_MEMORY,
   BRIEF_OFFICE_TOOLS,
@@ -440,6 +441,38 @@ export function withFilesSpaces(
         }))
       : [],
     copiesToWorktree,
+  });
+  return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
+}
+
+/** An Installed app as the Brief names it to one person (spec 2.5 › The Brief). */
+export interface BriefInstalledApp {
+  readonly id: string;
+  readonly name: string;
+  readonly projectName: string;
+  readonly serverName: string;
+  /** Production or Test, in words. */
+  readonly mark: string;
+  /** What the person may do there, in words. */
+  readonly mayDo: string;
+}
+
+/** `brief` followed by the Installed apps the person may see; left as it is when there are none. */
+export function withInstalledApps(
+  prompts: PromptTexts,
+  brief: Brief,
+  apps: readonly BriefInstalledApp[],
+): Brief {
+  if (apps.length === 0) return brief;
+  const text = renderedPart(prompts, BRIEF_INSTALLED_APPS, {
+    apps: apps.map(({ id, name, projectName, serverName, mark, mayDo }) => ({
+      id,
+      name,
+      project: projectName,
+      server: serverName,
+      mark,
+      mayDo,
+    })),
   });
   return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
 }

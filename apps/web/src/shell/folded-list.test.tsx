@@ -54,6 +54,8 @@ describe("FoldedList", () => {
           subject: null,
           input: { paths: PATHS },
           callAsSent: { paths: PATHS },
+          facts: [],
+          warning: null,
         }}
       />,
     );

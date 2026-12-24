@@ -1,3 +1,4 @@
+import { refuseIfRuledOtherwise, type RunAsked } from "./agent-calls.js";
 import { hasStarted, runAnswerIn, type Answered, type GuardExchange } from "./guard-answers.js";
 import { InstalledAppRefused } from "./installed-app-refused.js";
 import type { InstalledApp, InstalledAppChange } from "./installed-app.js";
@@ -9,7 +10,8 @@ import {
   type ChangeOperation,
   type OperationCommand,
 } from "./operations.js";
-import type { OperationEntry, RecordAuthor } from "./record.js";
+import { permissionFor, type AgentPermission } from "./permissions.js";
+import type { Approver, OperationEntry, RecordAuthor } from "./record.js";
 import {
   didNotStart,
   endedWith,
@@ -27,6 +29,8 @@ export interface RunningChange {
   /** The command as it was when the user asked. */
   readonly command: OperationCommand;
   readonly by: RecordAuthor;
+  /** Who approved an Agent's call; it covers the update after a backup too. */
+  readonly approvedBy: Approver | null;
   readonly startedAt: Date;
   /** When the Server was asked to start it; null while nothing can run there yet. */
   readonly askedAt: Date | null;
@@ -50,34 +54,35 @@ export interface ConnectionLost {
 export interface UpdateAfter {
   readonly runId: string;
   readonly command: OperationCommand;
+  /** Update's permission as an Agent's call was ruled on; undefined for the user, whom none rules. */
+  readonly permission?: AgentPermission | undefined;
 }
 
-/** What a user asks for; the backup's two are for Update alone. */
-export interface ChangeAsked {
+/** What is asked for; the backup's two are for Update alone. */
+export interface ChangeAsked extends RunAsked {
   readonly operation: ChangeOperation;
   /** On Production: update without the backup, this once. */
   readonly skipBackup: boolean;
   /** On Test: back up first all the same. */
   readonly backUpFirst: boolean;
-  readonly user: UserMention;
   readonly at: Date;
   readonly newId: () => string;
 }
 
 /** Starts a change, or the backup before it; refused while another one runs. */
 export function startChange(app: InstalledApp, asked: ChangeAsked): InstalledAppChange {
-  const { operation, user, at, newId } = asked;
+  const { operation, at, newId } = asked;
   if (app.runningChange !== null) throw new InstalledAppRefused([busyWords(app.runningChange)]);
   const command = app.commands[operation];
   if (command === undefined) throw new InstalledAppRefused(["No command yet."]);
-  const by: RecordAuthor = { kind: "user", ...user };
+  refuseIfRuledOtherwise(app, asked, asked);
   const isProductionUpdate = operation === "update" && app.mark === "production";
   const backsUpFirst =
     operation === "update" && (isProductionUpdate ? !asked.skipBackup : asked.backUpFirst);
   if (!backsUpFirst) {
-    const backupSkippedBy = isProductionUpdate ? user : null;
+    const backupSkippedBy = isProductionUpdate ? userWhoSkips(asked) : null;
     return running(app, {
-      ...newRun(newId(), operation, command, by, at),
+      ...newRun(newId(), operation, command, asked, at),
       backupSkippedBy,
     });
   }
@@ -88,9 +93,24 @@ export function startChange(app: InstalledApp, asked: ChangeAsked): InstalledApp
     ]);
   }
   return running(app, {
-    ...newRun(newId(), "back-up", backup, by, at),
-    updateAfter: { runId: newId(), command },
+    ...newRun(newId(), "back-up", backup, asked, at),
+    updateAfter: {
+      runId: newId(),
+      command,
+      ...(asked.by.kind === "person" && { permission: permissionFor(app.permissions, operation) }),
+    },
   });
+}
+
+/** Skipping the backup before a Production update is always a user's own click. */
+function userWhoSkips({ by, approvedBy }: RunAsked): UserMention {
+  const user = [by, approvedBy].find((each) => each?.kind === "user");
+  if (user?.kind !== "user") {
+    throw new InstalledAppRefused([
+      "Only the user lets an update of Production run without a backup.",
+    ]);
+  }
+  return { userId: user.userId, name: user.name };
 }
 
 /** Why a second change is refused: the one running, and who started it. */
@@ -222,7 +242,7 @@ export function endChange(
   const { updateAfter } = change;
   if (updateAfter === null) return { app: { ...app, runningChange: null }, entries: [entry] };
   const update: RunningChange = {
-    ...newRun(updateAfter.runId, "update", updateAfter.command, change.by, endedAt),
+    ...newRun(updateAfter.runId, "update", updateAfter.command, change, endedAt),
     backupRunId: change.runId,
   };
   const refusal =
@@ -264,11 +284,14 @@ function backupFailure({ ending, exitCode, reason }: RunResult): string | undefi
 function updateTooLate(
   app: InstalledApp,
   backup: RunningChange,
-  { command }: UpdateAfter,
+  { command, permission }: UpdateAfter,
   endedAt: Date,
 ): string | undefined {
   if (!sameCommand(app.commands.update, command)) {
     return "The Update command changed while the backup ran. Start the update again.";
+  }
+  if (permission !== undefined && permissionFor(app.permissions, "update") !== permission) {
+    return "What Agents may do with Update changed while the backup ran.";
   }
   if (endedAt > followedUntil(backup)) {
     return "The backup ended while The Office couldn't follow it. Start the update again.";
@@ -317,7 +340,7 @@ function newRun(
   runId: string,
   operation: ChangeOperation,
   command: OperationCommand,
-  by: RecordAuthor,
+  { by, approvedBy }: Pick<RunAsked, "by" | "approvedBy">,
   startedAt: Date,
 ): RunningChange {
   return {
@@ -325,6 +348,7 @@ function newRun(
     operation,
     command,
     by,
+    approvedBy,
     startedAt,
     askedAt: null,
     begun: false,
@@ -355,7 +379,7 @@ function entryOf(app: InstalledApp, change: RunningChange): OperationEntry {
     ending: null,
     reason: null,
     exitCode: null,
-    approvedBy: null,
+    approvedBy: change.approvedBy,
     backupSkippedBy: change.backupSkippedBy,
     versionBefore: change.versionBefore,
     versionAfter: null,

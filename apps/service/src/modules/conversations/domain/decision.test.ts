@@ -251,6 +251,17 @@ describe("what keeps a person from answering a Decision for the user", () => {
     ]);
   });
 
+  it("lets nobody give an approval that is the user's alone", () => {
+    const [question] = APPROVAL.questions;
+    if (question?.kind !== "choice") throw new Error("An approval asks one choice.");
+    const heldCall = { key: "k", action: "a", input: {}, callAsSent: {}, usersAlone: true };
+    const usersAlone = { ...APPROVAL, questions: [{ ...question, heldCall }] };
+
+    expect(answerForUserProblems(usersAlone, callersThread, { approvesHeldCalls: true })).toEqual([
+      expect.stringContaining("only the user gives it"),
+    ]);
+  });
+
   it("lets one whose Authority approves held calls give another's approval, never one of their own call", () => {
     const approves = { approvesHeldCalls: true };
     expect(answerForUserProblems(APPROVAL, callersThread, approves)).toEqual([]);

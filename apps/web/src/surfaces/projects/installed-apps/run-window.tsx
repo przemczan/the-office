@@ -1,8 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import type { InstalledApp, RunningChange, RunWithOutput } from "@the-office/contracts";
-import { Alert, Badge, Button, Dialog, Icon } from "@the-office/ui";
+import { Link } from "@tanstack/react-router";
+import type {
+  InstalledApp,
+  RecordAuthor,
+  RunningChange,
+  RunWithOutput,
+} from "@the-office/contracts";
+import { Alert, Badge, Button, Dialog, Icon, TextButton } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
+import { threadQueries } from "../../../api/conversations.ts";
 import { installedAppQueries } from "../../../api/installed-apps.ts";
+import { useChat } from "../../../shell/chat/use-chat.tsx";
+import { ThreadLink } from "../../../shell/conversation/thread-link.tsx";
 import { HEALTH_WORDS } from "../../../shell/installed-apps/installed-app-words.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { StreamingTools, useLogFollowing } from "../../../shell/streamed-log-view.tsx";
@@ -18,7 +27,7 @@ import {
   tookWords,
 } from "./installed-app-words.ts";
 import { MaskedOutput } from "./masked-output.tsx";
-import { byWords, resultBadge, versionChangeWords } from "./record-words.ts";
+import { byWords, neverRan, resultBadge, versionChangeWords } from "./record-words.ts";
 import { useHeldChanges } from "./use-changes.ts";
 import { useNewestReading } from "./use-readings.ts";
 
@@ -51,6 +60,7 @@ export function RunWindow({
         app={app}
         runId={runId}
         onUpdateWithoutBackup={() => setSkipping(true)}
+        onClose={onClose}
       />
     </Dialog>
   );
@@ -62,18 +72,22 @@ export function RunDetails({
   runId,
   app,
   onUpdateWithoutBackup,
+  onClose,
 }: {
   readonly appId: string;
   readonly runId: string;
   readonly app?: InstalledApp;
   readonly onUpdateWithoutBackup?: () => void;
+  readonly onClose: () => void;
 }): ReactNode {
   const opened = useQuery(installedAppQueries.run(appId, runId));
   const run = opened.data;
   if (!run) {
     return opened.error && <RefusalAlert title="The run can't be read" error={opened.error} />;
   }
-  if (run.backupRunId === null && run.updateRunId === null) return <Run run={run} app={app} />;
+  if (run.backupRunId === null && run.updateRunId === null) {
+    return <Run run={run} app={app} onClose={onClose} />;
+  }
   return (
     <UpdateAfterBackup
       appId={appId}
@@ -82,6 +96,7 @@ export function RunDetails({
       backupId={run.backupRunId ?? run.id}
       updateId={run.updateRunId ?? run.id}
       onUpdateWithoutBackup={onUpdateWithoutBackup}
+      onClose={onClose}
     />
   );
 }
@@ -97,6 +112,7 @@ function UpdateAfterBackup({
   backupId,
   updateId,
   onUpdateWithoutBackup,
+  onClose,
 }: {
   readonly appId: string;
   readonly app: InstalledApp | undefined;
@@ -104,6 +120,7 @@ function UpdateAfterBackup({
   readonly backupId: string;
   readonly updateId: string;
   readonly onUpdateWithoutBackup: (() => void) | undefined;
+  readonly onClose: () => void;
 }): ReactNode {
   const backup = useQuery(installedAppQueries.run(appId, backupId));
   const backupEnded = backup.data !== undefined && backup.data.ending !== null;
@@ -158,6 +175,7 @@ function UpdateAfterBackup({
           run={shown.data}
           app={app}
           reasonShown={didNotStart && shownId === updateId}
+          onClose={onClose}
         />
       ) : (
         shown.error && <RefusalAlert title="The run can't be read" error={shown.error} />
@@ -209,7 +227,7 @@ function PhaseMark({
       ? "check"
       : run.ending === "failed"
         ? "x"
-        : run.ending === "did-not-start"
+        : neverRan(run)
           ? "minus"
           : "circle-help";
   return (
@@ -223,11 +241,13 @@ function Run({
   run,
   app,
   reasonShown = false,
+  onClose,
 }: {
   readonly run: RunWithOutput;
   readonly app: InstalledApp | undefined;
   /** Whether the window says why already. */
   readonly reasonShown?: boolean;
+  readonly onClose: () => void;
 }): ReactNode {
   const userName = useUserName();
   const following = useLogFollowing();
@@ -244,17 +264,18 @@ function Run({
             {label}
           </Badge>
           <span>{byWords(run, userName)}</span>
+          {run.by.kind === "person" && <WhereAsked by={run.by} onClose={onClose} />}
           <span>{momentWords(run.at)}</span>
           {run.endedAt === null ? (
             <RunningFor run={run} app={app} />
           ) : (
-            run.ending !== "did-not-start" && (
+            !neverRan(run) && (
               <span>Took {tookWords(Date.parse(run.endedAt) - Date.parse(run.at))}</span>
             )
           )}
           {versions !== undefined && <span>Version {versions}</span>}
           <span>
-            {run.endedAt === null ? "Runs" : "Ran"} as{" "}
+            {run.endedAt === null ? "Runs" : neverRan(run) ? "To run" : "Ran"} as{" "}
             {run.runAs === "root" ? "root" : RUN_AS_WORDS.account.toLowerCase()}
           </span>
           {runs && <span>Closing this window stops nothing</span>}
@@ -287,6 +308,53 @@ function Run({
         )
       )}
     </div>
+  );
+}
+
+/** The way to where the person called it: the Task, its Thread open, or the Thread alone. */
+function WhereAsked({
+  by,
+  onClose,
+}: {
+  readonly by: Extract<RecordAuthor, { kind: "person" }>;
+  readonly onClose: () => void;
+}): ReactNode {
+  const { taskId, threadId } = by;
+  if (taskId !== null) {
+    return (
+      <Link
+        to="/tasks/$taskId"
+        params={{ taskId }}
+        search={threadId === null ? {} : { taskThread: threadId }}
+      >
+        Open the Task
+      </Link>
+    );
+  }
+  return threadId !== null && <ThreadAsked threadId={threadId} onClose={onClose} />;
+}
+
+/** A chat opens in the drawer, under this window, so the window closes. */
+function ThreadAsked({
+  threadId,
+  onClose,
+}: {
+  readonly threadId: string;
+  readonly onClose: () => void;
+}): ReactNode {
+  const home = useQuery(threadQueries.one(threadId)).data?.home;
+  const chat = useChat();
+  if (home === undefined) return null;
+  if (home.kind !== "chat") return <ThreadLink threadId={threadId}>Open the Thread</ThreadLink>;
+  return (
+    <TextButton
+      onClick={() => {
+        onClose();
+        chat.open(home.roleKey, threadId);
+      }}
+    >
+      Open the chat
+    </TextButton>
   );
 }
 

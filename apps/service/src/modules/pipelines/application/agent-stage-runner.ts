@@ -9,6 +9,7 @@ import {
 } from "../../engine/index.js";
 import {
   FILES_SPACE_STAGE_TOOLS,
+  INSTALLED_APP_STAGE_TOOLS,
   READ_STAGE_HISTORY_TOOL,
   READING_OFFICE_TOOLS,
 } from "../../conversations/index.js";
@@ -120,10 +121,11 @@ import { StageRunners } from "./stage-runners.js";
  * reads the Stage history, an earlier run's whole outputs and Stage Thread too, so a later Stage
  * doesn't repeat a failed approach, and proposes a Bug Task for an issue outside its Task
  * (`propose_bug_task`, Conversations'), never creating a Task itself, and reads and writes the Files
- * spaces (Files', narrowed by the person's Read files and Write files in Conversations). Never `read_threads`: it reads Thread messages only through a
- * run's Stage Thread. The names are the tools' own, which Conversations, Work and Pipelines
- * register. A session's person gets each only as their Authority rules it, and a call on another
- * Task than the Stage's is refused (spec 5.4.1).
+ * spaces (Files') and uses the Installed apps (Installed apps', but `propose_installed_app_commands`,
+ * which works only in its own chat), both narrowed by the person's Authority in Conversations. Never
+ * `read_threads`: it reads Thread messages only through a run's Stage Thread. The names are the
+ * tools' own, which the modules they belong to register. A session's person gets each only as their
+ * Authority rules it, and a call on another Task than the Stage's is refused (spec 5.4.1).
  */
 export const AGENT_STAGE_OFFICE_TOOLS = [
   ...READING_OFFICE_TOOLS,
@@ -138,6 +140,7 @@ export const AGENT_STAGE_OFFICE_TOOLS = [
   RUN_PROJECT_COMMAND_TOOL,
   "propose_bug_task",
   ...FILES_SPACE_STAGE_TOOLS,
+  ...INSTALLED_APP_STAGE_TOOLS,
 ] as const;
 
 type Ending = Parameters<StageThread["end"]>[0];

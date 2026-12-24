@@ -4,15 +4,17 @@ import { Alert, Button, Card, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { OPERATIONS, READ_AGAIN, SHOW_THE_SETUP_COMMAND } from "./installed-app-words.ts";
+import { comesToWords, isSeenByAgents, levelName } from "./permission-words.ts";
 import { useNewestReading } from "./use-readings.ts";
 
 type TabTo =
-  `/projects/$projectId/installed-apps/$installedAppId/${"commands" | "server-setup" | "notes"}`;
+  `/projects/$projectId/installed-apps/$installedAppId/${"commands" | "server-setup" | "permissions" | "notes"}`;
 
 /** A new app's first steps, until its setup is checked and its first status is read. */
 export function GetItRunning({ app }: { readonly app: InstalledApp }): ReactNode {
-  const { operationsWithCommand: set, server, setup, notes } = app;
+  const { operationsWithCommand: set, server, setup, notes, permissions } = app;
   const hasStatus = set.includes("status");
+  const seen = isSeenByAgents(permissions);
   const isSetUp = setup.state === "set-up";
   const link = (to: TabTo, words: string): ReactNode => (
     <Link
@@ -63,8 +65,17 @@ export function GetItRunning({ app }: { readonly app: InstalledApp }): ReactNode
           />
           <Step
             number={3}
+            done={seen}
             title="Choose what Agents may do"
-            text="Now Nothing: Agents don't see this app. You can use it yourself all the same."
+            text={
+              seen
+                ? `Now ${levelName(permissions)}: ${comesToWords(permissions)}`
+                : "Now Nothing: Agents don't see this app. You can use it yourself all the same."
+            }
+            action={link(
+              "/projects/$projectId/installed-apps/$installedAppId/permissions",
+              "Permissions",
+            )}
           />
           <Step
             number={4}

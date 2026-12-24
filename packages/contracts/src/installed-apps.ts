@@ -24,6 +24,17 @@ export const installedAppOperationSchema = z.enum([
 ]);
 export type InstalledAppOperation = z.infer<typeof installedAppOperationSchema>;
 
+/** What Agents may do with one operation of an Installed app (spec §2.18, "Permissions"). */
+export const agentPermissionSchema = z.enum(["off", "asked-first", "allowed"]);
+export type AgentPermission = z.infer<typeof agentPermissionSchema>;
+
+/** An Installed app's permissions: one setting per operation, never the level they fit. */
+export const installedAppPermissionsSchema = z.record(
+  installedAppOperationSchema,
+  agentPermissionSchema,
+);
+export type InstalledAppPermissions = z.infer<typeof installedAppPermissionsSchema>;
+
 /** The operations that look and change nothing. */
 export const lookOperationSchema = installedAppOperationSchema.extract(["status", "logs"]);
 export type LookOperation = z.infer<typeof lookOperationSchema>;
@@ -154,6 +165,7 @@ export const installedAppSummarySchema = z.object({
   statusFailure: z.object({ at: z.iso.datetime(), reason: z.string().min(1) }).nullable(),
   /** The operations that have a command; the others are off. */
   operationsWithCommand: z.array(installedAppOperationSchema),
+  permissions: installedAppPermissionsSchema,
   runningChange: runningChangeSchema.nullable(),
 });
 export type InstalledAppSummary = z.infer<typeof installedAppSummarySchema>;
@@ -294,6 +306,13 @@ export const changeRequestSchema = z.object({
 });
 export type ChangeRequest = z.infer<typeof changeRequestSchema>;
 
+/** Who approved an Agent's call: a user, or a person of The Office. */
+export const approverSchema = z.discriminatedUnion("kind", [
+  userMentionSchema.extend({ kind: z.literal("user") }),
+  z.object({ kind: z.literal("person"), roleKey: z.string().min(1), name: z.string().min(1) }),
+]);
+export type Approver = z.infer<typeof approverSchema>;
+
 /** How a run ended (spec §2.18, "Changing an app"); a look cut off did not finish. */
 export const runEndingSchema = z.enum([
   "succeeded",
@@ -322,7 +341,8 @@ export const operationEntrySchema = recordEntryBase.extend({
   /** Why it didn't start, didn't finish or was refused; a hint for a failure that has one. */
   reason: z.string().min(1).nullable(),
   exitCode: z.number().int().nullable(),
-  approvedBy: userMentionSchema.nullable(),
+  /** Who approved it, when it was asked first: the user, or the person their Role card names. */
+  approvedBy: approverSchema.nullable(),
   backupSkippedBy: userMentionSchema.nullable(),
   versionBefore: z.string().min(1).nullable(),
   versionAfter: z.string().min(1).nullable(),

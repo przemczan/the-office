@@ -79,7 +79,7 @@ describe("OfficeToolRegistry", () => {
       await tool?.run({}, call);
     }
 
-    expect(calls[0]).toBe(call);
+    expect(calls[0]).toStrictEqual(call);
     expect(calls[1]).toEqual({ ...call, allowedByConsultant: "cto" });
   });
 });

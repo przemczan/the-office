@@ -4,9 +4,10 @@
 
 - The Servers (`Servers` on `servers`): the Office-wide list, each one's confirmed host key, the host key that waits for the user, and its connection test.
 - `domain/server.ts` judges every answer: the state is derived (`serverState`), never stored.
-- The Installed apps (`InstalledApps`): settings, Notes, Texts to hide, key and record; `InstalledAppReadings` runs the setup check, Status and Logs; `InstalledAppChanges` runs Restart, Back up and Update. Permissions and Full access are later Tasks.
+- The Installed apps (`InstalledApps`): settings, Notes, Texts to hide, key and record; `InstalledAppReadings` runs the setup check, Status and Logs; `InstalledAppChanges` runs Restart, Back up and Update. Full access is a later Task.
 - What goes on a Server: `domain/server-setup.ts` writes the setup and removal commands, `domain/setup-scripts/` the guard and what runs a command there.
 - The chats that propose an app's commands (`CommandChats` on `installed_app_command_chats`) and the Office tool `propose_installed_app_commands`.
+- What Agents may do: each app's settings (`domain/permissions.ts`), what a call is ruled on (`domain/agent-calls.ts`), and the Office tools in `adapters/office-tools/`. The levels are the contracts' (`installed-app-levels.ts`), never stored.
 
 ## Talks to
 
@@ -24,7 +25,9 @@
 - With `OFFICE_TEST_INSTANCE` on, every test answers Unreachable with the refusal's words, and nothing connects.
 - `CONNECTION_TEST_AGE_MS` is the 5 minutes of 2.18 › When status is read.
 - Of `propose_installed_app_commands` only `check` sees the session (`draft` and `applyFor` don't), so every Thread but the app's own chat is refused there. Its Authority row takes Proposal or Never alone, so the call never runs.
-
+- An Agent's call is ruled in Conversations' `OfficeToolRulings`: `check` refuses what is Off, `approvalOf` says when the app itself asks the user, and the run refuses a call whose `ruledOn` changed since (`refuseIfRuledOtherwise`).
+- Every text an Agent reads goes through `textForAgents`, and every reason of a failure through `reasonForAgents`; approval cards alone show a command as it is.
+- `NotesRead` and the waits of `runToItsEnd` are in memory: after a restart a session is shown the Notes again.
 - The fingerprint is worked out twice, by `fingerprintOf` and by the guard from its files: change one with the other, and raise `SETUP_VERSION` whenever a script on the Server changes.
 - A change's run on the Server is found by its id (`<runs>/<operation>/<id>.output`, then `.exit`). Root writes only in folders of root's there; keep it so, or the account could have root write through a link.
 - The change running now is kept with the app (`running_change`), its entry in the record from the click on. One loop per app follows it (`goOn`): only the start sends the operation, every later try sends `follow`, and only `startOnServer` before `askedAt` may say nothing ran.
@@ -39,7 +42,7 @@
 
 ## Public entry (`index.ts`)
 
-InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerConnections
+InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerConnections, AppsForAgents, AppForPerson
 
 ## Domain events
 
@@ -58,6 +61,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `POST /installed-apps/:id/commands-chat`: InstalledAppsController.openCommandsChat
 - `POST /installed-apps/:id/status-field-trials`: InstalledAppsController.tryStatusFields
 - `PUT /installed-apps/:id/notes`: InstalledAppsController.changeNotes
+- `PUT /installed-apps/:id/permissions`: InstalledAppsController.changePermissions
 - `POST /installed-apps/:id/texts-to-hide`: InstalledAppsController.addTextToHide
 - `DELETE /installed-apps/:id/texts-to-hide/:textId`: InstalledAppsController.removeTextToHide
 - `POST /installed-apps/:id/key`: InstalledAppsController.replaceKey
@@ -83,12 +87,14 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 
 ### ./
 
-- `installed-apps.fixtures.ts`: OneProject, SwitchedAlarm, KeysInMemory, ChatsWithDevops, installedAppStandIns
+- `installed-apps.fixtures.ts`: OneProject, SwitchedAlarm, KeysInMemory, ChatsWithDevops, DwightsSessions, installedAppStandIns
 - `installed-apps.module.ts`: InstalledAppsModuleOptions, InstalledAppsModule
 
 ### adapters/conversations/
 
+- `conversations-agent-sessions.ts`: ConversationsAgentSessions
 - `conversations-command-chat-threads.ts`: ConversationsCommandChatThreads
+- `denied-calls.ts`: DeniedCalls
 
 ### adapters/http/
 
@@ -102,8 +108,14 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 
 ### adapters/office-tools/
 
+- `apps-for-agents.ts`: SeenApp, AppForPerson, AppsForAgents, groupOf
+- `installed-app-notes-tool.ts`: InstalledAppNotesTool
 - `installed-app-office-tools.ts`: InstalledAppOfficeTools
-- Tests: installed-app-office-tools.test.ts
+- `installed-app-operation-tools.ts`: operationOfTool, InstalledAppOperationTools
+- `installed-app-reading-tools.ts`: InstalledAppReadingTools
+- `tool-answers.ts`: answer, refusal, isRefusal, wordsOfRefusal
+- `words-for-agents.ts`: NOTES_ALLOW_NOTHING, placeWords, statusWords, commandsWords, notesWords, entryWords, runWords
+- Tests: installed-app-office-tools.test.ts, installed-app-operation-tools.test.ts
 
 ### adapters/postgres/
 
@@ -142,21 +154,25 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `installed-app-readings.ts`: InstalledAppReadings
 - `installed-apps.ts`: AppOnServer, NotesHeld, InstalledApps
 - `latest-at-most.ts`: LatestAtMost
+- `notes-read.ts`: NotesRead
 - `server-questions.ts`: TrustedApp, SetupChecked, ServerQuestions
 - `servers.ts`: TEST_INSTANCE_CONNECTS_NOWHERE, Servers
 
 ### domain/
 
+- `agent-calls.ts`: AgentCall, RunAsked, askedByUser, skipsProductionBackup, needsTheUser, ruledOn, backsUpFirstForAgents, refuseIfRuledOtherwise, refusedCall
+- `agents-text.ts`: textForAgents, reasonForAgents
 - `commands-chat.ts`: PROPOSE_COMMANDS_TOOL, commandsChatTitle, commandsChatDraft
 - `guard-answers.ts`: GuardExchange, Answered, GUARD_WORD, SetupAnswer, setupAnswerIn, RunAnswer, runAnswerIn, hasStarted
 - `installed-app-events.ts`: InstalledAppChanged
 - `installed-app-refused.ts`: InstalledAppRefused, InstalledAppNotFound, ProjectNotFound, appNameTaken
-- `installed-app.ts`: InstalledAppMark, MARK_LABELS, AppKey, SetupCheck, Notes, InstalledApp, RemovedInstalledApp, SetupState, InstalledAppChange, ChangeMade, CommandChanges, NewInstalledApp, addInstalledApp, renameOrMark, changeCommands, commandSettings, commandSettingLabel, changeNotes, addTextToHide, removeTextToHide, replaceKey, removalEntries, withSetupCheck, setupStateOf, isOnServer, Setting
+- `installed-app.ts`: InstalledAppMark, MARK_LABELS, AppKey, SetupCheck, Notes, InstalledApp, RemovedInstalledApp, SetupState, InstalledAppChange, ChangeMade, CommandChanges, NewInstalledApp, addInstalledApp, renameOrMark, changeCommands, commandSettings, commandSettingLabel, changeNotes, changePermissions, addTextToHide, removeTextToHide, replaceKey, removalEntries, withSetupCheck, setupStateOf, isOnServer, Setting
 - `look.ts`: Look, KeptLook, DID_NOT_FINISH, setupCheckIn, exchangeFailure, setupFailure, lookResultOf, keepLook
 - `operations.ts`: OPERATIONS, Operation, LookOperation, CHANGE_OPERATIONS, ChangeOperation, isChange, OPERATION_LABELS, RunAs, OperationCommand, Commands, fingerprintOf, sameCommand, commandWords, timeLimitWords
 - `output-masking.ts`: TextToHide, OUTPUT_KEPT_BYTES, printable, hideTexts, withoutStartOfText, hideSecretLookalikes, lineWithSecret, newestPart
+- `permissions.ts`: AgentPermission, AGENT_PERMISSION_LABELS, Permissions, permissionFor, isSeenByAgents
 - `proposed-commands.ts`: ProposedCommand, ProposedCommands, ProposedSetting, changesOf, proposedSettings, replacedBy
-- `record.ts`: RecordAuthor, RunEnding, OperationEntry, SettingEntry, RecordEntry, NewestReading, RecordShows, ListedEntry, LOOKS_KEPT_MS, OUTPUT_KEPT_MS, questionHintFor
+- `record.ts`: RecordAuthor, Approver, RunEnding, OperationEntry, SettingEntry, RecordEntry, NewestReading, RecordShows, ListedEntry, LOOKS_KEPT_MS, OUTPUT_KEPT_MS, questionHintFor
 - `run-result.ts`: RunResult, KeptOutput, didNotStart, endedWith, keptOutput, keptOutputSoFar
 - `running-change.ts`: RunningChange, ConnectionLost, UpdateAfter, ChangeAsked, startChange, busyWords, followedUntil, askingServer, withOutputSoFar, withConnectionLost, ChangeOutcome, outcomeOfStart, outcomeOfFollowing, lostForGood, endChange, endOnRemoval
 - `server-events.ts`: ServerAdded, ServerChanged, ServerRemoved
@@ -165,7 +181,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `server.fixtures.ts`: ED25519_KEY, ANOTHER_ED25519_KEY, RSA_KEY
 - `server.ts`: UserMention, ServerPlace, ConfirmedHostKey, Server, ServerGiven, ServerState, ServerAnswer, TestedServer, ServerChange, serverState, isAt, nameKey, addServer, changeServer, testServer, confirmHostKey, removeServer, HostKey
 - `status-reading.ts`: StatusFields, FIRST_STATUS_FIELDS, Health, StatusReading, readStatus
-- Tests: guard-answers.test.ts, output-masking.test.ts, server-setup.test.ts, server.test.ts, status-reading.test.ts
+- Tests: agent-calls.test.ts, guard-answers.test.ts, output-masking.test.ts, server-setup.test.ts, server.test.ts, status-reading.test.ts
 
 ### domain/setup-scripts/
 
@@ -177,6 +193,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 
 ### ports/
 
+- `agent-sessions.ts`: PersonAuthor, AgentSessions
 - `command-chats.ts`: CommandChatRepository, CommandChatThreads
 - `installed-app-projects.ts`: InstalledAppProjects
 - `installed-app-repository.ts`: InstalledAppRemoval, InstalledAppRepository

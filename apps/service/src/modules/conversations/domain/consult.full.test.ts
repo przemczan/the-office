@@ -334,6 +334,25 @@ describe("a Consultation", () => {
     );
   });
 
+  it("tells the Consultant what a held call runs, as Agents may read it", () => {
+    const approval = anApproval();
+    const [question] = approval.questions;
+    if (question?.kind !== "choice") throw new Error("An approval asks one choice.");
+    const facts = [
+      { label: "Runs as", value: "root" },
+      { label: "Command", value: "ping nas.lan", valueForAgents: "ping [hidden]" },
+    ];
+    const heldCall = { key: "k", action: "a", input: {}, callAsSent: {}, facts };
+
+    const opening = consultationOpening(
+      { ...approval, questions: [{ ...question, heldCall }] },
+      "Dana",
+    );
+
+    expect(opening).toContain("What it runs:\n- Runs as: root\n- Command: ping [hidden]");
+    expect(opening).not.toContain("nas.lan");
+  });
+
   it("says who passed an approval on and why, and that it can be passed on again", () => {
     const opening = consultationOpening(anApproval(), "Dana", [
       { name: "Dev", reason: "It changes the build machine for every Project." },

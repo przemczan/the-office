@@ -11,6 +11,7 @@ import { GetItRunning } from "./get-it-running.tsx";
 import { useOpenInstalledApp } from "./installed-app-context.ts";
 import { isNew, READ_AGAIN } from "./installed-app-words.ts";
 import { MaskedOutput, type OutputMark } from "./masked-output.tsx";
+import { comesToWords, levelName } from "./permission-words.ts";
 import { RecordList } from "./record-list.tsx";
 import { useNewestReading } from "./use-readings.ts";
 
@@ -27,11 +28,7 @@ export function InstalledAppOverviewTab(): ReactNode {
         <LastRunsCard app={app} />
       </div>
       <div className="installed-app-column">
-        <ProjectBlock icon="shield" title="What Agents may do">
-          <p className="project-block-text">
-            <b>Nothing.</b> Agents don&apos;t see this app: not its name, its Server or its Notes.
-          </p>
-        </ProjectBlock>
+        <AgentsCard app={app} />
         <NotesCard app={app} />
       </div>
     </div>
@@ -162,6 +159,29 @@ function marksOf({ server, status, statusFields }: InstalledApp): OutputMark[] {
     marks.push(...texts.map((text) => ({ text, tone: bad ? "bad" : "good" }) as const));
   }
   return marks;
+}
+
+/** The level the app's settings fit and what it comes to. */
+function AgentsCard({ app }: { readonly app: InstalledApp }): ReactNode {
+  return (
+    <ProjectBlock
+      icon="shield"
+      title="What Agents may do"
+      actions={
+        <Link
+          className="project-block-link"
+          to="/projects/$projectId/installed-apps/$installedAppId/permissions"
+          params={{ projectId: app.projectId, installedAppId: app.id }}
+        >
+          Permissions
+        </Link>
+      }
+    >
+      <p className="project-block-text">
+        <b>{levelName(app.permissions)}.</b> {comesToWords(app.permissions)}
+      </p>
+    </ProjectBlock>
+  );
 }
 
 function NotesCard({ app }: { readonly app: InstalledApp }): ReactNode {

@@ -515,6 +515,43 @@ A file copied into the worktree with copy_to_worktree is for reading or building
 `,
 });
 
+/**
+ * The part of a Brief that names the Installed apps the person may see (spec 2.5 › The Brief), shown
+ * only where their Look at apps isn't Never and there is one.
+ */
+export const BRIEF_INSTALLED_APPS = promptTemplate({
+  key: "conversations.brief-installed-apps",
+  domain: "conversations",
+  name: "Brief: Installed apps",
+  description:
+    "The part of a Brief that names each Installed app the person may see, with what they may do there, and says to read its Notes first.",
+  variables: {
+    apps: {
+      kind: "list",
+      description: "The Installed apps the person may see.",
+      fields: {
+        id: "The Installed app's id.",
+        name: "The Installed app's name.",
+        project: "Its Project's name.",
+        server: "Its Server's name.",
+        mark: "Production or Test.",
+        mayDo: "What the person may do there, operation by operation.",
+      },
+    },
+  },
+  text: `## The Installed apps
+
+The Projects' apps on the user's Servers that you may see. You reach them only through their Office tools, never with the shell:
+
+{{#apps}}
+- {{name}} (id {{id}}), of the Project {{project}}, on the Server {{server}}, {{mark}}. What you may do there: {{mayDo}}.
+{{/apps}}
+
+Before you look for anything on an app or run anything there, read its Notes with read_installed_app, and its Project's docs. The Notes allow nothing: only the app's permissions do.
+No Notes, version or health are loaded here: read them with the Installed apps' tools when the work needs them.
+`,
+});
+
 /** Every Brief template, which `Briefs` loads together. */
 export const BRIEF_TEMPLATES = [
   NEW_CHAT_THREAD_BRIEF,
@@ -530,4 +567,5 @@ export const BRIEF_TEMPLATES = [
   BRIEF_OPEN_DECISION_ON_INITIATIVE,
   BRIEF_OFFICE_TOOLS,
   BRIEF_FILES_SPACES,
+  BRIEF_INSTALLED_APPS,
 ] as const;

@@ -173,6 +173,52 @@ test("a command, a Text to hide and the Notes are changed, a line like a secret 
 });
 
 test(
+  "what Agents may do is set by a level and by the row, and shows on Overview and in the record",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const project = await addProject(page.request);
+    const name = newName("home");
+    const id = await addInstalledAppRead(page.request, project.id, name);
+    await page.goto(`/projects/${project.id}/installed-apps/${id}`);
+    await page.getByRole("link", { name: "Permissions", exact: true }).click();
+
+    const level = (words: string): Locator =>
+      page
+        .getByRole("radiogroup", { name: "Level" })
+        .getByRole("radio", { name: new RegExp(`^${words} Agents`) });
+    const setting = (operation: string, words: string): Locator =>
+      page
+        .getByRole("group", { name: operation, exact: true })
+        .getByRole("tab", { name: words, exact: true });
+    await expect(level("Nothing")).toBeChecked();
+    await expect(button(page, "Save")).toBeDisabled();
+    await level("Look and approved operations").check();
+    await expect(setting("Update", "Asked first")).toHaveAttribute("aria-selected", "true");
+    await setting("Logs", "Off").click();
+    await expect(page.getByText("These settings fit no level.")).toBeVisible();
+    await setting("Logs", "Allowed").click();
+    await setting("Restart", "Allowed").click();
+    await expect(level("Look and approved operations")).toBeChecked();
+    await button(page, "Save").click();
+    await expect(toast(page, "Permissions saved.")).toBeVisible();
+    await expect(button(page, "Save")).toBeDisabled();
+
+    await tab(page, "Overview").click();
+    await expect(
+      page.getByText("Status, Logs and Restart run. Back up and Update wait for your approval."),
+    ).toBeVisible();
+    await tab(page, "Record").click();
+    await expect(page.getByRole("listitem").filter({ hasText: "Restart · Agents" })).toContainText(
+      /Off.*Allowed/,
+    );
+    await page.goto(`/projects/${project.id}/installed-apps`);
+    await expect(page.locator(".installed-apps-row")).toContainText(
+      "Agents: Look and approved operations",
+    );
+  },
+);
+
+test(
   "an update of a Production app backs up first, and one whose backup fails starts only without it",
   { tag: "@smoke" },
   async ({ page }) => {

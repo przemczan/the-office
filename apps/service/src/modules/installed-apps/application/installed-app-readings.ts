@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { Schedule } from "../../../platform/schedule/schedule.js";
+import { askedByUser, refuseIfRuledOtherwise, type RunAsked } from "../domain/agent-calls.js";
 import { InstalledAppRefused } from "../domain/installed-app-refused.js";
 import { setupStateOf } from "../domain/installed-app.js";
 import { keepLook, lookResultOf, setupFailure } from "../domain/look.js";
 import { fingerprintOf, type LookOperation, type OperationCommand } from "../domain/operations.js";
-import type { NewestReading, OperationEntry, RecordAuthor } from "../domain/record.js";
+import type { NewestReading, OperationEntry } from "../domain/record.js";
 import { didNotStart, type RunResult } from "../domain/run-result.js";
 import type { UserMention } from "../domain/server.js";
 import { InstalledAppProjects } from "../ports/installed-app-projects.js";
@@ -17,7 +18,7 @@ import { ServerQuestions, type TrustedApp } from "./server-questions.js";
 /** How old a reading may be before opening the app reads it again (spec §2.18, "When status is read"). */
 const READING_AGE_MS = 5 * 60_000;
 
-const THE_OFFICE: RecordAuthor = { kind: "office" };
+const THE_OFFICE: RunAsked = { by: { kind: "office" }, approvedBy: null };
 
 /** Reads the Installed apps on their Servers: the setup check, Status and Logs (spec §2.18). */
 @Injectable()
@@ -39,11 +40,25 @@ export class InstalledAppReadings {
     const found = await this.apps.get(id);
     const command = found.app.commands[operation];
     if (command === undefined) throw new InstalledAppRefused(["No command yet."]);
-    await this.shared(await this.questions.trusted(found), operation, command, {
-      kind: "user",
-      ...user,
-    });
+    const trusted = await this.questions.trusted(found);
+    await this.shared(trusted, operation, command, askedByUser(user));
     return this.apps.newestReading(id, operation);
+  }
+
+  /**
+   * Runs Status or Logs for an Agent, whose call was ruled; answers its own entry. It never shares
+   * another reader's run, so the record says of each call who made it and who approved it.
+   */
+  async readForAgent(
+    id: string,
+    operation: LookOperation,
+    asked: RunAsked,
+  ): Promise<OperationEntry> {
+    const found = await this.apps.get(id);
+    refuseIfRuledOtherwise(found.app, { operation, skipBackup: false }, asked);
+    const command = found.app.commands[operation];
+    if (command === undefined) throw new InstalledAppRefused(["No command yet."]);
+    return this.look(await this.questions.trusted(found), operation, command, asked);
   }
 
   /**
@@ -96,13 +111,13 @@ export class InstalledAppReadings {
     trusted: TrustedApp,
     operation: LookOperation,
     command: OperationCommand,
-    by: RecordAuthor,
+    asked: RunAsked,
     signal?: AbortSignal,
   ): Promise<OperationEntry> {
     const key = runningKey(trusted.app.id, operation, command);
     const running = this.running.get(key);
     if (running !== undefined) return running;
-    const reading = this.look(trusted, operation, command, by, signal).finally(() =>
+    const reading = this.look(trusted, operation, command, asked, signal).finally(() =>
       this.running.delete(key),
     );
     this.running.set(key, reading);
@@ -113,7 +128,7 @@ export class InstalledAppReadings {
     trusted: TrustedApp,
     operation: LookOperation,
     command: OperationCommand,
-    by: RecordAuthor,
+    asked: RunAsked,
     signal?: AbortSignal,
   ): Promise<OperationEntry> {
     const { app } = trusted;
@@ -124,7 +139,8 @@ export class InstalledAppReadings {
     const hideProjectSecrets = await this.projects.maskOf(app.projectId);
     let entry: OperationEntry | undefined;
     await this.apps.changed(app.id, (held) => {
-      const look = { id, operation, command, by, startedAt, endedAt, result };
+      const { by, approvedBy } = asked;
+      const look = { id, operation, command, by, approvedBy, startedAt, endedAt, result };
       const kept = keepLook(held, look, hideProjectSecrets);
       entry = kept.entry;
       return kept;

@@ -27,6 +27,7 @@ import {
   replacedBy,
   type ProposedCommands,
 } from "../../domain/proposed-commands.js";
+import { answer, isRefusal, refusal, wordsOfRefusal } from "./tool-answers.js";
 
 const DESCRIPTION = `Proposes the commands of one Installed app: a Project's app on one of the user's Servers. It works only in a chat the user opened for that app, and drafts a Proposal: nothing counts until the user applies it, all of it at once, and it is refused once a command it changes has changed meanwhile. Give the operations to change by name (status, logs, restart, back-up, update), each with its command or null to clear it; those left out stay as they are. A command is one line of bash, which may use &&, ; and pipes, and runs exactly as written: it takes no argument, and starts in / with none of the Project's variables, so write full paths. It runs without a terminal and can't answer questions: add the option that answers them, such as --yes, unless that option also agrees to something risky, which you then tell the user. Put no password, token or key in it: the line is shown and recorded. Run it as root only when it must, since root gets the whole line. Work the commands out from the Project's docs and scripts; you can't reach the Server.`;
 
@@ -174,7 +175,7 @@ export class InstalledAppOfficeTools implements OnModuleInit {
       );
     });
     return refused === undefined
-      ? { text: "The Installed app's commands are set.", isError: false }
+      ? answer("The Installed app's commands are set.")
       : refusal(refused);
   }
 }
@@ -211,22 +212,4 @@ function proposedIn({ commands, statusFields }: Input): ProposedCommands {
 
 function problemsIn(what: string, { issues }: z.ZodError): string[] {
   return issues.map(({ path, message }) => `${what}, ${path.join(".")}: ${message}`);
-}
-
-async function wordsOfRefusal(work: () => Promise<void>): Promise<string | undefined> {
-  try {
-    await work();
-    return undefined;
-  } catch (error) {
-    if (isRefusal(error)) return error.message;
-    throw error;
-  }
-}
-
-function isRefusal(error: unknown): error is InstalledAppNotFound | InstalledAppRefused {
-  return error instanceof InstalledAppNotFound || error instanceof InstalledAppRefused;
-}
-
-function refusal(text: string): OfficeToolResult {
-  return { text, isError: true };
 }

@@ -5,7 +5,7 @@
 - The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, a select in the Project's head at 1224px and under, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
 - A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment (with the Environment check, the Workstation commands block, `workstation-commands-block.tsx`, and the Git operations block, `git-operations-block.tsx`), Run environment.
 - More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Project space (`project-space-block.tsx`), Recent activity.
-- Installed apps (`installed-apps/`): the list with its removed apps, Add, and an open app (`installed-app-page.tsx`: head, one note, tabs as routes, `?run=<id>` over any of them); its Overview tile. Back up, Restart and Update ask in `change-dialogs.tsx`, then open their run (`run-window.tsx`). No Permissions or Full access is built yet.
+- Installed apps (`installed-apps/`): the list with its removed apps, Add, and an open app (`installed-app-page.tsx`: head, one note, tabs as routes, `?run=<id>` over any of them); its Overview tile. Back up, Restart and Update ask in `change-dialogs.tsx`, then open their run (`run-window.tsx`). What Agents may do: `permissions-tab.tsx`. No Full access yet.
 - CI: the two CI failure settings (`ci-failures-block.tsx`).
 - Run environment words (`run-environment-words.ts`).
 
@@ -35,6 +35,7 @@
 - Recent activity reads `projectQueries.settingChanges` under the Projects' key, and merges in `projectQueries.gitStateOperations` by when each started (the Git operations block's read).
 - Installed apps: opening the list, an app or its Logs posts `readings/…` with `onlyIfOld` once per app (`useReadIfOld`), its refusal silent; the tile must read nothing on a Server.
 - `readings/…` answers a run that may not have started; the newest shown is the newest that ran, so why a reading failed comes from the answer (`useNewestReading`), and Status's from `statusFailure` too.
+- The Permissions tab's draft goes as soon as it equals what is saved, so a save clears it by the app read again, never by itself.
 - An open Installed app's tabs share names with the Project's (Overview, Commands): a test scopes to `.installed-app-tabs`.
 - On a phone the top bar's Back (the Project page's `parent`) replaces `‹ All Projects`; the Engine and Actions history tables are `narrow="own-box"`.
 
@@ -139,16 +140,18 @@
 - `installed-app-context.ts`: OpenInstalledAppContext, useOpenInstalledApp
 - `installed-app-note.tsx`: InstalledAppNote
 - `installed-app-page.tsx`: InstalledAppPage
-- `installed-app-words.ts`: ADD_AN_INSTALLED_APP, READ_AGAIN, SHOW_THE_SETUP_COMMAND, FIRE_ALARM_ON, OPERATIONS, operationLabel, operationIcon, RUN_AS_WORDS, installedAppsOf, timeLimitWords, tookWords, outOfDateWords, setupBadge, needsSetup, isNew, runTheSetupWords
+- `installed-app-words.ts`: ADD_AN_INSTALLED_APP, READ_AGAIN, SHOW_THE_SETUP_COMMAND, FIRE_ALARM_ON, OPERATIONS, operationLabel, operationIcon, RUN_AS_WORDS, installedAppsOf, timeLimitWords, tookWords, outOfDateWords, inWords, setupBadge, needsSetup, isNew, runTheSetupWords
 - `installed-apps-section.tsx`: ProjectInstalledAppsSection
 - `installed-apps.fixtures.tsx`: APP_ID, APP_PATH, ADA, APP, summaryOf, aStatusRun, recordOf, openTab, press, typedInto, areaIn, bodySent
 - `logs-tab.tsx`: InstalledAppLogsTab
 - `masked-output.tsx`: OutputMark, MaskedOutput
 - `notes-tab.tsx`: InstalledAppNotesTab
 - `overview-tab.tsx`: InstalledAppOverviewTab
+- `permission-words.ts`: levelName, samePermissions, isSeenByAgents, mattersMostWords, comesToWords, CallOutcomeShown, callOutcomeOf
+- `permissions-tab.tsx`: InstalledAppPermissionsTab
 - `record-list.tsx`: RecordNarrowing, RecordList
 - `record-tab.tsx`: RECORD_FOOT, InstalledAppRecordTab
-- `record-words.ts`: RECORD_SHOWS, resultBadge, RecordLine, recordLinesOf, authorWords, starterWords, byWords, versionChangeWords, runTitle
+- `record-words.ts`: RECORD_SHOWS, resultBadge, RecordLine, recordLinesOf, authorWords, starterWords, byWords, neverRan, versionChangeWords, runTitle
 - `removed-installed-apps.tsx`: RemovedInstalledApps
 - `run-window.tsx`: RunWindow, RunDetails
 - `saved-meanwhile-note.tsx`: SavedMeanwhileNote
@@ -156,7 +159,7 @@
 - `texts-to-hide-card.tsx`: TextsToHideCard
 - `use-changes.ts`: NO_COMMAND_YET, useHeldChanges, ChangeToStart, useStartChange
 - `use-readings.ts`: useReadIfOld, useHeldByFireAlarm, useHeldConnection, NewestReadingShown, useNewestReading
-- Tests: installed-app-changes.test.tsx, installed-app-overview.full.test.tsx, installed-apps.test.tsx
+- Tests: installed-app-changes.test.tsx, installed-app-overview.full.test.tsx, installed-app-permissions.test.tsx, installed-apps.test.tsx
 
 ### issues/
 

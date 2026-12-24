@@ -4,6 +4,7 @@ import { anOfficeToolCall } from "../../engine/index.fixtures.js";
 import {
   OfficeToolRegistry,
   type OfficeTool,
+  type OfficeToolApproval,
   type OfficeToolAuthority,
   type OfficeToolCall,
 } from "../../engine/index.js";
@@ -12,10 +13,8 @@ import { officeToolCallWords } from "../domain/office-tool-ruling.js";
 import type { ThreadSession } from "../domain/thread.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import { anApproval, heldCallsWith, SESSION, type Setup } from "./held-calls.fixtures.js";
-import { ProposalService } from "./proposal-service.js";
-import { OfficeToolRulings } from "./office-tool-rulings.js";
+import { officeToolRulingsOver } from "./office-tool-rulings.fixtures.js";
 import { SessionPlaces } from "./session-places.js";
-import type { WorkRecords } from "./work-records.js";
 
 const ALLOWED = { kind: "allowed" } as const;
 const NEVER = { kind: "never" } as const;
@@ -27,7 +26,14 @@ const TOOL_NAME = "change_task_title";
 
 type ToolHooks = Pick<
   OfficeToolAuthority,
-  "check" | "approvalLines" | "groupsOf" | "otherSubjects" | "placesOf" | "ruledAs"
+  | "approvalLines"
+  | "approvalOf"
+  | "check"
+  | "groupsOf"
+  | "otherSubjects"
+  | "placesOf"
+  | "ruledAs"
+  | "whenNever"
 >;
 
 /** A stand-in for the tool of an Office action of Task records, whose subject is its Task. */
@@ -162,19 +168,11 @@ function rulingsWith({
   proposals = {},
   ...setup
 }: Rulings) {
-  const held = heldCallsWith({ ...setup, switchKey: group, ...(otherRows && { otherRows }) });
-  const work = {
-    isOwnWork: (_roleKey: string, { id }: { id: string }) => Promise.resolve(ownTasks.includes(id)),
-  } as unknown as WorkRecords;
   const registry = new OfficeToolRegistry();
-  const rulings = new OfficeToolRulings(
-    held.threads,
-    held.roleCards,
-    held.heldCalls,
-    work,
-    held.approvalHolds,
+  const { rulings, ...held } = officeToolRulingsOver(
     registry,
-    proposals as unknown as ProposalService,
+    { ...setup, switchKey: group, ...(otherRows && { otherRows }) },
+    { ownTasks, proposals },
   );
   const ran: unknown[] = [];
   const calls: OfficeToolCall[] = [];
@@ -220,6 +218,82 @@ const rulesOf = (
     hooks,
     otherRows,
   });
+
+/** A tool whose record has permissions of its own, as an Installed app's. */
+const ruledByItsRecord = (approval: Partial<OfficeToolApproval> = {}) => ({
+  approvalOf: () =>
+    Promise.resolve({
+      usersAlone: false,
+      boundTo: "restart now",
+      action: "restart office on nas",
+      subject: { kind: "installed-app", id: "app-1", title: "office on nas" },
+      why: "Restart is Asked first.",
+      facts: [{ label: "Command", value: "restart now" }],
+      ...approval,
+    }),
+});
+
+describe("the ruling of a call its record's own permissions rule too", () => {
+  it("runs at Allowed on both, telling the tool what it was ruled on", async () => {
+    const { callWith, calls } = rulingsWith({ setting: ALLOWED, hooks: ruledByItsRecord() });
+
+    await callWith(input);
+
+    expect(calls.map(({ ruledOn }) => ruledOn)).toEqual(["restart now"]);
+  });
+
+  it.each([ALLOWED, CONSULT_CTO, ASK_ME])(
+    "waits on the user alone when the record asks the user, with the card at $kind",
+    async (setting) => {
+      const { callWith, ran, opened } = rulingsWith({
+        setting,
+        hired: ["cto"],
+        consultants: ["cto"],
+        hooks: ruledByItsRecord({ usersAlone: true, warning: "Nothing backs it up first." }),
+      });
+
+      expect((await callWith(input)).text).toContain("waits on the user");
+
+      expect(ran).toHaveLength(0);
+      expect(opened[0]?.questions[0]).toMatchObject({
+        question: expect.stringMatching(/^Allow \S+ to restart office on nas\?$/),
+        heldCall: {
+          usersAlone: true,
+          subject: { title: "office on nas" },
+          facts: [{ label: "Command", value: "restart now" }],
+          warning: "Nothing backs it up first.",
+        },
+      });
+    },
+  );
+
+  it("takes an approval only while what it was ruled on is the same", async () => {
+    const answered = [anApproval(0, `${officeToolCallWords(TOOL_NAME, input)}\nrestart now`)];
+    const same = rulingsWith({ setting: ASK_ME, answered, hooks: ruledByItsRecord() });
+    const changed = rulingsWith({
+      setting: ASK_ME,
+      answered,
+      hooks: ruledByItsRecord({ boundTo: "restart later" }),
+    });
+
+    await same.callWith(input);
+    await changed.callWith(input);
+
+    expect(same.calls.map(({ ruledOn }) => ruledOn)).toEqual(["restart now"]);
+    expect(changed.ran).toHaveLength(0);
+    expect(changed.opened).toHaveLength(1);
+  });
+
+  it("is refused at Never in the tool's own words", async () => {
+    const { callWith, ran } = rulingsWith({
+      setting: NEVER,
+      hooks: { ...ruledByItsRecord(), whenNever: () => Promise.resolve("Never on your card.") },
+    });
+
+    expect(await callWith(input)).toEqual({ text: "Never on your card.", isError: true });
+    expect(ran).toHaveLength(0);
+  });
+});
 
 describe("the ruling of an Office tool call", () => {
   it("runs a call when the Authority says Allowed", async () => {

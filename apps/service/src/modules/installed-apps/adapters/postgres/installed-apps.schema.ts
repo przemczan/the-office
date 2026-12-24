@@ -14,7 +14,8 @@ import {
 import type { InstalledAppMark, SetupCheck } from "../../domain/installed-app.js";
 import type { Commands, Operation, RunAs } from "../../domain/operations.js";
 import type { TextToHide } from "../../domain/output-masking.js";
-import type { RecordAuthor, RunEnding } from "../../domain/record.js";
+import type { Permissions } from "../../domain/permissions.js";
+import type { Approver, RecordAuthor, RunEnding } from "../../domain/record.js";
 import type { RunningChange } from "../../domain/running-change.js";
 import type { ConfirmedHostKey, HostKey, UserMention } from "../../domain/server.js";
 import type { StatusFields, StatusReading } from "../../domain/status-reading.js";
@@ -82,6 +83,8 @@ export const installedApps = pgTable(
     notes: text("notes").notNull(),
     notesChangedAt: timestamp("notes_changed_at", { withTimezone: true }),
     notesChangedBy: jsonb("notes_changed_by").$type<UserMention>(),
+    /** What Agents may do, by operation; one missing is Off. */
+    permissions: jsonb("permissions").$type<Permissions>().notNull().default({}),
     /** With their values, which nothing sends back. */
     textsToHide: jsonb("texts_to_hide").$type<readonly TextToHide[]>().notNull(),
     account: text("account").notNull(),
@@ -128,7 +131,7 @@ export const installedAppRecordEntries = pgTable(
     ending: text("ending").$type<RunEnding>(),
     reason: text("reason"),
     exitCode: integer("exit_code"),
-    approvedBy: jsonb("approved_by").$type<UserMention>(),
+    approvedBy: jsonb("approved_by").$type<Approver>(),
     backupSkippedBy: jsonb("backup_skipped_by").$type<UserMention>(),
     versionBefore: text("version_before"),
     versionAfter: text("version_after"),

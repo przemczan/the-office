@@ -129,6 +129,7 @@ import { ConversationsSettings } from "./ports/conversations-settings.js";
 import { OfficeInstructionsRepository } from "./ports/office-instructions-repository.js";
 import { ProjectBases } from "./ports/project-bases.js";
 import { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
+import { BriefInstalledAppRegistry } from "./application/brief-installed-app-registry.js";
 import { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
 import { FilesSpaceOutputMaskRegistry } from "./application/files-space-output-mask-registry.js";
 import { ThreadLinkedFrom } from "./application/thread-linked-from.js";
@@ -218,6 +219,7 @@ export class ConversationsModule implements NestModule {
         WorkThreads,
         Briefs,
         BriefFilesSpaceRegistry,
+        BriefInstalledAppRegistry,
         TaskThreadSetups,
         InitiativeThreadSetups,
         WorkRecords,
@@ -288,6 +290,7 @@ export class ConversationsModule implements NestModule {
       ],
       exports: [
         BriefFilesSpaceRegistry,
+        BriefInstalledAppRegistry,
         FilesSpaceMentionRegistry,
         FilesSpaceOutputMaskRegistry,
         ThreadLinkedFrom,

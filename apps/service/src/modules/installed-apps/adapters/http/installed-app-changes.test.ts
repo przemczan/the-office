@@ -15,6 +15,8 @@ import { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.
 import { Schedule } from "../../../../platform/schedule/schedule.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
+import { InstalledAppChanges } from "../../application/installed-app-changes.js";
+import { askedByUser } from "../../domain/agent-calls.js";
 import type { Answered, GuardExchange } from "../../domain/guard-answers.js";
 import {
   fingerprintOf,
@@ -548,5 +550,32 @@ describe("the changes of an Installed app", { timeout: 30_000 }, () => {
       reason: expect.stringContaining("The app was removed while it ran."),
     });
     server.connections[0]?.end(0);
+  });
+
+  describe("waited for to its end", () => {
+    const asked = { operation: "restart", skipBackup: false, backUpFirst: false } as const;
+    const byAnn = askedByUser({ userId: "user-ann", name: "Ann Lee" });
+
+    it("answers Not known when its app is removed", async () => {
+      const waited = app.get(InstalledAppChanges).runToItsEnd(id, asked, byAnn);
+      const connection = await server.connection(1);
+
+      await send("DELETE", `/installed-apps/${id}`);
+      connection.end(0);
+
+      expect(await waited).toMatchObject({ operation: "restart", ending: "not-known" });
+    });
+
+    it("answers a run with no end yet when The Office stops, which the next start follows", async () => {
+      const waited = app.get(InstalledAppChanges).runToItsEnd(id, asked, byAnn);
+      const { runId } = await server.connection(1);
+
+      const restarted = restartAfter(MINUTE_MS);
+
+      expect(await waited).toMatchObject({ id: runId, ending: null });
+      await restarted;
+      (await server.connection(2)).end(0);
+      expect((await ended(runId)).ending).toBe("succeeded");
+    });
   });
 });

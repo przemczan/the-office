@@ -140,6 +140,7 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   installedAppRoute("/record", ".installed-app-record-line"),
   installedAppRoute("/commands", ".installed-app-commands"),
   installedAppRoute("/notes", ".installed-app-notes"),
+  installedAppRoute("/permissions", ".installed-app-ends-up"),
   installedAppRoute("/server-setup", ".installed-app-output"),
   { path: ({ projectId }) => `/projects/${projectId}/engine` },
   { path: ({ projectId }) => `/projects/${projectId}/skills` },

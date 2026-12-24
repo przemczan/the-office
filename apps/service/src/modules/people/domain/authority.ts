@@ -53,6 +53,8 @@ export const AUTHORITY_GROUPS = [
   "operateThePage",
   "readFiles",
   "writeFiles",
+  "lookAtApps",
+  "operateApps",
   "proposeCommandsAndNotes",
   "fireAlarm",
   "checks",
@@ -409,9 +411,19 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
     label: "Installed apps",
     description: "The Projects' apps on the user's Servers.",
     rows: [
+      row("lookAtApps", "Look at apps", {
+        description:
+          "Listing the Installed apps the person may see, reading one with its Notes, and running its Status and Logs, as far as the app's own permissions allow.",
+        onlyValues: NO_PROPOSAL,
+      }),
+      row("operateApps", "Operate apps", {
+        description:
+          "Restarting, backing up and updating an Installed app, as far as the app's own permissions allow.",
+        onlyValues: NO_PROPOSAL,
+      }),
       row("proposeCommandsAndNotes", "Propose commands and Notes", {
         description:
-          "Drafting an Installed app's commands, which you apply, in a chat you opened for that app (propose_installed_app_commands).",
+          "Drafting an Installed app's Notes, and its commands in a chat you opened for that app (propose_installed_app_notes, propose_installed_app_commands). You apply them.",
         onlyValues: PROPOSAL_OR_NEVER,
       }),
     ],
@@ -588,6 +600,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     publishBranch: ASK_ME,
     memoryAndAvatar: ASK_ME,
     readFiles: ALLOWED,
+    lookAtApps: ALLOWED,
     runInstalls: consult(DEVOPS),
   }),
   [DEVELOPER]: neverBut({
@@ -597,6 +610,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     testInstances: ALLOWED,
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
+    lookAtApps: ALLOWED,
+    operateApps: ASK_ME,
     writeFiles: WRITES_ITS_WORKS_PLACES,
     proposeCommandsAndNotes: PROPOSAL,
     runInstalls: consult(DEVOPS),
@@ -607,6 +622,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     ideas: own(ALLOWED, NEVER),
     testInstances: ALLOWED,
     readFiles: ALLOWED,
+    lookAtApps: ALLOWED,
     runInstalls: consult(DEVOPS),
   }),
   [CTO]: neverBut({
@@ -622,6 +638,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     memoryAndAvatar: ASK_ME,
     testInstances: ALLOWED,
     readFiles: ALLOWED,
+    lookAtApps: ALLOWED,
+    operateApps: ASK_ME,
     writeFiles: WRITES_ITS_WORKS_PLACES,
     proposeCommandsAndNotes: PROPOSAL,
     fireAlarm: ALLOWED,
@@ -642,6 +660,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     testInstances: ALLOWED,
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
+    lookAtApps: ALLOWED,
+    operateApps: ALLOWED,
     writeFiles: WRITES_ITS_WORKS_PLACES,
     proposeCommandsAndNotes: PROPOSAL,
     fireAlarm: ALLOWED,

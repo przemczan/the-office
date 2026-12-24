@@ -1,4 +1,5 @@
 import type {
+  Approver,
   OperationEntry,
   RecordAuthor,
   RecordEntry,
@@ -105,12 +106,21 @@ export function byWords(entry: RecordEntry, userName: UserNamer): string {
   if (entry.kind === "setting") {
     if (entry.proposedBy !== null) parts.push(`proposed by ${entry.proposedBy}`);
   } else {
-    if (entry.approvedBy) parts.push(`approved by ${userName(entry.approvedBy, "you")}`);
+    if (entry.approvedBy) parts.push(`approved by ${approverWords(entry.approvedBy, userName)}`);
     if (entry.backupSkippedBy) {
       parts.push(`backup skipped by ${userName(entry.backupSkippedBy, "you")}`);
     }
   }
   return parts.join(" · ");
+}
+
+/** Whether the command was never run: it couldn't start, or the call was refused. */
+export function neverRan({ ending }: Pick<OperationEntry, "ending">): boolean {
+  return ending === "did-not-start" || ending === "refused";
+}
+
+function approverWords(approver: Approver, userName: UserNamer): string {
+  return approver.kind === "user" ? userName(approver, "you") : approver.name;
 }
 
 /** "1.14.1 → 1.14.2", or "still 1.14.2"; undefined until both are read. */

@@ -1,0 +1,1 @@
+ALTER TABLE "installed_apps" ADD COLUMN "permissions" jsonb DEFAULT '{}'::jsonb NOT NULL;

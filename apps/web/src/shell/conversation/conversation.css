@@ -1677,6 +1677,37 @@
   font-weight: 600;
 }
 
+.decision-warning {
+  margin: 8px 0 4px;
+}
+
+.held-call-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.held-call-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.held-call-facts dd {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.held-call-facts code {
+  font: var(--type-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
 .held-call-input {
   display: flex;
   flex-direction: column;

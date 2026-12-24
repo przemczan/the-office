@@ -344,9 +344,22 @@ function approvalOpening(
     ...passedOn,
     `Question: ${call?.question ?? ""}`,
     `What they found: ${decision.context}`,
+    ...(call?.kind === "choice" ? heldCallFacts(call.heldCall) : []),
     `Why they need it: ${call?.kind === "choice" ? call.recommendation.reason : ""}`,
     "Answer with the answer_consultation tool: choose 1. Allow once or 2. Deny by its number, or pass it on when the call isn't yours to decide. It reaches them as their next message.",
   ].join("\n\n");
+}
+
+/** The facts as the Consultant's Agent may read them. */
+function heldCallFacts(heldCall: HeldCallCard | undefined): string[] {
+  const { facts = [], warning } = heldCall ?? {};
+  const lines = facts.map(
+    ({ label, value, valueForAgents }) => `- ${label}: ${valueForAgents ?? value}`,
+  );
+  return [
+    ...(lines.length > 0 ? [`What it runs:\n${lines.join("\n")}`] : []),
+    ...(warning === undefined ? [] : [warning]),
+  ];
 }
 
 /**

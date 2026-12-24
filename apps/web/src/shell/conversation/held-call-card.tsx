@@ -6,12 +6,15 @@ import { MarkdownText } from "../markdown-text.tsx";
 import { inputEntries, type InputEntry } from "./held-call-input.ts";
 import { SubjectLink } from "./office-action-proposal.tsx";
 
+/** The fact that is the exact command the call runs. */
+const COMMAND = "Command";
+
 /**
- * A held call in words: the action, what it does, the record it acts on and its input as a labelled
- * list, with the call as sent kept behind a collapsed disclosure (spec §2.4).
+ * A held call in words: the action, what it does, the record it acts on, its facts and its input as
+ * a labelled list, with the call as sent kept behind a collapsed disclosure (spec §2.4).
  */
 export function HeldCallCard({ heldCall }: { readonly heldCall: HeldCall }): ReactNode {
-  const { action, description, subject, input, callAsSent } = heldCall;
+  const { action, description, subject, input, callAsSent, facts } = heldCall;
   const entries = inputEntries(input, subject);
   return (
     <div className="held-call">
@@ -25,6 +28,16 @@ export function HeldCallCard({ heldCall }: { readonly heldCall: HeldCall }): Rea
         <p className="proposal-note">
           On <SubjectLink subject={subject} />
         </p>
+      )}
+      {facts.length > 0 && (
+        <dl className="held-call-facts">
+          {facts.map(({ label, value }) => (
+            <div key={label}>
+              <dt className="proposal-change-label">{label}</dt>
+              <dd>{label === COMMAND ? <code>{value}</code> : value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       {entries.length > 0 && <InputList entries={entries} />}
       <details className="held-call-raw">

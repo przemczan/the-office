@@ -13,7 +13,7 @@ import {
   SAVE_TO_FILES_SPACE_TOOL,
   withWorktreeTools,
 } from "./files-space-tool-names.js";
-import { HAND_WRITTEN_TOOL_GROUPS, offeredFilesSpaceTools } from "./hand-written-tool-groups.js";
+import { HAND_WRITTEN_TOOL_GROUPS, narrowedStageTools } from "./hand-written-tool-groups.js";
 import { isOffered, valueInPlaces } from "./office-tool-ruling.js";
 import { READING_OFFICE_TOOLS } from "./session-instructions.js";
 
@@ -104,9 +104,7 @@ describe("an Agent Stage's Files space tools", () => {
   const stageList = ["read_task", LIST_FILES_SPACES_TOOL, ...FILES_SPACE_STAGE_TOOLS];
 
   it("are all offered to a Developer, whose Read files is Allowed and Write files isn't Never", () => {
-    expect(offeredFilesSpaceTools(stageList, authorityInEffect("developer", {}))).toEqual(
-      stageList,
-    );
+    expect(narrowedStageTools(stageList, authorityInEffect("developer", {}))).toEqual(stageList);
   });
 
   it("leave out those at Never, keeping the Stage's other tools", () => {
@@ -116,12 +114,12 @@ describe("an Agent Stage's Files space tools", () => {
       writeFiles: pair(NEVER, NEVER),
     });
 
-    const reading = offeredFilesSpaceTools(stageList, readOnly);
+    const reading = narrowedStageTools(stageList, readOnly);
     expect(reading).toContain("copy_to_worktree");
     expect(reading).toContain("rescan_files_space");
     expect(reading).not.toContain("save_to_files_space");
     expect(reading).not.toContain("write_files_space_file");
-    expect(offeredFilesSpaceTools(stageList, none)).toEqual(["read_task"]);
+    expect(narrowedStageTools(stageList, none)).toEqual(["read_task"]);
   });
 });
 

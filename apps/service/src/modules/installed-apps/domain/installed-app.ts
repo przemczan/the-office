@@ -11,6 +11,7 @@ import {
   type OperationCommand,
 } from "./operations.js";
 import { hideTexts, type TextToHide } from "./output-masking.js";
+import { AGENT_PERMISSION_LABELS, permissionFor, type Permissions } from "./permissions.js";
 import type { RecordAuthor, RecordEntry, SettingEntry } from "./record.js";
 import type { RunningChange } from "./running-change.js";
 import { serverState, type Server, type UserMention } from "./server.js";
@@ -54,6 +55,8 @@ export interface InstalledApp {
   readonly commands: Commands;
   readonly statusFields: StatusFields;
   readonly notes: Notes;
+  /** What Agents may do on it; the user alone changes them. */
+  readonly permissions: Permissions;
   readonly textsToHide: readonly TextToHide[];
   /** Its restricted account on the Server. */
   readonly account: string;
@@ -127,6 +130,7 @@ export function addInstalledApp(
     commands: {},
     statusFields: FIRST_STATUS_FIELDS,
     notes: { text: "", changedAt: null, changedBy: null },
+    permissions: {},
     textsToHide: [],
     key: { publicKey, madeAt: made.at, madeBy: made.user },
     setupCheck: null,
@@ -208,11 +212,34 @@ export function commandSettingLabel(operation: Operation): string {
   return `${OPERATION_LABELS[operation]} · Command`;
 }
 
-export function changeNotes(app: InstalledApp, text: string, made: ChangeMade): InstalledAppChange {
+export function changeNotes(
+  app: InstalledApp,
+  text: string,
+  made: ChangeMade,
+  proposedBy: string | null = null,
+): InstalledAppChange {
   if (text === app.notes.text) return { app, entries: [] };
   return withSettings(
     { ...app, notes: { text, changedAt: made.at, changedBy: made.user } },
     [["Notes", app.notes.text || null, text || null]],
+    made,
+    proposedBy,
+  );
+}
+
+/** What Agents may do from now on; an entry for each operation whose setting changes. */
+export function changePermissions(
+  app: InstalledApp,
+  permissions: Permissions,
+  made: ChangeMade,
+): InstalledAppChange {
+  return withSettings(
+    { ...app, permissions },
+    OPERATIONS.map((operation): Setting => [
+      `${OPERATION_LABELS[operation]} · Agents`,
+      permissionWords(app.permissions, operation),
+      permissionWords(permissions, operation),
+    ]),
     made,
   );
 }
@@ -351,6 +378,10 @@ function isChanged([, from, to]: Setting): boolean {
 
 function wordsOf(command: OperationCommand | undefined): string | null {
   return command === undefined ? null : commandWords(command);
+}
+
+function permissionWords(permissions: Permissions, operation: Operation): string {
+  return AGENT_PERMISSION_LABELS[permissionFor(permissions, operation)];
 }
 
 function listWords(texts: readonly string[]): string | null {

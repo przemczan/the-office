@@ -69,10 +69,14 @@ export function tookWords(milliseconds: number): string {
 
 /** What of the setup is out of date: "Update and Logs", or that all of it is an earlier version. */
 export function outOfDateWords({ outOfDate }: Pick<InstalledAppSetup, "outOfDate">): string {
-  const labels = outOfDate.map(operationLabel);
-  const last = labels.at(-1);
-  if (last === undefined) return "an earlier version";
-  return labels.length === 1 ? last : `${labels.slice(0, -1).join(", ")} and ${last}`;
+  return outOfDate.length === 0 ? "an earlier version" : inWords(outOfDate.map(operationLabel));
+}
+
+/** "Restart", "Restart and Update", "Restart, Back up and Update". */
+export function inWords(labels: readonly string[]): string {
+  return labels.length < 2
+    ? labels.join("")
+    : `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}`;
 }
 
 export function setupBadge(setup: InstalledAppSetup): {

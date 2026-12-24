@@ -1,9 +1,15 @@
 import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
+import { ConversationsAgentSessions } from "./adapters/conversations/conversations-agent-sessions.js";
 import { ConversationsCommandChatThreads } from "./adapters/conversations/conversations-command-chat-threads.js";
+import { DeniedCalls } from "./adapters/conversations/denied-calls.js";
 import { InstalledAppsController } from "./adapters/http/installed-apps.controller.js";
 import { ServersController } from "./adapters/http/servers.controller.js";
+import { AppsForAgents } from "./adapters/office-tools/apps-for-agents.js";
+import { InstalledAppNotesTool } from "./adapters/office-tools/installed-app-notes-tool.js";
 import { InstalledAppOfficeTools } from "./adapters/office-tools/installed-app-office-tools.js";
+import { InstalledAppOperationTools } from "./adapters/office-tools/installed-app-operation-tools.js";
+import { InstalledAppReadingTools } from "./adapters/office-tools/installed-app-reading-tools.js";
 import { PostgresCommandChatRepository } from "./adapters/postgres/postgres-command-chat-repository.js";
 import { PostgresInstalledAppRepository } from "./adapters/postgres/postgres-installed-app-repository.js";
 import { PostgresServerRepository } from "./adapters/postgres/postgres-server-repository.js";
@@ -17,8 +23,10 @@ import { CommandChats } from "./application/command-chats.js";
 import { InstalledAppChanges } from "./application/installed-app-changes.js";
 import { InstalledAppReadings } from "./application/installed-app-readings.js";
 import { InstalledApps } from "./application/installed-apps.js";
+import { NotesRead } from "./application/notes-read.js";
 import { ServerQuestions } from "./application/server-questions.js";
 import { Servers } from "./application/servers.js";
+import { AgentSessions } from "./ports/agent-sessions.js";
 import { CommandChatRepository, CommandChatThreads } from "./ports/command-chats.js";
 import { InstalledAppProjects } from "./ports/installed-app-projects.js";
 import { InstalledAppRepository } from "./ports/installed-app-repository.js";
@@ -51,8 +59,15 @@ export class InstalledAppsModule {
         { provide: OfficeFireAlarm, useClass: WorkFireAlarm },
         { provide: CommandChatRepository, useClass: PostgresCommandChatRepository },
         { provide: CommandChatThreads, useClass: ConversationsCommandChatThreads },
+        { provide: AgentSessions, useClass: ConversationsAgentSessions },
+        AppsForAgents,
         CommandChats,
+        DeniedCalls,
+        InstalledAppNotesTool,
         InstalledAppOfficeTools,
+        InstalledAppOperationTools,
+        InstalledAppReadingTools,
+        NotesRead,
         InstalledAppChanges,
         InstalledAppReadings,
         InstalledApps,
@@ -61,6 +76,8 @@ export class InstalledAppsModule {
         Servers,
         ServerWebEvents,
       ],
+      // For the Brief, which the composition root gives its Installed apps part.
+      exports: [AppsForAgents],
     };
   }
 }

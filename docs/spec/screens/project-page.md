@@ -667,7 +667,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - its name, with its marks: **Production** (a solid badge) or **Test** (neutral), and **Full access** (danger, open lock);
   - its Server's name, and under it the [Server's state](../2.18-installed-apps.md#server-states), in danger unless Reachable;
   - its health (**Healthy**, **Unhealthy** or **Not known**, each a mark and its word; Not known unless the Server is Reachable), and under it its version and when it was read, and in danger why a newer reading gave none, while the Server is Reachable;
-  - "Agents: <level>", and under it what matters most: what is asked first, "Agents don't see it", "Reaches the whole Server", or "Held until you confirm the key".
+  - "Agents: <level>", and under it what matters most: what is asked first, else what is Allowed, "Agents don't see it", "Reaches the whole Server", or "Held until you confirm the key".
 - At a pane width of 664px and under, a row's parts stack.
 - With none: "No Installed app yet. Add the Server <Project> runs on to see its version, health and logs here, and to restart, back up and update it." with **Add an Installed app**.
 - Foot, once an app was removed: "<n> removed app(s)", a link that lists each with when and by whom, its record and its removal command.
@@ -701,7 +701,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Last runs**: the newest three changes, with **The whole record**;
   - **What Agents may do**: the level and what it comes to, with **Permissions**;
   - **Notes**: their first lines, with **All Notes**.
-- **A new app** shows **Get it running** in its place: Set its commands, Run the setup on the Server, Choose what Agents may do, Write Notes for Agents (optional), each done or with its button; it goes once the setup is checked and the first status is read.
+- **A new app** shows **Get it running** in its place: Set its commands, Run the setup on the Server, Choose what Agents may do, Write Notes for Agents (optional), each with its button and marked done once it is; Choose what Agents may do is done once a setting isn't Off; the list goes once the setup is checked and the first status is read.
 - **Logs**: the masked output, newest last, with when it was read, **Copy** and **Read again**; foot: "What the Logs command prints, newest last. Known secrets and what looks like one are hidden; Texts to hide adds more."
 - **Record**: every entry, newest first, narrowed by **All**, **Changes**, **Status and logs**, **Settings**; each its result badge, what it was, who did it and who approved it, when and how long; a run opens [its window](#a-run-of-an-installed-app). Foot: how long entries are kept, and "Nobody can edit or delete an entry."
 - Rules: [2.18](../2.18-installed-apps.md#what-an-installed-app-shows), [The record](../2.18-installed-apps.md#the-record).
@@ -742,6 +742,8 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - A run's large window is [an Action run's log](#a-runs-log) without Stop: its state, who started it, how long of how much at most, "Closing this window stops nothing", and the masked output with **Follow**.
 - An update shows **Back up** and **Update** as two phases, each with its mark, over the output of the chosen one.
 - **Connection lost** (warning) says the command goes on, until when The Office tries again and when it last tried; **Didn't start** (neutral) says why; **Not known** (warning) says the command may still be running there and what Status read since, with **Read again**.
+- **Refused** (neutral) says why.
+- A run by a person links to where they called it: **Open the Task**, **Open the chat** or **Open the Thread**.
 - The same window opens later from the record.
 - Rules: [2.18](../2.18-installed-apps.md#changing-an-app).
 

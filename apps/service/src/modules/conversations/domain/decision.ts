@@ -1,4 +1,4 @@
-import type { OfficeToolChangedField } from "../../engine/index.js";
+import type { OfficeToolApprovalFact, OfficeToolChangedField } from "../../engine/index.js";
 import type {
   CriticalCategoryKey,
   DecisionTopicKey,
@@ -86,6 +86,12 @@ export interface HeldCallCard {
   readonly input: unknown;
   /** The call as the Agent sent it, by the tool's own name, its Secret values by name only. */
   readonly callAsSent: unknown;
+  /** Only the user's own click approves it: no person answers it for them. */
+  readonly usersAlone?: boolean;
+  /** What the approver sees of the call beside its input, such as the exact command. */
+  readonly facts?: readonly OfficeToolApprovalFact[];
+  /** What could be lost by allowing it. */
+  readonly warning?: string;
 }
 
 /** The approval question of a held call: who asks to do what, in the user's words. */
@@ -708,7 +714,8 @@ function questionAnswerProblems(
  * their Agent can act on: only a Thread the user talks to them in asks it, not a Stage Thread or a
  * Consultation; one put to a Consultant is theirs to answer, and one in the person's own Thread the
  * user answers on its card. An approval of a call is the user's own click unless the person's
- * Authority lets them approve held calls (`approvesHeldCalls`, spec §6), and never of their own.
+ * Authority lets them approve held calls (`approvesHeldCalls`, spec §6), and never of their own nor
+ * one that is the user's alone (`HeldCallCard.usersAlone`).
  */
 export function answerForUserProblems(
   decision: Decision,
@@ -725,7 +732,7 @@ export function answerForUserProblems(
       `This Decision is put to the person in the Role ${decision.putTo}, who answers it in a Consultation; only a Decision waiting on the user can be answered for them.`,
     ];
   }
-  if (isApproval(decision) && !approvesHeldCalls) {
+  if (isApproval(decision) && (!approvesHeldCalls || isUsersAlone(decision))) {
     return [
       "This Decision asks the user's approval of a call: only the user gives it, on its card. Tell them where it waits.",
     ];
@@ -746,6 +753,11 @@ export function answerForUserProblems(
     ];
   }
   return [];
+}
+
+/** An approval the record's own permissions ask for, which no Authority lets a person give. */
+function isUsersAlone(decision: Decision): boolean {
+  return onlyChoice(decision)?.heldCall?.usersAlone === true;
 }
 
 /** The answer to one question in words: the option picked, or the words given. */
